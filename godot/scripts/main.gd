@@ -314,6 +314,9 @@ var chain := 0
 var chain_t := 0.0
 var testing := false
 const Tutorial = preload("res://scripts/tutorial.gd")
+const UfoFlight = preload("res://scripts/ufo_flight.gd")
+var ufo: UfoFlight = null      # mezzo in corso: volo in ufo o guida in auto (prove dal menu debug)
+const CarDrive = preload("res://scripts/car_drive.gd")
 var run_mode := true                 # partita a ondate con progressione salvata fuori dalla partita
 var run_t := 0.0
 var run_stage := 0
@@ -381,7 +384,13 @@ var side_scroll_defeat_pending := false
 # mira in prima persona contro l'ufo
 const TEMPORAL_FPS_SHOTS := 3            # colpi di ogni arma raccolta, da mirare: ogni centro conta
 const TEMPORAL_AIM_WEAPON_TIME := 20.0   # secondi per usarla (mirare richiede tempo)
-const TEMPORAL_SHOT_SPEED := {"rocket": 34.0, "shotgun": 46.0, "plasma": 56.0}
+const TEMPORAL_SHOT_SPEED := {"rocket": 34.0, "shotgun": 46.0, "plasma": 56.0, "pistol": 52.0, "laserpistol": 64.0}
+## armi che cadono nella radura: famiglia -> modello. Il danno e' in sesti di un colpo di lanciarazzi:
+## lanciarazzi/bazooka 1, fucili (a pompa e al plasma) 1/2, pistole (anche laser) 1/3
+const TEMPORAL_WEAPONS := {"rocket": "bazooka", "shotgun": "pompa", "plasma": "fucileplasma", "pistol": "pistola", "laserpistol": "laserpistol"}
+const TEMPORAL_DAMAGE := {"rocket": 6, "shotgun": 3, "plasma": 3, "pistol": 2, "laserpistol": 2}
+const TEMPORAL_FULL_HIT := 6
+var side_scroll_ufo_damage := 0          # in sesti; side_scroll_ufo_hits sono i colpi "pieni" equivalenti
 const TEMPORAL_SHOT_LIFE := 2.2
 const TEMPORAL_UFO_HIT_RADIUS := 4.1
 const TEMPORAL_UFO_HIT_FLAT := 2.4       # l'ufo e' un disco: in verticale conta di meno
@@ -2950,8 +2959,8 @@ func objective() -> String:
 			if side_scroll_ufo_escape_t > 0.0:
 				return "UFO IN FUGA! SOPRAVVIVI"
 			if side_scroll_weapon_t > 0.0:
-				return "COLPISCI L'UFO: %d/%d  |  ARMA %s" % [side_scroll_ufo_hits, TEMPORAL_UFO_HITS_TO_ESCAPE, str(Rpg.FAM[side_scroll_weapon_family]["n"]).to_upper()]
-			return "SCHIVA LE CADUTE, CERCA ARMI: UFO %d/%d" % [side_scroll_ufo_hits, TEMPORAL_UFO_HITS_TO_ESCAPE]
+				return "COLPISCI L'UFO: DANNI %d%%  |  ARMA %s" % [int(ufo_damage_frac() * 100.0), str(Rpg.FAM[side_scroll_weapon_family]["n"]).to_upper()]
+			return "SCHIVA LE CADUTE, CERCA ARMI: DANNI UFO %d%%" % int(ufo_damage_frac() * 100.0)
 		return "RAGGIUNGI LA CATTEDRALE IN ROVINA  (%d M)" % int(maxf(0.0, side_scroll_goal_x - player.position.x) / Game.TS)
 	if run_mode:
 		if run_boss_alive:
@@ -3409,6 +3418,10 @@ func _mission_test_build_entries() -> void:
 		"id": "side_scroll",
 		"label": "MODALITA - SIDE SCROLLING: VIAGGIA VERSO LA CATTEDRALE IN ROVINA",
 	})
+	mission_test_entries.append({"kind": "mode", "id": "car_drive", "label": "MODALITA - GUIDA IN AUTO: BOMBARDA IL MONDO"})
+	mission_test_entries.append({"kind": "mode", "id": "car_drive_time", "label": "MODALITA - GUIDA IN AUTO CON L'APPARECCHIO (RIAVVOLGIMENTO)"})
+	mission_test_entries.append({"kind": "mode", "id": "ufo_flight", "label": "MODALITA - VOLO IN UFO: BOMBARDA IL MONDO"})
+	mission_test_entries.append({"kind": "mode", "id": "ufo_flight_time", "label": "MODALITA - VOLO IN UFO CON L'APPARECCHIO (RIAVVOLGIMENTO)"})
 	mission_test_entries.append({
 		"kind": "mode",
 		"id": "temporal_clearing",
@@ -3432,6 +3445,10 @@ func _debug_build_list() -> void:
 	_mission_test_build_entries()
 	debug_list = [
 		["world", "MONDO APERTO"],
+		["debug_mode:car_drive", "AVVIA TEST - GUIDA IN AUTO"],
+		["debug_mode:car_drive_time", "AVVIA TEST - GUIDA IN AUTO CON APPARECCHIO"],
+		["debug_mode:ufo_flight", "AVVIA TEST - VOLO IN UFO"],
+		["debug_mode:ufo_flight_time", "AVVIA TEST - VOLO IN UFO CON APPARECCHIO"],
 		["debug_mode:temporal_clearing", "AVVIA TEST - RADURA TEMPORALE (UFO)"],
 	]
 	for area_id in DUNS:
@@ -3568,6 +3585,7 @@ func _mission_test_restore() -> void:
 	if not mission_test_active or mission_test_snapshot.is_empty():
 		mission_test_pending.clear()
 		return
+	ufo_stop()
 	_side_scroll_stop()
 	var snapshot := mission_test_snapshot
 	var previous_refs := [snapshot["story_runner"], snapshot["barn_runner"]]
@@ -3687,6 +3705,9 @@ func _mission_test_begin_pending() -> void:
 		say("TEST MISSIONE: " + str(entry["label"]))
 	elif str(entry["kind"]) == "mode" and str(entry["id"]) == "side_scroll":
 		_side_scroll_start("travel")
+	elif str(entry["kind"]) == "mode" and (str(entry["id"]).begins_with("ufo_flight") or str(entry["id"]).begins_with("car_drive")):
+		ufo_start(str(entry["id"]).ends_with("_time") or Story.has_chrono(self), str(entry["id"]).begins_with("car_drive"))
+		return
 	elif str(entry["kind"]) == "mode" and str(entry["id"]) == "temporal_clearing":
 		story_clearing = false
 		_side_scroll_start("temporal_clearing")
@@ -3774,6 +3795,7 @@ func _side_scroll_start(mode: String = "travel") -> void:
 	side_scroll_weapon_t = 0.0
 	side_scroll_weapon_cd = 0.0
 	side_scroll_ufo_hits = 0
+	side_scroll_ufo_damage = 0
 	side_scroll_ufo_escape_t = 0.0
 	side_scroll_defeat_pending = false
 	side_scroll_shots_left = 0
@@ -3856,6 +3878,54 @@ func anni80_set(on: bool) -> void:
 	say("PROVA ANNI 80: IL VILLAGGIO E' CAMBIATO. A EST CI SONO DUE GOBLIN ARMATI")
 
 
+## volo in ufo: l'ufo siamo noi (ufo_flight.gd)
+func ufo_start(with_device: bool, car := false) -> bool:
+	ufo_stop()
+	if not skin is W3DSkin or not (skin as W3DSkin).world_on:
+		say("DISPONIBILE SOLO NEL MONDO APERTO")
+		return false
+	_side_scroll_stop()
+	if (skin as W3DSkin).fpv:
+		(skin as W3DSkin).fpv_set(false)
+	if not player.veh.is_empty():
+		player.veh_exit(false)
+	inv_open = false
+	player.set_zmode(0)
+	player.lock = null
+	prompt = ""
+	prompt2 = ""
+	boss = null
+	msg_t = 0.0
+	ufo = CarDrive.new() if car else UfoFlight.new()
+	ufo.setup(self, with_device)
+	add_child(ufo)
+	return true
+
+
+func ufo_stop() -> void:
+	if ufo == null:
+		return
+	ufo.shutdown()
+	ufo.queue_free()
+	ufo = null
+
+
+## in volo restano solo l'uscita e il menu debug: il resto dei tasti lo legge il volo stesso
+func _ufo_input(ev: InputEvent) -> bool:
+	if ufo == null or state != "play":
+		return false
+	var leave: bool = (ev is InputEventKey and ev.pressed and not ev.echo and ev.keycode == KEY_ESCAPE) \
+			or (ev is InputEventJoypadButton and ev.pressed and ev.button_index in [JOY_BUTTON_START, JOY_BUTTON_BACK])
+	if leave:
+		if mission_test_active:
+			_mission_test_restore()
+		else:
+			ufo_stop()
+		say("PROVA TERMINATA: TUTTO E' TORNATO COM'ERA")
+		return true
+	return ev is InputEventKey or ev is InputEventJoypadButton or ev is InputEventMouseButton
+
+
 ## mira in prima persona contro l'ufo (tastiera e pad); sul touch resta il colpo automatico.
 ## Nelle prove automatiche si attiva solo con --ufofps.
 func _ufo_aim_enabled() -> bool:
@@ -3886,7 +3956,7 @@ func _side_scroll_drop_weapon() -> void:
 ## prima persona e ritorno con un tasto solo, in qualsiasi momento del gioco: V sulla tastiera, L3 sul pad
 ## (rimappabili; F7 resta valido). Dove la prima persona non c'e' ancora lo si dice.
 func _view_input(ev: InputEvent) -> bool:
-	if state != "play" or inv_open or not ev.is_action_pressed("view"):
+	if state != "play" or inv_open or ufo != null or not ev.is_action_pressed("view"):
 		return false
 	var sk4 := skin as W3DSkin
 	if sk4 == null or not sk4.world_on:
@@ -3971,7 +4041,7 @@ func _side_scroll_update_aimed(shot: Dictionary, dt: float) -> bool:
 				sk3.side_scroll_temporal_ufo_hurt()
 				if side_scroll_shots_left <= 0:
 					_side_scroll_drop_weapon()
-				_side_scroll_register_ufo_hit()
+				_side_scroll_register_ufo_hit(str(shot["family"]))
 				done = true
 				break
 	if not done:
@@ -4105,8 +4175,8 @@ func _side_scroll_spawn_drop(force_kind: String = "") -> void:
 		kind = TEMPORAL_DROP_KINDS[randi() % TEMPORAL_DROP_KINDS.size()]
 		if randf() < 0.18:
 			is_weapon = true
-			weapon_family = ["rocket", "shotgun", "plasma"][randi_range(0, 2)]
-			kind = {"rocket": "bazooka", "shotgun": "pompa", "plasma": "fucileplasma"}[weapon_family]
+			weapon_family = TEMPORAL_WEAPONS.keys()[randi() % TEMPORAL_WEAPONS.size()]
+			kind = TEMPORAL_WEAPONS[weapon_family]
 	var target: Vector2 = _side_scroll_pick_impact_target()
 	var drop_visuals: Dictionary = (skin as W3DSkin).side_scroll_temporal_add_drop(kind, target, is_weapon)
 	var visual: Node3D = drop_visuals.get("visual")
@@ -4309,7 +4379,7 @@ func _side_scroll_update_temporal(dt: float) -> void:
 			if skin is W3DSkin:
 				(skin as W3DSkin).side_scroll_temporal_impact(target)
 			if side_scroll_ufo_escape_t <= 0.0:
-				_side_scroll_register_ufo_hit()
+				_side_scroll_register_ufo_hit(str(shot["family"]))
 			if skin is W3DSkin:
 				(skin as W3DSkin).side_scroll_temporal_remove_shot(shot_node)
 			side_scroll_temporal_shots.remove_at(index)
@@ -4401,20 +4471,27 @@ func _side_scroll_fire_temporal_weapon() -> void:
 	snd("swing")
 
 
-func _side_scroll_register_ufo_hit() -> void:
+## quanto e' danneggiato l'ufo, da 0 a 1
+func ufo_damage_frac() -> float:
+	return clampf(float(side_scroll_ufo_damage) / float(TEMPORAL_UFO_HITS_TO_ESCAPE * TEMPORAL_FULL_HIT), 0.0, 1.0)
+
+
+func _side_scroll_register_ufo_hit(family: String = "rocket") -> void:
 	if side_scroll_ufo_escape_t > 0.0 or side_scroll_ufo_hits >= TEMPORAL_UFO_HITS_TO_ESCAPE:
 		return
-	side_scroll_ufo_hits += 1
+	var before := side_scroll_ufo_hits
+	side_scroll_ufo_damage = mini(side_scroll_ufo_damage + int(TEMPORAL_DAMAGE.get(family, TEMPORAL_FULL_HIT)), TEMPORAL_UFO_HITS_TO_ESCAPE * TEMPORAL_FULL_HIT)
+	side_scroll_ufo_hits = side_scroll_ufo_damage / TEMPORAL_FULL_HIT
 	if side_scroll_ufo_hits >= TEMPORAL_UFO_HITS_TO_ESCAPE:
 		side_scroll_ufo_escape_t = TEMPORAL_UFO_ESCAPE_DURATION
 		side_scroll_spawn_t = INF
 		side_scroll_defeat_pending = _ufo_shows_enabled()
 		say("UFO COLPITO! SI DA' ALLA FUGA")
 	else:
-		if side_scroll_ufo_hits % 2 == 0:
+		if side_scroll_ufo_hits != before and side_scroll_ufo_hits % 2 == 0:
 			var wave_interval := _side_scroll_temporal_wave_interval_bounds(side_scroll_ufo_hits)
 			side_scroll_spawn_t = minf(side_scroll_spawn_t, randf_range(wave_interval.x, wave_interval.y))
-		say("COLPO A SEGNO! UFO %d/%d" % [side_scroll_ufo_hits, TEMPORAL_UFO_HITS_TO_ESCAPE])
+		say("COLPO A SEGNO! DANNI ALL'UFO: %d%%" % int(ufo_damage_frac() * 100.0))
 
 
 func _side_scroll_spawn_enemy() -> void:
@@ -4561,6 +4638,7 @@ func _side_scroll_stop() -> void:
 	side_scroll_weapon_t = 0.0
 	side_scroll_weapon_cd = 0.0
 	side_scroll_ufo_hits = 0
+	side_scroll_ufo_damage = 0
 	side_scroll_ufo_escape_t = 0.0
 	side_scroll_defeat_pending = false
 	for saved in side_scroll_suspended_nodes:
@@ -9081,6 +9159,9 @@ func _unhandled_input(ev: InputEvent) -> void:
 			debug_return_state = state
 			state = "debug"
 		return
+	if _ufo_input(ev):
+		get_viewport().set_input_as_handled()
+		return
 	if _view_input(ev):      # prima del blocco qui sotto: deve valere anche nella radura
 		get_viewport().set_input_as_handled()
 		return
@@ -10360,6 +10441,427 @@ func _tutorial_test() -> void:
 			get_tree().quit()
 
 
+var uf_f := 0
+var uf_step := 0
+var uf_wait := 0
+var uf_log: Dictionary = {}
+var uf_start := Vector2.ZERO
+var uf_house: Dictionary = {}
+
+
+func _uf_shot(tag: String) -> void:
+	get_viewport().get_texture().get_image().save_png("user://volo_%s.png" % tag)
+
+
+func _uf_pad(button: int, pressed: bool) -> void:
+	var e := InputEventJoypadButton.new()
+	e.button_index = button
+	e.pressed = pressed
+	Input.parse_input_event(e)
+
+
+## prova (--ufoflight): volo, case del villaggio bombardate e colpite col laser, mostri, riavvolgimento, uscita
+## che rimette tutto com'era (user://volo_*.png)
+func _ufo_flight_test() -> void:
+	uf_f += 1
+	if uf_f == 5:
+		persist["bosses"]["boss_jailer"] = true
+		if area != "world":
+			_do_change("world")
+		state = "play"
+		player.position = cell_pos(free_near(SEEDS[0] + Vector2i(0, 5)))
+		ensure_area(player.position, 2)
+		player.cam.reset_smoothing()
+	if uf_f < 150 or uf_f < uf_wait or player == null:
+		return
+	var sk := skin as W3DSkin
+	match uf_step:
+		0:
+			state = "play"
+			uf_start = player.position
+			uf_log["gettoni_prima"] = [player.souls, player.kills, enemies.size()]
+			uf_log["vita_prima"] = snappedf(player.hp, 0.1)
+			_debug_build_list()
+			uf_log["voci_debug"] = debug_list.filter(func(x): return str(x[0]).begins_with("debug_mode:ufo_flight")).size()
+			_debug_activate_mode("ufo_flight")
+			uf_wait = uf_f + 150
+			uf_step = 1
+		1:
+			uf_log["volo_avviato"] = ufo != null and not player.visible
+			uf_log["senza_apparecchio"] = ufo != null and (not ufo.has_device or Story.has_chrono(self))
+			_uf_shot("1_partenza")
+			Input.action_press("move_right")
+			uf_wait = uf_f + 90
+			uf_step = 2
+		2:
+			Input.action_release("move_right")
+			uf_log["si_muove"] = player.position.x > uf_start.x + 100.0
+			ufo.at = uf_start / 16.0
+			ufo.vel = Vector2.ZERO
+			uf_wait = uf_f + 100
+			uf_step = 3
+		3:
+			var found: Array = ufo.targets_near(ufo.at, 40.0).filter(func(t): return t["kind"] == "house")
+			found.sort_custom(func(a, b): return (a["p"] as Vector2).distance_to(ufo.at) < (b["p"] as Vector2).distance_to(ufo.at))
+			uf_log["case_trovate"] = found.size()
+			uf_log["case_di_mappa"] = found.filter(func(t): return t.has("cell")).size()
+			if found.is_empty():
+				print("VOLO ", uf_log)
+				get_tree().quit()
+				return
+			uf_house = found[0]
+			ufo.at = (uf_house["p"] as Vector2) + Vector2(0, -8)
+			ufo.aim = Vector2(0, 8)
+			use_pad = true
+			uf_wait = uf_f + 80
+			uf_step = 4
+		4:
+			_uf_shot("2_mirino_su_casa")
+			use_pad = true
+			Input.action_press("heavy")
+			uf_wait = uf_f + 25
+			uf_step = 5
+		5:
+			_uf_shot("3_laser")
+			uf_log["laser_scalda"] = ufo.heat > 0.05
+			uf_wait = uf_f + 120
+			uf_step = 6
+		6:
+			Input.action_release("heavy")
+			uf_log["casa_distrutta"] = ufo.gone.has(uf_house["id"])
+			uf_wait = uf_f + 60
+			uf_step = 7
+		7:
+			_uf_shot("4_macerie")
+			use_pad = true
+			Input.action_press("attack")
+			ufo.aim = Vector2(9, 2)
+			uf_wait = uf_f + 34
+			uf_step = 8
+		8:
+			_uf_shot("5_bombe")
+			uf_wait = uf_f + 60
+			uf_step = 9
+		9:
+			Input.action_release("attack")
+			uf_wait = uf_f + 90
+			uf_step = 10
+		10:
+			_uf_shot("6_dopo_bombe")
+			uf_log["edifici"] = ufo.count_buildings
+			# un mostro al centro del mirino
+			var foe := spawn_enemy("goblin", (ufo.aim_point()) * 16.0, 1.0)
+			uf_log["_foe"] = foe
+			ufo._hit(ufo.aim_point(), 3.0, 9999.0, 0.0)
+			uf_log["mostro_abbattuto"] = not enemies.has(foe) and not foe.is_inside_tree()
+			uf_log["_before"] = [ufo.count_buildings, ufo.count_monsters]
+			uf_wait = uf_f + 20
+			uf_step = 11
+		11:      # senza apparecchio non si torna indietro; con l'apparecchio si'
+			var had: bool = ufo.has_device
+			ufo.has_device = false
+			var t0: float = ufo.clock
+			Input.action_press("flask")
+			uf_log["_t0"] = t0
+			uf_log["_had"] = had
+			uf_wait = uf_f + 30
+			uf_step = 12
+		12:
+			uf_log["senza_non_riavvolge"] = ufo.clock > float(uf_log["_t0"])
+			ufo.has_device = true
+			uf_wait = uf_f + 150
+			uf_step = 13
+		13:
+			_uf_shot("7_riavvolgi")
+			uf_wait = uf_f + 150
+			uf_step = 14
+		14:
+			Input.action_release("flask")
+			var before: Array = uf_log["_before"]
+			uf_log["riavvolto_mostri"] = ufo.count_monsters < int(before[1])
+			uf_log["riavvolto_edifici"] = [before[0], ufo.count_buildings]
+			var foe2 = uf_log["_foe"]
+			uf_log["mostro_tornato"] = is_instance_valid(foe2) and enemies.has(foe2)
+			uf_wait = uf_f + 60
+			uf_step = 15
+		15:
+			_uf_shot("8_dopo_riavvolgi")
+			var left_houses: Array = ufo.targets_near(ufo.at, 25.0).filter(func(t): return t["kind"] == "house")
+			for t in left_houses:
+				ufo._break(t)
+			uf_log["_ids"] = ufo.gone.keys()
+			uf_log["distrutte_prima_di_uscire"] = ufo.count_buildings
+			uf_wait = uf_f + 90
+			uf_step = 16
+		16:
+			_uf_shot("9_villaggio_distrutto")
+			uf_log["fps"] = Engine.get_frames_per_second()
+			var esc := InputEventKey.new()
+			esc.keycode = KEY_ESCAPE
+			esc.pressed = true
+			Input.parse_input_event(esc)
+			uf_wait = uf_f + 5
+			uf_step = 17
+		17:
+			uf_log["uscito"] = ufo == null and player.visible and player.is_processing()
+			uf_log["eroe_al_suo_posto"] = player.position.distance_to(uf_start) < 20.0
+			uf_log["niente_macerie"] = sk.ufo_rubble.is_empty() and sk.ufo_gone_cells.is_empty()
+			uf_log["anime_uccisioni_invariate"] = [player.souls, player.kills]
+			var near_foes := 0
+			for en in enemies:
+				if is_instance_valid(en) and en.position.distance_to(player.position) < 40.0:
+					near_foes += 1
+			uf_log["vita_all_uscita"] = [snappedf(player.hp, 0.1), snappedf(player.max_hp, 0.1)]
+			uf_log["mostri_addosso"] = near_foes
+			_uf_shot("10_dopo_uscita")
+			for key_name in uf_log.keys():
+				if str(key_name).begins_with("_"):
+					uf_log.erase(key_name)
+			print("VOLO ", uf_log)
+			get_tree().quit()
+
+
+var cd_f := 0
+var cd_step := 0
+var cd_wait := 0
+var cd_log: Dictionary = {}
+
+
+func _cd_shot(tag: String) -> void:
+	get_viewport().get_texture().get_image().save_png("user://auto_%s.png" % tag)
+
+
+func _cd_trigger(axis: int, value: float) -> void:
+	var e := InputEventJoypadMotion.new()
+	e.axis = axis
+	e.axis_value = value
+	Input.parse_input_event(e)
+
+
+## bersaglio di un certo tipo con una rincorsa libera da ovest: [bersaglio, punto di partenza] oppure []
+func _cd_runup(car, kinds: Array, length: float) -> Array:
+	var found: Array = car.targets_near(cd_log["_home"], 45.0).filter(func(t): return kinds.has(t["kind"]))
+	found.sort_custom(func(a, b): return (a["p"] as Vector2).distance_to(car.at) < (b["p"] as Vector2).distance_to(car.at))
+	for t in found:
+		var goal: Vector2 = t.get("p")
+		var from := goal - Vector2(length + float(t["r"]) + 2.5, 0)
+		var ok := true
+		for i in int(length):
+			ok = ok and car._free_car(from + Vector2(i, 0), 0.0)
+		if ok:
+			return [t, from]
+	return []
+
+
+## prova (--cardrive): guida, retromarcia, urto contro una casa, cose travolte, mostro investito, armi,
+## riavvolgimento e uscita che rimette tutto com'era (user://auto_*.png)
+func _car_drive_test() -> void:
+	cd_f += 1
+	if cd_f == 5:
+		persist["bosses"]["boss_jailer"] = true
+		if area != "world":
+			_do_change("world")
+		state = "play"
+		player.position = cell_pos(free_near(SEEDS[0] + Vector2i(0, 5)))
+		ensure_area(player.position, 2)
+		player.cam.reset_smoothing()
+	if cd_f < 150 or cd_f < cd_wait or player == null:
+		return
+	var sk := skin as W3DSkin
+	var car = ufo
+	match cd_step:
+		0:
+			state = "play"
+			cd_log["_start"] = player.position
+			cd_log["_home"] = player.position / 16.0
+			cd_log["prima"] = [player.souls, player.kills]
+			_debug_build_list()
+			cd_log["voci_debug"] = debug_list.filter(func(x): return str(x[0]).begins_with("debug_mode:car_drive")).size()
+			_debug_activate_mode("car_drive_time")
+			cd_wait = cd_f + 150
+			cd_step = 1
+		1:
+			cd_log["auto_avviata"] = car is CarDrive and not player.visible and car.has_device
+			_cd_shot("1_partenza")
+			cd_log["_a0"] = car.at
+			Input.action_press("move_up")      # la levetta in avanti non deve fare niente
+			cd_wait = cd_f + 30
+			cd_step = 2
+		2:
+			cd_log["levetta_avanti_non_accelera"] = absf(car.speed) < 0.1 and car.at.distance_to(cd_log["_a0"]) < 0.1
+			Input.action_release("move_up")
+			cd_log["_a0"] = car.at
+			cd_log["_dir"] = Vector2.from_angle(car.heading)
+			_cd_trigger(JOY_AXIS_TRIGGER_RIGHT, 1.0)
+			cd_wait = cd_f + 25
+			cd_step = 3
+		3:
+			_cd_shot("2_in_corsa")
+			cd_log["rt_accelera"] = (car.at - (cd_log["_a0"] as Vector2)).dot(cd_log["_dir"]) > 0.9
+			cd_log["_h0"] = car.heading
+			car.speed = maxf(car.speed, 6.0)
+			Input.action_press("move_right")
+			cd_wait = cd_f + 8
+			cd_step = 31
+		31:
+			cd_log["levetta_sterza_a_destra"] = angle_difference(cd_log["_h0"], car.heading) > 0.05
+			Input.action_release("move_right")
+			_cd_trigger(JOY_AXIS_TRIGGER_RIGHT, 0.0)
+			car.at = car._start_spot(cd_log["_home"])
+			car.speed = 9.0
+			cd_wait = cd_f + 1
+			cd_step = 32
+		32:
+			_cd_trigger(JOY_AXIS_TRIGGER_LEFT, 1.0)
+			cd_wait = cd_f + 14
+			cd_step = 33
+		33:
+			cd_log["lt_frena"] = car.speed < 4.5      # solo rilasciando il gas, in 14 fotogrammi, si resta sopra 6
+			_cd_trigger(JOY_AXIS_TRIGGER_LEFT, 0.0)
+			cd_wait = cd_f + 90
+			cd_step = 4
+		4:      # retromarcia: da fermi si tiene il freno; il rettilineo libero resta dietro
+			car.at = car._start_spot(cd_log["_home"])
+			car.heading = wrapf(car.heading + PI, -PI, PI)
+			car.speed = 0.0
+			cd_log["_a0"] = car.at
+			cd_log["_dir"] = -Vector2.from_angle(car.heading)
+			_cd_trigger(JOY_AXIS_TRIGGER_LEFT, 1.0)
+			cd_wait = cd_f + 30
+			cd_step = 5
+		5:
+			cd_log["retromarcia"] = (car.at - (cd_log["_a0"] as Vector2)).dot(cd_log["_dir"]) > 0.4
+			_cd_trigger(JOY_AXIS_TRIGGER_LEFT, 0.0)
+			var run := _cd_runup(car, ["house", "chapel", "mausoleum"], 7.0)
+			cd_log["casa_con_rincorsa"] = not run.is_empty()
+			if run.is_empty():
+				cd_step = 8
+				return
+			cd_log["_house"] = run[0]
+			car.at = run[1]
+			car.heading = 0.0
+			car.speed = 0.0
+			cd_wait = cd_f + 90
+			cd_step = 6
+		6:
+			Input.action_press("car_gas")
+			cd_wait = cd_f + 75
+			cd_step = 7
+		7:
+			Input.action_release("car_gas")
+			var house: Dictionary = cd_log["_house"]
+			print("CASA bersaglio=", house, " auto=", car.at, " ostacoli_vicini=", sk.chunks[house["chunk"]]["cols"].filter(func(c): return (c[1] as Vector2).distance_to((house["p"] as Vector2) - sk.world_off) < 3.5) if sk.chunks.has(house["chunk"]) else [])
+			cd_log["non_attraversa_la_casa"] = car.at.x < (house["p"] as Vector2).x - 1.0 or car.gone.has(house["id"])
+			cd_log["urto_danneggia"] = car.damage.has(house["id"]) or car.gone.has(house["id"])
+			_cd_shot("3_urto")
+			cd_step = 8
+		8:
+			var run2 := _cd_runup(car, CarDrive.CRUSH, 6.0)
+			cd_log["cosa_leggera"] = "" if run2.is_empty() else str(run2[0]["kind"])
+			if run2.is_empty():
+				cd_step = 11
+				return
+			cd_log["_thing"] = run2[0]
+			car.at = run2[1]
+			car.heading = 0.0
+			car.speed = 0.0
+			cd_wait = cd_f + 90
+			cd_step = 9
+		9:
+			Input.action_press("car_gas")
+			cd_wait = cd_f + 70
+			cd_step = 10
+		10:
+			Input.action_release("car_gas")
+			cd_log["travolta"] = car.gone.has(cd_log["_thing"]["id"])
+			_cd_shot("4_travolta")
+			cd_step = 11
+		11:      # un mostro in mezzo alla strada
+			car.at = car._start_spot(cd_log["_home"])
+			car.heading = 0.0
+			car.speed = 14.0
+			var foe := spawn_enemy("goblin", (car.at + Vector2(2.4, 0)) * 16.0, 1.0)
+			cd_log["_foe"] = foe
+			car._ram(Vector2.RIGHT)
+			cd_log["investe_il_mostro"] = not enemies.has(foe) or car._mood(foe).get("hp", foe.hp) < foe.hp
+			car.speed = 0.0
+			use_pad = true
+			car.aim = Vector2(9, 1)
+			cd_wait = cd_f + 90
+			cd_step = 12
+		12:
+			use_pad = true
+			var lb := InputEventJoypadButton.new()
+			lb.button_index = JOY_BUTTON_LEFT_SHOULDER
+			lb.pressed = true
+			Input.parse_input_event(lb)
+			cd_wait = cd_f + 20
+			cd_step = 13
+		13:
+			cd_log["laser"] = car.laser_on and car.beam.visible
+			_cd_shot("5_laser")
+			var lb_up := InputEventJoypadButton.new()
+			lb_up.button_index = JOY_BUTTON_LEFT_SHOULDER
+			Input.parse_input_event(lb_up)
+			Input.action_press("attack")
+			cd_wait = cd_f + 22
+			cd_step = 14
+		14:
+			_cd_shot("6_bomba")
+			cd_log["bomba_lanciata"] = not car.bombs.is_empty()
+			Input.action_release("attack")
+			cd_wait = cd_f + 130
+			cd_step = 15
+		15:
+			for t in car.targets_near(car.at, 16.0):
+				car._damage(t, 9999.0)
+			cd_log["_before"] = car.gone.size()
+			cd_wait = cd_f + 200
+			cd_step = 16
+		16:
+			_cd_shot("7_distruzione")
+			Input.action_press("flask")
+			cd_wait = cd_f + 200
+			cd_step = 17
+		17:
+			Input.action_release("flask")
+			cd_log["riavvolge"] = car.gone.size() < int(cd_log["_before"])
+			# pendenza
+			var best := -1.0
+			var spot: Vector2 = car.at
+			for dy in range(-120, 121, 4):
+				for dx in range(-120, 121, 4):
+					var q: Vector2 = (cd_log["_home"] as Vector2) + Vector2(dx, dy)
+					var slope := absf(sk.elev_at(q.x + 1.3, q.y) - sk.elev_at(q.x - 1.3, q.y))
+					if inb(Vector2i(q)) and slope > best:
+						best = slope
+						spot = q
+			ensure_area(spot * 16.0, 2)
+			car.at = spot
+			car.heading = 0.0
+			car.aim = Vector2(7, 4)
+			cd_wait = cd_f + 300
+			cd_step = 18
+		18:
+			_cd_shot("8_pendio")
+			cd_log["fps"] = Engine.get_frames_per_second()
+			var esc := InputEventJoypadButton.new()
+			esc.button_index = JOY_BUTTON_START
+			esc.pressed = true
+			Input.parse_input_event(esc)
+			cd_wait = cd_f + 5
+			cd_step = 19
+		19:
+			cd_log["uscito"] = ufo == null and player.visible and player.is_processing() and player.position.distance_to(cd_log["_start"]) < 20.0
+			cd_log["niente_macerie"] = sk.ufo_rubble.is_empty() and sk.ufo_gone_cells.is_empty()
+			cd_log["dopo"] = [player.souls, player.kills]
+			for k in cd_log.keys():
+				if str(k).begins_with("_"):
+					cd_log.erase(k)
+			print("AUTO ", cd_log)
+			get_tree().quit()
+
+
 func _ufo_fps_test() -> void:
 	ufo_movie_f += 1
 	var sk := skin as W3DSkin
@@ -10508,6 +11010,22 @@ func _ufo_fps_test() -> void:
 				fps_log["vittoria_avvia_uscita"] = side_scroll_ufo_hits == TEMPORAL_UFO_HITS_TO_ESCAPE and not sk.fpv and side_scroll_aim_fx == null
 				fps_step = 20
 		20:
+			if not fps_log.has("danni_per_arma"):
+				var ok := true
+				var seen := {}
+				var keep := [side_scroll_ufo_damage, side_scroll_ufo_hits, side_scroll_ufo_escape_t, side_scroll_defeat_pending]
+				for fam in TEMPORAL_WEAPONS:
+					side_scroll_ufo_damage = 0
+					side_scroll_ufo_hits = 0
+					side_scroll_ufo_escape_t = 0.0
+					_side_scroll_register_ufo_hit(fam)
+					seen[fam] = side_scroll_ufo_damage
+					ok = ok and Rpg.FAM.has(fam) and W3DChrono.has(str(TEMPORAL_WEAPONS[fam])) and W3DSkin.FP_GUNS.has(fam)
+				side_scroll_ufo_damage = keep[0]
+				side_scroll_ufo_hits = keep[1]
+				side_scroll_ufo_escape_t = keep[2]
+				side_scroll_defeat_pending = keep[3]
+				fps_log["danni_per_arma"] = ok and seen == {"rocket": 6, "shotgun": 3, "plasma": 3, "pistol": 2, "laserpistol": 2}
 			if not sk.ufo_show_active() and not side_scroll_active:
 				fps_step = 21
 				fps_wait = ufo_movie_f + 30
@@ -10906,6 +11424,10 @@ func _ufo_movie_test() -> void:
 
 func _process(_dt: float) -> void:
 	Tutorial.tick(self, _dt)
+	if OS.get_cmdline_user_args().has("--cardrive"):
+		_car_drive_test()
+	if OS.get_cmdline_user_args().has("--ufoflight"):
+		_ufo_flight_test()
 	if OS.get_cmdline_user_args().has("--tutotest"):
 		_tutorial_test()
 	if mission_test_active and not mission_test_pending.is_empty() and state == "play" and area == "world":
@@ -13179,7 +13701,7 @@ func _process(_dt: float) -> void:
 				amb_target = Game.BIO[bi]["amb"]
 				if state == "play" and not side_scroll_active:
 					say(Game.BIO[bi]["n"])
-	if player != null and state == "play" and area != "":
+	if player != null and state == "play" and area != "" and ufo == null:
 		if not free_at(player.position, player.radius):
 			stuck_t += real
 			if stuck_t > 0.4:
@@ -13217,7 +13739,7 @@ func _process(_dt: float) -> void:
 		tgt = Color.WHITE
 		cm.color = Color.WHITE
 	cm.color = cm.color.lerp(tgt, 1.0 - exp(-real * 1.6))
-	if player != null and state == "play" and not side_scroll_active:
+	if player != null and state == "play" and not side_scroll_active and ufo == null:
 		prompt = ""
 		prompt2 = ""
 		near_obj = null
@@ -13347,7 +13869,7 @@ func _process(_dt: float) -> void:
 		var cam_snap: Vector2 = cam_base.round() - cam_base
 		var cam_shk := (Vector2(randf_range(-1, 1), randf_range(-1, 1)) * shake_v).round() if shake_v > 0.4 else Vector2.ZERO
 		player.cam.offset = cam_snap + cam_shk
-		if not side_scroll_active:
+		if not side_scroll_active and ufo == null:
 			for p in props.duplicate():
 				if p.kind == "loot" and p.item.get("k", "") == "shard" and p.position.distance_to(player.position) < 34.0:
 					take_item(p)
@@ -13367,17 +13889,20 @@ func _process(_dt: float) -> void:
 			if spawn_t <= 0.0:
 				spawn_t = 0.5
 				spawn_tick()
-				poi_tick()
-				world_event_update(0.5)
+				if ufo == null:
+					poi_tick()
+					world_event_update(0.5)
 	if player != null and state == "play" and not testing:
 		Chrono.played += real
-	if player != null and state == "play" and not side_scroll_active:
+	if player != null and state == "play" and not side_scroll_active and ufo == null:
 		quest_update()
 		journey_update()
 		respawn_fix_update(get_process_delta_time())
-	if player != null and state == "play" and area == "world" and not side_scroll_active:
+	if player != null and state == "play" and area == "world" and not side_scroll_active and ufo == null:
 		arena_update(real)
-	if player != null and state == "play" and not side_scroll_active:
+	if ufo != null and state == "play":
+		update_minimap(real)
+	if player != null and state == "play" and not side_scroll_active and ufo == null:
 		wake_t -= real
 		if wake_t <= 0.0:
 			wake_t = 0.15

@@ -9,6 +9,7 @@ global uniform vec4 w3d_side_cut;    // x/y = punto del piano, z = attivo, w = t
 uniform float side_cut_exempt = 0.0;
 uniform float near_cut = 0.0;       // cutscene: cio' che sta fra la camera e l'azione si dissolve (distanza dalla camera; 0 = spento)
 uniform float near_cut_y = 2.5;     // solo sopra questa quota: terreno ed eroe restano
+uniform float ground_follow = 1.0;  // 0 = oggetti in volo: non seguono il terreno vertice per vertice (si deformerebbero)
 
 float elev(vec2 p) {
 	if (w3d_elev_info.z <= 0.0) {
@@ -33,7 +34,7 @@ varying vec3 wpos;
 varying vec4 vcol;
 
 void vertex() {
-	VERTEX.y += elev(VERTEX.xz);      // quota del terreno: tutto il mondo (case, alberi, personaggi) sale e scende con le colline
+	VERTEX.y += elev(VERTEX.xz) * ground_follow;      // quota del terreno: tutto il mondo (case, alberi, personaggi) sale e scende con le colline
 	wpos = VERTEX;
 	vcol = COLOR;
 	vec2 d = VERTEX.xz - w3d_player.xz;

@@ -118,7 +118,7 @@ static func _wanted(m, id: String, near: int) -> bool:
 
 ## i suggerimenti possibili dove si trova l'eroe
 static func _pool(m) -> Array:
-	if m.side_scroll_active:
+	if m.side_scroll_active or m.ufo != null:
 		return []
 	var sk = m.skin
 	if sk is W3DSkin:
@@ -248,7 +248,7 @@ static func _badge(hud, x: float, cy: float, w: float, edge: Color, a: float) ->
 
 static func draw(hud) -> void:
 	var m = hud.main
-	if cur == "" or m.state != "play" or m.inv_open or m.side_scroll_active:
+	if cur == "" or m.state != "play" or m.inv_open or m.side_scroll_active or m.ufo != null:
 		return
 	var t := tip(m, cur)
 	var keys: Array = t[0]

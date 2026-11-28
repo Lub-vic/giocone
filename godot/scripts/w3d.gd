@@ -462,8 +462,13 @@ func _run_jobs(budget_ms: float) -> void:
 			gen_ms = lerpf(gen_ms, float(j["us"]) / 1000.0, 0.2)
 			jobs.pop_front()
 			job_keys.erase(j["k"])
-		if (Time.get_ticks_usec() - t0) / 1000.0 > budget_ms:
+		var spent := (Time.get_ticks_usec() - t0) / 1000.0
+		if spent > budget_ms:
 			break
+		if budget_ms < 40.0 and not jobs.is_empty():      # nel gioco: se il prossimo non ci sta, al fotogramma dopo
+			var nx: int = jobs[0]["step"]
+			if int(step_n.get(nx, 0)) > 0 and spent + float(step_us[nx]) / float(step_n[nx]) / 1000.0 > budget_ms * 1.3:
+				break
 
 
 func _job_step(j: Dictionary) -> bool:
@@ -476,28 +481,35 @@ func _job_step(j: Dictionary) -> bool:
 			j["hs"] = []
 		var hs: Array = j["hs"]
 		var cur: int = j["vc"]
-		for jj in range(cur, mini(cur + 8, n + 1)):
+		for jj in range(cur, mini(cur + 4, n + 1)):
 			for ii in n + 1:
 				var p := Vector2(float(j["x0"]) + ii * GS, float(j["z0"]) + jj * GS)
 				var rdv := _road_dist_sub(p, j["sub"])
 				hs.append(_height(p, maxf(rdv.x - rdv.y * 0.5, 0.0) + 1.5))
-		j["vc"] = cur + 8
-		if cur + 8 <= n:
+		j["vc"] = cur + 4
+		if cur + 4 <= n:
 			return false
 		j["gc"] = 0
 	elif s == 1:
 		var gc: int = j["gc"]
-		_ground_rows(j, gc, mini(gc + 6, n))
-		j["gc"] = gc + 6
-		if gc + 6 < n:
+		_ground_rows(j, gc, mini(gc + 2, n))      # sempre righe a coppie: la seconda riusa i conti della prima
+		j["gc"] = gc + 2
+		if gc + 2 < n:
 			return false
 	elif s <= 4:
 		var k: Vector2i = j["k"]
-		for q in 3:
-			var li := (s - 2) * 3 + q
-			_lot(j, k.x * 3 + li % 3, k.y * 3 + li / 3)
+		var q: int = j.get("lot_q", 0)      # un lotto per volta
+		var li := (s - 2) * 3 + q
+		_lot(j, k.x * 3 + li % 3, k.y * 3 + li / 3)
+		j["lot_q"] = (q + 1) % 3
+		if q < 2:
+			return false
 	elif s <= 6:
-		_grass(j, s - 5)
+		var part: int = j.get("grass_q", 0)
+		_grass(j, s - 5, part)
+		j["grass_q"] = (part + 1) % 3
+		if part < 2:
+			return false
 	elif s == 7:
 		_big_things(j)
 	else:
@@ -546,16 +558,21 @@ func _finalize(j: Dictionary) -> void:
 			_obj(str(mg[0]), o, mp, float(mg[2]), o.rn, cols, lamps)
 			mega_cols[str(mp)] = {"c": mp, "r": W3DStructs.radius(str(mg[0])), "cols": cols.slice(c0)}
 	_ed_apply(j)
-	_gmap_fill(j)
+	if not j.get("gmap_done", false):
+		_gmap_fill(j)
 	var node := Node3D.new()
 	node.name = "C%d_%d" % [k.x, k.y]
 	var parts := [["g", false], ["v", false], ["o", true]]
+	var ground_mesh: Mesh = null
 	for pt in parts:
 		var bld: W3DBuilder = j[pt[0]]
-		if bld.v.size() == 0:
+		var kept: Mesh = j.get("gmesh") if pt[0] == "g" else null
+		if bld.v.size() == 0 and kept == null:
 			continue
 		var mi := MeshInstance3D.new()
-		mi.mesh = bld.mesh()
+		mi.mesh = kept if kept != null else bld.mesh()
+		if pt[0] == "g":
+			ground_mesh = mi.mesh
 		mi.material_override = mat_ground if (pt[0] == "g" and mat_ground != null) else mat
 		mi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_ON if pt[1] else GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 		node.add_child(mi)
@@ -564,7 +581,7 @@ func _finalize(j: Dictionary) -> void:
 	if chunks.has(k):
 		(chunks[k]["node"] as Node3D).queue_free()    # blocco rigenerato (editor): il vecchio resta visibile fino a questo momento
 	vp.add_child(node)
-	chunks[k] = {"node": node, "cols": cols, "lamps": lamps, "reg": o.reg, "breakables": o.breakables}
+	chunks[k] = {"node": node, "cols": cols, "lamps": lamps, "reg": o.reg, "breakables": o.breakables, "gmesh": ground_mesh, "hs": j["hs"]}
 
 
 # ------------------------------------------------------------------ terreno
@@ -767,16 +784,16 @@ func _ground_rows(j: Dictionary, r0: int, r1: int) -> void:
 
 
 ## erba secca: ciuffi di lame lungo un campo di densita', piu' fitti e alti dove l'erba e' folta
-func _grass(j: Dictionary, half: int) -> void:
+func _grass(j: Dictionary, half: int, part: int) -> void:
 	var v: W3DBuilder = j["v"]
 	var sub: Array = j["sub"]
 	var x0: float = j["x0"]
 	var z0: float = j["z0"]
 	var st := 0.55
 	var n := int(CHS / st)
-	var r0 := half * (n / 2)
-	var r1 := r0 + n / 2
-	for jj in range(r0, r1):
+	var rows := n / 2
+	var r0 := half * rows
+	for jj in range(r0 + rows * part / 3, r0 + rows * (part + 1) / 3):
 		for ii in n:
 			var p := Vector2(x0 + (ii + v.rn.randf()) * st, z0 + (jj + v.rn.randf()) * st)
 			var rdv := _road_dist_sub(p, sub)

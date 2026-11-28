@@ -204,6 +204,8 @@ func _draw() -> void:
 
 
 func _draw_base() -> void:
+	if main != null and main.ufo != null and main.state == "play":
+		return      # in volo c'e' solo l'interfaccia dell'ufo
 	if main == null or main.player == null:
 		return
 	if main.state == "loading":
@@ -303,8 +305,8 @@ func _draw_base() -> void:
 		_txt(label, Vector2(0, 17), Color(1.0, 0.86, 0.5), 10, HORIZONTAL_ALIGNMENT_CENTER, size.x)
 	if main.side_scroll_active and main.side_scroll_mode == "temporal_clearing":
 		var ufo_bar_x := size.x * 0.5 - 55.0
-		_txt("UFO  %d/%d" % [main.side_scroll_ufo_hits, main.TEMPORAL_UFO_HITS_TO_ESCAPE], Vector2(ufo_bar_x, 69), Color(0.72, 0.9, 1.0), 8)
-		_bar(Vector2(ufo_bar_x, 73), 110, 4, float(main.side_scroll_ufo_hits) / float(main.TEMPORAL_UFO_HITS_TO_ESCAPE), Color(0.28, 0.8, 1.0))
+		_txt("DANNI UFO  %d%%" % int(main.ufo_damage_frac() * 100.0), Vector2(ufo_bar_x, 69), Color(0.72, 0.9, 1.0), 8)
+		_bar(Vector2(ufo_bar_x, 73), 110, 4, main.ufo_damage_frac(), Color(0.28, 0.8, 1.0))
 		if not main.side_scroll_temporal_shots.is_empty():
 			_txt("PROIETTILE IN VOLO", Vector2(0, size.y - 20), Color(1.0, 0.78, 0.42), 9, HORIZONTAL_ALIGNMENT_CENTER, size.x)
 		elif main.side_scroll_weapon_t > 0.0:

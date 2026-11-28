@@ -147,6 +147,20 @@ static func setup_input() -> void:
 			var e := InputEventKey.new()
 			e.physical_keycode = k
 			InputMap.action_add_event(a, e)
+	# al volante (car_drive.gd): pedali sui grilletti (W / S da tastiera), laser su LB (click destro)
+	for a in {"car_gas": [KEY_W, KEY_UP], "car_brake": [KEY_S, KEY_DOWN], "car_laser": [KEY_L]}.keys():
+		if not InputMap.has_action(a):
+			InputMap.add_action(a, 0.08)
+	for pair in [["car_gas", KEY_W], ["car_gas", KEY_UP], ["car_brake", KEY_S], ["car_brake", KEY_DOWN], ["car_laser", KEY_L]]:
+		var ke := InputEventKey.new()
+		ke.physical_keycode = pair[1]
+		InputMap.action_add_event(pair[0], ke)
+	_jaxis("car_gas", JOY_AXIS_TRIGGER_RIGHT, 1.0)
+	_jaxis("car_brake", JOY_AXIS_TRIGGER_LEFT, 1.0)
+	_jbtn("car_laser", JOY_BUTTON_LEFT_SHOULDER)
+	var rm := InputEventMouseButton.new()
+	rm.button_index = MOUSE_BUTTON_RIGHT
+	InputMap.action_add_event("car_laser", rm)
 	var mb := InputEventMouseButton.new()
 	mb.button_index = MOUSE_BUTTON_LEFT
 	InputMap.action_add_event("attack", mb)

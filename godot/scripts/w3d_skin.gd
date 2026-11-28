@@ -2064,7 +2064,7 @@ func _sync_node2d(n: Node, is_player := false) -> void:
 		_flow_anim(node3, float(d["flow"]), lamp_t + float(d["ph"]))
 		if is_player:
 			var p: Player = gm.player
-			node3.visible = (p.spr.visible or not (p.veh as Dictionary).is_empty()) and not fpv and not (cine != null and cine.active and cine.stage == null)
+			node3.visible = (p.spr.visible or not (p.veh as Dictionary).is_empty()) and not fpv and gm.ufo == null and not (cine != null and cine.active and cine.stage == null)
 			if p.atk_t > 0.0 and p.atk_dur > 0.0 and str(Rpg.FAM[p.weapon()["f"]]["ranged"]) == "false":
 				var k := 1.0 - p.atk_t / p.atk_dur
 				node3.rotation.y += lerpf(-0.9, 0.9, k * k * (3.0 - 2.0 * k))
@@ -2658,20 +2658,60 @@ func _free(p: Vector2, r: float, cols: Array) -> bool:
 
 
 ## aggiunge al blocco in costruzione gli oggetti della logica che vi ricadono
-func _finalize(j: Dictionary) -> void:
-	if world_on and not grid_road_fn.is_valid():
-		var o: W3DBuilder = j["o"]
+const FINAL_STEP := 8
+
+
+func _job_step(j: Dictionary) -> bool:
+	if int(j["step"]) == FINAL_STEP:
+		if _landmarks_slice(j):
+			return false
+		if not j.get("gmap_done", false):
+			j["gm_sliced"] = true
+			_gmap_fill(j)
+			j["gmap_done"] = j.get("gm_end", false) or gmap_img == null
+			return false
+	return super(j)
+
+
+## costruisce i luoghi della mappa del blocco un pezzo alla volta; vero finche' ne restano
+func _landmarks_slice(j: Dictionary) -> bool:
+	if not world_on or grid_road_fn.is_valid() or j.get("lm_done", false):
+		return false
+	var o: W3DBuilder = j["o"]
+	if not j.has("lm_list"):
 		_index_landmarks()
 		landmarks_dirty.erase(j["k"])
-		var colour_state := o.rn.state
-		var was_guarding := road_guard
-		road_guard = false
-		for entry: Dictionary in landmarks_by_chunk.get(j["k"], []):
-			if not entry["ghost"]:
-				W3DLandmarks.build(self, entry, o, j["cols"], j["lamps"])
-		road_guard = was_guarding
-		o.rn.state = colour_state
+		j["lm_list"] = (landmarks_by_chunk.get(j["k"], []) as Array).duplicate()
+		j["lm_i"] = 0
+		j["lm_colour"] = o.rn.state
+	else:
+		o.rn.state = j["lm_state"]
+	var list: Array = j["lm_list"]
+	var i: int = j["lm_i"]
+	var was_guarding := road_guard
+	road_guard = false
+	var t0 := Time.get_ticks_usec()
+	while i < list.size() and Time.get_ticks_usec() - t0 < 3000:
+		var entry: Dictionary = list[i]
+		if not entry["ghost"] and not ufo_gone_cells.has(entry["c"]):
+			W3DLandmarks.build(self, entry, o, j["cols"], j["lamps"])
+		i += 1
+	road_guard = was_guarding
+	j["lm_i"] = i
+	j["lm_state"] = o.rn.state
+	if i < list.size():
+		return true
+	o.rn.state = j["lm_colour"]
+	j["lm_done"] = true
+	return true
+
+
+func _finalize(j: Dictionary) -> void:
 	var built: Vector2i = j["k"]
+	for id in ufo_rubble:
+		var heap: Dictionary = ufo_rubble[id]
+		if heap["chunk"] == built:
+			ufo_make_rubble(j["o"], heap["p"], heap["r"], j["lamps"])
 	super(j)
 	if world_on and not grid_road_fn.is_valid():
 		_mirror_into_logic(built)
@@ -2792,11 +2832,15 @@ func _obj(k: String, o: W3DBuilder, p: Vector2, yaw: float, r: RandomNumberGener
 	# le estrazioni successive devono restare quelle della prima costruzione, ovunque finisca l'oggetto
 	var state_after := r.state
 	var colour_after := o.rn.state
+	var first: Array = cols.slice(mark["cols"])      # l'ingombro e' lo stesso ovunque: basta spostarlo
 	_build_rollback(mark, [o], cols, lamps)
 	for shift: float in RELOCATE_STEPS:
 		for a in 8:
 			var q := p + Vector2.from_angle(TAU * a / 8.0) * shift
 			if (edge_fn.is_valid() and bool(edge_fn.call(q))) or _clear_at(q, 1.0):
+				continue
+			# ricostruire un oggetto costa fino a 14 ms: farlo per ogni posto scartato dava scatti di oltre 200 ms
+			if _spot_taken(first, q - p, cols):
 				continue
 			r.state = state_before
 			o.rn.state = colour_before
@@ -2810,6 +2854,27 @@ func _obj(k: String, o: W3DBuilder, p: Vector2, yaw: float, r: RandomNumberGener
 	r.state = state_after
 	o.rn.state = colour_after
 	removed_count += 1
+
+
+## il CORPO dell'oggetto (l'ingombro piu' grande), spostato di "delta", coprirebbe una strada o un oggetto gia'
+## costruito? Solo il corpo: ha la stessa forma ovunque, mentre recinti e cataste cambiano da posto a posto. Se non
+## ci sta lui, quel posto sarebbe stato scartato comunque: il mondo resta identico.
+func _spot_taken(shape: Array, delta: Vector2, cols: Array) -> bool:
+	var body: Array = []
+	var best := 0.0
+	for cl: Array in shape:
+		var area := PI * float(cl[2]) * float(cl[2]) if cl[0] == "c" else 4.0 * (cl[2] as Vector2).x * (cl[2] as Vector2).y
+		if area > best:
+			best = area
+			body = cl.duplicate()
+	if body.is_empty() or best < 2.0:
+		return false
+	body[1] = (body[1] as Vector2) + delta
+	if _covers_game_road([body], 0):
+		return true
+	var all := cols.duplicate()
+	all.append(body)
+	return _overlaps_earlier(all, cols.size())
 
 
 ## recinti, cataste e campi non passano da _obj: se coprono una strada si rinuncia all'intero lotto
@@ -3026,7 +3091,13 @@ func _gmap_fill(j: Dictionary) -> void:
 	var tx1 := ceili((x0 + CHS + world_off.x) * GRES - 0.5)
 	var tz0 := ceili((z0 + world_off.y) * GRES - 0.5)
 	var tz1 := ceili((z0 + CHS + world_off.y) * GRES - 0.5)
-	for tz in range(tz0, tz1):
+	var sliced: bool = j.get("gm_sliced", false)
+	var t_in := Time.get_ticks_usec()
+	for tz in range(maxi(tz0, int(j.get("gm_row", tz0))), tz1):
+		if sliced and Time.get_ticks_usec() - t_in > 3000:
+			j["gm_row"] = tz      # il resto al prossimo passaggio
+			gmap_dirty = true
+			return
 		if tz < 0 or tz >= gmap_h:
 			continue
 		for tx in range(tx0, tx1):
@@ -3043,6 +3114,7 @@ func _gmap_fill(j: Dictionary) -> void:
 			if not game_road_sd.is_empty() and game_road_sd[ti] <= sd + 0.001:
 				paved = game_road_paved[ti] / 255.0
 			gmap_img.set_pixel(tx, tz, Color(clampf(sd / 8.0 + 0.5, 0.0, 1.0), paved, 0, 1))
+	j["gm_end"] = true
 	gmap_dirty = true
 
 
@@ -3058,6 +3130,10 @@ var fut: W3DFuture               # intrusioni del futuro (cambiano con Chrono.te
 var era80: W3DEighties           # anni Ottanta: sostituzioni nel villaggio
 var near_props: Array = []       # prop funzionali vicini al giocatore (ricalcolati ogni pochi fotogrammi)
 var near_props_t := 0
+# volo in ufo (ufo_flight.gd): macerie al posto degli edifici bombardati, luoghi della mappa non piu' costruiti
+var ufo_rubble: Dictionary = {}      # id -> {chunk, p (coordinate del motore), r}
+var ufo_gone_cells: Dictionary = {}  # cella del luogo di mappa -> true
+var ufo_dirty: Dictionary = {}       # blocchi da rifare all'uscita
 var side_scroll_temporal_root: Node3D
 var side_scroll_temporal_ufo: Node3D
 var side_scroll_temporal_bubble: Node3D
@@ -3147,6 +3223,46 @@ func _update_minimap() -> void:
 	gm.mm3d = ImageTexture.create_from_image(im)
 
 
+## al posto di un edificio bombardato: travi annerite, pietre, mozziconi di muro, braci e fumo
+func ufo_make_rubble(o: W3DBuilder, p: Vector2, radius: float, lamps: Array) -> void:
+	var r := RandomNumberGenerator.new()
+	r.seed = hash(Vector2i(roundi(p.x * 10.0), roundi(p.y * 10.0)))
+	var colour_state := o.rn.state
+	for i in int(radius * 9.0):
+		var q := p + Vector2.from_angle(r.randf() * TAU) * sqrt(r.randf()) * radius
+		var s := r.randf_range(0.25, 0.75)
+		o.rock(Vector3(q.x, s * 0.3, q.y), Vector3(s * 1.4, s * 0.75, s * 1.2), Color(0.17, 0.15, 0.14) * r.randf_range(0.6, 1.5), 0.18, 0.45, r.randf() * TAU)
+	for i in int(radius * 2.2):
+		var q2 := p + Vector2.from_angle(r.randf() * TAU) * r.randf() * radius * 0.8
+		var turn := Basis.from_euler(Vector3(r.randf_range(-0.5, 0.5), r.randf() * TAU, r.randf_range(-0.25, 0.25)))
+		o.box(Transform3D(turn, Vector3(q2.x, r.randf_range(0.3, 0.9), q2.y)), Vector3(r.randf_range(1.4, 2.8), 0.2, 0.22), Color(0.09, 0.055, 0.04), 0.1, 8)
+	for i in 3:
+		var a := TAU * i / 3.0 + r.randf()
+		var q3 := p + Vector2.from_angle(a) * radius * 0.75
+		var tall := r.randf_range(0.5, 1.6)
+		o.box(Transform3D(Basis(Vector3.UP, -a), Vector3(q3.x, tall * 0.5, q3.y)), Vector3(0.4, tall, r.randf_range(0.9, 1.8)), Color(0.16, 0.14, 0.13), 0.16, 8)
+	for i in 4:
+		var q4 := p + Vector2.from_angle(r.randf() * TAU) * r.randf() * radius * 0.6
+		o.box(Transform3D(Basis(Vector3.UP, r.randf() * TAU), Vector3(q4.x, 0.42, q4.y)), Vector3(0.22, 0.14, 0.22), Color(1.0, 0.38, 0.08, 0.2), 0.0, 8)
+	lamps.append(Vector4(p.x, 0.9, p.y, 1.3))
+	o.smokes.append(Vector3(p.x, 0.8, p.y))
+	o.rn.state = colour_state
+
+
+## le porte delle case distrutte non portano piu' da nessuna parte (tornano quando la casa viene ricostruita)
+func ufo_drop_doors(local: Vector2, radius: float) -> void:
+	for key in house_doors.keys():
+		var dv: Vector3 = house_doors[key]
+		if Vector2(dv.x, dv.y).distance_to(local) < radius:
+			house_doors.erase(key)
+			doors_seen.erase(key)
+			var gp := Vector2(dv.x, dv.y) + world_off
+			var dest := "int|house|%d|%d" % [roundi(gp.x), roundi(gp.y)]
+			for i in range(gm.doors.size() - 1, -1, -1):
+				if str(gm.doors[i]["dest"]) == dest:
+					gm.doors.remove_at(i)
+
+
 ## le case generate dal motore 3D hanno una porta vera: diventa un ingresso per l'interno
 func _sync_doors() -> void:
 	for key in house_doors:
@@ -3171,7 +3287,7 @@ func _world_update() -> void:
 	wframe += 1
 	if wframe % 5 == 1:
 		_stream(false)
-	_run_jobs(45.0 if job_boost else (12.0 if fpv else (6.0 if not pins.is_empty() else 3.5)))
+	_run_jobs(45.0 if job_boost else (12.0 if fpv else (7.0 if gm.ufo != null else (6.0 if not pins.is_empty() else 3.5))))
 	pos = sp
 	for k in chunks:
 		var nd: Node3D = chunks[k]["node"]
@@ -3366,6 +3482,13 @@ func side_scroll_temporal_add_shot(family: String, start: Vector3) -> Node3D:
 			_temporal_projectile_piece(shot, _temporal_cylinder(0.13, 0.52), Vector3.ZERO, Vector3(-PI * 0.5, 0.0, 0.0), _temporal_projectile_material(Color(0.68, 0.12, 0.08), Color(0.32, 0.025, 0.01)))
 			_temporal_projectile_piece(shot, _temporal_cylinder(0.14, 0.12), Vector3(0.0, 0.0, -0.24), Vector3(-PI * 0.5, 0.0, 0.0), metal_material)
 			_temporal_projectile_piece(shot, _temporal_cylinder(0.11, 0.09), Vector3(0.0, 0.0, 0.29), Vector3(-PI * 0.5, 0.0, 0.0), metal_material)
+		"pistol":
+			_temporal_projectile_piece(shot, _temporal_cylinder(0.1, 0.28), Vector3.ZERO, Vector3(-PI * 0.5, 0.0, 0.0), _temporal_projectile_material(Color(0.86, 0.68, 0.24), Color(0.45, 0.28, 0.05)))
+			_temporal_projectile_piece(shot, _temporal_cone(0.1, 0.18), Vector3(0.0, 0.0, -0.23), Vector3(-PI * 0.5, 0.0, 0.0), metal_material)
+		"laserpistol":
+			var red_material := _temporal_projectile_material(Color(1.0, 0.18, 0.12), Color(1.0, 0.05, 0.02))
+			_temporal_projectile_piece(shot, _temporal_cylinder(0.08, 1.1), Vector3.ZERO, Vector3(-PI * 0.5, 0.0, 0.0), red_material)
+			_temporal_projectile_piece(shot, _temporal_cylinder(0.035, 1.2), Vector3.ZERO, Vector3(-PI * 0.5, 0.0, 0.0), _temporal_projectile_material(Color(1.0, 0.85, 0.8), Color(1.0, 0.6, 0.5)))
 		"plasma":
 			var plasma_material := _temporal_projectile_material(Color(0.28, 0.24, 0.72), Color(0.28, 0.12, 1.0))
 			var core_material := _temporal_projectile_material(Color(0.75, 0.96, 1.0), Color(0.24, 0.9, 1.0))
@@ -3624,6 +3747,14 @@ func _rebuild_world_chunk(k: Vector2i) -> void:
 			jobs.remove_at(i)
 	job_keys.erase(k)
 	_enqueue(k)
+	var old: Dictionary = chunks[k]
+	if old.get("gmesh") != null:
+		# il terreno non cambia: si saltano quote e suolo (circa meta' del lavoro)
+		var j: Dictionary = jobs[jobs.size() - 1]
+		j["gmesh"] = old["gmesh"]
+		j["hs"] = old["hs"]
+		j["step"] = 2
+		j["gmap_done"] = true
 
 
 func hit_world_prop(hit_pos: Vector2, face: Vector2, reach: float, arc: float, mult: float, fam: String, rolling: bool) -> bool:
@@ -4046,6 +4177,8 @@ var world_light_k := 30.0
 
 ## i nemici nati dentro un edificio 3D vengono spostati sul punto libero piu' vicino
 func _unstick(dt: float) -> void:
+	if gm.ufo != null:
+		return      # in volo non si urta niente
 	if gm.side_scroll_active:
 		return
 	unstick_t -= dt
@@ -4115,7 +4248,7 @@ func _world_lamps() -> void:
 			rl.shadow_normal_bias = 2.0
 			rl.shadow_bias = 0.3
 			rl.omni_shadow_mode = OmniLight3D.SHADOW_DUAL_PARABOLOID
-			rl.shadow_enabled = ri < 2
+			rl.shadow_enabled = ri < 2 and gm.ufo == null
 			rl.light_color = Color(0.96, 0.76, 0.62)
 			rl.omni_range = 14.0
 			rl.light_energy = rv.w * world_light_k * rfl
@@ -4457,7 +4590,10 @@ func _process_inner(dt: float) -> void:
 			cam.rotation_degrees = Vector3(-90, 0, 0)
 			cam.near = 2.0
 			cam.far = 120.0
-		_update_cam()
+		if gm.ufo != null and world_on:
+			gm.ufo.camera(dt)
+		else:
+			_update_cam()
 	if fpv:
 		_fpv_look(dt)
 		_fpv_cam()
@@ -4469,7 +4605,7 @@ func _process_inner(dt: float) -> void:
 		cam.position.z += cam.position.y * 0.95
 	dust.position = Vector3(pos.x, 3.0 + elev_y, pos.y)
 	RenderingServer.global_shader_parameter_set("w3d_player", Vector3(pos.x, 0, pos.y))
-	fade_a = lerpf(fade_a, ed.fade if (ed != null and ed.on) else ((46.0 if fpv else 27.0 + cam_extra * 0.9) if world_on else 48.0), 0.15)
+	fade_a = lerpf(fade_a, ed.fade if (ed != null and ed.on) else ((gm.ufo.view_radius if gm.ufo != null else (46.0 if fpv else 27.0 + cam_extra * 0.9)) if world_on else 48.0), 0.15)
 	if not fixed_cam:
 		var target_cam_h := CAM_H_ROOM
 		if world_on:
@@ -4688,9 +4824,14 @@ func _fpv_cam() -> void:
 
 
 # ------------------------------------------------------------------ arma in mano in prima persona
-const FP_GUNS := {"rocket": "bazooka", "shotgun": "pompa", "plasma": "fucileplasma"}
+const FP_GUNS := {"rocket": "bazooka", "shotgun": "pompa", "plasma": "fucileplasma", "pistol": "pistola", "laserpistol": "laserpistol"}
 const FP_GUN_POS := Vector3(0.46, -0.42, -1.15)      # rispetto alla camera
 const FP_GUN_LEN := 1.15
+const FP_PISTOL_LEN := 0.62
+
+
+func fp_gun_len(family: String) -> float:
+	return FP_PISTOL_LEN if family in ["pistol", "laserpistol"] else FP_GUN_LEN
 var fp_gun: MeshInstance3D
 var fp_gun_kind := ""
 
@@ -4725,7 +4866,7 @@ func _fp_gun_update() -> void:
 		fp_gun.mesh = W3DChrono.mesh(str(FP_GUNS[family]))
 	fp_gun.visible = true
 	var box := fp_gun.mesh.get_aabb()
-	var k := FP_GUN_LEN / maxf(box.size.x, 0.1)
+	var k := fp_gun_len(family) / maxf(box.size.x, 0.1)
 	var kick := clampf(float(gm.side_scroll_weapon_cd) / 0.35, 0.0, 1.0)      # rinculo
 	var bob := sin(lamp_t * 2.1) * 0.008
 	# i modelli sono lunghi lungo +X: girati di un quarto, la canna guarda avanti
@@ -4740,7 +4881,7 @@ func _fp_gun_update() -> void:
 ## punta dell'arma in mano, in coordinate 3D (quota assoluta)
 func fp_muzzle() -> Vector3:
 	if fp_temporal_family() != "":
-		return cam.transform * (FP_GUN_POS + Vector3(0.0, 0.06, -FP_GUN_LEN * 0.5))
+		return cam.transform * (FP_GUN_POS + Vector3(0.0, 0.06, -fp_gun_len(fp_temporal_family()) * 0.5))
 	# l'arma di tutti i giorni e' disegnata dall'interfaccia in basso a destra: si parte dalla sua punta
 	var size_ui: Vector2 = gm.hud.get_viewport_rect().size
 	var tip_h := 40.0
