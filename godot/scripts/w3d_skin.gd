@@ -140,6 +140,7 @@ func _ready() -> void:
 
 
 func _exit_tree() -> void:
+	bg_sync()
 	var w := get_window()
 	w.content_scale_mode = Window.CONTENT_SCALE_MODE_VIEWPORT
 	w.content_scale_size = Vector2i(480, 270)
@@ -2659,6 +2660,27 @@ func _free(p: Vector2, r: float, cols: Array) -> bool:
 
 ## aggiunge al blocco in costruzione gli oggetti della logica che vi ricadono
 const FINAL_STEP := 8
+var bg_map: Dictionary = {}      # copia della mappa per il secondo core: costa, biomi, zone generate
+
+
+func _bg_snapshot() -> void:
+	bg_map = {"outside": gm.outside.duplicate(), "grid": gm.grid.duplicate(), "biome": gm.biome.duplicate(), "gen": gm.gen_chunks.duplicate()}
+
+
+func _bg_phase(j: Dictionary) -> String:
+	if not world_on:
+		return ""
+	if int(j["step"]) == FINAL_STEP and j.get("lm_done", false) and not j.get("gmap_done", false) and gmap_img != null:
+		return "mappa"
+	return super(j)
+
+
+func _bg_apply(j: Dictionary) -> void:
+	if j.has("gm_tile") and gmap_img != null:
+		var tile: Image = j["gm_tile"]
+		gmap_img.blit_rect(tile, Rect2i(Vector2i.ZERO, tile.get_size()), j["gm_at"])
+		j.erase("gm_tile")
+		gmap_dirty = true
 
 
 func _job_step(j: Dictionary) -> bool:
@@ -3091,7 +3113,25 @@ func _gmap_fill(j: Dictionary) -> void:
 	var tx1 := ceili((x0 + CHS + world_off.x) * GRES - 0.5)
 	var tz0 := ceili((z0 + world_off.y) * GRES - 0.5)
 	var tz1 := ceili((z0 + CHS + world_off.y) * GRES - 0.5)
-	var sliced: bool = j.get("gm_sliced", false)
+	var in_bg: bool = bg_tid != -1 and OS.get_thread_caller_id() == bg_tid
+	var img: Image = gmap_img
+	var shift := Vector2i.ZERO
+	if in_bg:
+		var lo := Vector2i(clampi(tx0, 0, gmap_w), clampi(tz0, 0, gmap_h))
+		var hi := Vector2i(clampi(tx1, 0, gmap_w), clampi(tz1, 0, gmap_h))
+		if hi.x <= lo.x or hi.y <= lo.y:
+			j["gm_end"] = true
+			return
+		img = Image.create(hi.x - lo.x, hi.y - lo.y, false, gmap_img.get_format())
+		shift = lo
+		tx0 = lo.x
+		tx1 = hi.x
+		tz0 = lo.y
+		tz1 = hi.y
+		j.erase("gm_row")
+		j["gm_tile"] = img
+		j["gm_at"] = lo
+	var sliced: bool = j.get("gm_sliced", false) and not in_bg
 	var t_in := Time.get_ticks_usec()
 	for tz in range(maxi(tz0, int(j.get("gm_row", tz0))), tz1):
 		if sliced and Time.get_ticks_usec() - t_in > 3000:
@@ -3105,7 +3145,7 @@ func _gmap_fill(j: Dictionary) -> void:
 				continue
 			var pe := Vector2((tx + 0.5) / GRES - world_off.x, (tz + 0.5) / GRES - world_off.y)
 			if edge_fn.is_valid() and bool(edge_fn.call(pe)):
-				gmap_img.set_pixel(tx, tz, Color(1.0, 0, 0, 1))      # fuori dall'isola (il vuoto scuro): niente sentiero
+				img.set_pixel(tx - shift.x, tz - shift.y, Color(1.0, 0, 0, 1))      # fuori dall'isola (il vuoto scuro): niente sentiero
 				continue
 			var rdv := _road_dist_sub(pe, sub)
 			var sd: float = rdv.x - rdv.y * 0.5
@@ -3113,9 +3153,10 @@ func _gmap_fill(j: Dictionary) -> void:
 			var ti := tz * gmap_w + tx
 			if not game_road_sd.is_empty() and game_road_sd[ti] <= sd + 0.001:
 				paved = game_road_paved[ti] / 255.0
-			gmap_img.set_pixel(tx, tz, Color(clampf(sd / 8.0 + 0.5, 0.0, 1.0), paved, 0, 1))
+			img.set_pixel(tx - shift.x, tz - shift.y, Color(clampf(sd / 8.0 + 0.5, 0.0, 1.0), paved, 0, 1))
 	j["gm_end"] = true
-	gmap_dirty = true
+	if not in_bg:
+		gmap_dirty = true
 
 
 func _world_clear() -> void:
@@ -3172,6 +3213,8 @@ func _edge_game(p: Vector2) -> bool:
 	if not gm.inb(c):
 		return true
 	var ei: int = gm.idx(c)
+	if bg_tid != -1 and OS.get_thread_caller_id() == bg_tid:
+		return bg_map["outside"][ei] == 1 and bg_map["grid"][ei] == 0 and (bg_map["gen"] as Dictionary).has(Vector2i(c.x / gm.CH, c.y / gm.CH))
 	return gm.outside[ei] == 1 and gm.grid[ei] == 0 and gm.gen_chunks.has(Vector2i(c.x / gm.CH, c.y / gm.CH))
 
 
@@ -3858,6 +3901,7 @@ func side_scroll_breakable_at(point: Vector2, radius: float) -> bool:
 
 
 func _world_init() -> void:
+	bg_sync()
 	_elev_build()
 	_gmap_init()
 	ed_load()
@@ -3956,6 +4000,7 @@ func _stream_near() -> void:
 
 ## uscendo nel mondo verso un interno i blocchi gia' costruiti non si buttano: si nascondono, cosi' al ritorno il mondo e' li' subito
 func _world_stash() -> void:
+	bg_sync()
 	_world_clear()
 	for k in chunks:
 		var nd := chunks[k]["node"] as Node3D
@@ -3968,6 +4013,7 @@ func _world_stash() -> void:
 
 
 func _world_unstash() -> void:
+	bg_sync()
 	world_stashed = false
 	for c in static_root.get_children():
 		c.queue_free()
@@ -4149,8 +4195,10 @@ func _bio_game(p: Vector2) -> int:
 	var c := Vector2i(floori(p.x + world_off.x), floori(p.y + world_off.y))
 	if not gm.inb(c):
 		return 0
-	var b := int(gm.biome[gm.idx(c)])
-	if b == 0 and not gm.gen_chunks.has(Vector2i(c.x / gm.CH, c.y / gm.CH)):
+	var in_bg: bool = bg_tid != -1 and OS.get_thread_caller_id() == bg_tid
+	var b := int(bg_map["biome"][gm.idx(c)] if in_bg else gm.biome[gm.idx(c)])
+	var made: Dictionary = bg_map["gen"] if in_bg else gm.gen_chunks
+	if b == 0 and not made.has(Vector2i(c.x / gm.CH, c.y / gm.CH)):
 		return 0
 	return b
 
@@ -4411,6 +4459,8 @@ func _process_inner(dt: float) -> void:
 				_drop_dyn(k)
 	if not active:
 		return
+	if bg_task != -1 and (str(gm.area) != "world" or not world_on or built_area != "world"):
+		bg_sync()
 	if str(gm.area) == "world":
 		if not world_on and built_area != "world" and world_stashed and world_stash_seed == int(gm.world_seed) and not chunks.is_empty() and not OS.get_cmdline_user_args().has("--nocache"):
 			_world_unstash()

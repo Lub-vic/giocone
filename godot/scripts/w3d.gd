@@ -248,6 +248,7 @@ func _build_view() -> void:
 
 
 func _new_world() -> void:
+	bg_sync()
 	for k in chunks:
 		(chunks[k]["node"] as Node3D).queue_free()
 	chunks.clear()
@@ -447,10 +448,114 @@ func _enqueue(k: Vector2i) -> void:
 	job_keys[k] = true
 
 
+# ------------------------------------------------------------------ secondo core
+## Terreno, erba e mappa dei sentieri (circa tre quarti del lavoro di un blocco) si calcolano su un altro core, cosi'
+## non rubano tempo ai fotogrammi. Regole: UN solo lavoro alla volta; il blocco in lavorazione e' suo (il gioco non lo
+## tocca); quelle funzioni non scrivono nulla di condiviso e leggono la mappa da una copia (vedi _bg_snapshot). Chi
+## cambia strade, rumori o mondo deve prima chiamare bg_sync(). Si spegne con --nothreads.
+var bg_enabled := not OS.get_cmdline_user_args().has("--nothreads")
+var bg_task := -1
+var bg_job: Dictionary = {}
+var bg_tid := -1                 # identificativo del thread mentre lavora (-1 = nessuno)
+const BG_LOOKAHEAD := 5          # quanti blocchi in coda si guardano per tenere occupati i due core
+
+
+## quale parte del blocco, adesso, puo' andare sull'altro core ("" = tocca al gioco)
+func _bg_phase(j: Dictionary) -> String:
+	if grid_road_fn.is_valid():
+		return ""
+	var s: int = j["step"]
+	if s <= 1:
+		return "terra"
+	if s == 5 or s == 6:
+		return "erba"
+	return ""
+
+
+## copia dei dati di gioco che il secondo core puo' leggere (la riempie la pelle)
+func _bg_snapshot() -> void:
+	pass
+
+
+## riporta nel gioco cio' che non si puo' scrivere dall'altro core
+func _bg_apply(_j: Dictionary) -> void:
+	pass
+
+
+func _bg_work(j: Dictionary, phase: String) -> void:
+	bg_tid = OS.get_thread_caller_id()
+	if phase == "terra":
+		while int(j["step"]) <= 1:
+			_job_step(j)
+	elif phase == "erba":
+		while int(j["step"]) == 5 or int(j["step"]) == 6:
+			_job_step(j)
+	else:
+		_gmap_fill(j)
+		j["gmap_done"] = true
+	bg_tid = -1
+
+
+func _bg_queued(j: Dictionary) -> bool:
+	for q in jobs:
+		if is_same(q, j):
+			return true
+	return false
+
+
+func _bg_finish() -> void:
+	WorkerThreadPool.wait_for_task_completion(bg_task)
+	bg_task = -1
+	var j := bg_job
+	bg_job = {}
+	if _bg_queued(j):      # se nel frattempo il blocco e' stato scartato, il risultato si butta
+		_bg_apply(j)
+
+
+## aspetta il lavoro in corso: obbligatorio prima di cambiare strade, rumori, area o mondo
+func bg_sync() -> void:
+	if bg_task != -1:
+		_bg_finish()
+
+
+func _bg_pump() -> void:
+	if bg_task != -1:
+		if not WorkerThreadPool.is_task_completed(bg_task):
+			return
+		_bg_finish()
+	for i in mini(jobs.size(), BG_LOOKAHEAD):
+		var j: Dictionary = jobs[i]
+		var phase := _bg_phase(j)
+		if phase != "":
+			_bg_snapshot()
+			bg_job = j
+			bg_task = WorkerThreadPool.add_task(_bg_work.bind(j, phase), true, "blocco 3D")
+			return
+
+
+## il primo blocco in coda su cui il gioco puo' lavorare adesso (-1: sono tutti dall'altra parte)
+func _bg_next(threaded: bool) -> int:
+	if not threaded:
+		return 0
+	for i in mini(jobs.size(), BG_LOOKAHEAD):
+		if not is_same(jobs[i], bg_job) and _bg_phase(jobs[i]) == "":
+			return i
+	return -1
+
+
 func _run_jobs(budget_ms: float) -> void:
 	var t0 := Time.get_ticks_usec()
+	# nei caricamenti (tutto subito) si lavora in fila come sempre
+	var threaded := bg_enabled and budget_ms < 40.0
+	if not threaded:
+		bg_sync()
 	while not jobs.is_empty():
-		var j: Dictionary = jobs[0]
+		if threaded:
+			_bg_pump()
+		var at := _bg_next(threaded)
+		if at < 0:
+			break
+		var j: Dictionary = jobs[at]
 		var t1 := Time.get_ticks_usec()
 		var st: int = j["step"]
 		var done := _job_step(j)
@@ -460,8 +565,10 @@ func _run_jobs(budget_ms: float) -> void:
 		step_n[st] = int(step_n.get(st, 0)) + 1
 		if done:
 			gen_ms = lerpf(gen_ms, float(j["us"]) / 1000.0, 0.2)
-			jobs.pop_front()
+			jobs.remove_at(at)
 			job_keys.erase(j["k"])
+		if threaded:
+			_bg_pump()
 		var spent := (Time.get_ticks_usec() - t0) / 1000.0
 		if spent > budget_ms:
 			break
