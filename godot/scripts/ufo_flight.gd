@@ -18,6 +18,13 @@ const LASER_RADIUS := 1.1
 const LASER_HEAT := 0.27       # al secondo di fuoco
 const LASER_COOL := 0.42
 
+## i mostri sotto tiro devono morire: ogni colpo toglie almeno questa parte della loro vita
+const LASER_BITE := 0.2        # ogni decimo di secondo di laser: mezzo secondo per abbatterne uno
+const BOMB_BITE := 1.0         # un oggetto che li centra li abbatte
+const FIRE_BITE := 0.15
+const BIG_BITE := 0.2          # quanto di tutto questo vale contro custodi e campioni
+const HIT_STAGGER := 0.35      # chi e' colpito barcolla, non scappa subito fuori tiro
+
 const DROP_CD := 0.5
 const DROP_TIME := 0.75
 ## oggetti del Cronotone usati come bombe: [id, nome, raggio, danno, ritardo, secondi di fiamme, stordisce, peso]
@@ -35,7 +42,13 @@ const TARGETS := {
 	"house": [100.0, 3.0], "chapel": [220.0, 3.4], "mausoleum": [150.0, 2.0],
 	"tree": [22.0, 0.8], "fence": [6.0, 0.5],
 	"lamp": [10.0, 0.45], "sign": [8.0, 0.5], "bush": [8.0, 0.7], "bench": [8.0, 0.8], "cart": [18.0, 1.1], "woodpile": [14.0, 0.9], "barrel": [8.0, 0.6], "crate": [8.0, 0.6], "hay": [8.0, 0.9],
+	"rock": [45.0, 1.0], "log": [12.0, 1.0], "grave": [18.0, 0.7], "scarecrow": [8.0, 0.6], "well": [60.0, 1.1], "gallows": [40.0, 1.4],
+	"pyre": [25.0, 1.2], "ruin": [90.0, 2.0], "field": [14.0, 2.6], "veg": [10.0, 2.2], "cathedral": [900.0, 8.0], "reed_clump": [6.0, 0.8],
+	"pine": [22.0, 0.9], "oak": [26.0, 1.2], "cypress": [18.0, 0.7], "charred_tree": [14.0, 0.8], "mangrove": [22.0, 1.1], "snow_pine": [22.0, 0.9], "willow": [24.0, 1.1],
 }
+const HUGE := 9.0              # le strutture piu' grandi di cosi' si sbriciolano una zona alla volta
+const WALL_HP := 80.0
+const WALL_HOLE := 2.4
 const BUILDINGS := ["house", "chapel", "mausoleum"]
 
 const REWIND_SPAN := 10.0      # secondi di storia che si possono ripercorrere
@@ -400,7 +413,7 @@ func _laser(dt: float) -> void:
 		laser_tick -= dt
 		if laser_tick <= 0.0:
 			laser_tick = 0.1
-			_hit(aim_point(), LASER_RADIUS, LASER_DPS * 0.1, 0.0)
+			_hit(aim_point(), LASER_RADIUS, LASER_DPS * 0.1, 0.0, LASER_BITE)
 			sk.burst3d(aim_point() * 16.0, Color(0.45, 0.9, 1.0), 6, 40.0, 0.25)
 	else:
 		heat = maxf(0.0, heat - LASER_COOL * dt)
@@ -487,7 +500,7 @@ func _explode(p: Vector2, kind: Array) -> void:
 		_boom(p, radius)
 		sk.burst3d(p * 16.0, Color(1.0, 0.55, 0.15), 28, radius * 30.0, 0.6)
 		main.shake(minf(7.0, radius * 1.3))
-	_hit(p, radius, float(kind[3]), float(kind[6]))
+	_hit(p, radius, float(kind[3]), float(kind[6]), 0.0 if float(kind[6]) > 0.0 else BOMB_BITE)
 	if float(kind[5]) > 0.0:
 		fires.append({"p": p, "r": radius * 0.8, "left": float(kind[5]), "tick": 0.0})
 
@@ -502,7 +515,7 @@ func _fires_update(dt: float) -> void:
 			for i in 3:
 				var q: Vector2 = (f["p"] as Vector2) + Vector2.from_angle(randf() * TAU) * randf() * float(f["r"])
 				sk.burst3d(q * 16.0, Color(1.0, 0.4, 0.08), 8, 26.0, 0.55)
-			_hit(f["p"], f["r"], 9.0, 0.0)
+			_hit(f["p"], f["r"], 9.0, 0.0, FIRE_BITE)
 		if float(f["left"]) <= 0.0:
 			fires.remove_at(n)
 
@@ -518,16 +531,28 @@ func targets_near(p: Vector2, radius: float) -> Array:
 			continue
 		for item in sk.chunks[ck].get("reg", []):
 			var kind := str(item[0])
-			if not TARGETS.has(kind):
-				continue
 			var local: Vector2 = item[1]
-			var size: float = TARGETS[kind][1]
+			var size: float = TARGETS[kind][1] if TARGETS.has(kind) else W3DStructs.radius(kind)
+			if size > HUGE:
+				continue
 			if (local + off).distance_to(p) > radius + size:
 				continue
 			var key := Vector2i(roundi(local.x * 100.0), roundi(local.y * 100.0))
 			var id := "g%d,%d" % [key.x, key.y]
 			if not gone.has(id):
 				out.append({"id": id, "kind": kind, "p": local + off, "local": local, "r": size, "chunk": ck, "key": key})
+		for piece: Dictionary in sk.chunks[ck].get("pieces", []):
+			if gone.has(piece["id"]) or piece.has("reg"):      # quelli di _obj sono gia' nell'elenco qui sopra
+				continue
+			var spot: Vector2 = piece["p"]
+			var reach: float = piece["r"]
+			var hit := spot
+			if piece.has("a"):      # un recinto: conta il punto del tratto piu' vicino
+				hit = Geometry2D.get_closest_point_to_segment(p - off, piece["a"], piece["b"])
+			if (hit + off).distance_to(p) > radius + reach:
+				continue
+			out.append({"id": piece["id"], "kind": piece["kind"], "p": hit + off, "local": spot, "hit": hit, "r": reach, "chunk": ck, "cols": piece["cols"], "piece": true})
+	out.append_array(_walls_near(p, radius))
 	# case, cappelle e mausolei disegnati sulla mappa (il villaggio)
 	for entry: Dictionary in _landmarks_near(p - off, radius + 8.0):
 		var name := str(entry["n"])
@@ -547,6 +572,40 @@ func targets_near(p: Vector2, radius: float) -> Array:
 	return out
 
 
+## le grandi strutture (castelli, forti, villaggi abbandonati) si sfondano a zone: ogni zona con un muro e' un bersaglio
+func _walls_near(p: Vector2, radius: float) -> Array:
+	var out: Array = []
+	var local: Vector2 = p - sk.world_off
+	var reach := radius + 0.4
+	for mc: Dictionary in sk.mega_cols.values():
+		var centre: Vector2 = mc["c"]
+		if float(mc["r"]) <= HUGE or local.distance_to(centre) > float(mc["r"]) + radius + 4.0:
+			continue
+		var lo := Vector2i(((local - Vector2(radius, radius)) / WALL_HOLE).floor())
+		var hi := Vector2i(((local + Vector2(radius, radius)) / WALL_HOLE).floor())
+		for cz in range(lo.y, hi.y + 1):
+			for cx in range(lo.x, hi.x + 1):
+				var mid := (Vector2(cx, cz) + Vector2(0.5, 0.5)) * WALL_HOLE
+				var id := "w%d,%d" % [cx, cz]
+				if gone.has(id) or mid.distance_to(local) > reach + WALL_HOLE * 0.5:
+					continue
+				for cl: Array in mc["cols"]:
+					if sk._col_hit(cl, mid, WALL_HOLE * 0.5):
+						out.append({"id": id, "kind": "wall", "p": mid + sk.world_off, "local": mid, "r": WALL_HOLE * 0.5,
+							"chunk": Vector2i(floori(centre.x / sk.CHS), floori(centre.y / sk.CHS)), "wall": true})
+						break
+	return out
+
+
+## quanta vita ha un bersaglio; per i generi senza una voce propria dipende dalla grandezza
+func _toughness(t: Dictionary) -> float:
+	if t.has("wall"):
+		return WALL_HP
+	if TARGETS.has(t["kind"]):
+		return TARGETS[t["kind"]][0]
+	return clampf(float(t["r"]) * float(t["r"]) * 14.0 + 8.0, 10.0, 200.0)
+
+
 ## i luoghi della mappa dei blocchi vicini (indice del motore 3D): scorrerli tutti a ogni colpo costava troppo
 func _landmarks_near(local: Vector2, radius: float) -> Array:
 	var out: Array = []
@@ -561,7 +620,7 @@ func _landmarks_near(local: Vector2, radius: float) -> Array:
 
 
 ## danni nel raggio a cose e mostri
-func _hit(p: Vector2, radius: float, amount: float, stun: float) -> void:
+func _hit(p: Vector2, radius: float, amount: float, stun: float, bite := 0.0) -> void:
 	for t in targets_near(p, radius):
 		_damage(t, amount)
 	for e in main.enemies.duplicate():
@@ -574,15 +633,18 @@ func _hit(p: Vector2, radius: float, amount: float, stun: float) -> void:
 			mood["dir"] = (q - p).normalized() if d > 0.1 else Vector2.from_angle(randf() * TAU)
 			mood["t"] = 2.5
 			mood["flee"] = true
-		if d > radius + 0.5:
+		if d > radius + maxf(0.5, float(e.radius) / 16.0):
 			continue
+		var big: bool = e.is_boss or e.champ
 		if stun > 0.0:
 			mood["stun"] = stun
-		_damage_monster(e, amount)
+		elif not big:
+			mood["stun"] = maxf(float(mood["stun"]), HIT_STAGGER)
+		_damage_monster(e, maxf(amount, float(e.max_hp) * bite * (BIG_BITE if big else 1.0)))
 
 
 func _damage(t: Dictionary, amount: float) -> void:
-	var full: float = TARGETS[t["kind"]][0]
+	var full := _toughness(t)
 	var before: float = damage.get(t["id"], {}).get("hp", full)
 	var left := before - amount
 	events.append([clock, "damage", {"id": t["id"], "hp": before, "had": damage.has(t["id"])}])
@@ -605,10 +667,15 @@ func _damage_monster(e, amount: float) -> void:
 func _break(t: Dictionary) -> void:
 	var building: bool = BUILDINGS.has(t["kind"])
 	var info := {"kind": t["kind"], "chunk": t["chunk"], "p": t["p"]}
-	if t.has("key"):
+	if t.has("wall"):
+		info["hole"] = true
+		sk.ufo_holes[t["id"]] = {"chunk": t["chunk"], "p": t["local"], "r": WALL_HOLE * 0.8}
+	elif t.has("piece"):
+		info["piece"] = true
+		sk.ufo_cut[t["id"]] = true
+	elif t.has("key"):
 		info["key"] = t["key"]
-		info["had"] = sk.ed_hide_keys.has(t["key"])
-		sk.ed_hide_keys[t["key"]] = true
+		sk.ufo_cut[t["id"]] = true
 	else:
 		info["cell"] = t["cell"]
 		sk.ufo_gone_cells[t["cell"]] = true
@@ -622,7 +689,10 @@ func _break(t: Dictionary) -> void:
 		main.shake(4.0)
 		main.snd("kill")
 	else:
-		sk.burst3d((t["p"] as Vector2) * 16.0, Color(0.55, 0.38, 0.2), 14, 60.0, 0.5)
+		var stony: bool = t["kind"] in ["wall", "rock", "grave", "ruin", "well", "cathedral", "thing"]
+		sk.burst3d((t["p"] as Vector2) * 16.0, Color(0.5, 0.48, 0.45) if stony else Color(0.55, 0.38, 0.2), 14, 60.0, 0.5)
+		if float(t["r"]) >= 2.5:
+			main.shake(2.5)
 	gone[t["id"]] = info
 	sk._rebuild_world_chunk(t["chunk"])
 	events.append([clock, "broken", {"id": t["id"]}])
@@ -632,9 +702,10 @@ func _unbreak(id: String, rebuild: bool) -> void:
 	if not gone.has(id):
 		return
 	var info: Dictionary = gone[id]
-	if info.has("key"):
-		if not bool(info["had"]):
-			sk.ed_hide_keys.erase(info["key"])
+	if info.has("hole"):
+		sk.ufo_holes.erase(id)
+	elif info.has("piece") or info.has("key"):
+		sk.ufo_cut.erase(id)
 	else:
 		sk.ufo_gone_cells.erase(info["cell"])
 	sk.ufo_rubble.erase(id)

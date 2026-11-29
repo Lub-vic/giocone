@@ -631,6 +631,80 @@ func _gmap_fill(_j: Dictionary) -> void:
 	pass
 
 
+# ------------------------------------------------------------------ oggetti distruttibili
+## Cio' che non passa da _obj (cespugli, carri, recinti, tombe, sassi, oggetti della mappa) annota quale fetta di
+## geometria e quali ostacoli ha creato. Chi lo distrugge segna il suo id in ufo_cut: il blocco si rigenera identico
+## e alla fine si taglia via solo quella fetta, quindi nient'altro nel mondo cambia.
+var piece_lock := 0               # > 0: si sta costruendo un oggetto piu' grande, che conta come un pezzo solo
+var ufo_cut: Dictionary = {}      # id del pezzo -> true
+var ufo_holes: Dictionary = {}    # id -> {chunk, p, r}: squarci nelle grandi strutture
+var few_graves := false           # mondo di gioco: i cimiteri veri li disegna la mappa, qui restano poche tombe sparse
+
+
+func _mark(o: W3DBuilder, cols: Array, lamps: Array) -> Array:
+	return [o.v.size(), cols.size(), lamps.size()]
+
+
+func _solid(kind: String, p: Vector2, mk: Array, o: W3DBuilder, cols: Array, lamps: Array, size: float, extra := {}) -> void:
+	if (piece_lock > 0 and not extra.has("reg")) or o.v.size() <= int(mk[0]):
+		return
+	var piece := {"id": "s%d,%d,%s" % [roundi(p.x * 100.0), roundi(p.y * 100.0), kind], "kind": kind, "p": p, "r": size,
+		"v0": int(mk[0]), "v1": o.v.size(), "cols": cols.slice(mk[1]), "lamps": lamps.slice(mk[2])}
+	piece.merge(extra, true)
+	o.pieces.append(piece)
+
+
+## pezzi da togliere perche' stanno davanti a una porta (lo decide il mondo di gioco)
+func _door_blockers(_j: Dictionary) -> Dictionary:
+	return {}
+
+
+func _cut_pieces(o: W3DBuilder, cols: Array, lamps: Array, extra := {}) -> void:
+	if ufo_cut.is_empty() and extra.is_empty():
+		return
+	var spans: Array = []
+	for piece: Dictionary in o.pieces:
+		if not ufo_cut.has(piece["id"]) and not extra.has(piece["id"]):
+			continue
+		spans.append(Vector2i(piece["v0"], piece["v1"]))
+		for cl in piece["cols"]:
+			for i in range(cols.size() - 1, -1, -1):
+				if is_same(cols[i], cl):
+					cols.remove_at(i)
+		for l in piece["lamps"]:
+			lamps.erase(l)
+		for smoke in piece.get("smokes", []):
+			o.smokes.erase(smoke)
+		for broken in piece.get("breakables", []):
+			o.breakables.erase(broken)
+		for key in piece.get("doors", []):
+			house_doors.erase(key)
+	if spans.is_empty():
+		return
+	# cio' che e' stato tolto davanti a una porta non esiste: esce anche dagli elenchi (non e' un bersaglio)
+	for i in range(o.reg.size() - 1, -1, -1):
+		var at: Vector2 = o.reg[i][1]
+		if extra.has("g%d,%d" % [roundi(at.x * 100.0), roundi(at.y * 100.0)]):
+			o.reg.remove_at(i)
+	for i in range(o.pieces.size() - 1, -1, -1):
+		if extra.has(o.pieces[i]["id"]):
+			o.pieces.remove_at(i)
+	spans.sort_custom(func(a, b): return a.x < b.x)
+	var nv := PackedVector3Array()
+	var nc := PackedColorArray()
+	var from := 0
+	for span: Vector2i in spans:
+		if span.x > from:
+			nv.append_array(o.v.slice(from, span.x))
+			nc.append_array(o.c.slice(from, span.x))
+		from = maxi(from, span.y)
+	if from < o.v.size():
+		nv.append_array(o.v.slice(from))
+		nc.append_array(o.c.slice(from))
+	o.v = nv
+	o.c = nc
+
+
 func _finalize(j: Dictionary) -> void:
 	var k: Vector2i = j["k"]
 	var x0: float = j["x0"]
@@ -664,6 +738,10 @@ func _finalize(j: Dictionary) -> void:
 			var c0 := cols.size()
 			_obj(str(mg[0]), o, mp, float(mg[2]), o.rn, cols, lamps)
 			mega_cols[str(mp)] = {"c": mp, "r": W3DStructs.radius(str(mg[0])), "cols": cols.slice(c0)}
+	_cut_pieces(o, cols, lamps, _door_blockers(j))
+	for hole: Dictionary in ufo_holes.values():
+		if hole["chunk"] == k:
+			_ed_cut(o, (hole["p"] as Vector2).x, (hole["p"] as Vector2).y, float(hole["r"]))
 	_ed_apply(j)
 	if not j.get("gmap_done", false):
 		_gmap_fill(j)
@@ -688,7 +766,7 @@ func _finalize(j: Dictionary) -> void:
 	if chunks.has(k):
 		(chunks[k]["node"] as Node3D).queue_free()    # blocco rigenerato (editor): il vecchio resta visibile fino a questo momento
 	vp.add_child(node)
-	chunks[k] = {"node": node, "cols": cols, "lamps": lamps, "reg": o.reg, "breakables": o.breakables, "gmesh": ground_mesh, "hs": j["hs"]}
+	chunks[k] = {"node": node, "cols": cols, "lamps": lamps, "reg": o.reg, "pieces": o.pieces, "breakables": o.breakables, "gmesh": ground_mesh, "hs": j["hs"]}
 
 
 # ------------------------------------------------------------------ terreno
@@ -1012,12 +1090,14 @@ func _big_things(j: Dictionary) -> void:
 				continue
 			var s := rr.randf_range(0.9, 2.1)
 			var rc2 := _rock_col(_bio_at(p2))
+			var rock_mk := _mark(o, cols, [])
 			o.rock(Vector3(p2.x, s * 0.4, p2.y), Vector3(s * 1.3, s * 0.85, s * 1.1), rc2, 0.14, 0.45, rr.randf() * TAU)
 			cols.append(["c", p2, s * 0.62])
 			for q in rr.randi_range(3, 7):
 				var a := rr.randf() * TAU
 				var rad2 := s * rr.randf_range(0.8, 1.7)
 				o.rock(Vector3(p2.x + cos(a) * rad2, 0.1, p2.y + sin(a) * rad2), Vector3(rr.randf_range(0.18, 0.5), rr.randf_range(0.14, 0.3), rr.randf_range(0.18, 0.5)), rc2.lerp(Color.WHITE, 0.04), 0.14, 0.45, rr.randf() * TAU)
+			_solid("rock", p2, rock_mk, o, cols, [], s * 0.75)
 	st = 3.0
 	for jj in int(CHS / st):
 		for ii in int(CHS / st):
@@ -1104,6 +1184,7 @@ func _big_things(j: Dictionary) -> void:
 
 
 func _bush(o: W3DBuilder, p: Vector2, r: RandomNumberGenerator, cols: Array) -> void:
+	var mk := _mark(o, cols, [])
 	var dry := r.randf() < 0.45
 	var base := Color(0.20, 0.17, 0.10) if dry else Color(0.10, 0.15, 0.085)
 	for i in r.randi_range(3, 5):
@@ -1115,11 +1196,14 @@ func _bush(o: W3DBuilder, p: Vector2, r: RandomNumberGenerator, cols: Array) -> 
 		o.cyl(t, 0.035, 0.012, r.randf_range(0.8, 1.4), 3, Color(0.2, 0.15, 0.1), 0.15, false)
 	if r.randf() < 0.5:
 		cols.append(["c", p, 0.55])
+	_solid("bush", p, mk, o, cols, [], 0.8)
 
 
 func _fallen_log(o: W3DBuilder, p: Vector2, r: RandomNumberGenerator) -> void:
 	var t := Transform3D(Basis(Vector3.UP, r.randf() * TAU) * Basis(Vector3.FORWARD, PI * 0.5), Vector3(p.x, 0.22, p.y))
+	var mk := _mark(o, [], [])
 	o.cyl(t, 0.24, 0.17, r.randf_range(1.8, 3.2), 5, Color(0.16, 0.115, 0.09), 0.14)
+	_solid("log", p, mk, o, [], [], 1.0)
 
 
 # ------------------------------------------------------------------ lotti
@@ -1161,6 +1245,8 @@ func _zone_grave(gx: int, gz: int) -> bool:
 	var gthr := 0.13
 	if bio_fn.is_valid() and _bio_at(Vector2((gx * 3 + 1.5) * LC, (gz * 3 + 1.5) * LC)) == 1:
 		gthr = 0.55
+	if few_graves:
+		gthr *= 0.45
 	if h < gthr:
 		var ctr := Vector2((gx * 3 + 1.5) * LC, (gz * 3 + 1.5) * LC)
 		res = float(_road_near(ctr)["d"]) > 13.0
@@ -1327,6 +1413,7 @@ func _wheat_field(o: W3DBuilder, p: Vector2, yaw: float, r: RandomNumberGenerato
 	var d := r.randf_range(4.2, 5.4)
 	var t := Transform3D(Basis(Vector3.UP, yaw), Vector3(p.x, 0, p.y))
 	var rows := int(d / 0.5)
+	var crop_mk := _mark(o, cols, [])
 	for i in rows:
 		var z := -d * 0.5 + (i + 0.5) * 0.5
 		o.box(t * Transform3D(Basis.IDENTITY, Vector3(0, 0.02, z)), Vector3(w, 0.05, 0.3), Color(0.12, 0.085, 0.055), 0.12, 8)
@@ -1339,6 +1426,7 @@ func _wheat_field(o: W3DBuilder, p: Vector2, yaw: float, r: RandomNumberGenerato
 			o.shard(base, tip, 0.13, 0.02, wc, 0.35, 0.12, 0.06)
 			# la spiga: un grano piu' chiaro in punta
 			o.shard(tip - (tip - base) * 0.25, tip + Vector3(0, 0.1, 0), 0.08, 0.015, Color(0.92, 0.76, 0.32), 0.3, 0.05, 0.03)
+	_solid("field", p, crop_mk, o, cols, [], 2.6)
 	var hx := w * 0.5 + 0.5
 	var hz := d * 0.5 + 0.5
 	var cs := [Vector2(-hx, -hz), Vector2(hx, -hz), Vector2(hx, hz), Vector2(-hx, hz)]
@@ -1356,6 +1444,7 @@ func _wheat_field(o: W3DBuilder, p: Vector2, yaw: float, r: RandomNumberGenerato
 ## orto: aiuole di cavoli e zucche con un cespuglio di bacche
 func _veg_patch(o: W3DBuilder, p: Vector2, yaw: float, r: RandomNumberGenerator, cols: Array) -> void:
 	var t := Transform3D(Basis(Vector3.UP, yaw), Vector3(p.x, 0, p.y))
+	var crop_mk := _mark(o, cols, [])
 	for i in 4:
 		var z := -1.6 + i * 1.05
 		o.box(t * Transform3D(Basis.IDENTITY, Vector3(0, 0.07, z)), Vector3(4.6, 0.14, 0.7), Color(0.14, 0.09, 0.06), 0.12, 8)
@@ -1366,6 +1455,7 @@ func _veg_patch(o: W3DBuilder, p: Vector2, yaw: float, r: RandomNumberGenerator,
 				o.blob(q, Vector3(0.24, 0.2, 0.24), Color(0.18, 0.3, 0.12).lerp(Color(0.26, 0.38, 0.16), r.randf()), 6, 3, 0.12, 0.05)
 			else:
 				o.blob(q + Vector3(0, 0.05, 0), Vector3(0.22, 0.18, 0.22), Color(0.7, 0.32, 0.08).lerp(Color(0.8, 0.45, 0.1), r.randf()), 6, 3, 0.1, 0.04)
+	_solid("veg", p, crop_mk, o, cols, [], 2.2)
 	var a := cp_corner(t, -2.7, -2.4)
 	var b := cp_corner(t, 2.7, -2.4)
 	var c := cp_corner(t, 2.7, 2.0)
@@ -1438,6 +1528,19 @@ func _grave_lot(o: W3DBuilder, ix: int, iz: int, r: RandomNumberGenerator, cols:
 	var hz2 := fposmod(sin(float(gx) * 3.9 + float(gz) * 17.3 + float(seed_v) * 0.31) * 43758.5453, 1.0)
 	var center := Vector2(ox + LC * 0.5, oz + LC * 0.5)
 	var built := false
+	if few_graves:
+		# solo qualche tomba abbandonata fra la vegetazione: niente cappelle, mausolei o cancellate
+		for i in r.randi_range(0, 2):
+			var spot := Vector2(ox + r.randf_range(1.0, LC - 1.0), oz + r.randf_range(1.0, LC - 1.0))
+			if float(_road_near(spot)["d"]) >= 2.4 and _free(spot, 0.9, cols):
+				_grave_item(o, spot, r, cols, lamps)
+		if r.randf() < 0.25:
+			_obj("tree", o, center, 0.0, r, cols, lamps)
+		for i in r.randi_range(0, 2):
+			_bush(o, Vector2(ox + r.randf_range(1, LC - 1), oz + r.randf_range(1, LC - 1)), r, cols)
+		if r.randf() < 0.3:
+			_bone(o, Vector3(ox + r.randf_range(0.5, LC - 0.5), 0.05, oz + r.randf_range(0.5, LC - 0.5)))
+		return
 	if zx == 1 and zz == 1:
 		if hz > 0.38:
 			_obj("chapel", o, center + Vector2(r.randf_range(-0.6, 0.6), 0), r.randf_range(-0.12, 0.12), r, cols, lamps)
@@ -1491,6 +1594,7 @@ func _grave_lot(o: W3DBuilder, ix: int, iz: int, r: RandomNumberGenerator, cols:
 
 
 func _grave_item(o: W3DBuilder, q: Vector2, r: RandomNumberGenerator, cols: Array, lamps: Array) -> void:
+	var mk := _mark(o, cols, lamps)
 	var stone := Color(0.30, 0.30, 0.32).lerp(Color(0.24, 0.30, 0.25), r.randf() * 0.5)
 	var yaw := r.randf() * TAU if r.randf() < 0.3 else r.randf_range(-0.6, 0.6)
 	var lean := Basis(Vector3.FORWARD, r.randf_range(-0.28, 0.28)) * Basis(Vector3.RIGHT, r.randf_range(-0.2, 0.2))
@@ -1549,6 +1653,7 @@ func _grave_item(o: W3DBuilder, q: Vector2, r: RandomNumberGenerator, cols: Arra
 		o.rock(t * Vector3(0.9, 0.2, 0.5), Vector3(0.6, 0.4, 0.5), stone * 0.9, 0.16, 0.4, yaw)
 		o.rock(t * Vector3(-0.7, 0.15, 0.9), Vector3(0.5, 0.3, 0.4), stone * 0.85, 0.16, 0.4, yaw)
 		cols.append(["c", q, 0.6])
+	_solid("grave", q, mk, o, cols, lamps, 0.7)
 
 
 func _mausoleum(o: W3DBuilder, p: Vector2, yaw: float, r: RandomNumberGenerator, cols: Array, lamps: Array) -> void:
@@ -1854,7 +1959,9 @@ func _fence_run(o: W3DBuilder, a: Vector2, b: Vector2, r: RandomNumberGenerator,
 		_fence_build(tmp, a, b, r, [], gate, ln)
 		return
 	o.breakables.append({"kind": "fence", "a": a, "b": b, "pos": center})
+	var mk := _mark(o, cols, [])
 	_fence_build(o, a, b, r, cols, gate, ln)
+	_solid("fence", center, mk, o, cols, [], 0.5, {"a": a, "b": b})
 
 
 func _fence_build(o: W3DBuilder, a: Vector2, b: Vector2, r: RandomNumberGenerator, cols: Array, gate: bool, ln: float) -> void:
@@ -1918,15 +2025,18 @@ func _hay(o: W3DBuilder, p: Vector2, r: RandomNumberGenerator, cols: Array) -> v
 
 
 func _woodpile(o: W3DBuilder, p: Vector2, yaw: float, r: RandomNumberGenerator, cols: Array) -> void:
+	var mk := _mark(o, cols, [])
 	for row in 3:
 		for i in 4 - row:
 			var q := Vector3(p.x + (i - (3 - row) * 0.5 + 0.5) * 0.36, 0.18 + row * 0.3, p.y)
 			var t := Transform3D(Basis(Vector3.UP, yaw) * Basis(Vector3.RIGHT, PI * 0.5), q)
 			o.cyl(t, 0.17, 0.15, 1.5, 5, Color(0.2, 0.14, 0.1), 0.16)
 	cols.append(["c", p, 0.9])
+	_solid("woodpile", p, mk, o, cols, [], 0.9)
 
 
 func _cart(o: W3DBuilder, p: Vector2, yaw: float, r: RandomNumberGenerator, cols: Array) -> void:
+	var mk := _mark(o, cols, [])
 	var t := Transform3D(Basis(Vector3.UP, yaw), Vector3(p.x, 0, p.y))
 	o.box(t * Transform3D(Basis.IDENTITY, Vector3(0, 0.75, 0)), Vector3(2.2, 0.5, 1.3), Color(0.22, 0.15, 0.1), 0.14, 8)
 	for sz in [-0.75, 0.75]:
@@ -1939,30 +2049,37 @@ func _cart(o: W3DBuilder, p: Vector2, yaw: float, r: RandomNumberGenerator, cols
 	if ch % 2 == 0:
 		o.box(t * Transform3D(Basis.IDENTITY, Vector3(0.55, 1.36, 0)), Vector3(1.0, 0.08, 1.1), Color(0.32, 0.14, 0.11), 0.1, 8)
 	cols.append(["b", p, Vector2(1.3, 0.8), yaw])
+	_solid("cart", p, mk, o, cols, [], 1.1)
 
 
 func _bench(o: W3DBuilder, p: Vector2, yaw: float, r: RandomNumberGenerator, cols: Array) -> void:
+	var mk := _mark(o, cols, [])
 	var t := Transform3D(Basis(Vector3.UP, yaw), Vector3(p.x, 0, p.y))
 	o.box(t * Transform3D(Basis.IDENTITY, Vector3(0, 0.5, 0)), Vector3(1.8, 0.1, 0.5), WOOD * 1.2, 0.12, 8)
 	for sx in [-0.7, 0.7]:
 		o.box(t * Transform3D(Basis.IDENTITY, Vector3(sx, 0.25, 0)), Vector3(0.1, 0.5, 0.4), WOOD, 0.12, 8)
 	cols.append(["b", p, Vector2(0.95, 0.3), yaw])
+	_solid("bench", p, mk, o, cols, [], 0.8)
 
 
 func _sign(o: W3DBuilder, p: Vector2, yaw: float, r: RandomNumberGenerator, cols: Array) -> void:
+	var mk := _mark(o, cols, [])
 	var t := Transform3D(Basis(Vector3.UP, yaw), Vector3(p.x, 0, p.y))
 	o.box(t * Transform3D(Basis.IDENTITY, Vector3(0, 1.1, 0)), Vector3(0.14, 2.2, 0.14), WOOD, 0.12, 8)
 	o.box(t * Transform3D(Basis(Vector3.FORWARD, r.randf_range(-0.15, 0.15)), Vector3(0.45, 1.9, 0)), Vector3(1.1, 0.4, 0.08), WOOD * 1.3, 0.12, 8)
 	cols.append(["c", p, 0.3])
+	_solid("sign", p, mk, o, cols, [], 0.5)
 
 
 func _scarecrow(o: W3DBuilder, p: Vector2, r: RandomNumberGenerator, cols: Array) -> void:
+	var mk := _mark(o, cols, [])
 	var t := Transform3D(Basis(Vector3.UP, r.randf() * TAU) * Basis(Vector3.RIGHT, r.randf_range(-0.1, 0.1)), Vector3(p.x, 0, p.y))
 	o.box(t * Transform3D(Basis.IDENTITY, Vector3(0, 1.0, 0)), Vector3(0.12, 2.0, 0.12), WOOD, 0.1, 8)
 	o.box(t * Transform3D(Basis.IDENTITY, Vector3(0, 1.55, 0)), Vector3(1.6, 0.1, 0.1), WOOD, 0.1, 8)
 	o.box(t * Transform3D(Basis.IDENTITY, Vector3(0, 1.3, 0)), Vector3(0.5, 0.7, 0.3), Color(0.2, 0.13, 0.1), 0.2, 8)
 	o.rock(Vector3(p.x, 2.2, p.y), Vector3(0.45, 0.45, 0.45), Color(0.45, 0.4, 0.3), 0.12, 0.25)
 	cols.append(["c", p, 0.4])
+	_solid("scarecrow", p, mk, o, cols, [], 0.6)
 
 
 func _well(o: W3DBuilder, p: Vector2, r: RandomNumberGenerator, cols: Array) -> void:
@@ -3250,13 +3367,25 @@ func _obj(k: String, o: W3DBuilder, p: Vector2, yaw: float, r: RandomNumberGener
 		tmp.con = o.con
 		tmp.gain = o.gain
 		var hd := house_doors.duplicate()
+		piece_lock += 1
 		_ed_make(k, tmp, p, yaw, r, [], [])
+		piece_lock -= 1
 		house_doors = hd
 		return
 	o.reg.append([k, p, yaw, st, ost])
 	if k in ["barrel", "crate", "hay"]:
 		o.breakables.append({"kind": k, "pos": p})
+	# ogni oggetto e' anche un pezzo: distruggendolo si taglia a blocco finito, cosi' chi viene dopo non ne occupa il posto
+	var mk := _mark(o, cols, lamps)
+	var smoke0 := o.smokes.size()
+	var breakable0 := o.breakables.size() - (1 if k in ["barrel", "crate", "hay"] else 0)
+	var doors_before: Array = house_doors.keys()
+	piece_lock += 1
 	_ed_make(k, o, p, yaw, r, cols, lamps)
+	piece_lock -= 1
+	_solid(k, p, mk, o, cols, lamps, 0.0, {"id": "g%d,%d" % [roundi(p.x * 100.0), roundi(p.y * 100.0)], "reg": true,
+		"smokes": o.smokes.slice(smoke0), "breakables": o.breakables.slice(breakable0),
+		"doors": house_doors.keys().filter(func(key): return not doors_before.has(key))})
 
 
 # ------------------------------------------------------------------ fumo dei camini

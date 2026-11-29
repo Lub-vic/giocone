@@ -130,6 +130,9 @@ static func _targets(m) -> Array:
 		out.append({"id": "entrance:%s" % id, "kind": "entrance", "cell": m.ENTR[id], "r": 5})
 	for arena in m.ARENAS:
 		out.append({"id": "arena:%s" % arena["id"], "kind": "arena", "cell": m.SEEDS[int(arena["si"])] + arena["off"], "r": int(arena["r"]) + 3})
+	var graves: Array = m.world_plan.get("cemeteries", [])
+	for i in graves.size():
+		out.append({"id": "cemetery:%d" % i, "kind": "cemetery", "cell": graves[i], "r": 10})
 	for po in m.pois:
 		var tpl: Dictionary = PoiData.by_id(str(po.get("tpl", "")))
 		out.append({"id": "poi:%d" % int(po["id"]), "kind": "poi", "cell": po["cell"], "r": int(tpl.get("r", 15))})
@@ -142,6 +145,8 @@ static func _protection(m, targets: Array) -> PackedByteArray:
 	mask.fill(0)
 	for target in targets:
 		mask = _protect_disc(m, mask, target["cell"], int(target["r"]) + 1)
+	for big: Dictionary in m.world_plan.get("large", []):
+		mask = _protect_disc(m, mask, big["pos"], int(float(big["r"]) + 1.0))
 	# La cattedrale viene piazzata dopo le strade: un sentiero nel suo ingombro la farebbe sparire.
 	var cathedral: Rect2i = m.cathedral_rect().grow(1)
 	for y in range(cathedral.position.y, cathedral.end.y):

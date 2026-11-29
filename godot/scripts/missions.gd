@@ -105,6 +105,8 @@ static func text(m) -> String:
 	if st.is_empty():
 		return ""
 	var t := str(st["txt"])
+	if str(st["id"]) == "radura" and radura_waiting(m):
+		return "PREPARATI: LE LUCI NON SONO ANCORA TORNATE. ESPLORA E CRESCI"
 	match str(st["id"]):
 		"level":
 			t = t % int(st["n"])
@@ -170,13 +172,18 @@ static func target(m) -> Variant:
 				return (m.barn_pos as Vector2) * 16.0
 		"radura":
 			var c := radura_cell(m)
-			if c.x >= 0:
+			if c.x >= 0 and not radura_waiting(m):
 				return m.cell_pos(c)
 		"bell":
 			for a in m.arenas:
 				if a["def"]["id"] == "a_vil":
 					return a["pos"]
 	return null
+
+
+## i requisiti ci sono ma non e' ancora l'ora: le luci non sono tornate
+static func radura_waiting(m) -> bool:
+	return StoryClock.on(m) and StoryClock.now(m) < StoryClock.due_at(m, "radura")
 
 
 ## il luogo del combattimento con l'ufo: lontano dal villaggio, ampio e il piu' pianeggiante possibile.
@@ -286,6 +293,9 @@ static func update(m) -> void:
 			if Story.is_done(m, "radura_done"):
 				m.journey_advance("L'UFO E' FUGGITO. LA CAMPANA DEI CONDANNATI HA COMINCIATO A SUONARE", 300, 1, 2)
 			else:
+				StoryClock.warn(m, "radura")
+				if radura_waiting(m):
+					return
 				var c := radura_cell(m)
 				if c.x >= 0 and m.state == "play" and not m.side_scroll_active and m.player.position.distance_to(m.cell_pos(c)) < RADURA_TRIGGER * 16.0:
 					m.start_story_clearing(m.cell_pos(c))

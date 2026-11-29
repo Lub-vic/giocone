@@ -2365,6 +2365,8 @@ var elev := PackedFloat32Array()
 var elev_tw := 0
 var elev_th := 0
 var elev_ok := false
+var elev_barn := Vector2(-1, -1)
+var mega_reach: Dictionary = {}      # posizione della grande struttura -> fin dove arriva davvero
 var elev_seed := -1
 var elev_tex: ImageTexture
 var g_w := 0
@@ -2464,12 +2466,8 @@ func _elev_build() -> void:
 		g_rough = _blur_grid(g_rough)
 	g_river = _blur_grid(g_river)
 	elev_sites.clear()
-	for pr in [[0, 31.0], [2, 14.0], [3, 14.0], [5, 12.0]]:
-		var sc := Vector2(gm.SEEDS[int(pr[0])])
-		elev_sites.append([sc, float(pr[1]), float(pr[1]) + 10.0, _elev_flatten_h(sc.x, sc.y)])
-	for e in gm.ENTR.values():
-		var ec := Vector2(e)
-		elev_sites.append([ec, 5.0, 14.0, _elev_flatten_h(ec.x, ec.y)])
+	for site: Array in WorldPlan.terraces(gm):
+		_add_site(site)
 	elev_tw = ceili(float(W) / ET)
 	elev_th = ceili(float(H) / ET)
 	elev.resize(elev_tw * elev_th)
@@ -2477,22 +2475,14 @@ func _elev_build() -> void:
 		for ti in elev_tw:
 			var cx2 := (ti + 0.5) * ET
 			var cz2 := (tj + 0.5) * ET
-			var h := _elev_flatten_h(cx2, cz2)
-			for st in elev_sites:
-				var sc2: Vector2 = st[0]
-				var dx := cx2 - sc2.x
-				var dz := cz2 - sc2.y
-				var rb: float = st[2]
-				if absf(dx) > rb or absf(dz) > rb:
-					continue
-				var f := 1.0 - smoothstep(float(st[1]), rb, sqrt(dx * dx + dz * dz))
-				if f > 0.0:
-					h = lerpf(h, float(st[3]), f)
-			elev[tj * elev_tw + ti] = h
-	var img := Image.create_from_data(elev_tw, elev_th, false, Image.FORMAT_RF, elev.to_byte_array())
-	img.convert(Image.FORMAT_RH)
-	elev_tex = ImageTexture.create_from_image(img)
-	RenderingServer.global_shader_parameter_set("w3d_elev", elev_tex)
+			elev[tj * elev_tw + ti] = _elev_flatten_h(cx2, cz2)
+	for st: Array in elev_sites:
+		_blend_site(st)
+	_level_sites(Rect2i(0, 0, elev_tw, elev_th))
+	elev_barn = gm.barn_pos
+	if gm.barn_pos.x >= 0.0:
+		_add_barn_site()
+	_elev_upload()
 	elev_ok = true
 	elev_seed = int(gm.world_seed)
 	var mx := -99.0
@@ -2501,6 +2491,61 @@ func _elev_build() -> void:
 		mx = maxf(mx, hv)
 		mn = minf(mn, hv)
 	print("QUOTE: mappa %dx%d, quota %.2f..%.2f, calcolata in %d ms" % [elev_tw, elev_th, mn, mx, Time.get_ticks_msec() - t0])
+
+
+## due terrazzamenti che si toccano stanno alla stessa quota
+func _add_site(site: Array) -> void:
+	var sc: Vector2 = site[0]
+	var level := _elev_flatten_h(sc.x, sc.y)
+	for st in elev_sites:
+		if sc.distance_to(st[0]) < float(site[1]) + float(st[1]):
+			level = st[3]
+			break
+	elev_sites.append([sc, float(site[1]), float(site[2]), level])
+
+
+## i texel della mappa delle quote che un cerchio puo' toccare
+func _site_texels(centre: Vector2, radius: float) -> Rect2i:
+	var lo := Vector2i(((centre - Vector2(radius, radius)) / ET).floor())
+	var hi := Vector2i(((centre + Vector2(radius, radius)) / ET).ceil())
+	return Rect2i(lo, hi - lo + Vector2i.ONE).intersection(Rect2i(0, 0, elev_tw, elev_th))
+
+
+func _blend_site(st: Array) -> void:
+	var centre: Vector2 = st[0]
+	var box := _site_texels(centre, st[2])
+	for tj in range(box.position.y, box.end.y):
+		for ti in range(box.position.x, box.end.x):
+			var d := Vector2((ti + 0.5) * ET, (tj + 0.5) * ET).distance_to(centre)
+			var f := 1.0 - smoothstep(float(st[1]), float(st[2]), d)
+			if f > 0.0:
+				elev[tj * elev_tw + ti] = lerpf(elev[tj * elev_tw + ti], float(st[3]), f)
+
+
+## dentro un terrazzamento il piano e' esatto: il raccordo di un vicino non lo inclina (fra due vale il primo)
+func _level_sites(within: Rect2i) -> void:
+	for n in range(elev_sites.size() - 1, -1, -1):
+		var st: Array = elev_sites[n]
+		var centre: Vector2 = st[0]
+		var box := _site_texels(centre, st[1]).intersection(within)
+		for tj in range(box.position.y, box.end.y):
+			for ti in range(box.position.x, box.end.x):
+				if Vector2((ti + 0.5) * ET, (tj + 0.5) * ET).distance_to(centre) <= float(st[1]):
+					elev[tj * elev_tw + ti] = float(st[3])
+
+
+## anche il fienile sta in piano; il suo posto si sceglie dopo: si ritocca solo quella zona
+func _add_barn_site() -> void:
+	_add_site([gm.barn_pos, 12.0, 24.0])
+	_blend_site(elev_sites[elev_sites.size() - 1])
+	_level_sites(_site_texels(gm.barn_pos, 24.0))
+
+
+func _elev_upload() -> void:
+	var img := Image.create_from_data(elev_tw, elev_th, false, Image.FORMAT_RF, elev.to_byte_array())
+	img.convert(Image.FORMAT_RH)
+	elev_tex = ImageTexture.create_from_image(img)
+	RenderingServer.global_shader_parameter_set("w3d_elev", elev_tex)
 
 
 ## accende/spegne le quote negli shader (spente negli interni)
@@ -2513,6 +2558,11 @@ func _elev_set(on: bool) -> void:
 func elev_at(cx: float, cz: float) -> float:
 	if not elev_ok or not world_on:
 		return 0.0
+	return _elev_raw(cx, cz)
+
+
+## la quota dalla mappa, anche mentre il mondo si sta ancora preparando
+func _elev_raw(cx: float, cz: float) -> float:
 	var fx := clampf(cx / ET - 0.5, 0.0, elev_tw - 1.001)
 	var fz := clampf(cz / ET - 0.5, 0.0, elev_th - 1.001)
 	var i0 := floori(fx)
@@ -2604,9 +2654,10 @@ func _index_landmarks() -> void:
 			landmarks_dirty[key] = true
 	for i in range(landmarks_seen, gm.landmarks.size()):
 		var entry: Dictionary = gm.landmarks[i]
-		if not entry["ghost"] and _touches_village_link(entry):
-			# i raccordi con il villaggio restano sgombri: l'oggetto non si disegna e non occupa
+		if not entry["ghost"] and (_touches_village_link(entry) or _unfit_landmark(entry)):
+			# raccordi col villaggio, grandi strutture, pendii: l'oggetto non si disegna e non occupa
 			entry["ghost"] = true
+			_drop_map_door(entry)
 			var size: Vector2i = entry["f"]
 			for dy in size.y:
 				for dx in size.x:
@@ -2622,6 +2673,59 @@ func _index_landmarks() -> void:
 			else:
 				landmarks_dirty[key] = true
 	landmarks_seen = gm.landmarks.size()
+
+
+## un oggetto della mappa dentro una grande struttura, o un edificio che starebbe in pendio
+func _unfit_landmark(entry: Dictionary) -> bool:
+	var rect := Rect2(Vector2(entry["c"] as Vector2i), Vector2(entry["f"] as Vector2i))
+	var centre := rect.get_center()
+	for big: Dictionary in gm.world_plan.get("large", []):
+		if centre.distance_to(Vector2(big["pos"] as Vector2i)) < float(big["r"]):
+			return true
+	var name := str(entry["n"])
+	if name.begins_with("roof_") and _house_in_a_doorway(entry):
+		return true
+	if not elev_ok or name.begins_with("cathedral_top") or not W3DLandmarks._starts(name, W3DLandmarks.DOORED):
+		return false
+	var lo := 1e9
+	var hi := -1e9
+	for q in WorldPlan.samples(centre, rect.size * 0.5, 0.0, WorldPlan.SLOPE_MARGIN):
+		var h := _elev_raw(q.x, q.y)
+		lo = minf(lo, h)
+		hi = maxf(hi, h)
+	return hi - lo > WorldPlan.MAX_SLOPE
+
+
+## una casa comune che occupa la soglia di un altro edificio cede il posto (le botteghe e i luoghi restano)
+func _house_in_a_doorway(house: Dictionary) -> bool:
+	var rect := Rect2i(house["c"], house["f"])
+	var door := Vector2i(rect.position.x + rect.size.x / 2, rect.end.y)
+	var after := false
+	for other: Dictionary in gm.landmarks:
+		if is_same(other, house):
+			after = true
+			continue
+		if other["ghost"] or not W3DLandmarks._starts(str(other["n"]), W3DLandmarks.DOORED):
+			continue
+		var theirs := Rect2i(other["c"], other["f"])
+		if rect.has_point(Vector2i(theirs.position.x + theirs.size.x / 2, theirs.end.y)):
+			return true
+		# la soglia della casa dentro un altro edificio: fra due case cede la seconda
+		if theirs.has_point(door) and (not after or not str(other["n"]).begins_with("roof_")):
+			return true
+	return false
+
+
+## l'edificio che non si disegna non lascia una porta nel vuoto
+func _drop_map_door(entry: Dictionary) -> void:
+	if not W3DLandmarks._starts(str(entry["n"]), W3DLandmarks.DOORED):
+		return
+	var rect := Rect2i(entry["c"], entry["f"])
+	for list: Array in [gm.map_doors, gm.doors]:
+		for i in range(list.size() - 1, -1, -1):
+			var cell: Vector2i = list[i]["cell"]
+			if cell.x >= rect.position.x and cell.x < rect.end.x and cell.y >= rect.end.y and cell.y <= rect.end.y + 1:
+				list.remove_at(i)
 
 
 func _touches_village_link(entry: Dictionary) -> bool:
@@ -2716,7 +2820,14 @@ func _landmarks_slice(j: Dictionary) -> bool:
 	while i < list.size() and Time.get_ticks_usec() - t0 < 3000:
 		var entry: Dictionary = list[i]
 		if not entry["ghost"] and not ufo_gone_cells.has(entry["c"]):
+			var mk := _mark(o, j["cols"], j["lamps"])
+			piece_lock += 1
 			W3DLandmarks.build(self, entry, o, j["cols"], j["lamps"])
+			piece_lock -= 1
+			var piece_kind := W3DLandmarks.piece_kind(str(entry["n"]))
+			if piece_kind != "":
+				var foot: Vector2i = entry["f"]
+				_solid(piece_kind, W3DLandmarks.anchor(entry, world_off), mk, o, j["cols"], j["lamps"], maxf(foot.x, foot.y) * 0.5)
 		i += 1
 	road_guard = was_guarding
 	j["lm_i"] = i
@@ -2816,7 +2927,7 @@ func _covers_game_road(cols: Array, from: int) -> bool:
 func _build_mark(builders: Array, cols: Array, lamps: Array) -> Dictionary:
 	var sizes: Array = []
 	for b: W3DBuilder in builders:
-		sizes.append([b.v.size(), b.reg.size(), b.breakables.size(), b.smokes.size()])
+		sizes.append([b.v.size(), b.reg.size(), b.breakables.size(), b.smokes.size(), b.pieces.size(), b.bodies.size()])
 	return {"builders": sizes, "cols": cols.size(), "lamps": lamps.size(), "doors": house_doors.keys()}
 
 
@@ -2829,6 +2940,8 @@ func _build_rollback(mark: Dictionary, builders: Array, cols: Array, lamps: Arra
 		b.reg.resize(sizes[1])
 		b.breakables.resize(sizes[2])
 		b.smokes.resize(sizes[3])
+		b.pieces.resize(sizes[4])
+		b.bodies.resize(sizes[5])
 	cols.resize(mark["cols"])
 	lamps.resize(mark["lamps"])
 	var before: Array = mark["doors"]
@@ -2842,40 +2955,160 @@ func _guarding_roads() -> bool:
 
 
 func _obj(k: String, o: W3DBuilder, p: Vector2, yaw: float, r: RandomNumberGenerator, cols: Array, lamps: Array) -> void:
-	if not _guarding_roads():
+	# le grandi strutture si vedono sempre (le strade girano gia' attorno), e il fienile serve alla storia
+	if not _guarding_roads() or W3DBig.KINDS.has(k) or k == "barn":
 		super(k, o, p, yaw, r, cols, lamps)
 		return
+	var building := WorldPlan.BUILDING_KINDS.has(k)
 	var mark := _build_mark([o], cols, lamps)
 	var state_before := r.state
 	var colour_before := o.rn.state
 	super(k, o, p, yaw, r, cols, lamps)
-	if not _covers_game_road(cols, mark["cols"]):
+	# in pendio o sull'acqua un edificio non si costruisce
+	var unfit := building and _bad_ground(cols, mark["cols"])
+	if not unfit and not _covers_game_road(cols, mark["cols"]) and not (building and _building_clash(o, cols, mark)):
+		_keep_body(building, o, cols, mark["cols"])
 		return
 	# le estrazioni successive devono restare quelle della prima costruzione, ovunque finisca l'oggetto
 	var state_after := r.state
 	var colour_after := o.rn.state
 	var first: Array = cols.slice(mark["cols"])      # l'ingombro e' lo stesso ovunque: basta spostarlo
 	_build_rollback(mark, [o], cols, lamps)
-	for shift: float in RELOCATE_STEPS:
-		for a in 8:
-			var q := p + Vector2.from_angle(TAU * a / 8.0) * shift
-			if (edge_fn.is_valid() and bool(edge_fn.call(q))) or _clear_at(q, 1.0):
-				continue
-			# ricostruire un oggetto costa fino a 14 ms: farlo per ogni posto scartato dava scatti di oltre 200 ms
-			if _spot_taken(first, q - p, cols):
-				continue
-			r.state = state_before
-			o.rn.state = colour_before
-			super(k, o, q, yaw, r, cols, lamps)
-			if not _covers_game_road(cols, mark["cols"]) and not _overlaps_earlier(cols, mark["cols"]):
-				r.state = state_after
-				o.rn.state = colour_after
-				relocated_count += 1
-				return
-			_build_rollback(mark, [o], cols, lamps)
+	if not unfit:
+		for shift: float in RELOCATE_STEPS:
+			for a in 8:
+				var q := p + Vector2.from_angle(TAU * a / 8.0) * shift
+				if (edge_fn.is_valid() and bool(edge_fn.call(q))) or _clear_at(q, 1.0):
+					continue
+				# ricostruire un oggetto costa fino a 14 ms: farlo per ogni posto scartato dava scatti di oltre 200 ms
+				if _spot_taken(first, q - p, cols) or (building and _bad_ground(_shifted(first, q - p), 0)):
+					continue
+				r.state = state_before
+				o.rn.state = colour_before
+				super(k, o, q, yaw, r, cols, lamps)
+				if not _covers_game_road(cols, mark["cols"]) and not _overlaps_earlier(cols, mark["cols"]) and not (building and (_bad_ground(cols, mark["cols"]) or _building_clash(o, cols, mark))):
+					r.state = state_after
+					o.rn.state = colour_after
+					relocated_count += 1
+					_keep_body(building, o, cols, mark["cols"])
+					return
+				_build_rollback(mark, [o], cols, lamps)
 	r.state = state_after
 	o.rn.state = colour_after
 	removed_count += 1
+
+
+func _shifted(shape: Array, delta: Vector2) -> Array:
+	var out: Array = []
+	for cl: Array in shape:
+		var moved := cl.duplicate()
+		moved[1] = (cl[1] as Vector2) + delta
+		out.append(moved)
+	return out
+
+
+## il corpo di un edificio e' il suo ostacolo piu' grande: {centro (celle di gioco), mezze misure, rotazione}
+func _body_of(cols: Array, from: int) -> Dictionary:
+	var out := {}
+	var best := 0.0
+	for i in range(from, cols.size()):
+		var cl: Array = cols[i]
+		var area := PI * float(cl[2]) * float(cl[2]) if cl[0] == "c" else 4.0 * (cl[2] as Vector2).x * (cl[2] as Vector2).y
+		if area > best:
+			best = area
+			out = {"p": (cl[1] as Vector2) + world_off, "half": Vector2.ONE * float(cl[2]) if cl[0] == "c" else cl[2], "yaw": 0.0 if cl[0] == "c" else float(cl[3])}
+	return out
+
+
+func _bad_ground(cols: Array, from: int) -> bool:
+	var body := _body_of(cols, from)
+	if body.is_empty() or not elev_ok:
+		return false
+	var lo := 1e9
+	var hi := -1e9
+	for q in WorldPlan.samples(body["p"], body["half"], body["yaw"], WorldPlan.SLOPE_MARGIN):
+		var h := _elev_raw(q.x, q.y)
+		lo = minf(lo, h)
+		hi = maxf(hi, h)
+		if hi - lo > WorldPlan.MAX_SLOPE:
+			return true
+	for q in WorldPlan.samples(body["p"], body["half"], body["yaw"], 0.0):
+		var c := Vector2i(q.floor())
+		if gm.inb(c) and gm.water.size() > gm.idx(c) and gm.water[gm.idx(c)] == 1:
+			return true
+	return false
+
+
+func _body_poly(body: Dictionary) -> PackedVector2Array:
+	var half: Vector2 = (body["half"] as Vector2) - Vector2.ONE * 0.2
+	var cs := cos(float(body["yaw"]))
+	var sn := sin(float(body["yaw"]))
+	var out := PackedVector2Array()
+	for k: Vector2 in [Vector2(-1, -1), Vector2(1, -1), Vector2(1, 1), Vector2(-1, 1)]:
+		var l := k * half
+		out.append((body["p"] as Vector2) + Vector2(l.x * cs + l.y * sn, -l.x * sn + l.y * cs))
+	return out
+
+
+## un edificio non si compenetra con un altro e non nasce con la porta ostruita
+func _building_clash(o: W3DBuilder, cols: Array, mark: Dictionary) -> bool:
+	var body := _body_of(cols, mark["cols"])
+	if not body.is_empty():
+		var poly := _body_poly(body)
+		for other: PackedVector2Array in o.bodies:
+			if not Geometry2D.intersect_polygons(poly, other).is_empty():
+				return true
+	var before: Array = mark["doors"]
+	for key in house_doors:
+		if before.has(key):
+			continue
+		var front := _door_front(house_doors[key])
+		var c := Vector2i((front + world_off).floor())
+		if gm.inb(c) and gm.water.size() > gm.idx(c) and gm.water[gm.idx(c)] == 1:
+			return true
+		for i in int(mark["cols"]):
+			if _col_hit(cols[i], front, 0.35):
+				return true
+	return false
+
+
+func _keep_body(building: bool, o: W3DBuilder, cols: Array, from: int) -> void:
+	var body := _body_of(cols, from) if building else {}
+	if not body.is_empty():
+		o.bodies.append(_body_poly(body))
+
+
+## il punto davanti a una porta, lo stesso da cui si entra (coordinate del motore)
+func _door_front(door: Vector3) -> Vector2:
+	return Vector2(door.x, door.y) + Vector2(cos(door.z), -sin(door.z)) * 2.4
+
+
+## cespugli, cataste, recinti e arredi finiti davanti a una porta si tolgono
+func _door_blockers(j: Dictionary) -> Dictionary:
+	var out := {}
+	if not world_on or grid_road_fn.is_valid():
+		return out
+	var box := Rect2(float(j["x0"]), float(j["z0"]), CHS, CHS).grow(4.0)
+	var fronts: Array = []
+	for key in house_doors:
+		var front := _door_front(house_doors[key])
+		if box.has_point(front):
+			fronts.append(front)
+	for door: Dictionary in gm.map_doors:
+		var front2: Vector2 = Vector2(door["cell"] as Vector2i) + Vector2(0.5, 0.5) - world_off
+		if box.has_point(front2):
+			fronts.append(front2)
+	if fronts.is_empty():
+		return out
+	for piece: Dictionary in (j["o"] as W3DBuilder).pieces:
+		var kind: String = piece["kind"]
+		if WorldPlan.BUILDING_KINDS.has(kind) or W3DBig.KINDS.has(kind) or kind == "cathedral":
+			continue
+		for cl: Array in piece["cols"]:
+			if fronts.any(func(f): return _col_hit(cl, f, 0.45)):
+				out[piece["id"]] = true
+				break
+	return out
 
 
 ## il CORPO dell'oggetto (l'ingombro piu' grande), spostato di "delta", coprirebbe una strada o un oggetto gia'
@@ -3946,8 +4179,13 @@ func _world_init() -> void:
 	grid_road_fn = Callable()
 	bio_fn = Callable(self, "_bio_game")
 	megas.clear()
+	few_graves = true
 	_rebuild_clear_pts()
 	_plan_megas()
+	if gm.barn_pos != elev_barn and gm.barn_pos.x >= 0.0:
+		elev_barn = gm.barn_pos
+		_add_barn_site()
+		_elev_upload()
 	pos = gm.player.position / 16.0      # la posizione dell'ultimo fotogramma e' ancora quella dell'interno
 	fade_a = 27.0       # visibilita' del mondo aperto (negli interni e' piu' ampia: costruire quell'anello sarebbe 3 volte piu' lento)
 	var sp := pos
@@ -3978,7 +4216,7 @@ func _rebuild_clear_pts() -> void:
 		var gc := Vector2(g.cell) + Vector2(0.5, 0.5) - world_off
 		clear_pts.append(Vector3(gc.x, gc.y, 4.5 if g.kind == "portal" else 2.4))
 	for mg in megas:
-		clear_pts.append(Vector3((mg[1] as Vector2).x, (mg[1] as Vector2).y, W3DStructs.radius(str(mg[0]))))
+		clear_pts.append(Vector3((mg[1] as Vector2).x, (mg[1] as Vector2).y, float(mega_reach.get(str(mg[1]), W3DStructs.radius(str(mg[0]))))))
 
 
 var world_stashed := false
@@ -4054,56 +4292,22 @@ var mega_seed := -1
 ## Dentro ci sono guardiani e un tesoro (aggiunti una volta sola per partita).
 func _plan_megas() -> void:
 	megas.clear()
-	var ZC := 4
-	var zone := float(CHS * ZC)
 	var W := float(Game.MW)
 	var H := float(Game.MH)
-	var avoid: Array = []
-	for s in gm.SEEDS:
-		avoid.append([Vector2(s), 30.0])
-	for e in gm.ENTR.values():
-		avoid.append([Vector2(e), 14.0])
-	for po in gm.pois:
-		avoid.append([Vector2(po["cell"]), 16.0])
-	for a in gm.arenas:
-		avoid.append([(a["pos"] as Vector2) / 16.0, 16.0])
 	var add_ents: bool = mega_seed != int(gm.world_seed)
-	for zx in range(floori(-world_off.x / zone) - 1, ceili((W - world_off.x) / zone) + 1):
-		for zz in range(floori(-world_off.y / zone) - 1, ceili((H - world_off.y) / zone) + 1):
+	# le grandi strutture le decide il piano del mondo (world_plan.gd), prima di strade secondarie e luoghi
+	for big: Dictionary in gm.world_plan.get("large", []):
+		var kind: String = big["kind"]
+		var mg := Vector2(big["pos"] as Vector2i) + Vector2(0.5, 0.5)
+		var mp := mg - world_off
+		var yaw: float = big["yaw"]
+		megas.append([kind, mp, yaw])
+		clear_pts.append(Vector3(mp.x, mp.y, float(big["r"])))
+		mega_reach[str(mp)] = float(big["r"])
+		if add_ents:
 			var zr := RandomNumberGenerator.new()
-			zr.seed = hash(Vector3i(zx, zz, seed_v + 4242))
-			if zr.randf() > 0.55:
-				continue
-			var mp := Vector2((zx + 0.15 + zr.randf() * 0.7) * zone, (zz + 0.15 + zr.randf() * 0.7) * zone)
-			var yaw := zr.randf() * TAU
-			var mg := mp + world_off
-			if mg.x < 20.0 or mg.y < 20.0 or mg.x > W - 20.0 or mg.y > H - 20.0:
-				continue
-			var kind := W3DStructs.pick_big(_bio_at(mp), zr)
-			if kind == "":
-				continue
-			var rad := W3DStructs.radius(kind)
-			var ok := true
-			for q in avoid:
-				if mg.distance_to(q[0]) < float(q[1]) + rad:
-					ok = false
-			if not ok:
-				continue
-			if float(_road_near(mp)["d"]) < rad * 0.45:
-				continue
-			var pts: Array = [Vector2.ZERO]
-			for ang in 8:
-				pts.append(Vector2.from_angle(ang * PI * 0.25) * rad * 0.7)
-			for pt in pts:
-				var c := Vector2i(floori(mg.x + pt.x), floori(mg.y + pt.y))
-				if not gm.inb(c) or bool(edge_fn.call(mp + pt)) or gm.water[gm.idx(c)] == 1:
-					ok = false
-			if not ok:
-				continue
-			megas.append([kind, mp, yaw])
-			clear_pts.append(Vector3(mp.x, mp.y, rad))
-			if add_ents:
-				_mega_guardians(kind, mg, yaw, zr)
+			zr.seed = hash(Vector3i(int(mg.x), int(mg.y), seed_v + 4242))
+			_mega_guardians(kind, mg, yaw, zr)
 	# il granaio del villaggio: fuori dalle case, verso l'interno dell'isola, sempre nello stesso posto
 	var vc := Vector2(gm.SEEDS[0])
 	var inward := (Vector2(W, H) * 0.5 - vc).normalized()

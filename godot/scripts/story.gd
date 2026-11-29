@@ -36,7 +36,7 @@ static var barn_prev_horde_t := 0.0
 static var barn_runtime := false
 static var left_n := 0
 static var timer := 0.0
-const UFO_AFTER := 60.0
+const UFO_AFTER := 60.0      # solo nelle prove senza orologio: in partita il rapimento ha il suo minuto
 static var ufo_last := Vector2.ZERO
 static var ufo_log := -1
 static var ufo_pre_t := -100.0
@@ -182,6 +182,7 @@ static func village_free(m) -> bool:
 
 
 static func on_prison_exit(m) -> void:
+	StoryClock.start(m)      # l'orologio della storia parte qui
 	runner = null
 	runner_done = false     # il fuggiasco arrivera' di corsa dal villaggio (vedi update)
 
@@ -356,6 +357,7 @@ static func _run_to_hero_barn(m, dt: float) -> void:
 
 static func _finish_barn_assault(m) -> void:
 	flags(m)[BARN_ASSAULT] = "done"
+	m.persist[StoryClock.BARN_END] = StoryClock.now(m)
 	_restore_barn_mode(m)
 	m.popup(m.player.position + Vector2(0, -30), "RISERVE DEL FIENILE SALVE!", Color(1.0, 0.85, 0.5))
 	m.snd("level")
@@ -377,9 +379,13 @@ static func _barn_update(m, dt: float) -> void:
 	if status == "":
 		if m.area != "world":
 			return
+		StoryClock.warn(m, "fienile")
 		if m.state == "play":
 			barn_wait += dt
-		if barn_wait < BARN_DELAY:
+		if StoryClock.on(m):      # il contadino arriva al suo minuto, poco prima dell'assalto
+			if not StoryClock.ready(m, "fienile", StoryClock.due_at(m, "fienile") - StoryClock.cfg("fienile", "contadino_prima_minuti") * 60.0):
+				return
+		elif barn_wait < BARN_DELAY:
 			return
 		f[BARN_ASSAULT] = "approach"
 		barn_runner = null
@@ -506,6 +512,7 @@ static func glitch_level(m) -> float:
 
 
 static func start_sing(m) -> void:
+	flags(m)["sing_da"] = StoryClock.now(m)
 	flags(m)[SING] = 1
 	m.snd("roar")
 	m.shake(6.0)
@@ -521,7 +528,21 @@ static func power_up(m) -> void:
 	m.save_game()
 
 
+## la singolarita' si chiude al suo minuto (o dopo la durata minima, se e' stata presa tardi)
+static func _sing_clock(m) -> void:
+	if sing(m) != 2 or not StoryClock.on(m) or m.state != "play":
+		return
+	var until := maxf(StoryClock.cfg("singolarita", "minuto_chiusura") * 60.0, float(flags(m).get("sing_da", 0.0)) + StoryClock.cfg("singolarita", "durata_minima_minuti") * 60.0)
+	if StoryClock.now(m) < until:
+		return
+	flags(m)[SING] = 0
+	m.popup(m.player.position + Vector2(0, -34), "LA SINGOLARITA' SI CHIUDE", Color(1.0, 0.5, 1.0))
+	m.shake(6.0)
+	m.snd("roar")
+
+
 static func _sing_update(m, dt: float) -> void:
+	_sing_clock(m)
 	var s := sing(m)
 	if s == 1:
 		if fx == null or not is_instance_valid(fx):
@@ -617,7 +638,8 @@ static func update(m, dt: float) -> void:
 		if int(ufo_wait) != ufo_log and int(ufo_wait) % 15 == 0:
 			ufo_log = int(ufo_wait)
 			print("UFO attesa cammino: ", ufo_log, "/", int(UFO_AFTER), " s, vicino al villaggio=", near_v)
-		if (ufo_wait > UFO_AFTER or near_v) and ufo_wait > 6.0 and m.skin is W3DSkin and (m.skin as W3DSkin).start_cine():
+		var time_up: bool = StoryClock.ready(m, "rapimento") if StoryClock.on(m) else (ufo_wait > UFO_AFTER or near_v)
+		if time_up and ufo_wait > 6.0 and m.skin is W3DSkin and (m.skin as W3DSkin).start_cine():
 			print("UFO: sequenza avviata")
 			ufo_wait = 0.0
 			ufo_pre_t = -100.0
@@ -629,7 +651,7 @@ static func update(m, dt: float) -> void:
 		m.say("IL VILLAGGIO E' STATO INVASO! IL FALO' E' SPENTO")
 		m.snd("roar")
 		m.shake(3.0)
-	if total - (f.get("inv_dead", []) as Array).size() <= 0:
+	if total - (f.get("inv_dead", []) as Array).size() <= 0 and (not StoryClock.on(m) or is_done(m, W3DCine.FLAG)):
 		complete_invasion(m)
 
 
@@ -668,6 +690,8 @@ static func objective(m) -> String:
 			"final":
 				return "SCONFIGGI IL CAPOBRANCO AL FIENILE"
 			_:
+				if StoryClock.on(m) and StoryClock.now(m) < StoryClock.due_at(m, "fienile") - StoryClock.cfg("fienile", "contadino_prima_minuti") * 60.0:
+					return "PREPARATI: L'INVERNO SI AVVICINA. ESPLORA, CRESCI E RACCOGLI"
 				return "ATTENDI IL CONTADINO"
 	var dc: Variant = device_cell(m)
 	if dc != null:

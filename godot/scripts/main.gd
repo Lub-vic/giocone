@@ -187,6 +187,7 @@ var nook_count := 0
 var spawn_t := 0.0
 var gate_cell := {}                 # id cancello -> cella centrale sul ponte
 var road_paths := {}
+var world_plan := {}                  # grandi strutture e cimiteri veri, decisi prima di costruire (world_plan.gd)
 var main_road_cells := {}             # celle dell'asse delle vie principali (riempito alla prima richiesta)
 var trails: Array = []                # assi dei sentieri verso gli ingressi (celle, in ordine): il 3D li disegna
 var landmark_cells := {}              # celle occupate dagli oggetti che il 3D disegna: il motore le lascia libere
@@ -443,6 +444,8 @@ func _ready() -> void:
 		StoryTest.run.call_deferred(self)
 	if OS.get_cmdline_user_args().has("--balancetest"):
 		BalanceTest.run.call_deferred(self)
+	if OS.get_cmdline_user_args().has("--clocktest"):
+		ClockTest.run.call_deferred(self)
 	Game.setup_input()
 	Keybinds.init()
 	if OS.get_cmdline_user_args().size() == 0:
@@ -1172,7 +1175,7 @@ func clear_area() -> void:
 
 const WORLD_KEYS := ["grid", "biome", "road", "cobble", "water", "bridge", "outside", "reach", "ovr", "room_of", "gen_chunks",
 	"eager_chunks", "gn_nz", "gn_wz", "gn_cz", "spawn_buckets", "spawn_indexed", "props", "enemies", "block", "spawns", "critters",
-	"villagers", "arenas", "quest_items", "doors", "reserved", "furn", "flick", "area_nodes", "ents", "world_ready", "mm_img", "mm_tex",
+	"villagers", "arenas", "world_plan", "quest_items", "doors", "reserved", "furn", "flick", "area_nodes", "ents", "world_ready", "mm_img", "mm_tex",
 	"seen", "gate_cell", "road_paths", "road_links", "landmarks", "landmark_cells", "trails", "map_doors", "main_road_cells", "road_keep", "deferred_chunks", "passages", "nook_count", "pois", "poi_buckets", "dest_cells", "terr_dmg", "tent_cells"]
 
 
@@ -1346,6 +1349,12 @@ func poi_ok(c: Vector2i) -> bool:
 	for po in pois:
 		if Vector2(c).distance_to(Vector2(po["cell"])) < 36.0:
 			return false
+	for big: Dictionary in world_plan.get("large", []):
+		if Vector2(c).distance_to(Vector2(big["pos"] as Vector2i)) < float(big["r"]) + 18.0:
+			return false
+	for graves: Vector2i in world_plan.get("cemeteries", []):
+		if Vector2(c).distance_to(Vector2(graves)) < 28.0:
+			return false
 	return true
 
 
@@ -1377,7 +1386,9 @@ func gen_pois() -> void:
 		if not poi_ok(c):
 			continue
 		var bi := biome_at(c.x, c.y)
-		var tpl: Dictionary = PoiData.pick(PoiData.templates, bi, rng)
+		# un luogo con un nome esiste una volta sola
+		var unused := PoiData.templates.filter(func(t): return not pois.any(func(q): return q["n"] == str(t["name"])))
+		var tpl: Dictionary = PoiData.pick(unused, bi, rng)
 		if tpl.is_empty():
 			continue
 		var po := {"id": pois.size(), "type": str(tpl["type"]), "tpl": str(tpl["id"]), "cell": c, "n": str(tpl["name"])}
@@ -2228,6 +2239,13 @@ func gen_world() -> void:
 	clear_cathedral_site()
 	_trail(SEEDS[1], ENTR["d7"] + Vector2i(9, 5))      # il sentiero arriva alla facciata da sud
 	_trail(ENTR["d7"] + Vector2i(9, 5), ENTR["d7"] + Vector2i(0, 1))
+	# le grandi strutture si vedono tutte: si decidono ora, e sono le strade a girarci intorno
+	world_plan = WorldPlan.make(self)
+	var bent := WorldPlan.bend_roads(self)
+	for graves: Vector2i in world_plan["cemeteries"]:
+		clear_disc(graves, 11)
+	if testing:
+		print("PIANO grandi strutture=", world_plan["large"].size(), " cimiteri nuovi=", world_plan["cemeteries"].size(), " strade piegate=", bent)
 	prof("strade")
 	apply_paint()
 	# cancelli: al centro del ponte della strada indicata
@@ -2387,8 +2405,8 @@ func populate_world() -> void:
 	var fires: Array[Vector2i] = []
 	for si in range(1, SEEDS.size()):
 		fires.append(SEEDS[si] + Vector2i(3, 0))
-	for rd in ROADS:
-		var pth := carve_path_peek(SEEDS[rd[0]], SEEDS[rd[1]])
+	for ri in ROADS.size():
+		var pth: Array = road_paths[ri]      # il percorso vero, con i giri attorno alle grandi strutture
 		for k in range(45, pth.size(), 55):
 			fires.append(pth[k])
 	for fc in fires:
@@ -3242,6 +3260,12 @@ const DEBUG_FUNCTION_ACTIONS := [
 	["close_debug", "F2 - CHIUDI MENU DEBUG"],
 	["fps", "F3 - MOSTRA/NASCONDI FPS"],
 	["skip_prison", "F5 - SALTA LE CELLE"],
+	["clock:show", "OROLOGIO STORIA - CHE ORA E'"],
+	["clock:plus", "OROLOGIO STORIA - AVANTI DI 5 MINUTI"],
+	["clock:3.5", "OROLOGIO STORIA - VAI AL 3:30 (RAPIMENTO)"],
+	["clock:11.5", "OROLOGIO STORIA - VAI ALL'11:30 (FINE SINGOLARITA')"],
+	["clock:26.5", "OROLOGIO STORIA - VAI AL 26:30 (FIENILE)"],
+	["clock:56.5", "OROLOGIO STORIA - VAI AL 56:30 (RADURA)"],
 	["cine_edit", "F6 - EDITOR CUTSCENE"],
 	["cine_edit_next", "MAIUSC+F6 - EDITOR CUTSCENE SUCCESSIVA"],
 	["cine_edit_entrata", "EDITOR CUTSCENE - ENTRATA UFO (RADURA)"],
@@ -3298,6 +3322,8 @@ func journey_update() -> void:
 	if side_scroll_active:
 		return
 	if persist["bosses"].has("boss_jailer"):
+		if area == "world":
+			StoryClock.start(self)      # gia' partito all'uscita dalle celle; serve ai salvataggi senza orologio
 		Story.update(self, get_process_delta_time())
 	if journey_step() >= JOURNEY_N or area != "world" or not persist["bosses"].has("boss_jailer"):
 		return
@@ -3470,7 +3496,19 @@ func _debug_activate_mode(id: String) -> void:
 	push_error("Modalita debug non trovata: %s" % id)
 
 
+func _debug_clock(what: String) -> void:
+	if what == "plus":
+		StoryClock.jump(self, StoryClock.now(self) + 300.0)
+	elif what != "show":
+		StoryClock.jump(self, float(what) * 60.0)
+	state = "play"
+	say("OROLOGIO DELLA STORIA: %s  (TAPPA %d)" % [StoryClock.label(StoryClock.now(self)), journey_step() + 1])
+
+
 func _debug_activate_function(action: String) -> void:
+	if action.begins_with("clock:"):
+		_debug_clock(action.substr(6))
+		return
 	match action:
 		"close_debug":
 			state = debug_return_state
@@ -6542,6 +6580,8 @@ func build_hamlet(c: Vector2i, n: int, theme: String) -> void:
 func place_structures() -> void:
 	build_village()
 	graveyard(SEEDS[1] + Vector2i(-9, -7), 19, 15, "chapel_top_slate", 2)
+	for graves: Vector2i in world_plan.get("cemeteries", []):
+		graveyard(graves - WorldPlan.CEMETERY_SIZE / 2, WorldPlan.CEMETERY_SIZE.x, WorldPlan.CEMETERY_SIZE.y, "", 1)
 	crowd_graveyard(SEEDS[1] + Vector2i(-9, -7), 19, 15)
 	build_camp(SEEDS[2] + Vector2i(0, 0), 4, true)
 	build_hamlet(SEEDS[3], 4, "swamp")
@@ -7751,8 +7791,6 @@ func move_body(o: Node2D, d: Vector2, r: float) -> void:
 			var steps := maxi(1, ceili(travel_vector.length() / maxf(r * 0.6, 4.0)))
 			for i in steps:
 				var next_position := o.position + travel_vector / float(steps)
-				if _side_scroll_obstacle_blocks(o.position, next_position, r):
-					break
 				if not (skin as W3DSkin).world_free(next_position, r):
 					break
 				o.position = next_position
@@ -7763,8 +7801,6 @@ func move_body(o: Node2D, d: Vector2, r: float) -> void:
 		for i in steps:
 			var next_x := o.position.x + travel / float(steps)
 			var next_pos := Vector2(next_x, side_scroll_lane_y)
-			if _side_scroll_obstacle_blocks(o.position, next_pos, r):
-				break
 			if skin is W3DSkin and not (skin as W3DSkin).world_free(next_pos, r):
 				break
 			o.position.x = next_x
@@ -7774,26 +7810,6 @@ func move_body(o: Node2D, d: Vector2, r: float) -> void:
 		o.position.x += d.x
 	if free_at(o.position + Vector2(0, d.y), r):
 		o.position.y += d.y
-
-
-func _side_scroll_obstacle_blocks(from_position: Vector2, to_position: Vector2, radius: float) -> bool:
-	if side_scroll_mode != "temporal_clearing":
-		return false
-	for drop in side_scroll_drops:
-		if not bool(drop.get("landed", false)) or bool(drop.get("is_weapon", false)):
-			continue
-		var visual = drop.get("node")
-		if visual == null or not is_instance_valid(visual):
-			continue
-		var obstacle_position: Vector2 = Vector2(drop.get("target", Vector2.ZERO)) * Game.TS
-		var combined_radius := radius + float(drop.get("radius", 24.0))
-		var segment := to_position - from_position
-		var segment_length_squared := segment.length_squared()
-		var closest_t := clampf((obstacle_position - from_position).dot(segment) / maxf(segment_length_squared, 0.001), 0.0, 1.0)
-		var closest_point := from_position + segment * closest_t
-		if closest_point.distance_to(obstacle_position) < combined_radius:
-			return true
-	return false
 
 
 ## movimento dei mezzi evocati nel mondo aperto: l'ufo vola sopra tutto, il carrarmato abbatte gli ostacoli
@@ -10621,6 +10637,164 @@ func _ufo_flight_test() -> void:
 			get_tree().quit()
 
 
+## prova (--ufodestroy): in volo il laser, col suo comando, abbatte mostri veri; si distrugge un oggetto di ogni genere
+## di scenario in varie zone (geometria e ostacoli spariscono) e all'uscita ogni blocco torna identico
+var ud_f := 0
+var ud_step := 0
+var ud_wait := 0
+var ud_log: Dictionary = {}
+var ud_spots: Array = []
+var ud_spot := 0
+var ud_foes: Array = []
+var ud_foe := 0
+var ud_before: Dictionary = {}
+var ud_orig: Dictionary = {}
+var ud_kinds: Dictionary = {}
+var ud_broken: Array = []
+
+
+func _ud_size(sk: W3DSkin, k: Vector2i) -> Array:
+	var verts := 0
+	for n in (sk.chunks[k]["node"] as Node3D).get_children():
+		if n is MeshInstance3D:
+			for si in (n as MeshInstance3D).mesh.get_surface_count():
+				verts += ((n as MeshInstance3D).mesh as ArrayMesh).surface_get_array_len(si)
+	return [verts, (sk.chunks[k]["cols"] as Array).size()]
+
+
+func _ufo_destroy_test() -> void:
+	ud_f += 1
+	if ud_f == 5:
+		persist["bosses"]["boss_jailer"] = true
+		if area != "world":
+			_do_change("world")
+		state = "play"
+		player.position = cell_pos(free_near(SEEDS[0] + Vector2i(0, 5)))
+		ensure_area(player.position, 2)
+		player.cam.reset_smoothing()
+	if ud_f < 150 or ud_f < ud_wait or player == null:
+		return
+	state = "play"
+	use_pad = true
+	var sk := skin as W3DSkin
+	match ud_step:
+		0:
+			_debug_build_list()
+			_debug_activate_mode("ufo_flight")
+			ud_wait = ud_f + 120
+			ud_step = 1
+		1:
+			for k in sk.chunks:
+				if (Vector2(k) + Vector2(0.5, 0.5)).distance_to((ufo.at - sk.world_off) / sk.CHS) < 1.2 and not sk.job_keys.has(k):
+					ud_orig[k] = _ud_size(sk, k)
+			for kind in ["goblin", "skeleton", "wolf", "orc", "troll", "ogre"]:
+				var e := spawn_enemy(kind, cell_pos(free_near(Vector2i((ufo.at + Vector2(ud_foes.size() * 1.5 - 4.0, 7.0)).floor()))), 1.6)
+				ud_foes.append(e)
+			ud_wait = ud_f + 10
+			ud_step = 2
+		2:      # il mirino insegue il mostro e si preme solo il tasto del laser
+			if ud_foe >= ud_foes.size():
+				Input.action_release("heavy")
+				ud_step = 3
+				return
+			var foe = ud_foes[ud_foe]
+			var key := "%d_%s" % [ud_foe, str(foe.kind)]
+			if not ud_log.has(key):
+				ud_log[key] = ud_f
+				ufo.heat = 0.0
+				ufo.overheated = false
+			if enemies.has(foe):
+				ufo.aim = foe.position / 16.0 - ufo.at
+				if ufo.aim.length() > ufo.aim_max:
+					ufo.at = foe.position / 16.0 - Vector2(0, 6)
+				Input.action_press("heavy")
+				if ud_f - int(ud_log[key]) > 600:
+					ud_log[key] = "NON MUORE hp=%s" % str(ufo._mood(foe).get("hp", foe.hp))
+					ud_foe += 1
+			else:
+				ud_log[key] = "morto in %d fotogrammi" % (ud_f - int(ud_log[key]))
+				ud_foe += 1
+		3:      # zone da visitare: villaggio, i luoghi principali della mappa e le grandi strutture
+			ud_spots = [Vector2(SEEDS[0])]
+			for i in range(1, mini(SEEDS.size(), 7)):
+				ud_spots.append(Vector2(SEEDS[i]))
+			var megas_seen := 0
+			for mg in sk.megas:
+				if W3DStructs.radius(str(mg[0])) > ufo.HUGE and megas_seen < 2:
+					ud_spots.append((mg[1] as Vector2) + sk.world_off)
+					megas_seen += 1
+			ud_step = 4
+		4:
+			if ud_spot >= ud_spots.size():
+				ud_step = 7
+				return
+			ufo.at = ud_spots[ud_spot]
+			ufo.vel = Vector2.ZERO
+			ud_wait = ud_f + 240
+			ud_step = 5
+		5:      # un bersaglio per ogni genere non ancora provato, ciascuno in un blocco diverso quando si puo'
+			var chosen: Array = []
+			ud_before = {}
+			for t in ufo.targets_near(ufo.at, 30.0):
+				if ud_kinds.has(t["kind"]) or ufo.BUILDINGS.has(t["kind"]) or not sk.chunks.has(t["chunk"]) or sk.job_keys.has(t["chunk"]) or ud_before.has(t["chunk"]):
+					continue
+				ud_kinds[t["kind"]] = true
+				ud_before[t["chunk"]] = _ud_size(sk, t["chunk"])
+				chosen.append(t)
+			for t in chosen:
+				ufo._damage(t, 99999.0)
+				ud_broken.append([t, ud_before[t["chunk"]]])
+			ud_wait = ud_f + 200
+			ud_step = 6
+		6:
+			for row in ud_broken:
+				var t: Dictionary = row[0]
+				var before: Array = row[1]
+				if row.size() > 2 or not sk.chunks.has(t["chunk"]):
+					continue
+				var after := _ud_size(sk, t["chunk"])
+				ud_log["scenario_" + str(t["kind"])] = [after[0] - before[0], after[1] - before[1]]
+				row.append(true)
+				if int(after[0]) >= int(before[0]):
+					ud_log["NON_SPARISCE_" + str(t["kind"])] = [before, after]
+			get_viewport().get_texture().get_image().save_png("user://ufo_destroy_%d.png" % ud_spot)
+			ud_spot += 1
+			ud_step = 4
+		7:      # raffica vera sul villaggio, poi uscita: tutto deve tornare com'era
+			ufo.at = Vector2(SEEDS[0])
+			ud_wait = ud_f + 240
+			ud_step = 8
+		8:
+			var n := 0
+			for t in ufo.targets_near(ufo.at, 12.0):
+				ufo._damage(t, 99999.0)
+				n += 1
+			ud_log["raffica_oggetti"] = n
+			ud_wait = ud_f + 300
+			ud_step = 9
+		9:
+			get_viewport().get_texture().get_image().save_png("user://ufo_destroy_raffica.png")
+			ud_log["restano_nel_raggio"] = ufo.targets_near(ufo.at, 12.0).map(func(t): return t["kind"])
+			ufo_stop()
+			ud_wait = ud_f + 400
+			ud_step = 10
+		10:
+			var diff: Array = []
+			var compared := 0
+			for k in ud_orig:
+				if sk.chunks.has(k):
+					compared += 1
+					if _ud_size(sk, k) != ud_orig[k]:
+						diff.append([k, ud_orig[k], _ud_size(sk, k)])
+			ud_log["blocchi_confrontati"] = compared
+			ud_log["diversi_dopo_uscita"] = diff
+			ud_log["tagli_rimasti"] = [sk.ufo_cut.size(), sk.ufo_holes.size()]
+			for key_name in ud_log:
+				print("DISTRUGGI ", key_name, " = ", ud_log[key_name])
+			get_tree().quit()
+
+
+var world_audit: WorldAudit = null      # prova --worldaudit (world_audit.gd)
 var cd_f := 0
 var cd_step := 0
 var cd_wait := 0
@@ -11426,6 +11600,12 @@ func _process(_dt: float) -> void:
 	Tutorial.tick(self, _dt)
 	if OS.get_cmdline_user_args().has("--cardrive"):
 		_car_drive_test()
+	if OS.get_cmdline_user_args().has("--worldaudit") and world_audit == null:
+		world_audit = WorldAudit.new()
+		world_audit.main = self
+		add_child(world_audit)
+	if OS.get_cmdline_user_args().has("--ufodestroy"):
+		_ufo_destroy_test()
 	if OS.get_cmdline_user_args().has("--ufoflight"):
 		_ufo_flight_test()
 	if OS.get_cmdline_user_args().has("--tutotest"):
@@ -13182,8 +13362,7 @@ func _process(_dt: float) -> void:
 				temporal_clearing_test_results["drop_below_ufo"] = is_equal_approx(side_scroll_ufo.position.y - float(side_scroll_drops[0]["start_world_y"]), TEMPORAL_DROP_BELOW_UFO)
 				temporal_clearing_test_results["landing_shadow"] = shadow_created
 			var landed := drop_created and bool(side_scroll_drops[0]["landed"])
-			var blocked := false
-			var can_evade := false
+			var passes_through := false
 			var moves_in_depth := false
 			var skin3d := skin as W3DSkin
 			var saved_position := player.position
@@ -13211,14 +13390,17 @@ func _process(_dt: float) -> void:
 						found_approach = true
 						break
 				if found_approach:
+					# l'oggetto a terra non deve cambiare nulla: lo stesso passo arriva nello stesso punto con e senza
 					var approach_start := player.position
-					move_body(player, -approach_direction * 80.0, player.radius)
-					var stopped_distance := player.position.distance_to(obstacle_position)
-					blocked = player.position.distance_to(approach_start) > 0.001 and stopped_distance >= combined_radius and stopped_distance <= combined_radius + player.radius + 8.0
-					var stopped_position := player.position
-					var evade_step := approach_direction.orthogonal() * 16.0
-					move_body(player, evade_step, player.radius)
-					can_evade = player.position.distance_to(stopped_position) > 0.1 and player.position.distance_to(obstacle_position) > stopped_distance
+					var walk := -approach_direction * (combined_radius + 40.0)
+					move_body(player, walk, player.radius)
+					var with_drop := player.position
+					player.position = approach_start
+					var fallen := side_scroll_drops.duplicate()
+					side_scroll_drops.clear()
+					move_body(player, walk, player.radius)
+					side_scroll_drops.append_array(fallen)
+					passes_through = player.position.distance_to(with_drop) < 0.01 and with_drop.distance_to(approach_start) > 8.0
 			player.position = saved_position
 			if landed:
 				_side_scroll_update_temporal(ground_fuse + 0.02)
@@ -13322,8 +13504,7 @@ func _process(_dt: float) -> void:
 				"visuals_created": is_instance_valid(side_scroll_ufo) and side_scroll_bubble == null and ufo_is_original,
 				"no_bubble": side_scroll_bubble == null,
 				"drop_landed": landed,
-				"obstacle_blocks": blocked,
-				"player_can_evade": can_evade,
+				"drops_never_block": passes_through,
 				"drop_spawned_at_ufo": bool(temporal_clearing_test_results.get("spawned_at_ufo", false)),
 				"drop_below_ufo": bool(temporal_clearing_test_results.get("drop_below_ufo", false)),
 				"landing_shadow": bool(temporal_clearing_test_results.get("landing_shadow", false)),

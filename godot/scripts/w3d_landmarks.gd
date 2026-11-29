@@ -32,6 +32,25 @@ static func keeps_3d_look(m, cell: Vector2i) -> bool:
 	return Vector2(cell - (m.ENTR["d0"] as Vector2i)).length() < W3DSkin.EXIT_KEEP
 
 
+## che genere di bersaglio e' un oggetto della mappa ("" = non e' un pezzo: case, cappelle e mausolei hanno la loro
+## distruzione con le macerie, le cose piatte sul terreno non si distruggono)
+const PIECE_KINDS := [["fence_", "fence"], ["top_dead", "tree"], ["top_sick", "tree"], ["tbig_", "tree"], ["lamp_top", "lamp"],
+	["barrel_top", "barrel"], ["crate_top", "crate"], ["hay_top", "hay"], ["woodpile", "woodpile"], ["cart_top", "cart"],
+	["bush_", "bush"], ["log_top", "log"], ["grave_", "grave"], ["boulder", "rock"], ["mossy_rock", "rock"], ["well_top", "well"],
+	["gibbet", "gallows"], ["cathedral_top", "cathedral"]]
+
+
+static func piece_kind(name: String) -> String:
+	if _starts(name, ["roof_", "chapel_top", "mausoleum_top"]):
+		return ""
+	for row in PIECE_KINDS:
+		if name.begins_with(row[0]):
+			return row[1]
+	if name == "tree":
+		return "tree"
+	return "" if _starts(name, FLAT) else "thing"
+
+
 static func _starts(name: String, prefixes: Array) -> bool:
 	for prefix: String in prefixes:
 		if name.begins_with(prefix):

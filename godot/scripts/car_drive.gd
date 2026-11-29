@@ -13,7 +13,8 @@ const CAR_STEER := 3.0          # radianti al secondo a piena sterzata
 const CAR_COAST := 10.0         # rallentamento a pedali lasciati
 const CAR_VIEW := 38.0
 const CAR_MODEL := "auto1"      # la berlina anni '80 del villaggio (blu)
-const CRUSH := ["fence", "barrel", "crate", "hay", "tree", "lamp", "sign", "bush", "bench", "cart", "woodpile"]
+const CRUSH := ["fence", "barrel", "crate", "hay", "tree", "lamp", "sign", "bush", "bench", "cart", "woodpile",
+	"log", "scarecrow", "field", "veg", "reed_clump", "pine", "oak", "cypress", "charred_tree", "mangrove", "snow_pine", "willow"]
 const CRUSH_SPEED := 5.0        # sotto questa velocita' si resta bloccati
 const CRASH_SPEED := 9.0        # sopra questa velocita' l'urto danneggia gli edifici
 
@@ -160,36 +161,20 @@ func _crash(fwd: Vector2) -> void:
 	main.snd("slam")
 
 
-## ai bersagli del volo si aggiungono i recinti, che a terra contano
-func targets_near(p: Vector2, radius: float) -> Array:
-	var out := super(p, radius)
-	var off: Vector2 = sk.world_off
-	var local_p := p - off
-	for ck in sk.chunks:
-		if Vector2((ck.x + 0.5) * sk.CHS, (ck.y + 0.5) * sk.CHS).distance_to(local_p) > radius + sk.CHS:
-			continue
-		for item in sk.chunks[ck].get("breakables", []):
-			if str(item["kind"]) != "fence":
-				continue
-			var a: Vector2 = item["a"]
-			var ab: Vector2 = (item["b"] as Vector2) - a
-			var near := a + ab * clampf((local_p - a).dot(ab) / maxf(ab.length_squared(), 0.001), 0.0, 1.0)
-			if near.distance_to(local_p) > radius + 0.5:
-				continue
-			var local: Vector2 = item["pos"]
-			var key := Vector2i(roundi(local.x * 100.0), roundi(local.y * 100.0))
-			var id := "g%d,%d" % [key.x, key.y]
-			if not gone.has(id):
-				out.append({"id": id, "kind": "fence", "p": near + off, "local": local, "hit": near, "r": 0.5, "chunk": ck, "key": key})
-	return out
-
-
 ## cio' che si distrugge smette subito di fermare l'auto (il blocco si ridisegna qualche istante dopo)
 func _break(t: Dictionary) -> void:
 	super(t)
 	if not sk.chunks.has(t["chunk"]):
 		return
 	var cols: Array = sk.chunks[t["chunk"]]["cols"]
+	if t.has("piece"):      # il pezzo sa quali sono i suoi ostacoli
+		for cl in t["cols"]:
+			for i in range(cols.size() - 1, -1, -1):
+				if is_same(cols[i], cl):
+					cols.remove_at(i)
+		return
+	if t.has("wall"):
+		return
 	var centre: Vector2 = t.get("hit", (t["p"] as Vector2) - sk.world_off)
 	var size := float(t["r"])
 	for i in range(cols.size() - 1, -1, -1):
@@ -198,8 +183,6 @@ func _break(t: Dictionary) -> void:
 		var mine := false
 		if BUILDINGS.has(t["kind"]):
 			mine = gap < size * 0.8
-		elif t["kind"] == "fence":      # il tratto di recinto: un ostacolo sottile che passa di li'
-			mine = _thin(cl) and sk._col_hit(cl, centre, 0.3)
 		else:      # solo l'ingombro piccolo dell'oggetto travolto: mai quello di una casa a ridosso
 			mine = gap < size * 0.8 and _extent(cl) <= size + 0.5
 		if mine:
@@ -209,10 +192,6 @@ func _break(t: Dictionary) -> void:
 ## mezza dimensione piu' lunga di un ostacolo
 func _extent(cl: Array) -> float:
 	return float(cl[2]) if cl[0] == "c" else maxf((cl[2] as Vector2).x, (cl[2] as Vector2).y)
-
-
-func _thin(cl: Array) -> bool:
-	return float(cl[2]) <= 0.35 if cl[0] == "c" else minf((cl[2] as Vector2).x, (cl[2] as Vector2).y) <= 0.3
 
 
 # ------------------------------------------------------------------ vista e modello

@@ -90,3 +90,128 @@ Da controllare:
 1. Scatti mentre si cammina vicino a luoghi grandi: non misurati dopo il mondo unico.
 2. Le due vie che terminano nella cappella del cimitero si aggirano con un giro largo.
 3. **Tempi di caricamento** (rimandati su tua richiesta; uscita dalle celle circa 8,8 s).
+
+---
+
+# Piano «mondo credibile» (29/11/2026)
+
+**Stato: approvato il 29/11. Fasi 1 e 2 fatte. Da prendere: la decisione sulla dimensione.**
+
+Deciso: 4 abitati e 3 punti abitati; cimiteri ridotti a 4–6; la partita salvata si può perdere (quella attiva è stata
+eliminata, restano le due vecchie copie di riserva); dimensione del mondo decisa dopo la fase 2.
+
+## Fase 2 — fatta
+**Regola tua (29/11): le grandi strutture si vedono tutte; sono le strade ad adattarsi.**
+
+Il piano del mondo sta in `world_plan.gd`. Censimento dopo la pulizia: **0 violazioni** delle regole 1, 3, 4, 5, 7.
+
+| | Prima | Dopo |
+|---|---|---|
+| Edifici censiti | circa 490 | 175 |
+| Edifici in pendio | 333 | 0 |
+| Cappelle o mausolei fuori posto | 228 | 0 |
+| Luoghi con un nome ripetuto | 60 (94 luoghi) | 0 (41 luoghi) |
+| Grandi strutture visibili | 6 su 14 | 14 su 14, tutti gli 8 tipi, al massimo 2 per tipo |
+| Porte ostruite, sovrapposizioni, acqua | 29 | 0 |
+
+- Grandi strutture: scelte prima di luoghi e sentieri; vie principali e sentieri girano attorno al loro ingombro vero
+  (misurato: il monastero arriva più lontano del raggio che dichiarava). Prima non comparivano mai castello,
+  monastero, anfiteatro e tempio nel ghiaccio.
+- Cimiteri: quello della storia, 3 nuovi e 2 luoghi di famiglia. Altrove solo tombe sparse.
+- Terrazzamenti: abitati, luoghi della storia, grandi strutture, cimiteri, luoghi con un nome. Gli altri edifici
+  nascono solo in piano; ciò che ostruisce una porta si toglie.
+- Nella regola 4 il limite è cambiato: con 14 strutture e 8 tipi ne restano al massimo due uguali.
+
+**Vuoti:** sulle 8 vie principali (circa 6 minuti di cammino in tutto) il tratto più lungo senza niente in vista dura
+circa 4 secondi. Limiti della misura: solo le vie principali, i luoghi nascono lungo le strade, e «in vista» è
+calcolato per distanza. Fuori strada non è misurato.
+
+Da controllare in partita: con meno luoghi ci sono anche meno forzieri e nemici (ritmo della progressione da
+rimisurare); attorno ad alcune grandi strutture resta un anello spoglio.
+
+## Censimento prima della pulizia (fase 1)
+Prova `-- --worldaudit` (`world_audit.gd`, circa 5 minuti): genera tutta la mappa e costruisce ogni blocco 3D. Rapporto
+con ogni violazione e la sua posizione in `user://censimento/rapporto.txt`, mappa in `user://censimento/mappa.png`.
+Finché le regole sono violate esce con codice 1. Mondo con seme 1; fra due giri i totali possono differire di 1.
+
+| Regola | Violazioni |
+|---|---|
+| 1. Edifici in pendio (oltre 0,25) | 333 su circa 490 edifici; 274 oltre 0,5; 210 oltre 1; 144 oltre 2 |
+| 3. Luogo con lo stesso nome ripetuto | 60 (94 luoghi, 34 nomi) |
+| 4. Grande struttura ripetuta | 3 |
+| 5. Cappella o mausoleo fuori da un cimitero vero | 228, sparsi in circa 187 zone di 24 × 24 celle |
+| 7. Porta ostruita o rivolta male, sovrapposizioni, acqua | 29 |
+
+- Le cappelle e i mausolei sono quasi la metà di tutti gli edifici.
+- Delle 14 grandi strutture pianificate ne compaiono 6, più il fienile: 7 il gioco le scarta perché coprirebbero una
+  strada.
+- La regola 7 controlla il punto davanti alla porta, non che si possa arrivare fin lì camminando.
+- Non sono controllate: regola 2 (motivo di ogni edificio) e regole 6, 8.
+
+## Prima misura, a campione (superata dal censimento)
+Un solo mondo di prova; sonda temporanea, poi rimossa.
+
+- Mappa 960 × 704 celle. A piedi, dal villaggio alla Vetta in linea d'aria: circa 2 minuti e mezzo (il percorso vero è
+  più lungo, non misurato).
+- **Cimiteri:** 1.376 lotti su circa 9.200 sono di tipo cimitero, circa 150 recinti. Il generatore mette al centro di ognuno
+  una cappella o un mausoleo (un modello per tipo). Stima dal piano dei lotti: qualcuno viene poi scartato.
+- **Case generate:** 59 contate, 58 nella regione del villaggio, tutte dallo stesso generatore.
+- **Pendenza** (dislivello su 6 celle): 35 in piano, 16 in lieve pendio, 8 in pendio evidente. Il terreno solleva ogni
+  vertice, quindi su un pendio la casa si deforma.
+- **Grandi strutture:** 14, di cui 5 forti di palizzata e 5 villaggi abbandonati.
+- **Luoghi di interesse:** 94 piazzati usando 34 modelli (ne esistono 45); fino a 6 copie dello stesso. 9 sono borgate:
+  con i 5 villaggi abbandonati fanno 14 abitati vuoti.
+- **Non contate:** strutture minori sparse (mulini, torri, rifugi...) ed edifici della mappa in zone non ancora generate.
+
+## Regole del mondo (valgono per tutto ciò che si costruisce)
+1. **Mai un edificio in pendio.** Sotto l'ingombro, più 1 cella di margine, il dislivello massimo è 0,25 (soglia da
+   confermare a vista). Se non è in piano non si costruisce. Solo villaggi e luoghi unici possono spianare un
+   terrazzamento, con un raccordo morbido.
+2. Un edificio ha un motivo: sta in un abitato, su una strada, oppure è un luogo con un nome.
+3. Un luogo con un nome compare una volta sola.
+4. Grandi strutture: nessun tipo ripetuto, salvo motivo di storia.
+5. Cappelle e mausolei solo in cimiteri veri, pochi. Altrove al massimo poche tombe isolate.
+6. Ogni abitato ha la propria architettura, secondo il bioma.
+7. Porta rivolta alla strada e raggiungibile; niente edifici sovrapposti o sul fiume.
+8. Il vuoto è ammesso: fra due luoghi ci sono natura e piccoli dettagli, non altri edifici.
+9. Una prova automatica controlla le regole 1, 3, 4, 5 e 7 su tutta la mappa e fallisce se una è violata.
+
+## Abitati (4 proposti)
+| Bioma | Abitato | Oggi | Carattere | Ruolo nella storia |
+|---|---|---|---|---|
+| Villaggio di cenere | Vespra | c'è | da diradare e variare | centro; assalto, fienile, trasformazione nel futuro |
+| Vetta gelata | villaggio di montagna (obbligatorio) | borgata di 3 case prevista | pietra e legno, tetti ripidi, su terrazze | porta al Gigante di Ghiaccio |
+| Palude | villaggio su palafitte | borgata di 4 case prevista | passerelle, barche, lanterne | ruota del Carro d'Argento |
+| Fonderie | borgo operaio | quartiere esistente | mattoni, ciminiere, binari | cuore del motore, colpo al deposito |
+
+## Gli altri biomi: un punto abitato e i luoghi della storia
+| Bioma | Punto abitato | Luoghi unici legati alla storia |
+|---|---|---|
+| Cimitero | casa del custode | cripta del Falciatore, Sanatorio di Vetro, Campanile caduto |
+| Foresta | capanno dei boscaioli | covo dell'Impiccato (la notte che si ripete) |
+| Cattedrale | rifugio dei pellegrini | cattedrale sommersa del Gargoyle |
+
+Restano da collocare: radura, relitto dell'ufo, quadrante bruciato, il luogo delle trasmissioni nel sonno (STORIA.md).
+I luoghi di interesse esistenti si riusano: se ne tiene al massimo una copia ciascuno, nel bioma in cui ha senso, e si
+legano alla storia o a una ricompensa quelli che si possono.
+
+## Dimensione del mondo
+Si decide **dopo la fase 2 e prima della fase 3**: spostare i luoghi dopo averli costruiti costa di più.
+Si percorrono le strade principali, a piedi, misurando il tempo fra un luogo notevole e il successivo. Se restano
+spesso tratti oltre circa 60 secondi senza niente (soglia proposta), si valuta di ridurre i lati del 20–25%.
+Ridurre comporta rifare strade, fiumi, centri regione, ingressi, cancelli e passaggi, e controllare cutscene,
+modifiche dell'editor e salvataggi.
+
+## Fasi (una o più sessioni ciascuna)
+| Fase | Contenuto | Si considera fatta quando |
+|---|---|---|
+| 1 | Censimento completo e prova automatica delle regole | la prova elenca ogni violazione con la posizione |
+| 2 | Pulizia: pendii, cimiteri, grandi strutture, doppioni dei luoghi | la prova passa; immagini prima e dopo; misura dei tratti vuoti |
+| — | **Decisione sulla dimensione** | scelta tua, sui dati della fase 2 |
+| 3 | Architettura: varianti di casa per Vespra e stili degli altri abitati | campioni visti e approvati prima di usarli |
+| 4 | Villaggio della Vetta (fa da modello) | visto e provato in gioco |
+| 5 | Palude e Fonderie | idem |
+| 6 | Luoghi unici e punti abitati degli altri biomi, un bioma per volta | ogni luogo ha un nome, un motivo e un aggancio alla storia |
+
+Rischi: togliendo o spostando edifici cambiano porte di case, oggetti di missione e modifiche fatte con l'editor
+(legate alla posizione); i salvataggi esistenti vanno controllati a ogni fase.
