@@ -204,8 +204,8 @@ func _draw() -> void:
 
 
 func _draw_base() -> void:
-	if main != null and main.ufo != null and main.state == "play":
-		return      # in volo c'e' solo l'interfaccia dell'ufo
+	if main != null and main.ufo != null and main.state == "play" and not main.ufo is ClimbTower:
+		return      # in volo c'e' solo l'interfaccia dell'ufo (la scalata usa quella del gioco)
 	if main == null or main.player == null:
 		return
 	if main.state == "loading":
@@ -219,7 +219,7 @@ func _draw_base() -> void:
 		return
 	if main.state == "story":
 		draw_rect(Rect2(Vector2.ZERO, size), Color(0.02, 0.0, 0.04, 0.96))
-		_txt("TEMPORAMA", Vector2(0, 38), Color(0.95, 0.72, 0.3), 18, HORIZONTAL_ALIGNMENT_CENTER, size.x)
+		_logo(10.0)
 		var sy := 66.0
 		for ln in main.STORY:
 			_txt(ln, Vector2(0, sy), Color(0.88, 0.84, 0.95), 9, HORIZONTAL_ALIGNMENT_CENTER, size.x)
@@ -229,7 +229,7 @@ func _draw_base() -> void:
 	if main.state == "results":
 		var rr: Dictionary = main.run_result
 		draw_rect(Rect2(Vector2.ZERO, size), Color(0.02, 0.0, 0.04, 0.97))
-		_txt("LA VALLE E' LIBERA" if rr["win"] else "SEI CADUTO", Vector2(0, 60), Color(0.95, 0.72, 0.3) if rr["win"] else Color(0.85, 0.15, 0.2), 22, HORIZONTAL_ALIGNMENT_CENTER, size.x)
+		_txt("LA VALLE E' LIBERA" if rr["win"] else "GAME OVER", Vector2(0, 60), Color(0.95, 0.72, 0.3) if rr["win"] else Color(0.85, 0.15, 0.2), 22, HORIZONTAL_ALIGNMENT_CENTER, size.x)
 		var tt := int(rr["t"])
 		var ys := 96.0
 		for ln in ["TEMPO  %d:%02d" % [tt / 60, tt % 60], "LIVELLO  %d" % int(rr["lv"]), "NEMICI UCCISI  %d" % int(rr["kills"]), "CUSTODI SCONFITTI  %d" % int(rr["stage"]), "ANIME RACCOLTE  %d" % int(rr["souls"])]:
@@ -323,6 +323,11 @@ func _draw_base() -> void:
 	if p.zmode > 0:
 		_txt("MODALITA ORDA" if p.zmode == 1 else "MODALITA TATTICA", Vector2(0, 20), Color(1.0, 0.6, 0.9) if p.zmode == 1 else Color(0.6, 0.9, 1.0), 9, HORIZONTAL_ALIGNMENT_CENTER, size.x)
 	var overlay: bool = main.inv_open or main.state in ["menu", "pick", "travel", "pause", "options", "controls", "remap", "dialog", "craft", "map", "bestiary", "debug", "mission_test"]
+	if not overlay and main.side_road != null:
+		_side_extra(main.side_road.play)
+	var tower: ClimbTower = main.ufo as ClimbTower if main.ufo is ClimbTower else null
+	if not overlay and tower != null:
+		_climb_extra(tower)
 	if not overlay:
 		_equip_panel(p)
 		_item_line(p)
@@ -331,8 +336,11 @@ func _draw_base() -> void:
 		_mat_row(p)
 		_minimap()
 		_clock()
-		_edge_markers()
-		if main.state == "play" and main.skin is W3DSkin and (main.skin as W3DSkin).fpv:
+		if tower == null:
+			_edge_markers()
+		if tower != null:
+			pass      # sulla torre non si mira col puntatore
+		elif main.state == "play" and main.skin is W3DSkin and (main.skin as W3DSkin).fpv:
 			if (main.skin as W3DSkin).fp_temporal_family() == "":      # l'arma temporale si vede in 3D
 				_fpv_weapon(p)
 			_fpv_crosshair(p, main.skin as W3DSkin)
@@ -373,7 +381,7 @@ func _draw_base() -> void:
 		"dying":
 			var a: float = clamp((2.6 - main.death_t) / 1.2, 0.0, 1.0)
 			draw_rect(Rect2(Vector2.ZERO, size), Color(0.05, 0, 0.01, 0.78 * a))
-			_txt("SEI MORTO", Vector2(0, 142), Color(0.85, 0.12, 0.16, a), 26, HORIZONTAL_ALIGNMENT_CENTER, size.x)
+			_txt("GAME OVER", Vector2(0, 142), Color(0.85, 0.12, 0.16, a), 26, HORIZONTAL_ALIGNMENT_CENTER, size.x)
 		"win":
 			draw_rect(Rect2(Vector2.ZERO, size), Color(0, 0, 0, 0.82))
 			_txt("IL SIGNORE E' CADUTO", Vector2(0, 112), Color(1, 0.82, 0.3), 18, HORIZONTAL_ALIGNMENT_CENTER, size.x)
@@ -627,11 +635,7 @@ func _clock() -> void:
 		return
 	var nm: String = main.day_name()
 	var col := Color(0.95, 0.85, 0.55) if nm == "GIORNO" else (Color(1.0, 0.7, 0.5) if nm == "TRAMONTO" or nm == "ALBA" else Color(0.6, 0.7, 1.0))
-	var w := ""
-	if main.weather == "rain":
-		w = "  PIOGGIA"
-	elif main.weather == "snow":
-		w = "  NEVE"
+	var w: String = {"rain": "  PIOGGIA", "storm": "  TEMPORALE", "snow": "  NEVE", "fog": "  NEBBIA"}.get(main.weather, "")
 	_txt("%s  %s%s" % [main.day_clock(), nm, w], Vector2(0, 70), col, 9, HORIZONTAL_ALIGNMENT_RIGHT, size.x - 6)
 
 
@@ -865,10 +869,19 @@ func _travel() -> void:
 	_txt(_k("SU/GIU scegli  INVIO viaggia  ESC indietro", "SU/GIU scegli  A viaggia  B indietro"), Vector2(r.position.x, r.end.y - 10), Color(0.65, 0.65, 0.75), 9, HORIZONTAL_ALIGNMENT_CENTER, r.size.x)
 
 
+## la scritta del gioco, a pixel e sfumata (tools/trailer/logo.py), centrata con l'alto in "y"
+var _logo_tex: Texture2D       # va tenuta: rilasciata subito, al suo posto esce un rettangolo bianco
+
+
+func _logo(y: float) -> void:
+	if _logo_tex == null:
+		_logo_tex = load("res://assets/ui/titolo.png")
+	draw_texture(_logo_tex, Vector2(roundf((size.x - _logo_tex.get_width()) * 0.5), y))
+
+
 func _title() -> void:
 	draw_rect(Rect2(Vector2.ZERO, size), Color(0.02, 0.0, 0.04, 1.0))
-	_txt("TEMPORAMA", Vector2(0, 96), Color(1, 0.72, 0.3), 24, HORIZONTAL_ALIGNMENT_CENTER, size.x)
-	draw_rect(Rect2(size.x / 2 - 130, 108, 260, 1), GOLD_D)
+	_logo(56.0)
 	_txt("...a proposito di un ufo e uno stregone", Vector2(0, 122), Color(0.7, 0.68, 0.8), 9, HORIZONTAL_ALIGNMENT_CENTER, size.x)      # sottotitolo provvisorio
 	var opts := ["CONTINUA", "NUOVA PARTITA", "IMPOSTAZIONI"]
 	if main.run_mode:
@@ -1282,6 +1295,42 @@ func _item_line(p: Player) -> void:
 	if n > 1:
 		txt += "  (+%d)" % (n - 1)
 	_txt(txt, Vector2(5, size.y - 39), Color(0.78, 0.95, 0.82, 0.8))
+
+
+## scorrimento laterale: i comandi nei primi secondi e la vita del cavaliere che sbarra la strada
+## la scalata: quanto manca al fulmine, i comandi all'inizio e la caduta, con lo stile del resto del gioco
+func _climb_extra(c: ClimbTower) -> void:
+	if c.over == "dead":
+		var a: float = clampf((ClimbTower.DEAD_TIME - c.over_t) / 1.2, 0.0, 1.0)
+		draw_rect(Rect2(Vector2.ZERO, size), Color(0.05, 0, 0.01, 0.78 * a))
+		_txt("GAME OVER", Vector2(0, 142), Color(0.85, 0.12, 0.16, a), 26, HORIZONTAL_ALIGNMENT_CENTER, size.x)
+		return
+	var x := size.x * 0.5 - 55.0
+	_txt("FULMINE  %d%%" % int(c.climbed() * 100.0), Vector2(x, 14), Color(0.72, 0.9, 1.0), 8)
+	_bar(Vector2(x, 18), 110, 4, c.climbed(), Color(0.28, 0.8, 1.0))
+	var task: String = c.rules.puzzles.hint()      # il compito del tratto resta scritto finche' non e' risolto
+	if task != "":
+		_txt(task, Vector2(0, size.y - 58), Color(1.0, 0.9, 0.6), 7, HORIZONTAL_ALIGNMENT_CENTER, size.x)      # in basso: in alto si pesta con la vita
+	if c.hud_clock < 18.0:
+		var keys := "LS CORRI E SCALE  A SALTA  RB MAGIA  Y FRATTURA  X FIALA  START SCENDI" if main.use_pad else "A D CORRI  W S SCALE  SPAZIO SALTA  CLICK MAGIA  E FRATTURA  Q FIALA  ESC SCENDI"
+		_txt(keys, Vector2(0, size.y - 46), Color(1.0, 0.95, 0.75), 7, HORIZONTAL_ALIGNMENT_CENTER, size.x)
+
+
+func _side_extra(s: SidePlay) -> void:
+	if s.over == "dead":
+		var a: float = clampf((SidePlay.DEATH_TIME - s.over_t) / 1.2, 0.0, 1.0)
+		draw_rect(Rect2(Vector2.ZERO, size), Color(0.05, 0, 0.01, 0.78 * a))
+		_txt("GAME OVER", Vector2(0, 142), Color(0.85, 0.12, 0.16, a), 26, HORIZONTAL_ALIGNMENT_CENTER, size.x)
+		return
+	if s.clock < 18.0:
+		var keys := "LS CAMMINA  A SALTA  B SCHIVA  RS MIRA  RB COLPISCI  RT PESANTE  X FIALA" if main.use_pad else "A D CAMMINA  SPAZIO SALTA  SHIFT SCHIVA  CLICK COLPISCI  DESTRO PESANTE  1 2 MAGIE  Q FIALA"
+		_txt(keys, Vector2(0, size.y - 46), Color(1.0, 0.95, 0.75), 7, HORIZONTAL_ALIGNMENT_CENTER, size.x)
+	var boss: Dictionary = s.boss_foe()
+	if not boss.is_empty():
+		var w := 170.0
+		var at := Vector2(size.x * 0.5 - w * 0.5, 26)
+		_txt("L'ULTIMO CUSTODE" if boss.get("last", false) else "CAVALIERE CADUTO", Vector2(0, at.y - 4), Color(1.0, 0.85, 0.65), 9, HORIZONTAL_ALIGNMENT_CENTER, size.x)
+		_bar(at, w, 5, clampf(float(boss["hp"]) / float(boss["max"]), 0.0, 1.0), Color(0.85, 0.16, 0.14))
 
 
 func _equip_panel(p: Player) -> void:

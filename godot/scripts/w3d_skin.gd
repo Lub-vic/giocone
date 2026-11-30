@@ -9,6 +9,11 @@ const FLOOR_COL := [Color(0.20, 0.19, 0.20), Color(0.17, 0.19, 0.14), Color(0.14
 const WALL_COL := [Color(0.20, 0.19, 0.22), Color(0.17, 0.19, 0.15), Color(0.14, 0.17, 0.14), Color(0.14, 0.18, 0.16), Color(0.22, 0.21, 0.25), Color(0.38, 0.42, 0.50), Color(0.22, 0.11, 0.10)]
 const KNOWN := ["goblin", "goblin_archer", "skeleton", "skel_archer", "ghoul", "kobold", "orc", "wolf"]
 const CAM_H_ROOM := 22.0
+const TOP_TILT := 0.0                  # le figure stanno dritte sul terreno: l'utente non le vuole inclinate
+const STAND_H := 22                    # altezza in cubi delle fette delle figure in piedi
+const STAND_BIG := {"troll": 1.35, "ogre": 1.42, "abomination": 1.35, "vampire": 1.18, "knight_fallen": 1.15, "reaper": 1.15, "bat": 0.82, "rat": 0.8, "crow": 0.78, "harpy": 1.05, "gargoyle": 1.15}
+var stand_cache: Dictionary = {}
+var mat_stand: ShaderMaterial          # figure della vista di fianco: rigide, con una sola quota sotto i piedi
 const CAM_H_WORLD := 28.0
 const CAM_H_WORLD_FAR := 36.0
 const TEMPORAL_UFO_HEIGHT := 12.0
@@ -74,6 +79,7 @@ func _ready() -> void:
 		cam.position = Vector3(p3d.x, cam_h + 10.0, p3d.y)  # well above ground
 	vp.size = Vector2i(960, 540)
 	post_mat.set_shader_parameter("px", Vector2(960, 540))
+	apply_contour()
 	static_root = Node3D.new()
 	vp.add_child(static_root)
 	_make_fx_meshes()
@@ -1517,8 +1523,8 @@ func _flash(node: Node3D, on: bool) -> void:
 		flash_mat.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
 		flash_mat.albedo_color = Color(0.7, 0.62, 0.58, 0.4)
 		flash_mat.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
-	for c in node.find_children("*", "MeshInstance3D", true, false):
-		var mi := c as MeshInstance3D
+	for c in node.find_children("*", "GeometryInstance3D", true, false):
+		var mi := c as GeometryInstance3D
 		if mi.material_override is ShaderMaterial and (mi.material_override as ShaderMaterial).shader.resource_path.ends_with("w3d_outline.gdshader"):
 			continue
 		mi.material_overlay = flash_mat if on else null
@@ -1891,6 +1897,282 @@ func _make_td(name: String) -> Node3D:
 	return root
 
 
+func _stand_has(name: String) -> bool:
+	return name != "" and ResourceLoader.exists("res://assets/standing/%s.png" % name)
+
+
+## Il mondo viene alzato sulle colline vertice per vertice: va bene per suolo e case, ma una figura vista di fianco su un
+## pendio si storcerebbe (come accadeva all'ufo). Questo materiale non segue il terreno: chi lo usa va messo alla quota
+## giusta, una sola per tutta la figura. Luci e resa restano quelle dei personaggi.
+var weather3d: W3DWeather
+const CHAR_LAMP_CAP := 0.5      # quanta luce di falo' e lanterne possono raccogliere i personaggi
+
+
+func stand_material() -> ShaderMaterial:
+	if mat_stand == null:
+		mat_stand = mat_chr.duplicate() as ShaderMaterial
+		stand_material_sync()
+		mat_stand.set_shader_parameter("ground_follow", 0.0)
+		mat_stand.set_shader_parameter("side_cut_exempt", 1.0)
+	return mat_stand
+
+
+func stand_material_sync() -> void:
+	if mat_stand == null:
+		return
+	for k in ["lamps", "lamp_col", "boost", "sat_k", "floor_min", "hero_glow", "lamp_cap", "fade_a", "fade_b", "curve", "gamma_in", "patt"]:
+		mat_stand.set_shader_parameter(k, mat_chr.get_shader_parameter(k))
+
+
+## figura a cubi IN PIEDI per la vista di fianco (assets/standing, tools/standing_chars.py): stesso stile e stesso cubo
+## dei modelli dall'alto. Il corpo e' un pezzo; gambe e braccio dell'arma sono pezzi a parte, per muoverli.
+func _make_stand(name: String) -> Node3D:
+	if not stand_cache.has(name):
+		stand_cache[name] = _stand_parts(name)
+	var root := Node3D.new()
+	var body := Node3D.new()
+	root.add_child(body)
+	body.scale = Vector3.ONE * float(STAND_BIG.get(name, 1.0))
+	var limbs := {}
+	for part: Dictionary in stand_cache[name]:
+		var pivot := Node3D.new()
+		pivot.position = part["pivot"]
+		body.add_child(pivot)
+		var mi := MeshInstance3D.new()
+		mi.mesh = part["mesh"]
+		mi.position = -(part["pivot"] as Vector3)
+		mi.material_override = stand_material()
+		mi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_ON
+		pivot.add_child(mi)
+		limbs[int(part["id"])] = pivot
+	root.set_meta("limbs", limbs)
+	vp.add_child(root)
+	return root
+
+
+## legge le fette (una sotto l'altra) e fa di ogni pezzo una maglia di cubi senza le facce nascoste
+func _stand_parts(name: String) -> Array:
+	var img: Image = (load("res://assets/standing/%s.png" % name) as Texture2D).get_image()
+	if img.is_compressed():
+		img.decompress()
+	img.convert(Image.FORMAT_RGBA8)
+	var wide := img.get_width()
+	var tall := STAND_H
+	var deep := img.get_height() / tall
+	var parts := {}      # alfa -> {cella: colore}
+	for z in deep:
+		for row in tall:
+			for x in wide:
+				var col := img.get_pixel(x, z * tall + row)
+				if col.a8 == 0:
+					continue
+				if not parts.has(col.a8):
+					parts[col.a8] = {}
+				parts[col.a8][Vector3i(x, tall - 1 - row, z)] = Color(col.r, col.g, col.b, 1.0)
+	var v := TD_VOX * TD_STEP
+	var out: Array = []
+	for id: int in parts:
+		var cells: Dictionary = parts[id]
+		var b := W3DBuilder.new()
+		var top := 0
+		var inner := -1 if id == 251 else 9999
+		var mid := 0.0
+		for k: Vector3i in cells:
+			top = maxi(top, k.y)
+			inner = maxi(inner, k.x) if id == 251 else mini(inner, k.x)
+			mid += k.y
+		mid /= cells.size()
+		for k: Vector3i in cells:
+			var col: Color = cells[k]
+			var a := Vector3((k.x - wide * 0.5) * v, k.y * v, (k.z - deep * 0.5) * v)
+			var o := a + Vector3.ONE * v
+			if not cells.has(k + Vector3i(1, 0, 0)):
+				b.quad(Vector3(o.x, a.y, a.z), Vector3(o.x, a.y, o.z), Vector3(o.x, o.y, o.z), Vector3(o.x, o.y, a.z), col)
+			if not cells.has(k + Vector3i(-1, 0, 0)):
+				b.quad(Vector3(a.x, a.y, o.z), Vector3(a.x, a.y, a.z), Vector3(a.x, o.y, a.z), Vector3(a.x, o.y, o.z), col)
+			if not cells.has(k + Vector3i(0, 1, 0)):
+				b.quad(Vector3(a.x, o.y, a.z), Vector3(o.x, o.y, a.z), Vector3(o.x, o.y, o.z), Vector3(a.x, o.y, o.z), col)
+			if not cells.has(k + Vector3i(0, -1, 0)):
+				b.quad(Vector3(a.x, a.y, o.z), Vector3(o.x, a.y, o.z), Vector3(o.x, a.y, a.z), Vector3(a.x, a.y, a.z), col)
+			if not cells.has(k + Vector3i(0, 0, 1)):
+				b.quad(Vector3(o.x, a.y, o.z), Vector3(a.x, a.y, o.z), Vector3(a.x, o.y, o.z), Vector3(o.x, o.y, o.z), col)
+			if not cells.has(k + Vector3i(0, 0, -1)):
+				b.quad(Vector3(a.x, a.y, a.z), Vector3(o.x, a.y, a.z), Vector3(o.x, o.y, a.z), Vector3(a.x, o.y, a.z), col)
+		# le gambe girano all'anca, il braccio alla spalla
+		var pivot := Vector3.ZERO
+		if id == 254 or id == 253:
+			pivot = Vector3(0.0, (top + 1) * v, 0.0)
+		elif id == 252:
+			pivot = Vector3(0.0, 10.0 * v, 0.0)
+		elif id == 249 or id == 248:      # ali di profilo: la radice e' in basso, dove si attaccano al dorso
+			var low := 9999
+			for k: Vector3i in cells:
+				low = mini(low, k.y)
+			var sum := 0.0
+			var many := 0
+			for k: Vector3i in cells:
+				if k.y <= low + 2:
+					sum += k.z + 0.5
+					many += 1
+			pivot = Vector3(0.0, (low + 1.0) * v, (sum / many - deep * 0.5) * v)
+		elif id == 251 or id == 250:      # le ali girano dove si attaccano
+			pivot = Vector3((inner + (1 if id == 251 else 0) - wide * 0.5) * v, mid * v, 1.0 * v)
+		out.append({"id": id, "mesh": b.mesh(), "pivot": pivot})
+	return out
+
+
+## la figura snodata di chi sta nel mondo. Lupi e scheletri hanno due vesti, scelte una volta per ciascuno.
+func _rig_name(n: Node, model: String) -> String:
+	if model == "" or model.begins_with("ch:"):
+		return ""
+	if n is Critter:
+		var beast := str((n as Critter).kind)
+		if beast == "fox":
+			return "fox"
+	var name_ := SideRigs.rig_for(model)
+	if n.get_instance_id() % 2 == 1:
+		name_ = {"wolf": "wolf_shadow", "skeleton": "skeleton_rags"}.get(name_, name_)
+	return name_
+
+
+## in che modo Kilgore impugna cio' che ha in mano
+func _held() -> String:
+	var family := str(gm.player.weapon()["f"])
+	if family == "staff":
+		return "staff"
+	if family in ["pistol", "smg", "shotgun", "laserpistol", "rocket", "plasma"]:
+		return "gun"
+	return "bow" if bool(Rpg.FAM[family]["ranged"]) else "sword"
+
+
+var rig_frame := -1
+var rig_spent := 0                  # microsecondi spesi in questo fotogramma a ridisegnare figure
+const RIG_BUDGET := 5000            # oltre, chi e' lontano aspetta il fotogramma dopo
+const RIG_SKIPS := 7                # ...ma al piu' tanti fotogrammi di fila: nessuno resta fermo
+var rigs_count := 0                 # figure snodate guidate in questo fotogramma
+var rigs_drawn := 0                 # ...e nel precedente
+
+
+## guida una figura nel mondo: passo da quanto si e' spostata, colpo dai tempi del gioco. Chi e' lontano si ridisegna
+## di rado, cosi' una folla non pesa.
+func _drive_actor(n: Node, rig: SideRigs.Rig, d: Dictionary, is_player: bool, stepped: float) -> void:
+	if rig_frame != Engine.get_process_frames():
+		rig_frame = Engine.get_process_frames()
+		rig_spent = 0
+		rigs_drawn = rigs_count
+		rigs_count = 0
+		stand_material_sync()
+	rigs_count += 1
+	var dt := get_process_delta_time()
+	var size := maxf(rig.scale.x, 0.1)
+	d["odo"] = float(d.get("odo", 0.0)) + stepped / size
+	d["rt"] = float(d.get("rt", randf() * 9.0)) + dt
+	d["wait"] = float(d.get("wait", 0.0)) - dt
+	var flyer := rig.kind in ["bat", "crow", "harpy", "gargoyle", "wisp"]
+	# quota del terreno: la figura e' rigida, sul pendio non si storce
+	rig.position.y = elev_at(rig.position.x, rig.position.z)
+	# dall'alto si inclina un poco verso lo schermo, come nel mockup: si vedono busto, braccia e passo
+	rig.set_tilt(0.0 if (fpv or flyer) else TOP_TILT)
+	if float(d["wait"]) > 0.0:
+		return
+	var far := Vector2(rig.position.x, rig.position.z).distance_to(pos)
+	if not is_player and rig_spent > RIG_BUDGET and int(d.get("skips", RIG_SKIPS)) < (1 if far < 6.0 else RIG_SKIPS):
+		d["skips"] = int(d["skips"]) + 1
+		return
+	d["skips"] = 0
+	var wait := 0.0 if (is_player or far < 8.0) else (0.033 if far < 17.0 else 0.14)
+	if fpv and not is_player and far > 4.0:
+		# in prima persona chi sta alle spalle non si vede: basta aggiornarlo di rado
+		var to := rig.position - cam.position
+		if to.dot(-cam.global_transform.basis.z) < 0.0:
+			wait = 0.3
+	# quando sono in tanti si allunga l'intervallo anche per i vicini
+	if not is_player and rigs_drawn > 22:
+		wait = maxf(wait * 1.5, 0.033)
+	d["wait"] = wait * randf_range(0.85, 1.15)      # sfalsati: non si ridisegnano tutti nello stesso fotogramma
+	var s := {"x": float(d["odo"]), "t": float(d["rt"]), "face": 1.0, "state": "idle", "aim": Vector2.RIGHT}
+	if is_player:
+		var p: Player = gm.player
+		s["weapon"] = _held()
+		var wind := 0.0
+		var strike := 0.0
+		if p.heavy_t > 0.0:
+			wind = 1.0
+		elif p.atk_t > 0.0 and p.atk_dur > 0.0:
+			var k := 1.0 - p.atk_t / p.atk_dur
+			wind = 1.0 - clampf((k - 0.2) / 0.25, 0.0, 1.0) if k > 0.2 else k / 0.2
+			strike = clampf((k - 0.2) / 0.3, 0.0, 1.0) * (1.0 - clampf((k - 0.8) / 0.2, 0.0, 1.0))
+		elif p.cast_t > 0.0:
+			strike = 1.0
+		s["wind"] = wind
+		s["strike"] = strike
+	elif n is Enemy:
+		var e: Enemy = n
+		if e.tel > 0.0:
+			s["state"] = "windup"
+		elif e.lunge > 0.0:
+			d["lunge_full"] = maxf(float(d.get("lunge_full", 0.0)), e.lunge)
+			if flyer:
+				s["state"] = "dive"
+			elif rig.kind in ["wolf", "wolf_shadow", "spider", "toad", "ghoul"]:
+				s["state"] = "leap"
+				s["air_u"] = clampf(1.0 - e.lunge / maxf(float(d["lunge_full"]), 0.01), 0.0, 1.0)
+			else:
+				s["state"] = "swing"
+		elif e.touch_cd > 0.35:
+			s["state"] = "swing"
+		if e.lunge <= 0.0:
+			d["lunge_full"] = 0.0
+	elif n is Critter and rig.kind == "crow" and stepped < 0.002:
+		s["state"] = "perch"      # il corvo a terra tiene le ali chiuse
+	var started := Time.get_ticks_usec()
+	rig.drive(s)
+	rig_spent += Time.get_ticks_usec() - started
+	if n is Critter and rig.kind == "crow" and str(s["state"]) == "perch":
+		rig.position.y -= 0.55 * size
+
+
+## Kilgore nello scorrimento: figura snodata, guidata dallo stato del gioco (salto, colpo, mira, arma impugnata)
+func _drive_hero(rig: SideRigs.Rig) -> void:
+	var sp: SidePlay = gm.side_road.play
+	var p: Player = gm.player
+	rig.position.y = elev_at(rig.position.x, rig.position.z) + sp.h
+	rig.scale.y *= 0.66 if sp.crouch else (0.6 if sp.rolling() else 1.0)
+	var wind := 0.0
+	var strike := 0.0
+	if p.heavy_t > 0.0:
+		wind = 1.0
+	elif p.atk_t > 0.0 and p.atk_dur > 0.0:
+		var k := 1.0 - p.atk_t / p.atk_dur
+		wind = 1.0 - clampf((k - 0.2) / 0.25, 0.0, 1.0) if k > 0.2 else k / 0.2
+		strike = clampf((k - 0.2) / 0.3, 0.0, 1.0) * (1.0 - clampf((k - 0.8) / 0.2, 0.0, 1.0))
+	elif p.cast_t > 0.0:
+		strike = 1.0
+	rig.drive({"x": sp.x, "t": sp.clock, "face": sp.face, "state": "idle", "air": not sp.grounded, "weapon": _held(),
+			"aim": Vector2(absf(sp.aim.x), sp.aim.y), "wind": wind, "strike": strike})
+
+
+## passo (gambe opposte) e colpo (il braccio con l'arma scatta in avanti)
+func _stand_anim(node: Node3D, phase: float, walking: float, hit: float, airborne := false, beat := 0.0) -> void:
+	var limbs: Dictionary = node.get_meta("limbs")
+	var swing := sin(phase * 1.15) * 0.62 * walking
+	if limbs.has(254):
+		(limbs[254] as Node3D).rotation.x = 0.75 if airborne else swing
+	if limbs.has(253):
+		(limbs[253] as Node3D).rotation.x = -0.4 if airborne else -swing
+	# di profilo "beat" e' l'angolo dell'ala: 0 alzata, circa 2 abbassata dietro al corpo
+	if limbs.has(249):
+		(limbs[249] as Node3D).rotation.x = beat
+	if limbs.has(248):
+		(limbs[248] as Node3D).rotation.x = beat * 0.88 - 0.1
+	if limbs.has(251):
+		(limbs[251] as Node3D).rotation.z = -beat * 0.62
+	if limbs.has(250):
+		(limbs[250] as Node3D).rotation.z = beat * 0.62
+	if limbs.has(252):
+		(limbs[252] as Node3D).rotation.x = -1.25 * sin(clampf(hit, 0.0, 1.0) * PI) if hit > 0.0 else -swing * 0.25
+
+
 func _make_exact(spr: Sprite2D) -> Node3D:
 	var key := ("exsolid_%d" if fpv else "exflat_%d") % spr.texture.get_rid().get_id()
 	var mesh: ArrayMesh
@@ -1962,7 +2244,11 @@ func _sync_node2d(n: Node, is_player := false) -> void:
 	if not (n is Node2D) or not is_instance_valid(n) or not (n as Node2D).visible:
 		return
 	var id := n.get_instance_id()
-	if gm.side_scroll_active and not is_player and not gm.side_scroll_enemies.has(n) and not gm.side_scroll_pickups.has(n):
+	# nella radura si vede solo lo scontro; lungo la strada il mondo resta, spariscono solo le creature ferme
+	var out_of_scene: bool = gm.side_scroll_active and not is_player and not gm.side_scroll_enemies.has(n)
+	if out_of_scene and gm.side_road != null:
+		out_of_scene = n is Enemy or n is Villager or n is Ally or n is Critter
+	if out_of_scene:
 		if dyn.has(id):
 			_drop_dyn(id)
 		return
@@ -2005,9 +2291,32 @@ func _sync_node2d(n: Node, is_player := false) -> void:
 				kind = ek
 		var chr := n is Enemy or n is Villager or n is Ally or n is Critter or is_player or (n is Prop and str((n as Prop).kind) in ["elder", "npc"])
 		var tdn := ""
-		if char_mode == 0 and chr:
+		# di fianco i modelli "dall'alto" sono macchie schiacciate: gli stessi disegni, composti a cubi in piedi
+		var stand := ""
+		if gm.side_road != null and chr:
+			stand = _td_name(n, is_player)
+
+			if stand.begins_with("ch:") or not _stand_has(stand):
+				stand = ""
+		if char_mode == 0 and chr and stand == "":
 			tdn = _td_name(n, is_player)
-		if tdn != "":
+		# le figure snodate: nella vista dall'alto e in prima persona
+		var rig_name := ""
+		if chr and gm.side_road == null and (char_mode == 0 or fpv):
+			rig_name = _rig_name(n, tdn if tdn != "" else _td_name(n, is_player))
+		if stand != "" and is_player:
+			kind = ""
+			node = SideRigs.make(self, "hero_" + stand)
+			model = true
+		elif stand != "":
+			kind = ""
+			node = _make_stand(stand)
+			model = true
+		elif rig_name != "":
+			kind = ""
+			node = SideRigs.make(self, rig_name)
+			model = true
+		elif tdn != "":
 			kind = ""
 			node = _make_td(tdn)
 			model = true
@@ -2032,10 +2341,10 @@ func _sync_node2d(n: Node, is_player := false) -> void:
 			okey = "npc"
 		if okey != "" and tdn == "" and char_mode == 2:      # i personaggi a blocchi (cubetti) non hanno contorno nero
 			_add_outline(node, okey)
-		dyn[id] = {"node": node, "kind": kind, "model": model, "last": n2.position, "ph": randf() * 6.0, "flow": 0.0, "td": tdn}
+		dyn[id] = {"node": node, "kind": kind, "model": model, "last": n2.position, "ph": randf() * 6.0, "flow": 0.0, "td": tdn, "road": gm.side_road != null}
 	var d: Dictionary = dyn[id]
-	if is_player and char_mode == 0 and str(d.get("td", "")) != _td_name(n, true):
-		_drop_dyn(id)       # sceso o salito da un mezzo: il modello cambia
+	if bool(d.get("road", false)) != (gm.side_road != null) or (gm.side_road == null and is_player and char_mode == 0 and str(d.get("td", "")) != _td_name(n, true)):
+		_drop_dyn(id)       # sceso o salito da un mezzo, o cambiata la vista: il modello cambia
 		return
 	var node3: Node3D = d["node"]
 	var c := _sprite_center(n2, spr)
@@ -2052,21 +2361,41 @@ func _sync_node2d(n: Node, is_player := false) -> void:
 		elif n is Enemy:
 			var tp: Vector2 = gm.player.position - n2.position
 			face = tp if tp.length() > 1.0 else dirv
+		if gm.side_road != null and face.length() > 0.1:
+			# di tre quarti: guarda dove va, ma mostra un poco il davanti a chi gioca
+			face = (face.normalized() + gm.side_road.toward() * 0.6).normalized()
 		if face.length() > 0.1:
 			var yaw := atan2(-face.x, -face.y)
 			node3.rotation.y = yaw if is_player else lerp_angle(node3.rotation.y, yaw, 0.35)
 		var sc := 1.0
 		if n is Enemy:
 			sc = (n as Enemy).scl
-		node3.scale = Vector3.ONE * sc * (1.0 if str(d.get("td", "")) != "" else 0.8) * (1.0 + (0.1 if (n is Enemy and float((n as Enemy).flash) > 0.0) else 0.0))
+		node3.scale = Vector3.ONE * sc * (1.0 if (str(d.get("td", "")) != "" or (node3 is SideRigs.Rig and gm.side_road == null)) else 0.8) * (1.0 + (0.1 if (n is Enemy and float((n as Enemy).flash) > 0.0) else 0.0))
 		d["flow"] = lerpf(float(d["flow"]), 1.0 if moving else 0.0, 0.2)
 		d["ph"] = float(d["ph"]) + (0.15 if moving else 0.02)
-		(node3.get_child(0) as Node3D).position.y = absf(sin(float(d["ph"]))) * 0.06 if moving else 0.0
-		_flow_anim(node3, float(d["flow"]), lamp_t + float(d["ph"]))
+		if node3 is SideRigs.Rig:
+			if gm.side_road != null:
+				_drive_hero(node3 as SideRigs.Rig)
+			else:
+				_drive_actor(n, node3 as SideRigs.Rig, d, is_player, dirv.length() / 16.0)
+		else:
+			(node3.get_child(0) as Node3D).position.y = absf(sin(float(d["ph"]))) * 0.06 if moving else 0.0
+			_flow_anim(node3, float(d["flow"]), lamp_t + float(d["ph"]))
+		if node3.has_meta("limbs"):
+			var hit := 0.0
+			if is_player and gm.player.atk_t > 0.0 and gm.player.atk_dur > 0.0:
+				hit = 1.0 - gm.player.atk_t / gm.player.atk_dur
+			var air := false
+			if is_player and gm.side_road != null:
+				var sp: SidePlay = gm.side_road.play
+				air = not sp.grounded
+				node3.position.y = elev_at(node3.position.x, node3.position.z) + sp.h
+				node3.scale.y *= 0.66 if sp.crouch else (0.6 if sp.rolling() else 1.0)
+			_stand_anim(node3, float(d["ph"]), float(d["flow"]), hit, air)
 		if is_player:
 			var p: Player = gm.player
 			node3.visible = (p.spr.visible or not (p.veh as Dictionary).is_empty()) and not fpv and gm.ufo == null and not (cine != null and cine.active and cine.stage == null)
-			if p.atk_t > 0.0 and p.atk_dur > 0.0 and str(Rpg.FAM[p.weapon()["f"]]["ranged"]) == "false":
+			if gm.side_road == null and not (node3 is SideRigs.Rig) and p.atk_t > 0.0 and p.atk_dur > 0.0 and str(Rpg.FAM[p.weapon()["f"]]["ranged"]) == "false":
 				var k := 1.0 - p.atk_t / p.atk_dur
 				node3.rotation.y += lerpf(-0.9, 0.9, k * k * (3.0 - 2.0 * k))
 	else:
@@ -3402,6 +3731,7 @@ var fixed_cam := false
 var ed: W3DEdit                  # editor del mondo (F12)
 var fut: W3DFuture               # intrusioni del futuro (cambiano con Chrono.tech)
 var era80: W3DEighties           # anni Ottanta: sostituzioni nel villaggio
+var story_marks: W3DStoryMarks   # segni della storia nel mondo (tracce, incendio, ufo sulla radura)
 var near_props: Array = []       # prop funzionali vicini al giocatore (ricalcolati ogni pochi fotogrammi)
 var near_props_t := 0
 # volo in ufo (ufo_flight.gd): macerie al posto degli edifici bombardati, luoghi della mappa non piu' costruiti
@@ -3427,6 +3757,32 @@ var steady_sum := 0.0
 var perf_phys := 0.0
 var no2d_done := false
 var sharp_layer: CanvasLayer
+
+
+## IL CONTORNO SCURO (shaders/w3d_post.gdshader): di norma e' SPENTO (scelta dell'utente, 1 dic); si riaccende dal
+## menu debug. Nelle scene notturne ha una soglia adattata al buio ("notte"), che vale solo se il contorno e' acceso
+const CONTOUR := 0.32
+var night_k := 0.0
+
+
+func night_contour(k: float) -> void:
+	night_k = k
+	apply_contour()
+
+
+## contrasto ed esposizione di una scena a se' (la scalata); photo(1.0, 1.0) rimette tutto com'era
+func photo(contrast: float, light: float) -> void:
+	if post_mat != null:
+		post_mat.set_shader_parameter("foto_contrasto", contrast)
+		post_mat.set_shader_parameter("foto_luce", light)
+
+
+func apply_contour() -> void:
+	if post_mat == null:
+		return
+	var on: bool = gm != null and bool(gm.settings.get("contorno", false))
+	post_mat.set_shader_parameter("outline", CONTOUR if on else 0.0)
+	post_mat.set_shader_parameter("notte", night_k if on else 0.0)
 var test_done := false
 var bub_shot_t := -1.0
 var bub_shot_n := 0
@@ -4111,28 +4467,6 @@ func hit_world_prop(hit_pos: Vector2, face: Vector2, reach: float, arc: float, m
 	return true
 
 
-func side_scroll_breakable_at(point: Vector2, radius: float) -> bool:
-	var local := point / Game.TS - world_off
-	var reach := radius / Game.TS
-	var broken: Dictionary = gm.persist.get("broken", {})
-	for ck in chunks:
-		for item in chunks[ck].get("breakables", []):
-			var kind := str(item["kind"])
-			var key_pos: Vector2 = item["pos"]
-			if broken.has(_world_prop_key(key_pos)):
-				continue
-			if kind == "fence":
-				var a: Vector2 = item["a"]
-				var b: Vector2 = item["b"]
-				var ab := b - a
-				var t := clampf((local - a).dot(ab) / maxf(ab.length_squared(), 0.001), 0.0, 1.0)
-				if local.distance_to(a + ab * t) <= reach + 0.25:
-					return true
-			elif kind in ["barrel", "crate", "hay"] and local.distance_to(key_pos) <= reach + 0.8:
-				return true
-	return false
-
-
 func _world_init() -> void:
 	bg_sync()
 	_elev_build()
@@ -4811,31 +5145,27 @@ func _process_inner(dt: float) -> void:
 		elev_y = lerpf(elev_y, e0 + minf(ahead - e0, 22.0) * 0.7, 0.12)
 	else:
 		elev_y = 0.0
-	if gm.side_scroll_active:
-		if fpv and str(gm.side_scroll_mode) != "temporal_clearing":
-			fpv_set(false)
+	if gm.side_road != null:
 		curve = 0.0
-		var temporal_clearing := str(gm.side_scroll_mode) == "temporal_clearing"
-		cam.projection = Camera3D.PROJECTION_PERSPECTIVE if temporal_clearing else Camera3D.PROJECTION_ORTHOGONAL
+		mat_chr.set_shader_parameter("side_cut_exempt", 1.0)
+		mat_prop.set_shader_parameter("side_cut_exempt", 0.0)      # di fianco anche gli arredi davanti alla strada si tolgono
+		gm.side_road.camera(self, dt)
+	elif gm.side_scroll_active:
+		# la radura temporale: inquadratura fissa di tre quarti fra il centro e l'eroe
+		curve = 0.0
+		cam.projection = Camera3D.PROJECTION_PERSPECTIVE
 		cam.size = 10.0
 		cam.fov = 38.6
 		cam.near = 0.1
 		cam.far = 120.0
-		if temporal_clearing:
-			var center: Vector2 = gm.side_scroll_temporal_center
-			var player_center: Vector2 = gm.player.position / Game.TS
-			var focus := center.lerp(player_center, 0.5)
-			var side_ground := elev_at(focus.x, focus.y)
-			mat_chr.set_shader_parameter("side_cut_exempt", 1.0)
-			RenderingServer.global_shader_parameter_set("w3d_side_cut", Vector4.ZERO)
-			cam.position = Vector3(focus.x, side_ground + 20.0, focus.y + 24.0)
-			cam.look_at(Vector3(focus.x, side_ground + 3.5, focus.y), Vector3.UP)
-		else:
-			mat_chr.set_shader_parameter("side_cut_exempt", 0.0)
-			var side_ground := elev_at(pos.x, pos.y)
-			RenderingServer.global_shader_parameter_set("w3d_side_cut", Vector4(side_ground + 0.9, pos.y, 1.0, 0.12))
-			cam.position = Vector3(pos.x, side_ground + 6.0, pos.y + 24.0)
-			cam.look_at(Vector3(pos.x, side_ground + 0.9, pos.y), Vector3.UP)
+		var center: Vector2 = gm.side_scroll_temporal_center
+		var player_center: Vector2 = gm.player.position / Game.TS
+		var focus := center.lerp(player_center, 0.5)
+		var side_ground := elev_at(focus.x, focus.y)
+		mat_chr.set_shader_parameter("side_cut_exempt", 1.0)
+		RenderingServer.global_shader_parameter_set("w3d_side_cut", Vector4.ZERO)
+		cam.position = Vector3(focus.x, side_ground + 20.0, focus.y + 24.0)
+		cam.look_at(Vector3(focus.x, side_ground + 3.5, focus.y), Vector3.UP)
 	else:
 		mat_chr.set_shader_parameter("side_cut_exempt", 0.0)
 		RenderingServer.global_shader_parameter_set("w3d_side_cut", Vector4.ZERO)
@@ -4859,7 +5189,7 @@ func _process_inner(dt: float) -> void:
 		cam.position.z += cam.position.y * 0.95
 	dust.position = Vector3(pos.x, 3.0 + elev_y, pos.y)
 	RenderingServer.global_shader_parameter_set("w3d_player", Vector3(pos.x, 0, pos.y))
-	fade_a = lerpf(fade_a, ed.fade if (ed != null and ed.on) else ((gm.ufo.view_radius if gm.ufo != null else (46.0 if fpv else 27.0 + cam_extra * 0.9)) if world_on else 48.0), 0.15)
+	fade_a = lerpf(fade_a, ed.fade if (ed != null and ed.on) else ((gm.ufo.view_radius if gm.ufo != null else (46.0 if fpv or gm.side_road != null else 27.0 + cam_extra * 0.9)) if world_on else 48.0), 0.15)
 	if not fixed_cam:
 		var target_cam_h := CAM_H_ROOM
 		if world_on:
@@ -4872,7 +5202,7 @@ func _process_inner(dt: float) -> void:
 		# nel mondo aperto: luce del motore originale (sole freddo con ombre + ambiente), niente tonemapping cinematografico
 		sun.visible = world_on
 		env.tonemap_mode = Environment.TONE_MAPPER_LINEAR if world_on else Environment.TONE_MAPPER_FILMIC
-		env.tonemap_exposure = 1.0 if world_on else 0.9
+		env.tonemap_exposure = (1.45 if gm.side_road != null else 1.0) if world_on else 0.9
 		env.fog_enabled = true
 		env.fog_density = 0.0035 if world_on else 0.012
 		env.fog_light_color = Color(0.10, 0.11, 0.14) if world_on else Color(0.05, 0.05, 0.08)
@@ -4895,7 +5225,18 @@ func _process_inner(dt: float) -> void:
 		_mp("hero_glow", 0.0)
 	else:
 		_skin_lamps()
+	if weather3d == null and world_on:
+		weather3d = W3DWeather.new()
+		weather3d.setup(self)
+	if weather3d != null:
+		weather3d.update(dt)      # cielo, pioggia, neve, nebbia e fulmini
 	_cine_tick(dt)
+	if world_on:
+		if story_marks == null:
+			story_marks = W3DStoryMarks.new()
+			story_marks.setup(self)
+	if story_marks != null:
+		story_marks.update(gm, dt)
 	_mp("curve", curve)
 	_mp("fade_a", fade_a)
 	_mp("fade_b", fade_a + 18.0)
@@ -4904,6 +5245,7 @@ func _process_inner(dt: float) -> void:
 	mat_chr.set_shader_parameter("gamma_in", 2.0)
 	mat_chr.set_shader_parameter("boost", 1.8)
 	mat_chr.set_shader_parameter("sat_k", 1.35)
+	mat_chr.set_shader_parameter("lamp_cap", CHAR_LAMP_CAP if world_on else 0.0)
 	if not fwd and not world_on:
 		_mp("hero_glow", 0.55)
 	mat.set_shader_parameter("patt", 1.0 if world_on else 0.0)
@@ -5200,6 +5542,8 @@ func _unhandled_input(ev: InputEvent) -> void:
 		if cine.edit:
 			if cine.ed != null:
 				cine.ed.input(ev)
+		elif cine.dream != null:
+			pass      # il messaggio nel sonno si salta solo tenendo premuto (w3d_dream.gd)
 		elif ev is InputEventKey and ev.pressed and not ev.echo and ev.keycode in [KEY_ENTER, KEY_SPACE, KEY_ESCAPE] and not (cine.stage != null and ev.keycode == KEY_SPACE):
 			cine.skip()
 		return

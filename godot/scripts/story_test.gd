@@ -58,7 +58,7 @@ static func run(m) -> void:
 	m.state = "play"
 	await go(m, m.cell_pos(m.SEEDS[0] + Vector2i(0, 6)), 30)
 
-	# --- prima della liberazione: niente riposo, rinascita al falo' del villaggio
+	# --- prima della liberazione: niente riposo, ci si rialza dove si e' caduti
 	check(not Story.village_free(m), "il villaggio doveva essere invaso")
 	var far_fire: Prop = null
 	for p in m.props:
@@ -70,12 +70,12 @@ static func run(m) -> void:
 		m.rest(far_fire)
 		check(m.last_fire == before and m.state != "fade", "si puo' riposare prima della liberazione")
 	await go(m, m.cell_pos(m.SEEDS[0] + Vector2i(60, 30)), 5)
+	var fell: Vector2 = m.player.position
 	m.game_over(false)
 	m.respawn()
-	var fire: Vector2 = m.cell_pos(m.SEEDS[0] + Story.FIRE_OFF)
-	var dist: float = m.player.position.distance_to(fire) / 16.0
-	check(dist <= 6.0, "rinascita lontana dal falo' del villaggio: %.1f celle" % dist)
-	print("STORIA prima della liberazione: rinascita a ", snappedf(dist, 0.1), " celle dal falo'")
+	var dist: float = m.player.position.distance_to(fell) / 16.0
+	check(dist <= 16.0, "ci si rialza troppo lontano da dove si e' caduti: %.1f celle" % dist)
+	print("STORIA prima della liberazione: rinascita a ", snappedf(dist, 0.1), " celle da dove si e' caduti")
 
 	# --- liberazione e sequenza
 	Story.flags(m)[Story.INV] = true

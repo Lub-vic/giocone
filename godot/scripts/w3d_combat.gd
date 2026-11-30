@@ -227,7 +227,7 @@ func _make_ui() -> void:
 	lbl_dead = _lbl(0, 112, 26, Color(0.8, 0.12, 0.12))
 	lbl_dead.size = Vector2(480, 30)
 	lbl_dead.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
-	lbl_dead.text = "SEI MORTO"
+	lbl_dead.text = "GAME OVER"
 	lbl_dead.visible = false
 
 

@@ -117,10 +117,6 @@ vec3 stones(vec2 w, float scale, float density, float gap, float seed) {
 
 
 void fragment() {
-	vec2 side_depth = vec2(wpos.y - w3d_side_cut.x, wpos.z - w3d_side_cut.y);
-	if (w3d_side_cut.z > 0.5 && dot(side_depth, vec2(-0.208, -0.978)) < -w3d_side_cut.w) {
-		discard;
-	}
 	vec3 fn = normalize(cross(dFdx(VERTEX), dFdy(VERTEX)));
 	if (dot(fn, VIEW) < 0.0) {
 		fn = -fn;

@@ -106,7 +106,7 @@ static func text(m) -> String:
 		return ""
 	var t := str(st["txt"])
 	if str(st["id"]) == "radura" and radura_waiting(m):
-		return "PREPARATI: LE LUCI NON SONO ANCORA TORNATE. ESPLORA E CRESCI"
+		return "PREPARATI: LE LUCI NON SONO ANCORA TORNATE. ESPLORA E CRESCI" + StoryBeats.quest_hint(m)
 	match str(st["id"]):
 		"level":
 			t = t % int(st["n"])
@@ -302,4 +302,4 @@ static func update(m) -> void:
 		"bell":
 			var tg2: Variant = target(m)
 			if tg2 != null and (tg2 as Vector2).distance_to(m.player.position) < 110.0:
-				m.journey_advance("LA CAMPANA TACE. IL CUSTODE DEL CIMITERO TI ASPETTA A EST", 200, 1, 2)
+				m.journey_advance("LA CAMPANA TACE. TORNA DALL'ANZIANO: QUALCOSA SI E' SVEGLIATO", 200, 1, 2)

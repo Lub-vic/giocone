@@ -495,7 +495,8 @@ func _mesh(kind: String) -> ArrayMesh:
 	var glass := Color(0.16, 0.3, 0.42)
 	var up := Basis.IDENTITY
 	if kind.begins_with("auto"):
-		var paint: Color = CAR_COLORS[int(kind.substr(4))]
+		# "auto_argento" e' il Carro d'Argento della storia
+		var paint: Color = Color(0.62, 0.66, 0.72) if kind == "auto_argento" else CAR_COLORS[int(kind.substr(4))]
 		var hi := paint.lightened(0.16)
 		var lo := paint.darkened(0.35)
 		var tyre := Color(0.035, 0.035, 0.045)

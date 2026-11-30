@@ -8,9 +8,15 @@ extends RefCounted
 ## Editor: F6 (W3DCineEdit). Rivedere la sequenza: F10. Saltare: INVIO/SPAZIO/ESC.
 
 const FLAG := "ufo_cine"
+## il volo del rapimento (fra il lampo a 8,2 s e lo schianto) dura sempre uguale: deve essere lungo, altrimenti l'ufo
+## sembra fermo. Se il rapimento avviene vicino al villaggio, dopo il lampo il volo riparte da lontano (ancora "VOLO").
+const FLIGHT_MIN := 100.0
+const FLIGHT_CUT := 8.2
 const DEFAULT_RATE := 0.85       # velocita' di tutte le cutscene (1 = tempi della timeline); ognuna puo' avere la sua "velocita"
 const FILES := ["user://cutscenes.json", "res://data/cutscenes.json"]
 const BASE_SC := {"ufo": 0.8, "device": 1.5, "hero": 1.0}
+const RIG_IN_SCENE := 0.65       # la figura in piedi e' molto piu' alta del vecchio modello schiacciato su cui sono nate le chiavi
+const RIG_BLEND := 1.5           # secondi per passare dalla taglia di gioco a quella di scena, e ritorno: niente scatti
 static var ufo_mesh_cache: ArrayMesh
 
 var sk                      # W3DSkin
@@ -53,6 +59,7 @@ var stage: W3DUfoShow           # cutscene con "scena": "radura": si gira nella 
 var own_stage := false          # radura allestita solo per l'editor (fuori dallo scontro)
 var fxs: W3DUfoShow             # effetti nelle cutscene normali ("effetti": 1): cielo, fulmini, vortice, onde
 var on_done: Callable
+var dream: W3DDream             # "scena": "sogno" o "rituale": scene girate in una scenografia a parte
 
 
 # ------------------------------------------------------------------ dati
@@ -92,7 +99,7 @@ func _tracks() -> Dictionary:
 		o[n] = cut["act"][n]
 	for n in cut.get("fx", {}):
 		o[n] = cut["fx"][n]
-	if str(cut.get("scena", "")) != "radura":
+	if not str(cut.get("scena", "")) in ["radura", "sogno", "rituale"]:
 		o["env"] = cut["env"]
 	o["ev"] = cut["ev"]
 	if not cut.has("mus"):
@@ -117,6 +124,10 @@ func start(skin, cid := "ufo", editing := false) -> bool:
 	playing = not editing
 	if str(cut.get("scena", "")) == "radura":
 		return _start_stage()
+	if str(cut.get("scena", "")) in ["sogno", "rituale"]:
+		return _start_dream()
+	if id == "ufo":
+		_flight_from_afar()
 	_plan()
 	# "G" = l'inquadratura di gioco al momento della partenza (chiavi della camera con "auto" = 1)
 	anchors["G"] = {"p": sk.cam.position, "yaw": 0.0, "rot": sk.cam.rotation, "fov": sk.cam.fov}
@@ -180,6 +191,60 @@ func _start_stage() -> bool:
 	return true
 
 
+## il messaggio nel sonno: l'eroe non si muove, la camera va nella scenografia
+func _start_dream() -> bool:
+	saved = {"curve": sk.curve, "fixed": sk.fixed_cam, "cam_h": sk.cam_h, "state": str(gm.state)}
+	dream = W3DRitual.new() if str(cut.get("scena", "")) == "rituale" else W3DDream.new()
+	if not dream.setup(self):
+		dream = null
+		return false
+	edit_pos = gm.player.position
+	active = true
+	t = 0.0
+	tp = 0.0
+	flash_a = 0.0
+	gm.state = "cine"
+	gm.shake_v = 0.0
+	sk.fixed_cam = true
+	_build()
+	dream.overlay(layer)
+	if gm.hud != null:
+		gm.hud.set("visible", false)
+	if edit:
+		ed = W3DCineEdit.new()
+		ed.setup(self)
+	else:
+		_eval(0.0)
+	return true
+
+
+func _finish_dream(apply_end: bool) -> void:
+	active = false
+	_music_stop(0.6)
+	gm.state = "play"
+	dream.cleanup()
+	for n in acts.keys():
+		if is_instance_valid(acts[n]):
+			(acts[n] as Node).queue_free()
+	acts.clear()
+	if ed != null:
+		ed.close()
+		ed = null
+	if layer != null and is_instance_valid(layer):
+		layer.queue_free()
+	sk.fixed_cam = bool(saved["fixed"])
+	sk.curve = float(saved["curve"])
+	sk.cam_h = float(saved["cam_h"])
+	sk.cam.fov = 38.6
+	sk.cam.near = 2.0
+	sk.cam.far = 120.0
+	sk.cam.rotation_degrees = Vector3(-90, 0, 0)
+	if gm.hud != null:
+		gm.hud.set("visible", true)
+	if apply_end and not edit and on_done.is_valid():
+		on_done.call()
+
+
 func _finish_stage(apply_end: bool) -> void:
 	active = false
 	_music_stop(1.0)
@@ -206,6 +271,20 @@ func _finish_stage(apply_end: bool) -> void:
 		sk.side_scroll_temporal_clear()
 	if apply_end and not edit and on_done.is_valid():
 		on_done.call()
+
+
+## nei dati il carrello del volo parte da dove si e' stati presi: qui diventa l'ancora "VOLO" (uguale a P0 se il
+## rapimento e' gia' abbastanza lontano), e allo stacco si aspetta anche il terreno di partenza
+func _flight_from_afar() -> void:
+	for k: Dictionary in cut["act"].get("cart", []):
+		if str(k.get("a", "")) == "P0" and float(k["t"]) >= FLIGHT_CUT - 0.05:
+			k["a"] = "VOLO"
+	for g in cut.get("wait", []):
+		if g is Dictionary and absf(float(g["t"]) - FLIGHT_CUT) < 0.05:
+			var need: Array = g.get("need", [])
+			if not need.has("VOLO"):
+				need.append("VOLO")
+				g["need"] = need
 
 
 func _plan() -> void:
@@ -237,16 +316,20 @@ func _plan() -> void:
 	var D := Vector2(dc) + Vector2(0.5, 0.5)
 	var F1 := Bw - bdir * 16.0
 	var F0 := F1 - bdir * 62.0
-	var hd := (F1 - P0)
+	var S0 := P0
+	if P0.distance_to(F1) < FLIGHT_MIN:
+		# si parte da lontano, verso l'interno dell'isola, e si arriva sopra il villaggio a tutta velocita'
+		S0 = (F1 - bdir * FLIGHT_MIN).clamp(Vector2(24, 24), Vector2(Game.MW - 24, Game.MH - 24))
+	var hd := (F1 - S0)
 	if hd.length() < 1.0:
 		hd = bdir
 	hd = hd.normalized()
 	var fy := atan2(-hd.x, -hd.y)       # il volo va da dove sei stato rapito verso il villaggio
 	Dv = D
-	var pts := {"P0": P0, "V": V, "F0": F0, "F1": F1, "Bw": Bw, "H": H, "Dv": D, "M": (H + Bw) * 0.5}
+	var pts := {"P0": P0, "VOLO": S0, "V": V, "F0": F0, "F1": F1, "Bw": Bw, "H": H, "Dv": D, "M": (H + Bw) * 0.5}
 	for n in pts:
 		var q: Vector2 = pts[n]
-		anchors[n] = {"p": Vector3(q.x, sk.elev_at(q.x, q.y), q.y), "yaw": fy if n in ["P0", "F0", "F1"] else 0.0}
+		anchors[n] = {"p": Vector3(q.x, sk.elev_at(q.x, q.y), q.y), "yaw": fy if n in ["P0", "VOLO", "F0", "F1"] else 0.0}
 	print("CINE piano: bordo a ", best, " celle; ancore: ", pts, " quote: ", pts.keys().map(func(n): return [n, snappedf(anchors[n]["p"].y, 0.01)]))
 
 
@@ -260,12 +343,12 @@ func prewarm(skin) -> void:
 
 func _set_pins() -> void:
 	var pts: Array = []
-	var a: Vector3 = anchors["P0"]["p"]
+	var a: Vector3 = anchors["VOLO"]["p"]
 	var b: Vector3 = anchors["F1"]["p"]
 	var nseg := clampi(int(ceil(Vector2(a.x - b.x, a.z - b.z).length() / 25.0)), 2, 14)
 	for i in nseg + 1:
 		pts.append(a.lerp(b, float(i) / nseg))
-	for n in ["Bw", "H", "Dv", "M"]:
+	for n in ["P0", "Bw", "H", "Dv", "M"]:
 		pts.append(anchors[n]["p"])
 	sk.pins.clear()
 	for q in pts:
@@ -288,6 +371,9 @@ func finish(apply_end := true) -> void:
 		return
 	if stage != null:
 		_finish_stage(apply_end)
+		return
+	if dream != null:
+		_finish_dream(apply_end)
 		return
 	var en: Dictionary = cut.get("end", {})
 	if apply_end:
@@ -521,9 +607,17 @@ func _make_actor(kind: String) -> Node3D:
 		"hero":
 			mi.free()
 			var nm: String = sk._td_name(gm.player, true)
-			n = sk._make_td(nm) if nm != "" else sk._make_exact(gm.player.spr)
-			if n.get_parent() != null:
-				n.get_parent().remove_child(n)
+			var model: String = sk._rig_name(gm.player, nm)
+			if model != "":
+				# la figura snodata sta dentro il nodo che le chiavi muovono: le chiavi restano quelle di sempre
+				var rig := SideRigs.make(sk, model)
+				rig.get_parent().remove_child(rig)
+				n.add_child(rig)
+				n.set_meta("rig", rig)
+			else:
+				n = sk._make_td(nm) if nm != "" else sk._make_exact(gm.player.spr)
+				if n.get_parent() != null:
+					n.get_parent().remove_child(n)
 		"beam":
 			var cm := CylinderMesh.new()
 			cm.top_radius = 1.6
@@ -547,6 +641,10 @@ func _make_actor(kind: String) -> Node3D:
 			mi.mesh = dm
 			mi.material_override = _glow(Color(0.0, 0.0, 0.0, 0.55), false)
 			n.add_child(mi)
+		"sagoma", "ramo", "anta", "anta_dx", "kilgore", "mani", "libro":
+			mi.free()
+			n.free()
+			return dream.make_actor(kind)
 		_:
 			mi.free()       # "cart" e simili: solo un punto che si muove
 	n.visible = false
@@ -663,6 +761,36 @@ func eval_act(name: String, T: float) -> void:
 		node.scale = Vector3(sc, 1.0, sc)
 	else:
 		node.scale = Vector3.ONE * float(BASE_SC.get(kind, 1.0)) * sc
+	if node.has_meta("rig"):
+		_pose_rig(node, T)
+
+
+## muove la figura snodata di un attore. Le quote delle chiavi sono "sopra il terreno", ma la figura e' rigida: la quota
+## del suolo gliela si aggiunge qui. Il passo viene da quanto l'attore si e' spostato; per aria raccoglie la tunica.
+func _pose_rig(node: Node3D, T: float) -> void:
+	var rig: SideRigs.Rig = node.get_meta("rig")
+	if node.scale.x < 0.01:
+		return
+	sk.stand_material_sync()
+	var turn := node.basis.orthonormalized()
+	var ground: float = sk.elev_at(node.position.x, node.position.z)
+	rig.position = node.basis.inverse() * Vector3(0.0, ground, 0.0)
+	# vista dall'alto: inclinata come nel gioco, cosi' all'inizio della scena non scatta; di lato resta dritta
+	var down := 0.0
+	if sk.cam != null:
+		down = clampf((sk.cam.global_transform.basis.z.y - 0.75) / 0.2, 0.0, 1.0)
+	var lying := absf(sin(node.rotation.x)) > 0.5
+	var in_scene := smoothstep(0.0, RIG_BLEND, T) * smoothstep(0.0, RIG_BLEND, float(cut["dur"]) - T)
+	var size := lerpf(1.0, RIG_IN_SCENE, in_scene)
+	rig.basis = (turn.inverse() * Basis(Vector3.RIGHT, -W3DSkin.TOP_TILT * down * (0.0 if lying else 1.0)) * turn) * Basis.from_scale(Vector3.ONE * size)
+	var flat := Vector2(node.position.x, node.position.z)
+	var last: Vector2 = node.get_meta("last", flat)
+	var moved := flat.distance_to(last)
+	node.set_meta("last", flat)
+	var odo: float = float(node.get_meta("odo", 0.0)) + (moved / (node.scale.x * size) if moved < 1.5 else 0.0)
+	node.set_meta("odo", odo)
+	rig.drive({"x": odo, "t": T, "face": 1.0, "state": "idle", "air": node.position.y > 0.8, "weapon": sk._held(),
+			"aim": Vector2.RIGHT})
 
 
 func eval_cam(T: float) -> Dictionary:
@@ -743,6 +871,11 @@ func _eval(T: float, with_cam := true) -> void:
 		var sc := eval_cam(T)
 		_apply_cam(sc)
 		stage.apply(T, step_dt)
+		return
+	if dream != null:
+		if with_cam:
+			dream.camera(eval_cam(T))
+			dream.apply(T, step_dt)
 		return
 	if with_cam:
 		var c := eval_cam(T)
@@ -981,6 +1114,9 @@ func _fire(ev: Dictionary) -> void:
 				lib.event(ev)
 		"music":
 			_music_play(str(ev.get("f", "")), float(ev.get("vol", 70.0)), float(ev.get("fade", 1.5)), float(ev.get("from", 0.0)))
+		"audio":
+			if dream != null:
+				dream.play_sound(str(ev.get("f", "")), float(ev.get("vol", 0.0)))
 		"text":
 			_dialog_show(str(ev.get("x", "????")), float(ev.get("d", 3.0)))
 		"boom":
@@ -1027,6 +1163,8 @@ func update(dt: float) -> void:
 					hold += dt
 					sk.job_boost = true      # durante l'attesa il gioco dedica piu' tempo a generare il terreno
 					nt = wt - 0.001
+		if dream != null:
+			nt = dream.gate(nt)      # il rituale ferma la regia finche' non si dicono le parole
 		t = nt
 		if t >= dur:
 			if edit:
@@ -1053,7 +1191,7 @@ func _overlay(dur: float) -> void:
 	var k := minf(_ease(t / 0.8), 1.0 - _ease((t - (dur - 1.4)) / 1.2))
 	if stage != null:
 		k = minf(_ease(t / float(cut.get("barre", 0.7))), 1.0 - _ease((t - (dur - 1.1)) / 1.0))
-	if edit and not preview:
+	if dream != null or (edit and not preview):
 		k = 0.0
 	if loadlab != null:
 		loadlab.visible = hold > 0.4
@@ -1066,7 +1204,7 @@ func _overlay(dur: float) -> void:
 	bar_b.offset_top = -bh * k
 	var fa := clampf(flash_a, 0.0, 1.0)
 	var fc := flash_col
-	if stage == null and t < 0.7 and (not edit or preview):       # apertura: dal nero
+	if stage == null and dream == null and t < 0.7 and (not edit or preview):       # apertura: dal nero
 		fc = Color.BLACK
 		fa = maxf(fa, 1.0 - t / 0.7)
 	flash.color = Color(fc.r, fc.g, fc.b, fa)

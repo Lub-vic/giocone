@@ -127,13 +127,15 @@ func swap_weapon() -> void:
 
 
 func act(a: String) -> bool:
-	return not main.inv_open and Input.is_action_just_pressed(a)
+	if main.inv_open or not Input.is_action_just_pressed(a):
+		return false
+	return not Cargo.refuses(main, a)      # col cuore del motore sulle spalle certi comandi lo fanno posare
 
 
 ## FUOCO AUTOMATICO (impostazioni): attacca da solo quando un nemico e' a portata,
 ## lasciando sempre un po' di stamina per la rotolata
 func auto_fire(f: Dictionary) -> bool:
-	if not bool(main.settings.get("auto_fire", false)) or main.inv_open or st < max_st * 0.3:
+	if not bool(main.settings.get("auto_fire", false)) or main.inv_open or st < max_st * 0.3 or Cargo.holding(main):
 		return false
 	var reach := 150.0 if f["ranged"] else 30.0 + Rpg.reach_add(weapon())
 	var near: Enemy = main.nearest_enemy(position, reach)
@@ -145,7 +147,9 @@ func auto_fire(f: Dictionary) -> bool:
 
 
 func act_held(a: String) -> bool:
-	return not main.inv_open and Input.is_action_pressed(a)
+	if main.inv_open or not Input.is_action_pressed(a):
+		return false
+	return not Cargo.refuses(main, a)
 
 
 func r(id: String) -> int:
@@ -464,28 +468,8 @@ func _veh_draw() -> void:
 	draw_rect(Rect2(-8, -31, 16.0 * fr, 1), Color(1.0, 0.6, 0.25))
 
 
-func _process(dt: float) -> void:
-	if main.state != "play":
-		return
-	riposta_cd -= dt
-	if buffs.size() > 0:
-		for bk in buffs.keys():
-			buffs[bk] = float(buffs[bk]) - dt
-			if float(buffs[bk]) <= 0.0:
-				buffs.erase(bk)
-				bval.erase(bk)
-	var rgn := arm("rg") + bv("b_rg")
-	if rgn > 0.0 and hp > 0.0:
-		hp = minf(max_hp, hp + rgn * dt)
-	parry_t -= dt
-	parry_cd -= dt
-	if act("parry") and parry_cd <= 0.0 and parry_t <= 0.0 and atk_t <= 0.0 and dash_t <= 0.0 and drink_t <= 0.0 and spend(10.0):
-		parry_t = 0.26
-		parry_cd = 0.75
-		main.snd("swing")
-	if main.run_mode:
-		RunW.tick(self, dt)
-	t += dt
+## ricariche, stamina, mana, tempi delle magie ed effetti a tempo: le stesse regole nel mondo e nello scorrimento laterale
+func tick_vitals(dt: float) -> void:
 	atk_t = max(0.0, atk_t - dt)
 	atk_cd = max(0.0, atk_cd - dt)
 	dash_cd = max(0.0, dash_cd - dt)
@@ -509,9 +493,49 @@ func _process(dt: float) -> void:
 	if regen_t > 0.0:
 		regen_t -= dt
 		hp = min(max_hp, hp + regen_rate * dt)
+
+
+## la fiala: si beve da fermi o quasi, e guarisce quando il sorso e' finito
+func tick_flask(dt: float) -> void:
+	# fiala
+	if act("flask") and flasks > 0 and hp < max_hp and idle():
+		drink_t = 0.85
+	if drink_t > 0.0:
+		drink_t -= dt
+		if drink_t <= 0.0:
+			flasks -= 1
+			hp = min(max_hp, hp + 40.0 + 8.0 * r("elisir") + 2.5 * a("fed"))
+			main.snd("drink")
+			main.burst(position, Color(1.0, 0.7, 0.2), 14, 35.0, 0.6)
+			main.popup(position + Vector2(0, -16), "+", Color(1, 0.8, 0.3))
+
+
+func _process(dt: float) -> void:
+	if main.state != "play":
+		return
+	if main.side_road != null:
+		return      # lungo la strada vista di fianco comanda side_play.gd
+	riposta_cd -= dt
+	if buffs.size() > 0:
+		for bk in buffs.keys():
+			buffs[bk] = float(buffs[bk]) - dt
+			if float(buffs[bk]) <= 0.0:
+				buffs.erase(bk)
+				bval.erase(bk)
+	var rgn := arm("rg") + bv("b_rg")
+	if rgn > 0.0 and hp > 0.0:
+		hp = minf(max_hp, hp + rgn * dt)
+	parry_t -= dt
+	parry_cd -= dt
+	if act("parry") and parry_cd <= 0.0 and parry_t <= 0.0 and atk_t <= 0.0 and dash_t <= 0.0 and drink_t <= 0.0 and spend(10.0):
+		parry_t = 0.26
+		parry_cd = 0.75
+		main.snd("swing")
+	if main.run_mode:
+		RunW.tick(self, dt)
+	t += dt
+	tick_vitals(dt)
 	var dir := Vector2.ZERO if main.inv_open else Input.get_vector("move_left", "move_right", "move_up", "move_down")
-	if main.side_scroll_active and main.side_scroll_mode != "temporal_clearing":
-		dir.y = 0.0
 	var fsk = main.skin
 	var in_fpv: bool = fsk is W3DSkin and (fsk as W3DSkin).fpv
 	if in_fpv:
@@ -549,13 +573,8 @@ func _process(dt: float) -> void:
 		face = Vector2(-sin(fy), -cos(fy))       # si colpisce dove si guarda
 		aim_world = position + face * 80.0
 	if main.side_scroll_active:
-		if main.side_scroll_mode == "temporal_clearing":
-			if dir.length() > 0.1:
-				face = dir.normalized()
-		elif absf(dir.x) > 0.1:
-			face = Vector2(signf(dir.x), 0.0)
-		else:
-			face = Vector2.LEFT if face.x < 0.0 else Vector2.RIGHT
+		if dir.length() > 0.1:
+			face = dir.normalized()
 		aim_world = position + face * 80.0
 	var barn_horde := Story.barn_assault_active(main)
 	# H / croce giu' cambia Orda/Tattica; U cambia zoom. Il movimento usa lo stick sinistro.
@@ -615,17 +634,7 @@ func _process(dt: float) -> void:
 		main.summon()
 	if not veh.is_empty():
 		veh_tick(dt)
-	# fiala
-	if act("flask") and flasks > 0 and hp < max_hp and idle():
-		drink_t = 0.85
-	if drink_t > 0.0:
-		drink_t -= dt
-		if drink_t <= 0.0:
-			flasks -= 1
-			hp = min(max_hp, hp + 40.0 + 8.0 * r("elisir") + 2.5 * a("fed"))
-			main.snd("drink")
-			main.burst(position, Color(1.0, 0.7, 0.2), 14, 35.0, 0.6)
-			main.popup(position + Vector2(0, -16), "+", Color(1, 0.8, 0.3))
+	tick_flask(dt)
 	# attacchi
 	var w := weapon()
 	var f: Dictionary = Rpg.FAM[w["f"]]
@@ -667,6 +676,8 @@ func _process(dt: float) -> void:
 		if drink_t > 0.0:
 			slow = 0.35
 		vel = dir * speed * slow * (1.0 + bv("b_mv")) * veh_spd() * main.slope_speed(position, dir)
+		if Cargo.holding(main):
+			vel *= Cargo.SLOW
 	if slow_t > 0.0:
 		vel *= 0.55
 	vel += kb
@@ -869,6 +880,8 @@ func on_hit(e: Enemy, dealt: float, w: Dictionary) -> void:
 
 
 func cast(slot: int) -> void:
+	if Cargo.refuses(main, "spell1"):
+		return
 	var id: String = spells[slot]
 	if id == "" or spell_cd[slot] > 0.0 or drink_t > 0.0 or dash_t > 0.0 or heavy_t > 0.0:
 		return

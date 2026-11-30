@@ -64,8 +64,9 @@ static func _starts(name: String, prefixes: Array) -> bool:
 static func would_block_road(m, name: String, cell: Vector2i, footprint: Vector2i) -> bool:
 	if m.placing_scatter or keeps_3d_look(m, cell) or _starts(name, DOORED) or name.begins_with("cathedral_top"):
 		return false
-	# tombe, massi e alberi in 3D sporgono dalla propria cella; cancellate e muretti no
-	var reach := 0 if (name.begins_with("fence_") or name.begins_with("wall_")) else 1
+	# tombe, massi e alberi in 3D sporgono dalla propria cella; i muretti no. Le cancellate lasciano un varco piu' largo:
+	# a filo della carreggiata i paletti ci finivano dentro
+	var reach := 0 if name.begins_with("wall_") else 1
 	for y in range(cell.y - reach, cell.y + footprint.y + reach):
 		for x in range(cell.x - reach, cell.x + footprint.x + reach):
 			var q := Vector2i(x, y)

@@ -1,0 +1,443 @@
+class_name CampaignTest
+extends RefCounted
+## Prova (--attitest): gioca in ordine tutte le tappe degli Atti II-V nel mondo vero. Controlla che ogni luogo esista,
+## stia nel bioma giusto e sia percorribile, che ondate e guardie non si chiudano da sole, che il rampino passi il
+## fiume, che la strada del carro sia libera per le collisioni dell'auto e che guida, scorrimento e volo chiudano la
+## tappa. Salva scatti in user://atti_*.png. I nemici li abbatte la prova: la difficolta' non e' misurata. Non salva.
+
+static var errors: Array[String] = []
+
+
+static func check(ok: bool, what: String) -> void:
+	if not ok:
+		errors.append(what)
+	print("ATTI ", "ok      " if ok else "ERRORE  ", what)
+
+
+static func frames(m, n: int) -> void:
+	for i in n:
+		if m.state in ["dialog", "story", "pick", "menu"]:
+			m.state = "play"
+		m.player.hp = m.player.max_hp
+		m.player.inv = 1.0
+		await m.get_tree().process_frame
+
+
+static func go(m, pos: Vector2, n := 20) -> void:
+	m.ensure_area(pos, 2)
+	m.player.position = pos
+	m.player.cam.reset_smoothing()
+	await frames(m, n)
+
+
+static func shot(m, file: String) -> void:
+	await frames(m, 200)      # il terreno 3D si costruisce poco alla volta
+	m.get_viewport().get_texture().get_image().save_png("user://atti_%s.png" % file)
+
+
+static func tick(m) -> void:
+	m.state = "play"
+	Campaign.update(m, 0.1)
+
+
+static func kill_all(m) -> void:
+	for e in Campaign.foes.duplicate():
+		if is_instance_valid(e):
+			m.enemies.erase(e)
+			Campaign.on_enemy_died(e)
+			e.queue_free()
+
+
+static func run(m) -> void:
+	errors.clear()
+	m.auto_doors = false
+	await frames(m, 20)
+	m.build_area("world")
+	m.state = "play"
+	m.persist["bosses"] = {"boss_jailer": true}
+	var f := Story.flags(m)
+	for key in [Story.INV, Story.CHRONO, Story.ESCAPE_INTRO, W3DCine.FLAG, "radura_done", "campana_suonata"]:
+		f[key] = true
+	for key in [Campaign.STEP, Campaign.SITES, Campaign.GRAPPLE, Campaign.PHASE_SHOWN, "poi_seen", W3DDream.SEEN, W3DDream.SEEN_AT]:
+		m.persist.erase(key)
+	m.persist["journey"] = m.JOURNEY_N
+	m.persist["journey_v"] = Missions.VERSION
+	m.spawns.clear()
+	Campaign.reset_runtime()
+	m.player.lv = 1
+	await go(m, m.cell_pos(m.SEEDS[0] + Vector2i(0, 6)), 40)
+	tick(m)
+	check(m.persist.has(Campaign.PHASE_SHOWN), "all'inizio degli atti scatta il titolo della fase 2")
+	# il cartello vero (nelle prove e' saltato): si mostra, si fotografa e si torna a giocare
+	check(m.PHASE_TITLES.size() == 2 and m.PHASE_TITLES[1] == "ARMY OF DUMBNESS", "il titolo e' ARMY OF DUMBNESS")
+	m.state = "play"
+	m.show_phase(1)
+	var t0 := Time.get_ticks_msec()
+	while m.state != "loading" and Time.get_ticks_msec() - t0 < 10000:
+		await m.get_tree().process_frame
+	for k in 4:
+		await m.get_tree().process_frame
+	await RenderingServer.frame_post_draw
+	m.get_viewport().get_texture().get_image().save_png("user://atti_fase2.png")
+	while m.state != "play" and Time.get_ticks_msec() - t0 < 20000:
+		await m.get_tree().process_frame
+	check(m.state == "play", "dopo il cartello si torna a giocare")
+	m.phase = 0
+	var total := Campaign.list().size()
+	check(Campaign.on(m) and total > 20, "gli atti cominciano dopo la campana: %d tappe" % total)
+	for i in total:
+		var s := Campaign.step(m)
+		if s.is_empty():
+			break
+		var id := str(s["id"])
+		print("ATTI --- ", id, " [", s["tipo"], "] ", m.objective())
+		check(m.objective().begins_with(str(s["txt"]).substr(0, 12)), id + ": l'obiettivo a schermo e' quello della tappa")
+		match str(s["tipo"]):
+			"parla":
+				check(Campaign.target(m) != null, id + ": la freccia indica l'anziano")
+				m.state = "play"
+				check(Campaign.talk_elder(m), id + ": parlando con l'anziano si chiude")
+			"esplora":
+				await _explore(m, s, i)
+			"livello":
+				tick(m)
+				check(Campaign.index(m) == i, id + ": senza livello non avanza")
+				m.player.lv = int(s["n"])
+				tick(m)
+				check(Campaign.index(m) == i + 1, id + ": al livello richiesto si chiude")
+			"meta":
+				await _site(m, s, i)
+			"carico":
+				await _cargo(m, s, i)
+			"rituale":
+				await _ritual(m, s, i)
+			"scalata":
+				await _climb(m, s, i)
+			"sogno":
+				check(Campaign.crypt_sealed(m), id + ": la Cripta e' chiusa")
+				check(W3DDream.pending(m) == W3DDream.MESSAGES, id + ": al prossimo riposo arriva la ripresa completa")
+				tick(m)
+				check(Campaign.index(m) == i, id + ": senza il messaggio non avanza")
+				m.persist[W3DDream.SEEN] = W3DDream.MESSAGES
+				tick(m)
+				check(Campaign.index(m) == i + 1, id + ": vista la trasmissione, si chiude")
+			"difendi":
+				await _defense(m, s, i)
+			"attraversa":
+				await _crossing(m, s, i)
+			"guida":
+				await _drive(m, s, i)
+			"scorrimento":
+				await _side(m, s, i)
+			"custode":
+				var names: Array = s["custodi"]
+				check(Campaign.target(m) != null, id + ": la freccia indica la porta")
+				for k in names.size():
+					tick(m)
+					check(Campaign.index(m) == i, id + ": con un custode in piedi non avanza")
+					m.persist["bosses"][str(names[k])] = true
+					if str(names[k]) in ["boss_wraith", "boss_gargoyle", "boss_forge"]:
+						m.guardians += 1
+				tick(m)
+				check(Campaign.index(m) == i + 1, id + ": abbattuti i custodi, si chiude")
+			"volo":
+				await _flight(m, s, i)
+		if Campaign.index(m) != i + 1:
+			check(false, id + ": FERMA, la forzo per continuare la prova")
+			m.ufo_stop()
+			Campaign.complete(m)
+		m.state = "play"
+	check(not Campaign.on(m), "la catena arriva in fondo")
+	print("ATTI ESITO=", "OK" if errors.is_empty() else "FALLITO (%d errori)" % errors.size())
+	for e in errors:
+		print("ATTI   - ", e)
+	m.get_tree().quit(0 if errors.is_empty() else 1)
+
+
+static func _explore(m, s: Dictionary, i: int) -> void:
+	var id := str(s["id"])
+	var p := Campaign.explored(m, int(s["bioma"]), int(s["n"]))
+	print("ATTI    da scoprire: ", p.y, " (gia' visti ", p.x, ")")
+	var there: int = m.pois.filter(func(po): return m.biome_at(po["cell"].x, po["cell"].y) == int(s["bioma"])).size()
+	check(there >= int(s["n"]), "%s: nel bioma ci sono abbastanza luoghi (%d)" % [id, there])
+	if p.x < p.y:
+		check(Campaign.target(m) != null, id + ": la freccia indica un luogo da scoprire")
+	var guard := 0
+	while Campaign.index(m) == i and guard < 12:
+		guard += 1
+		var to: Variant = Campaign.target(m)
+		if to != null:
+			await go(m, to, 4)
+		tick(m)
+	check(Campaign.index(m) == i + 1, id + ": scoperti i luoghi, la tappa si chiude")
+
+
+static func _site(m, s: Dictionary, i: int, closes := true) -> void:
+	var id := str(s["id"])
+	var c := Campaign.site_cell(m, s)
+	var spec: Dictionary = s["luogo"]
+	if spec.has("bioma"):
+		check(m.biome_at(c.x, c.y) == int(spec["bioma"]), "%s: il luogo e' nel bioma giusto %s (bioma %d)" % [id, c, m.biome_at(c.x, c.y)])
+	var pos: Vector2 = m.cell_pos(c)
+	m.ensure_area(pos, 2)
+	check(m.reach[m.idx(c)] == 1 and m.is_floor(c), "%s: il luogo e' percorribile %s" % [id, c])
+	await go(m, pos + Vector2(0, 20 * 16), 30)
+	tick(m)
+	check(not Campaign.foes.is_empty() and Campaign.index(m) == i, id + ": avvicinandosi compaiono le guardie: " + str(Campaign.foes.size()))
+	# allontanarsi non regala la tappa
+	var n := Campaign.foes.size()
+	for e in Campaign.foes:
+		m.enemies.erase(e)
+		e.queue_free()
+	await go(m, pos, 3)
+	tick(m)
+	check(Campaign.index(m) == i and Campaign.foes.size() == n, id + ": le guardie sparite ritornano (%d di %d)" % [Campaign.foes.size(), n])
+	pos = Campaign.site_pos(m, s)      # puo' essersi spostata nel punto sgombro
+	await go(m, pos + Vector2(0, 4 * 16), 20)
+	check(m.skin.story_marks.nodes.has("atto_" + str(s["segno"])), id + ": il segno c'e' in 3D")
+	await shot(m, id)
+	kill_all(m)
+	await go(m, pos + Vector2(0, 16), 3)
+	tick(m)
+	if closes:
+		check(Campaign.index(m) == i + 1, id + ": libero e raggiunto, si chiude")
+
+
+static func _cargo(m, s: Dictionary, i: int) -> void:
+	var id := str(s["id"])
+	await _site(m, s, i, false)
+	check(Cargo.holding(m) and Campaign.index(m) == i, id + ": libere le fonderie, il cuore e' sulle spalle")
+	Cargo.last_pos = Vector2.INF      # la prova salta fino al ponte: non e' una rinascita
+	await go(m, Cargo.goal_pos(m, s), 3)
+	tick(m)
+	check(Campaign.index(m) == i + 1 and not m.persist.has(Cargo.KEY), id + ": consegnato al ponte, la tappa si chiude")
+
+
+static func _ritual(m, s: Dictionary, i: int) -> void:
+	var id := str(s["id"])
+	W3DRitual.bot = func(_round: int, pos: int, options: Array) -> int: return options.find(W3DRitual.syllable(pos))
+	await _site(m, s, i, false)
+	var sk: W3DSkin = m.skin
+	check(sk.cine != null and sk.cine.active and sk.cine.id == "rituale", id + ": liberato il posto, comincia il rituale")
+	check(Campaign.index(m) == i, id + ": la tappa non si chiude prima delle parole")
+	if sk.cine != null and sk.cine.active:
+		Engine.time_scale = 4.0
+		var t0 := Time.get_ticks_msec()
+		var rite: W3DRitual = sk.cine.dream
+		var count := 0
+		while sk.cine.active and Time.get_ticks_msec() - t0 < 200000:
+			count += 1
+			await m.get_tree().process_frame
+		Engine.time_scale = 1.0
+		print("ATTI    rituale: %.0f s veri, %d fotogrammi, in corso %s, istante %.1f, fase %s, errori %d" % [(Time.get_ticks_msec() - t0) / 1000.0, count,
+				sk.cine.active, sk.cine.t, rite.phase, rite.mistakes])
+	W3DRitual.bot = Callable()
+	check(Campaign.index(m) == i + 1, id + ": finito il rituale, la tappa si chiude")
+
+
+static func _climb(m, s: Dictionary, i: int) -> void:
+	var c := Campaign.site_cell(m, s)
+	await go(m, m.cell_pos(c) + Vector2(0, 14 * 16), 20)
+	Campaign.armed = true
+	await go(m, m.cell_pos(c), 2)
+	tick(m)
+	var tower = m.ufo
+	check(tower is ClimbTower and not tower.practice, "ai piedi del campanile comincia la scalata")
+	if not tower is ClimbTower:
+		return
+	await frames(m, 10)
+	tower.leave()
+	await frames(m, 10)
+	check(m.ufo == null and Campaign.index(m) == i and m.player.visible, "scendendo la tappa resta aperta")
+	await go(m, m.cell_pos(c) + Vector2(0, 14 * 16), 5)
+	tick(m)
+	await go(m, m.cell_pos(c), 2)
+	tick(m)
+	tower = m.ufo
+	check(tower is ClimbTower, "si puo' risalire")
+	if not tower is ClimbTower:
+		return
+	await frames(m, 10)
+	tower.rules.no_bells = true
+	tower.rules.no_foes = true
+	tower.rules.foes.clear()
+	tower.rules.bells.clear()
+	tower.rules.puzzles.solve_all()
+	tower.rules.h["f"] = tower.rules.top
+	tower.rules.h["u"] = tower.rules.goal_u
+	tower.rules.h["y"] = tower.rules.floor_y(tower.rules.top, tower.rules.goal_u)
+	var t0 := Time.get_ticks_msec()
+	while m.ufo != null and Time.get_ticks_msec() - t0 < 40000:
+		await frames(m, 1)
+	await frames(m, 10)
+	check(m.ufo == null and Campaign.index(m) == i + 1 and m.player.visible, "in cima al fulmine la tappa si chiude")
+
+
+static func _defense(m, s: Dictionary, i: int) -> void:
+	await go(m, m.cell_pos(m.SEEDS[0] + Vector2i(0, 6)), 20)
+	var waves: Array = s["ondate"]
+	for w in waves.size():
+		tick(m)
+		var want := 0
+		for g: Array in waves[w]:
+			want += int(g[1])
+		check(Campaign.wave == w + 1 and Campaign.foes.size() == want, "ondata %d: %d nemici" % [w + 1, Campaign.foes.size()])
+		if w == 0:
+			await shot(m, str(s["id"]))
+			tick(m)
+			check(Campaign.wave == 1, "con nemici in piedi la seconda ondata aspetta")
+		kill_all(m)
+	tick(m)
+	check(Campaign.index(m) == i + 1, "finite le ondate, il villaggio e' salvo")
+
+
+static func _crossing(m, s: Dictionary, i: int) -> void:
+	var gid := str(s["cancello"])
+	var gate: Variant = null
+	await go(m, m.cell_pos((m.gate_cell[gid] as Vector2i) + Vector2i(-6, 0)), 30)
+	for p in m.props:
+		if p.kind == "gate_top" and p.dest == gid:
+			gate = p
+	check(gate != null, "il cancello del ponte esiste")
+	if gate == null:
+		return
+	var gx: float = (gate.cell.x + 0.5) * Game.TS
+	var west: Vector2 = m.cell_pos(gate.cell + Vector2i(-1, 1))
+	await go(m, west, 20)
+	tick(m)
+	check(Campaign.index(m) == i, "a ovest del cancello la tappa resta aperta")
+	await shot(m, str(s["id"]))
+	check(m.player.position.x < gx, "si parte a ovest del cancello")
+	check(Campaign.has_grapple(m), "il rampino e' stato ottenuto")
+	m.persist.erase(Campaign.GRAPPLE)
+	m.state = "play"
+	m.gate_try(gate)
+	await frames(m, 5)
+	check(m.player.position.x < gx, "senza rampino il cancello ferma")
+	m.persist[Campaign.GRAPPLE] = true
+	m.state = "play"
+	m.gate_try(gate)
+	var t0 := Time.get_ticks_msec()
+	while Campaign.grappling and Time.get_ticks_msec() - t0 < 20000:
+		await frames(m, 1)
+	await frames(m, 5)
+	check(m.player.position.x > gx and not m.persist["opened"].has("gate:" + gid), "col rampino si passa e il cancello resta chiuso")
+	check(m.free_at(m.player.position, 4.0), "si atterra in un punto libero")
+	m.state = "play"
+	m.gate_try(gate)
+	check(m.persist["opened"].has("gate:" + gid), "dal lato est il cancello si apre")
+	await go(m, m.cell_pos(m.free_near(m.SEEDS[int(s["bioma"])])), 5)
+	tick(m)
+	check(Campaign.index(m) == i + 1, "arrivati nel bioma, si chiude")
+
+
+## c'e' un punto libero per l'auto entro qualche cella dall'asse della strada, in ogni tratto controllato
+static func _blocked_road(m, route: Array) -> Array:
+	var blocked: Array = []
+	var sk: W3DSkin = m.skin
+	for k in range(0, route.size(), 4):
+		var q: Vector2 = route[k]
+		m.ensure_area(q * 16.0, 1)
+		m.player.position = q * 16.0
+		await frames(m, 2)
+		var ahead: Vector2 = (route[mini(k + 3, route.size() - 1)] - route[maxi(k - 3, 0)]).normalized()
+		var free := false
+		for off: float in [0.0, 1.0, -1.0, 2.0, -2.0, 3.0, -3.0]:
+			var side := Vector2(-ahead.y, ahead.x) * off
+			var ok := true
+			for lon: float in [1.35, 0.0, -1.35]:
+				if not sk.world_free((q + side + ahead * lon) * 16.0, 15.0):
+					ok = false
+			if ok:
+				free = true
+				break
+		if not free:
+			blocked.append(Vector2i(q))
+	return blocked
+
+
+static func _drive(m, s: Dictionary, i: int) -> void:
+	var c := Campaign.site_cell(m, s)
+	var from: Vector2 = m.cell_pos(c) + Vector2(0, 14 * 16)
+	await go(m, from, 20)
+	await go(m, m.cell_pos(c) + Vector2(0, 3 * 16), 20)
+	Campaign.armed = true
+	tick(m)
+	var car = m.ufo
+	check(car is CarTrip, "arrivando al carro si sale in auto")
+	if not car is CarTrip:
+		return
+	await frames(m, 20)
+	await shot(m, str(s["id"]) + "_guida")
+	# scendere non chiude la tappa
+	Campaign.trip_left(m, car.start_pos)
+	await frames(m, 5)
+	check(m.ufo == null and Campaign.index(m) == i and not Campaign.armed, "scendendo la tappa resta aperta")
+	var route: Array = Campaign.chase_route(m, s["tratte"], c) if s.has("tratte") else Campaign.road_route(m, s["strade"])
+	var blocked: Array = await _blocked_road(m, route)
+	if s.has("tratte"):      # i cancelli l'inseguimento li sfonda (lo verifica --inseguimentotest)
+		blocked = blocked.filter(func(q): return not m.gate_cell.values().any(func(g): return Vector2(q - g).length() < 4.0))
+	print("ATTI    strada: ", route.size(), " celle, punti bloccati ", blocked.size(), " ", blocked.slice(0, 10))
+	check(blocked.is_empty(), "%s: la strada e' libera per l'auto" % s["id"])
+	await go(m, m.cell_pos(c) + Vector2(0, 3 * 16), 10)
+	Campaign.armed = true
+	tick(m)
+	car = m.ufo
+	if car is CarTrip:
+		car.at = car.route[car.route.size() - 1]
+		if car is CarChase:
+			car.progress = car.length
+			car.here = car.route.size() - 1
+		var t0 := Time.get_ticks_msec()
+		while m.ufo != null and Time.get_ticks_msec() - t0 < 30000:
+			await frames(m, 1)
+	await frames(m, 10)
+	check(m.ufo == null and Campaign.index(m) == i + 1, "arrivati al villaggio, si chiude")
+	check(m.player.position.distance_to(m.cell_pos(m.SEEDS[0])) < 16.0 * 16.0, "si scende in paese")
+
+
+static func _side(m, s: Dictionary, i: int) -> void:
+	var c := Campaign.side_start(m, s)
+	check(c.x >= 0, str(s["id"]) + ": la via ha una partenza")
+	await go(m, m.cell_pos(c) + Vector2(0, 14 * 16), 20)
+	Campaign.armed = true
+	await go(m, m.cell_pos(c), 2)
+	tick(m)
+	check(m.side_road != null, "alla partenza comincia lo scorrimento")
+	if m.side_road == null:
+		return
+	await frames(m, 20)
+	m.state = "play"
+	m.side_run_stop(true)
+	await frames(m, 20)
+	check(Campaign.index(m) == i + 1, "in fondo alla via la tappa si chiude")
+	if not s.has("tratte"):
+		var pc := Vector2i((m.player.position / 16.0).floor())
+		check(m.biome_at(pc.x, pc.y) == 4, "si resta alla cattedrale (bioma %d)" % m.biome_at(pc.x, pc.y))
+
+
+static func _flight(m, s: Dictionary, i: int) -> void:
+	var c := Campaign.site_cell(m, s)
+	await go(m, m.cell_pos(c) + Vector2(0, 14 * 16), 10)
+	Campaign.armed = true
+	await go(m, m.cell_pos(c), 2)
+	tick(m)
+	var ship = m.ufo
+	check(ship is UfoStrike, "al relitto riparato si sale sull'ufo")
+	if not ship is UfoStrike:
+		return
+	check(ship.targets.size() == 3, "tre radici davanti alla cripta")
+	ship.at = (ship.targets[0] as Vector2) + Vector2(0, 20)
+	ship.aim = Vector2(0, -20)
+	await frames(m, 90)
+	await shot(m, str(s["id"]) + "_radici")
+	check(ship.nodes.size() == 3, "le radici ci sono in 3D")
+	for k in 3:
+		ship.burning(k, UfoStrike.BURN * 0.5)
+		check(ship.left[k] > 0.0, "radice %d: a meta' resta in piedi" % k)
+		ship.burning(k, UfoStrike.BURN)
+	var t0 := Time.get_ticks_msec()
+	while m.ufo != null and Time.get_ticks_msec() - t0 < 30000:
+		await frames(m, 1)
+	await frames(m, 10)
+	check(m.ufo == null and Campaign.index(m) == i + 1, "bruciate le radici, si chiude")

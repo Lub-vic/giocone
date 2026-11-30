@@ -5,7 +5,7 @@ render_mode cull_disabled, world_vertex_coords, specular_disabled, diffuse_lambe
 global uniform vec3 w3d_player;
 global uniform sampler2D w3d_elev : filter_linear;
 global uniform vec4 w3d_elev_info;   // xy = 1 / dimensioni della mappa (celle), z = scala delle quote (0 = spente: interni)
-global uniform vec4 w3d_side_cut;    // x/y = punto del piano, z = attivo, w = tolleranza
+global uniform vec4 w3d_side_cut;    // vista di fianco: xy = punto della strada, zw = verso la camera (zero = spenta)
 uniform float side_cut_exempt = 0.0;
 uniform float near_cut = 0.0;       // cutscene: cio' che sta fra la camera e l'azione si dissolve (distanza dalla camera; 0 = spento)
 uniform float near_cut_y = 2.5;     // solo sopra questa quota: terreno ed eroe restano
@@ -18,6 +18,13 @@ float elev(vec2 p) {
 	vec2 uv = clamp(p * w3d_elev_info.xy, vec2(0.0), vec2(1.0));
 	return textureLod(w3d_elev, uv, 0.0).r * w3d_elev_info.z;
 }
+const float SIDE_SLOPE = 0.11;     // di fianco: oltre questa pendenza sopra il terreno non resta nulla (si storcerebbe)
+
+float slope(vec2 p) {
+	vec2 g = vec2(elev(p + vec2(1.5, 0.0)) - elev(p - vec2(1.5, 0.0)), elev(p + vec2(0.0, 1.5)) - elev(p - vec2(0.0, 1.5)));
+	return length(g) / 3.0;
+}
+
 uniform float curve = 0.017;       // quanto il mondo si piega verso il basso allontanandosi
 uniform float fade_a = 54.0;       // inizio della bolla: gli oggetti iniziano a sprofondare
 uniform float fade_b = 72.0;       // fine della bolla: spariti
@@ -26,6 +33,7 @@ uniform float boost = 1.0;         // luminosita' del materiale (personaggi piu'
 uniform float sat_k = 1.0;         // saturazione del materiale
 uniform float patt = 1.0;          // trame calcolate: tegole sui tetti, blocchi sui muri (T per accenderle/spegnerle)
 uniform float hero_glow = 1.0;
+uniform float lamp_cap = 0.0;      // tetto alla luce raccolta da falo', lanterne e alone insieme (0 = nessun tetto)
 uniform float floor_min = 0.62;     // luminosita' minima (piu' bassa = piu' contrasto fra luce e buio)     // luminescenza continua attorno all'eroe, sempre presente
 uniform vec4 lamps[16];
 uniform vec3 lamp_col[16];         // colore di ogni luce; (0,0,0) = calda di default            // luci finte di torce, finestre e fuochi: xyz posizione, w intensita'
@@ -52,8 +60,13 @@ float hsh(float n) {
 }
 
 void fragment() {
-	vec2 side_depth = vec2(wpos.y - w3d_side_cut.x, wpos.z - w3d_side_cut.y);
-	if (w3d_side_cut.z > 0.5 && side_cut_exempt < 0.5 && dot(side_depth, vec2(-0.208, -0.978)) < -w3d_side_cut.w) {
+	// cio' che si alza davanti alla strada non si disegna: il terreno e le cose basse restano
+	if (side_cut_exempt < 0.5 && dot(w3d_side_cut.zw, w3d_side_cut.zw) > 0.5
+			&& dot(wpos.xz - w3d_side_cut.xy, w3d_side_cut.zw) > 1.5 && wpos.y > elev(wpos.xz) + 0.45) {
+		discard;
+	}
+	if (side_cut_exempt < 0.5 && dot(w3d_side_cut.zw, w3d_side_cut.zw) > 0.5
+			&& wpos.y > elev(wpos.xz) + 0.4 && slope(wpos.xz) > SIDE_SLOPE) {
 		discard;
 	}
 	if (near_cut > 0.0 && side_cut_exempt < 0.5 && wpos.y > near_cut_y) {
@@ -118,9 +131,31 @@ void fragment() {
 	float hg = 1.0 - smoothstep(0.0, 21.0, dist);
 	hg = hg * (0.45 + 0.55 * hg);
 	add += vec3(0.90, 0.83, 0.74) * hero_glow * hg * (0.6 + 0.4 * max(wn.y, 0.0)) * 2.3;
+	if (lamp_cap > 0.0) {
+		// i personaggi, gia' piu' chiari del resto, vicino alle fiamme diventavano macchie bianche: la somma delle luci
+		// si avvicina al tetto senza superarlo (le tinte restano, e quando le luci sono deboli non cambia quasi nulla)
+		float forte = max(add.r, max(add.g, add.b));
+		if (forte > 0.001) {
+			add *= lamp_cap * (1.0 - exp(-forte / lamp_cap)) / forte;
+		}
+	}
 	float lum = 1.0 - smoothstep(fade_a * 0.45, fade_b, dist);
 	float floor_l = floor_min + (1.0 - floor_min) * lum;   // il buio non e' mai totale: i colori restano leggibili anche lontano dalle luci
 	ALBEDO = col * floor_l * lum_mix(lum);
 	ROUGHNESS = 1.0;
 	EMISSION = col * (vec3(em) + add * 0.62) * lum + col * 0.045 * (1.0 - smoothstep(fade_a * 0.5, fade_b, dist));
+}
+
+
+// le luci vere (il falo' e le fiamme piu' vicine). Stesso calcolo di quello standard del motore; con lamp_cap la somma
+// che arriva sui personaggi ha lo stesso tetto delle luci simulate.
+void light() {
+	vec3 arriva = DIFFUSE_LIGHT + clamp(dot(NORMAL, LIGHT), 0.0, 1.0) * ATTENUATION * LIGHT_COLOR / PI;
+	if (lamp_cap > 0.0) {
+		float forte = max(arriva.r, max(arriva.g, arriva.b));
+		if (forte > lamp_cap) {
+			arriva *= lamp_cap / forte;
+		}
+	}
+	DIFFUSE_LIGHT = arriva;
 }

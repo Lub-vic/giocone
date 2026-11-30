@@ -51,6 +51,50 @@ static var inv_idle := 0.0
 static var inv_last_left := -1
 
 
+## L'invasione arriva a ondate: strade, piazza, falo' e per ultimo il capo. Con l'orologio spento ci sono tutti subito.
+const WAVE := "inv_ondata"
+const LAST_WAVE := 4
+
+
+static func wave_of(sid: int) -> int:
+	if sid == 0:
+		return LAST_WAVE
+	return 1 if sid <= 4 else (2 if sid <= 7 else 3)
+
+
+static func inv_wave(m) -> int:
+	return int(flags(m).get(WAVE, 1)) if StoryClock.on(m) else LAST_WAVE
+
+
+static func spawn_locked(m, e: Dictionary) -> bool:
+	return e.get("story", "") == "invasione" and int(e.get("wave", 1)) > inv_wave(m)
+
+
+static func _waves_update(m) -> void:
+	if not StoryClock.on(m) or village_free(m) or total == 0 or m.state != "play" or m.area != "world":
+		return
+	# la prima ondata c'e' gia'; le altre arrivano dopo il rapimento, con il Cronotone in mano
+	var w := inv_wave(m)
+	if w >= LAST_WAVE or not has_chrono(m) or not is_done(m, W3DCine.FLAG):
+		return
+	var left := invaders(m).filter(func(foe): return not bool(foe["locked"])).size()
+	var now := StoryClock.now(m)
+	var key: String = ["ondata2_al_piu_tardi", "ondata3_al_piu_tardi", "capo_al_piu_tardi"][w - 1]
+	var cleared := left == 0 if w == LAST_WAVE - 1 else left <= 1
+	if not cleared and now < StoryClock.cfg("liberazione", key) * 60.0:
+		return
+	flags(m)[WAVE] = w + 1
+	m.snd("roar")
+	m.shake(3.0 if w + 1 < LAST_WAVE else 7.0)
+	if w + 1 == LAST_WAVE:
+		if sing(m) > 0:      # il capo si affronta con le proprie forze
+			flags(m)[SING] = 0
+			m.popup(m.player.position + Vector2(0, -34), "LA SINGOLARITA' SI CHIUDE", Color(1.0, 0.5, 1.0))
+		m.say("ARRIVA CHI LI GUIDA")
+	else:
+		m.say("NE ARRIVANO ALTRI: " + ("VERSO LA PIAZZA" if w == 1 else "ATTORNO AL FALO'"))
+
+
 ## mostri dell'invasione ancora vivi: posizione attuale (o punto di nascita se sono troppo lontani per esistere)
 static func invaders(m) -> Array:
 	var found: Array = []
@@ -62,7 +106,7 @@ static func invaders(m) -> Array:
 			continue
 		var node: Variant = e.get("node")
 		var pos: Vector2 = node.position if node != null and is_instance_valid(node) else e["pos"]
-		found.append({"p": pos, "e": e})
+		found.append({"p": pos, "e": e, "locked": spawn_locked(m, e)})
 	return found
 
 
@@ -116,7 +160,7 @@ static func _invasion_update(m, dt: float) -> void:
 	if m.player.position.distance_to(m.cell_pos(m.SEEDS[0])) > 30.0 * 16.0:
 		inv_check_t = 0.0
 		return
-	var alive := invaders(m)
+	var alive := invaders(m).filter(func(foe3): return not bool(foe3["locked"]))
 	if alive.size() != inv_last_left:
 		inv_last_left = alive.size()
 		inv_idle = 0.0
@@ -279,7 +323,7 @@ static func _restore_barn_mode(m) -> void:
 static func _ensure_barn_mode(m) -> void:
 	if not barn_runtime:
 		barn_runtime = true
-		barn_t = BARN_TIME
+		barn_t = BarnMission.duration(m)
 		barn_horde_kills = 0
 		barn_horde_spawns = 0
 		barn_prev_mode = m.player.zmode
@@ -301,6 +345,7 @@ static func _start_barn_assault(m, p) -> void:
 	if str(f.get(BARN_ASSAULT, "")) != "approach":
 		return
 	f[BARN_ASSAULT] = "march"
+	BarnMission.prepare(m)
 	if p != null and is_instance_valid(p):
 		m.block.erase(p.cell)
 		m.props.erase(p)
@@ -356,12 +401,14 @@ static func _run_to_hero_barn(m, dt: float) -> void:
 
 
 static func _finish_barn_assault(m) -> void:
+	BarnMission.cleanup(m)
 	flags(m)[BARN_ASSAULT] = "done"
 	m.persist[StoryClock.BARN_END] = StoryClock.now(m)
 	_restore_barn_mode(m)
 	m.popup(m.player.position + Vector2(0, -30), "RISERVE DEL FIENILE SALVE!", Color(1.0, 0.85, 0.5))
 	m.snd("level")
 	m.shake(4.0)
+	BarnMission.reward(m)
 	m.save_game()
 
 
@@ -397,8 +444,10 @@ static func _barn_update(m, dt: float) -> void:
 			_run_to_hero_barn(m, dt)
 		return
 	if status == "march":
-		if m.area == "world" and m.state == "play" and barn_distance(m) <= BARN_START:
+		if m.area == "world" and m.state == "play" and barn_distance(m) <= BARN_START and BarnMission.time_to_start(m):
 			_begin_assault(m)
+		elif m.area == "world" and barn_distance(m) > BARN_START:
+			BarnMission.march(m, dt)
 		return
 	if status != "active":
 		return
@@ -409,11 +458,16 @@ static func _barn_update(m, dt: float) -> void:
 	_ensure_barn_mode(m)
 	if m.state != "play":
 		return
-	if status == "active" and barn_distance(m) <= BARN_LEASH:
+	var near := barn_distance(m) <= BARN_LEASH
+	BarnMission.active(m, dt, near)
+	if barn_status(m) != "active":      # scorte perdute: si ripete
+		return
+	if near:
 		barn_t = maxf(0.0, barn_t - dt)
-		if barn_t <= 0.0:
-			m.clear_horde()
-			_finish_barn_assault(m)
+	var boss_down: bool = StoryClock.on(m) and flags(m).has(BarnMission.BOSS_DEAD)
+	if (barn_t <= 0.0 and BarnMission.won(m)) or boss_down:
+		m.clear_horde()
+		_finish_barn_assault(m)
 
 
 static func init_world(m) -> void:
@@ -463,7 +517,7 @@ static func world_setup(m) -> void:
 			continue
 		var leader := sid == 0
 		m.spawns.append({"k": "knight_fallen" if leader else kind, "pos": m.cell_pos(c),
-			"mult": 1.3 if leader else 1.05, "elite": (not leader) and elite, "tint": Color.WHITE if leader else Color(0.95, 0.85, 0.85),
+			"wave": wave_of(sid), "mult": 1.6 if leader else 1.05, "elite": (not leader) and elite, "tint": Color.WHITE if leader else Color(0.95, 0.85, 0.85),
 			"story": "invasione", "sid": sid, "force": true})
 	total = made
 	left_n = total - dead.size()
@@ -621,6 +675,8 @@ static func _lib_update(m, dt: float) -> void:
 static func update(m, dt: float) -> void:
 	_lib_update(m, dt)
 	_sing_update(m, dt)
+	_waves_update(m)
+	_bell_update(m)
 	_device(m)
 	_barn_update(m, dt)
 	_invasion_update(m, dt)
@@ -632,7 +688,9 @@ static func update(m, dt: float) -> void:
 		# l'ufo arriva dopo circa un minuto di cammino verso il villaggio (o appena si e' vicini al villaggio)
 		ufo_wait += dt      # conta il tempo di gioco (non solo i passi: il rilevamento del movimento rallentava il conto)
 		var near_v: bool = m.player.position.distance_to(m.cell_pos(m.SEEDS[0])) < 40.0 * 16.0
-		if ufo_wait > 5.0 and ufo_wait - ufo_pre_t > 12.0 and m.skin is W3DSkin and (m.skin as W3DSkin).world_on:
+		# il precarico del volo serve solo poco prima: tenerlo acceso per minuti pesava su tutto il gioco
+		var soon: bool = not StoryClock.on(m) or StoryClock.now(m) > StoryClock.due_at(m, "rapimento") - 40.0
+		if soon and ufo_wait > 5.0 and ufo_wait - ufo_pre_t > 12.0 and m.skin is W3DSkin and (m.skin as W3DSkin).world_on:
 			ufo_pre_t = ufo_wait      # il precarico segue il percorso dalla posizione attuale, aggiornato ogni 12 s
 			(m.skin as W3DSkin).cine_prewarm()      # il terreno del volo si carica in background
 		if int(ufo_wait) != ufo_log and int(ufo_wait) % 15 == 0:
@@ -675,6 +733,24 @@ static func complete_invasion(m) -> void:
 	m.save_game()
 
 
+## un minuto dopo la radura la campana si fa sentire
+static func _bell_update(m) -> void:
+	var f := flags(m)
+	if not StoryClock.on(m) or not is_done(m, "radura_done") or f.has("campana_suonata") or m.state != "play":
+		return
+	if not f.has("radura_fine"):
+		f["radura_fine"] = StoryClock.now(m)
+	elif StoryClock.now(m) - float(f["radura_fine"]) >= StoryClock.cfg("radura", "campana_dopo_secondi"):
+		f["campana_suonata"] = true
+		m.snd("roar")
+		m.shake(4.0)
+		say_line(m, "UNA VOCE LONTANA", "LA CAMPANA DEI CONDANNATI SUONA DA SOLA, A NORD DEL VILLAGGIO.")
+
+
+static func say_line(m, who: String, text: String) -> void:
+	StoryBeats.speak(m, who, text)
+
+
 ## testo dell'obiettivo (vuoto se nessun evento di storia e' in corso)
 static func objective(m) -> String:
 	if not m.run_mode and village_free(m) and m.journey_step() == Missions.BARN_STAGE:
@@ -682,16 +758,27 @@ static func objective(m) -> String:
 			"approach":
 				return "IL CONTADINO STA ARRIVANDO"
 			"march":
-				return "RAGGIUNGI IL FIENILE" + _barn_hint(m)
+				if not StoryClock.on(m):
+					return "RAGGIUNGI IL FIENILE" + _barn_hint(m)
+				if barn_distance(m) <= BARN_START and not BarnMission.time_to_start(m):
+					return "ARRIVANO TRA POCO: PREPARATI   " + BarnMission.stores_text(m)
+				return "RAGGIUNGI IL FIENILE%s   %s" % [_barn_hint(m), BarnMission.stores_text(m)]
 			"active":
+				var extra: String = ("   " + BarnMission.stores_text(m)) if StoryClock.on(m) else ""
 				if barn_distance(m) > BARN_LEASH:
-					return "TORNA AL FIENILE" + _barn_hint(m)
-				return "DIFENDI IL FIENILE: %d S" % maxi(1, ceili(barn_t))
+					return "TORNA AL FIENILE" + _barn_hint(m) + extra
+				if StoryClock.on(m) and barn_t <= 0.0:
+					return "SCONFIGGI IL CAPOBRANCO" + extra
+				if StoryClock.on(m) and BarnMission.wave(m) == 3:
+					return "PAUSA: CURATI E RIPRENDI FIATO" + extra
+				if StoryClock.on(m) and int(flags(m).get(BarnMission.FIRE, 0)) == 1:
+					return "SPEGNI IL FUOCO SUL LATO DEL FIENILE" + extra
+				return "DIFENDI IL FIENILE: %d S%s" % [maxi(1, ceili(barn_t)), extra]
 			"final":
 				return "SCONFIGGI IL CAPOBRANCO AL FIENILE"
 			_:
 				if StoryClock.on(m) and StoryClock.now(m) < StoryClock.due_at(m, "fienile") - StoryClock.cfg("fienile", "contadino_prima_minuti") * 60.0:
-					return "PREPARATI: L'INVERNO SI AVVICINA. ESPLORA, CRESCI E RACCOGLI"
+					return "PREPARATI: L'INVERNO SI AVVICINA. ESPLORA, CRESCI E RACCOGLI" + StoryBeats.quest_hint(m)
 				return "ATTENDI IL CONTADINO"
 	var dc: Variant = device_cell(m)
 	if dc != null:

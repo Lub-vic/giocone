@@ -1,0 +1,636 @@
+class_name Campaign
+extends RefCounted
+## LE MISSIONI DOPO LA CAMPANA (Atti II-V). Una sola catena, descritta in data/atti.json: ogni tappa manda in un posto
+## preciso, quasi sempre in un bioma nuovo. Comincia quando la tabella di missions.gd e' finita. Si salva in persist:
+## "atto" (indice della tappa), "atto_siti" (id -> cella del luogo scelto), "rampino".
+## Livelli, luoghi e custodi restano obbligatori: chi li ha gia' fatti trova la tappa chiusa quando ci arriva.
+
+const PATH := "res://data/atti.json"
+const STEP := "atto"
+const SITES := "atto_siti"
+const GRAPPLE := "rampino"
+const PHASE_SHOWN := "fase2_vista"   # il titolo della fase 2 e' gia' comparso
+const NEAR := 26.0           # celle: avvicinandosi a una meta compaiono le guardie
+const REACH := 4.0           # celle: la meta e' raggiunta
+const REARM := 9.0           # dopo essere usciti da un mezzo bisogna allontanarsi, poi si puo' risalire
+const DEFEND_NEAR := 28.0    # celle dal villaggio entro cui arrivano le ondate
+const DEFEND_LEASH := 24.0   # i nemici piu' lontani di cosi' dall'eroe il gioco li toglie: si rimettono
+
+static var steps: Array = []
+static var settings: Dictionary = {}  # il resto di atti.json (es. "sogni")
+static var foes: Array = []          # nemici della tappa in corso, vivi (solo in memoria)
+static var foes_left: Array = []     # tipi ancora da abbattere che al momento non sono in campo
+static var foes_for := ""            # tappa a cui appartengono
+static var wave := 0
+static var armed := true             # il mezzo puo' partire
+static var grappling := false
+
+
+static func list() -> Array:
+	if steps.is_empty():
+		var f := FileAccess.open(PATH, FileAccess.READ)
+		var parsed = JSON.parse_string(f.get_as_text()) if f != null else null
+		if parsed is Dictionary:
+			steps = parsed.get("tappe", [])
+			settings = parsed
+		else:
+			push_error("Missioni illeggibili: " + PATH)
+	return steps
+
+
+static func config(section: String, key: String, fallback: Variant) -> Variant:
+	list()
+	return (settings.get(section, {}) as Dictionary).get(key, fallback)
+
+
+## finche' non si e' all'ultima tappa la Cripta del Signore non si apre: la trasmissione va vista fino in fondo
+static func crypt_sealed(m) -> bool:
+	return on(m) and index(m) < list().find(find("a5_signore"))
+
+
+static func index(m) -> int:
+	return int(m.persist.get(STEP, 0))
+
+
+## le missioni degli atti sono in corso?
+static func on(m) -> bool:
+	return not m.run_mode and m.persist["bosses"].has("boss_jailer") and m.journey_step() >= m.JOURNEY_N and index(m) < list().size()
+
+
+static func step(m) -> Dictionary:
+	return list()[index(m)] if on(m) else {}
+
+
+static func find(id: String) -> Dictionary:
+	for s: Dictionary in list():
+		if str(s["id"]) == id:
+			return s
+	return {}
+
+
+static func has_grapple(m) -> bool:
+	return bool(m.persist.get(GRAPPLE, false))
+
+
+static func reset_runtime() -> void:
+	foes.clear()
+	foes_left.clear()
+	foes_for = ""
+	wave = 0
+	armed = true
+	grappling = false
+	Cargo.clear(null)
+
+
+# ------------------------------------------------------------------ luoghi
+## la cella di una tappa: scelta la prima volta fra i luoghi veri del mondo e poi salvata
+static func site_cell(m, s: Dictionary) -> Vector2i:
+	if s.has("luogo_di"):
+		return site_cell(m, find(str(s["luogo_di"])))
+	var id := str(s["id"])
+	var sites: Dictionary = m.persist.get(SITES, {})
+	if sites.has(id):
+		return Vector2i(int(sites[id][0]), int(sites[id][1]))
+	if m.area != "world":
+		return Vector2i(-1, -1)
+	var spec: Dictionary = s.get("luogo", {})
+	var cell := Vector2i(-1, -1)
+	if spec.has("relitto"):
+		cell = StoryBeats.site_cell(m, "relitto")
+	elif spec.has("porta"):
+		var off: Array = spec.get("spostamento", [0, 0])
+		cell = m.free_near((m.ENTR[str(spec["porta"])] as Vector2i) + Vector2i(int(off[0]), int(off[1])))
+	else:
+		cell = _place_in_biome(m, int(spec["bioma"]), float(spec.get("distanza", 60.0)), sites)
+	sites[id] = [cell.x, cell.y]
+	m.persist[SITES] = sites
+	return cell
+
+
+## un luogo del bioma a circa "want" celle dal suo centro, mai quello di un'altra tappa
+static func _place_in_biome(m, bio: int, want: float, used: Dictionary) -> Vector2i:
+	var centre: Vector2i = m.SEEDS[bio]
+	var options: Array = []
+	for po: Dictionary in m.pois:
+		var c: Vector2i = po["cell"]
+		if m.biome_at(c.x, c.y) != bio or m.reach[m.idx(c)] != 1:
+			continue
+		if used.values().any(func(u): return Vector2(c - Vector2i(int(u[0]), int(u[1]))).length() < 14.0):
+			continue
+		options.append(c)
+	options.sort_custom(func(a, b): return absf(Vector2(a - centre).length() - want) < absf(Vector2(b - centre).length() - want))
+	if not options.is_empty():
+		return m.free_near(options[0])
+	for ring in 12:
+		for k in 24:
+			var q: Vector2i = centre + Vector2i((Vector2.from_angle(TAU * k / 24.0) * (want + ring * 4.0)).round())
+			if m.inb(q) and m.biome_at(q.x, q.y) == bio and m.reach[m.idx(q)] == 1:
+				return m.free_near(q)
+	return m.free_near(centre)
+
+
+static func site_pos(m, s: Dictionary) -> Variant:
+	var c := site_cell(m, s)
+	return m.cell_pos(c) if c.x >= 0 else null
+
+
+## quanti luoghi del bioma sono gia' stati scoperti: [fatti, richiesti]
+static func explored(m, bio: int, need: int) -> Vector2i:
+	var seen: Array = Missions._seen_pois(m)
+	var done := 0
+	var total := 0
+	for po: Dictionary in m.pois:
+		var c: Vector2i = po["cell"]
+		if m.biome_at(c.x, c.y) != bio:
+			continue
+		total += 1
+		if seen.has(int(po["id"])) or seen.has(float(po["id"])):
+			done += 1
+	var want := mini(need, total) if m.area == "world" and total > 0 else need
+	return Vector2i(mini(done, want), want)
+
+
+static func missing_bosses(m, s: Dictionary) -> Array:
+	var out: Array = []
+	var names: Array = s["custodi"]
+	for i in names.size():
+		if not m.persist["bosses"].has(str(names[i])):
+			out.append(i)
+	return out
+
+
+## bersaglio della freccia in pixel di gioco
+static func target(m) -> Variant:
+	var s := step(m)
+	if s.is_empty() or m.area != "world":
+		return null
+	match str(s["tipo"]):
+		"parla":
+			for p in m.props:
+				if p.kind == "elder":
+					return p.position
+			return m.cell_pos(m.SEEDS[0] + Vector2i(-3, -1))
+		"esplora":
+			var bio := int(s["bioma"])
+			var seen: Array = Missions._seen_pois(m)
+			var places: Array = []
+			for po: Dictionary in m.pois:
+				var c: Vector2i = po["cell"]
+				if m.biome_at(c.x, c.y) == bio and not seen.has(int(po["id"])) and not seen.has(float(po["id"])):
+					places.append(m.cell_pos(c))
+			return Missions._nearest(m, places)
+		"livello", "sogno":
+			var fires: Array = []
+			for p in m.props:
+				if p.kind == "bonfire":
+					fires.append(p.position)
+			return Missions._nearest(m, fires)
+		"meta", "rituale", "guida", "volo", "scalata":
+			return site_pos(m, s)
+		"difendi":
+			return m.cell_pos(m.SEEDS[0])
+		"carico":
+			return Cargo.target(m, s)
+		"attraversa":
+			var gid := str(s["cancello"])
+			if m.gate_cell.has(gid) and m.player.position.x < m.cell_pos(m.gate_cell[gid]).x:
+				return m.cell_pos((m.gate_cell[gid] as Vector2i) + Vector2i(-2, 0))
+			return m.cell_pos(m.SEEDS[int(s["bioma"])])
+		"scorrimento":
+			var start := side_start(m, s)
+			return m.cell_pos(start) if start.x >= 0 else null
+		"custode":
+			var doors: Array = []
+			for i: int in missing_bosses(m, s):
+				var door := str(s["porte"][i])
+				if m.ENTR.has(door):
+					doors.append(m.cell_pos(m.ENTR[door]))
+			return Missions._nearest(m, doors)
+	return null
+
+
+static func side_start(m, s := {}) -> Vector2i:
+	var cells: Array = SideRoad.route_cells(m, s)
+	if cells.size() <= int(SideRoad.FIRST_CELL):
+		return Vector2i(-1, -1)
+	return cells[int(SideRoad.FIRST_CELL)]
+
+
+static func text(m) -> String:
+	var s := step(m)
+	if s.is_empty():
+		return ""
+	var t := str(s["txt"])
+	match str(s["tipo"]):
+		"carico":
+			t = Cargo.text(m, s)
+		"livello":
+			t = t % int(s["n"])
+		"esplora":
+			var p := explored(m, int(s["bioma"]), int(s["n"]))
+			t += " (%d/%d LUOGHI)" % [p.x, p.y]
+		"custode":
+			var all: int = (s["custodi"] as Array).size()
+			if all > 1:
+				t += " (%d/%d)" % [all - missing_bosses(m, s).size(), all]
+		"difendi":
+			if foes_for == str(s["id"]) and wave > 0:
+				t += " (ONDATA %d/%d)" % [wave, (s["ondate"] as Array).size()]
+	var tg: Variant = target(m)
+	if tg != null:
+		t += " (%s, %d M)" % [m.dir_hint(tg), int((tg as Vector2).distance_to(m.player.position) / 16.0)]
+	return t
+
+
+# ------------------------------------------------------------------ avanzamento
+static func update(m, _dt: float) -> void:
+	if not on(m) or m.area != "world" or m.side_scroll_active or m.ufo != null or grappling:
+		return
+	Missions._note_places(m)
+	if m.state != "play":
+		return
+	if not m.persist.has(PHASE_SHOWN):      # finite le prime tre missioni: comincia la fase 2, col suo titolo
+		m.persist[PHASE_SHOWN] = true
+		m.save_game()
+		if m.loading_enabled():
+			m.show_phase(1)
+			return
+	var s := step(m)
+	match str(s["tipo"]):
+		"esplora":
+			var p := explored(m, int(s["bioma"]), int(s["n"]))
+			if p.x >= p.y:
+				complete(m)
+		"livello":
+			if m.player.lv >= int(s["n"]):
+				complete(m)
+		"meta", "rituale":
+			_meta(m, s)
+		"carico":
+			Cargo.update(m, s, _dt)
+		"sogno":
+			if W3DDream.seen(m) >= W3DDream.MESSAGES:
+				complete(m)
+		"difendi":
+			_defend(m, s)
+		"attraversa":
+			if crossed(m, s):
+				complete(m)
+		"custode":
+			if missing_bosses(m, s).is_empty():
+				complete(m)
+		"guida", "volo", "scorrimento", "scalata":
+			_vehicle(m, s)
+
+
+## si e' davvero passati dall'altra parte: il bioma comincia gia' prima del ponte, quindi non basta
+static func crossed(m, s: Dictionary) -> bool:
+	var pc := Vector2i((m.player.position / 16.0).floor())
+	if m.biome_at(pc.x, pc.y) != int(s["bioma"]):
+		return false
+	var gid := str(s["cancello"])
+	if not m.gate_cell.has(gid):
+		return true
+	var gate: Vector2i = m.gate_cell[gid]
+	# oltre il cancello, accanto a lui; oppure ben dentro la terra a est (per chi arriva da un'altra via)
+	return (pc.x >= gate.x + 2 and Vector2(pc - gate).length() < 30.0) or pc.x >= gate.x + 30
+
+
+## chiude la tappa in corso: premio, dono e, se c'e', le parole di chi parla
+static func complete(m) -> void:
+	var s := step(m)
+	if s.is_empty():
+		return
+	m.persist[STEP] = index(m) + 1
+	m.persist.erase(Cargo.KEY)
+	reset_runtime()
+	armed = false
+	var souls := int(s.get("anime", 0))
+	if souls > 0:
+		m.player.add_souls(souls)
+		m.popup(m.player.position + Vector2(0, -22), "+%d ANIME" % souls, Color(0.6, 1.0, 0.85))
+	for i in int(s.get("reliquie", 0)):
+		m.drop_relic(m.player.position + Vector2(randf_range(-8, 8), 14))
+	if int(s.get("arma", 0)) > 0:
+		m.drop_loot(m.player.position + Vector2(10, 14), Rpg.make_weapon(int(s["arma"])))
+	if str(s.get("dono", "")) == "rampino":
+		m.persist[GRAPPLE] = true
+		m.popup(m.player.position + Vector2(0, -34), "HAI OTTENUTO IL RAMPINO", Color(0.75, 0.9, 1.0))
+	if s.has("scossa"):
+		m.shake(float(s["scossa"]))
+		m.snd("roar")
+	else:
+		m.snd("level")
+	m.burst(m.player.position, Color(1.0, 0.85, 0.4), 24, 60.0, 0.6)
+	var next := step(m)
+	if next.has("atto"):
+		m.say(str(next["atto"]))
+	if str(s.get("testo", "")) != "":
+		StoryBeats.speak(m, str(s["chi"]), str(s["testo"]))
+	PlayLog.note(m, "tappa_chiusa", str(s["id"]))
+	m.save_game()
+
+
+## l'eroe ha parlato con l'anziano
+static func talk_elder(m) -> bool:
+	if str(step(m).get("tipo", "")) != "parla":
+		return false
+	complete(m)
+	return true
+
+
+# ------------------------------------------------------------------ nemici della tappa
+static func on_enemy_died(e) -> void:
+	foes.erase(e)
+
+
+static func _spawn(m, kind: String, at: Vector2, around: float, k: int, of: int, mult: float, elite: bool) -> void:
+	var pc := Vector2i((at / 16.0).floor())
+	var info: Dictionary = m.event_pool(pc)
+	var c: Vector2i = m.free_near(pc + Vector2i((Vector2.from_angle(TAU * k / maxi(1, of)) * around).round()))
+	var e: Enemy = m.spawn_enemy(kind, m.cell_pos(c), mult, elite, info["tint"])
+	e.set_meta("tappa", true)
+	foes.append(e)
+
+
+## chi il gioco ha tolto senza che fosse abbattuto (troppo lontano, riposo) torna in lista
+static func _collect_lost(m) -> void:
+	for i in range(foes.size() - 1, -1, -1):
+		var e = foes[i]
+		if not is_instance_valid(e):
+			foes.remove_at(i)
+		elif not m.enemies.has(e) and not e.dying:
+			foes_left.append(e.kind)
+			foes.remove_at(i)
+
+
+static func _meta(m, s: Dictionary) -> void:
+	var pos: Variant = site_pos(m, s)
+	if pos == null:
+		return
+	var at: Vector2 = pos
+	var dist: float = m.player.position.distance_to(at) / 16.0
+	if dist > NEAR:
+		return
+	var id := str(s["id"])
+	if foes_for != id:
+		if _clear_spot(m, s):
+			pos = site_pos(m, s)
+			at = pos
+		reset_runtime()
+		foes_for = id
+		var info: Dictionary = m.event_pool(Vector2i((at / 16.0).floor()))
+		var pool: Array = info["pool"]
+		for i in int(s.get("guardie", 4)):
+			foes_left.append(str(pool[(hash(id) + i * 7) % pool.size()]))
+		wave = 1
+	_collect_lost(m)
+	if not foes_left.is_empty():
+		var info2: Dictionary = m.event_pool(Vector2i((at / 16.0).floor()))
+		var n := foes_left.size()
+		for i in n:
+			_spawn(m, foes_left[i], at, 6.0, i, n, float(info2["mult"]), i == 0)
+		foes_left.clear()
+		return
+	if dist <= REACH and foes.is_empty():
+		if str(s["tipo"]) == "rituale":
+			_ritual(m, id)
+		elif str(s["tipo"]) == "carico":
+			Cargo.pick_up(m)      # le fonderie sono libere: il cuore va sulle spalle
+		else:
+			complete(m)
+
+
+## la tappa del rituale si chiude dopo la scena con le parole; se qui non si puo' mostrare, si chiude e basta
+static func _ritual(m, id: String) -> void:
+	var sk := m.skin as W3DSkin
+	if sk != null and sk.cine != null and sk.cine.active:
+		return      # una scena e' gia' in corso (di solito proprio il rituale): si aspetta
+	var done := func():
+		if str(step(m).get("id", "")) == id:
+			complete(m)
+	if not W3DRitual.start(m, done):
+		complete(m)
+
+
+## il terreno 3D si conosce solo da vicino: allora la meta si sposta nel punto sgombro piu' vicino (una volta sola)
+static func _clear_spot(m, s: Dictionary) -> bool:
+	if s.has("luogo_di") or not m.skin is W3DSkin:
+		return false
+	var key := str(s["id"]) + ":sgombro"
+	var sites: Dictionary = m.persist.get(SITES, {})
+	if sites.has(key):
+		return false
+	var sk: W3DSkin = m.skin
+	var from := site_cell(m, s)
+	for ring in 9:
+		for k in (1 if ring == 0 else 16):
+			var q: Vector2i = from + Vector2i((Vector2.from_angle(TAU * k / 16.0) * float(ring)).round())
+			if not m.inb(q) or not m.is_floor(q) or m.block.has(q) or m.reach[m.idx(q)] != 1:
+				continue
+			if not sk.world_free(m.cell_pos(q), 36.0):
+				continue
+			sites = m.persist.get(SITES, {})
+			sites[str(s["id"])] = [q.x, q.y]
+			sites[key] = [q.x, q.y]
+			m.persist[SITES] = sites
+			return q != from
+	return false
+
+
+static func _defend(m, s: Dictionary) -> void:
+	var village: Vector2 = m.cell_pos(m.SEEDS[0])
+	if m.player.position.distance_to(village) > DEFEND_NEAR * 16.0:
+		return
+	var id := str(s["id"])
+	if foes_for != id:
+		reset_runtime()
+		foes_for = id
+	_collect_lost(m)
+	var waves: Array = s["ondate"]
+	# chi resta troppo indietro viene riportato nella mischia
+	for e in foes:
+		if is_instance_valid(e) and not e.dying and e.position.distance_to(m.player.position) > DEFEND_LEASH * 16.0:
+			e.position = m.cell_pos(m.free_near(Vector2i((m.player.position / 16.0).floor()) + Vector2i((Vector2.from_angle(randf() * TAU) * 11.0).round())))
+	if foes.is_empty() and foes_left.is_empty():
+		if wave >= waves.size():
+			complete(m)
+			return
+		for group: Array in waves[wave]:
+			for i in int(group[1]):
+				foes_left.append(str(group[0]))
+		wave += 1
+		m.snd("roar")
+		m.shake(3.0)
+	if not foes_left.is_empty():
+		var n := foes_left.size()
+		for i in n:
+			_spawn(m, foes_left[i], m.player.position, 10.0, i, n, float(s.get("forza", 1.0)), false)
+			(foes.back() as Enemy).awake = true
+		foes_left.clear()
+
+
+# ------------------------------------------------------------------ mezzi e scorrimento
+static func _vehicle(m, s: Dictionary) -> void:
+	var kind := str(s["tipo"])
+	var pos: Variant = m.cell_pos(side_start(m, s)) if kind == "scorrimento" else site_pos(m, s)
+	if pos == null:
+		return
+	var dist: float = m.player.position.distance_to(pos) / 16.0
+	if not armed:
+		if dist > REARM:
+			armed = true
+		return
+	if dist > REACH:
+		return
+	armed = false
+	match kind:
+		"scalata":
+			m.vehicle_mission_start(ClimbTower.new())
+		"scorrimento":
+			m.side_run_start(0.0, s)
+		"guida":
+			if bool(s.get("inseguimento", false)):
+				var chase := CarChase.new()
+				chase.route = chase_route(m, s["tratte"], site_cell(m, s))
+				m.vehicle_mission_start(chase)
+			else:
+				var car := CarTrip.new()
+				car.route = road_route(m, s.get("strade", []))
+				m.vehicle_mission_start(car)
+		"volo":
+			var ship := UfoStrike.new()
+			ship.targets = root_cells(m)
+			m.vehicle_mission_start(ship)
+
+
+## le vie da percorrere, dalla meta della tappa fino al villaggio (celle). Ogni via si legge al contrario.
+static func road_route(m, roads: Array) -> Array:
+	var out: Array = []
+	for id in roads:
+		if int(id) >= m.road_paths.size():
+			continue
+		var cells: Array = (m.road_paths[int(id)] as Array).duplicate()
+		cells.reverse()
+		for c: Vector2i in cells:
+			out.append(Vector2(c) + Vector2(0.5, 0.5))
+	out.append(Vector2(m.SEEDS[0]) + Vector2(0.5, 0.5))
+	return out
+
+
+## il percorso lungo dell'inseguimento: tratte [via, al contrario] messe in fila, poi il villaggio. La prima tratta
+## comincia dal suo punto piu' vicino al carro
+static func chase_route(m, legs: Array, from: Vector2i) -> Array:
+	var out: Array = []
+	for i in legs.size():
+		var id := int(legs[i][0])
+		if not m.road_paths.has(id):
+			continue
+		var cells: Array = (m.road_paths[id] as Array).duplicate()
+		if int(legs[i][1]) == 1:
+			cells.reverse()
+		var first := 0
+		if i == 0:
+			for k in cells.size():
+				if Vector2(cells[k] - from).length() < Vector2(cells[first] - from).length():
+					first = k
+		for k2 in range(first, cells.size()):
+			var q := Vector2(cells[k2]) + Vector2(0.5, 0.5)
+			if out.is_empty() or (out.back() as Vector2).distance_to(q) > 0.6:
+				out.append(q)
+	out.append(Vector2(m.SEEDS[0]) + Vector2(0.5, 0.5))
+	return out
+
+
+## le tre radici: davanti alla cripta del Signore
+static func root_cells(m) -> Array:
+	var door := Vector2(m.ENTR["dF"])
+	var out: Array = []
+	for off: Vector2 in [Vector2(-34, 26), Vector2(30, 34), Vector2(2, 58)]:
+		out.append((door + off).clamp(Vector2(24, 24), Vector2(Game.MW - 24, Game.MH - 24)))
+	return out
+
+
+## lo scorrimento laterale e' arrivato in fondo: l'eroe resta la' e non torna al villaggio
+static func side_won(m) -> void:
+	if str(step(m).get("tipo", "")) != "scorrimento":
+		return
+	var cells: Array = SideRoad.route_cells(m, step(m))
+	if not cells.is_empty():
+		var end: Vector2i = cells[cells.size() - 1]
+		m.ensure_area(m.cell_pos(end), 2)
+		m.player.position = m.cell_pos(m.free_near(end))
+		m.player.cam.reset_smoothing()
+	complete(m)
+
+
+## in cima al campanile: si torna ai suoi piedi, dove si era partiti
+static func climb_won(m) -> void:
+	m.ufo_stop()
+	m.player.inv = 2.0
+	m.player.cam.reset_smoothing()
+	complete(m)
+
+
+## fine di una guida o di un volo
+static func trip_won(m) -> void:
+	m.ufo_stop()
+	var home: Vector2i = (m.SEEDS[0] as Vector2i) + Vector2i(0, 5)
+	m.ensure_area(m.cell_pos(home), 2)
+	m.player.position = m.cell_pos(m.free_near(home))
+	m.player.inv = 2.0
+	m.player.cam.reset_smoothing()
+	complete(m)
+
+
+## si scende senza aver finito: si torna accanto al punto di partenza
+static func trip_left(m, from: Vector2) -> void:
+	m.ufo_stop()
+	m.ensure_area(from, 2)
+	m.player.position = from
+	m.player.inv = 2.0
+	m.player.cam.reset_smoothing()
+	armed = false
+	m.say("PUOI RISALIRE QUANDO VUOI: ALLONTANATI E TORNA QUI")
+
+
+# ------------------------------------------------------------------ rampino
+## scavalca un cancello che si apre solo dall'altro lato; il cancello resta chiuso finche' non lo si apre di la'
+static func grapple_gate(m, p: Prop, gate_x: float) -> bool:
+	if not has_grapple(m) or grappling or m.player.position.x >= gate_x:
+		return false
+	var cell: Vector2i = p.cell + Vector2i(0, 1)
+	var land := Vector2i(-1, -1)
+	for dx: int in [3, 4, 2, 5, 6]:
+		for dy: int in [0, -1, 1, -2, 2]:
+			var q := cell + Vector2i(dx, dy)
+			if land.x < 0 and m.inb(q) and m.is_floor(q) and not m.block.has(q):
+				land = q
+	if land.x < 0:
+		return false
+	grappling = true
+	m.snd("laser")
+	m.player.inv = 2.0
+	var to: Vector2 = m.cell_pos(land)
+	var tw: Tween = m.create_tween()
+	tw.tween_property(m.player, "position", to, 0.7).set_trans(Tween.TRANS_QUAD).set_ease(Tween.EASE_IN_OUT)
+	tw.tween_callback(func():
+		grappling = false
+		m.shake(3.0)
+		m.snd("slam"))
+	return true
+
+
+# ------------------------------------------------------------------ segni nel mondo
+## cio' che si vede adesso: id -> [genere, posizione in celle]
+static func marks(m, out: Dictionary) -> void:
+	var s := step(m)
+	if str(s.get("tipo", "")) == "carico" and m.persist.has(Cargo.KEY):      # preso il cuore, si segna dove portarlo
+		var goal := Cargo.goal_cell(m, s)
+		out["atto_consegna"] = ["reperto", Vector2(goal) + Vector2(0.5, 0.5)]
+		return
+	if s.is_empty() or not s.has("segno") or m.ufo != null:      # alla guida il carro fermo non c'e' piu'
+		return
+	var c := site_cell(m, s)
+	if c.x >= 0:
+		out["atto_" + str(s["segno"])] = [str(s["segno"]), Vector2(c) + Vector2(0.5, 0.5)]

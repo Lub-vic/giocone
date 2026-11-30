@@ -1,6 +1,6 @@
 # Copione a tempo — le prime tre missioni
 
-**Approvato il 29/11/2026, con la regola 4 corretta da te. Passo A fatto; B–E da fare.**
+**Approvato il 29/11/2026, con la regola 4 corretta da te. Passi A–D fatti; E (partita cronometrata) da fare.**
 **[c'è]** = esiste già, anche se va adattato · **[nuovo]** = da fare. Orari e durate sono obiettivi: non sono misurati.
 Unico dato reale (una partita interrotta): Carceriere sconfitto a 2,3 minuti; a 10 minuti ancora alla tappa iniziale.
 
@@ -120,15 +120,149 @@ codice. Le cutscene restano modificabili con F6.
 
 Una voce di debug per **saltare al minuto** scelto serve fin dal passo A, per provare senza rigiocare un'ora.
 
-## Stato del passo A (fatto)
-- Orari in `godot/data/missioni.json`, in minuti; regia in `story_clock.gd`.
-- Agli orari nuovi: rapimento (4:00), chiusura della singolarità (12:00, con almeno 3 minuti di durata), contadino
-  (29:00) e radura (60:00). Preavvisi sonori al 27:00 e al 57:00.
-- Il fienile comincia quando il giocatore lo raggiunge dopo l'arrivo del contadino: **l'inizio esatto al 30:00 e il
-  danno alle scorte per chi non va arrivano col passo C**, insieme alle ondate.
-- Se tutti gli invasori cadono prima del rapimento, il villaggio risulta libero dopo il rapimento.
-- Menu debug: «OROLOGIO STORIA» per leggere l'ora, avanzare di 5 minuti o saltare agli appuntamenti. Sposta solo
-  l'orologio, non livelli né tappe.
-- Prova `-- --clocktest` (supera tutti i controlli): chiama le regole della storia direttamente. Il passaggio dal
-  rapimento vero e un'ora giocata non sono ancora provati.
-- Copione: per ora il file contiene solo gli orari. Eventi intermedi, battute e ondate entrano con i passi B–D.
+## Stato (29/11/2026)
+Le tabelle qui sopra sono il copione approvato; qui c'è ciò che è stato realizzato.
+
+**Attese:** gli abitanti hanno circa 15 incarichi secondari (in quattro abitati), più 5 sfide a ondate e gli eventi
+casuali. Mentre si aspetta un appuntamento l'obiettivo dice quanti incarichi sono liberi e fino a 3 frecce portano
+dagli abitanti (di notte non ne danno).
+
+**Corretto dopo la prima partita:** a villaggio invaso si rinasce vicino a dove si è caduti (all'uscita della prigione
+se si muore in un interno o due volte di fila nello stesso punto); il volo del rapimento è lungo almeno 100 celle anche se si
+viene presi in paese (dopo il lampo riparte da lontano, ancora «VOLO»), e il suo terreno si precarica solo poco prima.
+
+**Crescita (come in un souls, scelta tua):** nessun freno nascosto, le anime valgono per intero e i livelli costano di
+più (`130 × livello^2,1`, in `upgrades.gd`): circa 690 anime in tutto per il livello 3, 8.200 per il 6, 44.900 per il
+10. Vale per tutta la partita: le anime delle zone avanzate sono da ritarare.
+
+**Morte a villaggio invaso:** ci si rialza a 10–14 celle (a piedi) dalla macchia, che va ripresa; si ritira solo chi è
+addosso al punto di risveglio.
+
+**Fatto**
+- A: orologio (`story_clock.gd`), menu debug «OROLOGIO STORIA».
+- B: invasori a ondate (4, poi 3, 3 e il capo); prima del rapimento c'è solo la prima; il capo chiude la singolarità.
+- C: momenti (`story_beats.gd`) ai minuti 2, 16, 19, 22, 25; fienile di 8 minuti (`barn_mission.gd`): ondate, pausa,
+  incendio da spegnere, capobranco, scorte, sconfitta e ripetizione, premio in base alle scorte; il paesano salvato
+  combatte al fianco.
+- D: momenti ai minuti 40, 43, 46, 49, 53 (cabina in piazza), 55; premi per la radura (Cronotone carico, una fiala in
+  più, laser −35%); UFO sospeso dal minuto 60, quadrante bruciato dopo, campana un minuto dopo.
+
+**Non fatto o diverso dal copione**
+- Primo messaggio nel sonno: serve una cutscene, e i testi sono da scrivere insieme.
+- Minuto 2: c'è il ferito, non il carro rovesciato. Preavvisi: solo suono, senza corvi.
+- Le pagine al minuto 47 non cambiano gli attacchi dell'UFO.
+- L'UFO sospeso si vede avvicinandosi (circa 10 celle), non da lontano: la vista dall'alto non arriva oltre.
+- Battute: quelle dei momenti sono in `data/missioni.json`; quelle del contadino al fienile e della campana sono
+  ancora nel codice. Sono tutte bozze mie, da rivedere.
+
+**Prove:** `-- --missiontest` gioca le tre missioni facendo scorrere l'orologio, con i nemici abbattuti dalla prova.
+Simulando gli orari, l'attesa più lunga senza un evento programmato fino alla radura è di 5 minuti.
+**Durata, difficoltà e ritmo non sono provati: serve il passo E, una partita vera** (si può usare il registro
+`registro_partita.csv`).
+
+---
+
+# Dalla campana al finale (30/11/2026) — prima versione giocabile
+27 tappe in `godot/data/atti.json` (ordine, testi, luoghi, guardie, ondate e premi si cambiano lì), lette da
+`campaign.gd`. Non hanno orari. Cominciano finita la campana. **Testi e numeri sono bozze.**
+
+| Atto | Percorso | Zone nuove |
+|---|---|---|
+| II — Il Carro d'Argento | anziano → solchi nella foresta → carro e rituale sbagliato → difesa di Vespra (3 ondate) → fulmine al Campanile → ruota e **rampino** nella palude → fiume → cuore del carro → guida dalla foresta a Vespra | foresta, cimitero, palude, fonderie |
+| III — I tre sigilli | livello 7 → carte nel cimitero → Falciatore → Via della Cenere (scorrimento) → cattedrale → Gargoyle → fonderie → Colosso di Brace | cattedrale |
+| IV — Le terre sbagliate | vetta → tre fratture in ordine libero (Impiccato, Melma, Gigante) → relitto → volo: tre radici | vetta |
+| V — Il primo debito | anziano → Cripta del Signore | |
+
+- **Rampino:** per ora scavalca da ovest i due cancelli dei ponti che si aprono solo da est. Il cancello del Falciatore
+  resta chiuso. Animazione provvisoria: l'eroe vola dall'altra parte, senza fune disegnata. Non si usa in combattimento.
+- **Diverso dalla trama:** il Sanatorio è a est e si apre dalle Fonderie, quindi il primo sigillo usa una ricerca nel
+  cimitero; la guida non ha inseguimento.
+- **Non fatto:** Campanaro, stealth, Forge in prima persona, Casellante, riavvolgimento a piedi, meccaniche speciali dei
+  boss (notte che si ripete, copie, scalata), Incappucciato, messaggi nel sonno, finali e fase del 1985.
+
+**Prove:** `-- --attitest` gioca le 27 tappe nel mondo vero (luoghi, guardie, ondate, rampino, strada del carro, mezzi;
+scatti in `user://atti_*.png`). I nemici li abbatte la prova, lo scorrimento è chiuso d'ufficio, l'auto salta alla fine
+del percorso (la strada è controllata a tratti): **durata, difficoltà e guidabilità vanno provate in partita.**
+Dal menu debug: «MISSIONI ATTI» per saltare a un atto o chiudere la tappa in corso.
+
+## Scalata del campanile (nel gioco dal 30/11)
+La tappa `a2_fulmine` ora e' la **scalata** (`climb_rules.gd`, `climb_set.gd`, `climb_tower.gd`): quattro muri, camera che
+ruota, campane rade e a caso (media circa 7 s, al massimo 3), sagrestani, scheletri e corvi. **Niente batacchio**
+(scelta tua): Kilgore combatte sempre con gli incantesimi, che non costano mana. Valgono vita, stamina e fiale; morendo le
+anime restano a terra e si riparte dalla rampa raggiunta. Menu debug: voci «FASE 2 - SCALATA» (prova che non cambia la
+partita, campane sui nemici si'/no, salto alla tappa). Prova `-- --scalatatest` (fratture ed enigmi: vedi in fondo).
+**Aperto:** se le campane travolgono i nemici. Inseguimento, ruota e cuore del motore: vedi sotto.
+
+## Rituale delle tre parole (nel gioco dal 30/11)
+La tappa `a2_carro` e' di tipo **rituale**: liberato il posto del carro parte la cutscene `rituale` (`cutscenes.json`,
+modificabile con F6; classe `w3d_ritual.gd`) e la tappa si chiude alla fine. Collina con lapidi, croci, obelischi,
+dolmen e albero, fumo (`fumo_banco.gdshader`), monti, luna e Vespra in fondo; Kilgore e' quello del gioco.
+All'istante `simon` la regia si ferma: **gioco di memoria a sillabe** (KLA-A-THU, VE-RA-DA, NIK-TUM) in 3 giri
+di 3, 6 e 8 sillabe, 6 scelte per sillaba, 3,5 secondi per rispondere, un errore fa ricominciare dalla prima;
+sull'ultima sillaba arriva la tosse comunque si scelga. Tenendo premuto INVIO/ESC/A si salta fino al gioco (che si fa sempre), poi il resto.
+Aspetto: nessun filtro; pietre e stoffa hanno un disegno leggero (`assets/rituale`, `tools/trame_rituale.py`).
+Intensita' in `w3d_ritual.gd` (`paint_stone` 0.5, `paint_hero` 0.18, `paint_bone` 0.3). Confronto degli scatti:
+`-- --ritualelook`.
+Menu debug: «FASE 2 - RITUALE DELLE TRE PAROLE: PROVA» e «EDITOR CUTSCENE - RITUALE». Suoni: `tools/suoni_rituale.py`,
+nessuna voce. Prova `-- --ritualetest` (scatti in `user://rituale_*.png`; legge tastiera e mouse veri nel controllo del
+tempo scaduto: non toccarli mentre gira).
+**Aperto:** difficolta' e aspetto da giudicare in partita; il libro e' un'aggiunta per seguire il film (da confermare);
+la ripetizione senza tosse dell'Atto V (Kilgore la insegna a Kurt) non e' ancora fatta.
+
+## Inseguimento (tappa `a2_fuga`, nel gioco dall'1/12)
+`car_chase.gd` (modelli in `chase_models.gd`): percorso di 786 celle (foresta, palude, cimitero, Vespra; `tratte` in
+atti.json), sfondando il cancello del bosco. Negromanti (sfere che inseguono, abbattibili col laser), arcieri (dardi),
+catapulte (cerchio rosso dove cade il masso, distruttibili), 5 barricate da bruciare col laser.
+Ogni barricata ha un gruppo di difensori (da 3 a 6, segnati in rosso): finche' ne resta uno non brucia e non si
+aggira. La guida e' del giocatore; il pilota automatico esiste solo nella prova. Mappa del percorso in
+alto a destra e frecce a terra. Il carro parte travestito da carro corazzato (anche fermo nel bosco), lento; ogni colpo
+strappa pezzi e lo rende piu' veloce; a Vespra cade l'ultimo e si vede l'automobile. Se si ferma si riparte
+dall'ultima barricata. Prova `-- --inseguimentotest`: il pilota automatico (mira perfetta) impiega circa 90 s.
+**Da tarare in partita:** durata (obiettivo concordato 3-4 minuti) e difficolta'.
+
+## Ruota nella palude (tappa `a2_ruota`)
+E' uno scorrimento laterale (stesso gioco della Via della Cenere) su 180 celle dalla palude verso il cimitero, con i
+nemici della palude, due guardiani e la ruota in fondo; premio il rampino. In atti.json: `tratte`, `celle`, `tema`,
+`nome`, `meta`, `fine`, `premio`. Prova `-- --ruotatest`.
+**Difetti noti dello scorrimento (anche della Via della Cenere):** col temporale certe gocce vicine all'obiettivo
+sembrano barre bianche; la riga dei comandi e' tagliata ai lati.
+
+## Cuore del motore (tappa `a2_motore`, tipo `carico`, `cargo.gd`)
+Liberate le fonderie il cuore va sulle spalle e va portato appena oltre il ponte del cancello `g_forge` (circa 104
+celle). Col peso si va al 56%; attacco, colpo pesante, schivata, magie ed evocazione lo fanno posare; si riprende
+standoci sopra con INTERAGISCI; se si muore o ci si sposta di colpo resta dov'era. Inseguitori a ondate (massimo 6).
+Prova `-- --cuoretest`.
+
+Menu debug: «FASE 2 - INSEGUIMENTO», «FASE 2 - RUOTA», «FASE 2 - CUORE DEL MOTORE» portano alla tappa nella storia.
+
+## Contorno scuro: spento
+Dall'1/12 il contorno e' **spento in tutto il gioco** (impostazione `contorno`); si riaccende dal menu debug,
+«GRAFICA - CONTORNO SCURO». Il filtro di nitidezza (`w3d_sharpen`) non e' stato toccato.
+
+## Scalata: grafica del gioco (1/12)
+La torre usa il materiale del mondo (giunti dei blocchi, finestre), lapidi e alberi del gioco, il materiale dei
+personaggi, torce con luci vere e ombre, luna di lato e **l'interfaccia del gioco**. Dall'1/12 la torre ha **11 rampe** e passerelle da platform (`climb_rules.gd`, `GAPS`: botole che tremano e si aprono,
+travi rotanti, piattaforme scorrevoli, assi marce), tutte piu' larghe del salto.
+
+## Scalata: fratture ed enigmi (1/12)
+File: `climb_puzzles.gd` (regole), `climb_puzzle_view.gd` (cio' che si vede). Cinque tratti, ognuno chiuso da un enigma.
+La **frattura** del tratto si carica con 3 scintille (una per difensore abbattuto). Premendo E / N (pad Y) estrae un
+oggetto del Cronotone **a caso: il giocatore non sceglie mai e non equipaggia niente** (decisione dell'utente). Gli enigmi
+chiedono una qualita' (tabella `USEFUL`); l'oggetto utile va da solo dove serve. Quello inutile finisce negli anacronismi
+per la forgia, la frattura si richiude e chiede 2 scintille; al terzo tentativo e' garantito utile (`LUCK` 0.34, `SURE` 3).
+
+| Rampa | Enigma | Qualita' | Cosa fa il giocatore |
+|---|---|---|---|
+| 1 | montacarichi col cesto vuoto | peso | sale sulla pedana, preme SU, si difende dai corvi |
+| 3 | grata, tre campanelle su tre muri, incisione sporca | pulire | colpisce le campanelle nell'ordine; l'errore suona il campanile |
+| 5 | vento al posto della scala | vela | entra nel vento, preme SU e schiva le mensole |
+| 7 | muro senza torce, appigli invisibili | fuoco | la magia diventa fuoco: 4 bracieri accesi insieme (durano 16 s) |
+| 11 | barattolo sigillato, in cima | metallo | gira tre specchi (ognuno gira anche il successivo) fino al sigillo |
+
+**Difficolta':** si riparte dall'inizio del tratto (rampe 0, 2, 4, 6, 8; gli enigmi risolti restano aperti); arrivando a un
+tratto nuovo vita e fiale si ripristinano; campane piu' fitte in alto; i corvi spingono giu'. Scendendo durante la missione
+il tratto raggiunto si salva (`persist["torre"]`). Menu debug: «FASE 2 - SCALATA: PROVA DA...» parte da un tratto.
+**Fotografia:** solo sulla torre ombre piu' profonde e meno luce (`PHOTO_CONTRAST` 1.48, `PHOTO_LIGHT` 0.84 in
+`climb_tower.gd`; uniform `foto_*` in `w3d_post.gdshader`).
+Il pilota della prova, che conosce le soluzioni e ha vita infinita, impiega 3-6 minuti; con tre fiale per tratto e senza
+ripartenze arriva in cima circa una volta su due. **Durata, difficolta' e leggibilita' vanno provate in partita.**

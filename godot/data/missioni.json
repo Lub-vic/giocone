@@ -1,9 +1,45 @@
 {
-	"_nota": "Copione a tempo delle prime tre missioni (MISSIONI.md). I tempi sono in minuti di gioco attivo dall'uscita dalle celle. Un appuntamento parte solo quando il suo minuto e' arrivato E i requisiti della storia sono soddisfatti.",
+	"_nota": "Copione a tempo delle prime tre missioni (MISSIONI.md). I tempi sono in minuti di gioco attivo dall'uscita dalle celle. Un appuntamento parte solo quando il suo minuto e' arrivato E i requisiti della storia sono soddisfatti. Orari, premi e battute si cambiano qui.",
 	"attesa_massima_minuti": 2,
 	"vita_minima_percento": 25,
 	"rapimento": { "minuto": 4 },
 	"singolarita": { "minuto_chiusura": 12, "durata_minima_minuti": 3 },
-	"fienile": { "minuto": 30, "contadino_prima_minuti": 1, "preavviso_prima_minuti": 3 },
-	"radura": { "minuto": 60, "minimo_dopo_fienile_minuti": 22, "preavviso_prima_minuti": 3 }
+	"liberazione": { "ondata2_al_piu_tardi": 8, "ondata3_al_piu_tardi": 10, "capo_al_piu_tardi": 12 },
+	"fienile": {
+		"minuto": 30, "contadino_prima_minuti": 1, "preavviso_prima_minuti": 3,
+		"durata_secondi": 480, "ondata2": 120, "pausa": 270, "ondata3": 300, "capobranco": 420,
+		"scorte": 100, "provviste_extra_massime": 20,
+		"secondi_per_scorta_persa_da_assente": 4, "secondi_per_scorta_persa_assediato": 3, "secondi_per_scorta_persa_fuoco": 3,
+		"nemici_per_assedio": 7, "secondi_per_spegnere": 5
+	},
+	"radura": { "minuto": 60, "minimo_dopo_fienile_minuti": 22, "preavviso_prima_minuti": 3, "campana_dopo_secondi": 60 },
+	"distanza_minima_fra_momenti_secondi": 90,
+	"momenti": [
+		{ "id": "ferito", "fase": "liberazione", "minuto": 2, "tipo": "messaggero",
+			"chi": "UN FERITO", "testo": "IL CARRO SI E' ROVESCIATO SULLA STRADA... SONO ARRIVATI IN TANTI. PRIMA LE STRADE, POI LA PIAZZA. IL FALO' E' LA' IN MEZZO." },
+		{ "id": "diario", "fase": "scorte", "minuto": 16, "tipo": "messaggero",
+			"chi": "L'ANZIANO", "testo": "NELLE CASE VUOTE C'E' ANCORA CHI SCRIVEVA UN DIARIO. CERCA LE PAGINE: DICONO COME COMINCIO' L'ULTIMA VOLTA." },
+		{ "id": "provviste", "fase": "scorte", "minuto": 19, "tipo": "messaggero",
+			"chi": "IL CONTADINO", "testo": "L'INVERNO ARRIVA E IL FIENILE E' MEZZO VUOTO. OGNI COSA CHE RACCOGLI IN PIU' E' UNA SCORTA CHE NON POSSONO PORTARCI VIA." },
+		{ "id": "imboscata", "fase": "scorte", "minuto": 22, "tipo": "imboscata",
+			"chi": "KILGORE", "testo": "QUESTE TRACCE NON SI FERMANO QUI. VANNO DRITTE VERSO IL FIENILE." },
+		{ "id": "paesano", "fase": "scorte", "minuto": 25, "tipo": "paesano",
+			"chi": "UNA PAESANA", "testo": "MIO FRATELLO NON E' TORNATO DAL GIRO DEI CAMPI. TI PREGO, CERCALO. SA USARE IL FORCONE: SE LO RIPORTI VIVO NON SE LO DIMENTICA.",
+			"salvato": "IL FRATELLO: PENSAVO FOSSE FINITA. QUANDO ARRIVERANNO AL FIENILE, CI SARO' ANCH'IO." },
+		{ "id": "anziano_luci", "fase": "luci", "minuto": 40, "tipo": "messaggero",
+			"chi": "L'ANZIANO", "testo": "TRE LUCI SOPRA IL FUMO DEL FIENILE. MIO PADRE LE VIDE: CADONO SEMPRE NELLO STESSO PUNTO. E PRIMA LASCIANO DEI SEGNI." },
+		{ "id": "traccia1", "fase": "luci", "minuto": 43, "tipo": "traccia", "luogo": "luogo_lontano", "armati": true, "premio": "cronotone",
+			"chi": "UN CACCIATORE", "testo": "HO VISTO LA TERRA BRUCIATA IN CERCHIO. E CHI CI GIRA INTORNO IMPUGNA COSE CHE NON HO MAI VISTO.",
+			"trovato": "KILGORE: UN CONGEGNO ANCORA CALDO. IL CRONOTONE LO RICONOSCE E SI RIEMPIE." },
+		{ "id": "ombre", "fase": "luci", "minuto": 46, "tipo": "imboscata",
+			"chi": "KILGORE", "testo": "QUESTI NON CERCAVANO CIBO. SCAPPAVANO DA QUALCOSA." },
+		{ "id": "traccia2", "fase": "luci", "minuto": 49, "tipo": "traccia", "luogo": "grande_struttura", "premio": "fiala",
+			"chi": "UN PASTORE", "testo": "LE MIE BESTIE SONO SPARITE VICINO ALLE VECCHIE MURA. E' RIMASTO SOLO UN CERCHIO PER TERRA.",
+			"trovato": "KILGORE: NEL CERCHIO C'E' UNA FIALA INTATTA. NELLA RADURA NE AVRO' UNA IN PIU'." },
+		{ "id": "futuro", "fase": "luci", "minuto": 53, "tipo": "oggetto_futuro",
+			"chi": "UNA PAESANA", "testo": "STAMATTINA IN PIAZZA NON C'ERA. UNA CASSA DI VETRO CHE SQUILLA DA SOLA. CHI L'HA PORTATA QUI?" },
+		{ "id": "traccia3", "fase": "luci", "minuto": 55, "tipo": "traccia", "luogo": "relitto", "premio": "scudo",
+			"chi": "UN BAMBINO", "testo": "LA COSA CADUTA DAL CIELO SI E' RIACCESA! FA LA STESSA LUCE DI QUELLA NOTTE.",
+			"trovato": "KILGORE: UNA PIASTRA DELLO SCAFO. REGGE LA SUA STESSA LUCE: IL LASER MI FARA' MENO MALE." }
+	]
 }

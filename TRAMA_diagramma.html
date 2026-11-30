@@ -1,0 +1,204 @@
+<title>Temporama, la mappa del tempo</title>
+<meta name="claude:viewport-fit-sides" content="cover">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Space+Grotesk:wght@500;700&family=Inter:wght@400;600&family=Space+Mono&display=swap">
+<style>
+/* Una colonna di lettura; i diagrammi e le tabelle scorrono da soli se sono larghi. Tema: nastro VHS. */
+:root{--bg:#f4f5f8;--panel:#ffffff;--fg:#171a26;--muted:#555b70;--line:#d5d8e3;--accent:#6b3fd4;--have:#17754a;--todo:#a2560b;
+--disp:"Space Grotesk",system-ui,sans-serif;--body:"Inter",system-ui,sans-serif;--mono:"Space Mono",ui-monospace,monospace}
+@media (prefers-color-scheme:dark){:root:not([data-theme="light"]){--bg:#0f111a;--panel:#171a27;--fg:#e9eaf3;--muted:#a2a8c0;--line:#2c3145;--accent:#b79cff;--have:#6fd6a4;--todo:#f0ac5c;color-scheme:dark}}
+:root[data-theme="dark"]{--bg:#0f111a;--panel:#171a27;--fg:#e9eaf3;--muted:#a2a8c0;--line:#2c3145;--accent:#b79cff;--have:#6fd6a4;--todo:#f0ac5c;color-scheme:dark}
+body{background:var(--bg);color:var(--fg);font:15px/1.6 var(--body)}
+main{max-width:1040px;margin:0 auto;padding-block:32px 64px;padding-left:max(16px,env(safe-area-inset-left,0px));padding-right:max(16px,env(safe-area-inset-right,0px))}
+h1{font:700 2.1rem/1.15 var(--disp);margin:0 0 8px;text-wrap:balance}
+h2{font:700 1.35rem/1.3 var(--disp);margin:48px 0 8px;border-top:2px solid var(--accent);padding-top:14px;text-wrap:balance}
+h3{font:500 1.05rem/1.35 var(--disp);margin:24px 0 6px;color:var(--accent)}
+p,li{max-width:72ch}
+.lead{color:var(--muted)}
+.scroll{overflow-x:auto;background:var(--panel);border:1px solid var(--line);border-radius:6px;margin:12px 0}
+.scroll pre.mermaid{margin:0;padding:14px;min-width:0}
+table{border-collapse:collapse;width:100%;min-width:640px;font-size:14px}
+th,td{text-align:left;vertical-align:top;padding:8px 12px;border-bottom:1px solid var(--line)}
+th{font:500 12px var(--mono);letter-spacing:.06em;text-transform:uppercase;color:var(--muted)}
+.have{color:var(--have);font-weight:600}.todo{color:var(--todo);font-weight:600}
+nav{display:flex;flex-wrap:wrap;gap:6px 16px;margin:16px 0 0;font:13px var(--mono)}
+nav a{color:var(--accent)}
+.rule{background:var(--panel);border:1px solid var(--accent);border-radius:6px;padding:12px 16px;margin:12px 0}
+</style>
+<main>
+<h1>Temporama, la mappa del tempo</h1>
+<p class="lead">La trama approvata il 29 novembre 2026. I punti nati come proposta sono stati tutti accettati. «Il Signore è un Kilgore del futuro» non c'è, perché non ti convinceva.</p>
+<nav><a href="#flusso">1 Partita</a><a href="#tempo">2 Tempo del mondo</a><a href="#paradossi">3 Paradossi</a><a href="#soluzioni">4 Soluzioni</a><a href="#generi">5 Generi</a><a href="#boss">6 Boss</a><a href="#prima">7 Da seminare</a><a href="#decidi">8 Deciso</a></nav>
+
+<div class="rule"><b>Le due leggi del tempo.</b><br>1. Ciò che è successo succede comunque <i>(già approvata)</i>.<br>2. <b>Proposta:</b> è «successo» solo ciò che qualcuno ha visto. Ciò che sta fuori dall'inquadratura è ancora libero. È l'unica eccezione, e il finale la sfrutta senza violare la prima legge.</div>
+
+<h2 id="flusso">1. La partita, nell'ordine vissuto da Kilgore</h2>
+<p>Le frecce continue sono il percorso obbligato. N1–N6 sono i messaggi nel sonno. Gli orari valgono solo per le prime tre missioni.</p>
+<div class="scroll"><pre class="mermaid">
+flowchart TD
+ P["PROLOGO - Le Celle<br/>boss: il Carceriere"] --> R["4:00 RAPIMENTO<br/>UFO ferito, cade il Cronotone"]
+ R --> L["MISSIONE 1 - Villaggio liberato"]
+ L -. "primo riposo: N1" .-> F
+ L --> F["30:00 MISSIONE 2 - Il fienile<br/>l'Incappucciato salva Kilgore col rampino"]
+ F -. "N2" .-> RA
+ F --> RA["60:00 MISSIONE 3 - La radura<br/>mira in prima persona"]
+ RA -. "N3: il quadrante" .-> C1
+ RA --> C1["ATTO II - Il Carro d'Argento<br/>RITUALE SBAGLIATO: i morti si alzano<br/>tre pezzi in tre biomi: arriva il RAMPINO"]
+ C1 --> C2["GUIDA AUTO - La fuga<br/>boss: il Campanaro"]
+ C2 --> S1["ATTO III, sigillo 1 - STEALTH<br/>Sanatorio di Vetro, poi il Falciatore<br/>premio: RIAVVOLGIMENTO"]
+ S1 -. "N4: il luogo si riconosce" .-> S2
+ S1 -. "N4" .-> S3
+ S2["Sigillo 2 - SCORRIMENTO LATERALE<br/>la strada sommersa<br/>boss: il Casellante e il Gargoyle"] --> H
+ S3["Sigillo 3 - DOOM in prima persona<br/>le Forge profonde<br/>boss: Colosso di Brace"] --> H
+ H["L'ALTRA PARTE DEL FIENILE<br/>ora sei tu l'Incappucciato"] --> U1["ATTO IV - Riparare il relitto<br/>tre pezzi nelle tre fratture"]
+ U1 --> I["Impiccato<br/>la notte che si ripete"]
+ U1 --> M["Madre delle Melme<br/>chi e' vero?"]
+ U1 --> G["Gigante di Ghiaccio<br/>colosso da scalare"]
+ I --> V["GUIDA UFO - L'assedio alle radici della cenere"]
+ M --> V
+ G --> V
+ V -. "N5: la porta si apre. N6: la sagoma" .-> A1
+ V --> A1["ATTO V - La notte della prima cenere<br/>Kilgore dice il suo nome ad Kurt"]
+ A1 --> A2["Cripta - boss: il Signore<br/>usa i tuoi oggetti piu' usati"]
+ A2 --> A3["IL NASTRO - prima persona obbligata<br/>rifare cio' che si e' visto, poi il nastro finisce"]
+ A3 --> A4["EPILOGO - Cronotone dentro l'UFO,<br/>e l'UFO parte verso la radura"]
+ A4 -. "chiude il cerchio" .-> RA
+</pre></div>
+<p>I sigilli 2 e 3 si possono fare in qualsiasi ordine; il Cimitero viene per primo, perché dà il riavvolgimento e apre il cancello verso est, come nel gioco di oggi. Anche le tre fratture sono in ordine libero.</p>
+
+<h2 id="tempo">2. Il tempo del mondo, in ordine di calendario</h2>
+<div class="scroll"><pre class="mermaid">
+flowchart LR
+ subgraph T0["Secoli fa"]
+  a["La notte prima della cenere<br/>Kilgore, venuto dalla fine del gioco,<br/>incontra Kurt, lo speziale"] --> b["Kurt non vuole morire<br/>cade la prima cenere:<br/>diventa il Signore"] --> c["Le parole di Kilgore<br/>diventano la profezia"]
+ end
+ subgraph T1["Il presente di Vespra"]
+  d["La cenere torna.<br/>Kilgore in cella"] --> e["Rapimento"] --> f["Fienile: due Kilgore"] --> g["Radura: due Cronotoni"] --> h["Il relitto viene riparato<br/>e riparte con il Cronotone"]
+ end
+ subgraph T2["Vespra, 1985"]
+  i["Marty, il ragazzo con la videocamera,<br/>filma la porta della cripta"] --> j["Il suo nastro arriva<br/>nei sogni di Kilgore"]
+ end
+ c --> d
+ h --> i
+ j -. "trasmette all'indietro" .-> e
+</pre></div>
+
+<h2 id="paradossi">3. I paradossi</h2>
+<h3>A. L'UFO non ha un inizio</h3>
+<p>È il pezzo che mancava: da dove arriva l'UFO intatto della radura? <b>Arriva dalla fine del gioco.</b> È il relitto che Kilgore ripara, guida e infine rispedisce indietro.</p>
+<div class="scroll"><pre class="mermaid">
+flowchart LR
+ A["Kilgore ripara il relitto<br/>e ci mette il Cronotone"] --> B["L'UFO arriva alla RADURA<br/>intatto"]
+ B --> C["Kilgore lo sconfigge<br/>il tempo lo scaglia indietro"]
+ C --> D["RAPIMENTO<br/>esce dal vortice gia' ferito<br/>e riconosce Kilgore"]
+ D --> E["Cade: il RELITTO<br/>e il Cronotone a terra"]
+ E --> A
+</pre></div>
+<p><b>Perché regge:</b> per l'UFO il relitto è l'ultima tappa prima della riparazione, quindi guidarlo non contraddice nulla. Lo rapisce perché per lui Kilgore è chi lo ha appena abbattuto. La riparazione cancella i danni, così ogni giro riparte uguale.</p>
+
+<h3>B. Il Cronotone gira in tondo</h3>
+<div class="scroll"><pre class="mermaid">
+flowchart LR
+ A["Cade al rapimento"] --> B["Kilgore lo usa<br/>per tutto il gioco"] --> C["Atto V: lo porta<br/>nella notte della prima cenere"] --> D["Epilogo: lo chiude<br/>nell'UFO"] --> E["Alla radura e' dentro l'UFO<br/>mentre Kilgore ne ha in mano<br/>lo stesso, piu' vecchio"] --> A
+</pre></div>
+
+<h3>C. Il Signore conosceva il tuo nome</h3>
+<div class="scroll"><pre class="mermaid">
+flowchart LR
+ A["Atto V: Kilgore appare ad Kurt<br/>e gli mostra il Cronotone"] --> B["Kurt vede che si puo'<br/>ingannare la morte.<br/>Impara il nome: Kilgore"] --> C["Diventa il Signore<br/>e aspetta per secoli"] --> D["Prologo: la voce sotto<br/>le pietre chiama Kilgore"] --> A
+</pre></div>
+<p>Kilgore <b>crea</b> il suo nemico senza esserlo. Le due frasi già nel gioco, «conosceva il tuo nome prima che nascessi» e «non volle morire, e la cenere fu il suo debito», diventano vere alla lettera.</p>
+
+<h3>D. L'Incappucciato</h3>
+<div class="scroll"><pre class="mermaid">
+sequenceDiagram
+ participant K as Kilgore giovane
+ participant I as Incappucciato, Kilgore col rampino
+ Note over K,I: Atto I, il fienile
+ K->>K: il capobranco lo sta per finire
+ I->>K: rampino, lo strappa via e sparisce
+ Note over K,I: Atto III, la stessa notte
+ I->>I: stessi nemici, stessi tempi
+ I->>K: lo salva senza farsi riconoscere
+ Note over I: farsi vedere riavvolge la scena
+</pre></div>
+
+<h3>E. Il nastro di Marty e l'unica eccezione</h3>
+<div class="scroll"><pre class="mermaid">
+flowchart TD
+ A["1985: Marty filma la porta.<br/>Esce il Signore, nel suo mondo"] --> B["La batteria muore<br/>il nastro finisce QUI"]
+ A --> C["Trasmette il nastro<br/>nel sonno di Kilgore: N1-N6"]
+ C --> D["Finale: in prima persona si tiene la camera.<br/>Cio' che si inquadra deve andare come nel nastro"]
+ D --> B
+ B --> E["Fuori dal nastro nessuno ha visto:<br/>il futuro e' libero"]
+ E --> F["Si combatte il Signore appena uscito<br/>e si decide il finale"]
+</pre></div>
+<p>Marty crede di chiedere a Kilgore di cambiare il passato. Si sbaglia: ciò che ha filmato succede. Ha torto però anche chi pensa che non si possa fare nulla, perché lui non ha mai visto <i>il dopo</i>.</p>
+<p><b>Omaggio a <i>Ritorno al futuro</i>:</b> il ragazzo con la videocamera che riprende ciò che non doveva vedere. Ne prende il nome e il gesto, non il cognome né il personaggio.</p>
+
+<h3>F. Il rituale sbagliato</h3>
+<div class="scroll"><pre class="mermaid">
+flowchart LR
+ A["Atto II: l'anziano insegna<br/>le tre parole della profezia"] --> B["Kilgore sbaglia la terza<br/>la borbotta con un colpo di tosse"]
+ B --> C["I morti marciano sul villaggio<br/>e si desta il Campanaro"]
+ C --> D["Atto V: e' Kilgore a dettare<br/>le parole a Kurt"]
+ D --> E["Gliele dice giuste, perche' ormai le sa.<br/>Cosi' nascono la profezia e il rituale"]
+ E --> A
+</pre></div>
+<p><i>Omaggio a <i>L'armata delle tenebre</i>.</i> «Klaatu barada nikto» viene a sua volta da <i>Ultimatum alla Terra</i>, un film con un disco volante: la citazione tiene insieme il rituale e l'UFO. Per le tre parole del gioco conviene inventarne di nostre che le richiamino nel suono, come chiede la regola sulle citazioni di STORIA.md.</p>
+
+<h2 id="soluzioni">4. Soluzioni alle domande aperte</h2>
+<div class="scroll"><table>
+<tr><th>Domanda</th><th>Proposta</th><th>Alternativa</th></tr>
+<tr><td>Chi trasmette?</td><td>Marty, dalla Vespra del 1985, con la sua videocamera. Spiega perché il futuro che si insinua è quello degli anni Ottanta.</td><td>La scatola nera dell'UFO: nessun personaggio nuovo, ma meno emozione.</td></tr>
+<tr><td>Chi è la sagoma?</td><td>Il Signore che esce nel mondo moderno. È ciò che Marty vuole impedire.</td><td>Kilgore stesso, che Marty scambia per il mostro.</td></tr>
+<tr><td>Chi è il Signore?</td><td><b>Kurt</b> (nome deciso, in onore di Kurt Vonnegut), lo speziale di Vespra, malato. Kilgore Trout è un personaggio di Vonnegut, e in <i>La colazione dei campioni</i> l'autore lo incontra di persona. Qui il gioco rovescia la scena: è Kilgore a creare Kurt, come Signore.</td><td>Il primo campanaro: lega il Campanaro al finale.</td></tr>
+<tr><td>Svolta dell'Atto II</td><td><b>Il rituale sbagliato:</b> la terza parola esce storpiata, i morti si alzano e si desta il Campanaro.</td><td>In più, come indizio: il nome di Kilgore inciso nella campana.</td></tr>
+<tr><td>Svolta dell'Atto III</td><td>L'Incappucciato eri tu: il passato ti stava già aspettando.</td><td>—</td></tr>
+<tr><td>Chi ha scritto la profezia?</td><td>È ciò che Kilgore racconta ad Kurt nell'Atto V: Carro d'Argento, quadrante, luci.</td><td>Resta un mistero.</td></tr>
+<tr><td>Il «debito» conta?</td><td>Sì. Più evochi, più il mondo avanza di epoca, i nemici si armano e il Signore usa i tuoi oggetti. Alla fine decide com'è la Vespra che resta.</td><td>Solo estetica.</td></tr>
+<tr><td>Finali</td><td>Il cerchio si chiude sempre. Cambia il dopo: <b>Vespra intatta</b> (debito basso), <b>due epoche insieme</b> (medio), <b>Vespra 1985</b> (alto), dove Marty riconosce Kilgore.</td><td>Un solo finale.</td></tr>
+</table></div>
+
+<h2 id="generi">5. I generi dentro la storia</h2>
+<p><span class="have">Base esistente</span> significa che c'è una modalità da cui partire, non che la missione sia pronta.</p>
+<div class="scroll"><table>
+<tr><th>Genere</th><th>Dove e perché</th><th>Come si gioca</th><th>Stato</th></tr>
+<tr><td><b>Mira in prima persona</b></td><td>Radura: l'UFO va centrato in cielo.</td><td>Dall'alto si schiva, in prima persona si spara.</td><td class="have">C'è, da provare</td></tr>
+<tr><td><b>Guida auto</b></td><td>Atto II: portare a casa il Carro d'Argento.</td><td>Vista dall'alto. Inseguimento, poi il Campanaro: l'auto strappa le catene, il rampino porta al volto.</td><td class="have">Base esistente</td></tr>
+<tr><td><b>Stealth</b></td><td>Cimitero: il Sanatorio custodisce le cartelle di chi ha usato il Cronotone.</td><td>Vista dall'alto: ronde, coni visivi, allarme, cassa di cartone. Premio: riavvolgimento.</td><td class="todo">Da zero; il Sanatorio c'è</td></tr>
+<tr><td><b>Scorrimento laterale</b></td><td>La strada per la cattedrale sommersa: l'acqua lascia asciutti solo strade e sentieri.</td><td>Si cammina <b>solo lungo il percorso vero della mappa</b>, visto di lato. Ai bivi si sceglie con su e giù. L'armatura salta a pezzi. A metà il Casellante, in fondo il Gargoyle.</td><td class="have">Base esistente</td></tr>
+<tr><td><b>«Doom» in prima persona</b></td><td>Forge profonde: rubare il carburante del tempo.</td><td>Livello chiuso con chiavi colorate, segreti e arene, armi del Cronotone. Il riavvolgimento serve per le trappole. Prima persona obbligata.</td><td class="todo">La prima persona va portata negli interni</td></tr>
+<tr><td><b>Guida UFO</b></td><td>Fine Atto IV: il relitto riparato spezza le radici della cenere e apre la via al passato.</td><td>Laser e oggetti del Cronotone sul mondo, riavvolgimento. Obiettivi: radici, torri d'ossa, orde. Il villaggio va risparmiato: i danni aumentano il debito.</td><td class="have">Base esistente</td></tr>
+</table></div>
+<p><b>Regola di ritmo:</b> mai due missioni speciali di seguito senza un tratto di esplorazione e crescita. La missione «Fuori», sul desktop vero, resta un extra: starebbe bene fra Atto III e IV, ma la storia funziona anche senza.</p>
+
+<h2 id="boss">6. I boss ancora da realizzare</h2>
+<div class="scroll"><table>
+<tr><th>Boss</th><th>Quando</th><th>Meccanica</th><th>Che cosa manca</th></tr>
+<tr><td><b>Il Campanaro</b></td><td>Atto II, dopo la fuga</td><td>Auto contro le catene, rampino fino al volto, rintocchi da schivare.</td><td class="todo">Va rifatto in 3D</td></tr>
+<tr><td><b>Il Casellante</b> (nuovo)</td><td>Metà dello scorrimento</td><td>Sbarra la strada: sbarre che cadono, monete che esplodono. Si colpisce quando conta l'incasso.</td><td class="todo">Tutto; il casello esiste come luogo</td></tr>
+<tr><td><b>L'Impiccato</b></td><td>Frattura della foresta</td><td>La notte si ripete: ogni giro si impara dove sarà. Il riavvolgimento non basta, serve la memoria.</td><td class="todo">Nemico presente, ciclo da fare</td></tr>
+<tr><td><b>Madre delle Melme</b></td><td>Frattura della palude</td><td>Copia i paesani. La macchina fotografica o un dettaglio in prima persona rivela quella vera.</td><td class="todo">Nemico presente, copie da fare</td></tr>
+<tr><td><b>Gigante di Ghiaccio</b></td><td>Frattura della vetta</td><td>Colosso da scalare col rampino, tre punti da colpire.</td><td class="todo">Nemico presente, scalata da fare</td></tr>
+<tr><td><b>Il Signore</b></td><td>Atto V, cripta e dopo il nastro</td><td>Fase 1: usa i tuoi oggetti più usati. Fase 2, fuori dal nastro: nel 1985, si mira in prima persona.</td><td class="todo">C'è il vampiro; il comportamento è da fare</td></tr>
+</table></div>
+<p>Restano i boss già presenti: Carceriere, Falciatore, Gargoyle e Colosso di Brace. Gli ultimi tre vanno adattati alla loro missione.</p>
+
+<h2 id="prima">7. Che cosa seminare prima, perché il pubblico capisca dopo</h2>
+<div class="scroll"><table>
+<tr><th>Si vede qui</th><th>Il dettaglio</th><th>Si capisce qui</th></tr>
+<tr><td>Rapimento</td><td>L'UFO esce dal vortice già bruciato (cutscene da modificare con F6).</td><td>Radura</td></tr>
+<tr><td>Relitto</td><td>Dopo la radura mostra i segni delle proprie armi.</td><td>Epilogo</td></tr>
+<tr><td>Fienile</td><td>L'Incappucciato: <b>oggi nella missione non c'è</b>.</td><td>Fine Atto III</td></tr>
+<tr><td>Sanatorio</td><td>Una cartella clinica intestata ad Kurt, secoli fa.</td><td>Atto V</td></tr>
+<tr><td>Campana</td><td>Il nome di Kilgore inciso nel bronzo.</td><td>Atto V</td></tr>
+<tr><td>Piazza, minuto 53</td><td>La cabina telefonica: ha il numero del videonoleggio.</td><td>N5 e finale</td></tr>
+<tr><td>N1–N6</td><td>La stessa ripresa, ogni volta un po' più lunga; il segno della batteria che cala.</td><td>Il nastro</td></tr>
+</table></div>
+<p><b>Attenzione tecnica:</b> le due scene dell'Incappucciato e il nastro devono ripetersi identiche. Vanno registrate e rigiocate, non lasciate al caso dei combattimenti.</p>
+
+<h2 id="decidi">8. Deciso e ancora aperto</h2>
+<p><b>Deciso:</b> la seconda legge del tempo; Kurt diventa il Signore; Marty trasmette dal 1985; il rituale sbagliato; l'UFO riparato chiude il cerchio; le Forge in prima persona; il Casellante.</p>
+<p><b>Ancora da scrivere:</b> le tre parole del rituale, i testi dei messaggi nel sonno e i dialoghi.</p>
+<p class="lead">Ordine di lavoro: scorrimento laterale (richiesto ora), poi le semine (UFO bruciato, Incappucciato al fienile), auto, prima persona negli interni, stealth e boss.</p>
+</main>

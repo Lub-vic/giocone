@@ -1,6 +1,10 @@
 shader_type canvas_item;
 // Passaggio finale: niente retinatura. Contorni scuri, nessun riverbero (bordi netti), tono freddo nelle ombre e caldo nelle luci.
 uniform float outline = 0.32;
+// nelle scene notturne (rituale, campanile) gli scarti di luce sono piccoli e la soglia fissa non scatta quasi mai:
+// con "notte" lo scarto si misura rispetto a quanto e' chiaro il punto, e le linee compaiono anche al buio
+uniform float notte = 0.0;
+uniform float notte_forza = 0.66;
 uniform vec2 px = vec2(480.0, 270.0);
 uniform float glitch = 0.0;
 uniform float fisheye = 0.0;
@@ -13,6 +17,10 @@ uniform float wave_k = 0.0;
 uniform float storm = 0.0;
 uniform float lit = 0.0;
 uniform float mono = 0.0;
+// la "fotografia" di una scena (oggi la scalata): contrasto attorno a un grigio scuro ed esposizione. 1.0 = com'e'
+uniform float foto_contrasto = 1.0;
+uniform float foto_luce = 1.0;
+uniform float foto_perno = 0.24;
 
 float luma(vec3 c) {
 	return dot(c, vec3(0.3, 0.59, 0.11));
@@ -72,10 +80,31 @@ void fragment() {
 	e = max(e, abs(l - luma(texture(TEXTURE, uv - vec2(o.x, 0.0)).rgb)));
 	e = max(e, abs(l - luma(texture(TEXTURE, uv + vec2(0.0, o.y)).rgb)));
 	e = max(e, abs(l - luma(texture(TEXTURE, uv - vec2(0.0, o.y)).rgb)));
-	c *= 1.0 - smoothstep(0.13, 0.32, e) * outline;
+	float linea = smoothstep(0.13, 0.32, e) * outline;
+	if (notte > 0.0) {
+		// un profilo vero continua: il salto deve esserci sia al punto accanto sia a quello dopo. Cosi' i segni
+		// dipinti sulle pietre (un punto o due) non diventano puntini neri
+		float profilo = 0.0;
+		float chiaro = l;
+		vec2 versi[4] = {vec2(1.0, 0.0), vec2(-1.0, 0.0), vec2(0.0, 1.0), vec2(0.0, -1.0)};
+		for (int i = 0; i < 4; i++) {
+			float vicino = luma(texture(TEXTURE, uv + versi[i] * o).rgb);
+			float oltre = luma(texture(TEXTURE, uv + versi[i] * o * 3.0).rgb);
+			float stesso = step(0.0, (l - vicino) * (l - oltre));
+			profilo = max(profilo, min(abs(l - vicino), abs(l - oltre)) * stesso);
+			chiaro = max(chiaro, max(vicino, oltre));
+		}
+		linea = mix(linea, max(linea, smoothstep(0.13, 0.34, profilo / (chiaro + 0.09)) * notte_forza), notte);
+	}
+	c *= 1.0 - linea;
 	float ll = luma(c);
 	c = mix(vec3(ll), c, 0.85);
 	c *= mix(vec3(0.88, 0.94, 1.12), vec3(1.03, 0.99, 0.95), smoothstep(0.08, 0.5, ll));
+	if (foto_contrasto != 1.0 || foto_luce != 1.0) {
+		// si lavora sulla chiarezza, non sui canali: le ombre scendono senza diventare un nero piatto e i colori restano
+		float fl = max(luma(c), 0.002);
+		c *= clamp(pow(fl / foto_perno, foto_contrasto - 1.0), 0.0, 1.45) * foto_luce;
+	}
 	vec2 q = uv - 0.5;
 	c *= 1.0 - smoothstep(0.28, 0.82, length(q * vec2(1.0, 0.9))) * 0.75;
 	if (storm > 0.001) {

@@ -118,6 +118,7 @@ static func run(m) -> void:
 	# la fine del fienile viene ricordata e tiene a distanza la radura
 	at(m, 31.0)
 	Story._finish_barn_assault(m)
+	m.state = "play"      # il contadino parla: il dialogo si chiude
 	check(absf(float(m.persist.get(StoryClock.BARN_END, 0.0)) - 31.0 * 60.0) < 1.0, "si ricorda quando il fienile e' finito")
 	check(absf(StoryClock.due_at(m, "radura") - 60.0 * 60.0) < 1.0, "radura al minuto 60")
 	m.persist[StoryClock.BARN_END] = 45.0 * 60.0
@@ -162,3 +163,4 @@ static func _barn_reset(m, step: int) -> void:
 	Story.barn_runtime = false
 	Story.barn_wait = 0.0
 	m.state = "play"
+

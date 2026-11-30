@@ -7,7 +7,7 @@ const WORLD_H := 704
 const WS := 3.2
 const CH := 32
 const RoadNetwork = preload("res://scripts/road_network.gd")
-const PHASE_TITLES := ["PLAN 9 FROM OUTER TIME"]   # un titolo per fase, mostrato nelle schermate di caricamento
+const PHASE_TITLES := ["PLAN 9 FROM OUTER TIME", "ARMY OF DUMBNESS"]   # un titolo per fase, mostrato nelle schermate di caricamento
 const LOADING_MIN_MS := 3000        # il titolo resta leggibile; se la generazione dura di piu' non si aggiunge attesa
 # centri delle regioni nel disegno originale (indice = id bioma in Game.BIO)
 const BASE_SEEDS := [Vector2i(45, 185), Vector2i(130, 170), Vector2i(55, 105), Vector2i(140, 100),
@@ -265,7 +265,7 @@ var doors: Array = []
 var carved: Array = []
 var use_pad := false
 var show_fps := false
-var settings := {"full": false, "master": 8, "sfx": 8, "amb": 8, "shake": true, "bright": 2, "fps": false, "aim_manual": false, "aim_manual_pad": true, "photo": false, "aiground": false, "auto_fire": false}
+var settings := {"full": false, "master": 8, "sfx": 8, "amb": 8, "shake": true, "bright": 2, "fps": false, "aim_manual": false, "aim_manual_pad": true, "photo": false, "aiground": false, "auto_fire": false, "contorno": false}
 var opt_sel := 0
 var pause_sel := 0
 var debug_sel := 0
@@ -316,7 +316,7 @@ var chain_t := 0.0
 var testing := false
 const Tutorial = preload("res://scripts/tutorial.gd")
 const UfoFlight = preload("res://scripts/ufo_flight.gd")
-var ufo: UfoFlight = null      # mezzo in corso: volo in ufo o guida in auto (prove dal menu debug)
+var ufo = null      # il mezzo o la modalita' che ha preso il comando: volo, auto, scalata
 const CarDrive = preload("res://scripts/car_drive.gd")
 var run_mode := true                 # partita a ondate con progressione salvata fuori dalla partita
 var run_t := 0.0
@@ -351,12 +351,9 @@ var mission_test_return_state := "play"
 var mission_test_pending: Dictionary = {}
 var mission_test_entry: Dictionary = {}
 var mission_test_snapshot: Dictionary = {}
+var side_road: SideRoad = null        # scorrimento laterale nel mondo in corso (side_road.gd)
 var side_scroll_active := false
-var side_scroll_mode := "travel"
-var side_scroll_lane_y := 0.0
-var side_scroll_lane_base_y := 0.0
-var side_scroll_lane_target_y := 0.0
-var side_scroll_route_t := 0.0
+var side_scroll_mode := ""
 var side_scroll_start_x := 0.0
 var side_scroll_goal_x := 0.0
 var side_scroll_start_y := 0.0
@@ -364,7 +361,6 @@ var side_scroll_goal_y := 0.0
 var side_scroll_spawn_t := 0.0
 var side_scroll_spawn_count := 0
 var side_scroll_enemies: Array = []
-var side_scroll_pickups: Array = []
 var side_scroll_drops: Array = []
 var side_scroll_ufo: Node3D = null
 var side_scroll_bubble: Node3D = null
@@ -428,6 +424,7 @@ var day_t := 0.3
 const DAY_LEN := 600.0
 var weather := ""
 var weather_t := 15.0
+var weather_forced := false      # scelto dal menu debug: dura quanto weather_t, in qualunque bioma
 var rain_fx: CPUParticles2D
 var snow_fx: CPUParticles2D
 var cur_bio := -1
@@ -444,8 +441,34 @@ func _ready() -> void:
 		StoryTest.run.call_deferred(self)
 	if OS.get_cmdline_user_args().has("--balancetest"):
 		BalanceTest.run.call_deferred(self)
+	if OS.get_cmdline_user_args().has("--siderun"):
+		SideTest.run.call_deferred(self)
+	if OS.get_cmdline_user_args().has("--missiontest"):
+		MissionTest.run.call_deferred(self)
 	if OS.get_cmdline_user_args().has("--clocktest"):
 		ClockTest.run.call_deferred(self)
+
+	if OS.get_cmdline_user_args().has("--attitest"):
+		CampaignTest.run.call_deferred(self)
+
+	if OS.get_cmdline_user_args().has("--cuoretest"):
+		CargoTest.run.call_deferred(self)
+	if OS.get_cmdline_user_args().has("--ruotatest"):
+		WheelTest.run.call_deferred(self)
+	if OS.get_cmdline_user_args().has("--inseguimentotest"):
+		ChaseTest.run.call_deferred(self)
+	if OS.get_cmdline_user_args().has("--ritualelook"):
+		RitualTest.run_looks.call_deferred(self)
+	if OS.get_cmdline_user_args().has("--ritualetest"):
+		RitualTest.run.call_deferred(self)
+	if OS.get_cmdline_user_args().has("--sognotest"):
+		DreamTest.run.call_deferred(self)
+
+	if OS.get_cmdline_user_args().has("--meteotest"):
+		WeatherTest.run.call_deferred(self)
+
+	if OS.get_cmdline_user_args().has("--scalatatest"):
+		ClimbTest.run.call_deferred(self)
 	Game.setup_input()
 	Keybinds.init()
 	if OS.get_cmdline_user_args().size() == 0:
@@ -883,6 +906,18 @@ func loading_enabled() -> bool:
 	return not testing
 
 
+## il cartello di una nuova fase della storia: dal gioco al nero, il titolo, e si torna a giocare
+func show_phase(n: int) -> void:
+	state = "fade"
+	var tw := create_tween()
+	tw.tween_property(fade, "color:a", 1.0, 0.6)
+	await tw.finished
+	fade.color.a = 0.0      # il velo sta sopra l'HUD e coprirebbe il titolo
+	phase = n
+	await begin_loading(true)
+	await end_loading("play")
+
+
 ## mostra la schermata e aspetta che sia disegnata, prima di un lavoro che blocca il gioco
 func begin_loading(with_title := false) -> void:
 	loading_title = with_title
@@ -1168,6 +1203,8 @@ func clear_area() -> void:
 	main_road_cells = {}
 	doors.clear()
 	allies.clear()
+	StoryBeats.reset_runtime()
+	Campaign.reset_runtime()
 	if player != null:
 		player.zmode = 0
 	burst_pool = {8: [], 20: [], 48: []}
@@ -2728,7 +2765,7 @@ func spawn_tick() -> void:
 						enemies.erase(node)
 						node.queue_free()
 						e["node"] = null
-				elif e["alive"] and d2 < 490000.0 and spawn_present(e):
+				elif e["alive"] and d2 < 490000.0 and spawn_present(e) and not Story.spawn_locked(self, e):
 					var en := spawn_enemy(e["k"], e["pos"], e["mult"], e["elite"], e["tint"])
 					en.sref = e
 					e["node"] = en
@@ -2972,6 +3009,8 @@ func build_cloister(c: Vector2i) -> void:
 
 
 func objective() -> String:
+	if side_road != null:
+		return side_road.objective()
 	if side_scroll_active:
 		if side_scroll_mode == "temporal_clearing":
 			if side_scroll_ufo_escape_t > 0.0:
@@ -2979,7 +3018,6 @@ func objective() -> String:
 			if side_scroll_weapon_t > 0.0:
 				return "COLPISCI L'UFO: DANNI %d%%  |  ARMA %s" % [int(ufo_damage_frac() * 100.0), str(Rpg.FAM[side_scroll_weapon_family]["n"]).to_upper()]
 			return "SCHIVA LE CADUTE, CERCA ARMI: DANNI UFO %d%%" % int(ufo_damage_frac() * 100.0)
-		return "RAGGIUNGI LA CATTEDRALE IN ROVINA  (%d M)" % int(maxf(0.0, side_scroll_goal_x - player.position.x) / Game.TS)
 	if run_mode:
 		if run_boss_alive:
 			return "SCONFIGGI IL CUSTODE!"
@@ -2994,6 +3032,8 @@ func objective() -> String:
 		return story_obj
 	if journey_step() < JOURNEY_N:
 		return journey_text()
+	if Campaign.on(self):
+		return Campaign.text(self)
 	if guardians >= 3:
 		return "ENTRA NELLA CRIPTA DEL SIGNORE (A NORD) E SCONFIGGILO"
 	if not persist["bosses"].has("boss_wraith"):
@@ -3259,6 +3299,7 @@ const MISSION_TEST_STORY := [
 const DEBUG_FUNCTION_ACTIONS := [
 	["close_debug", "F2 - CHIUDI MENU DEBUG"],
 	["fps", "F3 - MOSTRA/NASCONDI FPS"],
+	["contorno", "GRAFICA - CONTORNO SCURO: ACCENDI / SPEGNI"],
 	["skip_prison", "F5 - SALTA LE CELLE"],
 	["clock:show", "OROLOGIO STORIA - CHE ORA E'"],
 	["clock:plus", "OROLOGIO STORIA - AVANTI DI 5 MINUTI"],
@@ -3266,6 +3307,35 @@ const DEBUG_FUNCTION_ACTIONS := [
 	["clock:11.5", "OROLOGIO STORIA - VAI ALL'11:30 (FINE SINGOLARITA')"],
 	["clock:26.5", "OROLOGIO STORIA - VAI AL 26:30 (FIENILE)"],
 	["clock:56.5", "OROLOGIO STORIA - VAI AL 56:30 (RADURA)"],
+	["rituale:prova", "FASE 2 - RITUALE DELLE TRE PAROLE: PROVA"],
+	["scalata:prova", "FASE 2 - SCALATA DEL CAMPANILE: PROVA"],
+	["scalata:t1", "FASE 2 - SCALATA: PROVA DALLE CAMPANELLE (TRATTO 2)"],
+	["scalata:t2", "FASE 2 - SCALATA: PROVA DAL VENTO (TRATTO 3)"],
+	["scalata:t3", "FASE 2 - SCALATA: PROVA DAL LATO BUIO (TRATTO 4)"],
+	["scalata:t4", "FASE 2 - SCALATA: PROVA DALL'ULTIMO TRATTO (FULMINE)"],
+	["scalata:campane", "FASE 2 - SCALATA: CAMPANE SUI NEMICI SI/NO"],
+	["atto:a2_fulmine", "FASE 2 - SCALATA: VAI ALLA TAPPA DELLA STORIA"],
+	["atto:a2_fuga", "FASE 2 - INSEGUIMENTO: VAI AL CARRO"],
+	["atto:a2_ruota", "FASE 2 - RUOTA NELLA PALUDE: VAI ALLA PARTENZA"],
+	["atto:a2_motore", "FASE 2 - CUORE DEL MOTORE: VAI ALLA TAPPA"],
+	["atto:avanti", "MISSIONI ATTI - CHIUDI LA TAPPA IN CORSO"],
+	["atto:a2_anziano", "MISSIONI ATTI - VAI ALL'ATTO II"],
+	["atto:a3_anziano", "MISSIONI ATTI - VAI ALL'ATTO III"],
+	["atto:a4_anziano", "MISSIONI ATTI - VAI ALL'ATTO IV"],
+	["atto:a5_anziano", "MISSIONI ATTI - VAI ALL'ATTO V"],
+	["sogno:1", "MESSAGGIO NEL SONNO 1 (SOLO DISTURBO)"],
+	["sogno:2", "MESSAGGIO NEL SONNO 2"],
+	["sogno:3", "MESSAGGIO NEL SONNO 3"],
+	["sogno:4", "MESSAGGIO NEL SONNO 4"],
+	["sogno:5", "MESSAGGIO NEL SONNO 5"],
+	["sogno:6", "MESSAGGIO NEL SONNO 6 (COMPLETO)"],
+	["cine_edit_sogno", "EDITOR CUTSCENE - MESSAGGIO NEL SONNO"],
+	["cine_edit_rituale", "EDITOR CUTSCENE - RITUALE"],
+	["meteo:", "METEO - SERENO"],
+	["meteo:rain", "METEO - PIOGGIA"],
+	["meteo:storm", "METEO - TEMPORALE"],
+	["meteo:snow", "METEO - NEVE"],
+	["meteo:fog", "METEO - NEBBIA"],
 	["cine_edit", "F6 - EDITOR CUTSCENE"],
 	["cine_edit_next", "MAIUSC+F6 - EDITOR CUTSCENE SUCCESSIVA"],
 	["cine_edit_entrata", "EDITOR CUTSCENE - ENTRATA UFO (RADURA)"],
@@ -3290,7 +3360,7 @@ func journey_step() -> int:
 
 func journey_target() -> Variant:
 	if journey_step() >= JOURNEY_N:
-		return null
+		return Campaign.target(self)
 	return Missions.target(self)
 
 
@@ -3325,6 +3395,11 @@ func journey_update() -> void:
 		if area == "world":
 			StoryClock.start(self)      # gia' partito all'uscita dalle celle; serve ai salvataggi senza orologio
 		Story.update(self, get_process_delta_time())
+		StoryBeats.update(self, get_process_delta_time())
+		if area == "world" and journey_step() >= JOURNEY_N:
+			Campaign.update(self, get_process_delta_time())
+		if persist.has(Cargo.KEY):
+			Cargo.place(self, get_process_delta_time())
 	if journey_step() >= JOURNEY_N or area != "world" or not persist["bosses"].has("boss_jailer"):
 		return
 	Missions.update(self)
@@ -3335,6 +3410,11 @@ func start_story_clearing(centre: Vector2) -> void:
 	player.position = centre
 	_side_scroll_start("temporal_clearing")
 	story_clearing = true
+	# quello che le tracce hanno lasciato in mano
+	if StoryBeats.prep(self, "fiala"):
+		player.flasks = player.max_flasks + 1
+	if StoryBeats.prep(self, "cronotone"):
+		player.chrono = Chrono.MAX_E
 
 
 func door_lock_msg(dest: String) -> String:
@@ -3442,7 +3522,7 @@ func _mission_test_build_entries() -> void:
 	mission_test_entries.append({
 		"kind": "mode",
 		"id": "side_scroll",
-		"label": "MODALITA - SIDE SCROLLING: VIAGGIA VERSO LA CATTEDRALE IN ROVINA",
+		"label": "MODALITA - SCORRIMENTO LATERALE: LA VIA DELLA CENERE",
 	})
 	mission_test_entries.append({"kind": "mode", "id": "car_drive", "label": "MODALITA - GUIDA IN AUTO: BOMBARDA IL MONDO"})
 	mission_test_entries.append({"kind": "mode", "id": "car_drive_time", "label": "MODALITA - GUIDA IN AUTO CON L'APPARECCHIO (RIAVVOLGIMENTO)"})
@@ -3471,6 +3551,7 @@ func _debug_build_list() -> void:
 	_mission_test_build_entries()
 	debug_list = [
 		["world", "MONDO APERTO"],
+		["debug_mode:side_scroll", "AVVIA TEST - SCORRIMENTO LATERALE"],
 		["debug_mode:car_drive", "AVVIA TEST - GUIDA IN AUTO"],
 		["debug_mode:car_drive_time", "AVVIA TEST - GUIDA IN AUTO CON APPARECCHIO"],
 		["debug_mode:ufo_flight", "AVVIA TEST - VOLO IN UFO"],
@@ -3505,11 +3586,73 @@ func _debug_clock(what: String) -> void:
 	say("OROLOGIO DELLA STORIA: %s  (TAPPA %d)" % [StoryClock.label(StoryClock.now(self)), journey_step() + 1])
 
 
+## prove: porta la partita a una tappa degli atti (la parte prima risulta fatta) o chiude quella in corso
+func _debug_campaign(what: String) -> void:
+	if area != "world":
+		say("DISPONIBILE SOLO NEL MONDO APERTO")
+		return
+	state = "play"
+	persist["bosses"]["boss_jailer"] = true
+	Story.flags(self)[Story.INV] = true
+	Story.flags(self)[Story.CHRONO] = true
+	persist["journey"] = JOURNEY_N
+	persist["journey_v"] = Missions.VERSION
+	if what == "avanti":
+		Campaign.complete(self)
+	else:
+		var want := Campaign.list().find(Campaign.find(what))
+		persist[Campaign.STEP] = maxi(0, want)
+		if what == "a2_anziano":
+			persist.erase(Campaign.PHASE_SHOWN)      # saltando all'inizio dell'Atto II si rivede il titolo
+		if want > Campaign.list().find(Campaign.find("a2_ruota")):
+			persist[Campaign.GRAPPLE] = true
+		Campaign.reset_runtime()
+	say("TAPPA: " + Campaign.text(self))
+
+
 func _debug_activate_function(action: String) -> void:
+	if action == "rituale:prova":      # solo la scena: la storia non avanza
+		if not skin is W3DSkin or not (skin as W3DSkin).world_on:
+			say("PROVA DISPONIBILE SOLO NEL MONDO APERTO")
+			return
+		state = "play"
+		if not W3DRitual.start(self, func(): say("PROVA DEL RITUALE FINITA")):
+			say("RITUALE NON DISPONIBILE QUI")
+		return
+	if action == "scalata:prova":
+		climb_practice_start()
+		return
+	if action.begins_with("scalata:t"):
+		climb_practice_start(int(action.substr(9)))
+		return
+	if action == "scalata:campane":
+		ClimbRules.bells_hit = not ClimbRules.bells_hit
+		state = "play"
+		say("SCALATA: LE CAMPANE %s I NEMICI" % ("TRAVOLGONO" if ClimbRules.bells_hit else "ATTRAVERSANO"))
+		return
+	if action.begins_with("meteo:"):
+		state = "play"
+		set_weather(action.substr(6))
+		weather_t = 600.0
+		weather_forced = true
+		return
+	if action.begins_with("sogno:"):
+		_debug_dream(int(action.substr(6)))
+		return
+	if action.begins_with("atto:"):
+		_debug_campaign(action.substr(5))
+		return
 	if action.begins_with("clock:"):
 		_debug_clock(action.substr(6))
 		return
 	match action:
+		"contorno":
+			state = "play"
+			settings["contorno"] = not bool(settings.get("contorno", false))
+			save_settings()
+			if skin is W3DSkin:
+				(skin as W3DSkin).apply_contour()
+			say("CONTORNO SCURO " + ("ACCESO" if settings["contorno"] else "SPENTO"))
 		"close_debug":
 			state = debug_return_state
 		"fps":
@@ -3529,12 +3672,12 @@ func _debug_activate_function(action: String) -> void:
 				return
 			state = "play"
 			anni80_set(not Chrono.preview80)
-		"cine_edit", "cine_edit_next", "cine_edit_entrata", "cine_edit_uscita":
+		"cine_edit", "cine_edit_next", "cine_edit_entrata", "cine_edit_uscita", "cine_edit_sogno", "cine_edit_rituale":
 			if not skin is W3DSkin:
 				say("EDITOR CUTSCENE NON DISPONIBILE")
 				return
 			state = "play"
-			var which := "ufo_entrata" if action == "cine_edit_entrata" else ("ufo_uscita" if action == "cine_edit_uscita" else "")
+			var which := "ufo_entrata" if action == "cine_edit_entrata" else ("ufo_uscita" if action == "cine_edit_uscita" else ("sogno" if action == "cine_edit_sogno" else ("rituale" if action == "cine_edit_rituale" else "")))
 			if not (skin as W3DSkin).open_cine_editor(action == "cine_edit_next", which):
 				state = "debug"
 				say("EDITOR CUTSCENE NON DISPONIBILE IN QUESTA SCENA")
@@ -3742,7 +3885,8 @@ func _mission_test_begin_pending() -> void:
 		_mission_test_start_story(str(entry["id"]))
 		say("TEST MISSIONE: " + str(entry["label"]))
 	elif str(entry["kind"]) == "mode" and str(entry["id"]) == "side_scroll":
-		_side_scroll_start("travel")
+		side_run_start()
+		return
 	elif str(entry["kind"]) == "mode" and (str(entry["id"]).begins_with("ufo_flight") or str(entry["id"]).begins_with("car_drive")):
 		ufo_start(str(entry["id"]).ends_with("_time") or Story.has_chrono(self), str(entry["id"]).begins_with("car_drive"))
 		return
@@ -3774,8 +3918,22 @@ func _mission_test_begin_pending() -> void:
 	player.cam.reset_smoothing()
 
 
-func _side_scroll_start(mode: String = "travel") -> void:
+## il riquadro di gioco della radura temporale
+func _side_scroll_frame_arena(start_position: Vector2) -> void:
+	var arena_half_width := 18.0 * Game.TS
+	side_scroll_start_x = maxf(15.0 * Game.TS, start_position.x - arena_half_width)
+	side_scroll_goal_x = minf((Game.MW - 15.0) * Game.TS, start_position.x + arena_half_width)
+	side_scroll_start_y = maxf(15.0 * Game.TS, start_position.y - arena_half_width)
+	side_scroll_goal_y = minf((Game.MH - 15.0) * Game.TS, start_position.y + arena_half_width)
+	player.position = _side_scroll_find_clear_position(start_position)
+
+
+## lo scontro della radura temporale, oppure ("road") la strada vista di fianco di side_road.gd
+func _side_scroll_start(mode: String = "temporal_clearing") -> void:
+	var road := side_road      # la strada e' gia' pronta: fermare il resto non deve buttarla via
+	side_road = null
 	_side_scroll_stop()
+	side_road = road
 	var start_position := player.position
 	temporal_clearing_restart_pending = false
 	if mode == "temporal_clearing":
@@ -3788,28 +3946,10 @@ func _side_scroll_start(mode: String = "travel") -> void:
 	run_mode = false
 	side_scroll_active = true
 	side_scroll_mode = mode
-	side_scroll_lane_y = clampf(player.position.y, 40.0 * Game.TS, (Game.MH - 40.0) * Game.TS)
-	side_scroll_lane_base_y = side_scroll_lane_y
-	side_scroll_lane_target_y = side_scroll_lane_y
-	side_scroll_route_t = 0.0
 	if mode == "temporal_clearing":
-		var arena_half_width := 18.0 * Game.TS
-		side_scroll_start_x = maxf(15.0 * Game.TS, start_position.x - arena_half_width)
-		side_scroll_goal_x = minf((Game.MW - 15.0) * Game.TS, start_position.x + arena_half_width)
-		side_scroll_start_y = maxf(15.0 * Game.TS, start_position.y - arena_half_width)
-		side_scroll_goal_y = minf((Game.MH - 15.0) * Game.TS, start_position.y + arena_half_width)
-		player.position = _side_scroll_find_clear_position(start_position)
-		side_scroll_lane_y = player.position.y
-		side_scroll_lane_base_y = side_scroll_lane_y
-		side_scroll_lane_target_y = side_scroll_lane_y
-	else:
-		side_scroll_start_x = 15.0 * Game.TS
-		side_scroll_goal_x = (Game.MW - 15.0) * Game.TS
-		side_scroll_start_y = 15.0 * Game.TS
-		side_scroll_goal_y = (Game.MH - 15.0) * Game.TS
-		player.position = Vector2(30.0 * Game.TS, side_scroll_lane_y)
-	player.face = Vector2.RIGHT
-	player.aim_world = player.position + Vector2.RIGHT * 80.0
+		_side_scroll_frame_arena(start_position)
+	player.face = side_road.heading(side_road.s) if mode == "road" else Vector2.RIGHT
+	player.aim_world = player.position + player.face * 80.0
 	player.lock = null
 	inv_open = false
 	player.set_zmode(0)
@@ -3818,7 +3958,6 @@ func _side_scroll_start(mode: String = "travel") -> void:
 	side_scroll_spawn_t = 1.0
 	side_scroll_spawn_count = 0
 	side_scroll_enemies.clear()
-	side_scroll_pickups.clear()
 	side_scroll_drops.clear()
 	side_scroll_ufo = null
 	side_scroll_bubble = null
@@ -3859,33 +3998,24 @@ func _side_scroll_start(mode: String = "travel") -> void:
 			node.set_physics_process(false)
 			if node is Enemy:
 				node.awake = false
-	if mode == "temporal_clearing":
-		var arena_center_x := (side_scroll_start_x + side_scroll_goal_x) * 0.5
-		var arena_center_y := (side_scroll_start_y + side_scroll_goal_y) * 0.5
-		side_scroll_temporal_center = Vector2(arena_center_x / Game.TS, arena_center_y / Game.TS)
-		if skin is W3DSkin:
-			var skin3d := skin as W3DSkin
-			skin3d.side_scroll_temporal_begin(side_scroll_temporal_center)
-			side_scroll_ufo = skin3d.side_scroll_temporal_ufo
-			side_scroll_bubble = skin3d.side_scroll_temporal_bubble
-		side_scroll_spawn_t = 1.8
-		var intro_msg := "RADURA TEMPORALE: MUOVITI NELLA RADURA, SCHIVA LE CADUTE E USA LE ARMI CONTRO L'UFO"
-		say(intro_msg)
-		if _ufo_shows_enabled():
-			(skin as W3DSkin).ufo_show_start("ufo_entrata", func(): say(intro_msg))
-	else:
-		for i in 3:
-			var pickup := Pickup.new()
-			pickup.setup(self, "soul", 0)
-			pickup.position = Vector2(lerpf(side_scroll_start_x, side_scroll_goal_x, 0.25 + float(i) * 0.25), side_scroll_lane_y)
-			pickup.vel = Vector2.ZERO
-			pickup.age = 1.0
-			pickup.set_meta("side_powerup", ["speed", "damage", "shield"][i])
-			pickup.spr.modulate = [Color(0.35, 1.0, 0.7), Color(1.0, 0.45, 0.3), Color(0.45, 0.75, 1.0)][i]
-			ents.add_child(pickup)
-			pickups.append(pickup)
-			side_scroll_pickups.append(pickup)
-		say("SIDE SCROLLING: USA FRECCE SINISTRA/DESTRA O A/D PER MUOVERTI. RAGGIUNGI LA CATTEDRALE IN ROVINA")
+	if mode == "road":
+		ensure_area(player.position, 2)
+		player.cam.reset_smoothing()
+		say(str(side_road.spec.get("nome", "LA VIA DELLA CENERE")))
+		return
+	var arena_center_x := (side_scroll_start_x + side_scroll_goal_x) * 0.5
+	var arena_center_y := (side_scroll_start_y + side_scroll_goal_y) * 0.5
+	side_scroll_temporal_center = Vector2(arena_center_x / Game.TS, arena_center_y / Game.TS)
+	if skin is W3DSkin:
+		var skin3d := skin as W3DSkin
+		skin3d.side_scroll_temporal_begin(side_scroll_temporal_center)
+		side_scroll_ufo = skin3d.side_scroll_temporal_ufo
+		side_scroll_bubble = skin3d.side_scroll_temporal_bubble
+	side_scroll_spawn_t = 1.8
+	var intro_msg := "RADURA TEMPORALE: MUOVITI NELLA RADURA, SCHIVA LE CADUTE E USA LE ARMI CONTRO L'UFO"
+	say(intro_msg)
+	if _ufo_shows_enabled():
+		(skin as W3DSkin).ufo_show_start("ufo_entrata", func(): say(intro_msg))
 	player.cam.reset_smoothing()
 
 
@@ -3916,8 +4046,59 @@ func anni80_set(on: bool) -> void:
 	say("PROVA ANNI 80: IL VILLAGGIO E' CAMBIATO. A EST CI SONO DUE GOBLIN ARMATI")
 
 
+## scorrimento laterale NEL mondo (side_road.gd): Kilgore percorre una strada vera, visto di fianco
+func side_run_start(from_cells := 0.0, spec := {}) -> bool:
+	_side_scroll_stop()
+	ufo_stop()
+	if area != "world" or not skin is W3DSkin or not (skin as W3DSkin).world_on:
+		say("DISPONIBILE SOLO NEL MONDO APERTO")
+		return false
+	var road := SideRoad.new()
+	if not road.setup(self, from_cells, spec):
+		say("LA STRADA NON E' ANCORA PRONTA")
+		return false
+	side_road = road
+	_side_scroll_start("road")
+	return true
+
+
+func side_run_stop(won: bool) -> void:
+	if side_road == null:
+		return
+	var done_text := str(side_road.spec.get("fine", "LA VIA DELLA CENERE E' PERCORSA"))
+	_side_scroll_stop()
+	state = "play"
+	# rientrando nel mondo un mostro puo' essere gia' addosso: un attimo di protezione per reagire
+	player.inv = maxf(player.inv, 2.0)
+	if mission_test_active:
+		_mission_test_restore()
+		say("PROVA TERMINATA: TUTTO E' TORNATO COM'ERA" if not won else done_text + " (PROVA TERMINATA)")
+	elif won:
+		say(done_text)
+		Campaign.side_won(self)
+
+
 ## volo in ufo: l'ufo siamo noi (ufo_flight.gd)
-func ufo_start(with_device: bool, car := false) -> bool:
+## la scalata del campanile provata dal menu debug: all'uscita tutto torna com'era
+func climb_practice_start(section := 0) -> void:
+	state = "play"
+	var tower := ClimbTower.new()
+	tower.practice = true
+	tower.from_section = section
+	vehicle_mission_start(tower)
+
+
+func climb_practice_end(won: bool) -> void:
+	ufo_stop()
+	say("SCALATA COMPLETATA (PROVA)" if won else "PROVA TERMINATA: TUTTO E' TORNATO COM'ERA")
+
+
+## guida, volo o scalata di una missione di storia (car_trip.gd, ufo_strike.gd, climb_tower.gd)
+func vehicle_mission_start(mode) -> bool:
+	return ufo_start(false, false, mode)
+
+
+func ufo_start(with_device: bool, car := false, mission = null) -> bool:
 	ufo_stop()
 	if not skin is W3DSkin or not (skin as W3DSkin).world_on:
 		say("DISPONIBILE SOLO NEL MONDO APERTO")
@@ -3934,7 +4115,7 @@ func ufo_start(with_device: bool, car := false) -> bool:
 	prompt2 = ""
 	boss = null
 	msg_t = 0.0
-	ufo = CarDrive.new() if car else UfoFlight.new()
+	ufo = mission if mission != null else (CarDrive.new() if car else UfoFlight.new())
 	ufo.setup(self, with_device)
 	add_child(ufo)
 	return true
@@ -3955,6 +4136,12 @@ func _ufo_input(ev: InputEvent) -> bool:
 	var leave: bool = (ev is InputEventKey and ev.pressed and not ev.echo and ev.keycode == KEY_ESCAPE) \
 			or (ev is InputEventJoypadButton and ev.pressed and ev.button_index in [JOY_BUTTON_START, JOY_BUTTON_BACK])
 	if leave:
+		if ufo is ClimbTower:      # la scalata si chiude da sola: rimette a posto vita, fiale e posizione
+			ufo.leave()
+			return true
+		if ufo is CarTrip or ufo is UfoStrike:      # missione di storia: si scende e si potra' risalire
+			Campaign.trip_left(self, ufo.start_pos)
+			return true
 		if mission_test_active:
 			_mission_test_restore()
 		else:
@@ -4457,7 +4644,7 @@ func _side_scroll_update_laser(dt: float) -> void:
 		var hit_radius := player.radius / Game.TS + 0.65
 		if side_scroll_laser_damage_cd <= 0.0 and side_scroll_laser_target.distance_to(hero_target) <= hit_radius:
 			var impact_position := side_scroll_laser_target * Game.TS
-			player.hurt(8.0, (player.position - impact_position).normalized())
+			player.hurt(8.0 * (0.65 if story_clearing and StoryBeats.prep(self, "scudo") else 1.0), (player.position - impact_position).normalized())
 			burst(impact_position, Color(0.4, 0.9, 1.0), 8, 38.0, 0.3)
 			side_scroll_laser_damage_cd = TEMPORAL_LASER_DAMAGE_INTERVAL
 		if side_scroll_laser_t <= 0.0:
@@ -4532,121 +4719,38 @@ func _side_scroll_register_ufo_hit(family: String = "rocket") -> void:
 		say("COLPO A SEGNO! DANNI ALL'UFO: %d%%" % int(ufo_damage_frac() * 100.0))
 
 
-func _side_scroll_spawn_enemy() -> void:
-	var living := 0
-	for enemy in side_scroll_enemies:
-		if is_instance_valid(enemy) and not enemy.dying:
-			living += 1
-	if living >= 8:
-		return
-	var direction := -1.0 if side_scroll_spawn_count % 2 == 0 else 1.0
-	var spawn_distance := randf_range(92.0, 138.0)
-	var spawn_x := clampf(player.position.x + direction * spawn_distance, side_scroll_start_x + 12.0, side_scroll_goal_x - 12.0)
-	if absf(spawn_x - player.position.x) < 72.0:
-		spawn_x = clampf(player.position.x - direction * spawn_distance, side_scroll_start_x + 12.0, side_scroll_goal_x - 12.0)
-	var roster := ["rat", "goblin", "kobold", "skeleton", "wolf"]
-	var enemy := spawn_enemy(roster[side_scroll_spawn_count % roster.size()], Vector2(spawn_x, side_scroll_lane_y), 0.65)
-	enemy.awake = true
-	enemy.horde = true
-	enemy.set_meta("side_scroll_enemy", true)
-	enemy.speed *= 0.82
-	enemy.set_process(true)
-	side_scroll_enemies.append(enemy)
-	side_scroll_spawn_count += 1
-
-
-func _side_scroll_scan_lane(y: float) -> Dictionary:
-	var skin3d := skin as W3DSkin
-	for step in range(1, 13):
-		var x := minf(player.position.x + float(step) * 16.0, side_scroll_goal_x)
-		var point := Vector2(x, y)
-		if not skin3d.world_free(point, player.radius):
-			return {
-				"clear": false,
-				"breakable": skin3d.side_scroll_breakable_at(point, player.radius),
-			}
-	return {"clear": true, "breakable": false}
-
-
-func _side_scroll_transition_clear(target_y: float) -> bool:
-	var skin3d := skin as W3DSkin
-	var current_y := player.position.y
-	for step in range(1, 6):
-		var y := lerpf(current_y, target_y, float(step) / 5.0)
-		if not skin3d.world_free(Vector2(player.position.x, y), player.radius):
-			return false
-	return true
-
-
-func _side_scroll_update_route(dt: float) -> void:
-	side_scroll_lane_y = move_toward(side_scroll_lane_y, side_scroll_lane_target_y, 180.0 * dt)
-	side_scroll_route_t -= dt
-	if side_scroll_route_t > 0.0 or not (skin is W3DSkin):
-		return
-	side_scroll_route_t = 0.12
-	var skin3d := skin as W3DSkin
-	var current_scan := _side_scroll_scan_lane(side_scroll_lane_y)
-	var base_scan := _side_scroll_scan_lane(side_scroll_lane_base_y)
-	if bool(base_scan["clear"]) and _side_scroll_transition_clear(side_scroll_lane_base_y):
-		side_scroll_lane_target_y = side_scroll_lane_base_y
-		return
-	if bool(current_scan["clear"]):
-		return
-	if bool(current_scan["breakable"]):
-		return
-	for offset in range(1, 17):
-		for side in [-1.0, 1.0]:
-			var candidate := side_scroll_lane_base_y + float(side) * float(offset) * 16.0
-			if candidate < 40.0 * Game.TS or candidate > (Game.MH - 40.0) * Game.TS:
-				continue
-			if not _side_scroll_transition_clear(candidate):
-				continue
-			if bool(_side_scroll_scan_lane(candidate)["clear"]):
-				side_scroll_lane_target_y = candidate
-				return
-
-
 func _side_scroll_update(dt: float) -> void:
 	if not side_scroll_active or state != "play":
 		return
-	if side_scroll_mode == "temporal_clearing":
-		_side_scroll_update_temporal(dt)
+	if side_road != null:
+		side_road.update(dt)
 		return
-	_side_scroll_update_route(dt)
-	side_scroll_spawn_t -= dt
-	if side_scroll_spawn_t <= 0.0:
-		_side_scroll_spawn_enemy()
-		side_scroll_spawn_t = randf_range(0.85, 1.15)
-	if player.position.x >= side_scroll_goal_x:
-		_side_scroll_stop()
-		_mission_test_restore()
-		say("TEST SIDE SCROLLING COMPLETATO: CATTEDRALE IN ROVINA")
-
-
-func side_scroll_collect(kind: String) -> void:
-	if not side_scroll_active:
-		return
-	var duration := 8.0
-	match kind:
-		"speed":
-			player.buffs["b_mv"] = duration
-			player.bval["b_mv"] = 0.55
-			say("BONUS VELOCITA: +55% PER 8 SECONDI")
-		"damage":
-			player.buffs["b_dm"] = duration
-			player.bval["b_dm"] = 0.5
-			say("BONUS DANNO: +50% PER 8 SECONDI")
-		"shield":
-			player.shield = 60.0
-			player.shield_t = duration
-			say("BONUS SCUDO: 8 SECONDI")
+	_side_scroll_update_temporal(dt)
 
 
 func _side_scroll_stop() -> void:
 	if side_scroll_active:
 		_side_scroll_end_aim()
 		side_scroll_active = false
-	side_scroll_mode = "travel"
+	side_scroll_mode = ""
+	if side_road != null:      # si torna dove si era
+		side_road.shutdown(skin as W3DSkin)
+		player.position = side_road.home
+		player.face = side_road.home_face
+		for key in side_road.home_vitals:
+			player.set(key, side_road.home_vitals[key])
+		player.inv = 1.0
+		player.atk_t = 0.0
+		player.atk_cd = 0.0
+		player.dash_t = 0.0
+		player.heavy_t = 0.0
+		player.drink_t = 0.0
+		player.slow_t = 0.0
+		player.kb = Vector2.ZERO
+		player.spr.visible = true
+		side_road = null
+		ensure_area(player.position, 2)
+		player.cam.reset_smoothing()
 	if skin is W3DSkin:
 		var skin3d := skin as W3DSkin
 		skin3d.side_scroll_props_restore()
@@ -4657,11 +4761,6 @@ func _side_scroll_stop() -> void:
 			enemies.erase(enemy)
 			enemy.queue_free()
 	side_scroll_enemies.clear()
-	for pickup in side_scroll_pickups:
-		if is_instance_valid(pickup):
-			pickups.erase(pickup)
-			pickup.queue_free()
-	side_scroll_pickups.clear()
 	side_scroll_drops.clear()
 	side_scroll_ufo = null
 	side_scroll_bubble = null
@@ -4940,14 +5039,20 @@ func update_weather(real: float) -> void:
 		return
 	weather_t -= real
 	var rain_p := [0.08, 0.22, 0.2, 0.35, 0.15, 0.0, 0.06]
-	if weather_t <= 0.0 or (weather == "snow" and cur_bio != 5) or (cur_bio == 5 and weather == "rain"):
+	var wrong_place: bool = not weather_forced and ((weather == "snow" and cur_bio != 5) or (cur_bio == 5 and weather in ["rain", "storm"]))
+	if weather_t <= 0.0 or wrong_place:
+		weather_forced = false
 		weather_t = randf_range(70.0, 150.0)
 		var nw := ""
 		var r := randf()
+		var fog_p := [0.07, 0.2, 0.14, 0.2, 0.08, 0.1, 0.05]
 		if cur_bio == 5:
-			nw = "snow" if r < 0.75 else ""
+			nw = "snow" if r < 0.7 else ("fog" if r < 0.8 else "")
 		elif cur_bio >= 0 and cur_bio < rain_p.size():
-			nw = "rain" if r < rain_p[cur_bio] else ""
+			if r < rain_p[cur_bio]:
+				nw = "storm" if randf() < 0.28 else "rain"
+			elif r < rain_p[cur_bio] + fog_p[cur_bio]:
+				nw = "fog"
 		if nw != weather:
 			set_weather(nw)
 
@@ -6113,7 +6218,8 @@ func gate_try(p: Prop) -> void:
 	var side: String = gd.get("side", "")
 	var gx: float = (p.cell.x + 0.5) * Game.TS
 	if side == "E" and player.position.x < gx:
-		say(str(gd["msg"]))
+		if not Campaign.grapple_gate(self, p, gx):
+			say(str(gd["msg"]))
 		return
 	if side == "W" and player.position.x > gx:
 		say(str(gd["msg"]))
@@ -6345,14 +6451,61 @@ func fenced_rect(o: Vector2i, w: int, h: int, gate_side: int, iron: bool) -> voi
 	fence_line(o + Vector2i(w - 1, 1), o + Vector2i(w - 1, h - 2), -1, -2, iron)
 
 
+## il terreno che un edificio del cimitero occupa davvero in 3D: la cappella, col campanile, sporge verso nord
+func tomb_ground(name: String, c: Vector2i) -> Rect2i:
+	var f := tex_fp(name)
+	var out := Rect2i(c, f)
+	if name.begins_with("chapel_top"):
+		out = out.merge(Rect2i(c.x + f.x / 2 - 3, c.y + f.y - 10, 7, 10))
+	return out
+
+
+## dove mettere una cappella o un mausoleo senza che stia su una strada. Il cimitero di Vespra sta su un crocevia: al
+## posto previsto la carreggiata gli passerebbe dentro. Si sceglie il posto libero piu' vicino, meglio dentro il
+## recinto; dove non passa nessuna strada resta quello previsto.
+func off_road_spot(name: String, wanted: Vector2i, yard: Rect2i, taken: Array) -> Vector2i:
+	var lanes := {}
+	for path: Array in road_paths.values() + trails:
+		for cell: Vector2i in path:
+			if yard.grow(16).has_point(cell):
+				lanes[cell] = true
+	var clear := func(c: Vector2i) -> bool:
+		var ground := tomb_ground(name, c)
+		if taken.any(func(other: Rect2i): return other.grow(1).intersects(ground)):
+			return false
+		var wide := ground.grow(2)
+		for cell: Vector2i in lanes:
+			if wide.has_point(cell):
+				return false
+		return true
+	if clear.call(wanted):
+		return wanted
+	var best := wanted
+	var score := INF
+	for dy in range(-16, 17):
+		for dx in range(-16, 17):
+			var c := wanted + Vector2i(dx, dy)
+			var cost := Vector2(dx, dy).length() + (0.0 if yard.encloses(tomb_ground(name, c)) else 20.0)
+			if cost < score and area_free(c, tex_fp(name)) and clear.call(c):
+				best = c
+				score = cost
+	return best
+
+
 func graveyard(o: Vector2i, w: int, h: int, chapel_roof: String, mausoleums: int) -> void:
 	fenced_rect(o, w, h, 0, true)
 	var top := 1
+	var yard := Rect2i(o, Vector2i(w, h))
+	var taken: Array = []
 	if chapel_roof != "":
-		try_place(chapel_roof, o + Vector2i(w / 2 - 2, 1), true)
+		var spot := off_road_spot(chapel_roof, o + Vector2i(w / 2 - 2, 1), yard, taken)
+		taken.append(tomb_ground(chapel_roof, spot))
+		try_place(chapel_roof, spot, true)
 		top = 9
 	for k in mausoleums:
-		try_place("mausoleum_top", o + Vector2i(2 + k * (w - 7), 1), false)
+		var spot := off_road_spot("mausoleum_top", o + Vector2i(2 + k * (w - 7), 1), yard, taken)
+		taken.append(tomb_ground("mausoleum_top", spot))
+		try_place("mausoleum_top", spot, false)
 	var kinds := ["grave_mound_0", "grave_mound_1", "grave_slab_0", "grave_slab_1", "grave_cross_0", "grave_cross_1", "grave_mound_0", "grave_cross_0"]
 	for gy in range(o.y + top + 1, o.y + h - 3, 3):
 		for gx in range(o.x + 2, o.x + w - 2, 2):
@@ -6642,6 +6795,7 @@ const NPCS := {
 		"lines": ["FABBRO: Le forge non si spengono mai. Qualcosa sotto di loro le nutre.",
 			"FABBRO: Il Colosso di Brace fu forgiato per custodire il secondo sigillo.",
 			"FABBRO: Affilo la tua lama per 600 anime. Il ferro non mente."]},
+	"messaggero": {"n": "UN PAESANO", "spr": "villager_c", "tint": Color(0.9, 0.85, 0.7)},
 	"fuggiasco": {"n": "IL FUGGIASCO", "spr": "villager_a", "tint": Color(0.8, 0.65, 0.65)},
 	"contadino_assalto": {"n": "IL CONTADINO", "spr": "villager_a", "tint": Color(0.85, 0.75, 0.55)},
 }
@@ -6699,6 +6853,8 @@ func talk(p: Prop) -> void:
 		return
 	if p.npc_id == "contadino_assalto":
 		Story.talk_barn_farmer(self, p)
+		return
+	if p.npc_id == "messaggero":
 		return
 	var d: Dictionary = NPCS[p.npc_id]
 	var st: Dictionary = persist.get("npc", {})
@@ -6834,7 +6990,7 @@ func obj_targets() -> Array:
 		elif dvc != null:
 			out.append({"p": (dvc as Vector2) * 16.0, "c": Color(0.75, 0.5, 1.0), "n": "APPARECCHIO"})
 		elif persist["bosses"].has("boss_jailer") and not Story.village_free(self):
-			var foes: Array = Story.invaders(self)
+			var foes: Array = Story.invaders(self).filter(func(f): return not bool(f["locked"]))
 			var near_village: bool = player.position.distance_to(cell_pos(SEEDS[0])) < Story.INV_NEAR * 16.0
 			if not foes.is_empty() and (near_village or foes.size() <= Story.INV_FEW):
 				foes.sort_custom(func(a, b): return player.position.distance_squared_to(a["p"]) < player.position.distance_squared_to(b["p"]))
@@ -6845,10 +7001,18 @@ func obj_targets() -> Array:
 		elif jt != null:
 			if not (Story.barn_status(self) in ["march", "active", "final"]):      # il fienile ha gia' la sua freccia
 				out.append({"p": jt, "c": gold, "n": "OBIETTIVO"})
-		elif journey_step() >= JOURNEY_N:
+		elif journey_step() >= JOURNEY_N and not Campaign.on(self):
 			var g := main_gate()
 			if g != "" and ENTR.has(g):
 				out.append({"p": cell_pos(ENTR[g]), "c": gold, "n": str(DUNS[g]["n"])})
+		for site_id in StoryBeats.open_sites(self):
+			out.append({"p": StoryBeats.site_pos(self, site_id), "c": green, "n": "IL FRATELLO SCOMPARSO" if site_id == "paesano" else "TRACCIA"})
+		if StoryBeats.waiting(self):
+			var offers: Array = StoryBeats.offered_quests(self)
+			offers.sort_custom(func(a, b): return player.position.distance_squared_to(a.position) < player.position.distance_squared_to(b.position))
+			for v in offers.slice(0, 3):
+				if v.visible:
+					out.append({"p": v.position, "c": green, "n": "INCARICO: " + str(v.nm)})
 		var q: Dictionary = qp()
 		for qid in q:
 			if q[qid]["st"] != "active" or not quest_defs.has(qid):
@@ -7782,29 +7946,17 @@ func free_at(p: Vector2, r: float) -> bool:
 
 
 func move_body(o: Node2D, d: Vector2, r: float) -> void:
-	if side_scroll_active:
-		if side_scroll_mode == "temporal_clearing":
-			var bounds_min := Vector2(side_scroll_start_x + r, side_scroll_start_y + r)
-			var bounds_max := Vector2(side_scroll_goal_x - r, side_scroll_goal_y - r)
-			var target_position := (o.position + d).clamp(bounds_min, bounds_max)
-			var travel_vector := target_position - o.position
-			var steps := maxi(1, ceili(travel_vector.length() / maxf(r * 0.6, 4.0)))
-			for i in steps:
-				var next_position := o.position + travel_vector / float(steps)
-				if not (skin as W3DSkin).world_free(next_position, r):
-					break
-				o.position = next_position
-			return
-		var target_x := clampf(o.position.x + d.x, side_scroll_start_x, side_scroll_goal_x)
-		var travel := target_x - o.position.x
-		var steps := maxi(1, ceili(absf(travel) / maxf(r, 6.0)))
+	if side_scroll_active and side_road == null:      # la radura temporale: si resta dentro il suo riquadro
+		var bounds_min := Vector2(side_scroll_start_x + r, side_scroll_start_y + r)
+		var bounds_max := Vector2(side_scroll_goal_x - r, side_scroll_goal_y - r)
+		var target_position := (o.position + d).clamp(bounds_min, bounds_max)
+		var travel_vector := target_position - o.position
+		var steps := maxi(1, ceili(travel_vector.length() / maxf(r * 0.6, 4.0)))
 		for i in steps:
-			var next_x := o.position.x + travel / float(steps)
-			var next_pos := Vector2(next_x, side_scroll_lane_y)
-			if skin is W3DSkin and not (skin as W3DSkin).world_free(next_pos, r):
+			var next_position := o.position + travel_vector / float(steps)
+			if not (skin as W3DSkin).world_free(next_position, r):
 				break
-			o.position.x = next_x
-		o.position.y = side_scroll_lane_y
+			o.position = next_position
 		return
 	if free_at(o.position + Vector2(d.x, 0), r):
 		o.position.x += d.x
@@ -7964,6 +8116,7 @@ func break_prop(p: Prop) -> void:
 
 func enemy_died(e: Enemy) -> void:
 	enemies.erase(e)
+	Campaign.on_enemy_died(e)
 	if side_scroll_active:
 		side_scroll_enemies.erase(e)
 		burst(e.position, Color(0.9, 0.85, 0.75), 12, 55.0, 0.4)
@@ -7973,6 +8126,7 @@ func enemy_died(e: Enemy) -> void:
 	beast_note(e.kind, true)
 	if not (e.is_boss and e.kind == "vampire"):
 		mat_drops(str(e.kind), e.champ)
+	BarnMission.on_kill(self, e)
 	if not e.sref.is_empty():
 		Story.on_kill(self, e.sref)
 		e.sref["alive"] = false
@@ -8069,6 +8223,9 @@ func enemy_died(e: Enemy) -> void:
 func game_over(_win: bool) -> void:
 	if state == "dying":
 		return
+	if side_road != null:
+		side_road.play.die()
+		return
 	if side_scroll_active:
 		if _side_scroll_reset_temporal_clearing_after_death():
 			say("TORNA ALLA RADURA DOPO IL RISVEGLIO PER RIPROVARE")
@@ -8133,10 +8290,11 @@ func respawn_fix_update(dt: float) -> void:
 
 
 func respawn() -> void:
-	# finche' il villaggio e' invaso si risorge accanto al suo falo' spento (chi muore nelle celle resta nelle celle)
-	var by_village: bool = not run_mode and death_area != "d0" and persist["bosses"].has("boss_jailer") and not Story.village_free(self)
-	if by_village:
-		last_fire = {"area": "world", "cell": SEEDS[0] + Story.FIRE_OFF}
+	# finche' il villaggio e' invaso non ci sono accampamenti: ci si rialza dove si e' caduti, o all'uscita della
+	# prigione (chi muore nelle celle resta nelle celle). Mai in paese se non si e' morti li'.
+	if not run_mode and death_area != "d0" and persist["bosses"].has("boss_jailer") and not Story.village_free(self):
+		_respawn_in_the_field()
+		return
 	var lf_area: String = last_fire["area"]
 	if lf_area != area:
 		build_area(lf_area)
@@ -8157,11 +8315,98 @@ func respawn() -> void:
 	respawn_fix = 2.0
 	player.cam.reset_smoothing()
 	spawn_all()
-	if by_village:
-		player.inv = 4.0      # i mostri sono a due passi: qualche istante per rialzarsi
-		say("TI RIALZI ACCANTO AL FALO' SPENTO DEL VILLAGGIO")
-		return
 	say("TI SVEGLI ALL'ACCAMPAMENTO" if stain_data.get("relics", {}).size() == 0 else "TI SVEGLI ALL'ACCAMPAMENTO: LE RELIQUIE SONO NELLA MACCHIA")
+
+
+const BACK_MIN := 10                 # celle fra la macchia e il punto in cui ci si rialza
+const BACK_MAX := 14
+const SAFE_AROUND := 8.0 * 16.0      # solo chi e' addosso al punto di risveglio si ritira
+const SAME_SPOT := 12.0 * 16.0       # due morti cosi' vicine e ravvicinate: si riparte dalla prigione
+const SAME_SPOT_TIME := 60.0
+var field_death_pos := Vector2(-1e9, -1e9)
+var field_death_t := -1e9
+
+
+## a qualche passo da dove si e' caduti, in un punto da cui ci si puo' tornare a piedi, il piu' lontano possibile
+## dai mostri: la macchia va ripresa, e chi la sorveglia e' ancora li'. Senza posto adatto si resta dove si e' caduti.
+func back_from(fell: Vector2) -> Vector2:
+	var start := Vector2i((fell / 16.0).floor())
+	if not free_at(cell_pos(start), 5.0):
+		start = Vector2i((safe_spot(fell) / 16.0).floor())
+	var steps := {start: 0}
+	var queue: Array = [start]
+	var best := fell
+	var best_score := -INF
+	var head := 0
+	while head < queue.size():
+		var c: Vector2i = queue[head]
+		head += 1
+		var away := Vector2(c - start).length()
+		if away >= BACK_MIN and away <= BACK_MAX:
+			var nearest := 400.0
+			for e in enemies:
+				if is_instance_valid(e) and not e.dying:
+					nearest = minf(nearest, e.position.distance_to(cell_pos(c)))
+			# a parita' di sicurezza, il cammino di ritorno piu' breve
+			var score := nearest - float(steps[c])
+			if score > best_score:
+				best_score = score
+				best = cell_pos(c)
+		if away >= BACK_MAX:
+			continue
+		for d: Vector2i in [Vector2i.LEFT, Vector2i.RIGHT, Vector2i.UP, Vector2i.DOWN]:
+			var q: Vector2i = c + d
+			if not steps.has(q) and inb(q) and free_at(cell_pos(q), 5.0):
+				steps[q] = int(steps[c]) + 1
+				queue.append(q)
+	return best
+
+
+## il punto davanti all'uscita della prigione
+func prison_exit_pos() -> Vector2:
+	return cell_pos((ENTR["d0"] as Vector2i) + Vector2i(0, 2))
+
+
+func _respawn_in_the_field() -> void:
+	var played := float(persist.get("play_t", 0.0))
+	var where := death_pos
+	var trapped := death_pos.distance_to(field_death_pos) < SAME_SPOT and played - field_death_t < SAME_SPOT_TIME
+	var at_prison := death_area != "world" or trapped
+	field_death_pos = death_pos
+	field_death_t = played
+	if area != "world":
+		build_area("world")
+	if at_prison:
+		where = prison_exit_pos()
+		field_death_pos = Vector2(-1e9, -1e9)
+	state = "play"
+	player.apply_stats()
+	player.hp = player.max_hp
+	player.st = player.max_st
+	player.flasks = player.max_flasks
+	player.inv = 4.0
+	player.kb = Vector2.ZERO
+	player.atk_t = 0.0
+	player.heavy_t = 0.0
+	player.dash_t = 0.0
+	player.drink_t = 0.0
+	player.spr.visible = true
+	player.position = where
+	ensure_area(where, 2)
+	if not at_prison and skin is W3DSkin:
+		(skin as W3DSkin)._stream(false)      # i muri attorno devono esserci per cercare la via del ritorno
+	player.position = safe_spot(where) if at_prison else back_from(where)
+	respawn_fix = 2.0
+	player.cam.reset_smoothing()
+	spawn_all()
+	# ci si rialza senza essere gia' circondati, ma chi sorveglia la macchia resta fra noi e le anime perse
+	for e in enemies:
+		if is_instance_valid(e) and not e.dying and e.position.distance_to(player.position) < SAFE_AROUND:
+			var out: Vector2 = e.position - player.position
+			e.position = safe_spot(player.position + (out.normalized() if out.length() > 1.0 else Vector2.RIGHT) * SAFE_AROUND)
+			e.awake = false
+			e.set_process(false)
+	say("TI RIALZI ALL'USCITA DELLA PRIGIONE" if at_prison else "TI RIALZI A QUALCHE PASSO DA DOVE SEI CADUTO")
 
 
 func sleep_skip() -> void:
@@ -8207,14 +8452,47 @@ func rest(p: Prop) -> void:
 	burst(p.position, Color(1, 0.8, 0.5), 14, 40.0, 0.7)
 	snd("bonfire")
 	state = "fade"
+	var message := W3DDream.pending(self)
 	var tws := create_tween()
 	tws.tween_property(fade, "color:a", 1.0, 0.7)
 	tws.tween_callback(sleep_skip)
-	tws.tween_property(fade, "color:a", 0.0, 0.9)
-	tws.tween_callback(func():
+	if message > 0:      # nel sonno arriva una trasmissione, poi ci si sveglia
+		tws.tween_callback(_dream_start.bind(message))
+	else:
+		_wake(tws)
+	save_game()
+
+
+func _wake(tw: Tween) -> void:
+	tw.tween_property(fade, "color:a", 0.0, 0.9)
+	tw.tween_callback(func():
 		state = "menu"
 		say("HAI DORMITO: ORE %s" % day_clock()))
-	save_game()
+
+
+## il messaggio nel sonno n; se qui non si puo' mostrare resta per il prossimo riposo
+func _dream_start(n: int) -> void:
+	var done := func():
+		persist[W3DDream.SEEN] = maxi(int(persist.get(W3DDream.SEEN, 0)), n)
+		persist[W3DDream.SEEN_AT] = float(persist.get("play_t", 0.0))
+		PlayLog.note(self, "sogno", str(n))
+		save_game()
+		fade.color.a = 1.0
+		state = "fade"
+		_wake(create_tween())
+	state = "play"
+	if W3DDream.play(self, n, done):
+		fade.color.a = 0.0      # il velo del sonno starebbe sopra la ripresa
+	else:
+		state = "fade"
+		_wake(create_tween())
+
+
+## prove: rivede un messaggio senza cambiare la partita
+func _debug_dream(n: int) -> void:
+	state = "play"
+	if not W3DDream.play(self, n, Callable()):
+		say("DISPONIBILE SOLO NEL MONDO APERTO")
 
 
 func try_level_up() -> void:
@@ -8539,13 +8817,21 @@ func horde_update(real: float) -> void:
 	if horde_t > 0.0:
 		return
 	var big := Story.barn_assault_active(self)
-	var elapsed := maxf(0.0, Story.BARN_TIME - Story.barn_t) if big else 0.0
+	var elapsed := BarnMission.elapsed(self) if big else 0.0
+	var long_assault := big and StoryClock.on(self)
+	var wave_now := BarnMission.wave(self) if long_assault else 0
+	if wave_now == 3:
+		return      # la pausa fra la seconda e la terza ondata
 	horde_t = maxf(1.3, 2.5 - elapsed / 100.0) if big else maxf(0.7, 1.6 - horde_age / 60.0)
+	if long_assault:
+		horde_t = [0.0, 3.2, 2.5, 0.0, 2.2, 4.0][wave_now]
 	var alive := 0
 	for e in enemies:
 		if e.horde:
 			alive += 1
 	var cap := mini(14, 6 + int(elapsed / 15.0)) if big else mini(110, 45 + int(horde_age / 3.0))
+	if long_assault:
+		cap = [0, 8, 12, 0, 13, 6][wave_now]
 	if alive >= cap:
 		return
 	var pool: Array = []
@@ -8561,7 +8847,7 @@ func horde_update(real: float) -> void:
 	var wave_size := 3 + mini(2, int(elapsed / 40.0)) if big else 6 + player.lv / 6 + int(horde_age / 15.0)
 	var n := mini(cap - alive, wave_size)
 	var dirs: Array = [randf() * TAU]
-	if n > 8:
+	if n > 8 or (long_assault and wave_now >= 2):
 		dirs.append(dirs[0] + PI + randf_range(-0.8, 0.8))
 	var spawn_min := 140.0 if big else 250.0
 	var spawn_max := 210.0 if big else 330.0
@@ -8574,7 +8860,7 @@ func horde_update(real: float) -> void:
 			if att >= 8:
 				pos = player.position + Vector2.from_angle(randf() * TAU) * randf_range(fallback_min, fallback_max)
 			if free_at(pos, 5.0):
-				var kind := Story.barn_horde_enemy_kind() if big else str(pool[randi() % pool.size()])
+				var kind := (BarnMission.enemy_kind(self) if long_assault else Story.barn_horde_enemy_kind()) if big else str(pool[randi() % pool.size()])
 				var e := spawn_enemy(kind, pos, 0.55, false, tint)
 				e.horde = true
 				e.dmg *= 0.75
@@ -8641,6 +8927,8 @@ func interact(p) -> void:
 		"elder":
 			if not Story.village_free(self):
 				say(Story.elder_line(self))
+				return
+			if Campaign.talk_elder(self):
 				return
 			say(LORE[elder_i % LORE.size()])
 			elder_i += 1
@@ -8709,6 +8997,9 @@ func interact(p) -> void:
 			if TemporalLocks.door_sealed(self, p.dest):
 				TemporalLocks.touch_door(self)
 				return
+			if p.dest == "dF" and Campaign.crypt_sealed(self):
+				say("LA CRIPTA NON SI APRE: PRIMA C'E' ALTRO DA FARE")
+				return
 			if p.dest == "dF" and guardians < 3:
 				say("SIGILLATO: SCONFIGGI I TRE CUSTODI  (%d / 3)" % guardians)
 			else:
@@ -8734,6 +9025,7 @@ func change_area(dest: String) -> void:
 
 func _change_with_loading(dest: String) -> void:
 	fade.color.a = 0.0      # il velo nero sta sopra l'HUD e coprirebbe la schermata
+	phase = 0
 	await begin_loading(area == "d0" and dest == "world")
 	_do_change(dest)
 	await end_loading("play")
@@ -8785,6 +9077,8 @@ func save_settings() -> void:
 
 
 func apply_settings() -> void:
+	if skin is W3DSkin:
+		(skin as W3DSkin).apply_contour()
 	if OS.get_cmdline_user_args().size() == 0:
 		DisplayServer.window_set_mode(DisplayServer.WINDOW_MODE_FULLSCREEN if settings["full"] else DisplayServer.WINDOW_MODE_WINDOWED)
 	var mv: float = float(settings["master"]) / 10.0
@@ -9179,6 +9473,11 @@ func _unhandled_input(ev: InputEvent) -> void:
 		get_viewport().set_input_as_handled()
 		return
 	if _view_input(ev):      # prima del blocco qui sotto: deve valere anche nella radura
+		get_viewport().set_input_as_handled()
+		return
+	if side_road != null and state == "play" and ((ev is InputEventKey and ev.pressed and not ev.echo and ev.keycode == KEY_ESCAPE) \
+			or (ev is InputEventJoypadButton and ev.pressed and ev.button_index == JOY_BUTTON_START)):
+		side_run_stop(false)
 		get_viewport().set_input_as_handled()
 		return
 	if side_scroll_active and (ev is InputEventKey or ev is InputEventJoypadButton or ev is InputEventMouseButton):
@@ -10336,7 +10635,6 @@ var ai_stats := {}
 var ai_hp := 0.0
 var ai_base := Vector2.ZERO
 var run_test_base := Vector2.ZERO
-var side_scroll_test_run_mode := false
 var temporal_clearing_test_results: Dictionary = {}
 var ufo_movie_step := 0
 var ufo_movie_f := 0
@@ -11338,7 +11636,8 @@ func _invasion_test() -> void:
 				best = d
 				far = c
 		Story._move_invader(self, foes2[0], cell_pos(far))
-		Story.inv_idle = Story.INV_PATIENCE - 1.0
+		Story.inv_idle = Story.INV_PATIENCE + 0.1      # l'attesa e' gia' scaduta
+		Story.inv_check_t = 3.9      # il controllo del gioco passa ogni 3 secondi: non si aspetta il giro successivo
 		inv_log["_far"] = best / 16.0
 		get_viewport().get_texture().get_image().save_png("user://invasione_contatore.png")
 	if inv_f == 520:
@@ -11725,7 +12024,8 @@ func _process(_dt: float) -> void:
 		if tgs == 75:
 			respawn()
 			print("D0 respawn: area=", area, " msg=", msg)
-			stain.position = player.position
+			if stain != null:      # rinascendo dove si e' caduti la macchia puo' essere gia' stata raccolta
+				stain.position = player.position
 		if tgs == 90:
 			print("D0 recupero: relics=", player.relics, " anime=", player.souls)
 			get_tree().quit()
@@ -13564,150 +13864,6 @@ func _process(_dt: float) -> void:
 			print("TEMPORAL CLEARING test menu=", temporal_clearing_test_results.get("registered", false), " modalita=", temporal_clearing_test_results.get("mode_started", false), " radura_ampia=", clearing_is_wide, " camera_3_4=", camera_framed, " cleanup=", cleaned)
 			assert(temporal_clearing_test_results.values().all(func(value): return bool(value)), "Test Radura Temporale non valido: %s" % str(temporal_clearing_test_results))
 			get_tree().quit()
-	if OS.get_cmdline_user_args().has("--sidescrolltest"):
-		tgs += 1
-		if tgs == 5:
-			if area != "world":
-				_do_change("world")
-			state = "play"
-			_mission_test_build_entries()
-			assert(mission_test_entries.filter(func(entry): return entry["kind"] == "mode" and entry["id"] == "side_scroll").size() == 1, "Side Scrolling assente dal menu test")
-			mission_test_snapshot = _mission_test_capture()
-			mission_test_active = true
-			mission_test_entry = {"kind": "mode", "id": "side_scroll"}
-			side_scroll_test_run_mode = run_mode
-			_side_scroll_start()
-			var lane_y := side_scroll_lane_y
-			var skin3d := skin as W3DSkin
-			var obstacle_detoured := false
-			var obstacle_blocks_track := false
-			var detour_clears_track := false
-			var original_position := player.position
-			for ck in skin3d.chunks:
-				for collider in skin3d.chunks[ck].get("cols", []):
-					var local_center: Vector2 = collider[1]
-					var center := (local_center + skin3d.world_off) * Game.TS
-					var half_width := float(collider[2]) if str(collider[0]) == "c" else (collider[2] as Vector2).length()
-					if half_width > 4.0:
-						continue
-					var test_start_x := center.x - (half_width + 2.0) * Game.TS
-					if test_start_x < side_scroll_start_x or test_start_x + 224.0 >= side_scroll_goal_x:
-						continue
-					if center.y < 40.0 * Game.TS or center.y > (Game.MH - 40.0) * Game.TS:
-						continue
-					if skin3d.side_scroll_breakable_at(center, player.radius) or skin3d.world_free(center, player.radius):
-						continue
-					if not skin3d.world_free(Vector2(test_start_x, center.y), player.radius):
-						continue
-					side_scroll_lane_y = center.y
-					side_scroll_lane_base_y = center.y
-					side_scroll_lane_target_y = center.y
-					side_scroll_route_t = 0.0
-					player.position = Vector2(test_start_x, center.y)
-					_side_scroll_update_route(0.13)
-					var detour_y := side_scroll_lane_target_y
-					if not is_equal_approx(detour_y, center.y):
-						obstacle_detoured = true
-						var travel := center.x + (half_width + 2.0) * Game.TS - test_start_x
-						move_body(player, Vector2(travel, 0.0), player.radius)
-						obstacle_blocks_track = player.position.x < center.x
-						player.position = Vector2(test_start_x, center.y)
-						side_scroll_lane_y = detour_y
-						side_scroll_lane_target_y = detour_y
-						move_body(player, Vector2(travel, 0.0), player.radius)
-						detour_clears_track = player.position.x > center.x + half_width * Game.TS
-						break
-				if obstacle_detoured:
-					break
-			player.position = original_position
-			side_scroll_lane_y = lane_y
-			side_scroll_lane_base_y = lane_y
-			side_scroll_lane_target_y = lane_y
-			side_scroll_route_t = 0.0
-			var temporary_props_restored := false
-			var test_prop_found := false
-			for ck in skin3d.chunks:
-				for item in skin3d.chunks[ck].get("breakables", []):
-					var kind := str(item["kind"])
-					if kind not in ["barrel", "crate", "hay"]:
-						continue
-					var key_pos: Vector2 = item["pos"]
-					var key := skin3d._world_prop_key(key_pos)
-					if persist["broken"].has(key):
-						continue
-					test_prop_found = true
-					var hit_pos := (key_pos + skin3d.world_off) * Game.TS - Vector2(16.0, 0.0)
-					skin3d.hit_world_prop(hit_pos, Vector2.RIGHT, 32.0, 1.0, 1.0, "sword", false)
-					var changed_key := ""
-					for changed in skin3d.side_scroll_prop_changes:
-						if persist["broken"].has(changed):
-							changed_key = str(changed)
-							break
-					if changed_key != "":
-						skin3d._run_jobs(1e9)
-						var removed := true
-						for changed_chunk in skin3d.chunks:
-							for changed_item in skin3d.chunks[changed_chunk].get("breakables", []):
-								if skin3d._world_prop_key(changed_item["pos"]) == changed_key:
-									removed = false
-						skin3d.side_scroll_props_restore()
-						skin3d._run_jobs(1e9)
-						var restored := false
-						for changed_chunk in skin3d.chunks:
-							for changed_item in skin3d.chunks[changed_chunk].get("breakables", []):
-								if skin3d._world_prop_key(changed_item["pos"]) == changed_key:
-									restored = true
-						temporary_props_restored = removed and restored and not persist["broken"].has(changed_key)
-					skin3d.side_scroll_props_begin()
-					break
-				if test_prop_found:
-					break
-			var movement_start := -1.0
-			for offset in range(0, 128):
-				var candidate_x := player.position.x + float(offset) * 16.0
-				if candidate_x + 32.0 >= side_scroll_goal_x:
-					break
-				var clear_path := true
-				for step in range(1, 5):
-					if not skin3d.world_free(Vector2(candidate_x + float(step) * 8.0, lane_y), player.radius):
-						clear_path = false
-						break
-				if clear_path:
-					movement_start = candidate_x
-					break
-			if movement_start >= 0.0:
-				player.position.x = movement_start
-			var initial_x := player.position.x
-			move_body(player, Vector2(32.0, 60.0), player.radius)
-			var axis_only := is_equal_approx(player.position.y, lane_y) and is_equal_approx(player.position.x, initial_x + 32.0)
-			_side_scroll_spawn_enemy()
-			_side_scroll_spawn_enemy()
-			var enemies_both_sides: bool = side_scroll_enemies.size() == 2 and side_scroll_enemies[0].position.x < player.position.x and side_scroll_enemies[1].position.x > player.position.x
-			var enemies_in_view := side_scroll_enemies.all(func(enemy): return absf(enemy.position.x - player.position.x) < 150.0)
-			var souls_before_kill := player.souls
-			var props_before_kill := props.size()
-			enemy_died(side_scroll_enemies[0])
-			var kills_isolated := player.souls == souls_before_kill and props.size() == props_before_kill
-			var test_pickup: Pickup = side_scroll_pickups[0]
-			player.position.x = test_pickup.position.x
-			test_pickup._process(0.1)
-			var powerup_collected := player.buffs.has("b_mv") and is_equal_approx(float(player.buffs["b_mv"]), 8.0)
-			player._process(9.0)
-			var powerup_expired := not player.buffs.has("b_mv") and not player.bval.has("b_mv")
-			print("SIDESCROLL ostacolo_blocca_binario=", obstacle_blocks_track, " devia_ostacoli_pesanti=", obstacle_detoured, " devia_libera_binario=", detour_clears_track, " ripristina_oggetti_leggeri=", temporary_props_restored, " movimento_solo_asse=", axis_only, " nemici_su_entrambi_i_lati=", enemies_both_sides, " nemici_inquadrati=", enemies_in_view, " ricompense_isolate=", kills_isolated, " bonus_temporaneo=", powerup_collected and powerup_expired)
-			assert(obstacle_blocks_track and obstacle_detoured and detour_clears_track and test_prop_found and temporary_props_restored and axis_only and enemies_both_sides and enemies_in_view and kills_isolated and powerup_collected and powerup_expired, "Test Side Scrolling non valido")
-		if tgs == 6:
-			var camera_side := skin is W3DSkin and (skin as W3DSkin).cam.projection == Camera3D.PROJECTION_ORTHOGONAL and is_equal_approx((skin as W3DSkin).cam.near, 0.1) and is_equal_approx((skin as W3DSkin).cam.far, 120.0)
-			player.position.x = side_scroll_goal_x
-			_side_scroll_update(0.016)
-			var state_restored := not mission_test_active and not side_scroll_active and run_mode == side_scroll_test_run_mode
-			print("SIDESCROLL camera_laterale=", camera_side, " arrivo_ripristina_stato=", state_restored)
-			assert(camera_side and state_restored, "Ripristino Side Scrolling non riuscito")
-		if tgs == 7:
-			var camera_restored := skin is W3DSkin and (skin as W3DSkin).cam.projection == Camera3D.PROJECTION_PERSPECTIVE
-			print("SIDESCROLL camera_ripristinata=", camera_restored)
-			assert(camera_restored, "La camera normale non e' stata ripristinata")
-			get_tree().quit()
 	if OS.get_cmdline_user_args().has("--storytest"):
 		tgs += 1
 		if tgs == 5:
@@ -13910,7 +14066,7 @@ func _process(_dt: float) -> void:
 	if area == "world":
 		var dl := day_light()
 		var dk := lerpf(0.52, 1.08, dl)
-		if weather == "rain":
+		if weather in ["rain", "storm"]:
 			dk *= 0.88
 		var nt := Color(0.8, 0.87, 1.2).lerp(Color.WHITE, dl)
 		tgt = Color(minf(tgt.r * dk * nt.r, 1.0), minf(tgt.g * dk * nt.g, 1.0), minf(tgt.b * dk * nt.b, 1.0))
@@ -13979,6 +14135,8 @@ func _process(_dt: float) -> void:
 					prompt = "E  RACCOGLI"
 				"gate_top":
 					prompt = "E  APRI IL CANCELLO"
+					if Campaign.has_grapple(self) and near_obj.dest in ["g_forge", "g_bosco"] and player.position.x < (near_obj.cell.x + 0.5) * Game.TS:
+						prompt = "E  LANCIA IL RAMPINO"
 				"stairs_top":
 					prompt = "E  SCENDI LA SCALA"
 				"bell":

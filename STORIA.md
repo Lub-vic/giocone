@@ -5,6 +5,27 @@
 
 ---
 
+## Deciso il 29/11/2026 (vale più di quanto scritto sotto, dove non coincide)
+La mappa completa, con i diagrammi dei paradossi, è in `TRAMA_diagramma.html`.
+
+- **Il Signore è Kurt**, lo speziale di Vespra (in onore di Kurt Vonnegut). Nell'Atto V Kilgore gli appare, gli dice il
+  suo nome e gli mostra il Cronotone: Kilgore crea il suo nemico senza esserlo.
+- **I messaggi nel sonno li trasmette Marty**, un ragazzo della Vespra del **1985** con la videocamera (richiamo a
+  *Ritorno al futuro*: nome e gesto, non il personaggio). La sagoma è il Signore che esce nel suo mondo.
+- **Seconda legge del tempo, l'unica eccezione:** è «successo» solo ciò che qualcuno ha visto. Quando la batteria di
+  Marty muore, il dopo è libero. Nel finale si tiene la camera in prima persona.
+- **L'UFO non ha un inizio:** il relitto del rapimento viene riparato, guidato (fine Atto IV) e infine rimandato
+  indietro con il Cronotone dentro: è quello che arriva intatto alla radura.
+- **Il rituale sbagliato** (*L'armata delle tenebre*): Kilgore storpia la terza parola, i morti si alzano e si desta il
+  Campanaro. Nell'Atto V è lui a dettare a Kurt le parole giuste. Le parole saranno nostre, nel suono vicine a
+  «Klaatu barada nikto».
+- **Generi:** radura (mira in prima persona); Atto II guida auto e Campanaro; sigillo del cimitero stealth; sigillo della
+  cattedrale a scorrimento laterale lungo strade e sentieri veri, con il **Casellante** a metà e il Gargoyle in fondo;
+  sigillo delle Forge in prima persona stile *Doom* (al posto del colpo al deposito); fine Atto IV guida UFO.
+- **Finali:** il cerchio si chiude sempre; il debito decide quale Vespra resta (intatta, due epoche insieme, 1985).
+
+---
+
 ## Il cuore della storia
 
 **Il Cronotone** è l'artefatto che altera lo spazio-tempo. Cade dall'ufo **[c'è]** e chi lo usa può tirare nel
@@ -308,3 +329,33 @@ Non approvate: restano qui nel caso tornassero utili.
 Le missioni andranno in **file di dati** (tappe, dialoghi, condizioni, ricompense, cutscene collegate), così un
 capitolo si sposta o si riscrive senza toccare il resto. Oggi la sequenza è in una tabella (`missions.gd`), ma testi
 e logica sono in buona parte nel codice. Non ancora iniziato.
+
+---
+
+## I messaggi nel sonno: fatti (30/11/2026)
+Cutscene `sogno` in `cutscenes.json`, modificabile con **F6**. Scenografia, filtro del nastro e regole: `w3d_dream.gd`.
+- **Niente voce** (scelta tua): il messaggio si legge nei sottotitoli. Restano fruscio del nastro e campana.
+- La sagoma è **a cubi**, come gli altri personaggi.
+- La ripresa è girata alla **cappella del Cimitero Piangente** (413, 528), con lo stesso codice che la costruisce nel mondo.
+- **Rari:** al massimo 6 in tutta la partita, solo riposando nel mondo aperto, e fra due passano almeno 25 minuti di
+  gioco (`sogni.minuti_fra_due` in `atti.json`). Si salta solo tenendo premuto INVIO, ESC o A.
+- **Prima dell'ultima missione** vanno completati: la tappa `a5_sogno` chiede di riposare e la Cripta resta chiusa.
+  Chi ha messaggi arretrati riceve in quel riposo la ripresa completa.
+- La ripresa è una sola; ogni messaggio ne mostra di più:
+
+| N. | Quando | Dura | Cosa si aggiunge |
+|---|---|---|---|
+| 1 | villaggio libero | 10 s | disturbo, la formula, la campana |
+| 2 | dopo la radura | 17 s | un fianco della cappella, a malapena |
+| 3 | finito l'Atto II | 21 s | la facciata e il portone, che comincia ad aprirsi |
+| 4 | finito l'Atto III | 29 s | il portone aperto e la luce |
+| 5 | chiuse le tre fratture | 31 s | una sagoma sulla porta |
+| 6 | prima dell'Atto V | 44 s | la sagoma riempie lo schermo |
+
+I testi sono una **bozza** (righe `sottotitolo` in `cutscenes.json`): riprendono l'idea del film con parole nostre.
+**Manca:** il quadrante non compare nel terzo messaggio; a Vespra non c'è una chiesa visibile.
+Prova: `-- --sognotest`. Dal menu debug: «MESSAGGIO NEL SONNO 1–6».
+
+**Titoli delle fasi** (schermata a tutto schermo): 1 «PLAN 9 FROM OUTER TIME», uscendo dalle celle; 2 «ARMY OF DUMBNESS», quando parte l'Atto II (scelto il 30/11).
+
+**Cielo e meteo (30/11):** `w3d_weather.gd` + `w3d_sky.gdshader`: cielo cupo con stelle e luna; pioggia, temporale, neve (solo in Vetta) e nebbia in 3D. Prova `-- --meteotest`; dal menu debug le voci «METEO». Dal 30/11 le ore cambiano luce e cielo (sempre cupo anche di giorno; valori in cima a `w3d_weather.gd`) e i biomi hanno la loro foschia con banchi che scorrono.
