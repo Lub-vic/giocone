@@ -1306,8 +1306,24 @@ func _climb_extra(c: ClimbTower) -> void:
 		_txt("GAME OVER", Vector2(0, 142), Color(0.85, 0.12, 0.16, a), 26, HORIZONTAL_ALIGNMENT_CENTER, size.x)
 		return
 	var x := size.x * 0.5 - 55.0
-	_txt("FULMINE  %d%%" % int(c.climbed() * 100.0), Vector2(x, 14), Color(0.72, 0.9, 1.0), 8)
-	_bar(Vector2(x, 18), 110, 4, c.climbed(), Color(0.28, 0.8, 1.0))
+	var boss: ClimbBoss = c.rules.boss
+	if boss.engaged() or (boss.state == "dead" and boss.dead_t < 1.6):
+		x = size.x * 0.5 - 85.0
+		_txt("IL CAMPANARO", Vector2(0, 12), Color(1.0, 0.72, 0.58), 9, HORIZONTAL_ALIGNMENT_CENTER, size.x)
+		_bar(Vector2(x, 18), 170, 5, clampf(boss.hp / boss.max_hp, 0.0, 1.0), Color(0.72, 0.12, 0.15))
+		var hint := "IL CUSTODE DELLA VETTA"
+		if boss.state == "raise":
+			hint = "SCHIVA IL PUNTO SEGNATO"
+		elif boss.state == "down":
+			hint = "COLPISCI LA MANO"
+		elif boss.open > 0.0:
+			hint = "IL VOLTO E' SCOPERTO"
+		elif boss.state == "toll_tel" or not boss.waves.is_empty():
+			hint = "SALTA L'ONDA DEL RINTOCCO"
+		_txt(hint, Vector2(0, 29), Color(1.0, 0.86, 0.62), 7, HORIZONTAL_ALIGNMENT_CENTER, size.x)
+	else:
+		_txt("FULMINE  %d%%" % int(c.climbed() * 100.0), Vector2(x, 14), Color(0.72, 0.9, 1.0), 8)
+		_bar(Vector2(x, 18), 110, 4, c.climbed(), Color(0.28, 0.8, 1.0))
 	var task: String = c.rules.puzzles.hint()      # il compito del tratto resta scritto finche' non e' risolto
 	if task != "":
 		_txt(task, Vector2(0, size.y - 58), Color(1.0, 0.9, 0.6), 7, HORIZONTAL_ALIGNMENT_CENTER, size.x)      # in basso: in alto si pesta con la vita

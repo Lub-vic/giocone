@@ -8,7 +8,7 @@ extends RefCounted
 const V := 0.0625 * 0.95 * 2.0       # lato di un cubo: W3D.TD_VOX * W3D.TD_STEP
 const MAX_CUBES := 460
 ## la luce del gioco schiarisce i colori: i lupi vanno scuriti per tornare cupi come nel mockup
-const TONE := {"wolf": 0.6, "wolf_shadow": 0.6, "ogre": 0.7, "troll": 0.76}
+const TONE := {"wolf": 0.6, "wolf_shadow": 0.6, "ogre": 0.7, "troll": 0.76, "campanaro": 0.84}
 const MAX_HZ := 2.7                  # passi al secondo oltre i quali una figura sgambetta
 ## grandezza di ogni figura rispetto al cubo
 const SIZE := {"zombie": 0.9, "ghoul": 0.9, "skeleton": 0.9, "skeleton_rags": 0.9, "skel_archer": 0.9, "knight_fallen": 1.0,
@@ -18,7 +18,7 @@ const SIZE := {"zombie": 0.9, "ghoul": 0.9, "skeleton": 0.9, "skeleton_rags": 0.
 		"lizardman": 0.95, "berserker": 1.02, "vampire": 1.05, "abomination": 1.22, "imp": 0.74, "villager_a": 0.86,
 		"villager_b": 0.84, "villager_c": 0.84, "smith": 0.9, "guard": 0.92, "monk": 0.86, "summoner": 1.0, "reaper": 1.05,
 		"frost_mage": 1.0, "plague_doc": 1.0, "rat": 0.55, "deer": 0.9, "rabbit": 0.55, "fox": 0.66, "ooze": 0.85, "toad": 0.7,
-		"wisp": 0.72}
+		"wisp": 0.72, "campanaro": 1.45}
 const FLY_HIGH := {"bat": 0.85, "crow": 1.0, "harpy": 1.05, "gargoyle": 1.1}      # dove sta il corpo, in celle
 const WINGS := {
 	"bat": {"cols": 13, "span": 13.0, "rate": 3.4, "lag": 0.2, "mid": 0.12, "amp": 0.95, "glide": 0.28, "sweep": 3.6, "bob": 0.9},
@@ -111,7 +111,7 @@ const QUADS := {
 
 static func has_kind(name_: String) -> bool:
 	return FOLK.has(name_) or ROBED.has(name_) or QUADS.has(name_) or name_ in ["skeleton", "skel_archer", "zombie", "ghoul", "knight_fallen",
-			"wolf", "spider", "bat", "crow", "harpy", "gargoyle", "ooze", "toad", "wisp"]
+			"wolf", "spider", "bat", "crow", "harpy", "gargoyle", "ooze", "toad", "wisp", "campanaro"]
 
 
 ## il nome della figura per un modello del gioco ("" = non ne ha una)
@@ -444,6 +444,43 @@ static func _build_vox(key: String) -> Vox:
 			v.ell(Vector3(-1.4, -0.4, 0), Vector3(4.2, 3, 3), s).ell(Vector3(1.8, 0.8, 0), Vector3(3.4, 3.4, 3.4), mul(s, 1.08))
 			v.ell(Vector3(5.8, 3, 0), Vector3(2.7, 2.5, 2.6), s).box(7, 1, -2, 3, 2, 4, mul(s, 1.12)).box(7, 0, -2, 3, 1, 4, c("#37363e"))
 			v.box(4, 5, -3, 2, 3, 1, c("#2a2830")).box(4, 5, 2, 2, 3, 1, c("#2a2830")).paint(7, 3, c("#ffa020"), true).paint(9, 0, c("#c8c0ac"))
+		"camp_head":
+			var cloth := c("#403047")
+			v.ell(Vector3.ZERO, Vector3(4.3, 4.5, 4.1), cloth)
+			v.ell(Vector3(-1.3, 2.7, 0), Vector3(3.5, 3.2, 3.5), mul(cloth, 0.88))
+			# il cappuccio appuntito ricade all'indietro; la faccia e' un buco nero, non una maschera
+			for i in 7:
+				var w := maxi(1, 3 - i / 2)
+				v.box(-2 - i / 2, 4 + i, -w, maxi(1, 4 - i / 2), 1, w * 2 + 1, mul(cloth, 0.94 - i * 0.035))
+			for y in range(-3, 2):
+				for z in range(-2, 3):
+					_face(v, 4, y, z, c("#050308"))
+			_face(v, 5, 0, -2, c("#ff8a28"), true)
+			_face(v, 5, 0, 1, c("#ff8a28"), true)
+			for z in [-1, 0, 1]:
+				_face(v, 5, -2, z, c("#d77a32"), true)
+		"camp_chest":
+			var robe := c("#49324f")
+			v.ell(Vector3(0, 3.8, 0), Vector3(5.2, 5.7, 5.5), robe)
+			v.ell(Vector3(1.8, 5.2, 0), Vector3(4.5, 4.1, 5.2), mul(robe, 1.08))
+			# macchie di umidita', crosta e vecchie cuciture sul petto
+			for row in [[4, 7, -3, 2, 2, 2], [4, 2, 2, 2, 3, 2], [3, 0, -2, 2, 2, 3], [4, 6, 3, 1, 2, 1]]:
+				v.box(row[0], row[1], row[2], row[3], row[4], row[5], c("#2b202f"))
+		"camp_hand":
+			v.ell(Vector3.ZERO, Vector3(2.4, 1.6, 2.5), c("#87818d"))
+			v.box(-1, -1, -2, 3, 1, 4, c("#5c5562"))
+		"camp_bell":
+			var bronze := c("#8a5b27")
+			for row in [[-3, 3.6], [-2, 3.0], [-1, 2.5], [0, 2.3], [1, 2.0], [2, 1.3]]:
+				for x in range(-4, 4):
+					for z in range(-4, 4):
+						if Vector2(x + 0.5, z + 0.5).length() <= float(row[1]):
+							v.put(Vector3i(x, row[0], z), mul(bronze, 0.85 + 0.08 * posmod(x + z, 3)))
+			v.box(-1, 3, -1, 2, 1, 2, mul(bronze, 0.7)).box(1, -3, 1, 1, 2, 1, c("#211714"))
+		"camp_clapper":
+			v.ell(Vector3.ZERO, Vector3(3.2, 3.3, 3.2), c("#76501f"))
+			v.ell(Vector3(0.7, 0.8, 0), Vector3(2.8, 2.2, 2.8), c("#a06b2c"))
+			v.box(-3, -1, -3, 6, 1, 6, c("#b07a34")).box(2, -2, -1, 2, 2, 2, c("#2c1a12"))
 	return v
 
 
@@ -513,7 +550,7 @@ class Rig:
 		var mi := MultiMeshInstance3D.new()
 		mi.multimesh = mm
 		mi.material_override = mat
-		mi.custom_aabb = AABB(Vector3(-4, -2, -4), Vector3(8, 8, 8))
+		mi.custom_aabb = AABB(Vector3(-7, -2, -7), Vector3(14, 14, 14)) if name_ == "campanaro" else AABB(Vector3(-4, -2, -4), Vector3(8, 8, 8))
 		mi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_ON
 		holder.add_child(mi)
 
@@ -612,6 +649,9 @@ class Rig:
 		return Color.html(hex)
 
 	func _draw(dt: float, moved: float) -> void:
+		if kind == "campanaro":
+			_campanaro()
+			return
 		if kind.begins_with("hero_"):
 			_hero(dt, moved)
 			return
@@ -898,6 +938,92 @@ class Rig:
 				var droop := sin(t * 2.0) * 0.12 + (0.35 if fast else 0.0)
 				for k in 3:      # la punta del cappuccio che ricade sulla schiena
 					box(hip + spine * Vector3(-3.0 - k * 0.9, 10.0 - k * (1.3 - droop), 0), spine * rz(0.5), Vector3(1.8 - k * 0.4, 1.8 - k * 0.3, 2.6 - k * 0.7), SideRigs.mul(d["cape"], 1.05 - k * 0.1))
+
+	# -------------------------------------------------------------- IL CAMPANARO: gigante snodato della vetta
+	func _campanaro() -> void:
+		var t := clock
+		var state := str(st.get("boss_state", "sleep"))
+		var bow := clampf(float(st.get("bow", 0.0)), 0.0, 1.0)
+		var breathe := sin(t * 1.45) * 0.22
+		var hip := Vector3(-bow * 1.8, 13.5 - bow * 3.2 + breathe, 0)
+		var spine := rz(-0.2 - bow * 0.62)
+		var up := func(v: Vector3) -> Vector3: return hip + spine * v
+		var robe := hx("#3e2b46")
+		# Il saio arriva a terra in falde pesanti e lerce, con l'orlo spezzato in punte irregolari.
+		for i in 9:
+			var k := i / 8.0
+			var wide := lerpf(6.2, 3.9, k)
+			var rag := 0.5 * sin(i * 4.7)
+			flat_box(Vector3(-0.8 * (1.0 - k), 1.0 + i * 1.45, 0), Vector3(wide * 1.22, 1.7 + rag, wide * 1.52), SideRigs.mul(robe, 0.57 + k * 0.3))
+		_cloth(hip, 12.4, 4.5, robe, false, 0.0, true)
+		vox("camp_chest", hip, spine)
+		# Spalle enormi e spioventi: la silhouette resta leggibile anche nella foschia della vetta.
+		for side: float in [-1.0, 1.0]:
+			var sh: Vector3 = up.call(Vector3(-0.2, 9.6, side * 5.9))
+			box(sh, spine * rz(side * 0.08), Vector3(5.8, 4.4, 4.4), SideRigs.mul(hx("#513657"), 0.82 if side < 0.0 else 1.0))
+			for tear in 3:
+				box(sh + Vector3(-1.0 - tear * 0.5, -2.0 - tear * 1.1, side * (1.0 + tear * 0.35)), rz(-0.25), Vector3(1.1, 2.6, 1.5), hx("#302133"))
+		# Catene trasversali e doppio giro alla cintura, con maglie alternate e tratti arrugginiti.
+		for i in 15:
+			var z := -5.6 + i * 0.8
+			var p: Vector3 = up.call(Vector3(4.5, 8.8 - absf(z) * 0.32, z))
+			box(p, spine * rz(0.78 if i % 2 else 0.0), Vector3(0.72, 1.15, 0.8), hx("#77717b") if i % 3 else hx("#4a4248"))
+		for i2 in 13:
+			var k2 := i2 / 12.0
+			var p2: Vector3 = up.call(Vector3(4.7, 11.0 - k2 * 8.0, -5.0 + k2 * 10.0))
+			box(p2, spine * rz(-0.55 + (0.7 if i2 % 2 else 0.0)), Vector3(0.7, 1.1, 0.75), hx("#8a858d") if i2 % 2 else hx("#514950"))
+		for belt in 3:
+			for j in 11:
+				var z2 := -4.6 + j * 0.92
+				box(up.call(Vector3(4.1, 1.5 + belt * 1.15 - 0.35 * cos(z2 * 0.45), z2)), spine, Vector3(0.65, 0.72, 0.8), hx("#66616a") if j % 2 else hx("#3d383f"))
+		# La piccola campana sul petto e' bronzea, crepata e annerita dal fuoco.
+		vox("camp_bell", up.call(Vector3(5.0, 4.7, 0)), spine * Basis.from_scale(Vector3.ONE * 0.72))
+		var head: Vector3 = up.call(Vector3(1.1, 13.1, 0))
+		vox("camp_head", head, spine * rz(0.08 + bow * 0.18))
+		# Le braccia arrivano quasi a terra; durante le finestre utili seguono esattamente le regole del boss.
+		for side2: float in [-1.0, 1.0]:
+			var shoulder: Vector3 = up.call(Vector3(0.0, 9.3, side2 * 6.0))
+			var rest := Vector3(7.0, 2.1 + breathe, side2 * 6.4)
+			var grip := rest
+			var active := is_equal_approx(side2, float(st.get("side", 1.0)))
+			if state == "raise" and active:
+				grip = rest.lerp(Vector3(9.0, 32.5, side2 * 5.0), clampf(float(st.get("lift", 0.0)), 0.0, 1.0))
+			elif state == "down" and active:
+				grip = Vector3(clampf(float(st.get("reach", 18.0)), 12.0, 28.0), 1.8, side2 * 3.0)
+			elif state == "toll_tel" and side2 > 0.0:
+				grip = rest.lerp(Vector3(8.0, 32.0, 5.0), clampf(float(st.get("lift", 0.0)), 0.0, 1.0))
+			elif state == "toll" and side2 > 0.0:
+				grip = Vector3(10.0, 8.0, 5.0)
+			_camp_arm(shoulder, grip, side2, side2 > 0.0)
+
+	func _camp_arm(shoulder: Vector3, grip: Vector3, side: float, clapper: bool) -> void:
+		var dim := 0.74 if side < 0.0 else 1.0
+		var arm := SideRigs.ik(shoulder, grip, 14.5, 14.5, -1.0)
+		bone(shoulder, arm[0], 3.5, SideRigs.mul(hx("#46304d"), dim))
+		# Maniche a brandelli sul braccio, fasce grigie e sporche sull'avambraccio.
+		for i in 6:
+			var a: Vector3 = (arm[0] as Vector3).lerp(arm[1], i / 6.0)
+			var b: Vector3 = (arm[0] as Vector3).lerp(arm[1], (i + 1) / 6.0)
+			bone(a, b, 2.9 if i < 2 else 2.5, SideRigs.mul(hx("#77717d") if i % 2 else hx("#514b55"), dim), 1)
+		var wrist: Vector3 = arm[1]
+		box(wrist, Basis.IDENTITY, Vector3(3.8, 2.2, 4.0), SideRigs.mul(hx("#39363e"), dim))
+		box(wrist + Vector3(0, 0.7, 0), Basis.IDENTITY, Vector3(4.0, 0.65, 4.2), SideRigs.mul(hx("#85818a"), dim))
+		vox("camp_hand", wrist + Vector3(0.7, -1.2, 0), Basis.from_scale(Vector3.ONE * 1.05))
+		# Quattro dita lunghe, ossute e artigliate: non un semplice cubo al posto della mano.
+		for finger in 4:
+			var z := -1.8 + finger * 1.2
+			var from := wrist + Vector3(1.5, -1.4, z)
+			var knuckle := from + Vector3(1.2, -1.7 - 0.35 * (finger % 2), z * 0.1)
+			var tip := knuckle + Vector3(0.8, -1.8, -z * 0.12)
+			bone(from, knuckle, 0.78, SideRigs.mul(hx("#a19aa6"), dim), 1)
+			bone(knuckle, tip, 0.62, SideRigs.mul(hx("#817986"), dim), 1)
+			box(tip + Vector3(0.25, -0.4, 0), rz(-0.4), Vector3(0.65, 1.0, 0.65), hx("#c2b8ad"))
+		if clapper:
+			var end := wrist + Vector3(1.5, -8.5, 0)
+			for link in 5:
+				var p := wrist.lerp(end, (link + 0.5) / 5.0)
+				box(p, rz(0.7 if link % 2 else 0.0), Vector3(0.75, 1.55, 0.8), hx("#6c635f") if link % 2 else hx("#413b3c"))
+			vox("camp_clapper", end + Vector3(0, -2.0, 0), Basis.from_scale(Vector3.ONE * 1.05))
 
 	# -------------------------------------------------------------- in tunica fino a terra: niente gambe, scivolano
 	func _robed() -> void:

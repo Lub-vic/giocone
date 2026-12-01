@@ -69,10 +69,16 @@ static func update(m, dt: float) -> void:
 	if messenger_beat.size() > 0:
 		_run_messenger(m, dt)
 		return
-	if m.state != "play" or Story.barn_status(m) in ["approach", "active"]:
+	if m.state != "play" or Story.barn_status(m) in ["approach", "march", "active", "final"]:
+		return
+	# prima del rapimento, e finche' l'apparecchio e' a terra, non arriva nessuno
+	if not Story.village_free(m) and not (Story.is_done(m, W3DCine.FLAG) and Story.has_chrono(m)):
 		return
 	var b := next_due(m)
 	if b.is_empty():
+		return
+	# una meta alla volta: la successiva si annuncia quando quella aperta e' chiusa
+	if str(b["tipo"]) in ["paesano", "traccia"] and not open_sites(m).is_empty():
 		return
 	var gap := float(StoryClock.data.get("distanza_minima_fra_momenti_secondi", 90.0))
 	if m.persist.has(LAST) and StoryClock.now(m) - float(m.persist[LAST]) < gap:

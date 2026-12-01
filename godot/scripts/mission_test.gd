@@ -112,27 +112,30 @@ static func _mission_one(m) -> void:
 	check(open_count(m) == 4, "prima del rapimento c'e' solo la prima ondata: " + str(open_count(m)))
 	step(m)
 	check(Story.inv_wave(m) == 1, "senza Cronotone non arrivano altre ondate")
-	# il ferito sulla strada
-	at(m, 2.01)
-	var said := await _wait_beat(m, "ferito")
-	check(said == "UN FERITO", "al minuto 2 arriva il ferito: " + said)
+	# prima del rapimento il ferito non arriva
+	at(m, 3.01)
+	StoryBeats.update(m, 0.1)
+	check(StoryBeats.messenger_beat.is_empty() and not StoryBeats.done(m, "ferito"), "prima del rapimento nessun messaggero")
 	kill_wave(m, 1)
 	step(m)
 	check(not Story.village_free(m) and Story.inv_wave(m) == 1, "chi li abbatte subito aspetta il rapimento")
 	# rapimento avvenuto e Cronotone in mano
 	f[W3DCine.FLAG] = true
 	f[Story.CHRONO] = true
-	at(m, 5.0)
+	at(m, 3.2)
+	var said := await _wait_beat(m, "ferito")
+	check(said == "UN FERITO", "dopo il rapimento arriva il ferito: " + said)
+	at(m, 4.0)
 	Story.start_sing(m)
 	Story.power_up(m)
 	step(m)
 	check(Story.inv_wave(m) == 2 and open_count(m) == 3, "seconda ondata dopo il Cronotone: %d, aperti %d" % [Story.inv_wave(m), open_count(m)])
 	step(m)
 	check(Story.inv_wave(m) == 2, "la terza aspetta che la seconda sia quasi finita")
-	at(m, 10.01)
+	at(m, 7.01)
 	step(m)
 	check(Story.inv_wave(m) == 3, "alla scadenza la terza arriva comunque")
-	check(Story.sing(m) == 2, "singolarita' ancora aperta al minuto 10")
+	check(Story.sing(m) == 2, "singolarita' ancora aperta al minuto 7")
 	kill_wave(m, 2)
 	kill_wave(m, 3)
 	step(m)
@@ -383,25 +386,25 @@ static func _clearing(m) -> void:
 	check(step(m) == "UNA VOCE LONTANA" or Story.flags(m).has("campana_suonata"), "un minuto dopo suona la campana")
 
 
-## il rapimento vero: con l'orologio acceso la sequenza parte al minuto 4, non prima, anche accanto al villaggio
+## il rapimento vero: lontano dal villaggio la sequenza parte al minuto 1, non prima
 static func _abduction(m) -> void:
 	var f := Story.flags(m)
 	for key in [Story.INV, W3DCine.FLAG, Story.CHRONO, Story.SING, "radura_done"]:
 		f.erase(key)
 	f[Story.ESCAPE_INTRO] = true
 	var sk: W3DSkin = m.skin
-	await go(m, m.cell_pos(m.SEEDS[0] + Vector2i(0, 30)), 30)
-	at(m, 3.0)
+	await go(m, m.cell_pos(m.SEEDS[0] + Vector2i(60, 0)), 30)
+	at(m, 0.8)
 	Story.ufo_wait = 30.0
 	m.state = "play"
 	Story.update(m, 0.1)
-	check(sk.cine == null or not sk.cine.active, "vicino al villaggio al minuto 3 il rapimento non parte")
-	at(m, 4.02)
+	check(sk.cine == null or not sk.cine.active, "lontano dal villaggio, prima del minuto 1 il rapimento non parte")
+	at(m, 1.02)
 	m.state = "play"
 	m.enemies.clear()
 	m.player.hp = m.player.max_hp
 	Story.update(m, 0.1)
-	check(sk.cine != null and sk.cine.active, "al minuto 4 parte la sequenza del rapimento")
+	check(sk.cine != null and sk.cine.active, "al minuto 1 parte la sequenza del rapimento")
 
 
 ## il volo, anche se il rapimento avviene accanto al villaggio, e' lungo: si riproduce davvero e si misura

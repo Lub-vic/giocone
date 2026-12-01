@@ -42,11 +42,12 @@ static func run(m) -> void:
 	m.persist["play_t"] = 590.0
 	check(absf(StoryClock.now(m) - 90.0) < 0.01, "conta il tempo di gioco da quel momento")
 
-	# rapimento al minuto 4
-	at(m, 3.9)
-	check(not StoryClock.ready(m, "rapimento"), "rapimento: non prima del minuto 4")
-	at(m, 4.01)
-	check(StoryClock.ready(m, "rapimento"), "rapimento: al minuto 4")
+	# rapimento al minuto 1
+	at(m, 0.9)
+	check(not StoryClock.ready(m, "rapimento"), "rapimento: non prima del minuto 1")
+	check(StoryClock.ready(m, "rapimento", 0.0), "rapimento: subito, arrivando al villaggio")
+	at(m, 1.01)
+	check(StoryClock.ready(m, "rapimento"), "rapimento: al minuto 1")
 
 	# chi e' occupato ha fino a 2 minuti
 	at(m, 4.01)
@@ -63,19 +64,19 @@ static func run(m) -> void:
 	m.area = "world"
 	check(StoryClock.ready(m, "rapimento"), "appena fuori, parte")
 
-	# la singolarita' si chiude al minuto 12, ma dura almeno 3 minuti
+	# la singolarita' si chiude al minuto 9, ma dura almeno 3 minuti
 	var f := Story.flags(m)
 	f.erase(Story.INV)
 	at(m, 6.0)
 	Story.start_sing(m)
 	Story.power_up(m)
 	m.state = "play"
-	at(m, 11.9)
+	at(m, 8.9)
 	Story._sing_clock(m)
-	check(Story.sing(m) == 2, "singolarita' ancora aperta prima del minuto 12")
-	at(m, 12.01)
+	check(Story.sing(m) == 2, "singolarita' ancora aperta prima del minuto 9")
+	at(m, 9.01)
 	Story._sing_clock(m)
-	check(Story.sing(m) == 0, "singolarita' chiusa al minuto 12")
+	check(Story.sing(m) == 0, "singolarita' chiusa al minuto 9")
 	at(m, 20.0)
 	Story.start_sing(m)
 	Story.power_up(m)

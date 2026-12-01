@@ -851,6 +851,9 @@ const BIO_GROUND := [Color(0, 0, 0, 0), Color(0.10, 0.12, 0.17, 0.55), Color(0.0
 		Color(0.20, 0.18, 0.25, 0.5), Color(0.50, 0.58, 0.68, 0.75), Color(0.16, 0.06, 0.04, 0.6)]
 
 
+var river_fn := Callable()      # il mondo di gioco dice dove passa il fiume
+
+
 func _near_edge(p: Vector2, d: float) -> bool:
 	return bool(edge_fn.call(p + Vector2(d, 0))) or bool(edge_fn.call(p - Vector2(d, 0))) or bool(edge_fn.call(p + Vector2(0, d))) or bool(edge_fn.call(p - Vector2(0, d)))
 
@@ -864,6 +867,8 @@ func _ground_col(p: Vector2, rd: float, rw: float) -> Color:
 		# oltre la costa dell'isola: acqua scura
 		var wn := n_soil.get_noise_2d(p.x * 2.0, p.y * 2.0) * 0.5 + 0.5
 		var wv := sin(p.x * 3.1 + p.y * 1.7) * sin(p.y * 2.3 - p.x * 1.1) * 0.5 + 0.5
+		if river_fn.is_valid() and bool(river_fn.call(p)):      # il fiume ferma l'eroe: piu' chiaro del mare, si riconosce subito
+			return Color(0.06, 0.17, 0.27).lerp(Color(0.22, 0.45, 0.58), smoothstep(0.35, 0.85, wn * 0.45 + wv * 0.55))
 		return Color(0.02, 0.05, 0.08).lerp(Color(0.06, 0.12, 0.17), wn * 0.6 + wv * 0.4)
 	var c0 := _ground_col0(p, rd, rw)
 	if bio_fn.is_valid() and rd > rw * 0.5 + 0.6:

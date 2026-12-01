@@ -76,6 +76,7 @@ var throw_t := 9.0
 var reached := 0                # rampa piu' alta raggiunta
 var checkpoint := 0             # l'inizio del tratto raggiunto: da li' si riparte
 var puzzles := ClimbPuzzles.new()
+var boss                       # il Campanaro, creato dopo la pianta della torre
 var h := {}                     # l'eroe
 var stain := {}                 # le anime rimaste a terra: {u, y, f, souls}
 var no_bells := false
@@ -111,6 +112,7 @@ func _init() -> void:
 		if (i2 % 2 == 0 or i2 == 3) and gap_at(i2, broken_u).is_empty():
 			ladders.append({"from": i2, "u": broken_u, "broken": true})
 	puzzles.setup(self)
+	boss = ClimbBoss.new(self)
 	for l: Dictionary in ladders:      # dove c'e' un enigma la scala puo' non esistere proprio
 		var gate := puzzles.gate_on(l["from"])
 		if not bool(l["broken"]) and not gate.is_empty():
@@ -249,6 +251,7 @@ func restart(f: int) -> void:
 	crow_in = 7.0
 	foes.clear()
 	puzzles.reset_unsolved()
+	boss.reset()
 	if no_foes:
 		return
 	for i in WALKERS.size():
@@ -486,6 +489,7 @@ func _update_bolts(dt: float, inp: Dictionary) -> void:
 				emit("rimbalzo", m["u"], m["y"])
 		if float(m["far"]) > 0.0 and puzzles.bolt_hit(m):
 			m["far"] = 0.0
+	boss.bolt_hits()
 	bolts = bolts.filter(func(x): return float(x["far"]) > 0.0)
 
 
@@ -615,6 +619,7 @@ func step(dt: float, inp: Dictionary, vitals = null) -> void:
 	_update_foes(dt)
 	_update_bolts(dt, inp)
 	puzzles.update(dt, inp)
+	boss.step(dt)
 	if h["state"] == "walk" and int(h["f"]) in ClimbPuzzles.SECTION_STARTS and int(h["f"]) > checkpoint:
 		checkpoint = h["f"]
 		emit("tratto", h["u"], h["y"])
@@ -652,4 +657,5 @@ func step(dt: float, inp: Dictionary, vitals = null) -> void:
 
 
 func at_goal() -> bool:
-	return bool(puzzles.of("fulmine")["solved"]) and int(h["f"]) == top and h["state"] == "walk" and float(h["u"]) >= goal_u - 8.0
+	var boss_done: bool = no_foes or boss.defeated()
+	return boss_done and bool(puzzles.of("fulmine")["solved"]) and int(h["f"]) == top and h["state"] == "walk" and float(h["u"]) >= goal_u - 8.0

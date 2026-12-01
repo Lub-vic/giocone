@@ -3802,9 +3802,17 @@ func _edge_game(p: Vector2) -> bool:
 	if not gm.inb(c):
 		return true
 	var ei: int = gm.idx(c)
+	# il fiume e' acqua come quella della costa (riva, niente piante sopra): la logica ferma li' l'eroe, quindi si deve vedere
+	if gm.water.size() > ei and gm.water[ei] == 1 and gm.bridge[ei] == 0:
+		return true
 	if bg_tid != -1 and OS.get_thread_caller_id() == bg_tid:
 		return bg_map["outside"][ei] == 1 and bg_map["grid"][ei] == 0 and (bg_map["gen"] as Dictionary).has(Vector2i(c.x / gm.CH, c.y / gm.CH))
 	return gm.outside[ei] == 1 and gm.grid[ei] == 0 and gm.gen_chunks.has(Vector2i(c.x / gm.CH, c.y / gm.CH))
+
+
+func _river_game(p: Vector2) -> bool:
+	var c := Vector2i(floori(p.x + world_off.x), floori(p.y + world_off.y))
+	return gm.inb(c) and gm.water.size() > gm.idx(c) and gm.water[gm.idx(c)] == 1 and gm.bridge[gm.idx(c)] == 0
 
 
 ## minimappa del mondo 3D: strade, case e bordo dell'isola nella finestra di 70x50 celle attorno al giocatore
@@ -3823,6 +3831,11 @@ func _update_minimap() -> void:
 			var c := Vector2i(ox + x, oy + y)
 			if gm.outside[gm.idx(c)] == 1 and gm.grid[gm.idx(c)] == 0 and gm.gen_chunks.has(Vector2i(c.x / gm.CH, c.y / gm.CH)):
 				im.set_pixel(x, y, Color(0.02, 0.05, 0.08))
+	for y in ch:
+		for x in cw:
+			var wi: int = gm.idx(Vector2i(ox + x, oy + y))
+			if gm.water.size() > wi and gm.water[wi] == 1 and gm.bridge[wi] == 0:
+				im.set_pixel(x, y, Color(0.13, 0.3, 0.48))
 	for i in segs_a.size():
 		var a: Vector2 = segs_a[i] + world_off - Vector2(ox, oy)
 		var b: Vector2 = segs_b[i] + world_off - Vector2(ox, oy)
@@ -4489,6 +4502,7 @@ func _world_init() -> void:
 	_gen_roads()
 	# il falo' del villaggio di gioco coincide con il primo falo' del motore: stesse strade organiche, stessa partenza
 	world_off = Vector2(gm.SEEDS[0]) + Vector2(3.5, 0.5) - (bonfires[1] as Vector2)
+	_clip_engine_roads()
 	_game_roads_build()
 	_merge_broken_keys()
 	if OS.get_cmdline_user_args().has("--listkinds"):
@@ -4499,6 +4513,7 @@ func _world_init() -> void:
 		print("KINDS ", cnt)
 	no_base_fires = false
 	edge_fn = Callable(self, "_edge_game")
+	river_fn = Callable(self, "_river_game")
 	house_doors.clear()
 	doors_seen.clear()
 	gm.doors.clear()
@@ -4527,6 +4542,47 @@ func _world_init() -> void:
 	_stream(true)
 	pos = sp
 	_world_update()
+
+
+## le vie proprie del motore servono solo dentro il villaggio, dove quelle della mappa sono nascoste. Fuori sarebbero
+## strade fantasma che la logica non conosce: la principale correva a est fin dentro il fiume, coprendolo, e chi la
+## seguiva urtava una barriera invisibile
+const ENGINE_ROAD_MARGIN := 6      # celle oltre la cinta, perche' i raccordi le raggiungano
+
+
+func _clip_engine_roads() -> void:
+	var half := Vector2(VILLAGE_KEEP + Vector2i(ENGINE_ROAD_MARGIN, ENGINE_ROAD_MARGIN))
+	var mid := Vector2(gm.SEEDS[0]) + Vector2(0.5, 0.5) - world_off
+	var keep := Rect2(mid - half, half * 2.0)
+	var from := PackedVector2Array()
+	var to := PackedVector2Array()
+	var wide := PackedFloat32Array()
+	for i in segs_a.size():
+		var a: Vector2 = segs_a[i]
+		var d: Vector2 = segs_b[i] - a
+		var t0 := 0.0
+		var t1 := 1.0
+		for axis in 2:
+			if absf(d[axis]) < 0.0001:
+				if a[axis] < keep.position[axis] or a[axis] > keep.end[axis]:
+					t1 = -1.0
+				continue
+			var u := (keep.position[axis] - a[axis]) / d[axis]
+			var v := (keep.end[axis] - a[axis]) / d[axis]
+			t0 = maxf(t0, minf(u, v))
+			t1 = minf(t1, maxf(u, v))
+		if t1 - t0 <= 0.01:
+			continue
+		from.append(a + d * t0)
+		to.append(a + d * t1)
+		wide.append(segs_w[i])
+	segs_a.clear()
+	segs_a.append_array(from)
+	segs_b.clear()
+	segs_b.append_array(to)
+	segs_w.clear()
+	for w in wide:
+		segs_w.append(w)
 
 
 ## le cose distrutte dal giocatore nel mondo restano nascoste
@@ -4600,6 +4656,7 @@ func _world_unstash() -> void:
 	vp.size = Vector2i(960, 540)
 	post_mat.set_shader_parameter("px", Vector2(960, 540))
 	edge_fn = Callable(self, "_edge_game")
+	river_fn = Callable(self, "_river_game")
 	bio_fn = Callable(self, "_bio_game")
 	grid_road_fn = Callable()
 	ed_set_area("world")
@@ -5032,6 +5089,7 @@ func _process_inner(dt: float) -> void:
 		_elev_set(false)
 		gm.mm3d = null
 		edge_fn = Callable()
+		river_fn = Callable()
 		grid_road_fn = Callable()
 		vp.size = Vector2i(960, 540)
 		post_mat.set_shader_parameter("px", Vector2(960, 540))

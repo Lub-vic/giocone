@@ -469,6 +469,9 @@ func _ready() -> void:
 
 	if OS.get_cmdline_user_args().has("--scalatatest"):
 		ClimbTest.run.call_deferred(self)
+	if OS.get_cmdline_user_args().has("--campanaroshot"):
+		var boss_preview = load("res://scripts/climb_boss_preview.gd")
+		boss_preview.run.call_deferred(self)
 	Game.setup_input()
 	Keybinds.init()
 	if OS.get_cmdline_user_args().size() == 0:
@@ -7005,6 +7008,8 @@ func obj_targets() -> Array:
 			var g := main_gate()
 			if g != "" and ENTR.has(g):
 				out.append({"p": cell_pos(ENTR[g]), "c": gold, "n": str(DUNS[g]["n"])})
+		if Story.urgent(self):
+			return out      # una cosa alla volta: niente frecce degli incarichi finche' c'e' un'urgenza
 		for site_id in StoryBeats.open_sites(self):
 			out.append({"p": StoryBeats.site_pos(self, site_id), "c": green, "n": "IL FRATELLO SCOMPARSO" if site_id == "paesano" else "TRACCIA"})
 		if StoryBeats.waiting(self):
@@ -8993,6 +8998,9 @@ func interact(p) -> void:
 		"portal":
 			if p.dest == "world" and area == "d0" and not persist["bosses"].has("boss_jailer"):
 				say("LA PORTA E' SBARRATA: IL CARCERIERE TIENE LA CHIAVE")
+				return
+			if p.dest == "d7":      # la vecchia arena disegnata in 2D: il campanile si affronta con la scalata (campaign.gd)
+				say("IL PORTALE E' MURATO DALLE MACERIE")
 				return
 			if TemporalLocks.door_sealed(self, p.dest):
 				TemporalLocks.touch_door(self)

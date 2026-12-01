@@ -1,5 +1,6 @@
 class_name Player
 extends Node2D
+const BlockLog := preload("res://scripts/block_log.gd")
 
 var main
 var cls := "cavaliere"
@@ -683,7 +684,9 @@ func _process(dt: float) -> void:
 	vel += kb
 	kb = kb.move_toward(Vector2.ZERO, 700.0 * dt)
 	if veh.is_empty():
+		var before := position
 		main.move_body(self, vel * dt, radius)
+		BlockLog.watch(self, before, vel * dt, dt)
 	else:
 		main.move_vehicle(self, vel * dt, radius, str(veh["id"]))
 	if rolling:
@@ -1116,6 +1119,10 @@ func cycle_lock() -> void:
 
 func cycle_zoom() -> void:
 	if main.area.begins_with("int|") or main.state != "play":
+		return
+	# nella storia le due modalita' sono spente: in 3D le lame dell'orda non si vedono e gli alleati della tattica
+	# sono identici agli scheletri nemici, cosi' sembra che i nemici si uccidano da soli
+	if not main.run_mode and not main.testing:
 		return
 	var nz := (zmode + 1) % 3
 	if nz == 1 and focus < 30.0:

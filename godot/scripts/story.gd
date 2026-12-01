@@ -685,7 +685,7 @@ static func update(m, dt: float) -> void:
 	if not is_done(m, ESCAPE_INTRO) and m.persist["bosses"].has("boss_jailer") and m.state == "play":
 		_run_to_hero(m, dt)
 	if is_done(m, ESCAPE_INTRO) and not is_done(m, W3DCine.FLAG) and m.state == "play":
-		# l'ufo arriva dopo circa un minuto di cammino verso il villaggio (o appena si e' vicini al villaggio)
+		# l'ufo arriva dopo circa un minuto di cammino verso il villaggio, o subito se si arriva prima nei suoi pressi
 		ufo_wait += dt      # conta il tempo di gioco (non solo i passi: il rilevamento del movimento rallentava il conto)
 		var near_v: bool = m.player.position.distance_to(m.cell_pos(m.SEEDS[0])) < 40.0 * 16.0
 		# il precarico del volo serve solo poco prima: tenerlo acceso per minuti pesava su tutto il gioco
@@ -696,7 +696,7 @@ static func update(m, dt: float) -> void:
 		if int(ufo_wait) != ufo_log and int(ufo_wait) % 15 == 0:
 			ufo_log = int(ufo_wait)
 			print("UFO attesa cammino: ", ufo_log, "/", int(UFO_AFTER), " s, vicino al villaggio=", near_v)
-		var time_up: bool = StoryClock.ready(m, "rapimento") if StoryClock.on(m) else (ufo_wait > UFO_AFTER or near_v)
+		var time_up: bool = StoryClock.ready(m, "rapimento", 0.0 if near_v else -1.0) if StoryClock.on(m) else (ufo_wait > UFO_AFTER or near_v)
 		if time_up and ufo_wait > 6.0 and m.skin is W3DSkin and (m.skin as W3DSkin).start_cine():
 			print("UFO: sequenza avviata")
 			ufo_wait = 0.0
@@ -749,6 +749,15 @@ static func _bell_update(m) -> void:
 
 static func say_line(m, who: String, text: String) -> void:
 	StoryBeats.speak(m, who, text)
+
+
+## invasione, apparecchio da recuperare o assalto al fienile: tutto il resto aspetta
+static func urgent(m) -> bool:
+	if m.run_mode:
+		return false
+	if m.persist["bosses"].has("boss_jailer") and not village_free(m):
+		return true
+	return device_cell(m) != null or barn_status(m) in ["approach", "march", "active", "final"]
 
 
 ## testo dell'obiettivo (vuoto se nessun evento di storia e' in corso)

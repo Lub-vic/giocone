@@ -11,7 +11,7 @@ const NEAR := 150.0        # "c'e' un nemico vicino"
 
 # in ordine di precedenza
 const BASE := ["move", "aim", "attack", "dash", "parry", "heavy", "spell", "lock", "flask", "interact", "swap", "item", "bag", "pause"]
-const OUT := ["view", "zoom", "rally", "camera", "map"]
+const OUT := ["view", "camera", "map"]
 
 static var cur := ""
 static var cur_t := 0.0
