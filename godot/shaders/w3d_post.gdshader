@@ -21,6 +21,10 @@ uniform float mono = 0.0;
 uniform float foto_contrasto = 1.0;
 uniform float foto_luce = 1.0;
 uniform float foto_perno = 0.24;
+// stile alternativo del duello: dove la maschera segna il custode l'immagine resta nitida, altrove si torna alla
+// griglia solita (i punti a 960x540), cosi' il resto non cambia
+uniform float custode = 0.0;
+uniform sampler2D custode_mask : filter_linear, repeat_disable;
 
 float luma(vec3 c) {
 	return dot(c, vec3(0.3, 0.59, 0.11));
@@ -31,6 +35,10 @@ void fragment() {
 	vec2 fish_q = uv - 0.5;
 	uv = 0.5 + fish_q * (1.0 + fisheye * dot(fish_q, fish_q) * 2.0);
 	vec2 o = 1.0 / px;
+	float nitido = custode > 0.5 ? step(0.5, texture(custode_mask, UV).a) : 0.0;
+	if (custode > 0.5 && nitido < 0.5) {
+		uv = (floor(uv * px) + 0.5) / px - vec2(0.25) / px;
+	}
 	float split = 0.0;
 	if (warp_k > 0.001 && warp_r > 0.001) {
 		// la bolla piega lo spazio: l'immagine si torce e si gonfia lungo il bordo
@@ -59,6 +67,13 @@ void fragment() {
 	uv.x += blk * glitch * 0.1 * (fract(sin(tk * 5.7 + floor(uv.y * 11.0) * 3.1) * 733.1) - 0.5);
 	uv.x += (fract(sin(tk * 33.1) * 4375.8) - 0.5) * 0.012 * glitch;
 	vec3 c = texture(TEXTURE, uv).rgb;
+	if (nitido > 0.5) {
+		// i suoi bordi si ammorbidiscono qui, solo su di lui: media coi punti accanto (a piena risoluzione)
+		vec2 q1 = vec2(1.0 / 1920.0, 1.0 / 1080.0);
+		vec3 near4 = texture(TEXTURE, uv + vec2(q1.x, 0.0)).rgb + texture(TEXTURE, uv - vec2(q1.x, 0.0)).rgb
+				+ texture(TEXTURE, uv + vec2(0.0, q1.y)).rgb + texture(TEXTURE, uv - vec2(0.0, q1.y)).rgb;
+		c = mix(c, near4 * 0.25, smoothstep(0.04, 0.2, distance(c, near4 * 0.25)) * 0.65);
+	}
 	if (glitch > 0.001) {
 		// aberrazione cromatica marcata: i tre canali si separano in orizzontale e un po' in verticale
 		float ca = glitch * 5.0;
@@ -96,7 +111,7 @@ void fragment() {
 		}
 		linea = mix(linea, max(linea, smoothstep(0.13, 0.34, profilo / (chiaro + 0.09)) * notte_forza), notte);
 	}
-	c *= 1.0 - linea;
+	c *= 1.0 - linea * (1.0 - nitido);
 	float ll = luma(c);
 	c = mix(vec3(ll), c, 0.85);
 	c *= mix(vec3(0.88, 0.94, 1.12), vec3(1.03, 0.99, 0.95), smoothstep(0.08, 0.5, ll));
@@ -120,7 +135,7 @@ void fragment() {
 		float ml = luma(c);
 		c = mix(c, clamp((vec3(ml) - 0.18) * 1.5 + 0.18, 0.0, 1.0) * vec3(0.85, 0.95, 1.15), mono);
 	}
-	c = floor(c * 40.0 + 0.5) / 40.0;
+	c = mix(floor(c * 40.0 + 0.5) / 40.0, c, nitido);
 	vec2 inside = step(vec2(0.0), uv) * step(uv, vec2(1.0));
 	c *= inside.x * inside.y;
 	COLOR = vec4(c, 1.0);

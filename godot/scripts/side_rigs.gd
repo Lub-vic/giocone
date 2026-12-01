@@ -125,6 +125,28 @@ static var _meshes := {}
 static var _cube: ArrayMesh
 
 
+## le figure che si possono esportare (quelle fatte con lo scheletro comune: busto, due braccia, due gambe)
+static func exportable() -> Array:
+	var out: Array = ["skeleton", "skeleton_rags", "skel_archer", "zombie", "ghoul", "knight_fallen", "hero_necro", "hero_hero", "hero_hunter", "hero_cleric"]
+	for key: String in FOLK:
+		out.append(key)
+	return out
+
+
+## i pezzi di una figura nella posa di partenza (ferma, in piedi): {pezzo: {frame, verts, colors}}
+static func bind_parts(sk: W3DSkin, kind: String) -> Dictionary:
+	var r := Rig.new()
+	r.setup(sk, kind, false)
+	r.capture = {}
+	var s := {"x": 0.0, "t": 0.0, "face": 1.0, "state": "idle", "air": false, "aim": Vector2.RIGHT, "wind": 0.0, "strike": 0.0}
+	if kind.begins_with("hero_"):
+		s["weapon"] = "staff" if kind == "hero_necro" else "sword"
+	r.drive(s)
+	var out: Dictionary = r.capture
+	r.free()
+	return out
+
+
 static func make(sk: W3DSkin, kind: String) -> Rig:
 	var r := Rig.new()
 	r.setup(sk, kind)
@@ -536,8 +558,13 @@ class Rig:
 	var air_from := 0.0
 	var st := {}
 	var mat: Material
+	# i pezzi con un nome (testa, cosce, braccia, arma...): si possono esportare e sostituire (modelli.gd)
+	var tag := ""                   # il pezzo che si sta disegnando; "" = parte che resta del gioco (stoffe, corde)
+	var tag_frames := {}            # pezzo -> dove sta in questo fotogramma
+	var custom := {}                # pezzo -> la maglia venuta dal file modificato
+	var capture = null              # durante l'esportazione: pezzo -> [{xf, verts, colors}]
 
-	func setup(sk: W3DSkin, name_: String) -> void:
+	func setup(sk: W3DSkin, name_: String, with_custom := true) -> void:
 		kind = name_
 		mat = sk.stand_material()
 		add_child(lean)
@@ -553,6 +580,55 @@ class Rig:
 		mi.custom_aabb = AABB(Vector3(-7, -2, -7), Vector3(14, 14, 14)) if name_ == "campanaro" else AABB(Vector3(-4, -2, -4), Vector3(8, 8, 8))
 		mi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_ON
 		holder.add_child(mi)
+		if with_custom and Modelli.has_file("fig_" + name_):
+			_load_custom(sk)
+
+	## i pezzi presi dal file modificato; quelli che nel file mancano restano disegnati dal gioco
+	func _load_custom(sk: W3DSkin) -> void:
+		var file := Modelli.load_parts("fig_" + kind)
+		if file.is_empty():
+			return
+		var bind := SideRigs.bind_parts(sk, kind)
+		for key: String in file:
+			if not bind.has(key):
+				continue
+			var piece := MeshInstance3D.new()
+			piece.mesh = Modelli.part_mesh(file[key], bind[key]["frame"])
+			piece.material_override = mat
+			piece.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_ON
+			piece.visible = false
+			holder.add_child(piece)
+			custom[key] = piece
+
+	## il primo elemento di un pezzo ne fissa la posizione. Vero = quel pezzo viene dal file: i cubi non si disegnano
+	func _piece(xf: Transform3D) -> bool:
+		if tag == "":
+			return false
+		if not tag_frames.has(tag):
+			tag_frames[tag] = xf
+			if custom.has(tag):
+				(custom[tag] as MeshInstance3D).transform = xf
+				(custom[tag] as MeshInstance3D).visible = true
+		return custom.has(tag)
+
+	## in esportazione: la geometria di un elemento, riportata nel sistema del suo pezzo
+	func _record(mesh: Mesh, xf: Transform3D, tint: Variant) -> void:
+		if capture == null or tag == "" or mesh.get_surface_count() == 0:
+			return
+		if not capture.has(tag):
+			capture[tag] = {"frame": tag_frames[tag], "verts": PackedVector3Array(), "colors": PackedColorArray()}
+		var a: Array = mesh.surface_get_arrays(0)
+		var verts: PackedVector3Array = a[Mesh.ARRAY_VERTEX]
+		var index = a[Mesh.ARRAY_INDEX]
+		var order: PackedInt32Array = index if index != null and (index as PackedInt32Array).size() > 0 else PackedInt32Array(range(verts.size()))
+		var to: Transform3D = (capture[tag]["frame"] as Transform3D).affine_inverse() * xf
+		var out_v: PackedVector3Array = capture[tag]["verts"]
+		var out_c: PackedColorArray = capture[tag]["colors"]
+		for i in order:
+			out_v.append(to * verts[i])
+			out_c.append(tint if tint != null else (a[Mesh.ARRAY_COLOR] as PackedColorArray)[i])
+		capture[tag]["verts"] = out_v
+		capture[tag]["colors"] = out_c
 
 	## inclina di "angle" verso il basso dello schermo, comunque sia girata la figura. Si calcola ogni volta da capo:
 	## sommarlo alla rotazione precedente la farebbe girare su se stessa
@@ -600,7 +676,12 @@ class Rig:
 		holder.basis = Basis(Vector3.UP, PI * 0.5) * Basis.from_scale(Vector3(size, size, size * (1.0 if face >= 0.0 else -1.0)))
 		used = 0
 		shown.clear()
+		tag = ""
+		tag_frames.clear()
 		_draw(dt, moved / maxf(size * SideRigs.V, 0.001))
+		for piece_key: String in custom:
+			if not tag_frames.has(piece_key):
+				(custom[piece_key] as MeshInstance3D).visible = false
 		mm.visible_instance_count = used
 		for key: String in parts:
 			(parts[key] as MeshInstance3D).visible = shown.has(key)
@@ -611,6 +692,11 @@ class Rig:
 		return phase
 
 	func box(at: Vector3, b: Basis, size: Vector3, col: Color) -> void:
+		if tag != "":
+			var replaced := _piece(Transform3D(b, at * SideRigs.V))
+			_record(SideRigs.cube_mesh(), Transform3D(b * Basis.from_scale(size), at * SideRigs.V), SideRigs.toned(col, SideRigs.TONE.get(kind, 1.0)))
+			if replaced:
+				return
 		if used >= SideRigs.MAX_CUBES:
 			return
 		mm.set_instance_transform(used, Transform3D(b * Basis.from_scale(size), at * SideRigs.V))
@@ -625,6 +711,7 @@ class Rig:
 		var d := b - a
 		var length := d.length()
 		var turn := Basis(Vector3.BACK, atan2(d.y, d.x) - PI * 0.5) * Basis(Vector3.RIGHT, atan2(d.z, Vector2(d.x, d.y).length()))
+		_piece(Transform3D(turn, a * SideRigs.V))      # il pezzo di un osso ruota attorno alla sua giuntura
 		if n <= 0:
 			n = maxi(1, int(round(length / (w * 1.15))))
 		for i in n:
@@ -632,6 +719,12 @@ class Rig:
 
 	## una massa a cubi gia' costruita
 	func vox(key: String, at: Vector3, b := Basis.IDENTITY) -> void:
+		if tag != "":
+			var xf := Transform3D(b, at * SideRigs.V)
+			var replaced := _piece(xf)
+			_record(SideRigs.vox_mesh(key, SideRigs.TONE.get(kind, 1.0)), xf, null)
+			if replaced:
+				return
 		if not parts.has(key):
 			var mi := MeshInstance3D.new()
 			mi.mesh = SideRigs.vox_mesh(key, SideRigs.TONE.get(kind, 1.0))
@@ -775,8 +868,11 @@ class Rig:
 			var root := Vector3(hip.x, hip.y, side * 1.7)
 			var leg := SideRigs.ik(root, Vector3(f["x"], float(f["y"]) + 1.1, side * 1.7), thigh, shin, 1.0)
 			var dim := 0.72 if side < 0.0 else 1.0
+			var hand_side := "dietro" if side < 0.0 else "davanti"
+			tag = "coscia_" + hand_side
 			bone(root, leg[0], leg_w, SideRigs.mul(d["leg"], dim))
 			flat_box(leg[0], Vector3.ONE * (leg_w + 0.35), SideRigs.mul(d["leg"], dim * 1.08))
+			tag = "stinco_" + hand_side
 			bone(leg[0], leg[1], leg_w * 0.9, SideRigs.mul(d["shin_col"], dim * 0.95))
 			# il piede: di tacco quando si posa, di punta quando si stacca
 			var tip := 0.0
@@ -789,12 +885,16 @@ class Rig:
 				elif u < 0.15:
 					tip = (0.15 - u) * 2.0
 			var fm := rz(tip)
+			tag = "piede_" + hand_side
 			box((leg[1] as Vector3) + fm * Vector3(0.9, -0.55, 0), fm, Vector3(3, 1.1, 1.7), SideRigs.mul(d["boot"], dim))
+			tag = ""
 		_arm(d, chest, -1.0, false, walking, p, breathe, rec)
 		_torso(d, hip, spine, walking, p)
 		var head_bob := 0.25 * cos(2.0 * TAU * (p - duty * 0.5 - 0.08)) if walking else 0.0
 		var head: Vector3 = up.call(Vector3(0.5 + float(d.get("head_fwd", 0.0)), torso + 2.9, 0)) + Vector3(0, head_bob, 0)
+		tag = "testa"
 		vox(d["head"], head, rz(-lean * 0.4 - strike * 0.12 + float(d.get("tilt", 0.0))))
+		tag = ""
 		_arm(d, chest, 1.0, true, walking, p, breathe, rec)
 
 	## un braccio: spalla, gomito, mano, e cio' che la mano impugna
@@ -829,16 +929,22 @@ class Rig:
 			hand = sh + v + Vector3(strike * -2.0, wind * 1.5, 0)
 		var a := SideRigs.ik(sh, hand, d["upper"], d["fore"], -1.0)
 		var arm_w: float = d["arm_w"]
+		var arm_side := "davanti" if front else "dietro"
+		tag = "braccio_" + arm_side
 		bone(sh, a[0], arm_w, SideRigs.mul(d["arm"], dim))
+		tag = "avambraccio_" + arm_side
 		bone(a[0], a[1], arm_w * 0.9, SideRigs.mul(d["arm"], dim * 0.94))
 		var grip: Vector3 = a[1]
 		if d.get("sleeves", false):      # la manica larga della tunica, che si apre al polso
 			var elbow: Vector3 = a[0]
 			bone(elbow.lerp(grip, 0.35), elbow.lerp(grip, 0.82), arm_w * 1.55, SideRigs.mul(d["arm"], dim * 1.08), 2)
+		tag = "mano_" + arm_side
 		flat_box(grip, Vector3.ONE * 1.3, SideRigs.mul(d["hand"], dim))
 		if d.get("claws", false):
 			for k in 3:
 				box(grip + Vector3(1.0, -0.3 - k * 0.5, 0), rz(-0.35 - k * 0.25), Vector3(1.7, 0.4, 0.6), hx("#dcd8c8"))
+		# l'arco resta del gioco: la corda si tende e cambia forma
+		tag = "arma_" + weapon if front and weapon != "" and weapon != "bow" else ""
 		if front:
 			match weapon:
 				"sword":
@@ -870,7 +976,9 @@ class Rig:
 					box(grip + bend * Vector3(2.0, 0.5, 0), bend, Vector3(5.0, 1.4, 1.3), hx("#4a4c58"))
 					box(grip + bend * Vector3(0.2, -0.7, 0), bend * rz(0.3), Vector3(1.2, 2.2, 1.1), hx("#3a2a1c"))
 		elif d.get("shield", false):
+			tag = "scudo"
 			box(grip + Vector3(0.9, 0.6, side * 0.6), rz(0.08), Vector3(1.2, 5.6, 4.2), hx("#6e6248"))
+		tag = ""
 
 	## falde di stoffa: strisce appese alla vita, che seguono con un attimo di ritardo
 	func _cloth(hip: Vector3, length: float, wide: float, col: Color, walking: bool, p: float, ragged: bool) -> void:
@@ -904,15 +1012,23 @@ class Rig:
 		var t := clock
 		match str(d["body"]):
 			"bones":
+				tag = "bacino"
 				vox("pelvis", hip, spine)
+				tag = "costole"
 				vox("ribs", hip + spine * Vector3(0, 0.2, 0), spine)
+				tag = ""
 			"rags":
 				_cloth(hip, 6.0, 2.3, hx("#3c2c28"), walking, p, true)
+				tag = "busto"
 				vox("tabard", hip + spine * Vector3(0, 0.2, 0), spine)
+				tag = "spallacci"
 				box(hip + spine * Vector3(0, 3.4, -3.4), spine, Vector3(3, 2.4, 2.2), hx("#6a6a72"))
 				box(hip + spine * Vector3(0, 5.4, 3.4), spine, Vector3(3.6, 2.4, 2.4), hx("#74747e"))
+				tag = ""
 			"ztorso", "gtorso":
+				tag = "busto"
 				vox(d["body"], hip, spine)
+				tag = ""
 			"folk":
 				_folk_torso(hip, spine, walking, p)
 			"knight":
@@ -921,9 +1037,12 @@ class Rig:
 					box(hip + spine * Vector3(-3.2, 5.6, 0) + Vector3(-s * 0.62 - (s * 0.5 if walking else 0.0) + sway, -s * 2.1, 0),
 							rz(-0.22 - (0.2 if walking else 0.0)), Vector3(1, 2.5, 5.6 - (0.8 if s < 2 else 0.0)), SideRigs.mul(hx("#5a1c28"), 1.0 - s * 0.07))
 				_cloth(hip, 4.4, 2.3, hx("#34303e"), walking, p, true)
+				tag = "busto"
 				vox("ktorso", hip, spine)
+				tag = "spallacci"
 				for z: float in [-4.0, 4.0]:
 					box(hip + spine * Vector3(0, 5.8, z), spine, Vector3(4.2, 2.8, 2.6), hx("#767682"))
+				tag = ""
 			"hero":
 				var fast: bool = walking or bool(st.get("air", false))
 				for s in 6:
@@ -931,10 +1050,13 @@ class Rig:
 					box(hip + spine * Vector3(-3, 5.4, 0) + Vector3(-s * (1.25 if fast else 0.5), -s * (1.2 if fast else 1.85) + sway, 0),
 							rz(-(0.75 if fast else 0.2)), Vector3(1.1, 2.5, 5.0 + s * 0.45), SideRigs.mul(d["cape"], 1.0 - s * 0.06))
 				_long_robe(hip, d["hem"], walking, p)
+				tag = "busto"
 				vox(d["torso_key"], hip, spine)
+				tag = "mantellina_e_cordone"
 				box(hip + spine * Vector3(0, 0.6, 0), spine, Vector3(5.5, 0.8, 6.0), d["belt"])
 				box(hip + spine * Vector3(2.7, -0.9, 0.8), spine * rz(0.12), Vector3(0.7, 2.6, 0.7), d["belt"])      # il capo del cordone
 				box(hip + spine * Vector3(-0.4, 6.0, 0), spine, Vector3(5.6, 1.3, 6.6), d["cape"])                   # la mantellina
+				tag = ""
 				var droop := sin(t * 2.0) * 0.12 + (0.35 if fast else 0.0)
 				for k in 3:      # la punta del cappuccio che ricade sulla schiena
 					box(hip + spine * Vector3(-3.0 - k * 0.9, 10.0 - k * (1.3 - droop), 0), spine * rz(0.5), Vector3(1.8 - k * 0.4, 1.8 - k * 0.3, 2.6 - k * 0.7), SideRigs.mul(d["cape"], 1.05 - k * 0.1))

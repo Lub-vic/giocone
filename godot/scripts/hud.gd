@@ -432,19 +432,29 @@ func _ui_tex(name: String) -> Texture2D:
 
 
 func _debug() -> void:
+	var menu = main.DebugMenu
+	var rows: Array = menu.page(main)
+	var inside: bool = main.debug_group >= 0
 	var r := Rect2(110, 20, size.x - 220, size.y - 40)
 	_frame(r, true, 0.95)
-	_txt("DEBUG - AREE, TASTI FUNZIONE E MISSIONI", Vector2(0, 28), GOLD_L, 11, HORIZONTAL_ALIGNMENT_CENTER, size.x)
-	_txt("SU/GIU SCEGLI   INVIO AVVIA   F2 CHIUDI", Vector2(0, size.y - 34), Color(0.7, 0.7, 0.8), 8, HORIZONTAL_ALIGNMENT_CENTER, size.x)
-	var n: int = main.debug_list.size()
-	var first := clampi(main.debug_sel - 6, 0, maxi(0, n - 13))
+	_txt("DEBUG - " + str(menu.GROUPS[main.debug_group]) if inside else "MENU DEBUG", Vector2(0, 36), GOLD_L, 11, HORIZONTAL_ALIGNMENT_CENTER, size.x)
+	_txt("INVIO AVVIA   ESC GRUPPI   F2 CHIUDI" if inside else "INVIO APRE   ESC CHIUDI",
+			Vector2(0, size.y - 34), Color(0.7, 0.7, 0.8), 7, HORIZONTAL_ALIGNMENT_CENTER, size.x)
+	var n := rows.size()
+	var first := clampi(main.debug_row - 6, 0, maxi(0, n - 13))
 	for i in range(first, mini(n, first + 13)):
-		var y := 48.0 + (i - first) * 14.0
-		var sel: bool = i == main.debug_sel
+		var y := 56.0 + (i - first) * 14.0
+		var sel: bool = i == main.debug_row
 		if sel:
 			draw_rect(Rect2(r.position.x + 8, y - 12, r.size.x - 16, 14), Color(0.4, 0.28, 0.1, 0.8))
-		_txt(str(main.debug_list[i][1]), Vector2(r.position.x + 14, y), GOLD_L if sel else Color(0.75, 0.73, 0.85), 9)
-		_txt(str(main.debug_list[i][0]).to_upper(), Vector2(r.end.x - 60, y), Color(0.55, 0.55, 0.7), 8)
+		var label: String = menu.label_of(rows[i]) if inside else str(rows[i][1])
+		_txt(label, Vector2(r.position.x + 18, y), GOLD_L if sel else Color(0.75, 0.73, 0.85), 9)
+		if not inside:
+			_txt(">", Vector2(r.end.x - 24, y), GOLD_L if sel else Color(0.55, 0.55, 0.7), 9)
+	if first > 0:
+		_txt("...", Vector2(r.end.x - 30, 40), Color(0.55, 0.55, 0.7), 8)
+	if first + 13 < n:
+		_txt("...", Vector2(r.end.x - 30, size.y - 46), Color(0.55, 0.55, 0.7), 8)
 
 
 func _mission_test() -> void:
@@ -1307,20 +1317,32 @@ func _climb_extra(c: ClimbTower) -> void:
 		return
 	var x := size.x * 0.5 - 55.0
 	var boss: ClimbBoss = c.rules.boss
-	if boss.engaged() or (boss.state == "dead" and boss.dead_t < 1.6):
-		x = size.x * 0.5 - 85.0
-		_txt("IL CAMPANARO", Vector2(0, 12), Color(1.0, 0.72, 0.58), 9, HORIZONTAL_ALIGNMENT_CENTER, size.x)
-		_bar(Vector2(x, 18), 170, 5, clampf(boss.hp / boss.max_hp, 0.0, 1.0), Color(0.72, 0.12, 0.15))
-		var hint := "IL CUSTODE DELLA VETTA"
-		if boss.state == "raise":
-			hint = "SCHIVA IL PUNTO SEGNATO"
-		elif boss.state == "down":
-			hint = "COLPISCI LA MANO"
-		elif boss.open > 0.0:
-			hint = "IL VOLTO E' SCOPERTO"
-		elif boss.state == "toll_tel" or not boss.waves.is_empty():
-			hint = "SALTA L'ONDA DEL RINTOCCO"
-		_txt(hint, Vector2(0, 29), Color(1.0, 0.86, 0.62), 7, HORIZONTAL_ALIGNMENT_CENTER, size.x)
+	if boss.active():
+		if boss.engaged() and (boss.state != "rise" or boss.state_t >= ClimbBoss.ROAR_AT):
+			x = size.x * 0.5 - 85.0
+			_txt("GIGOWATT", Vector2(0, 12), Color(1.0, 0.72, 0.58), 9, HORIZONTAL_ALIGNMENT_CENTER, size.x)
+			_bar(Vector2(x, 17), 170, 5, clampf(boss.hp / boss.max_hp, 0.0, 1.0), Color(0.72, 0.12, 0.15))
+		var hint := "SCHIVA, E ASPETTA CHE LA MANO RESTI A TERRA"
+		match boss.state:
+			"slam_tel":
+				hint = "ESCI DAL CERCHIO"
+			"stuck":
+				if float(boss.shackles[boss.side]) > 0.0:
+					hint = "COLPISCI LA MANETTA"
+			"sweep_tel", "sweep":
+				hint = "LA SPAZZATA: SALTA O ROTOLA"
+			"toll_tel", "toll":
+				hint = "SALTA LE ONDE"
+			"collapse":
+				hint = "IL VOLTO E' APERTO: COLPISCI"
+			"dead":
+				hint = "PRENDI IL FULMINE"
+		if boss.state != "rise" and not boss.got_bolt:      # preso il fulmine, l'invito non serve piu'
+			_txt(hint, Vector2(0, 32), Color(1.0, 0.86, 0.62), 7, HORIZONTAL_ALIGNMENT_CENTER, size.x)
+		if boss.state == "rise":      # i comandi del duello, mentre il custode si alza
+			_txt("WASD MUOVI  SPAZIO SALTA  SHIFT ROTOLA" if not main.use_pad else "LS MUOVI  A SALTA  B ROTOLA",
+					Vector2(0, 32), Color(0.85, 0.9, 1.0), 7, HORIZONTAL_ALIGNMENT_CENTER, size.x)
+		return
 	else:
 		_txt("FULMINE  %d%%" % int(c.climbed() * 100.0), Vector2(x, 14), Color(0.72, 0.9, 1.0), 8)
 		_bar(Vector2(x, 18), 110, 4, c.climbed(), Color(0.28, 0.8, 1.0))

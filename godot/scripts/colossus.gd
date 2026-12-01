@@ -162,7 +162,7 @@ func _process(dt: float) -> void:
 			state = "idle"
 			head.awake = true
 			main.beast_note("boss_campanaro")
-			main.say("IL CAMPANARO SI DESTA")
+			main.say("GIGOWATT SI DESTA")
 			main.snd("roar")
 			main.shake(8.0)
 		_visual(dt)
@@ -365,7 +365,7 @@ func _break_lock(li: int) -> void:
 			left += 1
 	if left == 0:
 		phase = 2
-		main.say("IL CAMPANARO SI LIBERA!")
+		main.say("GIGOWATT SI LIBERA!")
 		main.snd("roar")
 		main.shake(14.0)
 		cd = 1.0

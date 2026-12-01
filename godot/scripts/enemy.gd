@@ -39,7 +39,7 @@ const DEFS := {
 	"boss_yeti": ["ghoul", 600.0, 34.0, "boss", 11.0, 1800, 30, 2.7, "IL GIGANTE DI GHIACCIO"],
 	"boss_forge": ["skeleton", 640.0, 32.0, "boss", 12.0, 1900, 36, 2.8, "COLOSSO DI BRACE"],
 	# il Campanaro: la testa porta la vita del boss, il resto lo gestisce Colossus
-	"boss_campanaro": ["camp_rest", 900.0, 0.0, "part", 14.0, 2600, 30, 1.0, "IL CAMPANARO"],
+	"boss_campanaro": ["camp_rest", 900.0, 0.0, "part", 14.0, 2600, 30, 1.0, "GIGOWATT"],
 	"camp_part": ["camp_rest", 999.0, 0.0, "part", 10.0, 0, 0],
 }
 # nemici speciali: attacchi unici, nome, barra della vita
@@ -106,9 +106,11 @@ func _gun_update(dt: float, d: float) -> bool:
 			gun_next = 0.13
 			gun_burst -= 1
 			var muzzle := position + Vector2(0, -6) + gun_dir * 10.0
-			main.spawn_projectile(muzzle, gun_dir.rotated(randf_range(-0.05, 0.05)), 205.0, dmg * 0.55, 0.0, "bullet")
-			main.burst(muzzle, Color(1.0, 0.85, 0.4), 6, 55.0, 0.12)
-			main.snd("shot")
+			var way := gun_dir.rotated(randf_range(-0.05, 0.05))
+			if clear_shot(muzzle, way):
+				main.spawn_projectile(muzzle, way, 205.0, dmg * 0.55, 0.0, "bullet")
+				main.burst(muzzle, Color(1.0, 0.85, 0.4), 3, 35.0, 0.1)      # la vampa: poche scintille, non una ferita
+				main.snd("shot")
 		return true
 	if gun_aim > 0.0:
 		gun_aim -= dt
@@ -119,7 +121,8 @@ func _gun_update(dt: float, d: float) -> bool:
 			gun_next = 0.0
 		return true
 	gun_cd -= dt
-	if gun_cd <= 0.0 and d > GUN_MIN and d < GUN_MAX:
+	# senza linea di tiro non si ferma a mirare: continua a muoversi finche' non la trova
+	if gun_cd <= 0.0 and d > GUN_MIN and d < GUN_MAX and clear_shot(position + Vector2(0, -6), (main.player.position - position).normalized()):
 		gun_cd = randf_range(2.2, 3.2)
 		gun_aim = 0.7
 		gun_dir = (main.player.position - position).normalized()
@@ -756,7 +759,23 @@ func shot_style(sl := 0.0) -> String:
 	return "fire"
 
 
+## quanta strada deve avere libera davanti un colpo per partire: con un ostacolo a ridosso (staccionata, lapide, cassa)
+## scoppierebbe addosso a chi lo tira, e sembra che i nemici si colpiscano da soli
+const CLEAR_SHOT := 40.0
+
+
+func clear_shot(from: Vector2, dir: Vector2) -> bool:
+	var k := 0.0
+	while k <= CLEAR_SHOT:
+		if main.solid_at(from + dir * k):
+			return false
+		k += 4.0
+	return true
+
+
 func _shoot(pos: Vector2, dir: Vector2, spd: float, d: float, sl := 0.0) -> void:
+	if not is_boss and not clear_shot(pos, dir):
+		return
 	main.spawn_projectile(pos, dir, spd, d, sl, shot_style(sl))
 
 

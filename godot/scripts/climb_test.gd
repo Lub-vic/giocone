@@ -21,6 +21,8 @@ static func idle_input() -> Dictionary:
 static func think(r: ClimbRules) -> Dictionary:
 	var inp := idle_input()
 	var h: Dictionary = r.h
+	if r.boss.active():
+		return r.boss.think()
 	if h["state"] == "climb":
 		inp["up"] = true
 		return inp

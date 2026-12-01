@@ -489,7 +489,6 @@ func _update_bolts(dt: float, inp: Dictionary) -> void:
 				emit("rimbalzo", m["u"], m["y"])
 		if float(m["far"]) > 0.0 and puzzles.bolt_hit(m):
 			m["far"] = 0.0
-	boss.bolt_hits()
 	bolts = bolts.filter(func(x): return float(x["far"]) > 0.0)
 
 
@@ -608,6 +607,9 @@ func _update_hero(dt: float, inp: Dictionary, vitals) -> void:
 func step(dt: float, inp: Dictionary, vitals = null) -> void:
 	t += dt
 	elapsed += dt
+	if boss.active():      # sulla vetta si combatte in piano: le regole della salita si fermano
+		boss.step(dt, inp, vitals)
+		return
 	throw_t += dt
 	spawn_in -= dt
 	_update_planks()
@@ -619,7 +621,9 @@ func step(dt: float, inp: Dictionary, vitals = null) -> void:
 	_update_foes(dt)
 	_update_bolts(dt, inp)
 	puzzles.update(dt, inp)
-	boss.step(dt)
+	# arrivati nella cella campanaria col sigillo aperto, il custode si desta e comincia il duello
+	if not no_foes and bool(puzzles.of("fulmine")["solved"]) and int(h["f"]) == top and h["state"] == "walk" and float(h["u"]) >= float(floors[top]["a"]) + 26.0:
+		boss.start()
 	if h["state"] == "walk" and int(h["f"]) in ClimbPuzzles.SECTION_STARTS and int(h["f"]) > checkpoint:
 		checkpoint = h["f"]
 		emit("tratto", h["u"], h["y"])
@@ -657,5 +661,6 @@ func step(dt: float, inp: Dictionary, vitals = null) -> void:
 
 
 func at_goal() -> bool:
-	var boss_done: bool = no_foes or boss.defeated()
-	return boss_done and bool(puzzles.of("fulmine")["solved"]) and int(h["f"]) == top and h["state"] == "walk" and float(h["u"]) >= goal_u - 8.0
+	if not no_foes:
+		return boss.defeated() and boss.got_bolt
+	return bool(puzzles.of("fulmine")["solved"]) and int(h["f"]) == top and h["state"] == "walk" and float(h["u"]) >= goal_u - 8.0

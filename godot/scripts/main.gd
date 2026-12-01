@@ -265,10 +265,13 @@ var doors: Array = []
 var carved: Array = []
 var use_pad := false
 var show_fps := false
-var settings := {"full": false, "master": 8, "sfx": 8, "amb": 8, "shake": true, "bright": 2, "fps": false, "aim_manual": false, "aim_manual_pad": true, "photo": false, "aiground": false, "auto_fire": false, "contorno": false}
+var settings := {"full": false, "master": 8, "sfx": 8, "amb": 8, "shake": true, "bright": 2, "fps": false, "aim_manual": false, "aim_manual_pad": true, "photo": false, "aiground": false, "auto_fire": false, "contorno": false, "gigowatt_lowpoly": true}
 var opt_sel := 0
 var pause_sel := 0
-var debug_sel := 0
+const DebugMenu := preload("res://scripts/debug_menu.gd")
+var debug_group := -1              # -1: la pagina dei gruppi
+var debug_row := 0
+var debug_group_row := 0
 var debug_list: Array = []
 var debug_return_state := "play"
 var mm3d: Texture2D = null      # minimappa del mondo 3D (la riempie la skin)
@@ -3301,56 +3304,61 @@ const MISSION_TEST_STORY := [
 ]
 const DEBUG_FUNCTION_ACTIONS := [
 	["close_debug", "F2 - CHIUDI MENU DEBUG"],
-	["fps", "F3 - MOSTRA/NASCONDI FPS"],
-	["contorno", "GRAFICA - CONTORNO SCURO: ACCENDI / SPEGNI"],
-	["skip_prison", "F5 - SALTA LE CELLE"],
-	["clock:show", "OROLOGIO STORIA - CHE ORA E'"],
-	["clock:plus", "OROLOGIO STORIA - AVANTI DI 5 MINUTI"],
-	["clock:3.5", "OROLOGIO STORIA - VAI AL 3:30 (RAPIMENTO)"],
-	["clock:11.5", "OROLOGIO STORIA - VAI ALL'11:30 (FINE SINGOLARITA')"],
-	["clock:26.5", "OROLOGIO STORIA - VAI AL 26:30 (FIENILE)"],
-	["clock:56.5", "OROLOGIO STORIA - VAI AL 56:30 (RADURA)"],
-	["rituale:prova", "FASE 2 - RITUALE DELLE TRE PAROLE: PROVA"],
-	["scalata:prova", "FASE 2 - SCALATA DEL CAMPANILE: PROVA"],
-	["scalata:t1", "FASE 2 - SCALATA: PROVA DALLE CAMPANELLE (TRATTO 2)"],
-	["scalata:t2", "FASE 2 - SCALATA: PROVA DAL VENTO (TRATTO 3)"],
-	["scalata:t3", "FASE 2 - SCALATA: PROVA DAL LATO BUIO (TRATTO 4)"],
-	["scalata:t4", "FASE 2 - SCALATA: PROVA DALL'ULTIMO TRATTO (FULMINE)"],
-	["scalata:campane", "FASE 2 - SCALATA: CAMPANE SUI NEMICI SI/NO"],
-	["atto:a2_fulmine", "FASE 2 - SCALATA: VAI ALLA TAPPA DELLA STORIA"],
-	["atto:a2_fuga", "FASE 2 - INSEGUIMENTO: VAI AL CARRO"],
-	["atto:a2_ruota", "FASE 2 - RUOTA NELLA PALUDE: VAI ALLA PARTENZA"],
-	["atto:a2_motore", "FASE 2 - CUORE DEL MOTORE: VAI ALLA TAPPA"],
-	["atto:avanti", "MISSIONI ATTI - CHIUDI LA TAPPA IN CORSO"],
-	["atto:a2_anziano", "MISSIONI ATTI - VAI ALL'ATTO II"],
-	["atto:a3_anziano", "MISSIONI ATTI - VAI ALL'ATTO III"],
-	["atto:a4_anziano", "MISSIONI ATTI - VAI ALL'ATTO IV"],
-	["atto:a5_anziano", "MISSIONI ATTI - VAI ALL'ATTO V"],
-	["sogno:1", "MESSAGGIO NEL SONNO 1 (SOLO DISTURBO)"],
-	["sogno:2", "MESSAGGIO NEL SONNO 2"],
-	["sogno:3", "MESSAGGIO NEL SONNO 3"],
-	["sogno:4", "MESSAGGIO NEL SONNO 4"],
-	["sogno:5", "MESSAGGIO NEL SONNO 5"],
-	["sogno:6", "MESSAGGIO NEL SONNO 6 (COMPLETO)"],
-	["cine_edit_sogno", "EDITOR CUTSCENE - MESSAGGIO NEL SONNO"],
-	["cine_edit_rituale", "EDITOR CUTSCENE - RITUALE"],
-	["meteo:", "METEO - SERENO"],
-	["meteo:rain", "METEO - PIOGGIA"],
-	["meteo:storm", "METEO - TEMPORALE"],
-	["meteo:snow", "METEO - NEVE"],
-	["meteo:fog", "METEO - NEBBIA"],
-	["cine_edit", "F6 - EDITOR CUTSCENE"],
-	["cine_edit_next", "MAIUSC+F6 - EDITOR CUTSCENE SUCCESSIVA"],
-	["cine_edit_entrata", "EDITOR CUTSCENE - ENTRATA UFO (RADURA)"],
-	["cine_edit_uscita", "EDITOR CUTSCENE - USCITA UFO (RADURA)"],
-	["anni80", "PROVA VILLAGGIO ANNI 80 (ATTIVA/DISATTIVA)"],
-	["fpv", "F7 - ATTIVA/DISATTIVA PRIMA PERSONA"],
-	["char_mode", "F8 - CAMBIA STILE PERSONAGGI"],
-	["mission_list", "F9 - ELENCO MISSIONI"],
-	["cine_ufo", "F10 - RIVEDI CUTSCENE UFO"],
-	["cine_liberazione", "MAIUSC+F10 - RIVEDI LIBERAZIONE"],
-	["fullscreen", "F11 - SCHERMO INTERO"],
-	["world_editor", "F12 - EDITOR DEL MONDO"],
+	["modelli:esporta", "ESPORTA I MODELLI PER BLENDER"],
+	["modelli:cartella", "APRI LA CARTELLA DEI MODELLI"],
+	["modelli:ricarica", "RICARICA I MODELLI MODIFICATI"],
+	["scalata:vetta", "DUELLO CON GIGOWATT (SUBITO IN VETTA)"],
+	["scalata:lowpoly", "GIGOWATT: LOWPOLY NITIDO / GRAFICA PIXEL"],
+	["scalata:prova", "SCALATA DALL'INIZIO"],
+	["scalata:t1", "SCALATA DALLE CAMPANELLE (TRATTO 2)"],
+	["scalata:t2", "SCALATA DAL VENTO (TRATTO 3)"],
+	["scalata:t3", "SCALATA DAL LATO BUIO (TRATTO 4)"],
+	["scalata:t4", "SCALATA DALL'ULTIMO TRATTO"],
+	["scalata:campane", "CAMPANE SUI NEMICI: SI / NO"],
+	["atto:a2_fulmine", "VAI ALLA TAPPA DELLA STORIA"],
+	["skip_prison", "SALTA LE CELLE (F5)"],
+	["clock:show", "OROLOGIO: CHE ORA E'"],
+	["clock:plus", "OROLOGIO: AVANTI DI 5 MINUTI"],
+	["clock:0.8", "OROLOGIO: PRIMA DEL RAPIMENTO (0:48)"],
+	["clock:8.5", "OROLOGIO: FINE DELLA SINGOLARITA' (8:30)"],
+	["clock:26.5", "OROLOGIO: FIENILE (26:30)"],
+	["clock:56.5", "OROLOGIO: RADURA (56:30)"],
+	["atto:avanti", "CHIUDI LA TAPPA IN CORSO"],
+	["atto:a2_anziano", "VAI ALL'ATTO II"],
+	["atto:a3_anziano", "VAI ALL'ATTO III"],
+	["atto:a4_anziano", "VAI ALL'ATTO IV"],
+	["atto:a5_anziano", "VAI ALL'ATTO V"],
+	["atto:a2_fuga", "ATTO II: INSEGUIMENTO, VAI AL CARRO"],
+	["atto:a2_ruota", "ATTO II: RUOTA NELLA PALUDE"],
+	["atto:a2_motore", "ATTO II: CUORE DEL MOTORE"],
+	["rituale:prova", "RITUALE DELLE TRE PAROLE (SOLO PROVA)"],
+	["cine_ufo", "RIVEDI: UFO (F10)"],
+	["cine_liberazione", "RIVEDI: LIBERAZIONE (MAIUSC+F10)"],
+	["sogno:1", "SOGNO 1 (SOLO DISTURBO)"],
+	["sogno:2", "SOGNO 2"],
+	["sogno:3", "SOGNO 3"],
+	["sogno:4", "SOGNO 4"],
+	["sogno:5", "SOGNO 5"],
+	["sogno:6", "SOGNO 6 (COMPLETO)"],
+	["cine_edit", "EDITOR CUTSCENE (F6)"],
+	["cine_edit_next", "EDITOR: CUTSCENE SUCCESSIVA (MAIUSC+F6)"],
+	["cine_edit_entrata", "EDITOR: ENTRATA UFO"],
+	["cine_edit_uscita", "EDITOR: USCITA UFO"],
+	["cine_edit_sogno", "EDITOR: SOGNO"],
+	["cine_edit_rituale", "EDITOR: RITUALE"],
+	["world_editor", "EDITOR DEL MONDO (F12)"],
+	["meteo:", "METEO: SERENO"],
+	["meteo:rain", "METEO: PIOGGIA"],
+	["meteo:storm", "METEO: TEMPORALE"],
+	["meteo:snow", "METEO: NEVE"],
+	["meteo:fog", "METEO: NEBBIA"],
+	["contorno", "CONTORNO SCURO: SI / NO"],
+	["anni80", "VILLAGGIO ANNI 80: SI / NO"],
+	["char_mode", "CAMBIA STILE PERSONAGGI (F8)"],
+	["fps", "CONTATORE FPS: SI / NO (F3)"],
+	["fpv", "PRIMA PERSONA: SI / NO (F7)"],
+	["fullscreen", "SCHERMO INTERO (F11)"],
+	["mission_list", "ELENCO MISSIONI (F9)"],
 ]
 
 
@@ -3567,7 +3575,8 @@ func _debug_build_list() -> void:
 		debug_list.append(["debug_action:" + str(action[0]), str(action[1])])
 	for i in mission_test_entries.size():
 		debug_list.append(["mission_test:%d" % i, str(mission_test_entries[i]["label"])])
-	debug_sel = 0
+	# si riapre dove si era rimasti
+	debug_row = clampi(debug_row, 0, maxi(0, DebugMenu.page(self).size() - 1))
 
 
 func _debug_activate_mode(id: String) -> void:
@@ -3613,6 +3622,30 @@ func _debug_campaign(what: String) -> void:
 	say("TAPPA: " + Campaign.text(self))
 
 
+## i modelli di personaggi, mostri e Gigowatt fuori dal gioco (modelli.gd)
+func _models_action(what: String) -> void:
+	Modelli.make_folders()
+	match what:
+		"cartella":
+			OS.shell_open(Modelli.folder())
+			say("CARTELLA DEI MODELLI APERTA")
+		"esporta":
+			if not skin is W3DSkin:
+				say("ESPORTAZIONE DISPONIBILE SOLO NEL GIOCO IN 3D")
+				return
+			var res := Modelli.export_all(self)
+			say("ESPORTATI %d MODELLI" % res[0] if res[1] == 0 else "ESPORTATI %d, FALLITI %d" % [res[0], res[1]])
+			OS.shell_open(Modelli.folder())
+		"ricarica":
+			Modelli.forget()
+			if skin is W3DSkin:      # le figure si ricostruiscono al fotogramma dopo
+				var sk := skin as W3DSkin
+				for id in sk.dyn.keys():
+					if sk.dyn.has(id) and sk.dyn[id].get("node") is SideRigs.Rig:
+						sk._drop_dyn(id)
+			say("MODELLI RICARICATI")
+
+
 func _debug_activate_function(action: String) -> void:
 	if action == "rituale:prova":      # solo la scena: la storia non avanza
 		if not skin is W3DSkin or not (skin as W3DSkin).world_on:
@@ -3621,6 +3654,21 @@ func _debug_activate_function(action: String) -> void:
 		state = "play"
 		if not W3DRitual.start(self, func(): say("PROVA DEL RITUALE FINITA")):
 			say("RITUALE NON DISPONIBILE QUI")
+		return
+	if action == "scalata:vetta":      # gli enigmi risultano risolti e si parte sulla soglia della cella
+		climb_practice_start()
+		if ufo is ClimbTower:
+			(ufo as ClimbTower).jump_to_summit()
+		return
+	if action.begins_with("modelli:"):
+		state = "play"
+		_models_action(action.trim_prefix("modelli:"))
+		return
+	if action == "scalata:lowpoly":
+		state = "play"
+		settings["gigowatt_lowpoly"] = not bool(settings.get("gigowatt_lowpoly", false))
+		save_settings()
+		say("GIGOWATT: " + ("LOWPOLY NITIDO" if settings["gigowatt_lowpoly"] else "GRAFICA PIXEL"))
 		return
 	if action == "scalata:prova":
 		climb_practice_start()
@@ -9491,15 +9539,24 @@ func _unhandled_input(ev: InputEvent) -> void:
 	if side_scroll_active and (ev is InputEventKey or ev is InputEventJoypadButton or ev is InputEventMouseButton):
 		return
 	if state == "debug":
+		var rows: Array = DebugMenu.page(self)
 		if ev.is_action_pressed("ui_down"):
-			debug_sel = (debug_sel + 1) % debug_list.size()
+			debug_row = (debug_row + 1) % rows.size()
 		elif ev.is_action_pressed("ui_up"):
-			debug_sel = (debug_sel + debug_list.size() - 1) % debug_list.size()
-		elif ev.is_action_pressed("ui_cancel"):
-			state = debug_return_state
-		elif ev.is_action_pressed("ui_accept"):
-			var selected: String = str(debug_list[debug_sel][0])
-			if selected.begins_with("debug_action:"):
+			debug_row = (debug_row + rows.size() - 1) % rows.size()
+		elif ev.is_action_pressed("ui_cancel") or ev.is_action_pressed("ui_left"):
+			if debug_group >= 0:            # dal gruppo si torna all'elenco dei gruppi
+				debug_group = -1
+				debug_row = debug_group_row
+			elif ev.is_action_pressed("ui_cancel"):
+				state = debug_return_state
+		elif ev.is_action_pressed("ui_accept") or (debug_group < 0 and ev.is_action_pressed("ui_right")):
+			var selected: String = str(rows[clampi(debug_row, 0, rows.size() - 1)][0])
+			if debug_group < 0:
+				debug_group_row = debug_row
+				debug_group = int(selected)
+				debug_row = 0
+			elif selected.begins_with("debug_action:"):
 				_debug_activate_function(selected.trim_prefix("debug_action:"))
 			elif selected.begins_with("debug_mode:"):
 				_debug_activate_mode(selected.trim_prefix("debug_mode:"))
@@ -13612,7 +13669,7 @@ func _process(_dt: float) -> void:
 					direct_mode_index = i
 					break
 			var registered := direct_mode_index >= 0 and mission_test_entries.filter(func(entry): return entry["kind"] == "mode" and entry["id"] == "temporal_clearing").size() == 1
-			debug_sel = maxi(0, direct_mode_index)
+			DebugMenu.focus(self, "debug_mode:temporal_clearing")
 			debug_return_state = "play"
 			state = "debug"
 			var accept_mode := InputEventAction.new()

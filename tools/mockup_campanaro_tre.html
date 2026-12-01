@@ -1,0 +1,193 @@
+<!doctype html>
+<html lang="it"><head><meta charset="utf-8"><title>Campanaro, tre disegni</title>
+<style>html,body{margin:0;padding:0;background:transparent;overflow:hidden}canvas{display:block}</style></head><body>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
+<script>
+// Disegna SOLO il custode, su fondo trasparente, con la stessa telecamera del duello (climb_summit.gd): si sovrappone a uno scatto del gioco.
+const which=+(new URLSearchParams(location.search).get('b')||1);
+let seed=11+which;const rnd=()=>(seed=(seed*16807)%2147483647)/2147483647;
+const V=(a)=>new THREE.Vector3(a[0],a[1],a[2]);
+const hash=(x,y,z)=>{const v=Math.sin(x*12.9898+y*78.233+z*37.719)*43758.5453;return v-Math.floor(v)};
+const noise=(x,y,z)=>{const i=Math.floor(x),j=Math.floor(y),k=Math.floor(z),f=t=>t*t*(3-2*t),a=f(x-i),b=f(y-j),c=f(z-k),L=(p,q,t)=>p+(q-p)*t;
+ return L(L(L(hash(i,j,k),hash(i+1,j,k),a),L(hash(i,j+1,k),hash(i+1,j+1,k),a),b),L(L(hash(i,j,k+1),hash(i+1,j,k+1),a),L(hash(i,j+1,k+1),hash(i+1,j+1,k+1),a),b),c)};
+const ren=new THREE.WebGLRenderer({antialias:true,alpha:true,preserveDrawingBuffer:true});ren.setSize(1600,900);ren.setClearColor(0,0);
+ren.shadowMap.enabled=true;ren.shadowMap.type=THREE.PCFSoftShadowMap;ren.outputEncoding=THREE.sRGBEncoding;ren.toneMapping=THREE.ACESFilmicToneMapping;ren.toneMappingExposure=1.05;
+document.body.appendChild(ren.domElement);
+const scene=new THREE.Scene(),cam=new THREE.PerspectiveCamera(44,16/9,1,1200);cam.position.set(0,166,276);cam.lookAt(0,50,-34);
+
+// ---------------------------------------------------------------- materia: facce piatte, tinte sporche per faccia
+const MATS={robe:['#2a1f36','#1b1424','#3d2c4a',.95,0],inner:['#08060b','#08060b','#0b080f',1,0],bone:['#a8997a','#6f614a','#c7ba98',.8,0],
+ skin:['#6f6a70','#48434e','#8d868a',.85,0],bronze:['#7a5a25','#2e574a','#b98a35',.55,.45],iron:['#3b3d46','#5a3322','#6a6e7a',.6,.5],
+ wood:['#3a2718','#241710','#52381f',.95,0],claw:['#1c1512','#100c0a','#2c221c',.6,.1],rag:['#3a2326','#24151a','#4e3030',1,0]};
+function faceted(geo,kind,sc=.09){const g=geo.index?geo.toNonIndexed():geo;const p=g.attributes.position,col=new Float32Array(p.count*3),[base,dark,light,rough,metal]=MATS[kind],c=new THREE.Color();
+ for(let i=0;i<p.count;i+=3){const x=(p.getX(i)+p.getX(i+1)+p.getX(i+2))/3,y=(p.getY(i)+p.getY(i+1)+p.getY(i+2))/3,z=(p.getZ(i)+p.getZ(i+1)+p.getZ(i+2))/3;
+  const n=noise(x*sc,y*sc,z*sc);c.set(n<.37?dark:(n>.66?light:base)).convertSRGBToLinear().multiplyScalar(.88+.24*hash(x,y,z));
+  for(let k=0;k<3;k++){col[(i+k)*3]=c.r;col[(i+k)*3+1]=c.g;col[(i+k)*3+2]=c.b}}
+ g.setAttribute('color',new THREE.BufferAttribute(col,3));g.computeVertexNormals();
+ const m=new THREE.Mesh(g,new THREE.MeshStandardMaterial({vertexColors:true,flatShading:true,roughness:rough,metalness:metal,side:THREE.DoubleSide}));m.castShadow=m.receiveShadow=true;scene.add(m);return m}
+function geoFrom(rows,close){const v=[];for(let i=0;i<rows.length-1;i++){const A=rows[i],B=rows[i+1],n=A.length,end=close?n:n-1;
+  for(let j=0;j<end;j++){const k=(j+1)%n,q=[A[j],B[j],B[k],A[k]];for(const t of[[0,1,2],[0,2,3]])for(const s of t)v.push(q[s].x,q[s].y,q[s].z)}}
+ const g=new THREE.BufferGeometry();g.setAttribute('position',new THREE.Float32BufferAttribute(v,3));return g}
+// tubo affusolato lungo una curva: arti, ossa, corna, brandelli
+function tube(pts,radii,kind,o={}){const curve=new THREE.CatmullRomCurve3(pts.map(V)),N=o.n||Math.max(8,Math.round(curve.getLength()/6)),S=o.sides||8,fr=curve.computeFrenetFrames(N,false),rows=[];
+ for(let i=0;i<=N;i++){const t=i/N,c=curve.getPointAt(t),x=t*(radii.length-1),a=Math.floor(x),r=radii[a]+(radii[Math.min(a+1,radii.length-1)]-radii[a])*(x-a),row=[];
+  for(let j=0;j<S;j++){const an=j/S*6.2832,j2=(o.jit??.16),rr=r*(1+(hash(i,j,pts[0][0])-.5)*j2*2)+(o.fold?Math.sin(an*o.fold+t*6)*r*.13:0);
+   row.push(c.clone().add(fr.normals[i].clone().multiplyScalar(Math.cos(an)*rr)).add(fr.binormals[i].clone().multiplyScalar(Math.sin(an)*rr)))}rows.push(row)}
+ // cime chiuse
+ const first=rows[0].map(()=>curve.getPointAt(0)),last=rows[N].map(()=>curve.getPointAt(1));return faceted(geoFrom([first,...rows,last],true),kind,o.sc)}
+function blob(c,r,kind,o={}){const g=new THREE.IcosahedronGeometry(1,o.d??2),p=g.attributes.position;
+ for(let i=0;i<p.count;i++){const x=p.getX(i),y=p.getY(i),z=p.getZ(i),k=1+(noise(x*2.3+c[0],y*2.3,z*2.3)-.5)*(o.jit??.25);p.setXYZ(i,x*r[0]*k,y*r[1]*k,z*r[2]*k)}
+ const m=faceted(g,kind,o.sc??1/Math.max(...r)*2.4);if(o.rot)m.rotation.set(...o.rot);m.position.set(...c);return m}
+// un lembo di stoffa che pende, con l'orlo strappato
+function drape(top,len,o={}){const rows=[],steps=o.steps||9,curve=new THREE.CatmullRomCurve3(top.map(V)),W=o.wide||26;
+ for(let i=0;i<=steps;i++){const t=i/steps,row=[];for(let j=0;j<=W;j++){const u=j/W,a=curve.getPointAt(u),l=(typeof len=='function'?len(u):len)*(.62+.6*noise(j*.85,top[0][0],1.7))*(j%3==0?.78:1);
+   row.push(new THREE.Vector3(a.x+(o.drift||0)*t*t+Math.sin(u*31)*1.6*t,a.y-l*t,a.z+Math.sin(u*(o.folds||24)+t*2)*(1.2+t*4.5)+(o.out||0)*t))}rows.push(row)}
+ return faceted(geoFrom(rows,false),o.kind||'robe',.07)}
+function chain(a,b,sag,r=5){const A=V(a),B=V(b),n=Math.max(2,Math.round(A.distanceTo(B)/(r*1.5)));const at=t=>A.clone().lerp(B,t).add(new THREE.Vector3(0,-Math.sin(t*Math.PI)*sag,0));
+ for(let i=0;i<=n;i++){const t=i/n,m=faceted(new THREE.TorusGeometry(r,r*.32,5,9),'iron',.2);m.position.copy(at(t));
+  const d=at(Math.min(1,t+.02)).sub(at(Math.max(0,t-.02))).normalize();m.quaternion.setFromUnitVectors(new THREE.Vector3(1,0,0),d);m.rotateX(i%2?1.5708:0)}}
+function bell(c,s,kind='bronze'){const pr=[[0,19],[2.5,18],[6,12.5],[8.6,6],[9.4,.5],[12.5,-6],[15,-8.4],[14.2,-10]].map(p=>new THREE.Vector2(p[0]*s,p[1]*s));
+ const m=faceted(new THREE.LatheGeometry(pr,12),kind,.2/s);m.position.set(...c);
+ for(const[y,r]of[[-6.4,13],[7,9]]){const t=faceted(new THREE.TorusGeometry(r*s,.7*s,4,12),'iron',.2);t.position.set(c[0],c[1]+y*s,c[2]);t.rotation.x=1.5708}
+ blob([c[0],c[1]-9*s,c[2]],[2.6*s,3.4*s,2.6*s],'iron',{d:0});return m}
+// manetta: fascia spessa con borchie, orientata lungo il polso
+function shackle(at,dir,R){const g=new THREE.Group(),d=V(dir).normalize();for(const k of[-.34,0,.34]){const t=faceted(new THREE.TorusGeometry(R,k?R*.17:R*.25,6,14),'iron',.25);t.position.copy(V(at).add(d.clone().multiplyScalar(k*R)));t.quaternion.setFromUnitVectors(new THREE.Vector3(0,0,1),d)}
+ let u=new THREE.Vector3(0,1,0).cross(d).normalize(),w=d.clone().cross(u);for(let i=0;i<8;i++){const a=i/8*6.2832,p=V(at).add(u.clone().multiplyScalar(Math.cos(a)*R*1.25)).add(w.clone().multiplyScalar(Math.sin(a)*R*1.25));blob([p.x,p.y,p.z],[R*.13,R*.13,R*.13],'bronze',{d:0})}}
+// mano scheletrica o di pelle tesa: dita a tre falangi con nocche e artigli, appoggiata sul tetto
+function hand(wrist,palm,side,kind,k=1){const[px,py,pz]=palm;tube([wrist,palm],[6.6*k,8.6*k],kind,{jit:.2});blob(palm,[13*k,6.5*k,11*k],kind,{jit:.3,sc:.12});
+ [[-11,-2,0],[-4,3,4],[4,4,5],[11,0,2]].forEach(([dx,dz,up],i)=>{const a=[px+dx*.6*k,py+1,pz+5*k],b=[px+dx*1.25*k,py+(8+up*.4)*k,pz+(16+dz)*k],c=[px+dx*1.55*k,py-1,pz+(27+dz)*k],d=[px+dx*1.62*k,2.2,pz+(33+dz)*k];
+  tube([a,b],[3.6*k,2.5*k],kind,{sides:6});blob(b,[3.8*k,3.6*k,3.8*k],kind,{d:1});tube([b,c],[2.7*k,2*k],kind,{sides:6});blob(c,[3*k,2.8*k,3*k],kind,{d:1});tube([c,d],[2.1*k,1.6*k],kind,{sides:6});
+  tube([d,[d[0]+dx*.1,1.8,d[2]+5*k],[d[0]+dx*.16,.4,d[2]+10*k]],[1.7*k,.9*k,.1],'claw',{sides:5,jit:0})});
+ const s=-side;tube([[px+s*8*k,py,pz-2],[px+s*19*k,py+5*k,pz+7*k],[px+s*23*k,2.5,pz+17*k]],[4.4*k,3*k,2*k],kind,{sides:6});blob([px+s*19*k,py+5*k,pz+7*k],[4*k,3.8*k,4*k],kind,{d:1});
+ tube([[px+s*23*k,2.5,pz+17*k],[px+s*23*k,.4,pz+26*k]],[1.9*k,.1],'claw',{sides:5})}
+// il teschio: una sfera scavata (orbite, naso, zigomi, tempie), arcate, denti e mandibola
+function skull(c,r,o={}){const g=new THREE.Group();const geo=new THREE.IcosahedronGeometry(1,4),p=geo.attributes.position;
+ const bump=(x,y,z,cx,cy,cz,rad)=>Math.max(0,1-Math.hypot(x-cx,y-cy,z-cz)/rad);
+ for(let i=0;i<p.count;i++){let x=p.getX(i),y=p.getY(i),z=p.getZ(i),k=1+(noise(x*4.1,y*4.1,z*4.1)-.5)*.07;
+  if(z>0){for(const s of[-1,1]){k-=Math.pow(bump(x,y,z,s*.39,-.02,.9,.37),.55)*.42;k+=bump(x,y,z,s*.4,.3,.87,.3)*.16;k+=bump(x,y,z,s*.6,-.34,.7,.3)*.17;k-=bump(x,y,z,s*.43,-.62,.62,.34)*.2;k-=bump(x,y,z,s*.9,.08,.4,.4)*.11}
+   k-=Math.pow(bump(x,y,z,0,-.37,.93,.2),.6)*.3}
+  if(y<-.55)k*=1-(-.55-y)*.5;p.setXYZ(i,x*k*r*.88,y*k*r,z*k*r*.9)}
+ const head=faceted(geo,'bone',3.4/r);g.add(head);
+ const dark=new THREE.MeshBasicMaterial({color:0x050203});
+ for(const s of[-1,1]){const h=new THREE.Mesh(new THREE.IcosahedronGeometry(r*.2,1),dark);h.scale.set(1.15,.82,.5);h.position.set(s*r*.34,-r*.03,r*.53);h.rotation.z=s*.28;g.add(h);
+  const e=new THREE.Mesh(new THREE.IcosahedronGeometry(r*.062,0),new THREE.MeshBasicMaterial({color:0xffd24a}));e.position.set(s*r*.32,-r*.05,r*.66);g.add(e);
+  const l=new THREE.PointLight(0xff8f1c,2.4,r*.8,2);l.position.set(s*r*.32,-r*.05,r*.78);g.add(l)}
+ const nose=new THREE.Mesh(new THREE.ConeGeometry(r*.085,r*.2,3),dark);nose.position.set(0,-r*.34,r*.66);nose.rotation.set(.2,0,0);g.add(nose);
+ const add=m=>{scene.remove(m);g.add(m);return m};
+ for(const s of[-1,1])add(tube([[s*r*.74,r*.13,r*.5],[s*r*.38,r*.25,r*.83],[s*r*.07,r*.12,r*.85]],[r*.07,r*.115,r*.06],'bone',{sides:6,sc:3/r}));
+ const mouth=new THREE.Mesh(new THREE.IcosahedronGeometry(r*.4,1),dark);mouth.scale.set(1.15,.6+(o.gape||0),.6);mouth.position.set(0,-r*.82-(o.gape||0)*r*.15,r*.3);g.add(mouth);
+ for(let i=-4;i<=4;i++){const x=i*r*.095,z=r*.72-Math.abs(i)*r*.045,l=r*(Math.abs(i)==3?.25:.15)*(i==1?.5:1);add(tube([[x,-r*.64,z],[x*1.02,-r*.64-l,z+r*.02]],[r*.04,r*.012],'bone',{sides:5,jit:0,sc:8/r}))}
+ const jy=-r*(1.05+(o.gape||0)*.5);
+ for(const s of[-1,1]){add(tube([[s*r*.66,-r*.42,r*.14],[s*r*.5,jy+r*.04,r*.34],[0,jy-r*.06,r*.66]],[r*.1,r*.12,r*.15],'bone',{sides:7,sc:3/r}))}
+ for(let i=-3;i<=3;i++){if(i==-2)continue;const x=i*r*.11,z=r*.66-Math.abs(i)*r*.06;add(tube([[x,jy,z],[x,jy+r*(Math.abs(i)==2?.23:.14),z+r*.02]],[r*.042,r*.012],'bone',{sides:5,jit:0,sc:8/r}))}
+ g.position.set(...c);g.rotation.set(o.rx||0,o.ry||0,o.rz||0);scene.add(g);return g}
+// cappuccio a guscio aperto davanti, con la punta che ricade all'indietro
+function hood(c,r,o={}){const rows=[],R=16,S=34;
+ for(let i=0;i<=R;i++){const t=i/R,row=[];for(let j=0;j<=S;j++){const a=-.52+j/S*(3.1416+1.04),
+   // sezioni che vanno dal bordo davanti (t=0) alla punta dietro (t=1)
+   w=r*(1.02+.2*Math.sin(t*2.4))*(1-t*t*.9),h=r*(1.3+.14*Math.sin(t*3))*(1-t*t*.85),z=r*(.55-t*1.75),y=Math.sin(a)*h+r*.06+t*t*r*.55-t*t*t*r*.3,fold=1+(noise(j*.4,i*.4,r)-.5)*.2+Math.sin(j*1.35+i*.4)*.025;
+   row.push(new THREE.Vector3(Math.cos(a)*w*fold,y*fold-(o.droop||0)*t*r,z+(i==0?(noise(j*.8,3,1)-.5)*r*.18:0)))}rows.push(row)}
+ const m=faceted(geoFrom(rows,false),'robe',3/r);m.position.set(...c);m.rotation.set(o.rx||0,o.ry||0,o.rz||0);return m}
+
+// ---------------------------------------------------------------- 1. IL GOBBO
+function gobbo(){
+ // la gobba, alta dietro la testa, con le vertebre che bucano la stoffa
+ blob([-12,70,-128],[66,52,34],'robe',{d:3,jit:.34,sc:.05,rot:[0,0,.17]});blob([-34,98,-132],[40,32,27],'robe',{d:3,jit:.4,sc:.07});
+ blob([2,24,-116],[40,52,26],'robe',{d:3,jit:.3,sc:.05});tube([[0,40,-118],[3,-10,-110],[6,-80,-108]],[34,30,40],'robe',{fold:11,sides:30,jit:.1,sc:.05});
+ [[-46,124,-128],[-31,130,-122],[-15,128,-114],[0,118,-106],[10,106,-96]].forEach((p,i)=>{tube([p,[p[0]-6,p[1]+13-i*1.4,p[2]-5],[p[0]-15,p[1]+18-i*2.4,p[2]-12]],[5.4-i*.5,3,.2],'bone',{sides:6,jit:.1})});
+ drape([[-92,86,-110],[-50,108,-96],[-8,100,-98],[30,70,-96],[62,66,-104]],u=>56+Math.sin(u*3.14)*26,{wide:46,folds:30,out:7});
+ drape([[-34,32,-86],[0,26,-82],[34,34,-90]],u=>48,{wide:16,kind:'rag',folds:11,out:6});
+ // spalle: la sinistra molto piu' alta
+ blob([-62,94,-108],[27,20,23],'robe',{d:2,jit:.45,sc:.1});blob([54,62,-102],[23,17,21],'robe',{d:2,jit:.45,sc:.1});
+ // braccio sinistro: gomito alto, mano piantata avanti sul tetto
+ tube([[-62,92,-106],[-98,106,-90],[-116,88,-72]],[19,13,12],'robe',{fold:7,sides:14});blob([-117,88,-72],[13,13,13],'robe',{jit:.5});
+ drape([[-124,92,-76],[-106,84,-64],[-86,98,-86]],38,{wide:14,folds:12});
+ tube([[-116,88,-70],[-92,50,-48],[-74,21,-30]],[8,5.4,5],'skin',{sides:8});tube([[-108,86,-76],[-86,50,-56],[-70,22,-36]],[4,3.2,3.4],'skin',{sides:6});
+ shackle([-78,26,-33],[.5,-.72,.46],10);hand([-74,18,-29],[-66,9,-18],-1,'skin',1.08);
+ // braccio destro: piu' basso, ripiegato, pronto a colpire
+ tube([[54,62,-102],[96,88,-96],[110,70,-70]],[17,12,10],'robe',{fold:7,sides:14});blob([111,70,-70],[11,11,11],'robe',{jit:.5});drape([[100,80,-92],[116,66,-72],[104,64,-58]],34,{wide:12,folds:10});
+ tube([[110,70,-68],[96,42,-52],[84,20,-52]],[7,4.8,4.4],'skin',{sides:8});tube([[103,70,-74],[88,42,-60],[80,22,-58]],[3.6,3,3],'skin',{sides:6});
+ shackle([87,24,-52],[-.5,-.86,.05],9);hand([84,17,-52],[74,9,-44],1,'skin',.96);
+ // collo teso in avanti e testa enorme, storta, che sporge sulla vetta
+ tube([[-10,76,-114],[2,78,-90],[8,66,-66]],[22,15,13],'robe',{fold:9,sides:18});
+ const H=[10,61,-50];skull(H,27,{rx:.1,ry:-.13,rz:-.17,gape:.12});hood([H[0]-1,H[1]+2,H[2]-3],29,{rx:.2,ry:-.13,rz:-.17});
+ drape([[-18,46,-54],[-2,36,-46],[22,38,-46],[34,52,-56]],u=>14+Math.sin(u*3.14)*10,{wide:20,folds:19});
+ // una collana storta di campane
+ [[-44,48,-76,.62],[-24,26,-62,.82],[34,24,-64,.7],[52,40,-78,.55]].forEach(([x,y,z,s])=>bell([x,y,z],s));chain([-66,86,-86],[-24,41,-62],6,3.4);chain([-24,41,-62],[34,37,-64],12,3.4);chain([34,37,-64],[54,64,-82],4,3.4);
+ chain([-90,60,-68],[-81,31,-34],8,4.6);chain([89,60,-68],[88,29,-52],5,4.6)}
+
+// ---------------------------------------------------------------- 2. LA CAMPANA VIVENTE
+function campana(){
+ // il corpo e' una campana di bronzo spaccata: dallo squarcio si vede il teschio
+ const prof=[[63,-46],[60,-30],[49,-6],[43,24],[40,56],[36,80],[27,96],[13,104],[0,106]];const S=56,R=44,rows=[],pr=new THREE.CatmullRomCurve3(prof.map(p=>new THREE.Vector3(p[0],p[1],0)));
+ const CZ=-120,pts=[];for(let i=0;i<=R;i++){const q=pr.getPoint(i/R),row=[];for(let j=0;j<=S;j++){const a=j/S*6.2832;row.push(new THREE.Vector3(Math.sin(a)*q.x*(1+(noise(j*.5,i*.5,2)-.5)*.035),q.y,CZ+Math.cos(a)*q.x*.82))}pts.push(row)}
+ const hole=(p)=>{if(p.z<CZ)return false;const y=p.y,x=p.x;if(y<8||y>83)return false;const half=(y<46?13+(y-8)*.42:29-(y-46)*.58)+(noise(y*.16,x*.05,5)-.5)*17;return Math.abs(x-3+(noise(y*.07,1,1)-.5)*12)<half};
+ const v=[];for(let i=0;i<R;i++)for(let j=0;j<S;j++){const q=[pts[i][j],pts[i+1][j],pts[i+1][j+1],pts[i][j+1]],mid=q[0].clone().add(q[2]).multiplyScalar(.5);if(hole(mid))continue;for(const t of[[0,1,2],[0,2,3]])for(const s of t)v.push(q[s].x,q[s].y,q[s].z)}
+ const g=new THREE.BufferGeometry();g.setAttribute('position',new THREE.Float32BufferAttribute(v,3));faceted(g,'bronze',.065);
+ // fasce in rilievo, labbro e corona di ferro
+ for(const[y,r,t]of[[-30,61,3.6],[-8,50.5,2],[70,38.5,2.4],[84,34,1.6]]){for(let j=0;j<46;j++){const a=j/46*6.2832,b=(j+1)/46*6.2832,P=an=>[Math.sin(an)*r,y,CZ+Math.cos(an)*r*.84],m=new THREE.Vector3(...P((a+b)/2));if(hole(m))continue;tube([P(a),P(b)],[t,t],'bronze',{sides:5,n:2,jit:.05})}}
+ for(const x of[-16,16])tube([[x,102,CZ],[x*1.5,120,CZ],[x*.5,128,CZ],[0,120,CZ]],[6,5,5,4],'iron');tube([[-34,122,CZ],[34,122,CZ]],[6,6],'wood');
+ chain([-30,122,CZ+2],[-88,60,-70],6,5);chain([30,122,CZ+2],[88,60,-70],6,5);
+ // dentro: buio, ossa e il volto
+ blob([3,40,CZ+4],[30,42,12],'inner',{d:2});for(let i=0;i<5;i++)for(const s of[-1,1])tube([[3,24-i*8,CZ+16],[3+s*17,27-i*8,CZ+28],[3+s*25,16-i*8,CZ+22]],[2.6,2.4,1.2],'bone',{sides:6});
+ skull([4,55,-84],20,{rx:.14,ry:-.06,rz:.1,gape:.35});
+ // schegge sul bordo dello squarcio
+ [[-18,78,10,-9],[24,70,-8,-10],[-26,40,11,3],[30,34,-12,5],[-14,14,7,11],[22,12,-8,12]].forEach(([x,y,dx,dy])=>tube([[x,y,-87],[x+dx,y+dy,-84]],[4.6,.2],'bronze',{sides:4}));
+ // braccia d'osso che escono dai fianchi spaccati
+ for(const s of[-1,1]){const sh=[s*40,56,CZ+12],el=[s*(s<0?104:96),s<0?96:80,-78],wr=[s*80,20,-50];
+  blob(sh,[9,13,9],'inner',{d:1});for(let i=0;i<7;i++){const a=i/7*6.2832;tube([[sh[0],sh[1]+Math.sin(a)*14,sh[2]+Math.cos(a)*9],[sh[0]+s*12,sh[1]+Math.sin(a)*19,sh[2]+Math.cos(a)*13]],[3.6,.2],'bronze',{sides:4})}
+  tube([sh,[(sh[0]+el[0])/2,(sh[1]+el[1])/2+6,(sh[2]+el[2])/2],el],[8,5.6,7],'bone');blob(el,[10,10,10],'bone',{d:1,jit:.5});
+  tube([el,wr],[6,4],'bone');tube([[el[0]-s*8,el[1]-3,el[2]-6],[wr[0]-s*6,wr[1]+3,wr[2]-6]],[4.4,3],'bone');
+  drape([[sh[0],sh[1]+6,sh[2]+6],[(sh[0]+el[0])/2,(sh[1]+el[1])/2+8,(sh[2]+el[2])/2+5],[el[0],el[1]+2,el[2]+8]],34,{wide:18,kind:'rag',folds:14});
+  shackle([wr[0]+s*1,wr[1]+7,wr[2]-3],[-s*.4,-.8,.45],9.6);hand(wr,[s*70,9,-40],s,'bone',1.02);chain([s*88,58,-70],[wr[0]+s*6,wr[1]+9,wr[2]-3],6,4.6)}}
+
+// ---------------------------------------------------------------- 3. LO SCHELETRO INCATENATO
+function scheletro(){
+ const spine=new THREE.CatmullRomCurve3([[0,-60,-124],[2,0,-116],[-3,48,-124],[1,86,-112],[3,106,-92]].map(V));
+ for(let i=0;i<24;i++){const p=spine.getPoint(i/23);blob([p.x,p.y,p.z],[7.4-i*.1,3.4,7],'bone',{d:1,jit:.4,sc:.2});tube([[p.x,p.y,p.z-5],[p.x,p.y+4,p.z-15]],[2.4,.3],'bone',{sides:5})}
+ // la gabbia toracica: fra le costole si vede il cielo
+ for(let i=0;i<6;i++){const y=82-i*12,w=44-Math.abs(i-1.6)*3.4,z0=-120;for(const s of[-1,1]){tube([[s*4,y+4,z0+3],[s*w*.75,y+9,z0-2],[s*w,y-3,z0+18],[s*w*.66,y-12,z0+36],[s*(i<5?8:24),y-(i<5?13:17),z0+42]],[3.8,3.4,3.2,2.8,1.7],'bone',{sides:6,n:26,jit:.2})}}
+ tube([[0,76,-78],[0,46,-76],[0,18,-79]],[5.6,4.6,2],'bone',{sides:6});
+ // una campana accesa chiusa fra le costole
+ bell([1,43,-102],1.02);const heart=new THREE.PointLight(0xffa238,2.6,80,2);heart.position.set(1,34,-88);scene.add(heart);
+ const core=new THREE.Mesh(new THREE.IcosahedronGeometry(5.4,0),new THREE.MeshBasicMaterial({color:0xffb84e}));core.position.set(1,32,-98);scene.add(core);chain([0,86,-108],[1,64,-102],0,2.6);
+ // bacino
+ for(const s of[-1,1])tube([[0,2,-116],[s*26,10,-112],[s*34,-8,-102],[s*10,-20,-98]],[8,9,5,3.4],'bone');
+ drape([[-34,6,-96],[-10,-4,-90],[14,-2,-90],[36,8,-96]],u=>62,{wide:26,folds:18,out:4});
+ // spalle, clavicole e brandelli
+ for(const s of[-1,1]){tube([[s*4,88,-104],[s*28,97,-98],[s*54,91,-106]],[4.4,4,5],'bone',{sides:7});blob([s*55,90,-107],[11,10,10],'bone',{d:1,jit:.5});
+  tube([[s*20,84,-130],[s*44,92,-124],[s*36,56,-128],[s*18,64,-132]],[3,7,4,2],'bone',{sides:6});
+  blob([s*56,97,-108],[19,10,18],'iron',{d:1,jit:.25});for(let i=0;i<3;i++)tube([[s*(50+i*9),103-i*2,-108],[s*(54+i*13),120-i*4,-112]],[3.6,.2],'iron',{sides:5});
+  drape([[s*38,94,-100],[s*58,99,-92],[s*74,86,-104]],s<0?58:40,{wide:18,folds:14,kind:'robe'})}
+ // braccia lunghissime: omero, poi ulna e radio separati
+ for(const s of[-1,1]){const el=[s*(s<0?112:108),s<0?72:84,-86],wr=[s*80,21,-50];
+  tube([[s*55,90,-107],[s*86,(90+el[1])/2+9,-100],el],[7,4.4,6.4],'bone');blob(el,[9,9,9],'bone',{d:1,jit:.45});
+  tube([el,[(el[0]+wr[0])/2+s*5,(el[1]+wr[1])/2+6,(el[2]+wr[2])/2],wr],[5,3.2,3.6],'bone');tube([[el[0]-s*7,el[1]-2,el[2]-5],[(el[0]+wr[0])/2-s*6,(el[1]+wr[1])/2-2,(el[2]+wr[2])/2-6],[wr[0]-s*7,wr[1]+2,wr[2]-4]],[3.8,2.4,3],'bone');
+  shackle([wr[0]+s*1,wr[1]+8,wr[2]-4],[-s*.4,-.8,.45],10.4);hand(wr,[s*70,9,-40],s,'bone',1.06);
+  chain([s*88,59,-70],[wr[0]+s*6,wr[1]+10,wr[2]-3],6,4.8);chain([s*55,88,-100],[s*12,24,-74],9,3.8);chain([s*88,59,-70],[s*42,66,-92],16,4)}
+ // collo e testa, con una corona di ferro e il velo strappato
+ const H=[3,112,-76];skull(H,21,{rx:.16,rz:-.07,gape:.2});
+ for(let i=0;i<22;i++){const a=i/22*6.2832,b=(i+1)/22*6.2832,P=an=>[H[0]+Math.sin(an)*19.5,H[1]+11+Math.cos(an)*1.5,H[2]+Math.cos(an)*19-2];tube([P(a),P(b)],[2.6,2.6],'iron',{sides:5,n:2});
+  if(i%2==0){const p=P(a);tube([p,[p[0]*1.04-H[0]*.04,p[1]+(i%4?10:18),p[2]]],[2.4,.2],'iron',{sides:5})}}
+ drape([[-22,122,-80],[-28,112,-92],[-16,124,-100]],72,{wide:14,drift:-9});drape([[26,122,-80],[32,112,-92],[19,124,-100]],60,{wide:14,drift:10})}
+
+[gobbo,campana,scheletro][which-1]();
+
+// ---------------------------------------------------------------- cio' che nel gioco sta davanti: copre il custode senza disegnare nulla
+const occ=new THREE.MeshBasicMaterial({colorWrite:false});
+function block(x,y,z,w,h,d){const m=new THREE.Mesh(new THREE.BoxGeometry(w,h,d),occ);m.position.set(x,y,z);m.renderOrder=-1;scene.add(m)}
+block(0,-100,3,231,200,181);
+for(const x of[-88,88]){block(x,31,-70,8,62,8);block(x,3,-70,17,7,17);block(x,63,-70,15,5,15)}
+block(136,94,-66,40,6,8);for(const x of[120,153])block(x,34,-68,6,122,6);
+// ombre di contatto sul tetto
+{const c=document.createElement('canvas');c.width=c.height=128;const g=c.getContext('2d'),gr=g.createRadialGradient(64,64,8,64,64,64);gr.addColorStop(0,'rgba(0,0,0,.75)');gr.addColorStop(1,'rgba(0,0,0,0)');g.fillStyle=gr;g.fillRect(0,0,128,128);const tx=new THREE.CanvasTexture(c);
+ for(const x of[-68,72]){const m=new THREE.Mesh(new THREE.PlaneGeometry(66,52),new THREE.MeshBasicMaterial({map:tx,transparent:true,depthWrite:false}));m.rotation.x=-1.5708;m.position.set(x,.8,which==1&&x>0?-24:-20);scene.add(m)}}
+
+// ---------------------------------------------------------------- le luci della vetta: luna di taglio e bracieri
+scene.add(new THREE.HemisphereLight(0x5a6cab,0x140e18,.75));
+const key=new THREE.DirectionalLight(0xaec2ff,1.35);key.position.set(70,190,110);key.castShadow=true;key.shadow.mapSize.set(2048,2048);Object.assign(key.shadow.camera,{left:-170,right:170,top:200,bottom:-90,near:10,far:560});key.shadow.bias=-.002;scene.add(key);
+const rim=new THREE.DirectionalLight(0x7f9cff,3.1);rim.position.set(150,130,-230);scene.add(rim);
+const rim2=new THREE.DirectionalLight(0x8e63e8,1.5);rim2.position.set(-210,70,-160);scene.add(rim2);
+for(const x of[-98,98]){const l=new THREE.PointLight(0xff8a32,2.1,230,1.7);l.position.set(x,26,48);scene.add(l)}
+ren.render(scene,cam);
+</script></body></html>

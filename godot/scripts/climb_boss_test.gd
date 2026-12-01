@@ -1,5 +1,5 @@
 extends SceneTree
-## Prova autonoma: Godot --headless --path godot --script res://scripts/climb_boss_test.gd
+## Prova delle regole del duello in vetta: Godot --headless --path godot --script res://scripts/climb_boss_test.gd
 
 var errors := 0
 
@@ -21,123 +21,130 @@ func has_event(r: ClimbRules, name: String, value := -1) -> bool:
 	return false
 
 
-func bolt(r: ClimbRules, at_u: float, at_y: float) -> void:
-	r.bolts.append({"u": at_u, "y": at_y, "v": 1.0, "far": 80.0})
+func still() -> Dictionary:
+	return {"dir": 0.0, "depth": 0.0, "jump": false, "dash": false, "fire": false}
+
+
+func run_for(r: ClimbRules, secs: float, inp := {}) -> void:
+	var used: Dictionary = still() if inp.is_empty() else inp
+	for i in int(secs * 60.0):
+		r.step(1.0 / 60.0, used)
+
+
+## un duello giocato dal pilota delle prove, con la vita contata a parte
+func duel(seed_v: int, health: float) -> Dictionary:
+	var r := ClimbRules.new()
+	r.rng.seed = seed_v
+	r.restart(r.top)
+	r.boss.start()
+	var hurt := 0
+	var by := {}
+	for i in 60 * 400:
+		r.step(1.0 / 60.0, r.boss.think())
+		for ev: Array in r.events:
+			if str(ev[0]) == "male":
+				health -= int(ev[3]) / 100.0
+				hurt += 1
+				var src := "%d in %s ch%d" % [int(ev[3]), r.boss.state, r.boss.chain]
+				by[src] = int(by.get(src, 0)) + 1
+		r.events.clear()
+		if health <= 0.0:
+			return {"win": false, "time": i / 60.0, "hurt": hurt, "hp": r.boss.hp, "by": by}
+		if r.boss.got_bolt:
+			return {"win": true, "time": i / 60.0, "hurt": hurt, "hp": 0.0}
+	return {"win": false, "time": 400.0, "hurt": hurt, "hp": r.boss.hp}
 
 
 func _run() -> void:
-	check(SideRigs.has_kind("campanaro"), "il costruttore conosce il Campanaro")
-	for part in ["camp_head", "camp_chest", "camp_hand", "camp_bell", "camp_clapper"]:
-		var mesh := SideRigs.vox_mesh(part)
-		check(mesh != null and mesh.get_surface_count() > 0, "mesh procedurale: " + part)
-
 	var r := ClimbRules.new()
 	r.no_bells = true
 	r.restart(r.top)
-	r.h["f"] = r.top
-	r.h["u"] = r.goal_u
-	r.h["y"] = r.floor_y(r.top, r.goal_u)
-	r.h["state"] = "walk"
-	r.h["inv"] = 0.0
 	var b: ClimbBoss = r.boss
-	var seal: Dictionary = r.puzzles.of("fulmine")
-	seal["solved"] = false
-	b.step(0.1)
-	check(b.state == "sleep" and not r.at_goal(), "il sigillo tiene fermo il boss e il fulmine resta chiuso")
-	seal["solved"] = true
-	b.step(0.02)
-	check(b.engaged() and has_event(r, "boss_sveglia") and not r.at_goal(), "aperto il sigillo, il Campanaro si desta")
-
-	r.events.clear()
-	b.cool = 0.0
-	b.open = 0.0
-	b.step(0.02)
-	check(b.state == "raise" and has_event(r, "boss_carica"), "il primo fendente ha una carica telegrafata")
-	# Fuori dal cerchio l'impatto non ferisce.
-	r.h["u"] = b.attack_u - 20.0
-	b.state_t = 0.94
-	r.events.clear()
-	b.step(0.02)
-	check(b.state == "down" and not has_event(r, "male"), "il fendente si puo' schivare")
-	# Restare nel cerchio toglie il 32% della vita.
-	r.h["u"] = b.attack_u
-	r.h["y"] = r.floor_y(r.top, b.attack_u)
-	r.h["inv"] = 0.0
-	b._go("raise")
-	b.state_t = 0.94
-	r.events.clear()
-	b.step(0.02)
-	check(has_event(r, "male", 32), "il fendente preso in pieno infligge il danno previsto")
-
-	r.bolts.clear()
-	var hp0 := b.hp
-	bolt(r, b.attack_u, r.floor_y(r.top, b.attack_u) + 11.0)
-	b.bolt_hits()
-	check(is_equal_approx(b.hp, hp0 - 1.0) and float(r.bolts[0]["far"]) == 0.0, "la mano a terra subisce un danno e consuma il dardo")
-	# Il busto coperto rimanda il colpo senza perdere vita.
-	b._go("idle")
-	b.open = 0.0
-	r.bolts.clear()
-	hp0 = b.hp
-	bolt(r, b.u, r.floor_y(r.top, b.u) + 11.0)
-	r.events.clear()
-	b.bolt_hits()
-	check(b.hp == hp0 and has_event(r, "boss_parato"), "il busto coperto para e non perde vita")
-	# Dopo la mano si apre il volto: due danni per dardo.
-	b._go("down")
-	b.state_t = ClimbBoss.HAND_TIME
-	b.step(0.02)
-	check(b.open > 0.0 and b.state == "idle", "dopo l'impatto si apre la finestra sul volto")
-	r.bolts.clear()
-	hp0 = b.hp
-	bolt(r, b.head_u(), r.floor_y(r.top, b.head_u()) + 11.0)
-	b.bolt_hits()
-	check(is_equal_approx(b.hp, hp0 - 2.0), "il volto scoperto subisce danno doppio")
-
-	b.phase = 2
-	b._go("toll_tel")
-	b.state_t = 2.0
-	r.events.clear()
-	b.step(0.02)
-	check(b.state == "toll" and b.waves.size() == 2, "nella seconda fase il rintocco emette due onde")
-	r.h["u"] = b.u - 8.0
-	r.h["y"] = r.floor_y(r.top, r.h["u"]) + 20.0
-	r.h["inv"] = 0.0
-	r.events.clear()
-	b._update_waves(0.01)
-	check(not has_event(r, "male"), "saltando sopra l'onda non ci si ferisce")
-	r.h["y"] = r.floor_y(r.top, r.h["u"])
-	r.h["inv"] = 0.0
-	for w: Dictionary in b.waves:
-		w["u"] = r.h["u"]
-		w["hit"] = false
-		w["delay"] = 0.0
-	r.events.clear()
-	b._update_waves(0.01)
-	check(has_event(r, "male", 24), "l'onda presa a terra infligge il danno previsto")
-
-	# L'ultimo colpo apre il fulmine solo dopo la caduta, e il reset prepara un nuovo tentativo.
-	b.hp = 2.0
-	b._go("idle")
-	b.open = 1.0
-	r.bolts.clear()
-	r.events.clear()
-	bolt(r, b.head_u(), r.floor_y(r.top, b.head_u()) + 11.0)
-	b.bolt_hits()
-	check(b.state == "dead" and has_event(r, "boss_morto", ClimbBoss.SOULS) and not r.at_goal(), "la morte assegna le anime ma non completa istantaneamente la tappa")
-	b.step(1.7)
-	r.h["u"] = r.goal_u
-	r.h["state"] = "walk"
-	check(b.defeated() and r.at_goal(), "dopo la caduta il fulmine puo' essere raccolto")
-	r.restart(r.top)
-	check(b.state == "sleep" and b.hp == ClimbBoss.MAX_HP and b.waves.is_empty(), "il ripristino dal checkpoint rimette a posto il boss")
-	r.no_foes = true
-	r.puzzles.of("fulmine")["solved"] = true
 	r.h["f"] = r.top
-	r.h["u"] = r.goal_u
+	r.h["u"] = float(r.floors[r.top]["a"]) + 40.0
+	r.h["y"] = r.floor_y(r.top, r.h["u"])
+	r.puzzles.of("fulmine")["solved"] = false
+	run_for(r, 0.1)
+	check(not b.active() and not r.at_goal(), "col sigillo chiuso il custode dorme e il fulmine non si prende")
+	r.puzzles.of("fulmine")["solved"] = true
 	r.h["state"] = "walk"
-	check(r.at_goal(), "le prove senza nemici conservano il completamento rapido")
+	run_for(r, 0.1)
+	check(b.engaged() and not r.at_goal(), "aperto il sigillo, entrando nella cella comincia il duello")
+	var t0: float = r.boss.state_t
+	run_for(r, ClimbBoss.RISE_TIME + 0.1 - t0)
+	check(b.state == "idle", "si alza oltre il bordo prima di attaccare")
+
+	# schianto: preso e schivato
+	r.events.clear()
+	r.h["inv"] = 0.0
+	b.target = Vector2(b.p["x"], b.p["z"])
+	b._go("slam_tel")
+	run_for(r, ClimbBoss.SLAM_TEL + 0.3)
+	check(b.state == "stuck" and has_event(r, "male", 34), "chi resta nel cerchio viene schiacciato")
+	r.events.clear()
+	r.h["inv"] = 0.0
+	b._go("slam_tel")
+	run_for(r, ClimbBoss.SLAM_LOCK + 0.05)
+	b.p["x"] = b.target.x + (40.0 if b.target.x < 0.0 else -40.0)
+	run_for(r, ClimbBoss.SLAM_TEL - ClimbBoss.SLAM_LOCK + 0.3)
+	check(b.state == "stuck" and not has_event(r, "male"), "uscendo dal cerchio fermo si schiva")
+
+	# la manetta si colpisce solo con la mano piantata
+	var before: float = b.shackles[b.side]
+	b.p["x"] = b.shackle_pos(b.side).x * 0.8
+	b.p["z"] = b.shackle_pos(b.side).z + 44.0
+	var fire := still()
+	fire["fire"] = true
+	run_for(r, 1.2, fire)
+	check(float(b.shackles[b.side]) < before, "i dardi cercano la manetta (%d -> %d)" % [int(before), int(b.shackles[b.side])])
+	b._go("idle")
+	b.cool = 99.0
+	b.bolts.clear()
+	var whole := b.hp
+	run_for(r, 1.0, fire)
+	check(is_equal_approx(b.hp, whole), "a mani libere il saio para i colpi")
+
+	# spazzata e onde: a terra si prendono, in aria no
+	for high: bool in [false, true]:
+		r.events.clear()
+		b.waves = [{"r": 100.0, "delay": 0.0, "hit": false}]
+		b.p["x"] = 0.0
+		b.p["z"] = ClimbBoss.WAVE_FROM.y + 108.0
+		b.p["y"] = 20.0 if high else 0.0
+		r.h["inv"] = 0.0
+		b._waves(0.065)
+		check(has_event(r, "male", 25) != high, "l'onda " + ("si salta" if high else "presa a terra ferisce"))
+
+	# rotte le due manette crolla e il volto si apre
+	b.shackles = [0.0, 1.0]
+	b.side = 1
+	b.hp = 1.0 + b.face_hp
+	b._go("stuck")
+	b._hit(b.shackle_pos(1))
+	check(b.state == "collapse", "spezzata la seconda manetta crolla")
+	run_for(r, 1.0)
+	check(b.face_open() and b.weak_point() == b.face_pos(), "il volto si apre ed e' il punto da colpire")
+	b._hit(b.face_pos())
+	check(is_equal_approx(b.face_hp, ClimbBoss.FACE_HP - 3.0), "sul volto ogni dardo vale di piu'")
+	b.face_hp = 2.0
+	r.events.clear()
+	b._hit(b.face_pos())
+	check(b.state == "dead" and has_event(r, "boss_morto", ClimbBoss.SOULS) and not r.at_goal(), "cade, lascia le anime e il fulmine va ancora preso")
+	b.p["x"] = ClimbBoss.JAR.x
+	b.p["z"] = ClimbBoss.JAR.y
+	run_for(r, 2.3)
+	check(r.at_goal(), "raccolto il fulmine la scalata e' finita")
+	r.restart(r.top)
+	check(not b.active() and b.hp == ClimbBoss.MAX_HP and b.waves.is_empty(), "ripartendo il duello torna da capo")
+
+	var wins := 0
+	for s in 6:
+		var res := duel(40 + s, 1.0 + 3 * ClimbRules.FLASK_HEAL)
+		wins += 1 if res["win"] else 0
+		print("CAMPANARO    colpi: ", res.get("by", {}))
+		print("CAMPANARO    pilota %d: %s in %.0f s, colpi subiti %d, vita rimasta al boss %d" % [s, "vince" if res["win"] else "perde", res["time"], res["hurt"], int(res["hp"])])
+	check(wins >= 4, "il pilota delle prove riesce a vincere (%d su 6)" % wins)
 	print("CAMPANARO ESITO=", "OK" if errors == 0 else "FALLITO (%d errori)" % errors)
-	b.r = null
+	r.boss.r = null
 	r.puzzles.rules = null
 	quit(errors)

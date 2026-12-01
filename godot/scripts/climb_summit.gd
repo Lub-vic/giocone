@@ -1,0 +1,255 @@
+extends RefCounted
+## LA VETTA DEL CAMPANILE: la scena del duello col Campanaro (regole in climb_boss.gd). La piattaforma sta molto sopra
+## la salita, fuori dall'inquadratura dei muri. Il custode e' fatto di cubi, con gli stessi materiali delle figure:
+## solo busto, testa e braccia a due ossa (il gomito, mai arti stirati).
+
+const V := ClimbSet.V
+const LIFT := 900.0             # unita' sopra la cima della salita
+const HERO_OUT := 1.0
+const Hunchback := preload("res://scripts/climb_hunchback.gd")
+const Scenery_ := preload("res://scripts/climb_summit_set.gd")
+const Signals := preload("res://scripts/climb_summit_fx.gd")
+const CAM_EYE := Vector3(0.0, 166.0, 276.0)
+const CAM_LOOK := Vector3(0.0, 50.0, -34.0)
+
+const CLOAK := Color(0.38, 0.23, 0.50)
+const CLOAK_DARK := Color(0.27, 0.16, 0.38)
+const TRIM := Color(0.60, 0.42, 0.72)
+const BONE := Color(0.72, 0.68, 0.60)
+const SKIN := Color(0.47, 0.44, 0.50)
+const BRONZE := Color(0.62, 0.45, 0.19)
+const IRON := Color(0.43, 0.45, 0.53)
+
+var t                           # ClimbTower
+var node: Node3D
+var figure
+var scenery
+var signals
+var bolt_nodes: Array = []
+var sparks: Array = []
+var floating: Array = []
+var jar: Node3D
+var lights: Array = []
+var hero_light: OmniLight3D
+var clean := false             # Gigowatt "lowpoly nitido", come nella schermata di avvio: di serie, dal menu debug si torna ai pixel
+var before := {}               # com'era il disegno del 3D, per rimetterlo
+var mask_vp: SubViewport
+var mask_cam: Camera3D
+
+
+func _init(tower) -> void:
+	t = tower
+	node = Node3D.new()
+	node.name = "Vetta"
+	t.root.add_child(node)
+	var top_y := float(t.rules.floors[t.rules.top]["y"])
+	node.position = Vector3(0, (top_y + LIFT) * V, 0)
+	scenery = Scenery_.new(tower, node)
+	signals = Signals.new(tower, node)
+	figure = Hunchback.new()
+	figure.build(node, V)
+	figure.apply_custom()      # il custode modificato fuori dal gioco, se c'e'
+	_things()
+	_lights()
+	node.visible = false
+
+
+func _things() -> void:
+	# il fulmine nel barattolo, quando il custode e' caduto
+	jar = Node3D.new()
+	node.add_child(jar)
+	jar.position = Vector3(ClimbBoss.JAR.x, 0, ClimbBoss.JAR.y) * V
+	t._part(jar, Vector3(0, 1.0, 0), Vector3(8, 2, 8), Color.html("#6a4c24"))
+	t._part(jar, Vector3(0, 11.0, 0), Vector3(8, 2, 8), Color.html("#8a6a34"))
+	for corner: Vector2 in [Vector2(-3, -3), Vector2(3, -3), Vector2(-3, 3), Vector2(3, 3)]:
+		t._part(jar, Vector3(corner.x, 6.0, corner.y), Vector3(1.0, 8.0, 1.0), Color.html("#a8884a"))
+	t._part(jar, Vector3(0, 6.0, 0), Vector3(2.4, 7.0, 2.4), Color(0.75, 0.95, 1.0, 0.08))
+	var halo := ClimbSet.soft_quad(jar, Vector2(7.0, 7.0), Color(0.55, 0.85, 1.0, 0.45), true)
+	(halo[0] as MeshInstance3D).position = Vector3(0, 7.0, 0) * V
+	# luna e alone dietro la sua testa: la sagoma si stacca dal cielo
+	var glow := ClimbSet.soft_quad(node, Vector2(430.0, 320.0) * V, Color(0.42, 0.52, 0.9, 0.7), true)
+	(glow[0] as MeshInstance3D).position = Vector3(0, 92.0, -240.0) * V
+	var moon := ClimbSet.soft_quad(node, Vector2(84.0, 84.0) * V, Color(0.8, 0.86, 1.0, 0.9), true)
+	(moon[0] as MeshInstance3D).position = Vector3(150.0, 118.0, -230.0) * V
+
+
+func _omni(at: Vector3, col: Color, energy: float, reach: float, shadow := false) -> OmniLight3D:
+	var l := OmniLight3D.new()
+	l.light_color = col
+	l.light_energy = energy
+	l.omni_range = reach * V
+	l.omni_attenuation = 1.1
+	l.shadow_enabled = shadow
+	l.position = at * V
+	node.add_child(l)
+	return l
+
+
+func _lights() -> void:
+	for x: float in [-98.0, 98.0]:      # la luce dei due bracieri
+		lights.append(_omni(Vector3(x * 0.92, 32.0, 58.0), Color(1.0, 0.58, 0.24), 3.8, 210.0, true))
+	_omni(Vector3(-105.0, 125.0, -35.0), Color(0.48, 0.58, 1.0), 4.2, 230.0)
+	_omni(Vector3(105.0, 125.0, -35.0), Color(0.62, 0.5, 1.0), 3.2, 230.0)
+	_omni(Vector3(0.0, 120.0, 70.0), Color(0.55, 0.6, 0.85), 2.1, 280.0)
+	hero_light = _omni(Vector3(0.0, 30.0, 40.0), Color(0.85, 0.9, 1.0), 2.0, 52.0)
+
+
+# ------------------------------------------------------------------ ogni fotogramma
+func update(dt: float) -> void:
+	var b: ClimbBoss = t.rules.boss
+	node.visible = true
+	_style(bool(t.main.settings.get("gigowatt_lowpoly", true)))
+	figure.pose(b, t.rules.t, dt)
+	_view_hero()
+	scenery.update(t.rules.t)
+	signals.update(dt)
+	jar.visible = b.defeated() and not b.got_bolt
+	jar.rotation.y = t.rules.t * 0.8
+	_view_bolts()
+	for i3 in lights.size():
+		(lights[i3] as OmniLight3D).light_energy = 3.4 * (1.0 + 0.12 * sin(t.rules.t * 13.0 + i3 * 2.1))
+	for s: Dictionary in sparks:
+		s["life"] = float(s["life"]) - dt
+		var v: Vector3 = s["v"]
+		v.y -= 120.0 * dt
+		s["v"] = v
+		var bit2: Node3D = s["node"]
+		bit2.position += v * dt * V
+		bit2.rotation += Vector3(7.0, 9.0, 5.0) * dt
+		if float(s["life"]) <= 0.0:
+			bit2.queue_free()
+	sparks = sparks.filter(func(x2): return float(x2["life"]) > 0.0)
+
+
+## lo stile alternativo vale SOLO per il custode: lui a piena risoluzione e bordi lisci, tutto il resto identico.
+## Il 3D si disegna piu' grande e una maschera (un secondo occhio che vede solo lui) dice allo schermo quali punti
+## lasciare nitidi: gli altri vengono ripresi sulla griglia solita, con gli stessi filtri
+func _style(on: bool) -> void:
+	if on != clean:
+		clean = on
+		var sk: W3DSkin = t.sk
+		if on:
+			before = {"size": sk.vp.size, "msaa": sk.vp.msaa_3d}
+			sk.vp.size = Vector2i(1920, 1080)
+			sk.vp.msaa_3d = Viewport.MSAA_DISABLED      # il resto deve restare a bordi netti: Gigowatt lo ammorbidisce il filtro
+			_make_mask()
+			sk.post_mat.set_shader_parameter("custode_mask", mask_vp.get_texture())
+			sk.post_mat.set_shader_parameter("custode", 1.0)
+			_sharp(1.0, mask_vp.get_texture())
+		else:
+			restore_style()
+	if clean and mask_cam != null:
+		var cam: Camera3D = t.sk.cam
+		mask_cam.global_transform = cam.global_transform
+		mask_cam.fov = cam.fov
+		mask_cam.near = cam.near
+		mask_cam.far = cam.far
+
+
+func _make_mask() -> void:
+	if mask_vp != null and is_instance_valid(mask_vp):
+		mask_vp.render_target_update_mode = SubViewport.UPDATE_ALWAYS
+		return
+	mask_vp = SubViewport.new()
+	mask_vp.size = Vector2i(1920, 1080)
+	mask_vp.transparent_bg = true
+	mask_vp.world_3d = t.sk.vp.find_world_3d()
+	mask_vp.render_target_update_mode = SubViewport.UPDATE_ALWAYS
+	t.add_child(mask_vp)
+	mask_cam = Camera3D.new()
+	mask_cam.cull_mask = Hunchback.LAYER
+	var empty := Environment.new()
+	empty.background_mode = Environment.BG_COLOR
+	empty.background_color = Color(0, 0, 0, 0)
+	mask_cam.environment = empty
+	mask_vp.add_child(mask_cam)
+	mask_cam.current = true
+	# la maschera deve vedere anche le brace degli occhi
+	for e: MeshInstance3D in figure.mask_eyes + figure.inner_eyes:
+		e.layers = 1 | Hunchback.LAYER
+
+
+## il filtro di nitidezza a tutto schermo non deve passare sul custode nitido
+func _sharp(on: float, tex: Texture2D) -> void:
+	var sk: W3DSkin = t.sk
+	if sk.sharp_layer == null:
+		return
+	var mat := (sk.sharp_layer.get_child(0) as ColorRect).material as ShaderMaterial
+	mat.set_shader_parameter("custode", on)
+	mat.set_shader_parameter("custode_mask", tex)
+
+
+## si chiama anche quando la scalata si chiude
+func restore_style() -> void:
+	if before.is_empty():
+		return
+	clean = false
+	var sk: W3DSkin = t.sk
+	sk.vp.size = before["size"]
+	sk.vp.msaa_3d = before["msaa"]
+	sk.post_mat.set_shader_parameter("custode", 0.0)
+	_sharp(0.0, null)
+	if mask_vp != null and is_instance_valid(mask_vp):
+		mask_vp.render_target_update_mode = SubViewport.UPDATE_DISABLED
+	before = {}
+
+
+func _view_hero() -> void:
+	var b: ClimbBoss = t.rules.boss
+	var p: Dictionary = b.p
+	var hero: Node3D = t.hero
+	var dead: bool = t.over == "dead"
+	t.climber.visible = false
+	hero_light.position = Vector3(p["x"], float(p["y"]) + 28.0, float(p["z"]) + 14.0) * V
+	hero.visible = not (float(t.rules.h["inv"]) > 0.0 and int(t.rules.t * 14.0) % 2 == 0 and not dead)
+	hero.position = node.position + Vector3(p["x"], float(p["y"]) + HERO_OUT, p["z"]) * V
+	var face: float = p["face"]
+	hero.basis = Basis.looking_at(Vector3(face, 0.0, 0.42).normalized(), Vector3.UP)
+	if dead:
+		hero.rotate_object_local(Vector3.BACK, clampf((ClimbTower.DEAD_TIME - t.over_t) / 0.55, 0.0, 1.0) * 1.5)
+	if float(p["dash"]) > 0.0:
+		hero.rotate_object_local(Vector3.BACK, -face * (1.0 - float(p["dash"]) / ClimbBoss.DASH_TIME) * TAU)
+	var cast: float = p["cast"]
+	t.hero.drive({"x": float(p["walk"]) * ClimbBoss.RUN * V, "t": t.rules.t, "face": face, "state": "idle", "air": float(p["y"]) > 0.0, "weapon": "staff",
+			"aim": Vector2.RIGHT, "wind": 1.0 if cast > 0.12 else 0.0, "strike": 1.0 if cast > 0.0 and cast <= 0.12 else 0.0})
+
+
+func _view_bolts() -> void:
+	var b: ClimbBoss = t.rules.boss
+	while bolt_nodes.size() < b.bolts.size():
+		var n := Node3D.new()
+		node.add_child(n)
+		t._part(n, Vector3.ZERO, Vector3.ONE * 4.2, Color(0.75, 1.0, 0.9, 0.06))
+		var halo := ClimbSet.soft_quad(n, Vector2(1.8, 1.8), Color(0.5, 1.0, 0.75, 0.6), true)
+		(halo[0] as Node3D).position = Vector3.ZERO
+		bolt_nodes.append(n)
+	for i in bolt_nodes.size():
+		var node_i: Node3D = bolt_nodes[i]
+		node_i.visible = i < b.bolts.size()
+		if node_i.visible:
+			node_i.position = (b.bolts[i]["p"] as Vector3) * V
+
+
+func burst(at: Vector3, col: Color, count: int) -> void:
+	for i in count:
+		var n := Node3D.new()
+		node.add_child(n)
+		n.position = at * V
+		t._part(n, Vector3.ZERO, Vector3.ONE * randf_range(2.0, 4.5), col)
+		sparks.append({"node": n, "v": Vector3(randf_range(-60.0, 60.0), randf_range(10.0, 90.0), randf_range(-35.0, 45.0)), "life": randf_range(0.3, 0.7)})
+
+
+## dove finisce sullo schermo un punto della vetta (per le scritte)
+func world(at: Vector3) -> Vector3:
+	return node.position + at * V
+
+
+func camera(sk, shake: float) -> void:
+	var origin: Vector3 = t.base + node.position
+	var jitter := Vector3(randf_range(-1, 1), randf_range(-1, 1), randf_range(-1, 1)) * shake * 0.16
+	sk.cam.projection = Camera3D.PROJECTION_PERSPECTIVE
+	sk.cam.fov = 44.0
+	sk.cam.near = 1.0
+	sk.cam.far = 400.0
+	sk.cam.position = origin + CAM_EYE * V + jitter
+	sk.cam.look_at(origin + CAM_LOOK * V + jitter, Vector3.UP)

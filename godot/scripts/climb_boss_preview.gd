@@ -1,18 +1,46 @@
 class_name ClimbBossPreview
 extends RefCounted
-## Catture del solo boss nella scena vera: Godot --path godot -- --campanaroshot (non salva la partita).
+## Scatti del duello in vetta nella scena vera: Godot --path godot -- --campanaroshot (non salva la partita).
 
 
-static func _pose(m, tower: ClimbTower, pose: String, at: float, open_face: bool, frames_count: int) -> void:
+static func _still(fire := false) -> Dictionary:
+	return {"dir": 0.0, "depth": 0.0, "jump": false, "dash": false, "fire": fire, "flask": false}
+
+
+## manda avanti il duello finche' non arriva a "state" da "upto" secondi, poi scatta
+static func _until(m, tower: ClimbTower, tag: String, state: String, upto: float) -> void:
 	var b: ClimbBoss = tower.rules.boss
-	for i in frames_count:
-		b._go(pose)
-		b.state_t = at
-		b.cool = 100.0
-		b.open = 100.0 if open_face else 0.0
-		tower.rules.h["inv"] = 2.0
+	var guard := 0
+	while not (b.state == state and b.state_t >= upto) and guard < 1500:
+		tower.rules.h["inv"] = 0.9
 		tower.main.player.hp = tower.main.player.max_hp
+		guard += 1
 		await ClimbTest.frames(m, 1)
+		tower.rules.h["inv"] = 0.0
+	await ClimbTest.shot(m, "vetta_" + tag)
+	print("CAMPANARO SHOT ", tag, ": stato=", b.state, " t=", snappedf(b.state_t, 0.01), " vita=", int(b.hp))
+
+
+## fa partire il duello dallo stato "from" (la preparazione dell'attacco)
+static func _pose(m, tower: ClimbTower, tag: String, from: String, state: String, upto: float, hero: Vector2, side := 1) -> void:
+	var b: ClimbBoss = tower.rules.boss
+	tower.bot = func(_t) -> Dictionary: return ClimbBossPreview._still(b.state in ["stuck", "collapse"])
+	# ogni posa riparte da zero: i colpi della posa prima non devono uccidere il custode
+	b.shackles = [ClimbBoss.SHACKLE_HP, ClimbBoss.SHACKLE_HP]
+	b.face_hp = ClimbBoss.FACE_HP
+	b.hp = ClimbBoss.MAX_HP
+	b.phase = 1
+	b.chain = 0
+	b.tel_time = ClimbBoss.SWEEP_TEL
+	b.side = side
+	b.p["x"] = hero.x
+	b.p["z"] = hero.y
+	b.target = hero
+	b.cool = 999.0
+	b.waves.clear()
+	b.hands = [ClimbBoss.REST[0], ClimbBoss.REST[1]]
+	b._go(from)
+	await _until(m, tower, tag, state, upto)
 
 
 static func run(m) -> void:
@@ -39,47 +67,42 @@ static func run(m) -> void:
 		return
 	await ClimbTest.frames(m, 20)
 	tower.rules.no_bells = true
-	tower.rules.no_foes = false
 	tower.rules.puzzles.solve_all()
+	await ClimbTest.place(m, tower, tower.rules.top, float(tower.rules.floors[tower.rules.top]["a"]) + 10.0)
+	m.weather_forced = true
+	m.weather = ""
 	var b: ClimbBoss = tower.rules.boss
-	await ClimbTest.place(m, tower, tower.rules.top, b.u - 40.0)
-	b._go("idle")
-	b.cool = 100.0
-	b.open = 0.0
-	tower.cam_set = false
-	await _pose(m, tower, "idle", 0.0, false, 24)
-	await ClimbTest.shot(m, "campanaro_veglia")
-	print("CAMPANARO SHOT veglia: stato=", b.state, " vita=", b.hp)
-
-	# Carica con il cerchio fermo sotto il punto segnato.
-	tower.rules.h["u"] = b.u - 22.0
-	tower.rules.h["y"] = tower.rules.floor_y(tower.rules.top, tower.rules.h["u"])
-	b.attack_u = tower.rules.h["u"]
-	b.attack_side = 1.0
-	await _pose(m, tower, "raise", 0.62, false, 16)
-	await ClimbTest.shot(m, "campanaro_alzata")
-	print("CAMPANARO SHOT alzata: segno=", tower.boss_mark.visible, " braccio=", b.attack_side)
-
-	# La mano a terra e il volto scoperto sono le due finestre usate dal giocatore.
-	await _pose(m, tower, "down", 0.3, false, 12)
-	await ClimbTest.shot(m, "campanaro_mano")
-	await _pose(m, tower, "idle", 0.0, true, 35)
-	await ClimbTest.shot(m, "campanaro_volto")
-
-	# Battacchio alto e onda: qui si legge il ritmo del rintocco.
-	await _pose(m, tower, "toll_tel", 0.7, false, 16)
-	b._go("toll")
-	b._toll()
-	b.open = 0.0
-	for i in 12:
-		b._go("toll")
-		b.cool = 100.0
-		b.open = 0.0
-		if not b.waves.is_empty():
-			b.waves[0]["u"] = float(tower.rules.h["u"]) + 22.0
-			b.waves[0]["delay"] = 0.0
-		tower.rules.h["inv"] = 2.0
-		await ClimbTest.frames(m, 1)
-	await ClimbTest.shot(m, "campanaro_rintocco")
-	print("CAMPANARO SHOT rintocco: onde=", b.waves.size(), " mesh boss=", tower.boss_rig.used)
+	tower.bot = func(_t) -> Dictionary: return ClimbBossPreview._still()
+	b.start()
+	tower.rules.h["state"] = "walk"
+	# l'ingresso, in quattro momenti
+	await _until(m, tower, "ingresso1", "rise", 1.65)
+	await _until(m, tower, "ingresso2", "rise", 3.8)
+	await _until(m, tower, "ingresso3", "rise", 5.25)
+	await _until(m, tower, "ingresso3b", "rise", 5.9)
+	await _until(m, tower, "ingresso4", "rise", 6.95)
+	await _until(m, tower, "fine_ingresso", "idle", 0.05)
+	b.cool = 999.0
+	await _until(m, tower, "arrivo", "idle", 1.2)
+	await _pose(m, tower, "alzata", "slam_tel", "slam_tel", 0.74, Vector2(34, 30))
+	await _pose(m, tower, "manetta", "slam_tel", "stuck", 0.7, Vector2(36, 34))
+	Engine.time_scale = 0.25        # al rallentatore: gli scatti cadono nell'istante voluto
+	await _pose(m, tower, "avviso_giro", "sweep_tel", "sweep_tel", 0.7, Vector2(26, 40), 0)
+	await _until(m, tower, "spazzata", "sweep", 0.4)
+	# la spazzata a quattro momenti, da tutte e due le mani
+	for hand_side in 2:
+		await _pose(m, tower, "giro%d_0" % hand_side, "sweep_tel", "sweep", 0.06, Vector2(0, 76), hand_side)
+		await _until(m, tower, "giro%d_1" % hand_side, "sweep", 0.22)
+		await _until(m, tower, "giro%d_2" % hand_side, "sweep", 0.4)
+		await _until(m, tower, "giro%d_3" % hand_side, "sweep", 0.58)
+	await _pose(m, tower, "rintocco", "toll_tel", "toll", 0.5, Vector2(-20, 44))
+	await _until(m, tower, "rintocco2", "toll", 1.15)
+	Engine.time_scale = 1.0
+	b.shackles = [0.0, 0.0]
+	b.hp = b.face_hp
+	await _pose(m, tower, "volto", "collapse", "collapse", 1.5, Vector2(18, 40))
+	var f0 := Engine.get_process_frames()
+	var m0 := Time.get_ticks_msec()
+	await ClimbTest.frames(m, 90)
+	print("CAMPANARO SHOT fotogrammi al secondo: %.0f" % ((Engine.get_process_frames() - f0) * 1000.0 / maxf(1.0, Time.get_ticks_msec() - m0)))
 	m.get_tree().quit()

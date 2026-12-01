@@ -17,9 +17,9 @@ La mappa completa, con i diagrammi dei paradossi, è in `TRAMA_diagramma.html`.
 - **L'UFO non ha un inizio:** il relitto del rapimento viene riparato, guidato (fine Atto IV) e infine rimandato
   indietro con il Cronotone dentro: è quello che arriva intatto alla radura.
 - **Il rituale sbagliato** (*L'armata delle tenebre*): Kilgore storpia la terza parola, i morti si alzano e si desta il
-  Campanaro. Nell'Atto V è lui a dettare a Kurt le parole giuste. Le parole saranno nostre, nel suono vicine a
+  mostro del campanile, **Gigowatt**. Nell'Atto V è lui a dettare a Kurt le parole giuste. Le parole saranno nostre, nel suono vicine a
   «Klaatu barada nikto».
-- **Generi:** radura (mira in prima persona); Atto II guida auto e Campanaro; sigillo del cimitero stealth; sigillo della
+- **Generi:** radura (mira in prima persona); Atto II guida auto e Gigowatt; sigillo del cimitero stealth; sigillo della
   cattedrale a scorrimento laterale lungo strade e sentieri veri, con il **Casellante** a metà e il Gargoyle in fondo;
   sigillo delle Forge in prima persona stile *Doom* (al posto del colpo al deposito); fine Atto IV guida UFO.
 - **Finali:** il cerchio si chiude sempre; il debito decide quale Vespra resta (intatta, due epoche insieme, 1985).
@@ -220,7 +220,7 @@ al relitto, Kilgore capisce che quell'ufo e questo sono **lo stesso**.
 3. Pezzi e carburante: un fulmine dal campanile, la ruota nella palude, il cuore del motore nelle fonderie.
    Qui arriva il **rampino**, che apre i percorsi.
 4. Viaggio di ritorno al volante: inseguimento. *(mezzi: base **[c'è]**)*
-5. Il **Campanaro** si desta al rumore del motore. **[da rifare in 3D, rimandato]**
+5. **Gigowatt** si desta al rumore del motore: duello in cima al campanile, poi si prende il fulmine («hai preso 1,21 gigowatt», da *Ritorno al futuro*). **[c'è]**
 
 **Svolta:** *da decidere.*
 

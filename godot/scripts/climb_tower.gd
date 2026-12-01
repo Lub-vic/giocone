@@ -5,6 +5,7 @@ extends CanvasLayer
 ## e le fiale dell'eroe, e si combatte sempre con gli incantesimi; morendo le anime restano a terra, e si riparte dalla rampa piu' alta raggiunta.
 
 const V := ClimbSet.V
+const Summit := preload("res://scripts/climb_summit.gd")
 const HEIGHT := 420.0          # il campanile della scalata sta in alto, fuori dalla vista del mondo
 const CAM_DIST := 36.0
 # la fotografia della torre: ombre piu' profonde e tutto un poco piu' scuro (scelta dell'utente)
@@ -13,7 +14,7 @@ const PHOTO_LIGHT := 0.84
 const CAM_RISE := 3.6
 const FLASK_TIME := 0.7
 const DEAD_TIME := 2.2
-const WIN_TIME := 2.4
+const WIN_TIME := 3.2
 const OUT_WALL := 7.0           # quanto Kilgore sta staccato dal muro; nel vento si allarga, davanti alle passerelle
 const OUT_WIND := 14.0
 const HINTS_KEYS := [["A D", "CORRI"], ["W S", "SCALE"], ["SPAZIO", "SALTA"], ["J / CLICK", "MAGIA"], ["Q", "FIALA"], ["ESC", "SCENDI"]]
@@ -58,10 +59,8 @@ var sparks: Array = []         # {node, u, y, vu, vy, life}
 var bell_meshes := {}
 var goal: Node3D
 var goal_bolt: MeshInstance3D
-var boss_rig: SideRigs.Rig
-var boss_mark: Node3D
-var boss_wave_nodes: Array = []
-var boss_bow := 0.0
+var summit                      # la vetta col Campanaro (climb_summit.gd)
+var dash_held := false
 var chain_nodes: Array = []
 var stain_node: Node3D
 var clouds: Array = []         # [nodo, materiale, azimut, quota, raggio, velocita', forza, davanti]
@@ -138,6 +137,20 @@ func _ready() -> void:
 	hud_clock = 0.0
 
 
+## prova dal menu debug: enigmi risolti e Kilgore sulla soglia della cella campanaria, cosi' il duello parte subito
+func jump_to_summit() -> void:
+	rules.puzzles.solve_all()
+	rules.no_bells = true
+	rules.checkpoint = ClimbPuzzles.SECTION_STARTS[ClimbPuzzles.SECTION_STARTS.size() - 1]
+	rules.reached = rules.top
+	var u := float(rules.floors[rules.top]["a"]) + 28.0
+	rules.h["f"] = rules.top
+	rules.h["u"] = u
+	rules.h["y"] = rules.floor_y(rules.top, u)
+	rules.h["state"] = "walk"
+	cam_set = false
+
+
 ## chi era sceso a meta' riparte dal tratto raggiunto (nella prova si parte dal tratto scelto)
 func _resume() -> void:
 	var start := 0
@@ -156,6 +169,8 @@ func _resume() -> void:
 
 ## rimette tutto com'era (si chiama sempre, comunque finisca)
 func shutdown() -> void:
+	if summit != null:
+		summit.restore_style()      # lo stile nitido del duello non resta addosso al mondo
 	sk.night_contour(0.0)
 	sk.photo(1.0, 1.0)
 	if root != null and is_instance_valid(root):
@@ -304,66 +319,7 @@ func _make_things() -> void:
 		var col := Color(0.25, 1.0, 0.65, 0.55 + k * 0.08)
 		_part(stain_node, Vector3(0, 2.0 + k * 2.2, 0), Vector3(s, 1.8, s), col).rotation.y = k * 0.6
 	stain_node.visible = false
-	_make_boss()
-
-
-## il custode e i segni dei suoi attacchi usano gli stessi cubi, materiali e riferimenti delle altre figure
-func _make_boss() -> void:
-	boss_rig = _rig("campanaro")
-	boss_mark = Node3D.new()
-	boss_mark.name = "Campanaro_impatto"
-	root.add_child(boss_mark)
-	for i in 24:
-		var a := TAU * i / 24.0
-		var tile := _part(boss_mark, Vector3(cos(a) * 9.0, 0.5, sin(a) * 9.0), Vector3(2.25, 0.45, 1.0), Color(1.0, 0.2, 0.07, 0.38))
-		tile.rotation.y = -a
-	for i2 in 4:
-		var cross := _part(boss_mark, Vector3.ZERO, Vector3(12.0 if i2 % 2 == 0 else 0.7, 0.35, 0.7 if i2 % 2 == 0 else 12.0), Color(1.0, 0.35, 0.1, 0.25))
-		cross.position.y = 0.45 * V
-	boss_mark.visible = false
-	for n in 4:
-		var wave := Node3D.new()
-		wave.name = "Onda_rintocco"
-		root.add_child(wave)
-		for i3 in 20:
-			var a2 := TAU * i3 / 20.0
-			var cube := _part(wave, Vector3(cos(a2) * 7.5, sin(a2) * 7.5 + 8.0, 0), Vector3(1.1, 2.0, 0.75), Color(1.0, 0.55, 0.13, 0.38))
-			cube.rotation.z = a2
-		var made := ClimbSet.soft_quad(wave, Vector2(2.0, 2.0), Color(1.0, 0.38, 0.08, 0.24), true)
-		(made[0] as MeshInstance3D).position = Vector3(0, 8, 0) * V
-		wave.visible = false
-		boss_wave_nodes.append(wave)
-
-
-func _view_boss(dt: float) -> void:
-	var b: ClimbBoss = rules.boss
-	var floor := rules.floor_y(rules.top, b.u)
-	boss_rig.visible = not rules.no_foes and absf(floor - cam_y) < 170.0
-	if boss_rig.visible:
-		_stand(boss_rig, b.u, floor, 8.2, -1.0)
-		boss_bow = move_toward(boss_bow, 1.0 if b.open > 0.0 else (0.18 if b.state == "sleep" else 0.0), dt * 3.8)
-		boss_rig.drive({"x": 0.0, "t": rules.t, "face": -1.0, "boss_state": b.state, "bow": boss_bow,
-				"side": b.attack_side, "lift": b.lift, "reach": b.u - b.attack_u})
-		boss_rig.scale = Vector3.ONE * (1.0 + b.hurt_flash * 0.18)
-		if b.state == "dead":
-			var fall := clampf(b.dead_t / 1.45, 0.0, 1.0)
-			boss_rig.rotate_object_local(Vector3.BACK, fall * 1.42)
-			boss_rig.position.y -= fall * fall * 3.0 * V
-	boss_mark.visible = b.state == "raise" and not rules.no_foes
-	if boss_mark.visible:
-		_set_on_wall(boss_mark, b.attack_u, rules.floor_y(rules.top, b.attack_u), OUT_WALL)
-		var pulse := 1.0 + 0.08 * sin(rules.t * 28.0)
-		boss_mark.scale = Vector3(pulse, 1.0, pulse)
-	for i in boss_wave_nodes.size():
-		var node: Node3D = boss_wave_nodes[i]
-		node.visible = i < b.waves.size() and b.state != "dead"
-		if not node.visible:
-			continue
-		var w: Dictionary = b.waves[i]
-		node.visible = float(w["delay"]) <= 0.0
-		_set_on_wall(node, w["u"], floor, OUT_WALL + 0.4)
-		var wave_scale := 0.9 + 0.12 * sin(rules.t * 18.0 + i)
-		node.scale = Vector3(wave_scale, wave_scale, wave_scale)
+	summit = Summit.new(self)
 
 
 # ------------------------------------------------------------------ le luci: torce vere sui muri e la luna di lato
@@ -613,6 +569,14 @@ func _input_now() -> Dictionary:
 	var key_e := Input.is_physical_key_pressed(KEY_E)
 	var use := (key_e and not use_held) or Input.is_action_just_pressed("summon")
 	use_held = key_e
+	if rules.boss.active():
+		var roll := Input.is_physical_key_pressed(KEY_SHIFT) or Input.is_physical_key_pressed(KEY_K)
+		for pad2 in Input.get_connected_joypads():
+			roll = roll or Input.is_joy_button_pressed(pad2, JOY_BUTTON_B)
+		var dash := roll and not dash_held
+		dash_held = roll
+		return {"use": false, "dir": Input.get_axis("move_left", "move_right"), "depth": Input.get_axis("move_up", "move_down"),
+				"up": false, "down": false, "jump": edge, "dash": dash, "fire": fire, "flask": Input.is_action_just_pressed("flask")}
 	return {"use": use, "dir": Input.get_axis("move_left", "move_right"), "up": Input.get_action_strength("move_up") > 0.45,
 			"down": Input.get_action_strength("move_down") > 0.45, "jump": edge, "fire": fire, "flask": Input.is_action_just_pressed("flask")}
 
@@ -652,13 +616,14 @@ func advance(dt: float) -> void:
 			rules.step(dt / steps, inp, p)
 			_events()
 			inp["jump"] = false
+			inp["dash"] = false
 			inp["use"] = false
 			if over == "" and rules.at_goal():
 				over = "won"
 				over_t = WIN_TIME
 				main.snd("level")
 				main.shake(7.0)
-				say("IL FULMINE E' TUO")
+				say("HAI PRESO 1,21 GIGOWATT!")
 	else:
 		over_t -= dt
 		if over == "dead" and over_t <= 0.0:
@@ -708,6 +673,9 @@ func _events() -> void:
 		var u: float = ev[1]
 		var y: float = ev[2]
 		var value: int = ev[3]
+		if rules.boss.active():
+			_summit_event(str(ev[0]), u, y, value)
+			continue
 		match str(ev[0]):
 			"presidio":
 				_spark(u, y + 8.0, Color(0.6, 0.4, 0.9, 0.4), 12)
@@ -791,50 +759,6 @@ func _events() -> void:
 				main.shake(8.0)
 			"scorri":
 				pass
-			"boss_sveglia":
-				say("IL CAMPANARO SI DESTA")
-				main.snd("roar")
-				main.shake(9.0)
-				shake = 1.4
-				_ring(0.48)
-			"boss_carica":
-				_float_text("SCHIVA!", u, y + 12.0)
-				main.snd("page")
-			"boss_carica_rintocco":
-				_float_text("IL BATTACCHIO...", u, y + 12.0)
-				main.snd("page")
-			"boss_slam":
-				_spark(u, y + 3.0, Color(0.65, 0.55, 0.7, 0.35), 24)
-				_float_text("LA MANO!", u, y + 17.0)
-				main.snd("slam")
-				main.shake(8.0)
-				shake = 1.2
-			"boss_aperto":
-				_float_text("IL VOLTO!", u, y + 7.0)
-				main.snd("page")
-			"boss_rintocco":
-				_ring(0.58)
-				_float_text("SALTA L'ONDA!", u - 18.0, y + 8.0)
-				main.shake(6.0)
-				shake = 0.9
-			"boss_colpito":
-				_spark(u, y, Color(0.9, 0.45, 0.75, 0.35), 9)
-				_float_text("-%d" % value, u, y + 7.0)
-				main.snd("hit")
-			"boss_parato":
-				_spark(u, y, Color(0.7, 0.68, 0.75, 0.3), 4)
-			"boss_furia":
-				say("LE CATENE SI TENDONO: IL CAMPANARO INFURIA")
-				main.snd("roar")
-				main.shake(10.0)
-				shake = 1.5
-			"boss_morto":
-				_spark(u, y, Color(0.65, 0.35, 0.8, 0.3), 46)
-				_souls(value, u, y + 12.0)
-				say("IL CAMPANARO E' CADUTO. PRENDI IL FULMINE")
-				main.snd("level")
-				main.shake(12.0)
-				shake = 2.0
 			"campana":
 				if _bell_sound.stream != null:
 					_bell_sound.pitch_scale = randf_range(0.92, 1.1)
@@ -878,6 +802,91 @@ func _events() -> void:
 	rules.events.clear()
 
 
+## cio' che succede sulla vetta; qui gli eventi portano la posizione sul piano (x, z)
+func _summit_event(what: String, x: float, z: float, value: int) -> void:
+	var p: Player = main.player
+	var at := Vector3(x, 8.0, z)
+	match what:
+		"boss_sveglia":      # un rintocco, e qualcosa si muove sotto il bordo
+			shake = 0.5
+			_ring(0.42)
+		"boss_presa":        # la mano artiglia il tetto
+			summit.burst(rules.boss.hands[value] + Vector3(0, 2.0, 6.0), Color(0.52, 0.48, 0.52, 0.4), 30)
+			main.snd("slam")
+			main.shake(9.0)
+			shake = 1.5
+		"boss_tira":
+			summit.burst(Vector3(0, 2.0, -80.0), Color(0.45, 0.42, 0.46, 0.4), 24)
+			main.snd("hurt")
+			shake = 0.8
+			_ring(0.5)
+		"boss_urlo":
+			say("GIGOWATT SI DESTA")
+			main.snd("roar")
+			main.shake(12.0)
+			shake = 2.0
+			_ring(0.38)
+		"boss_carica", "boss_carica_spazzata", "boss_carica_rintocco":
+			main.snd("page")
+		"boss_spazzata":
+			main.snd("swing")
+			shake = 0.5
+		"boss_slam":
+			summit.burst(at, Color(0.65, 0.55, 0.7, 0.35), 26)
+			main.snd("slam")
+			main.shake(8.0)
+			shake = 1.3
+		"boss_rintocco":
+			_ring(0.58)
+			main.shake(6.0)
+			shake = 0.9
+		"boss_aperto":
+			_summit_text("IL VOLTO!", Vector3(0, 46.0, -20.0))
+			main.snd("level")
+			shake = 1.2
+		"boss_colpito":
+			var weak: Vector3 = rules.boss.weak_point()
+			if weak == Vector3.INF:
+				weak = rules.boss.face_pos() if value > 1 else rules.boss.shackle_pos(rules.boss.side)
+			summit.burst(weak, Color(0.9, 0.45, 0.75, 0.35), 9)
+			_summit_text("-%d" % value, weak + Vector3(0, 12.0, 8.0))
+			main.snd("hit")
+		"boss_parato":
+			summit.burst(Vector3(x, value, z), Color(0.7, 0.68, 0.75, 0.3), 4)
+		"boss_manetta":
+			summit.burst(rules.boss.shackle_pos(value), Color(1.0, 0.7, 0.25, 0.2), 34)
+			say("LA MANETTA SI SPEZZA")
+			main.snd("slam")
+			main.shake(10.0)
+			shake = 1.6
+		"boss_furia":
+			say("GIGOWATT INFURIA")
+			main.snd("roar")
+			main.shake(10.0)
+			shake = 1.5
+		"boss_morto":
+			summit.burst(rules.boss.face_pos(), Color(0.65, 0.35, 0.8, 0.3), 46)
+			main.player.add_souls(value)
+			_summit_text("+%d" % value, Vector3(0, 40.0, 0.0))
+			say("GIGOWATT E' CADUTO. PRENDI IL FULMINE")
+			main.snd("level")
+			main.shake(12.0)
+			shake = 2.0
+		"magia":
+			main.snd("laser")
+		"male":
+			p.hp -= p.max_hp * value / 100.0
+			shake = 1.0
+			main.snd("hurt")
+			summit.burst(at, Color(0.9, 0.2, 0.2), 8)
+			if p.hp <= 0.0:
+				die()
+
+
+func _summit_text(text: String, at: Vector3) -> void:
+	summit.floating.append([text, at, 0.9])
+
+
 func _ring(pitch: float) -> void:
 	if _chime_sound.stream != null:
 		_chime_sound.pitch_scale = pitch
@@ -901,6 +910,8 @@ func die() -> void:
 	p.hp = 0.0
 	var f: int = rules.h["f"]
 	var u := clampf(rules.h["u"], float(rules.floors[f]["a"]) + 3.0, float(rules.floors[f]["b"]) - 3.0)
+	if rules.boss.active():      # le anime restano all'imbocco della cella, dove ci si puo' tornare prima del duello
+		u = float(rules.floors[f]["a"]) + 12.0
 	if p.souls > 0:      # una macchia sola: quella di prima si perde
 		rules.stain = {"u": u, "y": rules.floor_y(f, u), "f": f, "souls": p.souls}
 		p.souls = 0
@@ -920,6 +931,7 @@ func _rise_again() -> void:
 	drink = 0.0
 	rules.restart(rules.checkpoint)
 	rules.reached = rules.checkpoint
+	summit.node.visible = false
 	cam_set = false
 	say("RIPARTI DALL'INIZIO DEL TRATTO" + ("" if rules.stain.is_empty() else ": LE ANIME SONO DOVE SEI CADUTO"))
 
@@ -980,6 +992,9 @@ func _stand(node: Node3D, u: float, y: float, o: float, face: float) -> void:
 
 func _update_view(dt: float) -> void:
 	sk.stand_material_sync()
+	if rules.boss.active():
+		_update_summit(dt)
+		return
 	_view_lights()
 	_view_platforms()
 	puzzle_view.update(dt)
@@ -998,12 +1013,11 @@ func _update_view(dt: float) -> void:
 		cam_y += (want_y - cam_y) * (1.0 - exp(-dt * 5.0))
 	_view_hero(dt)
 	_view_foes()
-	_view_boss(dt)
 	_view_bells()
 	_view_bolts(dt)
 	var t := rules.t
 	# il fulmine non sta mai fermo
-	goal_bolt.visible = over != "won" and (rules.no_foes or rules.boss.defeated())
+	goal_bolt.visible = over != "won" and rules.no_foes
 	if goal_bolt.visible:
 		var m := ClimbSet.Mesher.new()
 		var from := Vector3(0, 2.4, 0)
@@ -1039,6 +1053,28 @@ func _update_view(dt: float) -> void:
 		f[3] = float(f[3]) - dt
 	floating = floating.filter(func(x): return float(x[3]) > 0.0)
 	_view_clouds(dt)
+
+
+## sulla vetta si disegna solo il duello: torce, nubi e dardi della salita si spengono
+func _update_summit(dt: float) -> void:
+	cam_yaw = 0.0
+	cam_y = float(rules.floors[rules.top]["y"]) + Summit.LIFT
+	cam_set = false
+	set_builder.follow_world()
+	set_builder.set_lamps(base, cam_y * V)
+	moon.rotation = Vector3(-0.75, 0.7, 0.0)
+	for torch: Dictionary in torches:
+		(torch["light"] as Light3D).visible = false
+	for row: Array in clouds:
+		(row[0] as Node3D).visible = false
+	for bolt in bolt_nodes:
+		(bolt as Node3D).visible = false
+	hud_clock += dt
+	summit.update(dt)
+	for f: Array in summit.floating:
+		f[1] = (f[1] as Vector3) + Vector3(0, 14.0 * dt, 0)
+		f[2] = float(f[2]) - dt
+	summit.floating = summit.floating.filter(func(x): return float(x[2]) > 0.0)
 
 
 func _view_hero(dt: float) -> void:
@@ -1195,6 +1231,9 @@ func camera(_dt: float) -> void:
 	if root == null:
 		return
 	sk.curve = 0.0
+	if rules.boss.active():
+		summit.camera(sk, shake)
+		return
 	var dir := Vector3(sin(cam_yaw), 0.0, cos(cam_yaw))
 	var wall := ClimbRules.R * V
 	var look := base + dir * (wall + 0.8) + Vector3(0.0, cam_y * V + 1.5, 0.0)
@@ -1255,6 +1294,13 @@ func _draw_warnings() -> void:
 ## l'interfaccia (vita, stamina, fiale, anime, obiettivo, messaggi) e' quella del gioco, la disegna hud.gd; qui
 ## restano solo i segni legati a cio' che succede sul muro
 func _draw_hud() -> void:
+	if rules.boss.active():
+		for f1: Array in summit.floating:
+			var at1 := _screen(summit.world(f1[1]))
+			_text(str(f1[0]), at1 - Vector2(30, 0), Color(1.0, 0.9, 0.55, clampf(float(f1[2]) * 2.0, 0.0, 1.0)), 60.0, HORIZONTAL_ALIGNMENT_CENTER)
+		if over == "won":
+			ctl.draw_rect(Rect2(Vector2.ZERO, ctl.size), Color(0.8, 0.95, 1.0, clampf(over_t - WIN_TIME + 0.5, 0.0, 0.5)))
+		return
 	_draw_warnings()
 	_draw_prompts()
 	for f: Array in floating:
