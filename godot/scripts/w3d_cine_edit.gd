@@ -28,7 +28,7 @@ const LBL := {"mira": "GUARDA VERSO", "chiarore": "CHIARORE (0-1)", "t": "TEMPO 
 	"di_lato": "SCARICHE DI LATO /s", "sulla_bolla": "ARCHI SULLA BOLLA", "nel_punto": "SCINTILLE NEL PUNTO /s", "sullo_scafo": "ARCHI SULLO SCAFO /s",
 	"sull_impronta": "ARCHI A TERRA /s", "echi": "ECHI DELL'UFO (0-1)", "eco_scala": "ECHI CHE SI ALLARGANO", "sfarfallio": "SFARFALLIO (0-1)",
 	"tremito": "TREMITO", "fumo": "FUMO (1/0)", "fuoco": "FUOCO (1/0)", "luce_risucchiata": "LUCE RISUCCHIATA (1/0)", "braci": "BRACI (1/0)", "w": "PESO (0-1)",
-	"braccia": "BRACCIA AL CIELO (0-1)", "bocca": "MANO ALLA BOCCA (0-1)", "stretta": "LIBRO AL PETTO (0-1)", "presa": "MANI CHE AFFERRANO (0-1)", "testa": "TESTA IN SU (rad)", "occhi": "OCCHI (0 stretti, 2 sbarrati)", "sguardo": "SGUARDO (-1..1)", "portale": "LUCE DEL DOLMEN", "morti": "MORTI CHE SI ALZANO (0-1)", "crepe": "CREPE ACCESE (0-1)", "disturbo": "DISTURBO (0-1)", "sfocatura": "SFOCATURA", "velo": "NEVE (0-1)", "buio": "BUIO (0-1)", "mano": "CAMERA A MANO", "strappo": "STRAPPI (0-1)", "luce": "LUCE DELLA PORTA", "sun": "LUCE SOLE", "fog": "NEBBIA", "k": "TIPO", "n": "NUMERO", "d": "DURATA (s)", "x": "TESTO", "grande": "GRANDE (1) O PICCOLO (0)"}
+	"braccia": "BRACCIA AL CIELO (0-1)", "bocca": "MANO ALLA BOCCA (0-1)", "stretta": "LIBRO AL PETTO (0-1)", "presa": "MANI CHE AFFERRANO (0-1)", "testa": "TESTA IN SU (rad)", "occhi": "OCCHI (0 stretti, 2 sbarrati)", "sguardo": "SGUARDO (-1..1)", "portale": "LUCE DEL DOLMEN", "morti": "MORTI CHE SI ALZANO (0-1)", "crepe": "CREPE ACCESE (0-1)", "disturbo": "DISTURBO (0-1)", "sfocatura": "SFOCATURA", "velo": "NEVE (0-1)", "buio": "BUIO (0-1)", "mano": "CAMERA A MANO", "strappo": "STRAPPI (0-1)", "luce": "LUCE DELLA PORTA", "sun": "LUCE SOLE", "fog": "NEBBIA", "k": "TIPO", "n": "NUMERO", "d": "DURATA (s)", "x": "TESTO", "grande": "GRANDE (1) O PICCOLO (0)", "da": "DAL NERO (1) O AL NERO (0)"}
 const L3 := {"mira_o": ["MIRA SPOSTATA X", "MIRA ALTEZZA", "MIRA SPOSTATA Z"], "o": ["POSIZIONE X", "ALTEZZA", "POSIZIONE Z"], "r": ["PITCH su/giu", "YAW gira", "ROLLIO"], "c": ["COLORE R", "COLORE G", "COLORE B"]}
 const TOP := 11.0
 const COL_W := 158.0
@@ -1304,6 +1304,11 @@ func _drag(pos: Vector2, alt: bool) -> void:
 		if mode == "right":
 			var old_end := float(it2["t1"])
 			CineClips.trim_end(c.cut, c._tracks()[track], it2, target, dur)
+			# l'ultima ripresa arriva alla fine della cutscene: accorciarla accorcia la cutscene
+			if it2["type"] == "ripresa":
+				var carr: Array = c._tracks()[track]
+				if CineClips.index_of(carr, it2["keys"][0]) + 1 >= carr.size():
+					c.cut["dur"] = snappedf(maxf(target, float(it2["keys"][0]["t"]) + 0.2), 0.001)
 			if not alt and (it2["type"] == "evento" or it2["type"] == "barra"):
 				_ripple(it2, old_end, maxf(target, float(it2["t0"]) + 0.1) - old_end)
 		else:

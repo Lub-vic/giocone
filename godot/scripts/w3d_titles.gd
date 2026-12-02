@@ -452,6 +452,23 @@ func _fan_mesh(col: Color, n: int, alpha: float) -> ArrayMesh:
 	return st.commit()
 
 
+## il nero delle dissolvenze: gli eventi "dissolvenza" (da = 1 parte dal nero e si apre, da = 0 si chiude sul nero);
+## senza eventi, entrata di 0,3 s e uscita di 0,4 s
+func _dark(T: float) -> float:
+	var fades := _events("dissolvenza")
+	if fades.is_empty():
+		var dur := float(cine.cut["dur"])
+		return maxf(1.0 - clampf(T / 0.3, 0.0, 1.0), clampf((T - (dur - 0.4)) / 0.4, 0.0, 1.0))
+	var out := 0.0
+	for e: Dictionary in fades:
+		var q := clampf((T - float(e["t"])) / maxf(float(e.get("d", 0.3)), 0.05), 0.0, 1.0)
+		if float(e.get("da", 1.0)) > 0.5:
+			out = maxf(out, 1.0 - q)
+		elif T >= float(e["t"]):
+			out = maxf(out, q)
+	return out
+
+
 func _make_rays(layer: CanvasLayer, side: float) -> Control:
 	var c := Control.new()
 	c.set_anchors_preset(Control.PRESET_FULL_RECT)
@@ -536,8 +553,7 @@ func _draw_all() -> void:
 	if not placard.is_empty():
 		_hud_sign(placard["tl"], placard)
 	ctl.draw_set_transform_matrix(Transform2D.IDENTITY)
-	var dur := float(cine.cut["dur"])
-	var dark := maxf(1.0 - clampf(T / 0.3, 0.0, 1.0), clampf((T - (dur - 0.4)) / 0.4, 0.0, 1.0))
+	var dark := _dark(T)
 	if dark > 0.0:
 		ctl.draw_rect(Rect2(Vector2.ZERO, sz), Color(0, 0, 0, dark))
 	var packed := PackedVector4Array()

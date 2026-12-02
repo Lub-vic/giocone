@@ -9,7 +9,7 @@ const CUT_MARK := "taglio_clip"
 const GAP := 0.02
 ## categorie della riga degli eventi: [nome, tipi]; cio' che non e' elencato va in EFFETTI
 const EV_LANES := [["SUONI", ["snd", "audio"]], ["TESTI", ["sottotitolo", "text"]], ["LAMPI E SCOSSE", ["flash", "shake", "onda"]],
-		["SCHERMATE", ["vhs", "orologio", "colpo", "cartello", "scarica", "sfida", "conto", "combatti"]], ["EFFETTI", []]]
+		["SCHERMATE", ["vhs", "orologio", "colpo", "cartello", "scarica", "sfida", "conto", "combatti", "dissolvenza"]], ["EFFETTI", []]]
 
 
 ## che genere di riga e': "attore", "effetto" (valori continui), "luce", "cam", "eventi", "musica"
