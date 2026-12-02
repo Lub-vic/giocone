@@ -8,6 +8,7 @@ extends RefCounted
 
 const PATH := "res://data/missioni.json"
 const T0 := "story_t0"                 # play_t all'uscita dalle celle
+const LIB_END := "liberazione_fine"   # minuto della storia (in secondi) in cui il villaggio e' stato liberato
 const BARN_END := "fienile_fine"       # minuto della storia (in secondi) in cui il fienile e' stato salvato
 const WAITING := "orologio_attesa"     # appuntamento -> secondo in cui e' scaduto trovando il giocatore occupato
 const WARNED := "orologio_preavvisi"
@@ -29,6 +30,8 @@ static func _load() -> void:
 
 static func cfg(section: String, key: String, fallback := 0.0) -> float:
 	_load()
+	if section == "":
+		return float(data.get(key, fallback))
 	var d = data.get(section, {})
 	return float(d.get(key, fallback)) if d is Dictionary else fallback
 
@@ -57,10 +60,25 @@ static func label(secs: float) -> String:
 ## secondo della storia in cui scade un appuntamento
 static func due_at(m, id: String) -> float:
 	var at := cfg(id, "minuto") * 60.0
+	if id == "fienile" and m.persist.has(LIB_END):      # dopo la liberazione c'e' il respiro: il contadino non arriva prima
+		at = maxf(at, float(m.persist[LIB_END]) + (cfg("", "respiro_dopo_liberazione_minuti", 4.0) + cfg(id, "contadino_prima_minuti")) * 60.0)
 	if id == "radura":      # un fienile finito in ritardo sposta avanti anche la radura: l'intervallo resta
 		if m.persist.has(BARN_END):
 			at = maxf(at, float(m.persist[BARN_END]) + cfg(id, "minimo_dopo_fienile_minuti") * 60.0)
 	return at
+
+
+## dopo aver liberato il villaggio si respira: finche' non si e' parlato con l'anziano e non e' passato un po' di
+## tempo, la storia non porta niente di nuovo (ci si guarda attorno, si parla con la gente)
+static func resting(m) -> bool:
+	if m.run_mode or not Story.village_free(m):
+		return false
+	if m.journey_step() < 1:      # la prima tappa e' parlare con l'anziano
+		return true
+	if not m.persist.has(LIB_END):
+		return false
+	_load()
+	return now(m) < float(m.persist[LIB_END]) + float(data.get("respiro_dopo_liberazione_minuti", 4.0)) * 60.0
 
 
 ## il giocatore e' nel mezzo di qualcosa?

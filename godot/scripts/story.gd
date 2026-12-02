@@ -715,6 +715,7 @@ static func update(m, dt: float) -> void:
 
 static func complete_invasion(m) -> void:
 	flags(m)[INV] = true
+	m.persist[StoryClock.LIB_END] = StoryClock.now(m)      # da qui comincia il respiro (story_clock.gd)
 	if sing(m) > 0:
 		flags(m)[SING] = 0
 		m.popup(m.player.position + Vector2(0, -34), "LA SINGOLARITA' SI CHIUDE", Color(1.0, 0.5, 1.0))

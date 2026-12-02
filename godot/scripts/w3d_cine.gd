@@ -99,7 +99,7 @@ func _tracks() -> Dictionary:
 		o[n] = cut["act"][n]
 	for n in cut.get("fx", {}):
 		o[n] = cut["fx"][n]
-	if not str(cut.get("scena", "")) in ["radura", "sogno", "rituale"]:
+	if not str(cut.get("scena", "")) in ["radura", "sogno", "rituale", "titoli"]:
 		o["env"] = cut["env"]
 	o["ev"] = cut["ev"]
 	if not cut.has("mus"):
@@ -124,7 +124,7 @@ func start(skin, cid := "ufo", editing := false) -> bool:
 	playing = not editing
 	if str(cut.get("scena", "")) == "radura":
 		return _start_stage()
-	if str(cut.get("scena", "")) in ["sogno", "rituale"]:
+	if str(cut.get("scena", "")) in ["sogno", "rituale", "titoli"]:
 		return _start_dream()
 	if id == "ufo":
 		_flight_from_afar()
@@ -194,7 +194,13 @@ func _start_stage() -> bool:
 ## il messaggio nel sonno: l'eroe non si muove, la camera va nella scenografia
 func _start_dream() -> bool:
 	saved = {"curve": sk.curve, "fixed": sk.fixed_cam, "cam_h": sk.cam_h, "state": str(gm.state)}
-	dream = W3DRitual.new() if str(cut.get("scena", "")) == "rituale" else W3DDream.new()
+	match str(cut.get("scena", "")):
+		"rituale":
+			dream = W3DRitual.new()
+		"titoli":
+			dream = W3DTitles.new()
+		_:
+			dream = W3DDream.new()
 	if not dream.setup(self):
 		dream = null
 		return false

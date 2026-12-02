@@ -28,7 +28,7 @@ const LBL := {"mira": "GUARDA VERSO", "chiarore": "CHIARORE (0-1)", "t": "TEMPO 
 	"di_lato": "SCARICHE DI LATO /s", "sulla_bolla": "ARCHI SULLA BOLLA", "nel_punto": "SCINTILLE NEL PUNTO /s", "sullo_scafo": "ARCHI SULLO SCAFO /s",
 	"sull_impronta": "ARCHI A TERRA /s", "echi": "ECHI DELL'UFO (0-1)", "eco_scala": "ECHI CHE SI ALLARGANO", "sfarfallio": "SFARFALLIO (0-1)",
 	"tremito": "TREMITO", "fumo": "FUMO (1/0)", "fuoco": "FUOCO (1/0)", "luce_risucchiata": "LUCE RISUCCHIATA (1/0)", "braci": "BRACI (1/0)", "w": "PESO (0-1)",
-	"braccia": "BRACCIA AL CIELO (0-1)", "bocca": "MANO ALLA BOCCA (0-1)", "stretta": "LIBRO AL PETTO (0-1)", "presa": "MANI CHE AFFERRANO (0-1)", "testa": "TESTA IN SU (rad)", "occhi": "OCCHI (0 stretti, 2 sbarrati)", "sguardo": "SGUARDO (-1..1)", "portale": "LUCE DEL DOLMEN", "morti": "MORTI CHE SI ALZANO (0-1)", "crepe": "CREPE ACCESE (0-1)", "disturbo": "DISTURBO (0-1)", "sfocatura": "SFOCATURA", "velo": "NEVE (0-1)", "buio": "BUIO (0-1)", "mano": "CAMERA A MANO", "strappo": "STRAPPI (0-1)", "luce": "LUCE DELLA PORTA", "sun": "LUCE SOLE", "fog": "NEBBIA", "k": "TIPO", "n": "NUMERO", "d": "DURATA (s)", "x": "TESTO"}
+	"braccia": "BRACCIA AL CIELO (0-1)", "bocca": "MANO ALLA BOCCA (0-1)", "stretta": "LIBRO AL PETTO (0-1)", "presa": "MANI CHE AFFERRANO (0-1)", "testa": "TESTA IN SU (rad)", "occhi": "OCCHI (0 stretti, 2 sbarrati)", "sguardo": "SGUARDO (-1..1)", "portale": "LUCE DEL DOLMEN", "morti": "MORTI CHE SI ALZANO (0-1)", "crepe": "CREPE ACCESE (0-1)", "disturbo": "DISTURBO (0-1)", "sfocatura": "SFOCATURA", "velo": "NEVE (0-1)", "buio": "BUIO (0-1)", "mano": "CAMERA A MANO", "strappo": "STRAPPI (0-1)", "luce": "LUCE DELLA PORTA", "sun": "LUCE SOLE", "fog": "NEBBIA", "k": "TIPO", "n": "NUMERO", "d": "DURATA (s)", "x": "TESTO", "grande": "GRANDE (1) O PICCOLO (0)"}
 const L3 := {"mira_o": ["MIRA SPOSTATA X", "MIRA ALTEZZA", "MIRA SPOSTATA Z"], "o": ["POSIZIONE X", "ALTEZZA", "POSIZIONE Z"], "r": ["PITCH su/giu", "YAW gira", "ROLLIO"], "c": ["COLORE R", "COLORE G", "COLORE B"]}
 const TOP := 11.0
 const COL_W := 158.0
@@ -221,6 +221,9 @@ func _adjust(dir: float, mult: float) -> void:
 		var snds: Array = c.gm.sfx_node.cache.keys()
 		snds.sort()
 		k[n] = snds[(snds.find(str(k[n])) + int(dir) + snds.size()) % snds.size()]
+	elif n == "x" and k[n] is String and str(k.get("k", "")) == "cartello":
+		var sg: Array = ["WARNING", "OVERLOAD", "DANGER", "CRITICAL", "FIGHT!"]
+		k["x"] = sg[(sg.find(str(k["x"])) + int(dir) + sg.size()) % sg.size()]
 	elif n == "x" and k[n] is String:
 		var tx: Array = ["????", "?!", "...", "!!!", "??"]
 		var jx: int = tx.find(str(k["x"]))
@@ -306,7 +309,10 @@ func input(ev: InputEvent) -> void:
 			KEY_D:
 				_duplicate()
 			KEY_A:
-				_select_track()
+				if ev.shift_pressed:
+					_select_all()
+				else:
+					_select_track()
 			_:
 				done = false
 		if done:
@@ -664,7 +670,7 @@ func _length_of(k: Dictionary) -> float:
 			return 0.8
 		"esplosione":
 			return 1.2
-	return 0.5
+	return float(k.get("d", 0.5))      # le schermate di titolo e' tutte a durata (campo "d")
 
 
 func _items(track: String) -> Array:
@@ -916,6 +922,34 @@ func _duplicate() -> void:
 	clipboard = keep if not keep.is_empty() else clipboard
 
 
+## Ctrl+Maiusc+A: tutte le barre di tutte le righe, da trascinare insieme
+func _select_all() -> void:
+	sel.clear()
+	for n: String in names():
+		for it: Dictionary in _items(n):
+			sel.append({"track": it["track"], "key": it["keys"][0]})
+	key_mode = false
+	msg = "SCELTE TUTTE LE BARRE: TRASCINALE INSIEME"
+
+
+## allungando o accorciando una barra tutto quello che viene dopo la sua fine scorre di conseguenza (Alt: no)
+func _ripple(item: Dictionary, old_end: float, delta: float) -> void:
+	if absf(delta) < 0.001:
+		return
+	var own: Array = item["keys"]
+	for tn: String in c._tracks().keys():
+		var arr: Array = c._tracks()[tn]
+		for k: Dictionary in arr:
+			var mine := false
+			for o: Dictionary in own:
+				if is_same(o, k):
+					mine = true
+			if not mine and float(k["t"]) >= old_end - 0.001:
+				k["t"] = maxf(0.0, snappedf(float(k["t"]) + delta, 0.001))
+		CineClips.sort_keys(arr)
+	c.cut["dur"] = maxf(1.0, snappedf(float(c.cut["dur"]) + delta, 0.001))
+
+
 func _select_track() -> void:
 	sel.clear()
 	for it: Dictionary in _items(names()[tr]):
@@ -1003,7 +1037,7 @@ func _lane_color(lane: Dictionary) -> Color:
 	if track == "cam":
 		return Color(0.82, 0.6, 0.22)
 	if track == "ev":
-		return [Color(0.3, 0.62, 0.78), Color(0.62, 0.5, 0.8), Color(0.78, 0.45, 0.4), Color(0.45, 0.66, 0.5)][int(lane["lane"])]
+		return [Color(0.3, 0.62, 0.78), Color(0.62, 0.5, 0.8), Color(0.78, 0.45, 0.4), Color(0.8, 0.62, 0.25), Color(0.45, 0.66, 0.5)][int(lane["lane"])]
 	if track == "musica":
 		return Color(0.76, 0.42, 0.62)
 	match CineClips.family(c.cut, track):
@@ -1268,7 +1302,10 @@ func _drag(pos: Vector2, alt: bool) -> void:
 		var it2: Dictionary = targets[0]
 		var track: String = it2["track"]
 		if mode == "right":
+			var old_end := float(it2["t1"])
 			CineClips.trim_end(c.cut, c._tracks()[track], it2, target, dur)
+			if not alt and (it2["type"] == "evento" or it2["type"] == "barra"):
+				_ripple(it2, old_end, maxf(target, float(it2["t0"]) + 0.1) - old_end)
 		else:
 			CineClips.trim_start(c.cut, c._tracks()[track], it2, target, dur, func(at): return _sample(track, at))
 		grab["tip"] = "%.2f s" % target

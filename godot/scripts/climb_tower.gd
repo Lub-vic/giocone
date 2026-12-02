@@ -65,6 +65,8 @@ var chain_nodes: Array = []
 var stain_node: Node3D
 var clouds: Array = []         # [nodo, materiale, azimut, quota, raggio, velocita', forza, davanti]
 var over := ""                 # "", "dead", "won"
+var fade := 0.0                # dal nero all'inizio dello scontro (1 = tutto nero)
+var edit_intro := false        # dal menu debug: le schermate si aprono nell'editor delle cutscene
 var over_t := 0.0
 var drink := 0.0
 var note := ""
@@ -82,6 +84,7 @@ func setup(m, _with_device: bool) -> void:
 	sk = m.skin as W3DSkin
 	start_pos = m.player.position
 	layer = 70
+	rules.intro_needed = not m.testing      # nelle prove automatiche non c'e'
 
 
 func _ready() -> void:
@@ -592,6 +595,11 @@ func _process(dt: float) -> void:
 	visible = main.state == "play"
 	if main.state != "play" or main.ufo != self:
 		return
+	if rules.intro_wait and (sk.cine == null or not sk.cine.active):      # la cutscene e' finita (o chiusa dall'editor)
+		if edit_intro:
+			finish(false)
+			return
+		_intro_over()
 	# il tempo e' quello vero anche con pochi fotogrammi (oltre il limite, solo dopo uno scatto, si rallenta)
 	advance(minf(dt, MAX_FRAME))
 
@@ -603,6 +611,7 @@ func advance(dt: float) -> void:
 	p.position = start_pos
 	note_t -= dt
 	shake = maxf(0.0, shake - dt * 3.0)
+	fade = maxf(0.0, fade - dt / 1.3)
 	var inp := _input_now()
 	if over == "":
 		p.tick_vitals(dt)
@@ -677,6 +686,8 @@ func _events() -> void:
 			_summit_event(str(ev[0]), u, y, value)
 			continue
 		match str(ev[0]):
+			"intro_boss":
+				_play_intro()
 			"presidio":
 				_spark(u, y + 8.0, Color(0.6, 0.4, 0.9, 0.4), 12)
 				main.snd("hurt")
@@ -919,6 +930,24 @@ func die() -> void:
 	over_t = DEAD_TIME
 	rules.h["state"] = "dead"
 	main.shake(6.0)
+
+
+## prima dello scontro: le schermate di titolo (cutscene "gigowatt_intro", modificabile con F6). Poi lo scontro comincia
+## con un fade in dal nero
+func _play_intro() -> void:
+	var c := W3DCine.new()
+	c.on_done = _intro_over
+	if c.start(sk, "gigowatt_intro", edit_intro):
+		sk.cine = c
+	else:
+		_intro_over()
+
+
+func _intro_over() -> void:
+	rules.intro_done = true
+	rules.intro_wait = false
+	fade = 1.0
+	cam_set = false
 
 
 func _rise_again() -> void:
@@ -1228,7 +1257,7 @@ func _view_clouds(_dt: float) -> void:
 
 ## chiamata dal motore 3D
 func camera(_dt: float) -> void:
-	if root == null:
+	if root == null or rules.intro_wait:      # durante le schermate di titolo la camera e' della cutscene
 		return
 	sk.curve = 0.0
 	if rules.boss.active():
@@ -1294,6 +1323,8 @@ func _draw_warnings() -> void:
 ## l'interfaccia (vita, stamina, fiale, anime, obiettivo, messaggi) e' quella del gioco, la disegna hud.gd; qui
 ## restano solo i segni legati a cio' che succede sul muro
 func _draw_hud() -> void:
+	if fade > 0.0:
+		ctl.draw_rect(Rect2(Vector2.ZERO, ctl.size), Color(0, 0, 0, clampf(fade * 1.15, 0.0, 1.0)))
 	if rules.boss.active():
 		for f1: Array in summit.floating:
 			var at1 := _screen(summit.world(f1[1]))

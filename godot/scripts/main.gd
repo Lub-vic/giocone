@@ -3346,6 +3346,7 @@ const DEBUG_FUNCTION_ACTIONS := [
 	["cine_edit_uscita", "EDITOR: USCITA UFO"],
 	["cine_edit_sogno", "EDITOR: SOGNO"],
 	["cine_edit_rituale", "EDITOR: RITUALE"],
+	["cine_edit_gigowatt", "EDITOR: PRIMA DI GIGOWATT"],
 	["world_editor", "EDITOR DEL MONDO (F12)"],
 	["meteo:", "METEO: SERENO"],
 	["meteo:rain", "METEO: PIOGGIA"],
@@ -3723,12 +3724,19 @@ func _debug_activate_function(action: String) -> void:
 				return
 			state = "play"
 			anni80_set(not Chrono.preview80)
-		"cine_edit", "cine_edit_next", "cine_edit_entrata", "cine_edit_uscita", "cine_edit_sogno", "cine_edit_rituale":
+		"cine_edit", "cine_edit_next", "cine_edit_entrata", "cine_edit_uscita", "cine_edit_sogno", "cine_edit_rituale", "cine_edit_gigowatt":
 			if not skin is W3DSkin:
 				say("EDITOR CUTSCENE NON DISPONIBILE")
 				return
 			state = "play"
-			var which := "ufo_entrata" if action == "cine_edit_entrata" else ("ufo_uscita" if action == "cine_edit_uscita" else ("sogno" if action == "cine_edit_sogno" else ("rituale" if action == "cine_edit_rituale" else "")))
+			if action == "cine_edit_gigowatt":      # la scena e' la vetta del campanile: ci si va e si apre l'editor
+				climb_practice_start()
+				if ufo is ClimbTower:
+					(ufo as ClimbTower).edit_intro = true
+					(ufo as ClimbTower).rules.intro_needed = true
+					(ufo as ClimbTower).jump_to_summit()
+				return
+			var which := "ufo_entrata" if action == "cine_edit_entrata" else ("ufo_uscita" if action == "cine_edit_uscita" else ("sogno" if action == "cine_edit_sogno" else ("rituale" if action == "cine_edit_rituale" else ("gigowatt_intro" if action == "cine_edit_gigowatt" else ""))))
 			if not (skin as W3DSkin).open_cine_editor(action == "cine_edit_next", which):
 				state = "debug"
 				say("EDITOR CUTSCENE NON DISPONIBILE IN QUESTA SCENA")

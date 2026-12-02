@@ -1,0 +1,499 @@
+<!doctype html>
+<html lang="it">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Anteprima: prima di Gigowatt</title>
+<style>
+	:root { --fondo: #07040f; --testo: #e9e4f5; --oro: #f2c35c; --viola: #8a5cc4; --bordo: #34264f; }
+	* { box-sizing: border-box; }
+	body { margin: 0; background: var(--fondo); color: var(--testo); font: 14px/1.4 system-ui, "Segoe UI", sans-serif; }
+	main { max-width: 1320px; margin: 0 auto; padding: 16px; }
+	h1 { font-size: 18px; margin: 4px 0 2px; color: var(--oro); }
+	p.nota { margin: 0 0 12px; color: #a99fc0; }
+	#schermo { position: relative; width: 100%; aspect-ratio: 16 / 9; background: #000; border: 2px solid var(--bordo); }
+	canvas { width: 100%; height: 100%; display: block; image-rendering: pixelated; }
+	.barra { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; margin-top: 10px; }
+	button { background: #2a1f44; color: var(--testo); border: 1px solid #5a4690; padding: 8px 14px; font: inherit; cursor: pointer; border-radius: 4px; }
+	button:hover { background: #3b2c60; }
+	button.attivo { background: var(--viola); border-color: #c9a8f0; color: #fff; }
+	input[type=range] { flex: 1; min-width: 200px; accent-color: var(--viola); }
+	#ora { min-width: 70px; text-align: right; font-variant-numeric: tabular-nums; color: var(--oro); }
+	ol { color: #a99fc0; padding-left: 20px; margin: 12px 0 0; }
+	ol b { color: var(--testo); }
+	@media (max-width: 640px) { main { padding: 10px; } }
+</style>
+</head>
+<body>
+<main>
+	<h1>Prima di Gigowatt: anteprima della sequenza</h1>
+	<p class="nota">Solo immagini, senza suono. Nel gioco ci sarebbero rintocchi a tempo con le lancette e un colpo di sintetizzatore al «COMBATTI!». Si salta con Invio.</p>
+	<div id="schermo"><canvas id="c" width="640" height="360"></canvas></div>
+	<div class="barra">
+		<button id="bFusione" class="attivo">Fusione</button>
+		<button id="bB">B: sfida</button>
+		<button id="bRiavvia">Riavvia</button>
+		<button id="bPausa">Pausa</button>
+		<input id="scorri" type="range" min="0" max="1000" value="0" aria-label="Scorri il tempo">
+		<span id="ora">0.0 s</span>
+	</div>
+	<ol id="elenco"></ol>
+</main>
+<script>
+"use strict";
+const W = 640, H = 360;
+const cv = document.getElementById("c");
+const ctx = cv.getContext("2d");
+const buf = document.createElement("canvas");
+buf.width = W; buf.height = H;
+const g = buf.getContext("2d");
+ctx.imageSmoothingEnabled = false;
+g.imageSmoothingEnabled = false;
+
+const params = new URLSearchParams(location.search);
+let mode = params.get("mode") === "b" ? "b" : "fusione";
+const FUSIONE_LEN = 10.0, B_LEN = 7.2;
+const lenOf = () => (mode === "b" ? B_LEN : FUSIONE_LEN);
+
+const clamp = (v, a, b) => Math.min(b, Math.max(a, v));
+const lerp = (a, b, k) => a + (b - a) * k;
+const prog = (t, a, b) => clamp((t - a) / (b - a), 0, 1);
+const outCubic = k => 1 - Math.pow(1 - k, 3);
+const outBack = k => { const c = 1.9; return 1 + (c + 1) * Math.pow(k - 1, 3) + c * Math.pow(k - 1, 2); };
+function rnd(n) { const s = Math.sin(n * 127.1 + 311.7) * 43758.5453; return s - Math.floor(s); }
+
+// ---------------------------------------------------------------- pezzi comuni
+function sfondo(t, tinta) {
+	const gr = g.createLinearGradient(0, 0, 0, H);
+	gr.addColorStop(0, tinta[0]); gr.addColorStop(0.55, tinta[1]); gr.addColorStop(1, tinta[2]);
+	g.fillStyle = gr; g.fillRect(0, 0, W, H);
+}
+
+// l'aria della scena: un bagliore viola, nuvole basse che scorrono, polvere e scintille che salgono
+function griglia(t, alpha) {
+	g.save(); g.globalAlpha = alpha;
+	const lum = g.createRadialGradient(W / 2, H * 0.55, 10, W / 2, H * 0.55, H * 0.85);
+	lum.addColorStop(0, "rgba(150,90,230,0.55)"); lum.addColorStop(1, "rgba(150,90,230,0)");
+	g.fillStyle = lum; g.fillRect(0, 0, W, H);
+	for (let i = 0; i < 7; i++) {
+		const sp = 6 + rnd(i * 4.4) * 12;
+		const x = ((rnd(i * 9.3) * (W + 400) + t * sp) % (W + 400)) - 200;
+		const y = 40 + rnd(i * 2.1) * H * 0.7, w = 160 + rnd(i * 7.7) * 220, h = 18 + rnd(i * 3.3) * 26;
+		g.fillStyle = "rgba(20,8,48,0.65)"; g.beginPath(); g.ellipse(x, y, w, h, 0, 0, Math.PI * 2); g.fill();
+		g.fillStyle = "rgba(120,80,190,0.14)"; g.beginPath(); g.ellipse(x, y - h * 0.5, w * 0.8, h * 0.5, 0, 0, Math.PI * 2); g.fill();
+	}
+	for (let i = 0; i < 46; i++) {
+		const x = rnd(i * 3.7) * W, v = 8 + rnd(i * 1.9) * 26;
+		const y = H - ((rnd(i * 6.1) * H + t * v) % H);
+		g.fillStyle = i % 5 === 0 ? "rgba(255,190,110,0.8)" : "rgba(210,190,255,0.55)";
+		g.fillRect(Math.floor(x), Math.floor(y), 2, 2);
+	}
+	g.restore();
+}
+
+// la sagoma del campanile con le finestre accese e le campane
+function torre(t, x, y, s) {
+	g.save(); g.translate(x, y); g.scale(s, s);
+	g.fillStyle = "#0c0818";
+	g.fillRect(-34, -70, 68, 190);
+	g.beginPath(); g.moveTo(-42, -70); g.lineTo(0, -140); g.lineTo(42, -70); g.closePath(); g.fill();
+	g.fillRect(-46, -74, 92, 8);
+	g.fillStyle = "#1c1432"; g.fillRect(-34, -70, 12, 190);
+	for (const [wx, wy] of [[-8, -30], [-8, 20], [-8, 70]]) {
+		const on = 0.75 + 0.25 * Math.sin(t * 3 + wy);
+		g.fillStyle = `rgba(255,170,60,${on})`; g.shadowColor = "#ff9a30"; g.shadowBlur = 8;
+		g.fillRect(wx, wy, 10, 22); g.beginPath(); g.arc(wx + 5, wy, 5, Math.PI, 0); g.fill(); g.shadowBlur = 0;
+	}
+	g.fillStyle = "#c68a34";
+	for (const bx of [-14, 14]) { g.beginPath(); g.moveTo(bx - 4, -64); g.lineTo(bx + 4, -64); g.lineTo(bx + 8, -48); g.lineTo(bx - 8, -48); g.closePath(); g.fill(); }
+	g.restore();
+}
+
+function raggi(t, forza, colore, cx, cy) {
+	g.save(); g.translate(cx ?? W / 2, cy ?? H / 2);
+	g.strokeStyle = colore ?? "#ffffff"; g.globalAlpha = forza;
+	const step = Math.floor(t * 24);
+	for (let i = 0; i < 70; i++) {
+		const a = rnd(i * 3.1 + step) * Math.PI * 2;
+		const d0 = 60 + rnd(i + step * 0.37) * 120;
+		const d1 = d0 + 80 + rnd(i * 7.7 + step) * 260;
+		g.lineWidth = 1 + rnd(i * 1.3) * 2;
+		g.beginPath(); g.moveTo(Math.cos(a) * d0, Math.sin(a) * d0); g.lineTo(Math.cos(a) * d1, Math.sin(a) * d1); g.stroke();
+	}
+	g.restore();
+}
+
+function strisce(y, alt, x0, scala) {
+	g.save(); g.beginPath(); g.rect(0, y, W, alt); g.clip();
+	g.fillStyle = "#f4c20d"; g.fillRect(0, y, W, alt);
+	g.fillStyle = "#14101c";
+	for (let x = -80 + (x0 % 40); x < W + 80; x += 40) {
+		g.beginPath(); g.moveTo(x, y + alt); g.lineTo(x + 20 * scala, y + alt); g.lineTo(x + 20 * scala + alt, y); g.lineTo(x + alt, y); g.closePath(); g.fill();
+	}
+	g.restore();
+}
+
+// testo in cromo come il logo del gioco: celeste in alto, rosa al centro, pesca in basso, ombra viola
+function cromo(testo, x, y, size, opzioni) {
+	const o = opzioni || {};
+	g.save();
+	g.font = `italic 900 ${size}px "Arial Black", Impact, "Segoe UI Black", sans-serif`;
+	g.textAlign = "center"; g.textBaseline = "middle";
+	g.lineJoin = "round";
+	g.globalAlpha = o.alpha ?? 1;
+	if (o.scala) { g.translate(x, y); g.scale(o.scala[0], o.scala[1]); g.translate(-x, -y); }
+	for (let i = 7; i >= 1; i--) { g.fillStyle = i > 4 ? "#2a0f3c" : "#6b2a73"; g.fillText(testo, x + i, y + i); }
+	g.lineWidth = Math.max(3, size / 9); g.strokeStyle = "#0a0614"; g.strokeText(testo, x, y);
+	const gr = g.createLinearGradient(0, y - size / 2, 0, y + size / 2);
+	gr.addColorStop(0, o.alto ?? "#f4fbff"); gr.addColorStop(0.42, "#7fc4ff"); gr.addColorStop(0.5, "#ffffff");
+	gr.addColorStop(0.55, "#ff9bd0"); gr.addColorStop(1, "#ffd59a");
+	g.fillStyle = gr; g.fillText(testo, x, y);
+	g.restore();
+}
+
+function lampo(forza) {
+	if (forza <= 0) return;
+	g.save(); g.globalAlpha = clamp(forza, 0, 1); g.fillStyle = "#ffffff"; g.fillRect(0, 0, W, H); g.restore();
+}
+
+function fulmine(t, x0, y0, x1, y1, seme, spessore) {
+	const pts = [[x0, y0]];
+	const n = 14;
+	for (let i = 1; i < n; i++) {
+		const k = i / n;
+		pts.push([lerp(x0, x1, k) + (rnd(seme + i) - 0.5) * 70 * (1 - Math.abs(k - 0.5)), lerp(y0, y1, k)]);
+	}
+	pts.push([x1, y1]);
+	for (const [w, c] of [[spessore * 5, "rgba(90,130,255,0.35)"], [spessore * 2.4, "rgba(170,210,255,0.8)"], [spessore, "#ffffff"]]) {
+		g.strokeStyle = c; g.lineWidth = w; g.lineJoin = "round"; g.beginPath();
+		pts.forEach(([x, y], i) => (i ? g.lineTo(x, y) : g.moveTo(x, y))); g.stroke();
+	}
+}
+
+// display a sette segmenti, rosso come il cruscotto
+const SEG = { "0": "abcdef", "1": "bc", "2": "abged", "3": "abgcd", "4": "fgbc", "5": "afgcd", "6": "afgedc", "7": "abc", "8": "abcdefg", "9": "abcdfg" };
+function cifra(ch, x, y, w, h, acceso) {
+	const s = SEG[ch] || "";
+	const th = Math.max(3, w * 0.2);
+	const seg = {
+		a: [x + th, y, w - 2 * th, th], d: [x + th, y + h - th, w - 2 * th, th], g: [x + th, y + h / 2 - th / 2, w - 2 * th, th],
+		f: [x, y + th, th, h / 2 - th], b: [x + w - th, y + th, th, h / 2 - th], e: [x, y + h / 2, th, h / 2 - th], c: [x + w - th, y + h / 2, th, h / 2 - th],
+	};
+	for (const k in seg) {
+		const on = s.includes(k);
+		g.fillStyle = on ? (acceso ?? "#ff2a1f") : "rgba(255,40,30,0.08)";
+		if (on) { g.shadowColor = "#ff2a1f"; g.shadowBlur = 8; }
+		g.fillRect(...seg[k]);
+		g.shadowBlur = 0;
+	}
+}
+function numero(testo, x, y, w, h) {
+	let cx = x;
+	for (const ch of testo) {
+		if (ch === ".") { g.fillStyle = "#ff2a1f"; g.shadowColor = "#ff2a1f"; g.shadowBlur = 8; g.fillRect(cx + 1, y + h - 5, 5, 5); g.shadowBlur = 0; cx += 12; }
+		else { cifra(ch, cx, y, w, h); cx += w + 8; }
+	}
+}
+
+function orologio(t, cx, cy, r, lancette) {
+	g.save();
+	g.fillStyle = "#2a1c1c"; g.beginPath(); g.arc(cx, cy, r + 8, 0, Math.PI * 2); g.fill();
+	g.fillStyle = "#efd9a4"; g.beginPath(); g.arc(cx, cy, r, 0, Math.PI * 2); g.fill();
+	g.strokeStyle = "#5a3a22"; g.lineWidth = 3; g.stroke();
+	for (let i = 0; i < 12; i++) {
+		const a = i / 12 * Math.PI * 2;
+		g.strokeStyle = "#3a2418"; g.lineWidth = i % 3 === 0 ? 5 : 2;
+		g.beginPath(); g.moveTo(cx + Math.sin(a) * r * 0.82, cy - Math.cos(a) * r * 0.82); g.lineTo(cx + Math.sin(a) * r * 0.94, cy - Math.cos(a) * r * 0.94); g.stroke();
+	}
+	const mano = (a, lung, sp) => {
+		g.strokeStyle = "#241410"; g.lineWidth = sp; g.lineCap = "round";
+		g.beginPath(); g.moveTo(cx, cy); g.lineTo(cx + Math.sin(a) * lung, cy - Math.cos(a) * lung); g.stroke();
+	};
+	mano(lancette.ore, r * 0.5, 7);
+	mano(lancette.min, r * 0.78, 4);
+	g.fillStyle = "#241410"; g.beginPath(); g.arc(cx, cy, 6, 0, Math.PI * 2); g.fill();
+	g.restore();
+}
+
+// ---------------------------------------------------------------- i due contendenti
+function kilgore(x, y, s, t) {
+	g.save(); g.translate(x, y); g.scale(s, s);
+	const sw = Math.sin(t * 2) * 1.5;
+	// il bastone con la gemma
+	g.strokeStyle = "#7a5a3a"; g.lineWidth = 3; g.beginPath(); g.moveTo(34, 20); g.lineTo(40, -92); g.stroke();
+	g.shadowColor = "#72ffb0"; g.shadowBlur = 22; g.fillStyle = "#b6ffd2";
+	g.beginPath(); g.moveTo(40, -112); g.lineTo(48, -98); g.lineTo(40, -84); g.lineTo(32, -98); g.closePath(); g.fill();
+	g.shadowBlur = 0;
+	// il mantello
+	g.fillStyle = "#4a2a6e";
+	g.beginPath(); g.moveTo(-6 + sw, -78); g.lineTo(28, -70); g.lineTo(46 - sw, 24); g.lineTo(-44, 24); g.closePath(); g.fill();
+	g.fillStyle = "#2c1844"; g.beginPath(); g.moveTo(14, -70); g.lineTo(28, -70); g.lineTo(46, 24); g.lineTo(10, 24); g.closePath(); g.fill();
+	g.strokeStyle = "#8ff0d8"; g.lineWidth = 1.5; g.beginPath(); g.moveTo(-6 + sw, -78); g.lineTo(-44, 24); g.stroke();
+	// il cappuccio e il volto in ombra
+	g.fillStyle = "#4a2a6e"; g.beginPath(); g.arc(8, -86, 24, Math.PI, 0); g.lineTo(32, -64); g.lineTo(-14, -64); g.closePath(); g.fill();
+	g.fillStyle = "#0b0614"; g.beginPath(); g.ellipse(14, -80, 12, 15, 0, 0, Math.PI * 2); g.fill();
+	g.fillStyle = "#9afbe6"; g.fillRect(12, -84, 4, 3); g.fillRect(21, -84, 4, 3);
+	// il braccio che regge il bastone
+	g.strokeStyle = "#4a2a6e"; g.lineWidth = 8; g.lineCap = "round"; g.beginPath(); g.moveTo(20, -58); g.lineTo(36, -38); g.stroke();
+	g.restore();
+}
+
+function gigowatt(x, y, s, t) {
+	g.save(); g.translate(x, y); g.scale(s, s);
+	const resp = Math.sin(t * 1.6) * 2;
+	// la gobba, con le vertebre d'osso
+	g.fillStyle = "#3c2a78";
+	g.beginPath(); g.moveTo(-110, 60); g.bezierCurveTo(-120, -60 + resp, -40, -118 + resp, 30, -96); g.bezierCurveTo(100, -76, 130, -10, 120, 60); g.closePath(); g.fill();
+	g.fillStyle = "#2a1c5a"; g.beginPath(); g.moveTo(40, -96); g.bezierCurveTo(100, -76, 130, -10, 120, 60); g.lineTo(60, 60); g.closePath(); g.fill();
+	g.fillStyle = "#d8cfae";
+	for (let i = 0; i < 5; i++) { const px = -62 + i * 24, py = -100 + resp + Math.abs(i - 1.6) * 7; g.beginPath(); g.moveTo(px, py); g.lineTo(px + 6, py - 22 + i * 1.4); g.lineTo(px + 14, py + 2); g.closePath(); g.fill(); }
+	// le braccia a due ossa, le mani che artigliano
+	g.strokeStyle = "#cfc6e4"; g.lineWidth = 11; g.lineCap = "round"; g.lineJoin = "round";
+	for (const sgn of [-1, 1]) {
+		g.beginPath(); g.moveTo(sgn * 96, -40); g.lineTo(sgn * 150, 22); g.lineTo(sgn * 118, 78); g.stroke();
+		g.strokeStyle = "#8a7c6e"; g.lineWidth = 3;
+		for (let d = -2; d <= 2; d++) { g.beginPath(); g.moveTo(sgn * 118 + d * 5, 78); g.lineTo(sgn * (118 + d * 8), 108); g.stroke(); }
+		g.strokeStyle = "#cfc6e4"; g.lineWidth = 11;
+	}
+	// il cappuccio e la maschera di bronzo
+	g.fillStyle = "#3c2a78"; g.beginPath(); g.arc(0, -34, 52, Math.PI * 1.02, Math.PI * 1.98); g.lineTo(46, 20); g.lineTo(-46, 20); g.closePath(); g.fill();
+	g.fillStyle = "#0b0614"; g.beginPath(); g.ellipse(0, -18, 40, 46, 0, 0, Math.PI * 2); g.fill();
+	const br = g.createLinearGradient(-30, -60, 30, 20);
+	br.addColorStop(0, "#d9a24a"); br.addColorStop(1, "#7e5624");
+	g.fillStyle = br; g.beginPath(); g.moveTo(0, -64); g.bezierCurveTo(34, -46, 34, 8, 0, 22); g.bezierCurveTo(-34, 8, -34, -46, 0, -64); g.closePath(); g.fill();
+	g.strokeStyle = "#5a3a14"; g.lineWidth = 1.5; g.beginPath(); g.moveTo(0, -64); g.lineTo(0, 22); g.stroke();
+	const lam = 0.7 + 0.3 * Math.sin(t * 9);
+	g.shadowColor = "#ff8a28"; g.shadowBlur = 14 * lam; g.fillStyle = "#ff8a28";
+	g.beginPath(); g.moveTo(-20, -20); g.lineTo(-4, -17); g.lineTo(-6, -11); g.closePath(); g.fill();
+	g.beginPath(); g.moveTo(20, -20); g.lineTo(4, -17); g.lineTo(6, -11); g.closePath(); g.fill();
+	g.shadowBlur = 0;
+	// la collana di campane
+	g.fillStyle = "#c68a34";
+	for (const [bx, by] of [[-46, 30], [-18, 44], [20, 44], [48, 30]]) { g.beginPath(); g.moveTo(bx - 4, by - 8); g.lineTo(bx + 4, by - 8); g.lineTo(bx + 9, by + 8); g.lineTo(bx - 9, by + 8); g.closePath(); g.fill(); }
+	g.restore();
+}
+
+// ---------------------------------------------------------------- gli atti della sequenza
+function camVhs(t) {
+	sfondo(t, ["#05030c", "#0d0720", "#05030c"]);
+	griglia(t, 0.9);
+	const oscill = 1 + 0.015 * Math.sin(t * 5);
+	torre(t, W * 0.5, H * 0.52, 1.7 * oscill);
+	g.fillStyle = "rgba(255,240,200,0.9)"; g.beginPath(); g.arc(W * 0.78, 80, 20, 0, Math.PI * 2); g.fill();
+	g.fillStyle = "rgba(150,170,255,0.18)"; g.beginPath(); g.arc(W * 0.78, 80, 46, 0, Math.PI * 2); g.fill();
+	// la banda di disturbo che scorre
+	const by = (t * 130) % (H + 80) - 40;
+	g.fillStyle = "rgba(255,255,255,0.10)"; g.fillRect(0, by, W, 26);
+	g.fillStyle = "rgba(255,255,255,0.05)"; g.fillRect(0, by + 26, W, 40);
+	const on = Math.floor(t * 2.2) % 2 === 0;
+	if (on) { g.fillStyle = "#ff2a1f"; g.beginPath(); g.arc(34, 30, 7, 0, Math.PI * 2); g.fill(); }
+	g.font = "bold 16px monospace"; g.fillStyle = "#f4f4f4"; g.textAlign = "left"; g.textBaseline = "middle";
+	g.fillText("REC", 48, 31);
+	g.fillText("PLAY ▶   SP", W - 150, 31);
+	const f = Math.floor(t * 25) % 25;
+	g.fillText(`00:10:0${Math.min(3, Math.floor(t))}:${String(f).padStart(2, "0")}`, 28, H - 28);
+	g.fillText("CAMPANILE", W - 150, H - 28);
+}
+
+function sceneOrologio(tl) {
+	sfondo(tl, ["#07040f", "#150a2a", "#07040f"]);
+	griglia(tl, 0.9);
+	const ore = (10 + 4 / 60) / 12 * Math.PI * 2, min = 4 / 60 * Math.PI * 2;
+	const giro = 1 - outCubic(prog(tl, 0, 1.3));
+	// il tempo si riavvolge: le lancette girano all'indietro e si fermano su 10:04, a scatti
+	const scatto = tl > 1.3 ? Math.floor((tl - 1.3) * 3) % 2 ? 0.015 : 0 : 0;
+	const k = outBack(prog(tl, 0, 0.5));
+	g.save(); g.translate(W / 2, H / 2 - 10); g.scale(k, k); g.translate(-W / 2, -(H / 2 - 10));
+	orologio(tl, W / 2, H / 2 - 10, 112, { ore: ore + giro * 14, min: min + giro * 170 + scatto });
+	g.restore();
+	// l'onda a ogni rintocco
+	for (let i = 0; i < 3; i++) {
+		const q = prog(tl, 0.9 + i * 0.5, 1.9 + i * 0.5);
+		if (q > 0 && q < 1) { g.strokeStyle = `rgba(255,214,140,${1 - q})`; g.lineWidth = 3; g.beginPath(); g.arc(W / 2, H / 2 - 10, 120 + q * 220, 0, Math.PI * 2); g.stroke(); }
+	}
+	if (tl > 1.3) cromo("10:04", W / 2, H - 46, 44, { alpha: prog(tl, 1.3, 1.6) });
+}
+
+function sceneEnergia(tl) {
+	sfondo(tl, ["#0a0408", "#1d0710", "#0a0408"]);
+	const sc = tl > 1.6 ? (rnd(Math.floor(tl * 30)) - 0.5) * 6 : 0;
+	g.save(); g.translate(sc, -sc * 0.4);
+	strisce(0, 34, tl * 90, 1); strisce(H - 34, 34, -tl * 90, 1);
+	// il pannello a cifre rosse
+	g.fillStyle = "#0a0405"; g.fillRect(120, 104, 400, 120); g.strokeStyle = "#5a1a1a"; g.lineWidth = 3; g.strokeRect(120, 104, 400, 120);
+	const v = outCubic(prog(tl, 0.2, 1.8)) * 1.21;
+	numero(v.toFixed(2).padStart(4, "0").replace("0", "0"), 150, 124, 42, 74);
+	g.font = "900 italic 30px 'Arial Black', Impact, sans-serif"; g.fillStyle = "#ff2a1f"; g.textAlign = "left"; g.textBaseline = "middle";
+	g.shadowColor = "#ff2a1f"; g.shadowBlur = 10; g.fillText("GW", 424, 160); g.shadowBlur = 0;
+	// la barra che si riempie a scatti
+	const pieni = Math.floor(v / 1.21 * 24);
+	for (let i = 0; i < 24; i++) { g.fillStyle = i < pieni ? (i > 17 ? "#ff2a1f" : "#ffb020") : "rgba(255,255,255,0.08)"; g.fillRect(132 + i * 16, 202, 12, 14); }
+	g.restore();
+	// ATTENZIONE lampeggia, SOVRACCARICO si schianta
+	if (Math.floor(tl * 5) % 2 === 0) { g.font = "bold 20px monospace"; g.fillStyle = "#f4c20d"; g.textAlign = "center"; g.fillText("⚠  ATTENZIONE  ⚠", W / 2, 70); }
+	const q = prog(tl, 1.5, 1.8);
+	if (q > 0) { const s = lerp(3.2, 1, outCubic(q)); cromo("SOVRACCARICO", W / 2, 268, 50, { scala: [s, s], alpha: q }); }
+}
+
+function sceneLampo(tl) {
+	sfondo(tl, ["#10083a", "#3a1a6a", "#10083a"]);
+	raggi(tl, 0.5, "#c8d4ff");
+	fulmine(tl, W * 0.62, 0, W * 0.5, H, Math.floor(tl * 18), 5);
+	fulmine(tl, W * 0.3, 0, W * 0.45, H * 0.7, Math.floor(tl * 18) + 50, 3);
+	lampo(1 - prog(tl, 0, 0.55));
+}
+
+function sceneVS(tl) {
+	const split = (a, b) => 0; // segnaposto per leggibilita'
+	// lo sfondo diviso da una diagonale netta
+	const k = outCubic(prog(tl, 0, 0.45));
+	g.fillStyle = "#0a0614"; g.fillRect(0, 0, W, H);
+	const dx = lerp(W * 0.55, 0, 1 - k) * 0;
+	g.save();
+	g.beginPath(); g.moveTo(0, 0); g.lineTo(W * 0.58, 0); g.lineTo(W * 0.42, H); g.lineTo(0, H); g.closePath(); g.clip();
+	const gl = g.createLinearGradient(0, 0, W * 0.5, H); gl.addColorStop(0, "#3a1d6e"); gl.addColorStop(1, "#171048");
+	g.fillStyle = gl; g.fillRect(0, 0, W, H); griglia(tl, 0.9);
+	g.restore();
+	g.save();
+	g.beginPath(); g.moveTo(W * 0.58, 0); g.lineTo(W, 0); g.lineTo(W, H); g.lineTo(W * 0.42, H); g.closePath(); g.clip();
+	const gr = g.createLinearGradient(W, 0, W * 0.5, H); gr.addColorStop(0, "#7a2a10"); gr.addColorStop(1, "#2a0a20");
+	g.fillStyle = gr; g.fillRect(0, 0, W, H); raggi(tl, 0.18, "#ffb060", W * 0.8, H * 0.5);
+	g.restore();
+	// la diagonale
+	g.strokeStyle = "#ffffff"; g.lineWidth = 4; g.beginPath(); g.moveTo(W * 0.58, 0); g.lineTo(W * 0.42, H); g.stroke();
+	// i contendenti entrano di scatto
+	const a = outBack(prog(tl, 0.1, 0.7)), b = outBack(prog(tl, 0.2, 0.8));
+	kilgore(lerp(-140, 150, a), 252, 1.75, tl);
+	gigowatt(lerp(W + 200, 478, b), 206, 1.0, tl);
+	// i nomi in cromo
+	cromo("KILGORE", lerp(-200, 150, outCubic(prog(tl, 0.35, 0.8))), 312, 34);
+	cromo("GIGOWATT", lerp(W + 240, 490, outCubic(prog(tl, 0.45, 0.9))), 312, 34);
+	// la scheda dati, scritta a macchina
+	const righe = [["PESO", "UN CAMPANILE"], ["MOSSA", "SPAZZATA"], ["DEBOLEZZA", "LA MANETTA"]];
+	g.font = "bold 12px monospace"; g.textBaseline = "middle";
+	righe.forEach((r, i) => {
+		const q = prog(tl, 1.0 + i * 0.35, 1.3 + i * 0.35);
+		if (q <= 0) return;
+		const testo = r[1].slice(0, Math.ceil(r[1].length * q));
+		const cx0 = W - 232, cy0 = 22 + i * 25;
+		g.fillStyle = "rgba(0,0,0,0.7)"; g.fillRect(cx0, cy0, 218, 21);
+		g.fillStyle = "#ffb020"; g.fillRect(cx0, cy0, 3, 21);
+		g.fillStyle = "#ffb020"; g.textAlign = "left"; g.fillText(r[0], cx0 + 9, cy0 + 11);
+		g.fillStyle = "#fff"; g.textAlign = "right"; g.fillText(testo, cx0 + 211, cy0 + 11);
+	});
+	// VS al centro, che pulsa
+	if (tl > 0.5) {
+		const pulso = 1 + 0.08 * Math.sin(tl * 12) + (tl < 0.9 ? (0.9 - tl) * 1.4 : 0);
+		cromo("VS", W / 2, 138, 78, { scala: [pulso, pulso] });
+	}
+	lampo(1 - prog(tl, 0, 0.18));
+}
+
+function sceneConto(tl) {
+	sfondo(tl, ["#08040f", "#1a0a30", "#08040f"]);
+	griglia(tl, 0.9);
+	const num = tl < 0.7 ? "3" : tl < 1.4 ? "2" : tl < 2.1 ? "1" : null;
+	if (num) {
+		const q = (tl % 0.7) / 0.7;
+		const s = lerp(2.6, 1, outCubic(clamp(q * 2.2, 0, 1)));
+		raggi(tl, 0.35 * (1 - q), "#ffffff");
+		g.strokeStyle = `rgba(255,255,255,${0.7 * (1 - q)})`; g.lineWidth = 4; g.beginPath(); g.arc(W / 2, H / 2, 40 + q * 200, 0, Math.PI * 2); g.stroke();
+		cromo(num, W / 2, H / 2, 150, { scala: [s, s], alpha: 1 - Math.pow(q, 3) * 0.6 });
+	} else {
+		const q = prog(tl, 2.1, 2.5);
+		const shake = tl < 3.3 ? (rnd(Math.floor(tl * 40)) - 0.5) * 8 : 0;
+		raggi(tl, 0.7, "#ffe9b0");
+		g.save(); g.translate(shake, -shake * 0.5);
+		const s = lerp(3, 1, outBack(q));
+		cromo("COMBATTI!", W / 2, H / 2, 74, { scala: [s, s] });
+		g.restore();
+		strisce(0, 22, tl * 160, 1); strisce(H - 22, 22, -tl * 160, 1);
+		lampo(1 - prog(tl, 2.1, 2.45));
+	}
+}
+
+// ---------------------------------------------------------------- le due sequenze
+// fusione: camera VHS, orologio, energia, lampo, sfida, conto alla rovescia. B: solo la sfida con il conto
+function disegna(t) {
+	g.clearRect(0, 0, W, H);
+	let glitch = 0;
+	if (mode === "b") {
+		if (t < 3.4) sceneVS(t); else sceneConto(t - 3.4);
+		glitch = t > 3.3 && t < 3.45 ? 0.6 : 0;
+	} else {
+		if (t < 1.2) camVhs(t);
+		else if (t < 3.4) { sceneOrologio(t - 1.2); }
+		else if (t < 5.4) { sceneEnergia(t - 3.4); }
+		else if (t < 6.2) { sceneLampo(t - 5.4); }
+		else if (t < 8.3) { sceneVS(t - 6.2); }
+		else { sceneConto(t - 8.3 + 0.0); }
+		const near = (a, b) => t >= a && t < b;
+		glitch = near(0, 0.35) ? 0.9 : near(1.2, 1.35) ? 0.6 : near(3.4, 3.55) ? 0.8 : near(6.2, 6.3) ? 0.5 : 0;
+		if (t > 5.0 && t < 5.4) glitch = 0.4;
+	}
+	post(t, glitch);
+}
+
+function post(t, glitch) {
+	ctx.clearRect(0, 0, W, H);
+	ctx.drawImage(buf, 0, 0);
+	// le strisce orizzontali strappate di una vecchia videocassetta
+	if (glitch > 0) {
+		const n = 6 + Math.floor(glitch * 8);
+		for (let i = 0; i < n; i++) {
+			const y = Math.floor(rnd(i + Math.floor(t * 30)) * H), h = 4 + Math.floor(rnd(i * 3.3) * 24);
+			const dx = (rnd(i * 9.1 + Math.floor(t * 30)) - 0.5) * 70 * glitch;
+			ctx.drawImage(buf, 0, y, W, h, dx, y, W, h);
+		}
+		ctx.fillStyle = `rgba(255,60,120,${0.08 * glitch})`; ctx.fillRect(0, 0, W, H);
+	}
+	// linee di scansione, rumore e bordi scuri
+	ctx.fillStyle = "rgba(0,0,0,0.16)";
+	for (let y = 0; y < H; y += 2) ctx.fillRect(0, y, W, 1);
+	for (let i = 0; i < 90; i++) { ctx.fillStyle = `rgba(255,255,255,${0.04 + rnd(i + Math.floor(t * 24)) * 0.05})`; ctx.fillRect(rnd(i * 5.1 + Math.floor(t * 24)) * W, rnd(i * 2.7 + Math.floor(t * 24)) * H, 2, 1); }
+	const vg = ctx.createRadialGradient(W / 2, H / 2, H * 0.35, W / 2, H / 2, H * 0.95);
+	vg.addColorStop(0, "rgba(0,0,0,0)"); vg.addColorStop(1, "rgba(0,0,0,0.65)");
+	ctx.fillStyle = vg; ctx.fillRect(0, 0, W, H);
+}
+
+// ---------------------------------------------------------------- riproduzione
+let tNow = 0, inPausa = false, ultimo = 0;
+const scorri = document.getElementById("scorri"), ora = document.getElementById("ora");
+const elenco = document.getElementById("elenco");
+const PASSI = {
+	fusione: ["<b>0,0 s</b> camera VHS: REC che lampeggia, banda di disturbo, il codice tempo segna le 10:04", "<b>1,2 s</b> l'orologio gigante: le lancette girano all'indietro e si fermano sulle 10:04, un'onda a ogni rintocco",
+		"<b>3,4 s</b> il pannello a cifre rosse sale a 1,21 GW; ATTENZIONE lampeggia e SOVRACCARICO si schianta tra le strisce nere e gialle", "<b>5,4 s</b> il fulmine bianco copre lo schermo",
+		"<b>6,2 s</b> la schermata di sfida: diagonale, Kilgore contro Gigowatt, scheda dati, VS che pulsa", "<b>8,3 s</b> conto alla rovescia 3, 2, 1 e COMBATTI!"],
+	b: ["<b>0,0 s</b> i due contendenti entrano di scatto sui due lati della diagonale", "<b>1,0 s</b> la scheda dati si scrive a macchina: peso, mossa, debolezza", "<b>3,4 s</b> conto alla rovescia 3, 2, 1", "<b>5,5 s</b> COMBATTI! con le strisce e il lampo"],
+};
+function aggiorna() {
+	disegna(tNow);
+	scorri.value = Math.round(tNow / lenOf() * 1000);
+	ora.textContent = tNow.toFixed(1) + " s";
+}
+function imposta(m) {
+	mode = m; tNow = 0;
+	document.getElementById("bFusione").classList.toggle("attivo", m === "fusione");
+	document.getElementById("bB").classList.toggle("attivo", m === "b");
+	elenco.innerHTML = PASSI[m].map(s => `<li>${s}</li>`).join("");
+	aggiorna();
+}
+function ciclo(ts) {
+	if (!inPausa) { tNow += Math.min(0.1, (ts - ultimo) / 1000); if (tNow > lenOf() + 0.8) tNow = 0; }
+	ultimo = ts;
+	aggiorna();
+	requestAnimationFrame(ciclo);
+}
+document.getElementById("bFusione").onclick = () => imposta("fusione");
+document.getElementById("bB").onclick = () => imposta("b");
+document.getElementById("bRiavvia").onclick = () => { tNow = 0; inPausa = false; document.getElementById("bPausa").textContent = "Pausa"; };
+document.getElementById("bPausa").onclick = e => { inPausa = !inPausa; e.target.textContent = inPausa ? "Riprendi" : "Pausa"; };
+scorri.oninput = () => { inPausa = true; document.getElementById("bPausa").textContent = "Riprendi"; tNow = scorri.value / 1000 * lenOf(); aggiorna(); };
+addEventListener("keydown", e => { if (e.key === "Enter") tNow = lenOf(); });
+
+imposta(mode);
+if (params.has("t")) { inPausa = true; tNow = parseFloat(params.get("t")); aggiorna(); }
+else requestAnimationFrame(ts => { ultimo = ts; ciclo(ts); });
+</script>
+</body>
+</html>

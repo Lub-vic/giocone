@@ -76,7 +76,10 @@ var throw_t := 9.0
 var reached := 0                # rampa piu' alta raggiunta
 var checkpoint := 0             # l'inizio del tratto raggiunto: da li' si riparte
 var puzzles := ClimbPuzzles.new()
-var boss                       # il Campanaro, creato dopo la pianta della torre
+var boss                       # Gigowatt, creato dopo la pianta della torre
+var intro_needed := false          # prima del duello c'e' la cutscene di titoli (la accende il campanile)
+var intro_wait := false            # ...ed e' in corso: le regole sono ferme
+var intro_done := false
 var h := {}                     # l'eroe
 var stain := {}                 # le anime rimaste a terra: {u, y, f, souls}
 var no_bells := false
@@ -605,6 +608,8 @@ func _update_hero(dt: float, inp: Dictionary, vitals) -> void:
 ## un passo. inp: dir, up, down, jump (appena premuto), fire, use (apre la frattura).
 ## "vitals" e' l'eroe del gioco (per la stamina), o null.
 func step(dt: float, inp: Dictionary, vitals = null) -> void:
+	if intro_wait:      # le schermate di titolo prima dello scontro: il gioco aspetta
+		return
 	t += dt
 	elapsed += dt
 	if boss.active():      # sulla vetta si combatte in piano: le regole della salita si fermano
@@ -623,7 +628,11 @@ func step(dt: float, inp: Dictionary, vitals = null) -> void:
 	puzzles.update(dt, inp)
 	# arrivati nella cella campanaria col sigillo aperto, il custode si desta e comincia il duello
 	if not no_foes and bool(puzzles.of("fulmine")["solved"]) and int(h["f"]) == top and h["state"] == "walk" and float(h["u"]) >= float(floors[top]["a"]) + 26.0:
-		boss.start()
+		if intro_needed and not intro_done:
+			intro_wait = true
+			emit("intro_boss", 0.0, 0.0)
+		else:
+			boss.start()
 	if h["state"] == "walk" and int(h["f"]) in ClimbPuzzles.SECTION_STARTS and int(h["f"]) > checkpoint:
 		checkpoint = h["f"]
 		emit("tratto", h["u"], h["y"])

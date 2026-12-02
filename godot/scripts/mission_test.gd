@@ -123,8 +123,13 @@ static func _mission_one(m) -> void:
 	f[W3DCine.FLAG] = true
 	f[Story.CHRONO] = true
 	at(m, 3.2)
+	# la liberazione e' una missione in corso: il ferito non ne porta un'altra, ne' ora ne' in ritardo
 	var said := await _wait_beat(m, "ferito")
-	check(said == "UN FERITO", "dopo il rapimento arriva il ferito: " + said)
+	check(said == "" and StoryBeats.messenger_beat.is_empty() and not StoryBeats.done(m, "ferito"), "finche' si libera il villaggio nessun messaggero porta un'altra missione: '%s'" % said)
+	StoryBeats.fire(m, StoryBeats.beat("ferito"))      # se ne fosse partito uno, viene richiamato
+	check(not StoryBeats.messenger_beat.is_empty(), "prova: un messaggero e' in cammino")
+	StoryBeats.update(m, 0.1)
+	check(StoryBeats.messenger_beat.is_empty() and not StoryBeats.done(m, "ferito"), "con una missione in corso il messaggero in cammino viene richiamato")
 	at(m, 4.0)
 	Story.start_sing(m)
 	Story.power_up(m)
@@ -147,6 +152,29 @@ static func _mission_one(m) -> void:
 	kill_wave(m, 4)
 	step(m)
 	check(Story.village_free(m), "abbattuto il capo, il villaggio e' libero")
+	check(m.persist.has(StoryClock.LIB_END), "si ricorda quando il villaggio e' stato liberato")
+	# il respiro: prima si parla con l'anziano, poi passa un po' di tempo; nel frattempo la storia non porta niente
+	var freed := StoryClock.now(m)
+	var journey_was: Variant = m.persist.get("journey", 0)
+	m.persist["journey"] = 0
+	at(m, 15.0)
+	check(StoryClock.resting(m), "prima di parlare con l'anziano si riposa, anche se il minuto e' passato")
+	StoryBeats.update(m, 0.1)
+	check(StoryBeats.messenger_beat.is_empty() and not StoryBeats.done(m, "diario"), "prima dell'anziano non arriva nessun messaggero")
+	m.persist["journey"] = 1
+	m.persist[StoryClock.LIB_END] = StoryClock.now(m) - 60.0
+	check(StoryClock.resting(m), "un minuto dopo la liberazione si riposa ancora")
+	StoryBeats.update(m, 0.1)
+	check(StoryBeats.messenger_beat.is_empty() and not StoryBeats.done(m, "diario"), "durante il respiro nessun messaggero")
+	m.persist[StoryClock.LIB_END] = StoryClock.now(m) - 5.0 * 60.0
+	check(not StoryClock.resting(m), "passati 4 minuti e parlato con l'anziano il respiro finisce")
+	m.persist[StoryClock.LIB_END] = freed
+	m.persist["journey"] = journey_was
+	m.persist.erase(StoryBeats.LAST)
+	# un villaggio liberato tardi sposta in avanti anche l'arrivo del contadino (4 minuti di respiro piu' il suo anticipo)
+	m.persist[StoryClock.LIB_END] = 28.0 * 60.0
+	check(StoryClock.due_at(m, "fienile") >= (28.0 + 4.0 + StoryClock.cfg("fienile", "contadino_prima_minuti")) * 60.0 - 0.1, "il fienile non comincia a ridosso di una liberazione tardiva")
+	m.persist[StoryClock.LIB_END] = freed
 	Story.lib_t = -1.0
 
 

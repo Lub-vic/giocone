@@ -66,6 +66,12 @@ static func update(m, dt: float) -> void:
 		return
 	_leave(m)
 	_sites(m)
+	# una missione della storia in corso (liberare il villaggio, recuperare l'apparecchio, difendere il fienile),
+	# oppure il respiro dopo la liberazione: nessuno porta niente di nuovo. Un messaggero gia' per strada torna indietro e arrivera' quando si potra'
+	if Story.urgent(m) or StoryClock.resting(m):
+		if messenger_beat.size() > 0:
+			_recall(m)
+		return
 	if messenger_beat.size() > 0:
 		_run_messenger(m, dt)
 		return
@@ -101,6 +107,17 @@ static func fire(m, b: Dictionary) -> void:
 		_:      # tutti gli altri arrivano con qualcuno che corre a raccontarlo
 			messenger_beat = b
 			messenger = null
+
+
+## il messaggero non ha ancora parlato: il momento non conta come avvenuto e il paesano se ne va
+static func _recall(m) -> void:
+	var marks: Dictionary = m.persist.get(DONE, {})
+	marks.erase(str(messenger_beat.get("id", "")))
+	m.persist[DONE] = marks
+	messenger_beat = {}
+	if messenger != null and is_instance_valid(messenger):
+		leaving = messenger
+	messenger = null
 
 
 static func speak(m, who: String, text: String) -> void:
