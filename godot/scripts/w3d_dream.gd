@@ -421,7 +421,7 @@ func _subtitles(T: float) -> void:
 	subtitle.add_theme_font_size_override("font_size", size)
 	subtitle.add_theme_constant_override("outline_size", maxi(3, size / 4))
 	subtitle.offset_bottom = -tall * 0.07
-	subtitle.text = line_at(T)
+	subtitle.text = Loc.t(line_at(T))
 
 
 ## camera a mano: la ripresa non sta mai ferma

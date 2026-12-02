@@ -94,13 +94,18 @@ static func random_weapon(weights: Array) -> Dictionary:
 
 static func wname(w: Dictionary) -> String:
 	if w.has("nm"):
-		return str(w["nm"])
+		return Loc.t(str(w["nm"]))
 	var r: int = int(w["r"])
+	var family_source: String = str(FAM[w["f"]]["n"])
 	var adj: Array = ADJ[r]
-	var s: String = FAM[w["f"]]["n"] + " " + adj[int(w.get("adj", 0)) % adj.size()]
+	var modifier := str(adj[int(w.get("adj", 0)) % adj.size()])
 	if r >= 1 and w["a"].size() > 0 and r < 3:
-		s = FAM[w["f"]]["n"] + " " + AFF[w["a"][0]]["n"]
-	return s
+		modifier = str(AFF[w["a"][0]]["n"])
+	var family := Loc.t(family_source)
+	var translated_modifier := Loc.t(modifier)
+	if Loc.language() == Loc.EN:
+		return family + " " + translated_modifier if translated_modifier.begins_with("of ") else translated_modifier + " " + family
+	return family + " " + translated_modifier
 
 
 static func wdesc(w: Dictionary) -> String:

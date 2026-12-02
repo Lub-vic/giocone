@@ -241,19 +241,21 @@ func _hud(dt: float) -> void:
 	bar_st.size.x = 100.0 * clampf(st / max_st, 0.0, 1.0)
 	bar_mana.size.x = 100.0 * clampf(mana / maxf(max_mana, 1.0), 0.0, 1.0)
 	bar_hp.size.x = 120.0 * clampf(hp / max_hp, 0.0, 1.0) * (max_hp / 120.0)
-	lbl_info.text = "%s   FIALE %d   ANIME %d   UCCISI %d   TAB cambia classe%s" % ["NEGROMANTE" if cls == "necro" else "CAVALIERE", flasks, souls, kills, "   1 dardo  2 fulmine" if cls == "necro" else ""]
+	var class_label := Loc.t("NEGROMANTE" if cls == "necro" else "CAVALIERE")
+	var spell_hint := Loc.t("   1 dardo  2 fulmine") if cls == "necro" else ""
+	lbl_info.text = Loc.t("%s   FIALE %d   ANIME %d   UCCISI %d   TAB cambia classe%s" % [class_label, flasks, souls, kills, spell_hint])
 	var bp: Vector2 = w.boss_pos
 	var dist := bp.distance_to(w.pos)
 	if boss_dead:
-		lbl_obj.text = "CARCERIERE SCONFITTO - DEMO COMPLETATA"
+		lbl_obj.text = Loc.t("CARCERIERE SCONFITTO - DEMO COMPLETATA")
 	else:
 		var d := (bp - w.pos).normalized()
 		var dirn := "EST" if absf(d.x) > absf(d.y) and d.x > 0 else ("OVEST" if absf(d.x) > absf(d.y) else ("SUD" if d.y > 0 else "NORD"))
-		lbl_obj.text = "SCONFIGGI IL CARCERIERE   %d m A %s" % [int(dist), dirn]
+		lbl_obj.text = Loc.t("SCONFIGGI IL CARCERIERE   %d m A %s" % [int(dist), Loc.t(dirn)])
 	var near_fire := _nearest_fire()
-	lbl_prompt.text = "E   RIPOSA AL FALO'" if (near_fire < 3.4 and not dead) else ""
+	lbl_prompt.text = Loc.t("E   RIPOSA AL FALO'") if (near_fire < 3.4 and not dead) else ""
 	msg_t -= dt
-	lbl_msg.text = msg if msg_t > 0.0 else ""
+	lbl_msg.text = Loc.t(msg) if msg_t > 0.0 else ""
 	lbl_msg.modulate.a = clampf(msg_t, 0.0, 1.0)
 	var show_boss := not boss.is_empty() and bool(boss["awake"]) and not boss_dead
 	bar_boss.visible = show_boss
@@ -261,7 +263,7 @@ func _hud(dt: float) -> void:
 	lbl_boss.visible = show_boss
 	if show_boss:
 		bar_boss.size.x = 240.0 * clampf(float(boss["hp"]) / float(boss["max"]), 0.0, 1.0)
-		lbl_boss.text = "IL CARCERIERE"
+		lbl_boss.text = Loc.t("IL CARCERIERE")
 	over.color.a = lerpf(over.color.a, 0.78 if dead else 0.0, 1.0 - exp(-dt * 3.0))
 	lbl_dead.visible = dead and dead_t > 0.6
 
@@ -1063,7 +1065,7 @@ func _burst(p: Vector3, col: Color, n: int) -> void:
 
 func _popup(p: Vector2, s: String, col: Color) -> void:
 	var l := Label3D.new()
-	l.text = s
+	l.text = Loc.t(s)
 	l.font = Game.font()
 	l.font_size = 40
 	l.pixel_size = 0.014
@@ -1339,7 +1341,7 @@ func _update_ufo_position() -> void:
 
 func _update_ufo_ui() -> void:
 	if lbl_obj:
-		lbl_obj.text = "UFO HP: %d  |  BOLLE ATTIVE: 3  |  DISTRUGGI OGGETTI IN CADUTA!" % [int(ufo_hp)]
+		lbl_obj.text = Loc.t("UFO HP: %d  |  BOLLE ATTIVE: 3  |  DISTRUGGI OGGETTI IN CADUTA!" % [int(ufo_hp)])
 
 func update_ufo_wave(dt: float) -> void:
 	if not ufo_wave_active:

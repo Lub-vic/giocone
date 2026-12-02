@@ -670,7 +670,7 @@ func _build() -> void:
 	flash.color = Color(1, 1, 1, 0)
 	layer.add_child(flash)
 	loadlab = Label.new()
-	loadlab.text = "CARICAMENTO DEL TERRENO..."
+	loadlab.text = Loc.t("CARICAMENTO DEL TERRENO...")
 	loadlab.add_theme_font_size_override("font_size", 10)
 	loadlab.add_theme_color_override("font_color", Color(0.6, 1, 0.8))
 	loadlab.set_anchors_preset(Control.PRESET_CENTER_BOTTOM)
@@ -1072,7 +1072,7 @@ func _dialog_show(txt: String, dur: float) -> void:
 		dlg_lab.add_theme_color_override("font_color", Color(1.0, 0.95, 0.8))
 		dlg.add_child(dlg_lab)
 		layer.add_child(dlg)
-	dlg_lab.text = txt
+	dlg_lab.text = Loc.t(txt)
 	dlg_t0 = t
 	dlg_until = t + dur
 

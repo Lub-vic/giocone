@@ -265,7 +265,7 @@ var doors: Array = []
 var carved: Array = []
 var use_pad := false
 var show_fps := false
-var settings := {"full": false, "master": 8, "sfx": 8, "amb": 8, "shake": true, "bright": 2, "fps": false, "aim_manual": false, "aim_manual_pad": true, "photo": false, "aiground": false, "auto_fire": false, "contorno": false, "gigowatt_lowpoly": true}
+var settings := {"full": false, "language": "it", "master": 8, "sfx": 8, "amb": 8, "shake": true, "bright": 2, "fps": false, "aim_manual": false, "aim_manual_pad": true, "photo": false, "aiground": false, "auto_fire": false, "contorno": false, "gigowatt_lowpoly": true}
 var opt_sel := 0
 var pause_sel := 0
 const DebugMenu := preload("res://scripts/debug_menu.gd")
@@ -289,6 +289,7 @@ var in_title_menu := false
 const BRIGHT := [0.8, 0.9, 1.0, 1.12, 1.25, 1.4]
 const OPTIONS := [
 	{"k": "full", "n": "SCHERMO INTERO", "t": "toggle"},
+	{"k": "language", "n": "LINGUA", "t": "choice"},
 	{"k": "master", "n": "VOLUME GENERALE", "t": "slider", "max": 10},
 	{"k": "sfx", "n": "VOLUME EFFETTI", "t": "slider", "max": 10},
 	{"k": "amb", "n": "VOLUME AMBIENTE", "t": "slider", "max": 10},
@@ -438,6 +439,7 @@ var world_ready := false            # il mondo aperto e' popolato: i blocchi si 
 
 
 func _ready() -> void:
+	Loc.initialize()
 	if OS.get_cmdline_user_args().has("--selftest"):
 		auto_doors = false      # la prova si sposta da sola e non deve entrare nelle case
 	if OS.get_cmdline_user_args().has("--sequencetest"):
@@ -479,6 +481,7 @@ func _ready() -> void:
 	Keybinds.init()
 	if OS.get_cmdline_user_args().size() == 0:
 		load_settings()
+	Loc.set_language(str(settings.get("language", Loc.IT)))
 	if OS.has_feature("mobile") and not FileAccess.file_exists("user://settings.cfg"):
 		settings["auto_fire"] = true   # col touch il fuoco automatico e' molto piu' comodo
 	if OS.get_cmdline_user_args().has("--w3d"):
@@ -8082,8 +8085,8 @@ func hitstop(s: float) -> void:
 
 func popup(pos: Vector2, s: String, c: Color) -> void:
 	var l := Label.new()
-	l.text = s
-	l.text = s.to_upper()
+	l.text = Loc.t(s)
+	l.text = l.text.to_upper()
 	l.add_theme_font_override("font", Game.font())
 	l.add_theme_font_size_override("font_size", 9)
 	l.add_theme_color_override("font_color", c)
@@ -8768,7 +8771,7 @@ func take_item(p: Prop) -> void:
 		var sp: String = it["s"]
 		if not player.known.has(sp):
 			player.known.append(sp)
-		say("MAGIA APPRESA: %s   (al campo: Z / X per assegnarla)" % Rpg.SPELLS[sp]["n"])
+		say("MAGIA APPRESA: %s   (al campo: Z / X per assegnarla)" % Loc.t(str(Rpg.SPELLS[sp]["n"])))
 		snd("level")
 	elif it["k"] == "a":
 		if player.bag_free() <= 0:
@@ -9172,6 +9175,10 @@ func opt_change(dir: int) -> void:
 		settings[k] = not bool(settings[k])
 	elif o["t"] == "slider":
 		settings[k] = clampi(int(settings[k]) + dir, 0, int(o["max"]))
+	elif o["t"] == "choice":
+		var next := Loc.EN if Loc.language() == Loc.IT else Loc.IT
+		settings[k] = next
+		Loc.set_language(next)
 	else:
 		return
 	apply_settings()
@@ -9356,11 +9363,12 @@ func _handle_menu_click(pos: Vector2) -> bool:
 	if state == "options":
 		if pos.x < 80.0 or pos.x > 400.0:
 			return false
-		var row := floori((pos.y - 49.0) / 14.0)
-		if row < 0 or row >= OPTIONS.size() or pos.y >= 61.0 + row * 14.0:
+		var first := clampi(opt_sel - 7, 0, maxi(0, OPTIONS.size() - 15))
+		var row := floori((pos.y - 49.0) / 12.5)
+		if row < 0 or first + row >= OPTIONS.size() or pos.y >= 61.0 + row * 12.5:
 			return false
-		opt_sel = row
-		var option: Dictionary = OPTIONS[row]
+		opt_sel = first + row
+		var option: Dictionary = OPTIONS[opt_sel]
 		if option["t"] == "slider":
 			var max_value := int(option["max"])
 			var x0 := 80.0 + (320.0 - 20.0 - max_value * 8.0)
@@ -9369,7 +9377,7 @@ func _handle_menu_click(pos: Vector2) -> bool:
 			apply_settings()
 			save_settings()
 			snd("page")
-		elif option["t"] == "toggle":
+		elif option["t"] in ["toggle", "choice"]:
 			opt_change(1)
 		else:
 			opt_activate()
@@ -14195,7 +14203,7 @@ func _process(_dt: float) -> void:
 						prompt = "E  PRENDI  RELIQUIA: %s" % Relics.info(str(it["id"]))["n"]
 						prompt2 = str(Relics.info(str(it["id"]))["d"])
 					elif it["k"] == "tome":
-						prompt = "E  IMPARA  Tomo: %s" % Rpg.SPELLS[it["s"]]["n"]
+						prompt = "E  IMPARA  Tomo: %s" % Loc.t(str(Rpg.SPELLS[it["s"]]["n"]))
 						prompt2 = str(Rpg.SPELLS[it["s"]]["d"]).to_upper()
 					else:
 						prompt = "E  PRENDI  %s  [%s]" % [Rpg.wname(it), Rpg.RARITY[int(it["r"])]["n"]]

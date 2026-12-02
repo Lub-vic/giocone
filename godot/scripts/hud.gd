@@ -28,7 +28,7 @@ func _fs(sz: int) -> int:
 
 
 func _txt(s: String, pos: Vector2, c: Color, sz := 8, al := HORIZONTAL_ALIGNMENT_LEFT, w := -1.0) -> void:
-	var t := s.to_upper()
+	var t := Loc.t(s).to_upper()
 	var fs := _fs(sz)
 	var x := roundf(pos.x)
 	var y := roundf(pos.y)
@@ -46,8 +46,9 @@ func _txt(s: String, pos: Vector2, c: Color, sz := 8, al := HORIZONTAL_ALIGNMENT
 
 func _wrap(s: String, n: int) -> Array:
 	var lines: Array = []
+	var localized := Loc.t(s)
 	var cur := ""
-	for wd in s.split(" "):
+	for wd in localized.split(" "):
 		if cur != "" and (cur + " " + wd).length() > n:
 			lines.append(cur)
 			cur = wd
@@ -495,7 +496,7 @@ func _menu(p: Player) -> void:
 	_txt(_k("INVIO", "A") + "  Sali di livello", Vector2(x, y + 96), Color(1, 1, 1) if ok else Color(0.5, 0.5, 0.58))
 	_txt(_k("ESC / E", "B") + "  Lascia il campo      " + _k("C", "X") + "  Artigianato", Vector2(x, y + 107), Color(0.88, 0.88, 0.98))
 	_txt(_k("T", "Y") + "  Viaggio rapido", Vector2(x, y + 118), Color(0.88, 0.88, 0.98))
-	_txt(_k("Z/X", "LB/RB") + "  Magie: %s | %s" % [Rpg.SPELLS[p.spells[0]]["n"], Rpg.SPELLS[p.spells[1]]["n"]], Vector2(x, y + 129), Color(0.62, 0.82, 1.0))
+	_txt(_k("Z/X", "LB/RB") + "  " + Loc.t("Magie: ") + Loc.t(str(Rpg.SPELLS[p.spells[0]]["n"])) + " | " + Loc.t(str(Rpg.SPELLS[p.spells[1]]["n"])), Vector2(x, y + 129), Color(0.62, 0.82, 1.0))
 	draw_rect(Rect2(x, y + 137, r.size.x - 32, 1), GOLD_D)
 	_txt("ATTRIBUTI", Vector2(x, y + 149), GOLD_L)
 	var yy := y + 161.0
@@ -645,8 +646,10 @@ func _clock() -> void:
 		return
 	var nm: String = main.day_name()
 	var col := Color(0.95, 0.85, 0.55) if nm == "GIORNO" else (Color(1.0, 0.7, 0.5) if nm == "TRAMONTO" or nm == "ALBA" else Color(0.6, 0.7, 1.0))
-	var w: String = {"rain": "  PIOGGIA", "storm": "  TEMPORALE", "snow": "  NEVE", "fog": "  NEBBIA"}.get(main.weather, "")
-	_txt("%s  %s%s" % [main.day_clock(), nm, w], Vector2(0, 70), col, 9, HORIZONTAL_ALIGNMENT_RIGHT, size.x - 6)
+	var weather_names := {"rain": "PIOGGIA", "storm": "TEMPORALE", "snow": "NEVE", "fog": "NEBBIA"}
+	var weather := Loc.t(str(weather_names.get(main.weather, "")))
+	var weather_label := "  " + weather if weather != "" else ""
+	_txt("%s  %s%s" % [main.day_clock(), Loc.t(nm), weather_label], Vector2(0, 70), col, 9, HORIZONTAL_ALIGNMENT_RIGHT, size.x - 6)
 
 
 var _obj_last := ""
@@ -1380,7 +1383,7 @@ func _equip_panel(p: Player) -> void:
 	var bw := 40.0
 	for i in 2:
 		var id0: String = p.spells[i]
-		var lb := "%d %s %d" % [i + 1, Rpg.SHORT[id0], int(Rpg.SPELLS[id0]["cost"])]
+		var lb := "%d %s %d" % [i + 1, Loc.t(str(Rpg.SHORT[id0])), int(Rpg.SPELLS[id0]["cost"])]
 		labels.append(lb)
 		bw = maxf(bw, font.get_string_size(lb, HORIZONTAL_ALIGNMENT_LEFT, -1, fs).x + 6.0)
 	var pw := maxf(font.get_string_size(nm, HORIZONTAL_ALIGNMENT_LEFT, -1, fs).x + 28.0, bw * 2.0 + 9.0)
@@ -1462,17 +1465,23 @@ func _pause() -> void:
 func _options() -> void:
 	if not main.in_title_menu:
 		draw_rect(Rect2(Vector2.ZERO, size), Color(0, 0, 0, 0.7))
-	var r := Rect2(size.x / 2 - 160, 8, 320, 256)
+	var r := Rect2(size.x / 2 - 160, 6, 320, 258)
 	_panel(r)
-	_txt("IMPOSTAZIONI", Vector2(r.position.x, r.position.y + 30), Color(1, 0.8, 0.4), 18, HORIZONTAL_ALIGNMENT_CENTER, r.size.x)
-	for i in main.OPTIONS.size():
+	_txt("IMPOSTAZIONI", Vector2(r.position.x, r.position.y + 24), Color(1, 0.8, 0.4), 16, HORIZONTAL_ALIGNMENT_CENTER, r.size.x)
+	var first := clampi(main.opt_sel - 7, 0, maxi(0, main.OPTIONS.size() - 15))
+	for row: int in main.OPTIONS.size():
+		var i: int = first + row
+		if i >= main.OPTIONS.size():
+			break
 		var o: Dictionary = main.OPTIONS[i]
-		var y: float = r.position.y + 50.0 + i * 14.0
+		var y: float = r.position.y + 43.0 + row * 12.5
 		var sel: bool = i == main.opt_sel
 		var col := Color(1, 0.92, 0.5) if sel else Color(0.78, 0.76, 0.88)
-		_txt(("> " if sel else "  ") + str(o["n"]), Vector2(r.position.x + 14, y), col)
+		_txt(("> " if sel else "  ") + str(o["n"]), Vector2(r.position.x + 12, y), col, 8)
 		if o["t"] == "toggle":
-			_txt("SI" if bool(main.settings[o["k"]]) else "NO", Vector2(r.position.x + r.size.x - 40, y), col)
+			_txt("SI" if bool(main.settings[o["k"]]) else "NO", Vector2(r.position.x + r.size.x - 34, y), col, 8)
+		elif o["t"] == "choice":
+			_txt(Loc.language_name(), Vector2(r.position.x + r.size.x - 78, y), col, 8)
 		elif o["t"] == "slider":
 			var n: int = int(o["max"])
 			var v: int = int(main.settings[o["k"]])
@@ -1481,8 +1490,12 @@ func _options() -> void:
 				var on: bool = s < v
 				draw_rect(Rect2(x0 + s * 8, y - 7, 7, 8), OUTLINE)
 				draw_rect(Rect2(x0 + s * 8 + 1, y - 6, 5, 6), (Color(1, 0.82, 0.35) if sel else Color(0.7, 0.55, 0.25)) if on else Color(0.14, 0.1, 0.2))
+	if first > 0:
+		_txt("^", Vector2(r.position.x + r.size.x - 14, r.position.y + 35), Color(0.7, 0.65, 0.78), 8)
+	if first + 15 < main.OPTIONS.size():
+		_txt("v", Vector2(r.position.x + r.size.x - 14, r.end.y - 21), Color(0.7, 0.65, 0.78), 8)
 	_txt(_k("SU/GIU scegli  SINISTRA/DESTRA cambia  ESC indietro", "SU/GIU  SX/DX cambia  B indietro"),
-		Vector2(r.position.x, r.end.y - 10), Color(0.6, 0.6, 0.72), 9, HORIZONTAL_ALIGNMENT_CENTER, r.size.x)
+		Vector2(r.position.x, r.end.y - 9), Color(0.6, 0.6, 0.72), 8, HORIZONTAL_ALIGNMENT_CENTER, r.size.x)
 
 
 func _controls() -> void:
