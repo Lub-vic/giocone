@@ -25,6 +25,7 @@ static func build(kind: String, w: float, h: float, avg: Color, seed_v: int) -> 
 	b.rn.seed = seed_v
 	b.sat = 1.3
 	b.con = 1.2
+	b.auto_mat = true
 	var c := _lin(avg, 1.0)
 	var rn := RandomNumberGenerator.new()
 	rn.seed = seed_v
@@ -361,7 +362,9 @@ static func _house(b: W3DBuilder, kind: String, w: float, h: float, c: Color, rn
 	var wc := Color(0.30, 0.25, 0.21)
 	if kind.contains("slate") or kind.contains("rust"):
 		wc = Color(0.27, 0.26, 0.29)
+	b.mat = W3DBuilder.M_PLASTER
 	b.box(Transform3D(Basis.IDENTITY, Vector3(0, wall_h * 0.5, 0)), Vector3(w - 0.3, wall_h, h - 0.3), wc, 0.1, 0)
+	b.mat = W3DBuilder.M_NONE
 	# travi a vista sulle pareti
 	var hw := (w - 0.3) * 0.5
 	var hd := (h - 0.3) * 0.5
@@ -376,7 +379,9 @@ static func _house(b: W3DBuilder, kind: String, w: float, h: float, c: Color, rn
 	b.box(Transform3D(Basis.IDENTITY, Vector3(hw * 0.4, 0.45, -hd - 0.03)), Vector3(0.42, 0.9, 0.05), Color(0.08, 0.05, 0.04), 0.0, 0)
 	var rise := 0.5 + 0.2 * minf(w, h)
 	var rcol := _dk(c, 0.95)
+	b.mat = W3DBuilder.M_TILE
 	_gable(b, w, h, wall_h, rise, rcol, 0.0)
+	b.mat = W3DBuilder.M_NONE
 	# comignolo
 	var cx := rn.randf_range(-w * 0.25, w * 0.25)
 	b.box(Transform3D(Basis.IDENTITY, Vector3(cx, wall_h + rise * 0.8 + 0.25, 0)), Vector3(0.34, 0.9, 0.34), Color(0.17, 0.15, 0.16), 0.1, 0)

@@ -1325,19 +1325,18 @@ func _climb_extra(c: ClimbTower) -> void:
 			x = size.x * 0.5 - 85.0
 			_txt("GIGOWATT", Vector2(0, 12), Color(1.0, 0.72, 0.58), 9, HORIZONTAL_ALIGNMENT_CENTER, size.x)
 			_bar(Vector2(x, 17), 170, 5, clampf(boss.hp / boss.max_hp, 0.0, 1.0), Color(0.72, 0.12, 0.15))
-		var hint := "SCHIVA, E ASPETTA CHE LA MANO RESTI A TERRA"
+		var hint := "SCHIVA, E ASPETTA CHE SI CALI A SUONARE"
 		match boss.state:
-			"slam_tel":
-				hint = "ESCI DAL CERCHIO"
-			"stuck":
-				if float(boss.shackles[boss.side]) > 0.0:
-					hint = "COLPISCI LA MANETTA"
+			"slam_tel", "slam", "stuck":
+				hint = "IL FULMINE TI SEGUE: ESCI DAL CERCHIO"
 			"sweep_tel", "sweep":
-				hint = "LA SPAZZATA: SALTA O ROTOLA"
+				hint = "IL PENDOLO: ESCI DALLA FASCIA O SALTA"
 			"toll_tel", "toll":
 				hint = "SALTA LE ONDE"
+			"open":
+				hint = "COLPISCI GLI ISOLATORI"
 			"collapse":
-				hint = "IL VOLTO E' APERTO: COLPISCI"
+				hint = "LO REGGE SOLO LA CORRENTE"
 			"dead":
 				hint = "PRENDI IL FULMINE"
 		if boss.state != "rise" and not boss.got_bolt:      # preso il fulmine, l'invito non serve piu'

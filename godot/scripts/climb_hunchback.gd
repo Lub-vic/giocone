@@ -23,6 +23,9 @@ const MATS := {
 	"dark": ["#050203", "#050203", "#050203", 1.0, 0.0],
 	# il bronzo del volto: piu' scuro delle campane, con il verderame
 	"mask": ["#8a6e34", "#41705f", "#b8944a", 0.52, 0.25],
+	# GIGOWATT campana (climb_gigowatt.gd): bronzo annerito, verderame cupo, arti di cuoio e ferro, vetro degli isolatori
+	"gbronze": ["#3b2c1b", "#1f3530", "#4e3b22", 0.5, 0.45], "gverd": ["#20392f", "#152721", "#2c4a3e", 0.75, 0.1],
+	"limb": ["#2b2326", "#191416", "#3a2f30", 0.82, 0.08], "glass": ["#7f9c96", "#5d7a75", "#a3c2bb", 0.18, 0.0],
 }
 
 var v := 1.0
@@ -49,6 +52,7 @@ var rig_root: Node3D
 var smooth_lean := Vector3.ZERO
 var smooth_head := Vector3(10.0, 61.0, -50.0)
 var smooth_nod := Vector3.ZERO
+var model_name := "gigowatt"     # il file dei pezzi modificati fuori dal gioco (modelli.gd)
 
 
 static func hash3(x: float, y: float, z: float) -> float:
@@ -655,9 +659,9 @@ func export_parts() -> Array:
 ## se c'e' un file modificato, i suoi pezzi prendono il posto di quelli costruiti qui. Un pezzo assente dal file
 ## resta com'era; se di un pezzo il file ha solo alcune materie, le altre spariscono (sono state tolte o unite)
 func apply_custom() -> void:
-	if not Modelli.has_file("gigowatt"):
+	if not Modelli.has_file(model_name):
 		return
-	var file := Modelli.load_parts("gigowatt")
+	var file := Modelli.load_parts(model_name)
 	if file.is_empty():
 		return
 	bind_pose()

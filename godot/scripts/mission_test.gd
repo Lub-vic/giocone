@@ -93,6 +93,7 @@ static func run(m) -> void:
 	m.state = "play"
 	await go(m, m.cell_pos(m.SEEDS[0] + Vector2i(0, 6)), 40)
 	await _mission_one(m)
+	await _stages_to_barn(m)
 	await _moments_before_barn(m)
 	await _barn(m)
 	await _lights(m)
@@ -217,6 +218,64 @@ static func _reach_site(m, id: String) -> bool:
 	m.state = "play"
 	StoryBeats.update(m, 0.1)
 	return not StoryBeats.open_sites(m).has(id)
+
+
+## le tappe fra il villaggio liberato e il fienile, giocate davvero (senza scrivere la tappa a mano): ogni freccia porta
+## a qualcosa che si raggiunge, niente sta dentro il fienile, e ogni tappa si chiude
+static func _stages_to_barn(m) -> void:
+	check(m.barn_pos.x >= 0.0, "il fienile ha il suo posto")
+	var inside: Array = []
+	for p in m.props:
+		if is_instance_valid(p) and p is Prop and m.in_barn(p.cell):
+			inside.append(str(p.kind))
+	check(inside.is_empty(), "niente di gioco dentro il fienile %s" % [inside])
+	var early := 0
+	for po in m.pois:
+		var c: Vector2i = po["cell"]
+		if Missions.EARLY_BIOMES.has(m.biome_at(c.x, c.y)):
+			early += 1
+	check(early >= 11, "abbastanza luoghi da scoprire prima dei cancelli (%d, ne servono 4 + 6)" % early)
+	m.persist["journey"] = 0
+	m.persist["poi_seen"] = []
+	m.persist.erase("stage_base")
+	# 1. l'anziano
+	var tg: Variant = Missions.target(m)
+	check(tg != null and not m.in_barn(Vector2i(((tg as Vector2) / 16.0).floor())), "la freccia porta all'anziano")
+	if tg != null:
+		m.player.position = (tg as Vector2) + Vector2(0, 20)
+	Missions.update(m)
+	await frames(m, 3)
+	check(m.journey_step() == 1, "parlando con l'anziano si passa alla pagina")
+	# 2. la pagina: la freccia porta a una pagina fuori dal fienile
+	tg = Missions.target(m)
+	check(tg != null and not m.in_barn(Vector2i(((tg as Vector2) / 16.0).floor())), "la freccia porta a una pagina raggiungibile")
+	m.pages_found = maxi(1, m.pages_found)
+	Missions.update(m)
+	await frames(m, 3)
+	check(m.journey_step() == 2, "trovata la pagina si esplora")
+	# 3. quattro luoghi, seguendo la freccia
+	for k in 4:
+		tg = Missions.target(m)
+		if tg == null:
+			break
+		check(not m.in_barn(Vector2i(((tg as Vector2) / 16.0).floor())), "il luogo %d non e' dentro il fienile" % (k + 1))
+		m.player.position = tg
+		Missions.update(m)
+		await frames(m, 2)
+	check(m.journey_step() == 3, "seguendo la freccia si scoprono quattro luoghi (%s)" % [Missions.progress(m)])
+	# 4. il livello
+	m.player.lv = maxi(m.player.lv, 3)
+	Missions.update(m)
+	await frames(m, 3)
+	check(m.journey_step() == 4, "a livello 3 si raccolgono provviste")
+	# 5. le provviste
+	tg = Missions.target(m)
+	check(tg != null and not m.in_barn(Vector2i(((tg as Vector2) / 16.0).floor())), "la freccia porta a una risorsa raggiungibile")
+	m.player.mats["legna"] = int(m.player.mats.get("legna", 0)) + 18
+	Missions.update(m)
+	await frames(m, 3)
+	check(m.journey_step() == Missions.BARN_STAGE, "con le provviste si arriva al fienile")
+	m.player.position = m.cell_pos(m.SEEDS[0] + Vector2i(0, 6))
 
 
 static func _moments_before_barn(m) -> void:

@@ -1,18 +1,21 @@
 class_name ClimbBoss
 extends RefCounted
-## IL CAMPANARO: il duello in piano sulla vetta del Campanile. Qui ci sono solo le regole (la vista e' climb_summit.gd).
-## Il piano ha x da sinistra a destra e z verso chi gioca; il custode sta aggrappato oltre il bordo lontano (z minima).
-## Unita' = cubi delle figure. Si rompono le due MANETTE (quando una mano resta piantata a terra), poi crolla e il
-## VOLTO si apre. Gli eventi hanno la forma [nome, x, z, valore].
+## GIGOWATT: il duello in piano sulla vetta del Campanile (regole; la vista e' climb_summit.gd, la figura climb_gigowatt.gd).
+## Il piano ha x da sinistra a destra e z verso chi gioca. Gigowatt e' la campana grande: un colosso che pende con quattro
+## catene dalla trave della cella campanaria, sopra il bordo lontano del tetto. Le mani non toccano mai il tetto.
+## Mosse: chiama il FULMINE indicando l'eroe (cerchio che insegue e poi si ferma), il PENDOLO (oscilla e le gambe spazzano
+## una fascia del tetto), il RINTOCCO (si cala, suona: onde da saltare; mentre si scarica gli ISOLATORI che reggono le
+## catene sono scoperti). Rotti i quattro isolatori lo regge solo la corrente: l'ultimo fulmine lo spegne e precipita.
+## Unita' = cubi delle figure. Gli eventi hanno la forma [nome, x, z, valore].
 
-const SHACKLE_HP := 11.0
-const FACE_HP := 48.0
-const MAX_HP := SHACKLE_HP * 2.0 + FACE_HP
+const INS_N := 4
+const INS_HP := 16.0
+const MAX_HP := INS_HP * INS_N
 const SOULS := 2600
 
 const LEFT := -104.0
 const RIGHT := 104.0
-const FAR := -52.0              # piu' in la' c'e' il suo busto
+const FAR := -52.0
 const NEAR := 76.0
 const START := Vector2(0.0, 62.0)
 const JAR := Vector2(0.0, 8.0)  # dove resta il fulmine quando cade
@@ -27,57 +30,76 @@ const DASH_WAIT := 0.85
 const BOLT_SPEED := 190.0
 const CAST_EVERY := 0.34
 
-const SLAM_TEL := 0.92
-const SLAM_LOCK := 0.62         # fin qui il cerchio insegue l'eroe (e anticipa dove sta andando), poi si ferma
-const SLAM_FALL := 0.13
+# il fulmine chiamato col dito (i nomi "slam" restano quelli del vecchio schianto: stessi segnali a terra)
+const SLAM_TEL := 1.0
+const SLAM_LOCK := 0.66         # fin qui il cerchio insegue l'eroe (e anticipa dove sta andando), poi si ferma
+const SLAM_FALL := 0.1
 const SLAM_RADIUS := 25.0
-const STUCK_TIME := 1.55
-const CHAIN_GAP := 0.22         # fra i due schianti di fila
-const SWEEP_TEL := 0.98
-const SWEEP_TIME := 0.72
-const SWEEP_WIDTH := 15.0
-const SWEEP_LOW := 8.0          # sotto questa quota la spazzata prende
-const TOLL_TEL := 0.95
-const TOLL_TIME := 2.4
+const CHAIN_GAP := 0.3
+# il pendolo
+const SWEEP_TEL := 1.05
+const SWEEP_TIME := 2.7         # avanti, un attimo fermo, indietro
+const SWING := 0.5              # quanto oscilla in avanti (radianti)
+const BACK := -0.24             # al ritorno passa oltre il riposo, all'indietro
+const FORTH := 0.45             # la parte del pendolo che e' andata (il resto e' ritorno)
+const SWAY_K := 5.5             # il dondolio libero: richiamo...
+const SWAY_C := 0.75            # ...e smorzamento (poche oscillazioni, sempre piu' piccole)
+const BAND_W := 44.0            # mezza larghezza della fascia spazzata dalle gambe
+const FEET_HIT := 15.0
+const SWEEP_LOW := 8.0          # sotto questa quota le gambe prendono: si salta
+# il rintocco e la scarica
+const TOLL_TEL := 1.0
+const TOLL_TIME := 0.5
+const OPEN_TIME := 4.3
+const LOWER := 46.0             # di quanto si cala sulle catene per suonare
 const WAVE_SPEED := 122.0
 const WAVE_FROM := Vector2(0.0, -66.0)
-const COLLAPSE_TIME := 3.5
-# l'ingresso: una mano spunta da sotto e si aggrappa, poi l'altra, infine si tira su
-const GRIP_AT := [0.8, 2.4]     # quando comincia a salire ciascuna mano
-const GRIP_TIME := 1.25
-const PULL_AT := 4.2
+const COLLAPSE_TIME := 3.4      # il cortocircuito
+# l'ingresso: appeso spento come una campana, il fulmine lo sveglia, le catene lo calano, apre gli occhi
+const PULL_AT := 3.0
 const ROAR_AT := 6.6
 const RISE_TIME := 7.6
+const HAUL := 80.0              # quanto sta piu' in alto prima di calarsi
 
-const REST := [Vector3(-66.0, 9.0, -20.0), Vector3(74.0, 9.0, -42.0)]      # dove poggiano i palmi
-const WRIST := [Vector3(-8.0, 9.0, -11.0), Vector3(10.0, 9.0, -9.0)]
-const BELL_AT := Vector3(147.0, 62.0, -59.0)
+# la cella campanaria: la trave da cui pende e la lunghezza da li' alla bocca della campana
+const PIVOT := Vector3(0.0, 340.0, -80.0)
+const HANG := 220.0
+## gli isolatori, nel corpo (origine = bocca della campana, y in su, z verso chi gioca): spalle e corona
+const INS := [Vector3(-70.0, 112.0, 0.0), Vector3(70.0, 112.0, 0.0), Vector3(-34.0, 128.0, 24.0), Vector3(34.0, 128.0, 24.0)]
+const HEART := Vector3(0.0, -34.0, 14.0)
+const ROD_TIP := Vector3(0.0, 205.0, 10.0)
+# compatibilita' con chi conosceva il vecchio custode (cutscene di ingresso, anteprime)
+const REST := [Vector3(-66.0, 9.0, -20.0), Vector3(74.0, 9.0, -42.0)]
+const GRIP_AT := [0.8, 2.4]
 
 var r                           # ClimbRules, senza tipo per non chiudere il riferimento circolare
-var state := "sleep"            # sleep, rise, idle, slam_tel, slam, stuck, back, sweep_tel, sweep, toll_tel, toll, collapse, dead
+var state := "sleep"            # sleep, rise, idle, slam_tel, slam, sweep_tel, sweep, toll_tel, toll, open, back, collapse, dead
 var state_t := 0.0
 var cool := 0.0
 var phase := 1
 var pattern := 0
-var side := 1                   # la mano che agisce: 0 sinistra, 1 destra
-var shackles := [SHACKLE_HP, SHACKLE_HP]
-var face_hp := FACE_HP
+var side := 0                   # l'isolatore che i dardi cercano
+var shackles: Array = []        # vita dei quattro isolatori (il nome resta quello delle vecchie manette)
 var hp := MAX_HP
 var max_hp := MAX_HP
 var hurt_flash := 0.0
 var dead_t := 0.0
-var since_collapse := 0
-var target := Vector2.ZERO      # il punto del prossimo schianto
+var target := Vector2.ZERO      # dove cadra' il prossimo fulmine
+var band_x := 0.0               # il centro della fascia del pendolo
+var swing := 0.0                # oscillazione attuale (radianti, in avanti positiva)
+var swing_v := 0.0              # la sua velocita': finito il pendolo dondola ancora e si smorza, non si ferma di colpo
+var drop := 0.0                 # di quanto e' calato sulle catene (negativo = piu' in alto)
 var hands: Array = [REST[0], REST[1]]
 var waves: Array = []           # {r, delay, hit}
 var bolts: Array = []           # {p: Vector3, v: Vector3, life}
 var swept := false
 var chain := 0                  # attacchi ancora da fare di fila
-var tel_time := SWEEP_TEL       # la carica della spazzata cambia ogni volta: il salto non si impara a memoria
-var since_slam := 0
+var tel_time := SWEEP_TEL       # l'avviso del pendolo cambia ogni volta: il salto non si impara a memoria
+var since_toll := 0
 var last_kind := ""
 var hero_vel := Vector2.ZERO
 var got_bolt := false
+var strikes: Array = []         # fulmini appena caduti, per la vista: [x, y, z, eta']
 var p := {}                     # l'eroe sulla vetta
 
 
@@ -92,20 +114,24 @@ func reset() -> void:
 	cool = 0.0
 	phase = 1
 	pattern = 0
-	side = 1
-	shackles = [SHACKLE_HP, SHACKLE_HP]
-	face_hp = FACE_HP
+	side = 0
+	shackles = []
+	for i in INS_N:
+		shackles.append(INS_HP)
 	hp = MAX_HP
 	hurt_flash = 0.0
 	dead_t = 0.0
-	since_collapse = 0
+	swing = 0.0
+	swing_v = 0.0
+	drop = -HAUL
 	hands = [REST[0], REST[1]]
 	waves.clear()
 	bolts.clear()
+	strikes.clear()
 	swept = false
 	got_bolt = false
 	chain = 0
-	since_slam = 0
+	since_toll = 0
 	last_kind = ""
 	hero_vel = Vector2.ZERO
 	p = {"x": START.x, "z": START.y, "y": 0.0, "vy": 0.0, "face": 1.0, "walk": 0.0, "moving": false, "cast": 0.0, "cd": 0.0,
@@ -125,34 +151,62 @@ func defeated() -> bool:
 	return state == "dead" and dead_t >= 2.0
 
 
-func face_open() -> bool:
-	return state == "collapse" and state_t > 0.8 and state_t < COLLAPSE_TIME - 0.5
+# ------------------------------------------------------------------ dove sta il corpo
+## la bocca della campana nel mondo del tetto, e come e' girato il corpo (l'oscillazione e' attorno alla trave)
+func body_origin() -> Vector3:
+	var reach := HANG + drop
+	return PIVOT + Vector3(0.0, -reach * cos(swing), reach * sin(swing))
 
 
+func body_basis() -> Basis:
+	return Basis(Vector3.RIGHT, -swing)
+
+
+func body_point(local: Vector3) -> Vector3:
+	return body_origin() + body_basis() * local
+
+
+## il cuore (il batacchio che pende dalla bocca): ci si mira quando non c'e' niente da colpire
 func face_pos() -> Vector3:
-	return Vector3(0.0, 31.0, -24.0)
+	return body_point(HEART)
 
 
-func wrist_of(i: int) -> Vector3:
-	return (hands[i] as Vector3) + (WRIST[i] as Vector3)
+func face_open() -> bool:
+	return false
 
 
 func shackle_pos(i: int) -> Vector3:
-	return wrist_of(i)
+	return body_point(INS[clampi(i, 0, INS_N - 1)])
 
 
-## il palmo durante l'ingresso: sale da dietro il bordo, si inarca e cala ad artigliare il tetto
-func _grip(i: int, at: float) -> Vector3:
-	var way := -1.0 if i == 0 else 1.0
-	var below := Vector3(way * 70.0, -105.0, -112.0)
-	var high := Vector3(way * 82.0, 66.0, -70.0)
-	var k := (at - float(GRIP_AT[i])) / GRIP_TIME
-	if k <= 0.0:
-		return below
-	if k < 0.66:
-		return below.lerp(high, smoothstep(0.0, 1.0, k / 0.66))
-	var slap := clampf((k - 0.66) / 0.34, 0.0, 1.0)
-	return high.lerp(REST[i], slap * slap)
+func wrist_of(i: int) -> Vector3:
+	return hands[i]
+
+
+func rod_tip() -> Vector3:
+	return body_point(ROD_TIP)
+
+
+func insulator_whole(i: int) -> bool:
+	return float(shackles[i]) > 0.0
+
+
+## dove poggiano le gambe nel pendolo: la z dei piedi (che scorrono sul tetto) da 0 a 1 di andata e ritorno
+## solo all'andata: le gambe stese spazzano il tetto. Al ritorno le ritrae (e non colpisce)
+func feet_z() -> float:
+	if state != "sweep":
+		return -200.0
+	var k := state_t / (SWEEP_TIME / _speed())
+	if k >= FORTH:
+		return -200.0
+	return lerpf(-96.0, NEAR + 12.0, smoothstep(0.0, 1.0, k / FORTH))
+
+
+## quanto vale il pendolo all'andata (0..FORTH) e al ritorno, che passa oltre il riposo all'indietro (BACK)
+func _sweep_swing(k: float) -> float:
+	if k < FORTH:
+		return lerpf(-0.14, SWING, smoothstep(0.0, 1.0, k / FORTH))
+	return lerpf(SWING, BACK, smoothstep(0.0, 1.0, (k - FORTH) / (1.0 - FORTH)))
 
 
 func _crossed(moment: float, dt: float) -> bool:
@@ -161,9 +215,7 @@ func _crossed(moment: float, dt: float) -> bool:
 
 ## quello che si puo' colpire adesso: i dardi lo cercano da soli. INF = niente
 func weak_point() -> Vector3:
-	if face_open():
-		return face_pos()
-	if state == "stuck" and float(shackles[side]) > 0.0:
+	if state == "open" and insulator_whole(side):
 		return shackle_pos(side)
 	return Vector3.INF
 
@@ -172,14 +224,14 @@ func start() -> void:
 	if state != "sleep":
 		return
 	_go("rise")
-	hands = [_grip(0, 0.0), _grip(1, 0.0)]
+	drop = -HAUL
 	_emit("boss_sveglia", 0.0, FAR)
 
 
 func force_defeat() -> void:
 	hp = 0.0
-	face_hp = 0.0
-	shackles = [0.0, 0.0]
+	for i in INS_N:
+		shackles[i] = 0.0
 	state = "dead"
 	dead_t = 3.0
 	waves.clear()
@@ -198,8 +250,25 @@ func _speed() -> float:
 	return 1.0 if phase == 1 else 1.14
 
 
-func _both_broken() -> bool:
-	return float(shackles[0]) <= 0.0 and float(shackles[1]) <= 0.0
+func _all_broken() -> bool:
+	for i in INS_N:
+		if insulator_whole(i):
+			return false
+	return true
+
+
+## l'isolatore che i dardi cercano: quello intero piu' vicino all'eroe, in orizzontale
+func _pick_side() -> void:
+	var best := -1
+	var gap := INF
+	for i in INS_N:
+		if not insulator_whole(i):
+			continue
+		var d := absf(shackle_pos(i).x - float(p["x"]))
+		if d < gap:
+			gap = d
+			best = i
+	side = maxi(best, 0)
 
 
 # ------------------------------------------------------------------ un passo
@@ -209,12 +278,13 @@ func step(dt: float, inp: Dictionary, vitals = null) -> void:
 		return
 	hurt_flash = maxf(0.0, hurt_flash - dt)
 	state_t += dt
+	for s: Array in strikes:
+		s[3] = float(s[3]) + dt
+	strikes = strikes.filter(func(s2): return float(s2[3]) < 0.6)
 	_hero(dt, inp, vitals)
 	_bolts(dt)
 	if state == "dead":
 		dead_t += dt
-		for i in 2:
-			hands[i] = (hands[i] as Vector3).lerp((REST[i] as Vector3) + Vector3(0, -90, -30), 1.0 - exp(-dt * 1.6))
 		if defeated() and not got_bolt and Vector2(p["x"], p["z"]).distance_to(JAR) < 12.0:
 			got_bolt = true
 		return
@@ -222,15 +292,16 @@ func step(dt: float, inp: Dictionary, vitals = null) -> void:
 		return
 	match state:
 		"rise":
-			for i0 in 2:
-				hands[i0] = _grip(i0, state_t)
-				if _crossed(float(GRIP_AT[i0]) + GRIP_TIME, dt):
-					_emit("boss_presa", (REST[i0] as Vector3).x, (REST[i0] as Vector3).z, i0)
+			if _crossed(1.0, dt):
+				_strike(rod_tip(), false)      # il fulmine lo sveglia
+			if state_t > PULL_AT:
+				drop = lerpf(-HAUL, 0.0, smoothstep(0.0, 1.0, (state_t - PULL_AT) / (ROAR_AT - PULL_AT - 0.3)))
 			if _crossed(PULL_AT, dt):
 				_emit("boss_tira", 0.0, FAR)
 			if _crossed(ROAR_AT, dt):
 				_emit("boss_urlo", 0.0, FAR)
 			if state_t >= RISE_TIME:
+				drop = 0.0
 				_go("idle")
 				cool = 0.9
 		"idle":
@@ -239,69 +310,53 @@ func step(dt: float, inp: Dictionary, vitals = null) -> void:
 			if cool <= 0.0:
 				_choose()
 		"slam_tel":
+			_settle(dt)
 			if state_t < SLAM_LOCK / _speed():
 				var ahead := Vector2(p["x"], p["z"]) + hero_vel * 0.3
-				target = Vector2(clampf(ahead.x, LEFT + 6.0, RIGHT - 6.0), clampf(ahead.y, FAR + 10.0, NEAR - 2.0))
-			var k := smoothstep(0.0, 1.0, state_t / (SLAM_TEL / _speed()))
-			hands[side] = (REST[side] as Vector3).lerp(_raised(), k)
-			_settle_other(dt)
+				target = Vector2(clampf(ahead.x, LEFT + 6.0, RIGHT - 6.0), clampf(ahead.y, FAR + 4.0, NEAR - 2.0))
 			if state_t >= SLAM_TEL / _speed():
 				_go("slam")
 		"slam":
-			var down := Vector3(target.x, 9.0, target.y)
-			hands[side] = _raised().lerp(down, minf(1.0, state_t / SLAM_FALL))
-			_settle_other(dt)
+			_settle(dt)
 			if state_t >= SLAM_FALL:
-				hands[side] = down
-				_emit("boss_slam", target.x, target.y)
+				_strike(Vector3(target.x, 0.0, target.y), true)
 				if Vector2(p["x"], p["z"]).distance_to(target) < SLAM_RADIUS and float(p["y"]) < 14.0:
 					_hurt_hero(34)
-				_go("stuck")
-		"stuck":
-			_settle_other(dt)
-			var other := 1 - side
-			if chain > 0 and state_t >= CHAIN_GAP:      # subito l'altra mano
-				chain -= 1
-				side = other
+				if chain > 0:
+					chain -= 1
+					_go("stuck")
+				else:
+					_after_attack(0.4)
+		"stuck":      # fra un fulmine e l'altro
+			_settle(dt)
+			if state_t >= CHAIN_GAP:
 				target = Vector2(p["x"], p["z"])
 				_go("slam_tel")
 				_emit("boss_carica", target.x, target.y)
-			elif chain <= 0 and state_t >= STUCK_TIME / _speed():
-				_go("back")
-		"back":
-			_settle(dt)
-			if state_t >= 0.45:
-				_after_attack(0.3)
 		"sweep_tel":
-			var k2 := smoothstep(0.0, 1.0, state_t / tel_time)
-			hands[side] = (REST[side] as Vector3).lerp(sweep_point(0.0), k2)
-			_settle_other(dt)
+			swing = lerpf(swing, -0.14, 1.0 - exp(-dt * 4.0))     # prende la rincorsa all'indietro
+			swing_v = 0.0
+			drop = lerpf(drop, 0.0, 1.0 - exp(-dt * 4.0))
 			if state_t >= tel_time:
 				swept = false
 				_go("sweep")
-				_emit("boss_spazzata", 0.0, 0.0)
+				_emit("boss_spazzata", band_x, 0.0)
 		"sweep":
-			var k3 := smoothstep(0.0, 1.0, state_t / (SWEEP_TIME / _speed()))
-			var at := sweep_point(k3)
-			hands[side] = at
-			_settle_other(dt)
-			var tip := Vector2(at.x, at.z)
-			var near := Geometry2D.get_closest_point_to_segment(Vector2(p["x"], p["z"]), SWEEP_PIVOT.lerp(tip, SWEEP_ROOT), tip)
-			if not swept and near.distance_to(Vector2(p["x"], p["z"])) < SWEEP_WIDTH and float(p["y"]) < SWEEP_LOW and float(p["dash"]) <= 0.0:
+			var span_t := SWEEP_TIME / _speed()
+			var k := state_t / span_t
+			var was := swing
+			swing = _sweep_swing(minf(k, 1.0))
+			swing_v = (swing - was) / maxf(dt, 0.001)
+			var fz := feet_z()
+			if not swept and absf(float(p["x"]) - band_x) < BAND_W and absf(float(p["z"]) - fz) < FEET_HIT and float(p["y"]) < SWEEP_LOW and float(p["dash"]) <= 0.0:
 				swept = true
 				_hurt_hero(30)
-			if state_t >= SWEEP_TIME / _speed():
-				if chain > 0:      # il ritorno con l'altra mano
-					chain -= 1
-					side = 1 - side
-					tel_time = rng_range(0.5, 0.75)
-					_go("sweep_tel")
-					_emit("boss_carica_spazzata", 0.0, 0.0)
-				else:
-					_go("back")
+			if k >= 1.0:
+				swing_v = 0.0      # e' in fondo al ritorno, oltre il riposo: da qui dondola libero
+				_after_attack(0.35)
 		"toll_tel":
-			var k4 := smoothstep(0.0, 1.0, state_t / (TOLL_TEL / _speed()))
-			hands[1] = (REST[1] as Vector3).lerp(BELL_AT + Vector3(-34.0, 44.0, 6.0), k4)
+			drop = lerpf(0.0, LOWER, smoothstep(0.0, 1.0, state_t / (TOLL_TEL / _speed())))
+			swing = lerpf(swing, 0.08, 1.0 - exp(-dt * 3.0))
 			if state_t >= TOLL_TEL / _speed():
 				_go("toll")
 				# onde a distanze sempre diverse, ma mai tali da arrivare mentre si sta ancora ricadendo: ognuna ha il suo salto
@@ -312,15 +367,26 @@ func step(dt: float, inp: Dictionary, vitals = null) -> void:
 					waves.append({"r": 0.0, "delay": after, "hit": false})
 				_emit("boss_rintocco", WAVE_FROM.x, WAVE_FROM.y)
 		"toll":
-			hands[1] = (hands[1] as Vector3).lerp(BELL_AT + Vector3(-7.0, 0.0, 3.0), 1.0 - exp(-dt * 24.0))
-			if state_t >= TOLL_TIME and waves.all(func(w5): return float(w5["delay"]) <= 0.0):
+			if state_t >= TOLL_TIME:
+				_pick_side()
+				_go("open")
+				_emit("boss_aperto", shackle_pos(side).x, shackle_pos(side).z)
+		"open":      # si scarica: gli isolatori sono scoperti
+			if state_t >= OPEN_TIME / _speed():
 				_go("back")
-		"collapse":
-			for i2 in 2:
-				hands[i2] = (hands[i2] as Vector3).lerp(Vector3(-76.0 if i2 == 0 else 76.0, 8.0, -6.0), 1.0 - exp(-dt * 7.0))
+		"back":
+			drop = lerpf(drop, 0.0, 1.0 - exp(-dt * 3.5))
+			_sway(dt)
+			if state_t >= 0.9:
+				drop = 0.0
+				_after_attack(0.3)
+		"collapse":      # il cortocircuito: lo regge solo la corrente, poi l'ultimo fulmine
+			drop = lerpf(drop, 10.0, 1.0 - exp(-dt * 2.0))
+			swing = sin(state_t * 9.0) * 0.03
+			if _crossed(1.3, dt):
+				_strike(rod_tip(), false)
 			if state_t >= COLLAPSE_TIME:
-				since_collapse = 0
-				_go("back")
+				_die()
 	_waves(dt)
 
 
@@ -328,83 +394,59 @@ func rng_range(a: float, b: float) -> float:
 	return r.rng.randf_range(a, b)
 
 
-func _raised() -> Vector3:
-	return Vector3(target.x * 0.5 + (-25.0 if side == 0 else 25.0), 112.0, -40.0)
-
-
-## la mano che non attacca torna al suo posto; durante la spazzata si alza per lasciar passare l'altra
-func _settle_other(dt: float) -> void:
-	var i := 1 - side
-	var spot: Vector3 = REST[i]
-	if state == "sweep_tel" or state == "sweep":
-		spot += Vector3(26.0 if i == 1 else -26.0, 66.0, -24.0)
-	hands[i] = (hands[i] as Vector3).lerp(spot, 1.0 - exp(-dt * 9.0))
-
-
 func _settle(dt: float) -> void:
-	for i in 2:
-		hands[i] = (hands[i] as Vector3).lerp(REST[i], 1.0 - exp(-dt * 6.0))
+	_sway(dt)
+	drop = lerpf(drop, 0.0, 1.0 - exp(-dt * 3.0))
 
 
-const SWEEP_PIVOT := Vector2(0.0, -70.0)
-const SWEEP_ROOT := 0.2          # quanta parte del braccio, dalla spalla, non colpisce
+## il dondolio libero di un corpo appeso: richiamo verso il riposo e smorzamento, con inerzia
+func _sway(dt: float) -> void:
+	var steps := clampi(ceili(dt / 0.016), 1, 8)
+	var h := dt / steps
+	for _k in steps:
+		swing_v += (-swing * SWAY_K - swing_v * SWAY_C) * h
+		swing += swing_v * h
 
 
-## il giro della mano: arriva fino al bordo vicino della piattaforma, non c'e' un posto al riparo
-func sweep_point(k: float, which := -1) -> Vector3:
-	var a := lerpf(PI * 0.97, 0.06, k)
-	var x := cos(a) * 106.0
-	return Vector3(x if (side if which < 0 else which) == 0 else -x, 12.0, -55.0 + sin(a) * 134.0)
+## un fulmine: dove cade lo dice la vista (lampo, tuono); "ground" = sul tetto
+func _strike(at: Vector3, ground: bool) -> void:
+	strikes.append([at.x, at.y, at.z, 0.0])
+	_emit("boss_fulmine", at.x, at.z, 1 if ground else 0)
 
 
 func _after_attack(pause: float) -> void:
-	since_collapse += 1
-	if _both_broken() and since_collapse >= 3:
-		_collapse()
-		return
 	_go("idle")
 	cool = pause / _speed()
 
 
-func _collapse() -> void:
-	waves.clear()
-	_go("collapse")
-	_emit("boss_aperto", face_pos().x, face_pos().z)
-
-
-## a caso, ma lo schianto (l'occasione di colpire le manette) torna almeno ogni tre mosse e il rintocco non si ripete
+## a caso, ma il rintocco (l'unica occasione di colpire) torna almeno ogni tre mosse e non si ripete subito
 func _choose() -> void:
 	var roll: float = r.rng.randf()
-	var kind := "slam" if roll < 0.42 else ("sweep" if roll < 0.75 else "toll")
-	if pattern == 0 or since_slam >= 2:
+	var kind := "slam" if roll < 0.45 else ("sweep" if roll < 0.78 else "toll")
+	if pattern == 0:
 		kind = "slam"
+	elif since_toll >= 2 and last_kind != "toll":
+		kind = "toll"
 	elif kind == "toll" and last_kind == "toll":
 		kind = "sweep"
 	pattern += 1
 	last_kind = kind
-	since_slam = 0 if kind == "slam" else since_slam + 1
-	side = 0 if float(p["x"]) < 0.0 else 1
-	if kind == "slam" and float(shackles[side]) <= 0.0 and float(shackles[1 - side]) > 0.0:
-		side = 1 - side
+	since_toll = 0 if kind == "toll" else since_toll + 1
 	chain = 0
 	match kind:
 		"slam":
-			if phase == 2 or r.rng.randf() < 0.35:
-				chain = 1
-				if float(shackles[1 - side]) > 0.0:      # l'ultima, quella che resta a terra, ha ancora la manetta
-					side = side
+			chain = 2 if phase == 2 else (1 if r.rng.randf() < 0.5 else 0)
 			target = Vector2(p["x"], p["z"])
 			_go("slam_tel")
 			_emit("boss_carica", target.x, target.y)
 		"sweep":
-			if r.rng.randf() < (0.65 if phase == 2 else 0.3):
-				chain = 1
-			tel_time = rng_range(0.78, 1.2) / _speed()
+			band_x = clampf(float(p["x"]) + rng_range(-10.0, 10.0), LEFT + BAND_W * 0.5, RIGHT - BAND_W * 0.5)
+			tel_time = rng_range(0.85, 1.25) / _speed()
 			_go("sweep_tel")
-			_emit("boss_carica_spazzata", 0.0, 0.0)
+			_emit("boss_carica_spazzata", band_x, 0.0)
 		"toll":
 			_go("toll_tel")
-			_emit("boss_carica_rintocco", BELL_AT.x, BELL_AT.z)
+			_emit("boss_carica_rintocco", WAVE_FROM.x, WAVE_FROM.y)
 
 
 func _waves(dt: float) -> void:
@@ -466,54 +508,58 @@ func _hero(dt: float, inp: Dictionary, vitals) -> void:
 		p["cast"] = 0.24
 		var from := Vector3(p["x"], float(p["y"]) + 13.0, p["z"])
 		var aim := weak_point()
-		var way := (aim - from).normalized() if aim != Vector3.INF else Vector3(0, 0.05, -1).normalized()
+		if aim == Vector3.INF:
+			aim = face_pos()         # senza niente da colpire i dardi vanno sul bronzo, e rimbalzano
+		var way := (aim - from).normalized()
 		if absf(way.x) > 0.25:
 			p["face"] = signf(way.x)
-		bolts.append({"p": from, "v": way * BOLT_SPEED, "life": 1.3})
+		bolts.append({"p": from, "v": way * BOLT_SPEED * 1.6, "life": 2.2, "weak": weak_point() != Vector3.INF})
 		_emit("magia", from.x, from.z)
 
 
 func _bolts(dt: float) -> void:
+	var core := face_pos() + body_basis() * Vector3(0.0, 80.0, 0.0)      # il centro della campana
 	for b: Dictionary in bolts:
 		var at: Vector3 = b["p"]
 		var next: Vector3 = at + (b["v"] as Vector3) * dt
 		b["p"] = next
 		b["life"] = float(b["life"]) - dt
 		var weak := weak_point()
-		if weak != Vector3.INF and Geometry3D.get_closest_point_to_segment(weak, at, next).distance_to(weak) < (15.0 if face_open() else 12.0):
+		if weak != Vector3.INF and Geometry3D.get_closest_point_to_segment(weak, at, next).distance_to(weak) < 16.0:
 			b["life"] = 0.0
 			_hit(weak)
-		elif engaged() and next.z < FAR - 10.0 and absf(next.x) < 62.0:
-			b["life"] = 0.0           # saio, ferro e cappuccio rimandano indietro le scintille
+		elif engaged() and not (bool(b.get("weak", false)) and weak != Vector3.INF) and Geometry3D.get_closest_point_to_segment(core, at, next).distance_to(core) < 78.0:
+			b["life"] = 0.0           # il bronzo rimanda indietro le scintille
 			_emit("boss_parato", next.x, next.z, int(next.y))
 	bolts = bolts.filter(func(x): return float(x["life"]) > 0.0)
 
 
 func _hit(at: Vector3) -> void:
 	hurt_flash = 0.16
-	var open := face_open()
-	var damage := 3.0 if open else 2.0
-	if open:
-		face_hp = maxf(0.0, face_hp - damage)
-	else:
-		shackles[side] = maxf(0.0, float(shackles[side]) - damage)
-	hp = float(shackles[0]) + float(shackles[1]) + face_hp
+	var damage := 2.0
+	shackles[side] = maxf(0.0, float(shackles[side]) - damage)
+	hp = 0.0
+	for i in INS_N:
+		hp += float(shackles[i])
 	_emit("boss_colpito", at.x, at.z, int(damage))
-	if not open and float(shackles[side]) <= 0.0:
+	if not insulator_whole(side):
 		_emit("boss_manetta", at.x, at.z, side)
-		if _both_broken():
+		if _all_broken():
 			_collapse()
-		else:
-			_go("back")
+			return
+		_pick_side()
 	if hp <= MAX_HP * 0.5 and phase == 1:
 		phase = 2
 		_emit("boss_furia", 0.0, FAR)
-	if face_hp <= 0.0:
-		_die()
+
+
+func _collapse() -> void:
+	waves.clear()
+	_go("collapse")
+	_emit("boss_corto", face_pos().x, face_pos().z)
 
 
 func _die() -> void:
-	face_hp = 0.0
 	hp = 0.0
 	_go("dead")
 	dead_t = 0.0
@@ -540,26 +586,22 @@ func think() -> Dictionary:
 			goal = me
 		else:
 			goal = me + Vector2(20.0 if sin(r.t * 2.0) > 0.0 else -20.0, 0.0)
-	elif state == "stuck" and weak_point() != Vector3.INF:
-		var w := weak_point()
-		goal = Vector2(w.x * 0.8, minf(NEAR - 4.0, w.z + 46.0))
-		inp["fire"] = true
-	elif state == "collapse":
-		goal = Vector2(0.0, 30.0)
-		inp["fire"] = true
-	elif state == "sweep":
-		var h: Vector3 = hands[side]
-		var tip := Vector2(h.x, h.z)
-		# si salta guardando dove sara' la mano fra un quarto di secondo
-		for ahead: float in [0.14, 0.2, 0.26]:
-			var soon := sweep_point(smoothstep(0.0, 1.0, (state_t + ahead) / (SWEEP_TIME / _speed())))
-			var to_tip := Vector2(soon.x, soon.z)
-			if me.distance_to(Geometry2D.get_closest_point_to_segment(me, SWEEP_PIVOT.lerp(to_tip, SWEEP_ROOT), to_tip)) < SWEEP_WIDTH:
+	elif state == "sweep_tel" or state == "sweep":
+		if absf(me.x - band_x) < BAND_W + 8.0:      # fuori dalla fascia, dal lato piu' vicino
+			goal = Vector2(band_x + (BAND_W + 20.0) * (1.0 if me.x >= band_x else -1.0), me.y)
+			if goal.x > RIGHT - 4.0 or goal.x < LEFT + 4.0:
+				goal.x = band_x - (BAND_W + 20.0) * (1.0 if me.x >= band_x else -1.0)
+			if state == "sweep" and absf(feet_z() - me.y) < 26.0:
 				inp["jump"] = true
+	elif state == "open" and weak_point() != Vector3.INF:
+		goal = Vector2(clampf(shackle_pos(side).x * 0.6, LEFT + 10.0, RIGHT - 10.0), 40.0)
+		inp["fire"] = true
 	for w2: Dictionary in waves:
 		var gap := me.distance_to(WAVE_FROM) - float(w2["r"])
 		if float(w2["delay"]) <= 0.0 and gap > 20.0 and gap < 38.0:
 			inp["jump"] = true
+	if state == "open":
+		inp["fire"] = true
 	var to := goal - me
 	if to.length() > 3.0:
 		inp["dir"] = to.normalized().x

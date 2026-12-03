@@ -1,0 +1,437 @@
+<title>Gigowatt, il parafulmine vivente</title>
+<meta name="claude:viewport-fit-sides" content="cover">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Pixelify+Sans:wght@400;600;700&family=Atkinson+Hyperlegible:wght@400;700&display=swap">
+<style>
+/* layout: palco del duello a sinistra, scheda della fase a destra; sotto, cosa cambia rispetto al Gigowatt di oggi */
+:root{
+  --night:#07080f; --panel:#11141f; --panel2:#181c2b; --line:#262b40;
+  --ink:#e6e0d2; --muted:#9a96a8; --rust:#b8733f; --arc:#8fe6ff; --warn:#ff5a4e;
+  --f-display:"Pixelify Sans", "Courier New", monospace;
+  --f-body:"Atkinson Hyperlegible", "Segoe UI", system-ui, sans-serif;
+  color-scheme:dark;
+}
+body{background:var(--night);color:var(--ink);font:16px/1.55 var(--f-body);
+  padding-left:max(16px, env(safe-area-inset-left, 0px));padding-right:max(16px, env(safe-area-inset-right, 0px));padding-block:20px 48px}
+.wrap{max-width:1280px;margin:0 auto;display:flex;flex-direction:column;gap:22px}
+header{display:flex;flex-direction:column;gap:6px}
+h1{font:700 clamp(28px,4.4vw,46px)/1.05 var(--f-display);margin:0;letter-spacing:.02em;color:var(--ink);text-wrap:balance}
+h1 span{color:var(--arc)}
+.lead{margin:0;color:var(--muted);max-width:72ch}
+.main{display:grid;grid-template-columns:minmax(0,1.75fr) minmax(0,1fr);gap:20px;align-items:start}
+@media (max-width:920px){.main{grid-template-columns:minmax(0,1fr)}}
+.stage{display:flex;flex-direction:column;gap:10px;min-width:0}
+canvas{width:100%;max-width:100%;aspect-ratio:16/9;image-rendering:pixelated;display:block;background:#020205;border:1px solid var(--line)}
+.bar{display:flex;flex-wrap:wrap;gap:8px;align-items:center}
+button{font:600 15px var(--f-display);letter-spacing:.04em;background:var(--panel2);color:var(--ink);border:1px solid var(--line);padding:7px 12px;cursor:pointer}
+button:hover{border-color:var(--arc)}
+button:focus-visible,input:focus-visible{outline:2px solid var(--arc);outline-offset:2px}
+button.on{background:var(--arc);color:#03141a;border-color:var(--arc)}
+label{display:flex;gap:8px;align-items:center;color:var(--muted);font-size:14px}
+input[type=range]{accent-color:var(--arc);width:150px}
+input[type=checkbox]{accent-color:var(--arc)}
+.beat{min-height:2.9em;padding:8px 12px;background:var(--panel);border-left:3px solid var(--arc);font-size:15px}
+.beat b{font-family:var(--f-display);color:var(--arc);font-weight:600;margin-right:8px;font-variant-numeric:tabular-nums}
+aside{background:var(--panel);border:1px solid var(--line);padding:18px;display:flex;flex-direction:column;gap:14px;min-width:0}
+aside h2{font:700 24px var(--f-display);margin:0;color:var(--ink)}
+aside h3{font:600 13px var(--f-display);text-transform:uppercase;letter-spacing:.12em;margin:0 0 4px;color:var(--muted)}
+aside ul{margin:0;padding-left:18px;display:flex;flex-direction:column;gap:4px}
+.tag{display:inline-block;font:600 12px var(--f-display);padding:1px 6px;margin-right:4px;letter-spacing:.06em}
+.t-warn{background:var(--warn);color:#1b0503}.t-arc{background:var(--arc);color:#03161c}.t-cop{background:var(--rust);color:#1a0f08}
+ol.beats{margin:0;padding:0;list-style:none;display:flex;flex-direction:column;gap:3px;font-size:14px;color:var(--muted)}
+ol.beats li{display:grid;grid-template-columns:3.6em 1fr;gap:6px}
+ol.beats li span:first-child{font-family:var(--f-display);font-variant-numeric:tabular-nums}
+ol.beats li.now{color:var(--ink)}
+ol.beats li.now span:first-child{color:var(--arc)}
+section h2{font:700 26px var(--f-display);margin:0 0 10px;color:var(--ink)}
+.tablewrap{overflow-x:auto}
+table{border-collapse:collapse;width:100%;min-width:620px;font-size:15px}
+th,td{text-align:left;vertical-align:top;padding:9px 12px;border-bottom:1px solid var(--line)}
+th{font:600 13px var(--f-display);letter-spacing:.1em;text-transform:uppercase;color:var(--muted)}
+td:first-child{color:var(--muted);white-space:nowrap}
+td.new{color:var(--ink)}
+.keep{display:grid;grid-template-columns:repeat(auto-fit,minmax(260px,1fr));gap:14px}
+.keep div{background:var(--panel);border:1px solid var(--line);padding:14px}
+.keep h3{font:600 15px var(--f-display);margin:0 0 6px;letter-spacing:.05em}
+.keep p{margin:0;color:var(--muted);font-size:15px}
+.note{color:var(--muted);font-size:14px;margin:0}
+</style>
+
+<div class="wrap">
+<header>
+  <h1>GIGOWATT <span>· appeso al temporale</span></h1>
+  <p class="lead">Bozza di figura e di gameplay del duello in cima al campanile: un colosso che pende da quattro catene sopra la torre e si vede bene solo quando lampeggia. Non è la grafica finale e non si gioca: Kilgore si muove da solo per mostrare cosa farà il giocatore.</p>
+</header>
+
+<div class="main">
+  <div class="stage">
+    <canvas id="c" width="640" height="360" aria-label="Animazione del duello con Gigowatt"></canvas>
+    <div class="bar" id="phases"></div>
+    <div class="bar">
+      <button id="play" type="button">Pausa</button>
+      <label for="rot">Gira la scena <input type="range" id="rot" min="-180" max="180" value="0"></label>
+      <label for="spd">Velocità <input type="range" id="spd" min="25" max="150" value="100"></label>
+      <label for="lab"><input type="checkbox" id="lab" checked> Etichette</label>
+    </div>
+    <div class="beat" id="beat"></div>
+  </div>
+  <aside id="info"></aside>
+</div>
+
+<section>
+  <h2>Cosa cambia rispetto a oggi</h2>
+  <div class="tablewrap"><table>
+    <thead><tr><th></th><th>Gigowatt di oggi</th><th>Gigowatt nuovo</th></tr></thead>
+    <tbody>
+      <tr><td>Sagoma</td><td>Busto gigante aggrappato oltre il bordo, si vede solo dalla vita in su</td><td class="new">Colosso appeso a quattro catene sopra la torre, visto intero: la campana è il torace, gambe lunghe e snodate che penzolano nel vuoto</td></tr>
+      <tr><td>Aspetto</td><td>Veste viola, ossa, maschera di bronzo</td><td class="new">Bronzo annerito e verderame, corona di occhi pallidi, il batacchio che pende fuori dalla bocca come una lingua. Si vede soprattutto nei lampi</td></tr>
+      <tr><td>Ingresso</td><td>Sale dal bordo: una mano, l'altra, il corpo</td><td class="new">Cala dalle nuvole sulle catene, prima intravisto in un lampo, poi gli occhi si aprono uno alla volta</td></tr>
+      <tr><td>Attacchi</td><td>Mani che schiacciano e spazzano il tetto</td><td class="new">Le mani non toccano mai il tetto. Indica Kilgore e i fulmini lo inseguono; oscilla come una campana e le gambe spazzano il tetto; si cala e suona: l'onda elettrica</td></tr>
+      <tr><td>Punti deboli</td><td>Manette ai polsi, quando la mano resta a terra</td><td class="new">Quattro isolatori che reggono le catene: colpibili solo quando si cala e suona. Ogni isolatore rotto è una catena che cede</td></tr>
+      <tr><td>Finale</td><td>Crolla e gli si apre il volto</td><td class="new">Senza catene lo regge solo la corrente: l'ultimo fulmine lo spegne, la campana si crepa e precipita nel vuoto oltre la torre</td></tr>
+    </tbody>
+  </table></div>
+</section>
+
+<section>
+  <h2>Cosa resta del duello di oggi</h2>
+  <div class="keep">
+    <div><h3>Kilgore</h3><p>Corsa, salto, scatto e dardi automatici restano uguali. Sul bronzo i dardi rimbalzano: servono solo sugli isolatori accesi.</p></div>
+    <div><h3>Segnali</h3><p>Cerchi e fasce rosse a terra come per l'ufo: dove cade il colpo. L'azzurro vuol dire "colpisci adesso".</p></div>
+    <div><h3>Onda del rintocco</h3><p>C'è già e resta: diventa elettrica. Si salta.</p></div>
+    <div><h3>Scenario e finale</h3><p>La vetta, il temporale, il barattolo e «HAI PRESO 1,21 GIGOWATT!» restano. Il nome resta.</p></div>
+  </div>
+</section>
+<p class="note">File: tools/mockup_gigowatt.html. Dopo l'approvazione la figura si rifà nel gioco con le regole dei boss colossali (pose, niente arti stirati).</p>
+</div>
+
+<script>
+(()=>{
+const cv=document.getElementById('c'),g=cv.getContext('2d');
+const W=640,H=360;
+// ---------------------------------------------------------------- vettori
+const add=(a,b)=>[a[0]+b[0],a[1]+b[1],a[2]+b[2]],sub=(a,b)=>[a[0]-b[0],a[1]-b[1],a[2]-b[2]],
+ mul=(a,k)=>[a[0]*k,a[1]*k,a[2]*k],dot=(a,b)=>a[0]*b[0]+a[1]*b[1]+a[2]*b[2],
+ cross=(a,b)=>[a[1]*b[2]-a[2]*b[1],a[2]*b[0]-a[0]*b[2],a[0]*b[1]-a[1]*b[0]],
+ len=a=>Math.hypot(a[0],a[1],a[2]),nor=a=>mul(a,1/(len(a)||1)),
+ lerp=(a,b,t)=>a+(b-a)*t,cl=(x,a=0,b=1)=>Math.max(a,Math.min(b,x)),
+ ease=t=>{t=cl(t);return t*t*(3-2*t)},span=(t,a,b)=>cl((t-a)/(b-a)),
+ mixc=(a,b,t)=>[lerp(a[0],b[0],t),lerp(a[1],b[1],t),lerp(a[2],b[2],t)];
+let seedv=7;const rnd=()=>{seedv=(seedv*16807)%2147483647;return seedv/2147483647};
+// ---------------------------------------------------------------- tinte: tutto molto scuro, la luce la danno i lampi
+const C={bronze:[74,56,34],bronzeD:[40,30,22],verd:[38,72,62],iron:[34,34,42],limb:[46,40,40],limbD:[30,26,28],
+ glass:[120,140,136],arc:[143,230,255],eye:[200,236,255],heart:[255,96,60],stone:[48,48,58],stoneD:[32,32,42],
+ wood:[52,38,28],robe:[52,70,96],robe2:[38,50,72],skin:[214,170,134],hat:[34,30,48],staff:[110,80,52],
+ warn:[255,74,62],white:[240,248,255]};
+const SC=3.2;                 // Gigowatt e' disegnato in piccolo e ingrandito: alto circa dieci volte Kilgore
+const REST={x:0,y:18.5,z:-18.5};
+// ---------------------------------------------------------------- camera
+const cam={yaw:0,pitch:.17,dist:80,target:[0,17,-6]},want={pitch:.17,dist:80,target:[0,17,-6]};
+let eye,fw,rt,up,shake=0,shx=0,shy=0,flash=0;const F=560;
+function setCam(){const cy=Math.cos(cam.yaw),sy=Math.sin(cam.yaw),cp=Math.cos(cam.pitch),sp=Math.sin(cam.pitch);
+ eye=add(cam.target,[sy*cp*cam.dist,sp*cam.dist,cy*cp*cam.dist]);fw=nor(sub(cam.target,eye));rt=nor(cross(fw,[0,1,0]));up=cross(rt,fw)}
+function proj(p){const d=sub(p,eye),z=dot(d,fw);return[W/2+dot(d,rt)*F/z+shx,H/2-dot(d,up)*F/z+shy,z]}
+// ---------------------------------------------------------------- disegno a facce ordinate
+let items=[],floorItems=[];
+const L1=nor([-.45,.8,.55]),L2=nor([.4,.55,-.75]);
+function shade(col,N,o){if(o.glow)return col;const d=Math.max(0,dot(N,L1)),r=Math.max(0,dot(N,L2)),a=.14+.36*d+flash*1.25;const k=(o.rim??1)*(1+flash*1.5);
+ return[col[0]*a+r*18*k,col[1]*a+r*30*k,col[2]*a+r*52*k]}
+function poly(P,col,o={},ctr=null,list=items){let N=nor(cross(sub(P[1],P[0]),sub(P[2],P[0])));
+ let mid=[0,0,0];for(const p of P)mid=add(mid,p);mid=mul(mid,1/P.length);
+ if(ctr&&dot(N,sub(mid,ctr))<0)N=mul(N,-1);
+ if(!o.two&&dot(N,sub(eye,mid))<=0)return;
+ const pr=P.map(proj);for(const p of pr)if(p[2]<.6)return;
+ let z=0;for(const p of pr)z+=p[2];
+ list.push({k:'p',z:z/pr.length+(o.bias||0),pr,col:shade(col,N,o),a:o.a??1,blur:o.glow?o.blur??8:0})}
+function box(c,ax,ay,az,col,o={}){const P=(i,j,k)=>add(c,add(mul(ax,i),add(mul(ay,j),mul(az,k))));
+ const Q=[[[1,-1,-1],[1,1,-1],[1,1,1],[1,-1,1]],[[-1,-1,-1],[-1,-1,1],[-1,1,1],[-1,1,-1]],[[-1,1,-1],[-1,1,1],[1,1,1],[1,1,-1]],
+  [[-1,-1,-1],[1,-1,-1],[1,-1,1],[-1,-1,1]],[[-1,-1,1],[1,-1,1],[1,1,1],[-1,1,1]],[[-1,-1,-1],[-1,1,-1],[1,1,-1],[1,-1,-1]]];
+ Q.forEach((q,i)=>{if(o.skip&&o.skip.includes(i))return;poly(q.map(s=>P(...s)),col,o,c,o.list||items)})}
+const cube=(c,sx,sy,sz,col,o)=>box(c,[sx/2,0,0],[0,sy/2,0],[0,0,sz/2],col,o);
+function seg(p0,p1,w,col,o={}){const ax=sub(p1,p0),L=len(ax);if(L<1e-4)return;const a=nor(ax);
+ let s=cross(a,[0,1,0]);if(len(s)<.2)s=cross(a,[1,0,0]);s=nor(s);const t=cross(s,a);
+ box(mul(add(p0,p1),.5),mul(s,w/2),mul(a,L/2),mul(t,(o.d||w)/2),col,o)}
+function frustum(base,axis,r0,r1,h,n,col,o={}){axis=nor(axis);let s=cross(axis,[0,0,1]);if(len(s)<.2)s=cross(axis,[1,0,0]);s=nor(s);const t=cross(axis,s);
+ const top=add(base,mul(axis,h)),ctr=add(base,mul(axis,h/2)),rot=o.rot||0;const A=[],B=[];
+ for(let i=0;i<n;i++){const a=rot+i/n*Math.PI*2,d=add(mul(s,Math.cos(a)),mul(t,Math.sin(a)));A.push(add(base,mul(d,r0)));B.push(add(top,mul(d,r1)))}
+ for(let i=0;i<n;i++){const j=(i+1)%n;const c=o.fc?o.fc(i):col;poly([A[i],A[j],B[j],B[i]],c,o,ctr)}
+ if(o.caps!==false){poly(A.slice().reverse(),o.bot||col,o,ctr);if(r1>.01)poly(B,o.topc||col,o,ctr)}}
+function line(P,col,w,o={}){const pr=P.map(proj);if(pr.some(p=>p[2]<.6))return;let z=0;for(const p of pr)z+=p[2];
+ items.push({k:'l',z:z/pr.length+(o.bias||0),pr,col,w,a:o.a??1,glow:o.glow,dash:o.dash})}
+const css=(c,a=1)=>`rgba(${cl(c[0],0,255)|0},${cl(c[1],0,255)|0},${cl(c[2],0,255)|0},${a})`;
+function drawList(list){list.sort((a,b)=>b.z-a.z);
+ for(const it of list){if(it.k==='p'){g.save();if(it.blur){g.shadowColor=css(it.col);g.shadowBlur=it.blur}
+   g.beginPath();g.moveTo(it.pr[0][0],it.pr[0][1]);for(let i=1;i<it.pr.length;i++)g.lineTo(it.pr[i][0],it.pr[i][1]);g.closePath();
+   g.globalAlpha=it.a;g.fillStyle=css(it.col);g.fill();g.strokeStyle=css(it.col);g.lineWidth=.7;g.stroke();g.restore()}
+  else{g.save();if(it.glow){g.shadowColor=css(it.col);g.shadowBlur=it.glow}if(it.dash)g.setLineDash(it.dash);g.globalAlpha=it.a;g.strokeStyle=css(it.col);g.lineWidth=it.w;g.lineCap='round';g.lineJoin='round';
+   g.beginPath();g.moveTo(it.pr[0][0],it.pr[0][1]);for(let i=1;i<it.pr.length;i++)g.lineTo(it.pr[i][0],it.pr[i][1]);g.stroke();g.restore()}}
+ list.length=0}
+// ---------------------------------------------------------------- stato del mondo
+// isolatori (locale, prima dell'ingrandimento): ognuno regge una catena che sale nel temporale
+const INS=[[-1.55,3.15,.45],[1.55,3.15,.45],[-.7,3.5,.95],[.7,3.5,.95]];
+const G={x:0,y:0,z:0,f:0,tilt:0,dark:0,eyes:6,charge:0,vuln:0,crack:0,twitch:0,fold:0,heldByArc:0,
+ arms:[{a:.15,s:.25,b:.3},{a:.15,s:.25,b:.3}],broken:[0,0,0,0],hits:[0,0,0,0],snap:[0,0,0,0],gone:0};
+const K={x:0,z:5,y:0,f:Math.PI,staffUp:0};
+let bolts=[],sparks=[],strikes=[],circles=[],waves=[],band=null,jar=null,banner=0,stream=0,skyBolts=[];
+function resetWorld(){Object.assign(G,{x:REST.x,y:REST.y,z:REST.z,f:0,tilt:0,dark:0,eyes:6,charge:0,vuln:0,crack:0,twitch:0,fold:0,heldByArc:0,gone:0});
+ G.broken=[0,0,0,0];G.hits=[0,0,0,0];G.snap=[0,0,0,0];G.arms=[{a:.15,s:.25,b:.3},{a:.15,s:.25,b:.3}];
+ Object.assign(K,{x:0,z:5,y:0,staffUp:0});bolts=[];sparks=[];strikes=[];circles=[];waves=[];band=null;jar=null;banner=0;stream=0}
+// ---------------------------------------------------------------- Gigowatt: dal locale (piccolo) al mondo
+let tt=0,tt0=0,prevT=0;
+function gw(x,y,z){if(G.twitch){x+=Math.sin(y*5+tt*53)*G.twitch*.05;z+=Math.cos(y*4+tt*47)*G.twitch*.05}
+ if(G.tilt){const py=4.0,yy=y-py,c=Math.cos(G.tilt),s=Math.sin(G.tilt);const nz=z*c-yy*s;y=py+yy*c+z*s;z=nz}
+ x*=SC;y*=SC;z*=SC;const c=Math.cos(G.f),s=Math.sin(G.f);return[G.x+x*c+z*s,G.y+y,G.z-x*s+z*c]}
+const gdir=(x,y,z)=>{const c=Math.cos(G.f),s=Math.sin(G.f);return mul([x*c+z*s,y,-x*s+z*c],SC)};
+function dk(c){return mul(c,1-G.dark*.75)}
+const insWorld=(i,top=0)=>gw(INS[i][0],INS[i][1]+top,INS[i][2]);
+const chainTop=i=>{const p=insWorld(i,.3);return[p[0]*1.25+(i%2?3:-3),p[1]+70,p[2]-14]};
+function armPts(i){const side=i?1:-1,A=G.arms[i];
+ const dir=(a,s)=>[side*Math.sin(s),-Math.cos(a)*Math.cos(s),Math.sin(a)*Math.cos(s)];
+ const sh=[side*1.7,2.75,0],d1=dir(A.a,A.s),d2=dir(A.a+A.b,A.s*.6);
+ const el=add(sh,mul(d1,2.3)),ha=add(el,mul(d2,2.5));return{sh,el,ha,d1,d2}}
+function drawGigowatt(){if(G.gone)return;const lit=1-G.dark,ax=nor(sub(gw(0,1,0),gw(0,0,0)));
+ // le gambe: lunghe, sottili, snodate al contrario, penzolano nel vuoto
+ for(const side of[-1,1]){const tw=Math.sin(tt*2.3+side)*.25+G.twitch*Math.sin(tt*31+side)*.4,f=G.fold;
+  const hip=gw(side*.75,.15,0),knee=gw(side*(.95+.2*f),-2.1+f*.6,.7+tw*.3+f*.8),ank=gw(side*.85,-4.5+f*2.1,-.35+tw*.5+f*.4),toe=gw(side*.8,-5.35+f*2.4,.25+tw*.4+f*.9);
+  seg(hip,knee,.34*SC,dk(C.limb));seg(knee,ank,.27*SC,dk(C.limbD));seg(ank,toe,.18*SC,dk(C.limb));cube(knee,.42*SC,.42*SC,.42*SC,dk(C.bronzeD))}
+ // il batacchio pende dalla bocca come una lingua, e pulsa: e' il cuore
+ seg(gw(0,.4,0),gw(0,-1.0,.15),.14*SC,dk(C.iron));
+ const hb=.35+.65*Math.max(0,Math.sin(tt*3.1))**6;
+ cube(gw(0,-1.25,.18),.55*SC,.62*SC,.55*SC,mixc([30,10,8],C.heart,lit*(.35+.5*hb+G.charge*.15)),{glow:1,blur:14});
+ // la campana: e' il torace. Bronzo annerito con colature di verderame
+ frustum(gw(0,-.15,0),ax,2.12*SC,2.0*SC,.3*SC,16,dk(C.bronzeD),{rot:G.f,bot:[4,3,5]});
+ frustum(gw(0,0,0),ax,1.95*SC,1.15*SC,2.95*SC,16,C.bronze,{rot:G.f,bot:[4,3,5],topc:dk(C.bronzeD),
+  fc:i=>dk(i%5===1||i%5===2?mixc(C.verd,C.bronze,.3):mixc(C.bronze,C.bronzeD,(i%3)*.3))});
+ // il giogo, la corona di occhi e l'asta del parafulmine
+ box(gw(0,3.0,0),gdir(1.85,0,0),[0,.2*SC,0],gdir(0,0,.55),dk(C.iron));
+ frustum(gw(0,2.95,0),ax,1.15*SC,.6*SC,.8*SC,10,dk(C.bronzeD),{rot:G.f});
+ for(let i=0;i<6;i++){const a=-1.0+i*.4,r=.98;const on=cl(G.eyes-i)*lit*(.75+.25*Math.sin(tt*7+i));
+  box(gw(Math.sin(a)*r,3.3+(i%2)*.12,Math.cos(a)*r),gdir(Math.cos(a)*.07,0,-Math.sin(a)*.07),[0,.13*SC,0],gdir(Math.sin(a)*.05,0,Math.cos(a)*.05),mixc([10,12,16],C.eye,on),{glow:on>.1?1:0,blur:10})}
+ seg(gw(0,3.7,0),gw(0,7.0,0),.13*SC,dk(C.iron));
+ for(let i=0;i<3;i++)frustum(gw(0,4.4+i*.75,0),ax,.36*SC,.26*SC,.18*SC,8,mixc(dk(C.glass),C.arc,G.charge),{glow:G.charge>.5?1:0});
+ cube(gw(0,7.1,0),.3*SC,.3*SC,.3*SC,mixc(dk(C.iron),C.white,G.charge),{glow:G.charge>.3?1:0,blur:16});
+ // braccia lunghe e sottili, mani a tre artigli: non toccano mai il tetto
+ for(let i=0;i<2;i++){const A=armPts(i),sh=gw(...A.sh),el=gw(...A.el),ha=gw(...A.ha);
+  cube(sh,.7*SC,.7*SC,.7*SC,dk(C.bronzeD));seg(sh,el,.36*SC,dk(C.limb));cube(el,.4*SC,.4*SC,.4*SC,dk(C.bronzeD));seg(el,ha,.3*SC,dk(C.limbD));
+  for(const k of[-1,0,1]){const side=i?1:-1;const cd=nor(add(A.d2,[k*.35,0,side*k*.15]));const t1=add(A.ha,mul(cd,.8)),t2=add(t1,mul(nor(add(cd,[0,-.5,0])),.6));
+   seg(ha,gw(...t1),.1*SC,dk(C.iron));seg(gw(...t1),gw(...t2),.07*SC,dk(C.iron))}}
+ // gli isolatori che reggono le catene: i punti deboli
+ for(let i=0;i<4;i++){const b=gw(INS[i][0],INS[i][1]-.15,INS[i][2]);cube(b,.4*SC,.16*SC,.4*SC,dk(C.iron));
+  if(G.broken[i]){cube(gw(INS[i][0],INS[i][1]+.02,INS[i][2]),.2*SC,.18*SC,.2*SC,[20,18,24]);continue}
+  const on=G.vuln*(.6+.4*Math.sin(tt*10+i));
+  for(let k=0;k<3;k++)frustum(gw(INS[i][0],INS[i][1]-.05+k*.2,INS[i][2]),ax,.28*SC,.2*SC,.14*SC,8,mixc(dk(C.glass),C.arc,on),{glow:on>.2?1:0,blur:12})}
+ // le catene che salgono nel temporale (una cede per ogni isolatore rotto)
+ for(let i=0;i<4;i++){const p=insWorld(i,.3),q=chainTop(i);
+  if(G.broken[i]){const k=cl((tt-G.snap[i])*1.2);if(k<1){const m=add(p,mul(sub(q,p),.18));line([add(m,[0,-k*20,0]),add(q,[0,-k*55,0])],[60,58,66],3,{dash:[3,3],a:1-k})}continue}
+  line([p,q],mixc([46,44,54],C.arc,Math.max(G.vuln*.5,G.charge*.3)),3.2,{dash:[4,2]})}
+ if(G.heldByArc){for(let i=0;i<4;i++){const p=insWorld(i,.3),q=chainTop(i);const pts=[p];for(let k=1;k<8;k++){const t=k/8;pts.push(add(add(p,mul(sub(q,p),t)),[(rnd()-.5)*2,(rnd()-.5)*2,(rnd()-.5)*2]))}pts.push(q);
+  line(pts,C.arc,2*G.heldByArc,{glow:14,a:.6+.4*rnd()})}}
+ // la crepa
+ if(G.crack>0){const pts=[];const n=9;for(let i=0;i<=n*G.crack;i++){const y=2.8-i*.31,th=(i%2?.16:-.1)+i*.015,r=lerp(1.15,1.95,(2.95-y)/2.95)+.04;pts.push(gw(r*Math.sin(th),y,r*Math.cos(th)))}
+  if(pts.length>1)line(pts,mixc(C.heart,C.white,.3),2.6,{bias:-2,glow:12})}}
+// ---------------------------------------------------------------- Kilgore (segnaposto a cubi, come nel gioco)
+function drawKilgore(){const c=Math.cos(K.f),s=Math.sin(K.f),P=(x,y,z)=>[K.x+x*c+z*s,K.y+y,K.z-x*s+z*c];
+ frustum(P(0,0,0),[0,1,0],.48,.3,1.15,6,C.robe,{fc:i=>i%2?C.robe:C.robe2});
+ cube(P(0,1.38,0),.42,.42,.42,C.skin);
+ frustum(P(0,1.56,0),[0,1,0],.42,0,.72,6,C.hat);
+ const hand=P(.42,.85,.15),tip=add(hand,[0,1.15+K.staffUp*.5,0]);seg(add(hand,[0,-.7,0]),tip,.09,C.staff);
+ cube(tip,.22,.22,.22,[200,150,255],{glow:1,blur:10})}
+const kTip=()=>{const c=Math.cos(K.f),s=Math.sin(K.f);return[K.x+.42*c+.15*s,K.y+2.0+K.staffUp*.5,K.z-.42*s+.15*c]};
+// ---------------------------------------------------------------- scenario: vetta del campanile
+function drawSet(){
+ box([0,-14,-1.6],[12.4,0,0],[0,14,0],[0,0,11.2],C.stoneD,{skip:[2],list:floorItems});
+ for(let x=-12;x<12;x+=2)for(let z=-12.6;z<9.4;z+=2){const h=Math.abs(Math.sin(x*12.9+z*78.2))*43758%1;
+  poly([[x,0,z],[x,0,z+2],[x+2,0,z+2],[x+2,0,z]],mixc(C.stone,C.stoneD,h*.8),{two:true},null,floorItems)}
+ for(let x=-12;x<12;x+=1.5){const tall=Math.round((x+12)/1.5)%2===0;cube([x+.75,tall?.8:.5,-12.9],1.5,tall?1.6:1,.7,C.stone)}
+ for(const side of[-1,1])for(let z=-12.6;z<9.4;z+=1.5){const tall=Math.round((z+12.6)/1.5)%2===0;cube([side*12.75,tall?.8:.5,z+.75],.7,tall?1.6:1,1.5,C.stone)}
+ cube([0,.18,9.75],24.8,.36,.6,C.stone)}
+// ---------------------------------------------------------------- segni a terra
+function ring(c,r,n=40,y=.05){const P=[];for(let i=0;i<n;i++){const a=i/n*Math.PI*2;P.push(proj([c[0]+Math.cos(a)*r,y,c[1]+Math.sin(a)*r]))}return P}
+function fillPath(P,fill,stroke){g.beginPath();P.forEach((q,i)=>i?g.lineTo(q[0],q[1]):g.moveTo(q[0],q[1]));g.closePath();if(fill){g.fillStyle=fill;g.fill()}if(stroke){g.lineWidth=2;g.strokeStyle=stroke;g.stroke()}}
+function drawDecals(){
+ for(const o of circles){if(tt<o.t0||tt>o.t2)continue;const k=span(tt,o.t0,o.t2);
+  fillPath(ring(o.p,o.r),css(C.warn,.12+.25*k),css(C.warn,.95));fillPath(ring(o.p,o.r*k),css(C.warn,.35))}
+ if(band&&tt>band.t0&&tt<band.t2){const k=span(tt,band.t0,band.t1),x0=band.x-band.w,x1=band.x+band.w;
+  const P=[[x0,.05,-12.6],[x1,.05,-12.6],[x1,.05,9.4],[x0,.05,9.4]].map(proj);fillPath(P,css(C.warn,.1+.22*k),css(C.warn,.9));
+  for(let z=-11;z<9;z+=3){const a=proj([band.x,.06,z]),b=proj([band.x,.06,z+1.6]);g.strokeStyle=css(C.warn,.8);g.lineWidth=2;g.beginPath();g.moveTo(a[0],a[1]);g.lineTo(b[0],b[1]);g.stroke()}}
+ for(const w of waves){const r=(tt-w.t0)*w.speed;if(r<0||r>w.max)continue;const a=1-r/w.max;
+  const R=[];for(let i=0;i<56;i++){const an=i/56*Math.PI*2,j=1+(rnd()-.5)*.05;R.push(proj([w.c[0]+Math.cos(an)*r*j,.12,w.c[1]+Math.sin(an)*r*j]))}
+  g.save();g.shadowColor=css(C.arc);g.shadowBlur=12;fillPath(R,null,css(C.arc,.9*a+.1));g.restore()}}
+// ---------------------------------------------------------------- fulmini, scintille, dardi
+function bolt(p,big=false){strikes.push({p,t0:tt,big});flash=Math.max(flash,big?1:.7);shake=Math.max(shake,big?6:3);
+ for(let i=0;i<(big?40:18);i++)sparks.push({p:[...p],v:[(rnd()-.5)*9,rnd()*8+2,(rnd()-.5)*9],t:.6+rnd()*.5,col:rnd()<.5?C.arc:C.white})}
+function zig(top,end,n,amp){const pts=[top];for(let k=1;k<n;k++){const t=k/n;pts.push([lerp(top[0],end[0],t)+(rnd()-.5)*amp,lerp(top[1],end[1],t)])}pts.push(end);return pts}
+function drawStrikes(){for(let i=strikes.length-1;i>=0;i--){const s=strikes[i],age=tt-s.t0;if(age>.42){strikes.splice(i,1);continue}
+ const end=proj(s.p),pts=zig([end[0]+(rnd()-.5)*60,-10],[end[0],end[1]],11,26);
+ g.save();g.shadowColor=css(C.arc);g.shadowBlur=18;g.strokeStyle=css(C.white,1-age*1.8);g.lineWidth=s.big?4:2.6;fillPath(pts,null,null);g.stroke();g.restore()}
+ for(let i=skyBolts.length-1;i>=0;i--){const s=skyBolts[i],age=tt-s.t0;if(age>.25){skyBolts.splice(i,1);continue}
+  g.save();g.shadowColor=css(C.arc);g.shadowBlur=12;g.strokeStyle=css(C.white,.8-age*3);g.lineWidth=1.6;g.beginPath();s.pts.forEach((q,j)=>j?g.lineTo(q[0],q[1]):g.moveTo(q[0],q[1]));g.stroke();g.restore()}}
+function skyFlash(k=.55){flash=Math.max(flash,k);const x=40+rnd()*(W-80);skyBolts.push({t0:tt,pts:zig([x,-5],[x+(rnd()-.5)*80,60+rnd()*60],8,22)})}
+function fire(target,good){const from=kTip();bolts.push({p:from,from,to:target,t0:tt,dur:len(sub(target,from))/34,good})}
+function stepFx(dt){for(let i=bolts.length-1;i>=0;i--){const b=bolts[i],k=(tt-b.t0)/b.dur;
+  if(k>=1){bolts.splice(i,1);const n=b.good?14:6;for(let j=0;j<n;j++)sparks.push({p:[...b.to],v:[(rnd()-.5)*6,rnd()*5,(rnd()-.5)*6],t:.35+rnd()*.3,col:b.good?C.arc:[170,170,180]});
+   if(b.hit)b.hit();continue}b.p=add(b.from,mul(sub(b.to,b.from),k))}
+ for(let i=sparks.length-1;i>=0;i--){const s=sparks[i];s.t-=dt;if(s.t<=0){sparks.splice(i,1);continue}s.v[1]-=14*dt;s.p=add(s.p,mul(s.v,dt));if(s.p[1]<.05&&Math.abs(s.p[0])<12.5&&s.p[2]>-13&&s.p[2]<9.6){s.p[1]=.05;s.v[1]*=-.3}}}
+function drawFx(){for(const b of bolts){const tail=add(b.p,mul(nor(sub(b.from,b.to)),.9));line([tail,b.p],[210,160,255],3,{glow:10,bias:-1})}
+ for(const s of sparks)line([s.p,add(s.p,mul(s.v,.03))],s.col,2,{a:cl(s.t*2),glow:6});
+ if(jar){const p=jar.p;frustum([p[0],p[1],p[2]],[0,1,0],.34,.3,.7,8,mixc(C.glass,C.arc,jar.fill),{glow:jar.fill>.1?1:0,blur:14,a:.9});
+  cube([p[0],p[1]+.76,p[2]],.5,.12,.5,C.iron);
+  if(stream>0){const a=[0,-2,-14],b=[p[0],p[1]+.6,p[2]];const pts=[a];for(let k=1;k<12;k++){const t=k/12;pts.push([lerp(a[0],b[0],t)+(rnd()-.5)*.8,lerp(a[1],b[1],t)+Math.sin(t*Math.PI)*5+(rnd()-.5)*.8,lerp(a[2],b[2],t)+(rnd()-.5)*.8])}
+   pts.push(b);line(pts,C.arc,3.4*stream,{glow:18,bias:-30})}}}
+// ---------------------------------------------------------------- il copione di ogni fase
+const at=te=>prevT<te&&tt0>=te;
+function kpath(keys,t){if(t<=keys[0][0])return keys[0];for(let i=1;i<keys.length;i++)if(t<keys[i][0]){const a=keys[i-1],b=keys[i],k=ease((t-a[0])/(b[0]-a[0]));return[t,lerp(a[1],b[1],k),lerp(a[2],b[2],k)]}return keys[keys.length-1]}
+function jumpY(list,t){for(const[j0,d]of list){if(t>j0&&t<j0+d)return 1.5*Math.sin(Math.PI*(t-j0)/d)}return 0}
+function faceK(){G.f=Math.atan2(K.x-G.x,K.z-G.z)*.5;K.f=Math.atan2(G.x-K.x,G.z-K.z)}
+function sway(t){G.tilt=.04*Math.sin(t*.9);G.x=REST.x+Math.sin(t*.6)*.6}
+const pointArm=(i,k)=>{G.arms[i]={a:lerp(.15,1.25,k),s:lerp(.25,.05,k),b:lerp(.3,.35,k)}};
+let G0=null;
+const PH={
+ figura:{dur:14,enter(){resetWorld();K.x=0;K.z=3},run(t){sway(t);G.charge=.5+.5*Math.sin(t*.9);G.vuln=t%7>3.5?1:0;
+   K.f=Math.atan2(G.x-K.x,G.z-K.z);G.arms[0]={a:.2+.1*Math.sin(t),s:.3,b:.35};G.arms[1]={a:.2+.1*Math.cos(t),s:.3,b:.35};
+   if(at(1.5)||at(6)||at(10.5))skyFlash(.8)}},
+ ingresso:{dur:8.5,enter(){resetWorld();G.y=52;G.z=-20;G.eyes=0;G.dark=1;K.x=0;K.z=5},run(t){
+   G.f=0;K.f=Math.PI;
+   if(at(1.2))skyFlash(.9);if(at(3.6))skyFlash(.75);
+   G.y=lerp(52,REST.y,ease(span(t,1.8,5.6)));G.z=lerp(-20,REST.z,ease(span(t,1.8,5.6)));G.dark=1-span(t,5.0,6.5)*.8;G.twitch=t>2&&t<5.6?.4:0;
+   G.eyes=span(t,5.4,6.6)*6;
+   if(at(6.8)){bolt(gw(0,7.1,0),true);G.charge=1}
+   if(t>6.8)G.charge=Math.max(0,1-(t-6.8)*.6);G.dark=Math.min(G.dark,t>6.8?.2:1);
+   if(at(7.4))waves.push({c:[G.x,-12.4],t0:tt,speed:9,max:7});
+   const kp=kpath([[0,0,5],[6.8,0,5],[7.4,0,6.6]],t);K.x=kp[1];K.z=kp[2];
+   G.arms=[{a:.1,s:.2,b:.2+span(t,5.6,7)*.2},{a:.1,s:.2,b:.2+span(t,5.6,7)*.2}]}},
+ carica:{dur:10.5,enter(){circles=[];band=null;Object.assign(G,{y:REST.y,z:REST.z,fold:0,tilt:0})},run(t){
+   const kp=kpath([[0,-2,5],[1.5,1.6,4.7],[3.0,-.5,4.0],[3.95,-.5,4.0],[4.15,-3.2,3.2],[4.6,-3.2,3.2],[4.8,-.8,1.9],[5.2,-.8,1.9],[5.4,2.2,3.6],[6.1,0,4.6],[6.5,0,4.6],[7.0,-6.4,4.2],[9.2,-6.4,4.2],[10.3,0,5]],t);
+   K.x=kp[1];K.z=kp[2];K.f=Math.atan2(G.x-K.x,G.z-K.z);
+   if(t<7.1||t>9.1){sway(t);G.f=Math.atan2(K.x-G.x,K.z-G.z)*.35}
+   for(const s of[.6,.95,1.3,1.65,2.0,2.35])if(at(s))fire(gw(0,1.5,1.7),false);
+   // indica Kilgore: il fulmine lo segue
+   const pk=ease(span(t,2.9,3.4))*(1-ease(span(t,5.6,6.1)));pointArm(1,pk);G.arms[0]={a:.15+pk*.5,s:.25,b:.3};
+   G.charge=t<3?0:(t<6?span(t,3,6):1);
+   if(t>3&&t<6&&rnd()<.3){const p=gw(0,7.1,0);sparks.push({p,v:[(rnd()-.5)*5,rnd()*3,(rnd()-.5)*5],t:.3,col:C.arc})}
+   [[3.2,3.95,4.3],[3.9,4.55,4.9],[4.6,5.15,5.5]].forEach(c=>{if(at(c[0]))circles.push({t0:tt,t1:tt+(c[1]-c[0]),t2:tt+(c[2]-c[0]),p:[K.x,K.z],r:1.9})});
+   for(const o of circles){if(tt<o.t1)o.p=[K.x,K.z];if(!o.done&&tt>=o.t2){o.done=1;bolt([o.p[0],0,o.p[1]])}}
+   // il pendolo: oscilla come una campana e le gambe spazzano il tetto
+   if(at(6.2))band={t0:tt,t1:tt+.95,t2:tt+3.0,x:G.x,w:3.8};
+   if(t>7.1&&t<9.1){const s=span(t,7.1,9.1);G.z=REST.z+23*Math.sin(Math.PI*s);G.y=REST.y-1.2*Math.sin(Math.PI*s);G.tilt=-.38*Math.sin(2*Math.PI*s);G.f=0;
+    G.arms=[{a:.6,s:.7,b:.2},{a:.6,s:.7,b:.2}];if(at(7.6)||at(8.6)){shake=5}}
+   if(t>9.1)G.charge=1}},
+ scarica:{dur:9.5,enter(cyc){circles=[];band=null;if(cyc===0&&mode!=='tutto'){G.broken=[0,0,0,0];G.hits=[0,0,0,0]}Object.assign(G,{x:REST.x,y:REST.y,z:REST.z})},run(t,cyc){
+   // si cala sulle catene, le gambe si piegano sul tetto, e suona
+   const dn=ease(span(t,0,1.2))*(1-ease(span(t,7.2,8.8)));G.y=lerp(REST.y,15.2,dn);G.z=lerp(REST.z,-13.5,dn);G.fold=dn*.35;G.tilt=-.12*dn;
+   const kp=kpath([[0,0,5.2],[2.6,0,5.2],[3.5,-2.6,4.6],[4.4,-2.6,4.6],[5.2,2.4,4.4],[6.6,2.4,4.4],[7.6,0,5.2]],t);K.x=kp[1];K.z=kp[2];K.f=Math.atan2(G.x-K.x,G.z-K.z);
+   const ring0=[G.x,-12.4],d=Math.hypot(K.x-ring0[0],K.z-ring0[1]),hit=1.3+d/9;K.y=jumpY([[hit-.3,.62]],t);
+   G.arms=[{a:lerp(.15,.5,dn),s:lerp(.25,.9,dn),b:.3},{a:lerp(.15,.5,dn),s:lerp(.25,.9,dn),b:.3}];
+   if(at(1.3)){waves.push({c:ring0,t0:tt,speed:9,max:22});shake=5;flash=.35}
+   G.vuln=t>1.8&&t<6.8?1:0;G.charge=1-span(t,6.8,8.8);
+   const targets=cyc===0?[0,1]:[2,3];
+   [[2.7,3.0,3.3],[4.0,4.3,4.6]].forEach((shots,ti)=>{const i=targets[ti];for(const s of shots)if(at(s)&&!G.broken[i]){
+     const tg=insWorld(i,.1);fire(tg,true);bolts[bolts.length-1].hit=()=>{G.hits[i]++;if(G.hits[i]>=3&&!G.broken[i]){G.broken[i]=1;G.snap[i]=tt;shake=6;flash=.5;
+       for(let j=0;j<30;j++)sparks.push({p:[...tg],v:[(rnd()-.5)*9,rnd()*8,(rnd()-.5)*9],t:.8,col:rnd()<.5?C.glass:C.arc})}}}});
+   K.staffUp=(t>2.6&&t<4.9)?1:0;G.twitch=t>6.8&&t<8?1:0;
+   if(at(.4)||at(6.0))skyFlash(.5)}},
+ corto:{dur:10,enter(){G.broken=[1,1,1,1];circles=[];band=null;jar=null;stream=0;banner=0;Object.assign(G,{x:REST.x,y:REST.y,z:REST.z,fold:0,gone:0})},run(t){
+   K.x=kpath([[0,0,5.2],[5.4,0,5.2],[6.3,1.3,3.9]],t)[1];K.z=kpath([[0,0,5.2],[5.4,0,5.2],[6.3,1.3,3.9]],t)[2];K.f=Math.atan2(G.x-K.x,G.z-K.z);
+   // senza catene lo regge solo la corrente
+   G.heldByArc=t<2.1?1:0;
+   if(t<2.1){G.twitch=1;G.eyes=rnd()<.75?6:2;if(rnd()<.35)sparks.push({p:gw((rnd()-.5)*3,rnd()*3,(rnd()-.5)*2),v:[(rnd()-.5)*6,rnd()*4,(rnd()-.5)*6],t:.3,col:C.arc})}
+   if(at(2.1))bolt(gw(0,7.1,0),true);
+   if(t>2.1){G.twitch=0;G.crack=ease(span(t,2.2,3.4));G.eyes=6*(1-span(t,2.2,3.8));G.dark=span(t,2.4,3.6)*.8}
+   // precipita nel vuoto oltre la torre
+   if(t>3.4){const k=span(t,3.4,5.0);G.y=REST.y-55*k*k;G.z=REST.z-4*k;G.tilt=.5*k;G.arms=[{a:.2+k*1.5,s:.6,b:.2},{a:.2+k*1.5,s:.6,b:.2}]}
+   if(at(5.0)){G.gone=1;flash=1;shake=9;skyFlash(1)}
+   if(at(5.2))jar={p:[2.0,0,3.4],fill:0};
+   if(jar){stream=t>5.6&&t<8?1:0;jar.fill=span(t,5.6,8)}
+   K.staffUp=t>8.1?1:0;banner=t>8.1?1:0}}};
+// ---------------------------------------------------------------- testi della scheda
+const INFO={
+ figura:{t:'La figura',lui:['Un colosso appeso a quattro catene che salgono nel temporale: è alto circa dieci volte Kilgore.','La campana annerita è il torace. Dalla bocca penzolano le gambe, lunghe e snodate al contrario, e il batacchio, che pulsa come un cuore.','Una corona di sei occhi pallidi, braccia sottili con mani a tre artigli, l\'asta del parafulmine in cima.','Al buio si vede appena: lo mostrano i lampi e i suoi occhi.'],
+  tu:['Kilgore davanti dà la scala.','Gira la scena col cursore per vederlo da ogni lato.'],
+  seg:[['arc','AZZURRO','isolatori e asta quando sono carichi']],beats:[[0,'Pende sopra la torre. I lampi lo mostrano per un attimo.']]},
+ ingresso:{t:'Ingresso',lui:['Buio. Un lampo mostra per un attimo una sagoma enorme tra le nuvole.','Cala sulle catene fino a pendere sopra la torre, con le gambe che si contraggono.','Gli occhi si aprono uno alla volta. Il fulmine colpisce l\'asta e lui si accende.'],
+  tu:['Guardi: l\'ingresso si può saltare come le altre cutscene, e si modifica con l\'editor F6.'],
+  seg:[['arc','LAMPI','l\'unica luce che lo mostra']],beats:[[0,'Buio e pioggia. Si sentono le catene.'],[1.2,'Un lampo: una sagoma enorme tra le nuvole.'],[1.8,'Cala sulle catene.'],[3.6,'Un altro lampo: è più vicino.'],[5.4,'Gli occhi si aprono, uno alla volta.'],[6.8,'Il fulmine colpisce l\'asta: si accende.'],[7.4,'Primo rintocco. Comincia il duello.']]},
+ carica:{t:'1 · Carica',lui:['Pende e oscilla piano. Il bronzo non si scalfisce: i dardi rimbalzano grigi.','Indica Kilgore con il braccio: l\'asta si carica e i fulmini lo seguono. Ogni cerchio rosso insegue Kilgore, poi si ferma: lì cade il colpo.','Il pendolo: oscilla come una campana sopra la torre e le gambe spazzano il tetto lungo la fascia rossa.'],
+  tu:['Non sprecare dardi sul corpo.','Esci dai cerchi rossi quando smettono di seguirti: lo scatto serve qui.','Esci di lato dalla fascia rossa prima che passi il pendolo.'],
+  seg:[['warn','CERCHIO','dove cade il fulmine'],['warn','FASCIA','dove passano le gambe nel pendolo'],['arc','ASTA','più è accesa, più manca alla scarica']],
+  beats:[[0,'Oscilla piano. I dardi sul bronzo rimbalzano.'],[2.9,'Indica Kilgore: chiama il temporale.'],[3.2,'Primo cerchio rosso: insegue Kilgore, poi si ferma.'],[4.3,'Fulmine. Kilgore era già uscito.'],[4.9,'Secondo fulmine.'],[5.5,'Terzo fulmine.'],[6.2,'Fascia rossa: arriva il pendolo.'],[7.1,'Oscilla sopra la torre, le gambe spazzano il tetto.'],[9.1,'Torna indietro, carico.']]},
+ scarica:{t:'2 · Scarica',lui:['Si cala sulle catene sopra il bordo della torre e piega le gambe sul tetto.','Suona: l\'onda elettrica corre su tutto il tetto.','Mentre si scarica gli isolatori che reggono le catene brillano di azzurro: per pochi secondi è scoperto.','Poi si tira su e torna alla carica (si ripete la fase 1).'],
+  tu:['Salta l\'onda quando ti arriva.','Poi tira sugli isolatori accesi: tre colpi ciascuno. Ogni isolatore rotto fa cedere una catena.','In ogni scarica se ne rompono due: due cicli in tutto.'],
+  seg:[['arc','ONDA','salta quando arriva'],['arc','ISOLATORI','colpisci adesso']],
+  beats:[[0,'Si cala sulle catene.'],[1.3,'Rintocco: parte l\'onda elettrica.'],[1.8,'Gli isolatori si accendono: è scoperto.'],[2.4,'L\'onda arriva: salto.'],[2.7,'Tre dardi sul primo isolatore: la catena cede.'],[4.0,'Tre dardi sul secondo: cede un\'altra catena.'],[6.8,'Si spengono. Si contorce.'],[7.2,'Si tira su: torna alla carica.']]},
+ corto:{t:'3 · Cortocircuito',lui:['Senza catene lo tiene in aria solo la corrente: archi azzurri al posto delle catene, scatti, occhi che lampeggiano.','L\'ultimo fulmine lo spegne. La campana si crepa e lui precipita nel vuoto oltre la torre.','Dal vuoto la corrente risale e finisce nel barattolo.'],
+  tu:['Non c\'è più niente da schivare: raggiungi il barattolo.','Il fulmine è tuo.'],
+  seg:[['cop','FINE','HAI PRESO 1,21 GIGOWATT!']],
+  beats:[[0,'Lo regge solo la corrente.'],[2.1,'L\'ultimo fulmine lo spegne.'],[2.2,'La campana si crepa, gli occhi si spengono.'],[3.4,'Precipita nel vuoto.'],[5.0,'Lo schianto, laggiù.'],[5.2,'Compare il barattolo.'],[5.6,'La corrente risale nel barattolo.'],[8.1,'HAI PRESO 1,21 GIGOWATT!']]}};
+const SEQ={figura:[['figura']],ingresso:[['ingresso']],carica:[['carica']],scarica:[['scarica',0],['scarica',1]],corto:[['corto']],
+ tutto:[['ingresso'],['carica'],['scarica',0],['carica'],['scarica',1],['corto']]};
+const BTN=[['figura','La figura'],['ingresso','Ingresso'],['carica','1 · Carica'],['scarica','2 · Scarica'],['corto','3 · Cortocircuito'],['tutto','Tutto il duello']];
+let mode='tutto',seqI=0,cur='ingresso',cyc=0,playing=true,speed=1,labels=true;
+const phasesEl=document.getElementById('phases'),infoEl=document.getElementById('info'),beatEl=document.getElementById('beat');
+BTN.forEach(([m,txt])=>{const b=document.createElement('button');b.type='button';b.textContent=txt;b.dataset.m=m;b.onclick=()=>startMode(m);phasesEl.appendChild(b)});
+const tagHtml=s=>`<span class="tag t-${s[0]}">${s[1]}</span>${s[2]}`;
+function panel(){const I=INFO[cur];const step=SEQ[mode].length>1?` <span style="color:var(--muted);font-size:15px">(${seqI+1}/${SEQ[mode].length})</span>`:'';
+ infoEl.innerHTML=`<h2>${I.t}${step}</h2><div><h3>Cosa fa lui</h3><ul>${I.lui.map(x=>`<li>${x}</li>`).join('')}</ul></div>
+ <div><h3>Cosa fai tu</h3><ul>${I.tu.map(x=>`<li>${x}</li>`).join('')}</ul></div>
+ <div><h3>Segnali</h3><ul>${I.seg.map(s=>`<li>${tagHtml(s)}</li>`).join('')}</ul></div>
+ <div><h3>Momenti</h3><ol class="beats">${I.beats.map((b,i)=>`<li data-i="${i}"><span>${b[0].toFixed(1)} s</span><span>${b[1]}</span></li>`).join('')}</ol></div>`;
+ [...phasesEl.children].forEach(b=>b.classList.toggle('on',b.dataset.m===mode))}
+let lastBeat=-1;
+function beatUpdate(){const B=INFO[cur].beats;let i=0;for(let k=0;k<B.length;k++)if(tt0>=B[k][0])i=k;if(i===lastBeat)return;lastBeat=i;
+ beatEl.innerHTML=`<b>${B[i][0].toFixed(1)} s</b>${B[i][1]}`;infoEl.querySelectorAll('ol.beats li').forEach(li=>li.classList.toggle('now',+li.dataset.i===i))}
+function enterStep(){const st=SEQ[mode][seqI];cur=st[0];cyc=st[1]||0;tt0=0;prevT=-.001;lastBeat=-1;PH[cur].enter(cyc);panel()}
+function startMode(m){mode=m;seqI=0;resetWorld();enterStep();
+ Object.assign(want,m==='figura'?{pitch:.06,dist:74,target:[0,19,-14]}:{pitch:.17,dist:80,target:[0,17,-6]})}
+// ---------------------------------------------------------------- cielo
+const clouds=[...Array(10)].map(()=>({x:rnd()*W,y:-10+rnd()*120,w:140+rnd()*200,h:26+rnd()*34,s:4+rnd()*8}));
+const rain=[...Array(90)].map(()=>[rnd()*W,rnd()*H]);
+function sky(dt){const gr=g.createLinearGradient(0,0,0,H);gr.addColorStop(0,css(mixc([4,5,12],[110,135,190],flash*.7)));gr.addColorStop(1,css(mixc([12,12,22],[120,140,190],flash*.5)));
+ g.fillStyle=gr;g.fillRect(0,0,W,H)}
+function cloudsFront(dt){for(const c of clouds){c.x+=c.s*dt;if(c.x-c.w>W)c.x=-c.w;g.fillStyle=css(mixc([14,15,26],[150,170,215],flash*.8),.7);g.beginPath();g.ellipse(c.x,c.y,c.w/2,c.h/2,0,0,7);g.fill()}}
+function rainDraw(dt){g.strokeStyle=css(mixc([90,100,130],[200,215,240],flash),.22);g.lineWidth=1;g.beginPath();
+ for(const r of rain){r[1]+=420*dt;r[0]-=90*dt;if(r[1]>H){r[1]=-10;r[0]=rnd()*W+60}g.moveTo(r[0],r[1]);g.lineTo(r[0]-4,r[1]+12)}g.stroke()}
+// ---------------------------------------------------------------- etichette e HUD
+function label(p,txt,col,dx,dy){const q=proj(p);if(q[2]<1)return;const x=q[0]+dx,y=q[1]+dy;
+ g.font='600 11px "Pixelify Sans", monospace';const w=g.measureText(txt).width+10;
+ g.strokeStyle=css(col,.9);g.lineWidth=1;g.beginPath();g.moveTo(q[0],q[1]);g.lineTo(x,y);g.stroke();
+ const bx=dx<0?x-w:x;g.fillStyle='rgba(6,7,14,.88)';g.fillRect(bx,y-8,w,16);g.strokeRect(bx+.5,y-7.5,w-1,15);g.fillStyle=css(col);g.fillText(txt,bx+5,y+4)}
+function drawLabels(){if(!labels||G.gone)return;const show=cur==='figura'||cur==='ingresso'&&tt0>7;
+ if(show||cur==='carica'&&tt0>3&&tt0<6.2)label(gw(0,7.1,0),'ASTA: chiama i fulmini',C.arc,30,8);
+ const vi=G.broken.findIndex(b=>!b);
+ if(vi>=0&&(show||cur==='scarica'&&G.vuln))label(insWorld(vi,.1),G.vuln?'ISOLATORE: colpisci adesso':'ISOLATORE: regge una catena',C.arc,-40,-16);
+ if(show)label(gw(-1.4,1.2,1.0),'CAMPANA: il torace',[200,170,120],-50,10);
+ if(show)label(gw(0,-1.25,.2),'BATACCHIO: il cuore',C.heart,50,4);
+ if(show)label(gw(.9,-4.6,-.3),'GAMBE: spazzano nel pendolo',[200,190,190],40,-8);
+ if(cur==='carica'&&tt0<2.6)label(gw(0,1.5,1.7),'il bronzo respinge i dardi',[200,200,210],46,-10);
+ if(cur==='carica'&&tt0>2.9&&tt0<5.6){const A=armPts(1);label(gw(...A.ha),'ti indica: il fulmine ti segue',C.warn,-40,30)}
+ const live=circles.find(o=>tt>o.t0&&tt<o.t2);if(live)label([live.p[0],.1,live.p[1]],tt<live.t1?'CERCHIO: ti segue...':'...si ferma: esci!',C.warn,40,28);
+ if(band&&tt>band.t0&&tt<band.t2)label([band.x+band.w,.1,4],'FASCIA: passa il pendolo, esci di lato',C.warn,30,24);
+ const wv=waves.find(w=>{const r=(tt-w.t0)*w.speed;return r>0&&r<w.max&&w.max>8});if(wv){const r=(tt-wv.t0)*wv.speed;label([wv.c[0]+r*.6,.1,wv.c[1]+r*.8],'ONDA: salta',C.arc,30,24)}
+ if(cur==='figura')label([K.x,2.3,K.z],'Kilgore, per la scala',[220,210,240],30,-4)}
+function hud(){g.font='700 14px "Pixelify Sans", monospace';g.textAlign='center';g.fillStyle=css([220,214,200]);g.fillText('GIGOWATT',W/2,22);
+ for(let i=0;i<4;i++){const x=W/2-98+i*50;g.fillStyle='rgba(0,0,0,.7)';g.fillRect(x,28,46,8);if(!G.broken[i]){g.fillStyle=css(G.vuln?C.arc:[190,60,52]);g.fillRect(x+1,29,44,6)}}
+ g.font='600 10px "Pixelify Sans", monospace';g.fillStyle='rgba(230,224,210,.75)';g.fillText('CATENE '+(4-G.broken.reduce((a,b)=>a+b,0))+'/4',W/2,48);
+ g.textAlign='left';g.font='600 11px "Pixelify Sans", monospace';g.fillStyle='rgba(230,224,210,.8)';g.fillText(INFO[cur].t.toUpperCase(),10,18);
+ if(banner){g.textAlign='center';g.font='700 22px "Pixelify Sans", monospace';g.fillStyle='rgba(0,0,0,.65)';g.fillRect(W/2-190,H/2-60,380,40);
+  g.fillStyle=css(mixc(C.arc,C.white,.5+.5*Math.sin(tt*8)));g.fillText('HAI PRESO 1,21 GIGOWATT!',W/2,H/2-33);g.textAlign='left'}}
+// ---------------------------------------------------------------- ciclo
+const rot=document.getElementById('rot'),spd=document.getElementById('spd'),lab=document.getElementById('lab'),playB=document.getElementById('play');
+spd.oninput=()=>{speed=+spd.value/100};lab.onchange=()=>{labels=lab.checked};
+playB.onclick=()=>{playing=!playing;playB.textContent=playing?'Pausa':'Riprendi'};
+const reduce=matchMedia('(prefers-reduced-motion: reduce)').matches;
+let last=performance.now(),spin=0,nextFlash=2;
+function frame(now){const real=Math.min(.05,(now-last)/1000);last=now;const dt=playing?real*speed:0;
+ tt+=dt;prevT=tt0;tt0+=dt;
+ if(tt0>PH[cur].dur){seqI=(seqI+1)%SEQ[mode].length;if(seqI===0)resetWorld();enterStep()}
+ PH[cur].run(tt0,cyc);
+ if(tt>nextFlash){if(dt>0&&!reduce)skyFlash(.35+rnd()*.3);nextFlash=tt+3+rnd()*4}
+ if(mode==='figura'&&!reduce)spin+=dt*.3;else spin*=.95;
+ for(const k of['pitch','dist'])cam[k]=lerp(cam[k],want[k],.06);cam.target=mixc(cam.target,want.target,.06);
+ cam.yaw=(+rot.value)*Math.PI/180+spin;
+ shake*=.88;flash*=.88;shx=(rnd()-.5)*shake;shy=(rnd()-.5)*shake;setCam();stepFx(dt);
+ sky(dt);cloudsFront(dt);const below=G.y<9;if(below){drawGigowatt();drawList(items)}
+ drawSet();drawList(floorItems);drawDecals();if(!below)drawGigowatt();drawKilgore();drawFx();drawList(items);drawStrikes();
+ if(!reduce)rainDraw(dt);drawLabels();hud();beatUpdate();
+ requestAnimationFrame(frame)}
+startMode('tutto');requestAnimationFrame(frame);
+})();
+</script>

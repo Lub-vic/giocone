@@ -818,7 +818,7 @@ func _summit_event(what: String, x: float, z: float, value: int) -> void:
 	var p: Player = main.player
 	var at := Vector3(x, 8.0, z)
 	match what:
-		"boss_sveglia":      # un rintocco, e qualcosa si muove sotto il bordo
+		"boss_sveglia":      # un rintocco: la campana grande, appesa nel buio, si muove
 			shake = 0.5
 			_ring(0.42)
 		"boss_presa":        # la mano artiglia il tetto
@@ -826,9 +826,9 @@ func _summit_event(what: String, x: float, z: float, value: int) -> void:
 			main.snd("slam")
 			main.shake(9.0)
 			shake = 1.5
-		"boss_tira":
-			summit.burst(Vector3(0, 2.0, -80.0), Color(0.45, 0.42, 0.46, 0.4), 24)
-			main.snd("hurt")
+		"boss_tira":         # le catene lo calano: le gambe si aprono e artigliano il bordo
+			summit.burst(Vector3(0, 2.0, -76.0), Color(0.45, 0.42, 0.46, 0.4), 24)
+			main.snd("slam")
 			shake = 0.8
 			_ring(0.5)
 		"boss_urlo":
@@ -851,10 +851,19 @@ func _summit_event(what: String, x: float, z: float, value: int) -> void:
 			_ring(0.58)
 			main.shake(6.0)
 			shake = 0.9
-		"boss_aperto":
-			_summit_text("IL VOLTO!", Vector3(0, 46.0, -20.0))
+		"boss_aperto":       # si scarica: gli isolatori sono scoperti
+			_summit_text("GLI ISOLATORI!", rules.boss.shackle_pos(rules.boss.side) + Vector3(0, 30.0, 0))
 			main.snd("level")
 			shake = 1.2
+		"boss_fulmine":      # il tuono: sul tetto (value 1) o sull'asta
+			main.snd("slam")
+			main.shake(10.0 if value == 1 else 7.0)
+			shake = 1.6 if value == 1 else 1.0
+		"boss_corto":        # rotti gli isolatori lo regge solo la corrente
+			say("LO REGGE SOLO LA CORRENTE")
+			main.snd("roar")
+			main.shake(10.0)
+			shake = 1.5
 		"boss_colpito":
 			var weak: Vector3 = rules.boss.weak_point()
 			if weak == Vector3.INF:
@@ -865,8 +874,8 @@ func _summit_event(what: String, x: float, z: float, value: int) -> void:
 		"boss_parato":
 			summit.burst(Vector3(x, value, z), Color(0.7, 0.68, 0.75, 0.3), 4)
 		"boss_manetta":
-			summit.burst(rules.boss.shackle_pos(value), Color(1.0, 0.7, 0.25, 0.2), 34)
-			say("LA MANETTA SI SPEZZA")
+			summit.burst(rules.boss.shackle_pos(value), Color(0.6, 0.95, 1.0, 0.2), 34)
+			say("UNA CATENA CEDE")
 			main.snd("slam")
 			main.shake(10.0)
 			shake = 1.6
@@ -879,7 +888,7 @@ func _summit_event(what: String, x: float, z: float, value: int) -> void:
 			summit.burst(rules.boss.face_pos(), Color(0.65, 0.35, 0.8, 0.3), 46)
 			main.player.add_souls(value)
 			_summit_text("+%d" % value, Vector3(0, 40.0, 0.0))
-			say("GIGOWATT E' CADUTO. PRENDI IL FULMINE")
+			say("GIGOWATT PRECIPITA. PRENDI IL FULMINE")
 			main.snd("level")
 			main.shake(12.0)
 			shake = 2.0

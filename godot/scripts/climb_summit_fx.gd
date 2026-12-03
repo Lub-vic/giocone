@@ -1,5 +1,5 @@
 extends RefCounted
-## I segnali del duello in vetta. Il cerchio dello schianto e la striscia della spazzata hanno la stessa grafica degli
+## I segnali del duello in vetta. Il cerchio del fulmine e la fascia del pendolo hanno la stessa grafica degli
 ## avvisi dell'attacco dell'ufo (w3d_skin.side_scroll_temporal_add_drop): disco velato e anello morbido rosso che
 ## pulsano. Le onde del rintocco sono anelli di luce (shaders/summit_wave.gdshader) con le schegge che saltano.
 
@@ -47,8 +47,7 @@ func _init(tower, parent: Node3D) -> void:
 	node.name = "Segnali"
 	parent.add_child(node)
 	_make_mark()
-	for side in 2:
-		_make_arc(side)
+	_make_band()
 	var ring := _wave_mesh()
 	var shader: Shader = load("res://shaders/summit_wave.gdshader")
 	for i in WAVES:
@@ -91,51 +90,34 @@ func _inside(at: Vector2) -> Vector2:
 	return at.clamp(ROOF.position, ROOF.end)
 
 
-## la striscia che la mano spazzera': velo fra le due braccia dell'arco e un cordone morbido sui due orli
-func _make_arc(side: int) -> void:
+## la fascia che le gambe spazzeranno nel pendolo: velo rosso lungo tutto il tetto e un cordone sui due orli
+func _make_band() -> void:
 	var root := Node3D.new()
 	node.add_child(root)
-	var inner: Array = []
-	var outer: Array = []
-	var b: ClimbBoss = t.rules.boss
-	for i in ARC_STEPS + 1:
-		var h: Vector3 = b.sweep_point(float(i) / ARC_STEPS, side)
-		var tip := Vector2(h.x, h.z)
-		var away := (tip - ClimbBoss.SWEEP_PIVOT).normalized()
-		inner.append(_inside(ClimbBoss.SWEEP_PIVOT.lerp(tip, 0.52)))
-		outer.append(_inside(tip + away * ClimbBoss.SWEEP_WIDTH * 0.85))
 	var flat := SurfaceTool.new()
 	flat.begin(Mesh.PRIMITIVE_TRIANGLES)
-	for i2 in ARC_STEPS:
-		for q: Vector2 in [inner[i2], outer[i2], outer[i2 + 1], inner[i2], outer[i2 + 1], inner[i2 + 1]]:
-			flat.add_vertex(Vector3(q.x, 0.9, q.y) * V)
+	var z0 := ROOF.position.y + 4.0
+	var z1 := ROOF.end.y - 4.0
+	var w := ClimbBoss.BAND_W
+	for q: Vector2 in [Vector2(-w, z0), Vector2(w, z0), Vector2(w, z1), Vector2(-w, z0), Vector2(w, z1), Vector2(-w, z1)]:
+		flat.add_vertex(Vector3(q.x, 0.9, q.y) * V)
 	var fill := _material(0.05, 0.08)
 	_mesh(root, flat.commit(), fill)
 	var ring := _material(0.16, 0.18)
-	for edge: Array in [inner, outer]:
-		for thick: float in [6.5, 2.6]:       # largo e velato, poi il cuore piu' pieno, come l'anello dell'ufo
-			var tube := SurfaceTool.new()
-			tube.begin(Mesh.PRIMITIVE_TRIANGLES)
-			var rows: Array = []
-			for i3 in ARC_STEPS + 1:
-				var at: Vector2 = edge[i3]
-				var next: Vector2 = edge[mini(i3 + 1, ARC_STEPS)]
-				var prev: Vector2 = edge[maxi(i3 - 1, 0)]
-				var dir := (next - prev).normalized() if next.distance_to(prev) > 0.01 else Vector2.RIGHT
-				var across := Vector2(-dir.y, dir.x)
-				var row: Array = []
-				for k in 9:
-					var a := PI * k / 8.0
-					var off := across * cos(a) * thick
-					row.append(Vector3(at.x + off.x, 0.8 + sin(a) * thick * 0.55, at.y + off.y) * V)
-				rows.append(row)
-			for i4 in ARC_STEPS:
-				if (edge[i4] as Vector2).distance_to(edge[i4 + 1]) < 0.3:
-					continue           # il tratto schiacciato contro l'orlo del tetto
-				for k2 in 8:
-					for q3: Vector3 in [rows[i4][k2], rows[i4 + 1][k2], rows[i4 + 1][k2 + 1], rows[i4][k2], rows[i4 + 1][k2 + 1], rows[i4][k2 + 1]]:
-						tube.add_vertex(q3)
-			_mesh(root, tube.commit(), ring)
+	for edge: float in [-w, w]:
+		for thick: float in [6.5, 2.6]:
+			var box := BoxMesh.new()
+			box.size = Vector3(thick, thick * 0.55, z1 - z0) * V
+			var mi := _mesh(root, box, ring)
+			mi.position = Vector3(edge, 0.8, (z0 + z1) * 0.5) * V
+	# le frecce al centro: da che parte arrivano le gambe
+	for zc in range(int(z0) + 14, int(z1) - 10, 34):
+		for s2: float in [-1.0, 1.0]:
+			var bar := BoxMesh.new()
+			bar.size = Vector3(2.6, 0.6, 16.0) * V
+			var mi2 := _mesh(root, bar, ring)
+			mi2.position = Vector3(s2 * 5.0, 0.9, zc) * V
+			mi2.rotation.y = s2 * 0.6
 	root.set_meta("fill", fill)
 	root.set_meta("ring", ring)
 	root.visible = false
@@ -179,11 +161,11 @@ func update(dt: float) -> void:
 		var beat := 0.55 + absf(sin(now * 8.0)) * 0.45
 		var fit := ClimbBoss.SLAM_RADIUS * V / 2.0
 		mark.scale = Vector3.ONE * fit * (1.05 + beat * 0.15) * (1.0 if locked else lerpf(1.25, 1.0, warn / 0.7))
-	for side in 2:
-		var arc: Node3D = arcs[side]
-		arc.visible = (b.state == "sweep_tel" or (b.state == "sweep" and b.state_t < 0.2)) and b.side == side
-		if arc.visible:
-			_pulse(arc, b.state_t / b.tel_time if b.state == "sweep_tel" else 1.0, now, 1.25)
+	var band: Node3D = arcs[0]
+	band.visible = b.state == "sweep_tel" or b.state == "sweep"
+	if band.visible:
+		band.position.x = b.band_x * V
+		_pulse(band, b.state_t / b.tel_time if b.state == "sweep_tel" else 1.0, now, 1.25)
 	chip_t -= dt
 	var drop := chip_t <= 0.0
 	if drop:

@@ -24,21 +24,21 @@ static func _until(m, tower: ClimbTower, tag: String, state: String, upto: float
 ## fa partire il duello dallo stato "from" (la preparazione dell'attacco)
 static func _pose(m, tower: ClimbTower, tag: String, from: String, state: String, upto: float, hero: Vector2, side := 1) -> void:
 	var b: ClimbBoss = tower.rules.boss
-	tower.bot = func(_t) -> Dictionary: return ClimbBossPreview._still(b.state in ["stuck", "collapse"])
+	tower.bot = func(_t) -> Dictionary: return ClimbBossPreview._still(b.state == "open")
 	# ogni posa riparte da zero: i colpi della posa prima non devono uccidere il custode
-	b.shackles = [ClimbBoss.SHACKLE_HP, ClimbBoss.SHACKLE_HP]
-	b.face_hp = ClimbBoss.FACE_HP
+	for i in ClimbBoss.INS_N:
+		b.shackles[i] = ClimbBoss.INS_HP
 	b.hp = ClimbBoss.MAX_HP
 	b.phase = 1
 	b.chain = 0
 	b.tel_time = ClimbBoss.SWEEP_TEL
 	b.side = side
+	b.band_x = hero.x
 	b.p["x"] = hero.x
 	b.p["z"] = hero.y
 	b.target = hero
 	b.cool = 999.0
 	b.waves.clear()
-	b.hands = [ClimbBoss.REST[0], ClimbBoss.REST[1]]
 	b._go(from)
 	await _until(m, tower, tag, state, upto)
 
@@ -73,34 +73,53 @@ static func run(m) -> void:
 	m.weather = ""
 	var b: ClimbBoss = tower.rules.boss
 	tower.bot = func(_t) -> Dictionary: return ClimbBossPreview._still()
+	if OS.get_cmdline_user_args().has("--gigointro"):      # solo la cutscene d'ingresso, a scatti
+		tower.rules.intro_needed = true
+		tower.rules.h["state"] = "walk"
+		tower.rules.h["u"] = float(tower.rules.floors[tower.rules.top]["a"]) + 30.0
+		for n in 9:
+			await ClimbTest.frames(m, 1)
+			var wait := Time.get_ticks_msec()
+			while Time.get_ticks_msec() - wait < 1600:
+				await ClimbTest.frames(m, 1)
+			await ClimbTest.shot(m, "intro_%d" % n)
+			print("CAMPANARO SHOT intro_%d" % n)
+		m.get_tree().quit()
+		return
 	b.start()
 	tower.rules.h["state"] = "walk"
-	# l'ingresso, in quattro momenti
-	await _until(m, tower, "ingresso1", "rise", 1.65)
+	# l'ingresso, in cinque momenti
+	await _until(m, tower, "ingresso1", "rise", 1.1)
 	await _until(m, tower, "ingresso2", "rise", 3.8)
-	await _until(m, tower, "ingresso3", "rise", 5.25)
-	await _until(m, tower, "ingresso3b", "rise", 5.9)
-	await _until(m, tower, "ingresso4", "rise", 6.95)
+	await _until(m, tower, "ingresso3", "rise", 5.4)
+	await _until(m, tower, "ingresso4", "rise", 6.2)
 	await _until(m, tower, "fine_ingresso", "idle", 0.05)
 	b.cool = 999.0
 	await _until(m, tower, "arrivo", "idle", 1.2)
-	await _pose(m, tower, "alzata", "slam_tel", "slam_tel", 0.74, Vector2(34, 30))
-	await _pose(m, tower, "manetta", "slam_tel", "stuck", 0.7, Vector2(36, 34))
-	Engine.time_scale = 0.25        # al rallentatore: gli scatti cadono nell'istante voluto
-	await _pose(m, tower, "avviso_giro", "sweep_tel", "sweep_tel", 0.7, Vector2(26, 40), 0)
-	await _until(m, tower, "spazzata", "sweep", 0.4)
-	# la spazzata a quattro momenti, da tutte e due le mani
-	for hand_side in 2:
-		await _pose(m, tower, "giro%d_0" % hand_side, "sweep_tel", "sweep", 0.06, Vector2(0, 76), hand_side)
-		await _until(m, tower, "giro%d_1" % hand_side, "sweep", 0.22)
-		await _until(m, tower, "giro%d_2" % hand_side, "sweep", 0.4)
-		await _until(m, tower, "giro%d_3" % hand_side, "sweep", 0.58)
-	await _pose(m, tower, "rintocco", "toll_tel", "toll", 0.5, Vector2(-20, 44))
-	await _until(m, tower, "rintocco2", "toll", 1.15)
+	Engine.time_scale = 0.25
+	await _pose(m, tower, "evoca", "slam_tel", "slam_tel", 0.3, Vector2(34, 30))
+	await _until(m, tower, "mira", "slam_tel", 0.6)
+	await _until(m, tower, "indica", "slam_tel", 0.9)
+	await _until(m, tower, "tuono", "slam", 0.05)
 	Engine.time_scale = 1.0
-	b.shackles = [0.0, 0.0]
-	b.hp = b.face_hp
-	await _pose(m, tower, "volto", "collapse", "collapse", 1.5, Vector2(18, 40))
+	await _pose(m, tower, "fulmine", "slam_tel", "stuck", 0.05, Vector2(-30, 40))
+	Engine.time_scale = 0.25        # al rallentatore: gli scatti cadono nell'istante voluto
+	await _pose(m, tower, "avviso_pendolo", "sweep_tel", "sweep_tel", 0.7, Vector2(10, 40))
+	await _until(m, tower, "pendolo1", "sweep", 0.45)
+	await _until(m, tower, "pendolo2", "sweep", 0.9)
+	await _until(m, tower, "pendolo3", "sweep", 1.9)
+	await _pose(m, tower, "rintocco", "toll_tel", "toll", 0.2, Vector2(-20, 44))
+	await _until(m, tower, "scarica", "open", 1.0)
+	Engine.time_scale = 1.0
+	for i in 3:
+		b.shackles[i] = 0.0
+	b.shackles[3] = 1.0
+	b.hp = 1.0
+	await _pose(m, tower, "isolatori_rotti", "open", "open", 0.6, Vector2(18, 40), 3)
+	b._hit(b.shackle_pos(3))
+	await _until(m, tower, "corto", "collapse", 1.0)
+	await _until(m, tower, "fulmine_finale", "collapse", 1.45)
+	await _until(m, tower, "cade", "dead", 0.7)
 	var f0 := Engine.get_process_frames()
 	var m0 := Time.get_ticks_msec()
 	await ClimbTest.frames(m, 90)

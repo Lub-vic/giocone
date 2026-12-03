@@ -156,7 +156,9 @@ static func _round_tower(o: W3DBuilder, t: Transform3D, p: Vector2, yaw: float, 
 			var a4 := TAU * q / 10.0
 			if q % 2 == 0:
 				_bx(o, t, Vector3(pos.x + cos(a4) * (rad - 0.1), h + 0.35, pos.y + sin(a4) * (rad - 0.1)), Basis(Vector3.UP, -a4 + PI * 0.5), Vector3(1.4, 0.7, 0.55), col, 0.1)
+		o.mat = W3DBuilder.M_TILE
 		o.cyl(t * Transform3D(Basis.IDENTITY, Vector3(pos.x, h, pos.y)), rad * 0.95, 0.12, 3.2, 10, Color(0.2, 0.14, 0.13), 0.1)
+		o.mat = W3DBuilder.M_NONE
 	var wp := _lw(t, p, yaw, pos)
 	cols.append(["c", wp, rad + 0.1])
 
@@ -315,7 +317,9 @@ static func _stone_tower(o: W3DBuilder, t: Transform3D, p: Vector2, yaw: float, 
 			if q % 2 == 0:
 				o.box(t * Transform3D(Basis(Vector3.UP, -a4 + PI * 0.5), Vector3(pos.x + cos(a4) * (rad + 0.1), h + 0.45 + 0.55, pos.y + sin(a4) * (rad + 0.1))), Vector3(1.6, 1.1, 0.6), col.lerp(Color.WHITE, 0.08), 0.1, 8)
 		if roof:
+			o.mat = W3DBuilder.M_TILE
 			o.cyl(t * Transform3D(Basis.IDENTITY, Vector3(pos.x, h + 0.4, pos.y)), rad * 0.95, 0.12, 4.2, 12, Color(0.19, 0.15, 0.17), 0.1)
+			o.mat = W3DBuilder.M_NONE
 	cols.append(["c", _lw(t, p, yaw, pos), rad + 0.15])
 
 
@@ -530,7 +534,9 @@ static func _monastery(o: W3DBuilder, t: Transform3D, p: Vector2, yaw: float, r:
 static func _fort(o: W3DBuilder, t: Transform3D, p: Vector2, yaw: float, r: RandomNumberGenerator, cols: Array, lamps: Array) -> void:
 	var R := 12.0
 	var n := 14
+	o.mat = W3DBuilder.M_PLAIN      # terra battuta
 	_floor(o, t, Vector2.ZERO, Vector2(R, R), Color(0.17, 0.14, 0.1))
+	o.mat = W3DBuilder.M_NONE
 	for i in n:
 		var a0 := TAU * i / n
 		var a1 := TAU * (i + 1) / n
@@ -565,7 +571,9 @@ static func _fort(o: W3DBuilder, t: Transform3D, p: Vector2, yaw: float, r: Rand
 	cols.append(["c", p, 0.9])
 	for q in 3:
 		var c3 := Vector2(5.0 + (q % 2) * 2.6, -3.0 + q * 3.4)
+		o.mat = W3DBuilder.M_PLAIN      # tende di stoffa
 		o.cyl(t * Transform3D(Basis(Vector3.UP, r.randf() * TAU), Vector3(c3.x, 0, c3.y)), 1.7, 0.08, 2.4, 4, Color(0.4, 0.34, 0.24).lerp(Color(0.3, 0.12, 0.1), r.randf() * 0.6), 0.1)
+		o.mat = W3DBuilder.M_NONE
 		cols.append(["c", _lw(t, p, yaw, c3), 1.3])
 	for q in 4:
 		_bx(o, t, Vector3(-2.0 + q * 0.7, 0.35 + (q % 2) * 0.35, 6.5), Basis(Vector3.UP, r.randf_range(-0.3, 0.3)), Vector3(0.65, 0.65, 0.65), WOOD_L, 0.1)
@@ -573,7 +581,9 @@ static func _fort(o: W3DBuilder, t: Transform3D, p: Vector2, yaw: float, r: Rand
 
 # ------------------------------------------------------------------ anfiteatro in rovina
 static func _arena(o: W3DBuilder, t: Transform3D, p: Vector2, yaw: float, r: RandomNumberGenerator, cols: Array, lamps: Array, pal: Array) -> void:
+	o.mat = W3DBuilder.M_PLAIN      # la sabbia dell'arena
 	o.cyl(t * Transform3D(Basis.IDENTITY, Vector3(0, 0.0, 0)), 8.2, 8.2, 0.06, 20, Color(0.36, 0.3, 0.2), 0.05)
+	o.mat = W3DBuilder.M_NONE
 	var tiers := [[9.2, 1.6], [10.8, 2.8], [12.4, 4.0]]
 	for tr in tiers:
 		var rad: float = tr[0]
@@ -629,7 +639,9 @@ static func _village(o: W3DBuilder, t: Transform3D, p: Vector2, yaw: float, r: R
 		var hp := _lw(t, p, yaw, c)
 		var hyaw := yaw + hy
 		_floor(o, ht, Vector2.ZERO, Vector2(hw, hd), Color(0.16, 0.12, 0.09), 0.05)
+		o.mat = W3DBuilder.M_PLASTER      # muri di fango e intonaco
 		_rect_walls(o, ht, hp, hyaw, Vector2.ZERO, Vector2(hw, hd), 2.7, 0.35, wall_col, r, cols, {2: [[0.4, 0.6]], [0, 1, 3][r.randi() % 3]: [[0.15, 0.4]]}, 0.5, false)
+		o.mat = W3DBuilder.M_NONE
 		for q in 2:        # travi del tetto crollato
 			_bx(o, ht, Vector3(r.randf_range(-hw * 0.5, hw * 0.5), 2.2 + q * 0.3, r.randf_range(-hd * 0.5, hd * 0.5)), Basis(Vector3.UP, r.randf() * PI) * Basis(Vector3(0, 0, 1), r.randf_range(-0.3, 0.3)), Vector3(hw * 1.6, 0.14, 0.18), WOOD_D, 0.08)
 		if r.randf() < 0.4:
@@ -736,7 +748,9 @@ static func _camp(o: W3DBuilder, t: Transform3D, p: Vector2, yaw: float, r: Rand
 	for q in 4:
 		var a3 := TAU * q / 4.0 + 0.6
 		var c := Vector2(cos(a3), sin(a3)) * 5.0
+		o.mat = W3DBuilder.M_PLAIN      # tende di stoffa
 		o.cyl(t * Transform3D(Basis(Vector3.UP, -a3 + PI * 0.25), Vector3(c.x, 0, c.y)), 1.8, 0.08, 2.5, 4, Color(0.38, 0.3, 0.2).lerp(Color(0.32, 0.1, 0.09), r.randf() * 0.7), 0.1)
+		o.mat = W3DBuilder.M_NONE
 		cols.append(["c", _lw(t, p, yaw, c), 1.3])
 		var lc := Vector2(cos(a3 + 0.7), sin(a3 + 0.7)) * 2.4      # tronchi per sedersi
 		o.cyl(t * Transform3D(Basis(Vector3(0, 0, 1), PI * 0.5) * Basis(Vector3.UP, a3), Vector3(lc.x + 0.6, 0.3, lc.y)), 0.28, 0.28, 1.2, 6, WOOD_L, 0.1)

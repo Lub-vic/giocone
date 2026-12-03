@@ -42,9 +42,9 @@ static func export_all(m) -> Array:
 	# Gigowatt: se ne costruisce uno apposta, senza i pezzi modificati
 	var holder := Node3D.new()
 	sk.vp.add_child(holder)
-	var figure = load("res://scripts/climb_hunchback.gd").new()
+	var figure = load("res://scripts/climb_gigowatt.gd").new()
 	figure.build(holder, ClimbSet.V)
-	if export_glb("gigowatt", figure.export_parts()) == OK:
+	if export_glb(figure.model_name, figure.export_parts()) == OK:
 		done += 1
 	else:
 		failed += 1

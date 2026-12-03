@@ -119,7 +119,23 @@ static func add_globals() -> void:
 	RenderingServer.global_shader_parameter_add("w3d_elev_info", RenderingServer.GLOBAL_VAR_TYPE_VEC4, Vector4(0, 0, 0, 0))
 	RenderingServer.global_shader_parameter_add("w3d_curve", RenderingServer.GLOBAL_VAR_TYPE_VEC3, Vector3(0.014, 27.0, 45.0))
 	RenderingServer.global_shader_parameter_add("w3d_side_cut", RenderingServer.GLOBAL_VAR_TYPE_VEC4, Vector4.ZERO)
+	RenderingServer.global_shader_parameter_add("w3d_trame", RenderingServer.GLOBAL_VAR_TYPE_SAMPLER2D, _trame_tex())
 	gp_added = true
+
+
+## le trame dipinte degli edifici (tools/trame_mondo.py): senza compressione, con le versioni ridotte per la distanza
+static func _trame_tex() -> ImageTexture:
+	var img: Image = null
+	if ResourceLoader.exists("res://assets/trame/mondo.png"):
+		img = (load("res://assets/trame/mondo.png") as Texture2D).get_image()
+	if img == null:      # manca il file: grigio neutro, le superfici restano come prima
+		img = Image.create(4, 4, false, Image.FORMAT_RGBA8)
+		img.fill(Color(0.502, 0.502, 0.502, 0.502))
+	if img.is_compressed():
+		img.decompress()
+	img.convert(Image.FORMAT_RGBA8)
+	img.generate_mipmaps()
+	return ImageTexture.create_from_image(img)
 
 
 func _ready() -> void:
@@ -441,6 +457,7 @@ func _enqueue(k: Vector2i) -> void:
 	v.rn.seed = hash(Vector3i(k.x, k.y, seed_v + 2))
 	o.sat = 1.55
 	o.con = 1.45
+	o.auto_mat = true      # edifici e oggetti: trame dipinte secondo il materiale (terreno ed erba restano lisci)
 	v.sat = 1.3
 	v.con = 1.2
 	g.gain = 0.82
@@ -692,17 +709,24 @@ func _cut_pieces(o: W3DBuilder, cols: Array, lamps: Array, extra := {}) -> void:
 	spans.sort_custom(func(a, b): return a.x < b.x)
 	var nv := PackedVector3Array()
 	var nc := PackedColorArray()
+	var nm := PackedFloat32Array()
+	var om := o.mats() if o.tagged else PackedFloat32Array()
 	var from := 0
 	for span: Vector2i in spans:
 		if span.x > from:
 			nv.append_array(o.v.slice(from, span.x))
 			nc.append_array(o.c.slice(from, span.x))
+			if o.tagged:
+				nm.append_array(om.slice(from * 4, span.x * 4))
 		from = maxi(from, span.y)
 	if from < o.v.size():
 		nv.append_array(o.v.slice(from))
 		nc.append_array(o.c.slice(from))
+		if o.tagged:
+			nm.append_array(om.slice(from * 4))
 	o.v = nv
 	o.c = nc
+	o.mt = nm
 
 
 func _finalize(j: Dictionary) -> void:
@@ -1680,8 +1704,10 @@ func _mausoleum(o: W3DBuilder, p: Vector2, yaw: float, r: RandomNumberGenerator,
 	var e0: Vector3 = t * Vector3(-w * 0.5 - 0.3, h + 0.1, -d * 0.5 - 0.3)
 	var e1: Vector3 = t * Vector3(w * 0.5 + 0.3, h + 0.1, -d * 0.5 - 0.3)
 	var rf0: Vector3 = t * Vector3(0, h + 1.5, -d * 0.5 - 0.3)
+	o.mat = W3DBuilder.M_TILE
 	o.lattice(a, a + (e0 - a), c, rf0, 1, 1, stone * 0.7, 0.05, 0.0, Vector3.UP)
 	o.lattice(b, e1, c, rf0, 1, 1, stone * 0.75, 0.05, 0.0, Vector3.UP)
+	o.mat = W3DBuilder.M_NONE
 	# colonne davanti, porta scura, cancelletto, statue e croce
 	for sx in [-1.7, -0.6, 0.6, 1.7]:
 		o.cyl(t * Transform3D(Basis.IDENTITY, Vector3(sx, 0.3, d * 0.5 + 0.55)), 0.26, 0.22, h - 0.3, 6, stone * 1.1, 0.14)
@@ -1716,7 +1742,9 @@ func _chapel(o: W3DBuilder, p: Vector2, yaw: float, r: RandomNumberGenerator, co
 		var rr0: Vector3 = t * Vector3(0, h + 2.0, -(d * 0.5 + ov))
 		var rr1: Vector3 = t * Vector3(0, h + 2.0, d * 0.5 + ov)
 		var nrm: Vector3 = (t.basis * Vector3(sgn * 2.0, w * 0.5 + ov, 0)).normalized()
+		o.mat = W3DBuilder.M_TILE
 		o.lattice(e0, e1, rr0, rr1, 1, 1, slate, 0.05, 0.0, nrm, 0.0, 0.0)
+		o.mat = W3DBuilder.M_NONE
 		o.quad(e0 - nrm * 0.18, e1 - nrm * 0.18, rr1 - nrm * 0.18, rr0 - nrm * 0.18, Color(0.04, 0.035, 0.04))
 	var fa: Vector3 = t * Vector3(-w * 0.5, h, d * 0.5)
 	var fb: Vector3 = t * Vector3(w * 0.5, h, d * 0.5)
@@ -1727,7 +1755,9 @@ func _chapel(o: W3DBuilder, p: Vector2, yaw: float, r: RandomNumberGenerator, co
 	var tw := Transform3D(t.basis, t * Vector3(0, 0, -d * 0.5 - 0.6))
 	o.box(tw * Transform3D(Basis.IDENTITY, Vector3(0, 3.0, 0)), Vector3(2.0, 6.0, 2.0), wall * 1.05, 0.16, 8)
 	o.box(tw * Transform3D(Basis.IDENTITY, Vector3(0, 6.1, 0)), Vector3(2.3, 0.3, 2.3), wall * 0.7, 0.12, 8)
+	o.mat = W3DBuilder.M_TILE
 	o.cyl(tw * Transform3D(Basis(Vector3.UP, 0.785), Vector3(0, 6.25, 0)), 1.6, 0.0, 2.6, 4, slate * 1.2, 0.2, false)
+	o.mat = W3DBuilder.M_NONE
 	o.box(tw * Transform3D(Basis.IDENTITY, Vector3(0, 5.2, 1.02)), Vector3(0.7, 1.1, 0.1), Color(0.02, 0.015, 0.025), 0.0, 8)
 	o.box(tw * Transform3D(Basis.IDENTITY, Vector3(0, 8.9, 0)), Vector3(0.14, 0.8, 0.14), wall * 1.2, 0.14, 8)
 	o.box(tw * Transform3D(Basis.IDENTITY, Vector3(0, 9.0, 0)), Vector3(0.55, 0.14, 0.14), wall * 1.2, 0.14, 8)
@@ -1771,6 +1801,10 @@ func _house(o: W3DBuilder, p: Vector2, yaw: float, r: RandomNumberGenerator, col
 	o.box(t0 * Transform3D(Basis.IDENTITY, Vector3(0, (wh - 0.36) * 0.5, 0)), Vector3(w - 0.86, wh - 0.36, d - 0.9), Color(0.04, 0.035, 0.04), 0.0, 0)
 	var apex_a: Vector3 = t0 * Vector3(0, wh + rh, -d * 0.5)
 	var apex_b: Vector3 = t0 * Vector3(0, wh + rh, d * 0.5)
+	# il materiale dei muri segue lo stile: pietra, assi verticali (come quelle della facciata), intonaco
+	var wall_mat: int = [W3DBuilder.M_STONE, W3DBuilder.M_WOOD, W3DBuilder.M_PLASTER][style]
+	o.mat = wall_mat
+	o.grain = Vector3.UP if style == 1 else Vector3.ZERO
 	for i in 4:
 		var j2 := (i + 1) % 4
 		var nrm := Vector3.UP.cross((bc[j2] - bc[i]).normalized()).normalized()
@@ -1782,6 +1816,8 @@ func _house(o: W3DBuilder, p: Vector2, yaw: float, r: RandomNumberGenerator, col
 			o.tri(tc[i], tc[j2], cen, o.shade(base_col, 0.2))
 			o.tri(tc[j2], ap, cen, o.shade(base_col, 0.2))
 			o.tri(ap, tc[i], cen, o.shade(base_col, 0.2))
+	o.grain = Vector3.ZERO
+	o.mat = W3DBuilder.M_TILE
 	var ov := 0.6
 	var holes := r.randf_range(0.0, 0.14)
 	for sgn in [1.0, -1.0]:
@@ -1810,6 +1846,7 @@ func _house(o: W3DBuilder, p: Vector2, yaw: float, r: RandomNumberGenerator, col
 			var pay: Vector3 = slope_dir * ph * 0.6
 			o.quad(pc - pax - pay, pc + pax - pay, pc + pax + pay, pc - pax + pay, o.shade(pcol, 0.08))
 	o.box(t0 * Transform3D(Basis.IDENTITY, Vector3(0, wh + rh + 0.06, 0)), Vector3(0.34, 0.26, d + 2.0 * ov), roof_col * 0.7, 0.12, 8)
+	o.mat = W3DBuilder.M_NONE
 	var cxl := r.randf_range(-w * 0.22, w * 0.22)
 	var czl := r.randf_range(-d * 0.3, d * 0.3)
 	var roof_y := wh + rh * (1.0 - absf(cxl) / (w * 0.5 + ov))
@@ -1860,9 +1897,12 @@ func _house(o: W3DBuilder, p: Vector2, yaw: float, r: RandomNumberGenerator, col
 				(house_roofs[rk]["busy"] as Array).append(dzc)
 		var dxl: float = ds * (w * 0.5 + ov) * (1.0 - dvv)
 		var dyl: float = wh - 0.1 + (rh + 0.16) * dvv
+		o.mat = wall_mat
 		o.box(t0 * Transform3D(Basis.IDENTITY, Vector3(dxl, dyl + 0.5, dzc)), Vector3(0.95, 1.0, 1.0), base_col * 1.1, 0.1, 8)
+		o.mat = W3DBuilder.M_TILE
 		for sg2 in [-1.0, 1.0]:
 			o.box(t0 * Transform3D(Basis(Vector3.RIGHT, sg2 * 0.6), Vector3(dxl, dyl + 1.2, dzc + sg2 * 0.3)), Vector3(1.2, 0.1, 0.8), roof_col * 1.3, 0.1, 8)
+		o.mat = W3DBuilder.M_NONE
 		var dlit := dr.randf() < 0.6
 		o.box(t0 * Transform3D(Basis.IDENTITY, Vector3(dxl + ds * 0.5, dyl + 0.5, dzc)), Vector3(0.1, 0.5, 0.5), Color(0.95, 0.82, 0.58, 0.2) if dlit else Color(0.03, 0.03, 0.05), 0.0, 8)
 		if dlit:
@@ -2995,6 +3035,14 @@ func _ed_place(k: String, o: W3DBuilder, p: Vector2, yaw: float, r: RandomNumber
 		var q: Vector3 = o.v[i]
 		var rel: Vector3 = (rot * Vector3(q.x - p.x, q.y, q.z - p.y)) * post_sc
 		o.v[i] = Vector3(p.x + rel.x, rel.y, p.y + rel.z)
+	if o.tagged:      # anche le venature del legno girano con l'oggetto
+		var om := o.mats()
+		for i in range(n0, o.v.size()):
+			var g := rot * Vector3(om[i * 4], om[i * 4 + 1], om[i * 4 + 2])
+			om[i * 4] = g.x
+			om[i * 4 + 1] = g.y
+			om[i * 4 + 2] = g.z
+		o.mt = om
 	for i in range(c0, cols.size()):
 		var cc: Array = cols[i]
 		var cp: Vector2 = cc[1]
@@ -3069,6 +3117,8 @@ func _ed_make(k: String, o: W3DBuilder, p: Vector2, yaw: float, r: RandomNumberG
 func _ed_cut(b: W3DBuilder, ex: float, ez: float, er: float) -> void:
 	var nv := PackedVector3Array()
 	var nc := PackedColorArray()
+	var nm := PackedFloat32Array()
+	var bm := b.mats() if b.tagged else PackedFloat32Array()
 	var e2 := er * er
 	for i in range(0, b.v.size() - 2, 3):
 		var a := b.v[i]
@@ -3084,8 +3134,11 @@ func _ed_cut(b: W3DBuilder, ex: float, ez: float, er: float) -> void:
 		nc.append(b.c[i])
 		nc.append(b.c[i + 1])
 		nc.append(b.c[i + 2])
+		if b.tagged:
+			nm.append_array(bm.slice(i * 4, i * 4 + 12))
 	b.v = nv
 	b.c = nc
+	b.mt = nm
 
 
 func _ed_apply(j: Dictionary) -> void:
@@ -3175,8 +3228,10 @@ func _ed_apply_static(builders: Array, target: W3DBuilder, lamps := []) -> void:
 			r.seed = int(a["s"])
 			added.rn.seed = r.randi()
 		_ed_place(str(a["k"]), added, Vector2(float(a["x"]), float(a["z"])), float(a["yaw"]), r, [], lamps, float(a.get("sc", 1.0)), float(a.get("y0", float(a["yaw"]) if a.has("st") else 0.0)))
+		var at0 := target.v.size()
 		target.v.append_array(added.v)
 		target.c.append_array(added.c)
+		target.take_mats(added, at0)
 	fence_rule = saved_fence_rule
 	house_doors = saved_house_doors
 
@@ -3388,6 +3443,8 @@ func _obj(k: String, o: W3DBuilder, p: Vector2, yaw: float, r: RandomNumberGener
 	piece_lock += 1
 	_ed_make(k, o, p, yaw, r, cols, lamps)
 	piece_lock -= 1
+	o.mat = W3DBuilder.M_NONE      # un materiale dimenticato non passa all'oggetto dopo
+	o.grain = Vector3.ZERO
 	_solid(k, p, mk, o, cols, lamps, 0.0, {"id": "g%d,%d" % [roundi(p.x * 100.0), roundi(p.y * 100.0)], "reg": true,
 		"smokes": o.smokes.slice(smoke0), "breakables": o.breakables.slice(breakable0),
 		"doors": house_doors.keys().filter(func(key): return not doors_before.has(key))})

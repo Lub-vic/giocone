@@ -32,6 +32,10 @@ uniform float gamma_in = 1.0;      // 2.2: converte i colori sRGB dei personaggi
 uniform float boost = 1.0;         // luminosita' del materiale (personaggi piu' brillanti)
 uniform float sat_k = 1.0;         // saturazione del materiale
 uniform float patt = 1.0;          // trame calcolate: tegole sui tetti, blocchi sui muri (T per accenderle/spegnerle)
+// le trame DIPINTE degli edifici (assets/trame/mondo.png, tools/trame_mondo.py): R pietra, G legno, B intonaco, A paglia.
+// Il materiale e la venatura arrivano dal costruttore (CUSTOM0: venatura xyz, materiale w). Grigio 128 = colore intatto.
+global uniform sampler2D w3d_trame : filter_linear_mipmap, repeat_enable;
+uniform float trame = 1.0;         // forza delle trame dipinte (0 = spente)
 uniform float hero_glow = 1.0;
 uniform float lamp_cap = 0.0;      // tetto alla luce raccolta da falo', lanterne e alone insieme (0 = nessun tetto)
 uniform float floor_min = 0.62;     // luminosita' minima (piu' bassa = piu' contrasto fra luce e buio)     // luminescenza continua attorno all'eroe, sempre presente
@@ -40,11 +44,13 @@ uniform vec3 lamp_col[16];         // colore di ogni luce; (0,0,0) = calda di de
 
 varying vec3 wpos;
 varying vec4 vcol;
+varying vec4 mat_v;
 
 void vertex() {
 	VERTEX.y += elev(VERTEX.xz) * ground_follow;      // quota del terreno: tutto il mondo (case, alberi, personaggi) sale e scende con le colline
 	wpos = VERTEX;
 	vcol = COLOR;
+	mat_v = CUSTOM0;
 	vec2 d = VERTEX.xz - w3d_player.xz;
 	float dist = length(d);
 	float f = smoothstep(fade_a, fade_b, dist);
@@ -57,6 +63,15 @@ float lum_mix(float l) {
 
 float hsh(float n) {
 	return fract(sin(n * 12.9898) * 43758.5453);
+}
+
+// un canale della trama dipinta, piu' una seconda mano larga e spostata (il disegno non si ripete uguale)
+float paint(vec2 uv, int ch) {
+	vec4 a = texture(w3d_trame, uv);
+	vec4 b = texture(w3d_trame, uv * 0.43 + vec2(0.37, 0.61));
+	float x = ch == 0 ? a.r : (ch == 1 ? a.g : (ch == 2 ? a.b : a.a));
+	float y = ch == 0 ? b.r : (ch == 1 ? b.g : (ch == 2 ? b.b : b.a));
+	return pow(max(x / 0.502, 0.05), 1.0) * pow(max(y / 0.502, 0.05), 0.45);
 }
 
 void fragment() {
@@ -88,7 +103,8 @@ void fragment() {
 		ll = dot(col, vec3(0.3, 0.59, 0.11));
 		col = mix(vec3(ll), col, sat_k) * boost;
 	}
-	if (patt > 0.5 && vcol.a > 0.99) {
+	int mat_id = int(mat_v.w + 0.5);
+	if (patt > 0.5 && vcol.a > 0.99 && mat_id != 7) {
 		// la trama e' ancorata al mondo: normale e direzione delle file dalla geometria NON piegata (niente scorrimento)
 		vec3 wnw = normalize(cross(dFdx(wpos), dFdy(wpos)));
 		float ny = abs(wnw.y);
@@ -97,6 +113,47 @@ void fragment() {
 		float s = dot(wpos, tg);
 		bool roof = ny > 0.22 && ny < 0.9;
 		bool wall = ny <= 0.22;
+		if (mat_id > 0 && trame > 0.0) {
+			// la superficie dipinta secondo il materiale: sulle pareti in verticale (le colature scendono), sopra in pianta
+			vec2 uv = ny > 0.75 ? wpos.xz : vec2(s, -wpos.y);
+			float k = 1.0;
+			float forza = 1.05;
+			if (mat_id == 3) {
+				// legno: le venature corrono lungo il pezzo (trave, asse, tronco), le assi si affiancano di traverso
+				vec3 g = mat_v.xyz;
+				if (dot(g, g) < 0.01 || abs(dot(normalize(g), wnw)) > 0.9) {
+					g = ny > 0.75 ? vec3(1.0, 0.0, 0.0) : tg;      // testa del pezzo o venatura sconosciuta
+				}
+				g = normalize(g - wnw * dot(g, wnw));
+				vec3 bt = cross(wnw, g);
+				k = paint(vec2(dot(wpos, g) / 2.6, dot(wpos, bt) / 1.2), 1);
+				forza = 1.15;
+			} else if (mat_id == 5) {
+				// paglia: i fili scendono lungo la falda
+				vec3 down = normalize(cross(tg, wnw));
+				k = paint(vec2(s / 1.6, dot(wpos, down) / 1.6), 3);
+				forza = 1.1;
+			} else if (mat_id == 2) {
+				k = paint(uv / 2.8, 2);
+			} else if (mat_id == 6) {
+				k = paint(uv / 3.2, 0);
+			} else if (mat_id == 4) {
+				k = paint(uv / 2.2, 0);
+				forza = 0.85;
+			} else {
+				k = paint(uv / 2.5, 0);
+			}
+			col *= pow(k, forza * trame);
+		}
+		// blocchi di muratura e file di tegole: sulle facce senza materiale come prima, poi solo pietra (muri) e tegole (tetti)
+		if (mat_id == 1) {
+			roof = false;
+		} else if (mat_id == 4) {
+			wall = false;
+		} else if (mat_id != 0) {
+			roof = false;
+			wall = false;
+		}
 		if (roof || wall) {
 			float ch = roof ? 0.72 : 0.9;
 			float cs = roof ? 1.6 : 2.1;

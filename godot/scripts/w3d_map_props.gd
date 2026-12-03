@@ -91,16 +91,22 @@ static func _tent(o: W3DBuilder, base: Vector3, foot: Vector2, r: RandomNumberGe
 	for side in [-1.0, 1.0]:
 		var low_front: Vector3 = at.call(side * hw, 0.03, hd)
 		var low_back: Vector3 = at.call(side * hw, 0.03, -hd)
+		o.mat = W3DBuilder.M_PLAIN      # la tela
 		o.quad(low_back, low_front, front_top, back_top, o.shade(cloth * (1.0 if side > 0 else 0.82), 0.1))
 		o.tri(at.call(side * hw, 0.03, hd), front_top, at.call(side * hw * 0.28, 0.03, hd + 0.16), o.shade(cloth * 1.15, 0.1))
+		o.mat = W3DBuilder.M_NONE
 		o.box(Transform3D(yaw, at.call(side * (hw + 0.18), 0.1, hd * 0.7)), Vector3(0.07, 0.2, 0.07), WOOD, 0.1, 8)
 		o.box(Transform3D(yaw, at.call(side * (hw + 0.18), 0.1, -hd * 0.7)), Vector3(0.07, 0.2, 0.07), WOOD, 0.1, 8)
+	o.mat = W3DBuilder.M_PLAIN
 	o.tri(at.call(-hw, 0.03, -hd), at.call(hw, 0.03, -hd), back_top, o.shade(cloth * 0.7, 0.1))
+	o.mat = W3DBuilder.M_NONE
 	o.tri(at.call(-hw * 0.72, 0.04, hd - 0.12), at.call(hw * 0.72, 0.04, hd - 0.12), at.call(0.0, high * 0.74, hd - 0.12), Color(0.025, 0.02, 0.02))
 	o.box(Transform3D(yaw, at.call(0.0, high + 0.02, 0.0)), Vector3(0.1, 0.1, hd * 2.2), WOOD, 0.1, 0)
 	for side in [-1.0, 1.0]:
 		o.box(Transform3D(yaw * Basis(Vector3(0, 0, 1), side * 0.42), at.call(side * 0.1, high + 0.22, hd)), Vector3(0.09, 0.62, 0.09), WOOD * 1.2, 0.1, 0)
+	o.mat = W3DBuilder.M_PLAIN
 	for i in r.randi_range(1, 3):      # toppe
 		var u := r.randf_range(0.2, 0.75)
 		o.box(Transform3D(yaw * Basis(Vector3(0, 0, 1), 0.72), at.call(-hw * (1.0 - u) - 0.04, high * u, r.randf_range(-hd * 0.6, hd * 0.6))),
 			Vector3(0.03, 0.34, 0.3), cloth * r.randf_range(0.55, 1.5), 0.1, 0)
+	o.mat = W3DBuilder.M_NONE

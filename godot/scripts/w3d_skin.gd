@@ -2616,6 +2616,7 @@ func _base_prop(kind: String, tw: float, th: float, sd: int) -> ArrayMesh:
 	o.rn.seed = sd
 	o.sat = 1.55
 	o.con = 1.45
+	o.auto_mat = true
 	var cols: Array = []
 	var lamps: Array = []
 	var z := Vector2.ZERO
@@ -4601,10 +4602,11 @@ func _merge_broken_keys() -> void:
 func _rebuild_clear_pts() -> void:
 	clear_pts.clear()
 	for g in gm.props:
-		if not is_instance_valid(g) or bool(g.scene) or not (str(g.kind) in ["portal", "bonfire", "elder"]):
+		# anche pagine di diario, oggetti delle missioni e abitanti: una casa non deve coprirli (non si raggiungerebbero)
+		if not is_instance_valid(g) or bool(g.scene) or not (str(g.kind) in ["portal", "bonfire", "elder", "page", "qitem", "npc"]):
 			continue
 		var gc := Vector2(g.cell) + Vector2(0.5, 0.5) - world_off
-		clear_pts.append(Vector3(gc.x, gc.y, 4.5 if g.kind == "portal" else 2.4))
+		clear_pts.append(Vector3(gc.x, gc.y, 4.5 if g.kind == "portal" else (2.4 if g.kind in ["bonfire", "elder"] else 1.4)))
 	for mg in megas:
 		clear_pts.append(Vector3((mg[1] as Vector2).x, (mg[1] as Vector2).y, float(mega_reach.get(str(mg[1]), W3DStructs.radius(str(mg[0]))))))
 
@@ -4732,8 +4734,9 @@ func _plan_megas() -> void:
 		var toward := (vc - best_bg).normalized()
 		var bmp2 := best_bg - world_off
 		megas.append(["barn", bmp2, atan2(-toward.y, toward.x)])
-		clear_pts.append(Vector3(bmp2.x, bmp2.y, W3DStructs.radius("barn")))
 		gm.barn_pos = best_bg
+		gm.clear_barn()      # cio' che la logica aveva messo dove ora c'e' il fienile esce fuori
+		_rebuild_clear_pts()      # le zone libere seguono gli oggetti spostati (il fienile e' fra le grandi strutture)
 	mega_seed = int(gm.world_seed)
 
 
@@ -5984,10 +5987,11 @@ func _cine_tick(dt: float) -> void:
 		if wreck_cine == null:
 			wreck_cine = W3DCine.new()
 		wreck_cine.restore_wreck(self)      # i resti ricompaiono se il mondo viene ricostruito (morte, cambio zona, nuova partita)
-	if cine == null and not (OS.get_cmdline_user_args().has("--cinetest") or OS.get_cmdline_user_args().has("--cinereal") or OS.get_cmdline_user_args().has("--cineedit") or OS.get_cmdline_user_args().has("--singtest") or OS.get_cmdline_user_args().has("--barnshot")):
+	var trame_test := OS.get_cmdline_user_args().has("--trameshot")
+	if cine == null and not (OS.get_cmdline_user_args().has("--cinetest") or OS.get_cmdline_user_args().has("--cinereal") or OS.get_cmdline_user_args().has("--cineedit") or OS.get_cmdline_user_args().has("--singtest") or OS.get_cmdline_user_args().has("--barnshot") or trame_test):
 		return
 	var real := OS.get_cmdline_user_args().has("--cinereal")
-	var test := OS.get_cmdline_user_args().has("--cinetest") or OS.get_cmdline_user_args().has("--singtest") or OS.get_cmdline_user_args().has("--barnshot") or real or OS.get_cmdline_user_args().has("--cineedit")
+	var test := OS.get_cmdline_user_args().has("--cinetest") or OS.get_cmdline_user_args().has("--singtest") or OS.get_cmdline_user_args().has("--barnshot") or real or OS.get_cmdline_user_args().has("--cineedit") or trame_test
 	if test and (cine == null or not cine.active) and cine_test == 0 and lamp_t > 2.0:
 		# prova: porta l'eroe lontano dal villaggio, nel mondo, e lancia la sequenza
 		cine_test = 1
@@ -6014,6 +6018,9 @@ func _cine_tick(dt: float) -> void:
 		print("CINE reale: partita dopo ", steps * 0.1, " s di cammino simulato; attiva=", cine != null and cine.active, " distanza dal villaggio=", int(gm.player.position.distance_to(vp2) / 16.0))
 	if OS.get_cmdline_user_args().has("--singtest"):
 		_sing_test()
+		return
+	if trame_test and cine_test >= 2 and world_on and lamp_t > 5.0:
+		_trame_shot()
 		return
 	if OS.get_cmdline_user_args().has("--barnshot") and cine_test >= 2 and world_on and lamp_t > 5.0:
 		if cine_test == 2:
@@ -6075,3 +6082,39 @@ func _cine_tick(dt: float) -> void:
 			gm.summon()
 			print("CINE evocazione dopo il recupero: energia=", gm.player.chrono)
 		get_tree().quit()
+
+
+## prova delle trame dipinte (--trameshot, con --skintilt per la camera inclinata): in tre punti del villaggio
+## due scatti dello stesso fotogramma, con le trame e senza, in user://trame_<punto>_on.png / _off.png
+var trame_step := 0
+var trame_t := 0.0
+func _trame_shot() -> void:
+	var v: Vector2 = Vector2(gm.SEEDS[0])
+	var spots: Array = [v + Vector2(0.0, 4.0), v + Vector2(9.0, -6.0), gm.barn_pos + Vector2(0.0, 9.0)]
+	var spot := trame_step / 3
+	if spot >= spots.size():
+		get_tree().quit()
+		return
+	var now := Time.get_ticks_msec() / 1000.0
+	match trame_step % 3:
+		0:
+			gm.player.max_hp = 99999.0
+			gm.player.hp = 99999.0
+			gm.player.position = (spots[spot] as Vector2) * 16.0
+			trame_t = now + 6.0
+			trame_step += 1
+		1:
+			if now > trame_t:
+				Engine.time_scale = 0.0 if now > trame_t + 0.4 else 0.0001      # il mondo si ferma: i due scatti sono lo stesso istante
+				if now > trame_t + 0.4:
+					get_viewport().get_texture().get_image().save_png("user://trame_%d_on.png" % spot)
+					mat.set_shader_parameter("trame", 0.0)
+					trame_t = now
+					trame_step += 1
+		2:
+			if now > trame_t + 0.3:
+				get_viewport().get_texture().get_image().save_png("user://trame_%d_off.png" % spot)
+				mat.set_shader_parameter("trame", 1.0)
+				Engine.time_scale = 1.0
+				print("TRAME punto ", spot, " a ", spots[spot])
+				trame_step += 1

@@ -41,7 +41,7 @@ const ENTRIES := [
 	["boss_ooze", "MADRE DELLE MELME", "Custode. Ogni melma della palude nasce da lei.", "LE CAVERNE DELLA MELMA"],
 	["boss_yeti", "IL GIGANTE DI GHIACCIO", "Custode. Dorme sul trono gelato della vetta.", "IL TRONO DI GHIACCIO"],
 	["boss_forge", "COLOSSO DI BRACE", "Custode. Ossa fuse nel metallo delle forge profonde.", "LE FORGE PROFONDE"],
-	["boss_campanaro", "GIGOWATT", "Custode colossale. Incatenato al campanile caduto: spezza le catene, poi colpiscilo al volto.", "IL CAMPANILE CADUTO"],
+	["boss_campanaro", "GIGOWATT", "Custode colossale. La campana viva del campanile caduto: rompi gli isolatori delle catene quando si cala a suonare.", "IL CAMPANILE CADUTO"],
 	["vampire", "IL SIGNORE DELLA CRIPTA", "Il padrone della valle. Tutto il male nasce da lui.", "LA CRIPTA DEL SIGNORE"],
 ]
 

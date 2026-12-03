@@ -1,16 +1,17 @@
 extends RefCounted
-## LA VETTA DEL CAMPANILE: la scena del duello col Campanaro (regole in climb_boss.gd). La piattaforma sta molto sopra
-## la salita, fuori dall'inquadratura dei muri. Il custode e' fatto di cubi, con gli stessi materiali delle figure:
-## solo busto, testa e braccia a due ossa (il gomito, mai arti stirati).
+## LA VETTA DEL CAMPANILE: la scena del duello con Gigowatt (regole in climb_boss.gd, figura in climb_gigowatt.gd).
+## La piattaforma sta molto sopra la salita, fuori dall'inquadratura dei muri. Gigowatt pende dalla trave della cella
+## campanaria: la camera sta larga e bassa, per avere il colosso intero sopra Kilgore.
 
 const V := ClimbSet.V
 const LIFT := 900.0             # unita' sopra la cima della salita
 const HERO_OUT := 1.0
-const Hunchback := preload("res://scripts/climb_hunchback.gd")
+const Hunchback := preload("res://scripts/climb_gigowatt.gd")
 const Scenery_ := preload("res://scripts/climb_summit_set.gd")
 const Signals := preload("res://scripts/climb_summit_fx.gd")
-const CAM_EYE := Vector3(0.0, 166.0, 276.0)
-const CAM_LOOK := Vector3(0.0, 50.0, -34.0)
+const CAM_EYE := Vector3(0.0, 140.0, 340.0)
+const CAM_LOOK := Vector3(0.0, 128.0, -60.0)
+const CAM_FOV := 60.0
 
 const CLOAK := Color(0.38, 0.23, 0.50)
 const CLOAK_DARK := Color(0.27, 0.16, 0.38)
@@ -35,6 +36,7 @@ var clean := false             # Gigowatt "lowpoly nitido", come nella schermata
 var before := {}               # com'era il disegno del 3D, per rimetterlo
 var mask_vp: SubViewport
 var mask_cam: Camera3D
+var bolts3d: Array = []        # i fulmini caduti: {node, life}
 
 
 func _init(tower) -> void:
@@ -68,9 +70,9 @@ func _things() -> void:
 	(halo[0] as MeshInstance3D).position = Vector3(0, 7.0, 0) * V
 	# luna e alone dietro la sua testa: la sagoma si stacca dal cielo
 	var glow := ClimbSet.soft_quad(node, Vector2(430.0, 320.0) * V, Color(0.42, 0.52, 0.9, 0.7), true)
-	(glow[0] as MeshInstance3D).position = Vector3(0, 92.0, -240.0) * V
+	(glow[0] as MeshInstance3D).position = Vector3(0, 230.0, -300.0) * V
 	var moon := ClimbSet.soft_quad(node, Vector2(84.0, 84.0) * V, Color(0.8, 0.86, 1.0, 0.9), true)
-	(moon[0] as MeshInstance3D).position = Vector3(150.0, 118.0, -230.0) * V
+	(moon[0] as MeshInstance3D).position = Vector3(190.0, 280.0, -330.0) * V
 
 
 func _omni(at: Vector3, col: Color, energy: float, reach: float, shadow := false) -> OmniLight3D:
@@ -88,9 +90,10 @@ func _omni(at: Vector3, col: Color, energy: float, reach: float, shadow := false
 func _lights() -> void:
 	for x: float in [-98.0, 98.0]:      # la luce dei due bracieri
 		lights.append(_omni(Vector3(x * 0.92, 32.0, 58.0), Color(1.0, 0.58, 0.24), 3.8, 210.0, true))
-	_omni(Vector3(-105.0, 125.0, -35.0), Color(0.48, 0.58, 1.0), 4.2, 230.0)
-	_omni(Vector3(105.0, 125.0, -35.0), Color(0.62, 0.5, 1.0), 3.2, 230.0)
-	_omni(Vector3(0.0, 120.0, 70.0), Color(0.55, 0.6, 0.85), 2.1, 280.0)
+	# poca luce fredda: il colosso si deve vedere soprattutto nei lampi e controluce
+	_omni(Vector3(-105.0, 125.0, -35.0), Color(0.48, 0.58, 1.0), 2.4, 230.0)
+	_omni(Vector3(105.0, 125.0, -35.0), Color(0.62, 0.5, 1.0), 1.8, 230.0)
+	_omni(Vector3(0.0, 120.0, 70.0), Color(0.55, 0.6, 0.85), 1.1, 280.0)
 	hero_light = _omni(Vector3(0.0, 30.0, 40.0), Color(0.85, 0.9, 1.0), 2.0, 52.0)
 
 
@@ -106,6 +109,7 @@ func update(dt: float) -> void:
 	jar.visible = b.defeated() and not b.got_bolt
 	jar.rotation.y = t.rules.t * 0.8
 	_view_bolts()
+	_view_strikes(dt)
 	for i3 in lights.size():
 		(lights[i3] as OmniLight3D).light_energy = 3.4 * (1.0 + 0.12 * sin(t.rules.t * 13.0 + i3 * 2.1))
 	for s: Dictionary in sparks:
@@ -230,6 +234,60 @@ func _view_bolts() -> void:
 			node_i.position = (b.bolts[i]["p"] as Vector3) * V
 
 
+## i fulmini: un nastro spezzato dal cielo al punto, bianco e azzurro, che si spegne in un attimo
+func _view_strikes(dt: float) -> void:
+	var b: ClimbBoss = t.rules.boss
+	for s: Array in b.strikes:
+		if s.size() < 5:      # non ancora disegnato
+			s.append(true)
+			_make_strike(Vector3(float(s[0]), float(s[1]), float(s[2])))
+	for row: Dictionary in bolts3d:
+		row["life"] = float(row["life"]) - dt
+		var n: Node3D = row["node"]
+		n.visible = float(row["life"]) > 0.0 and fmod(float(row["life"]), 0.08) > 0.025
+		if float(row["life"]) <= 0.0:
+			n.queue_free()
+	bolts3d = bolts3d.filter(func(x): return float(x["life"]) > 0.0)
+
+
+func _make_strike(at: Vector3) -> void:
+	var n := Node3D.new()
+	node.add_child(n)
+	var pts: Array = []
+	var top := at + Vector3(randf_range(-60.0, 60.0), 520.0, randf_range(-80.0, -20.0))
+	for k in 13:
+		var f := k / 12.0
+		var q := top.lerp(at, f)
+		if k > 0 and k < 12:
+			q += Vector3(randf_range(-22.0, 22.0), 0.0, randf_range(-10.0, 10.0))
+		pts.append(q)
+	var glow := StandardMaterial3D.new()
+	glow.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
+	glow.albedo_color = Color(0.85, 0.95, 1.0)
+	glow.disable_fog = true
+	for k2 in 12:
+		var a: Vector3 = pts[k2]
+		var c: Vector3 = pts[k2 + 1]
+		var mi := MeshInstance3D.new()
+		var bar := BoxMesh.new()
+		bar.size = Vector3(4.5, a.distance_to(c), 4.5) * V
+		mi.mesh = bar
+		mi.material_override = glow
+		var y := (c - a).normalized()
+		var x := y.cross(Vector3.BACK).normalized()
+		mi.transform = Transform3D(Basis(x, y, x.cross(y)), (a + c) * 0.5 * V)
+		mi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+		n.add_child(mi)
+	var light := OmniLight3D.new()
+	light.light_color = Color(0.75, 0.88, 1.0)
+	light.light_energy = 10.0
+	light.omni_range = 260.0 * V
+	light.position = (at + Vector3(0, 40.0, 0)) * V
+	n.add_child(light)
+	bolts3d.append({"node": n, "life": 0.34})
+	burst(at + Vector3(0, 3.0, 0), Color(0.7, 0.9, 1.0, 0.25), 24)
+
+
 func burst(at: Vector3, col: Color, count: int) -> void:
 	for i in count:
 		var n := Node3D.new()
@@ -248,8 +306,8 @@ func camera(sk, shake: float) -> void:
 	var origin: Vector3 = t.base + node.position
 	var jitter := Vector3(randf_range(-1, 1), randf_range(-1, 1), randf_range(-1, 1)) * shake * 0.16
 	sk.cam.projection = Camera3D.PROJECTION_PERSPECTIVE
-	sk.cam.fov = 44.0
+	sk.cam.fov = CAM_FOV
 	sk.cam.near = 1.0
-	sk.cam.far = 400.0
+	sk.cam.far = 600.0
 	sk.cam.position = origin + CAM_EYE * V + jitter
 	sk.cam.look_at(origin + CAM_LOOK * V + jitter, Vector3.UP)

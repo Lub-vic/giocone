@@ -12,6 +12,8 @@ const L := Vector2(480.0, 270.0)      # la risoluzione dell'interfaccia del gioc
 const SKIP_AFTER := 0.6
 const V := ClimbSet.V
 const Summit := preload("res://scripts/climb_summit.gd")
+## dove sta Gigowatt nella sua meta' dello schermo diviso, come scarto dal centro (-1..1): a destra e un po' in basso
+const SPLIT_AT := Vector2(0.58, -0.02)
 const OUTLINE := Color(0.03, 0.0, 0.05, 1.0)
 const GOLD := Color(0.72, 0.54, 0.18)
 const GOLD_L := Color(0.95, 0.8, 0.4)
@@ -265,12 +267,13 @@ func _stage(T: float, dt: float) -> void:
 	if duel:
 		b.state = "idle"
 		b.state_t = 1.0
-		b.hands = [Vector3(-76.0, 9.0, -12.0), Vector3(88.0, 70.0 + sin(t * 1.3) * 3.0, -22.0)]
+		b.drop = 0.0
+		b.swing = 0.0
 		b.p["x"] = -30.0
 	else:
 		b.state = "rise"
 		b.state_t = 0.0
-		b.hands = [ClimbBoss.REST[0], ClimbBoss.REST[1]]
+		b.drop = -ClimbBoss.HAUL
 	for i in 3:
 		summit.figure.pose(b, t, 0.05 if i < 2 else maxf(dt, 0.001))
 	summit.figure.big_bell.rotation.z = _bell_swing(T)
@@ -318,8 +321,9 @@ func _stage(T: float, dt: float) -> void:
 		mi.visible = strike > 0.0 and (i == 0 or strike > 0.45)
 		if mi.visible:
 			var seed := floorf(T * 28.0) + i * 31.0
-			var top := (Vector3(160, 96, -66) + Vector3(40 + i * 24, 150, -30)) * V
-			var low := Vector3(160, 118, -66) * V
+			var tip: Vector3 = b.rod_tip()
+			var top := (tip + Vector3(40 + i * 24, 220, -30)) * V
+			var low := tip * V
 			mi.mesh = _bolt_mesh(top, low, seed, cam_local - summit.node.position, strike, 3.0 if i == 0 else 1.6)
 	for l in rim_lights:
 		(l as OmniLight3D).light_energy = 3.0 + strike * 6.0
@@ -406,11 +410,19 @@ func _split(T: float) -> void:
 	half.polygon = pts
 	half.uv = uvs
 	var tl: float = float(sf["tl"]) if not sf.is_empty() else 2.4 + float(co["tl"])
-	var base: Vector3 = summit.node.global_position
-	var eye := (Vector3(-6.0, 34.0, 150.0) + Vector3(2.0, 0.0, -9.0) * tl * 0.5) * V
-	var look := Vector3(-40.0, 56.0, -40.0) * V
-	cam2.fov = 50.0
-	cam2.global_transform = Transform3D(Basis.looking_at(look - eye, Vector3.UP), base + eye)
+	# la meta' di Gigowatt: la campana (occhi, zanne, cuore) dal basso, intera e al centro della parte libera della meta'
+	# destra: a destra della diagonale, sotto la scheda dei dati e sopra la barra del nome
+	var bb: ClimbBoss = tower.rules.boss
+	var centre: Vector3 = summit.node.global_position + bb.body_point(Vector3(0.0, 30.0, 0.0)) * V
+	var away := Vector3(-0.1, -0.35, 1.0).normalized()
+	var eye := centre + (away * 410.0 + Vector3(2.0, 0.0, -9.0) * tl * 0.5) * V
+	cam2.fov = 56.0
+	var vf := deg_to_rad(cam2.fov)
+	var aspect := float(vp2.size.x) / float(maxi(vp2.size.y, 1))
+	var hf := 2.0 * atan(tan(vf * 0.5) * aspect)
+	var aim := Basis.looking_at(centre - eye, Vector3.UP)
+	aim = aim * Basis(Vector3.UP, atan(SPLIT_AT.x * tan(hf * 0.5))) * Basis(Vector3.RIGHT, atan(SPLIT_AT.y * tan(vf * 0.5)))
+	cam2.global_transform = Transform3D(aim, eye)
 	mask_cam2.global_transform = cam2.global_transform
 	mask_cam2.fov = cam2.fov
 	mask_cam2.near = cam2.near

@@ -6886,9 +6886,35 @@ func free_near(c: Vector2i) -> Vector2i:
 		for dy in range(-r, r + 1):
 			for dx in range(-r, r + 1):
 				var cc := c + Vector2i(dx, dy)
-				if is_floor(cc) and not block.has(cc) and (area != "world" or (cobble[idx(cc)] == 0 and road[idx(cc)] == 0)):
+				if is_floor(cc) and not block.has(cc) and not in_barn(cc) and (area != "world" or (cobble[idx(cc)] == 0 and road[idx(cc)] == 0)):
 					return cc
 	return c
+
+
+## il fienile e' una grande struttura della vista 3D: la logica non deve mettergli dentro niente (non ci si arriva)
+const BARN_KEEP := 7.5
+func in_barn(c: Vector2i) -> bool:
+	return area == "world" and barn_pos.x >= 0.0 and (Vector2(c) + Vector2(0.5, 0.5)).distance_to(barn_pos) < BARN_KEEP
+
+
+## appena il fienile ha il suo posto: gli oggetti di gioco rimasti nella sua area escono fuori, dal lato del villaggio
+func clear_barn() -> void:
+	if barn_pos.x < 0.0:
+		return
+	var away := (Vector2(SEEDS[0]) - barn_pos).normalized()
+	for p in props.duplicate():
+		if not is_instance_valid(p) or not (p is Prop) or not in_barn(p.cell):
+			continue
+		var spread := (Vector2(p.cell) - barn_pos) * 0.3      # restano sparsi come erano
+		var to := free_near(Vector2i((barn_pos + away * (BARN_KEEP + 1.5) + spread).floor()))
+		if in_barn(to):
+			continue
+		var blocking: bool = block.has(p.cell)
+		block.erase(p.cell)
+		p.cell = to
+		p.position = cell_pos(to)
+		if blocking:
+			block[to] = true
 
 
 func add_npc(id: String, c: Vector2i) -> Prop:
@@ -7860,7 +7886,7 @@ func rand_cell(r: Rect2i) -> Vector2i:
 
 # ------------------------------------------------------------------ oggetti ed entita'
 func add_prop(k: String, c: Vector2i) -> Prop:
-	if not is_floor(c) or block.has(c) or has_carpet(c):
+	if not is_floor(c) or block.has(c) or has_carpet(c) or in_barn(c):      # dentro il fienile non si arriva
 		return null
 	var ky := key(c)
 	if persist["broken"].has(ky):

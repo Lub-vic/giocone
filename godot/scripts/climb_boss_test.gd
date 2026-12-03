@@ -72,39 +72,61 @@ func _run() -> void:
 	check(b.engaged() and not r.at_goal(), "aperto il sigillo, entrando nella cella comincia il duello")
 	var t0: float = r.boss.state_t
 	run_for(r, ClimbBoss.RISE_TIME + 0.1 - t0)
-	check(b.state == "idle", "si alza oltre il bordo prima di attaccare")
+	check(b.state == "idle" and is_equal_approx(b.drop, 0.0), "si cala sulle catene prima di attaccare")
 
-	# schianto: preso e schivato
+	# il fulmine chiamato col dito: preso e schivato
 	r.events.clear()
 	r.h["inv"] = 0.0
+	b.chain = 0
 	b.target = Vector2(b.p["x"], b.p["z"])
 	b._go("slam_tel")
-	run_for(r, ClimbBoss.SLAM_TEL + 0.3)
-	check(b.state == "stuck" and has_event(r, "male", 34), "chi resta nel cerchio viene schiacciato")
+	run_for(r, ClimbBoss.SLAM_TEL + 0.2)
+	check(has_event(r, "boss_fulmine", 1) and has_event(r, "male", 34), "chi resta nel cerchio viene folgorato")
 	r.events.clear()
 	r.h["inv"] = 0.0
+	b.chain = 0
 	b._go("slam_tel")
 	run_for(r, ClimbBoss.SLAM_LOCK + 0.05)
 	b.p["x"] = b.target.x + (40.0 if b.target.x < 0.0 else -40.0)
-	run_for(r, ClimbBoss.SLAM_TEL - ClimbBoss.SLAM_LOCK + 0.3)
-	check(b.state == "stuck" and not has_event(r, "male"), "uscendo dal cerchio fermo si schiva")
+	run_for(r, ClimbBoss.SLAM_TEL - ClimbBoss.SLAM_LOCK + 0.2)
+	check(has_event(r, "boss_fulmine", 1) and not has_event(r, "male"), "uscendo dal cerchio fermo si schiva")
 
-	# la manetta si colpisce solo con la mano piantata
-	var before: float = b.shackles[b.side]
-	b.p["x"] = b.shackle_pos(b.side).x * 0.8
-	b.p["z"] = b.shackle_pos(b.side).z + 44.0
+	# fuori dalla scarica il bronzo para tutto
 	var fire := still()
 	fire["fire"] = true
-	run_for(r, 1.2, fire)
-	check(float(b.shackles[b.side]) < before, "i dardi cercano la manetta (%d -> %d)" % [int(before), int(b.shackles[b.side])])
 	b._go("idle")
 	b.cool = 99.0
 	b.bolts.clear()
+	b.p["x"] = 0.0
+	b.p["z"] = 40.0
 	var whole := b.hp
-	run_for(r, 1.0, fire)
-	check(is_equal_approx(b.hp, whole), "a mani libere il saio para i colpi")
+	r.events.clear()
+	run_for(r, 1.6, fire)
+	check(is_equal_approx(b.hp, whole) and has_event(r, "boss_parato"), "a isolatori spenti il bronzo para i dardi")
 
-	# spazzata e onde: a terra si prendono, in aria no
+	# il pendolo: dentro la fascia a terra si prende, fuori o in aria no
+	for row: Array in [[0.0, 0.0, true], [90.0, 0.0, false], [0.0, 20.0, false]]:
+		r.events.clear()
+		r.h["inv"] = 0.0
+		b.band_x = 0.0
+		b.p["x"] = float(row[0])
+		b.p["z"] = 10.0
+		b.p["y"] = float(row[1])
+		b.p["vy"] = 0.0 if float(row[1]) <= 0.0 else 0.001
+		b._go("sweep")
+		var hit := false
+		for i in 120:
+			b.p["y"] = float(row[1])
+			b.p["vy"] = 0.0
+			b.step(1.0 / 60.0, still())
+			if has_event(r, "male", 30):
+				hit = true
+				break
+		check(hit == bool(row[2]), "il pendolo " + ("prende chi sta nella fascia" if row[2] else ("non prende fuori dalla fascia" if float(row[0]) > 0.0 else "si salta")))
+	b.p["y"] = 0.0
+	b.p["vy"] = 0.0
+
+	# il rintocco: onde, poi gli isolatori si scoprono e i dardi li cercano
 	for high: bool in [false, true]:
 		r.events.clear()
 		b.waves = [{"r": 100.0, "delay": 0.0, "hit": false}]
@@ -114,22 +136,31 @@ func _run() -> void:
 		r.h["inv"] = 0.0
 		b._waves(0.065)
 		check(has_event(r, "male", 25) != high, "l'onda " + ("si salta" if high else "presa a terra ferisce"))
-
-	# rotte le due manette crolla e il volto si apre
-	b.shackles = [0.0, 1.0]
-	b.side = 1
-	b.hp = 1.0 + b.face_hp
-	b._go("stuck")
-	b._hit(b.shackle_pos(1))
-	check(b.state == "collapse", "spezzata la seconda manetta crolla")
-	run_for(r, 1.0)
-	check(b.face_open() and b.weak_point() == b.face_pos(), "il volto si apre ed e' il punto da colpire")
-	b._hit(b.face_pos())
-	check(is_equal_approx(b.face_hp, ClimbBoss.FACE_HP - 3.0), "sul volto ogni dardo vale di piu'")
-	b.face_hp = 2.0
+	b.p["y"] = 0.0
+	b.waves.clear()
 	r.events.clear()
-	b._hit(b.face_pos())
-	check(b.state == "dead" and has_event(r, "boss_morto", ClimbBoss.SOULS) and not r.at_goal(), "cade, lascia le anime e il fulmine va ancora preso")
+	b._go("toll_tel")
+	run_for(r, ClimbBoss.TOLL_TEL + ClimbBoss.TOLL_TIME + 0.1)
+	check(b.state == "open" and has_event(r, "boss_aperto") and b.weak_point() == b.shackle_pos(b.side), "dopo il rintocco gli isolatori sono scoperti")
+	var before: float = b.shackles[b.side]
+	b.p["x"] = 0.0
+	b.p["z"] = 40.0
+	b.waves.clear()
+	run_for(r, 1.2, fire)
+	check(float(b.shackles[b.side]) < before or b.hp < whole, "i dardi cercano l'isolatore (%d -> %d)" % [int(before), int(b.shackles[b.side])])
+
+	# rotti i quattro isolatori: cortocircuito, poi precipita
+	b._go("open")
+	for i in ClimbBoss.INS_N:
+		b.shackles[i] = 0.0
+	b.shackles[3] = 2.0
+	b.side = 3
+	b.hp = 2.0
+	r.events.clear()
+	b._hit(b.shackle_pos(3))
+	check(b.state == "collapse" and has_event(r, "boss_manetta", 3) and has_event(r, "boss_corto"), "rotto l'ultimo isolatore lo regge solo la corrente")
+	run_for(r, ClimbBoss.COLLAPSE_TIME + 0.1)
+	check(b.state == "dead" and has_event(r, "boss_morto", ClimbBoss.SOULS) and not r.at_goal(), "precipita, lascia le anime e il fulmine va ancora preso")
 	b.p["x"] = ClimbBoss.JAR.x
 	b.p["z"] = ClimbBoss.JAR.y
 	run_for(r, 2.3)

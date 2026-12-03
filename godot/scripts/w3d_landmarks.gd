@@ -188,6 +188,8 @@ static func build(sk, entry: Dictionary, o: W3DBuilder, cols: Array, lamps: Arra
 		pass
 	else:
 		_generic(sk, name, o, p, foot, r, cols)
+	o.mat = W3DBuilder.M_NONE      # un materiale dimenticato non passa all'oggetto dopo
+	o.grain = Vector3.ZERO
 
 
 ## oggetti con la sola versione "a oggetti": si usa la loro geometria 3D, dimensionata sull'ingombro
@@ -209,9 +211,16 @@ static func _generic(sk, name: String, o: W3DBuilder, p: Vector2, foot: Vector2i
 			o.rock(Vector3(q.x, s * 0.4, q.y), Vector3(s * 1.4, s, s * 1.2), STONE * r.randf_range(0.6, 1.0), 0.16, 0.4, r.randf() * TAU)
 	else:
 		var at := Vector3(p.x, 0.0, p.y)
+		var at0 := o.v.size()
 		for v: Vector3 in arrays[Mesh.ARRAY_VERTEX]:
 			o.v.append(at + v)
 		o.c.append_array(arrays[Mesh.ARRAY_COLOR])
+		if arrays[Mesh.ARRAY_CUSTOM0] is PackedFloat32Array:      # i materiali del modello, se ne ha
+			var part := W3DBuilder.new()
+			part.v = arrays[Mesh.ARRAY_VERTEX]
+			part.mt = arrays[Mesh.ARRAY_CUSTOM0]
+			part.tagged = true
+			o.take_mats(part, at0)
 	if not _starts(name, FLAT):
 		cols.append(["b", p, Vector2(foot) * 0.42, 0.0])
 
@@ -226,6 +235,7 @@ static func _scaled(sk, o: W3DBuilder, kind: String, p: Vector2, size: Vector2, 
 	part.sat = o.sat
 	part.con = o.con
 	part.gain = o.gain
+	part.auto_mat = o.auto_mat
 	var own_cols: Array = []
 	var own_lamps: Array = []
 	if kind == "house":
@@ -243,9 +253,11 @@ static func _scaled(sk, o: W3DBuilder, kind: String, p: Vector2, size: Vector2, 
 		k = Vector3(size.x * 0.5 / half.y, 0.0, size.y * 0.5 / half.x)
 	k.y = clampf(sqrt(k.x * k.z), 0.6, 1.15)
 	var centre := Vector3(p.x, 0.0, p.y)
+	var at0 := o.v.size()
 	for v in part.v:
 		o.v.append(centre + (v - centre) * k)
 	o.c.append_array(part.c)
+	o.take_mats(part, at0)
 	var turned := absf(sin(yaw)) > 0.7      # a 90 gradi gli assi locali dei collisori sono scambiati
 	for cl: Array in own_cols:
 		var at: Vector2 = p + ((cl[1] as Vector2) - p) * Vector2(k.x, k.z)
@@ -369,7 +381,9 @@ static func _cathedral(o: W3DBuilder, origin: Vector2, size: Vector2, openings: 
 		for level in [2.6, th * 0.58, th * 0.86]:
 			_lancet(o, at.call(tx, level, h - 0.06), Basis.IDENTITY, 0.8, 1.7, level > 5.0 and t == 0)
 		if t == 0:
+			o.mat = W3DBuilder.M_TILE
 			o.cyl(Transform3D(Basis(Vector3.UP, PI * 0.25), at.call(tx, th, tz)), 2.05, 0.0, 4.6, 4, SLATE * 1.15, 0.16, false)
+			o.mat = W3DBuilder.M_NONE
 			o.box(Transform3D(Basis.IDENTITY, at.call(tx, th + 5.0, tz)), Vector3(0.14, 1.0, 0.14), STONE * 1.3, 0.1, 8)
 			o.box(Transform3D(Basis.IDENTITY, at.call(tx, th + 5.1, tz)), Vector3(0.62, 0.14, 0.14), STONE * 1.3, 0.1, 8)
 		else:

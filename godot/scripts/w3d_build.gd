@@ -16,6 +16,96 @@ var sz := 1.0                   # fattore di scala per rock() e shard() (arredi 
 var gain := 1.0                 # luminosita' aggiuntiva (oggetti di scena)
 var sat := 1.0                  # saturazione e contrasto applicati ai colori (oggetti dello scenario piu' leggibili)
 var con := 1.0
+## materiale delle superfici, per le trame dipinte dello shader del mondo (assets/trame/mondo.png). 0 = nessuno.
+## Il materiale vale per una primitiva intera (un parallelepipedo non e' mezzo pietra e mezzo legno).
+const M_NONE := 0
+const M_STONE := 1       # muratura: blocchi e usura
+const M_PLASTER := 2     # intonaco
+const M_WOOD := 3        # legno: la venatura segue l'asse piu' lungo del pezzo
+const M_TILE := 4        # tegole e lastre del tetto
+const M_THATCH := 5      # paglia
+const M_ROCK := 6        # roccia viva e pietre piccole: usura senza blocchi
+const M_PLAIN := 7       # nessuna trama, deciso (stoffa, sabbia, ossa): non lo cambia ne' la tinta ne' la trama vecchia
+var mat := M_NONE        # materiale esplicito delle prossime facce
+var auto_mat := false    # senza materiale esplicito lo si deduce dal colore (solo dove le tinte hanno un senso)
+var grain := Vector3.ZERO      # venatura imposta (zero = quella della primitiva)
+var mt := PackedFloat32Array() # per vertice: venatura xyz, materiale (vuoto finche' nessuna faccia ha un materiale)
+var tagged := false
+var _pm := -1            # materiale della primitiva in corso (-1 = fuori da una primitiva: si decide faccia per faccia)
+var _pg := Vector3.ZERO
+
+
+## il materiale che una tinta suggerisce: grigi = pietra, bruni = legno, gialli saturi = paglia; il resto nessuno
+static func guess(col: Color) -> int:
+	if col.a < 0.99:
+		return M_NONE
+	var hi := maxf(col.r, maxf(col.g, col.b))
+	var lo := minf(col.r, minf(col.g, col.b))
+	if hi < 0.11 or hi > 0.6:      # quasi nero (vani, ferro) o chiarissimo (neve, ossa, cera)
+		return M_NONE
+	var s := (hi - lo) / hi
+	if s < 0.2:
+		return M_STONE
+	if col.r >= col.g and col.g >= col.b:
+		var hue := (col.g - col.b) / maxf(hi - lo, 0.001) / 6.0
+		if hue > 0.1 and s > 0.5:
+			return M_THATCH
+		if hue > 0.035:
+			return M_WOOD
+	return M_NONE
+
+
+func _mat_of(col: Color) -> int:
+	if col.a < 0.99:
+		return M_NONE
+	if mat != M_NONE:
+		return mat
+	if auto_mat:
+		return guess(col)
+	return M_NONE
+
+
+## inizio di una primitiva: un solo materiale per tutte le sue facce, e la direzione della venatura
+func _prim(col: Color, axis: Vector3, rocky := false, extent := 99.0) -> void:
+	_pm = _mat_of(col)
+	if _pm == M_STONE and (rocky or extent < 1.5):      # un sasso, una lapide, un concio: niente giunti di muratura
+		_pm = M_ROCK
+	_pg = axis
+
+
+func _end() -> void:
+	_pm = -1
+	_pg = Vector3.ZERO
+
+
+func _tag(col: Color) -> void:
+	var m := _pm if _pm >= 0 else _mat_of(col)
+	if m == M_NONE and not tagged:
+		return
+	tagged = true
+	var need := (v.size() - 3) * 4
+	if mt.size() != need:
+		mt.resize(need)
+	var g := grain if grain != Vector3.ZERO else _pg
+	var f := float(m)
+	mt.append_array(PackedFloat32Array([g.x, g.y, g.z, f, g.x, g.y, g.z, f, g.x, g.y, g.z, f]))
+
+
+## i materiali allineati ai vertici (zeri dove mancano)
+func mats() -> PackedFloat32Array:
+	if mt.size() != v.size() * 4:
+		mt.resize(v.size() * 4)
+	return mt
+
+
+## dopo aver aggiunto in coda (da from_v) i vertici di un altro costruttore: ne copia anche i materiali
+func take_mats(other: W3DBuilder, from_v: int) -> void:
+	if not other.tagged and not tagged:
+		return
+	tagged = true
+	mt.resize(from_v * 4)
+	mt.append_array(other.mats())
+	mats()
 
 
 func shade(col: Color, j: float) -> Color:
@@ -41,6 +131,7 @@ func tri(a: Vector3, b: Vector3, d: Vector3, col: Color) -> void:
 	c.append(col)
 	c.append(col)
 	c.append(col)
+	_tag(col)
 
 
 func tri3(a: Vector3, b: Vector3, d: Vector3, ca: Color, cb: Color, cd: Color) -> void:
@@ -50,6 +141,7 @@ func tri3(a: Vector3, b: Vector3, d: Vector3, ca: Color, cb: Color, cd: Color) -
 	c.append(ca)
 	c.append(cb)
 	c.append(cd)
+	_tag(ca)
 
 
 func quad(a: Vector3, b: Vector3, d: Vector3, e: Vector3, col: Color) -> void:
@@ -66,15 +158,23 @@ func box(t: Transform3D, size: Vector3, col: Color, j := 0.07, skip := 8) -> voi
 	var p: Array = []
 	for i in 8:
 		p.append(t * Vector3(h.x if (i & 1) != 0 else -h.x, h.y if (i & 2) != 0 else -h.y, h.z if (i & 4) != 0 else -h.z))
+	var ax := t.basis.x * size.x
+	if (t.basis.y * size.y).length() > ax.length():
+		ax = t.basis.y * size.y
+	if (t.basis.z * size.z).length() > ax.length():
+		ax = t.basis.z * size.z
+	_prim(col, ax.normalized(), false, ax.length())
 	for f in 6:
 		if (skip >> f) & 1 == 1:
 			continue
 		var q: Array = FACES[f]
 		quad(p[q[0]], p[q[1]], p[q[2]], p[q[3]], shade(col, j))
+	_end()
 
 
 ## tronco di cono lungo +Y da 0 a h
 func cyl(t: Transform3D, rb: float, rt: float, h: float, segs: int, col: Color, j := 0.07, cap := true) -> void:
+	_prim(col, t.basis.y.normalized(), false, maxf(h * t.basis.y.length(), maxf(rb, rt) * 2.0 * t.basis.x.length()))
 	for i in segs:
 		var a0 := TAU * i / segs
 		var a1 := TAU * (i + 1) / segs
@@ -85,6 +185,7 @@ func cyl(t: Transform3D, rb: float, rt: float, h: float, segs: int, col: Color, 
 		quad(b0, b1, t1, t0, shade(col, j))
 		if cap:
 			tri(t * Vector3(0, h, 0), t0, t1, shade(col, j))
+	_end()
 
 
 ## sasso: cubo con i vertici sporcati a caso
@@ -99,9 +200,11 @@ func rock(center: Vector3, size: Vector3, col: Color, j := 0.1, vj := 0.3, yaw :
 			o.x *= 0.7
 			o.z *= 0.7
 		p.append(center + bas * o)
+	_prim(col, Vector3.ZERO, true)
 	for f in [0, 1, 2, 4, 5]:
 		var q: Array = FACES[f]
 		quad(p[q[0]], p[q[1]], p[q[2]], p[q[3]], shade(col, j))
+	_end()
 
 
 ## superficie a griglia (tetti): origine + ux*u + uy*w, vertici sporcati lungo n, qualche buco
@@ -113,6 +216,7 @@ func grid(origin: Vector3, ux: Vector3, uy: Vector3, nx: int, ny: int, col: Colo
 			if ii > 0 and jj > 0 and ii < nx and jj < ny:
 				o += n * rn.randf_range(-hj, hj)
 			pts.append(o)
+	_prim(col, Vector3.ZERO)
 	for jj in ny:
 		for ii in nx:
 			if holes > 0.0 and rn.randf() < holes:
@@ -126,6 +230,7 @@ func grid(origin: Vector3, ux: Vector3, uy: Vector3, nx: int, ny: int, col: Colo
 			if jj % 2 == 1:
 				cc = shade(col, j * 1.4)
 			quad(a, b, d, e, cc)
+	_end()
 
 
 ## reticolo di facce triangolari tra quattro angoli (muri e tetti): vertici sporcati, buchi, bordo a sega
@@ -141,6 +246,7 @@ func lattice(p00: Vector3, p10: Vector3, p01: Vector3, p11: Vector3, nx: int, ny
 			if jag > 0.0 and jj == 0 and ii > 0 and ii < nx:
 				p += (p01 - p00).normalized() * (jag if ii % 2 == 0 else -jag)
 			pts.append(p)
+	_prim(col, Vector3.ZERO)
 	for jj in ny:
 		for ii in nx:
 			if holes > 0.0 and rn.randf() < holes:
@@ -155,6 +261,7 @@ func lattice(p00: Vector3, p10: Vector3, p01: Vector3, p11: Vector3, nx: int, ny
 			else:
 				tri(a, bb, e, shade(col, j))
 				tri(bb, d, e, shade(col, j))
+	_end()
 
 
 ## sprite 2D -> pixel-voxel: ogni pixel un cubetto, piu' alto verso il centro (stile 2D, volume 3D)
@@ -597,6 +704,7 @@ func blob(c: Vector3, r: Vector3, col: Color, seg := 7, rings := 4, j := 0.1, wo
 				p += Vector3(rn.randf_range(-wob, wob), rn.randf_range(-wob, wob), rn.randf_range(-wob, wob)) * maxf(r.x, r.z)
 				ring.append(p)
 		pts.append(ring)
+	_prim(col, Vector3.ZERO)
 	for si in seg:
 		tri(pts[0][0], pts[1][si], pts[1][(si + 1) % seg], shade(col, j))
 		tri(pts[rings][0], pts[rings - 1][(si + 1) % seg], pts[rings - 1][si], shade(col, j))
@@ -608,6 +716,7 @@ func blob(c: Vector3, r: Vector3, col: Color, seg := 7, rings := 4, j := 0.1, wo
 			var e: Vector3 = pts[ri + 1][si]
 			tri(a, b2, d, shade(col, j))
 			tri(a, d, e, shade(col, j))
+	_end()
 
 
 ## scheggia: due piramidi unite per la base (rombo), col vertice sporcato: forma tagliente, 8 facce
@@ -630,10 +739,12 @@ func shard(p0: Vector3, p1: Vector3, w1_: float, w2_: float, col: Color, t := 0.
 		var k := 1.0 + rn.randf_range(-wob, wob)
 		ring.append(c + (dirs[i] as Vector3) * float(ws[i]) * k + d * rn.randf_range(-wob, wob) * ln * 0.25)
 	var low := Color(col.r * 0.8, col.g * 0.8, col.b * 0.82, col.a)
+	_prim(col, d)
 	for i in 4:
 		var n := (i + 1) % 4
 		tri(p1, ring[i], ring[n], shade(col, j))
 		tri(p0, ring[n], ring[i], shade(low, j))
+	_end()
 
 
 func scale_xz(sx: float, sz2: float) -> void:
@@ -791,5 +902,9 @@ func mesh() -> ArrayMesh:
 	arrays[Mesh.ARRAY_COLOR] = c
 	var m := ArrayMesh.new()
 	if v.size() > 0:
-		m.add_surface_from_arrays(Mesh.PRIMITIVE_TRIANGLES, arrays)
+		if tagged:
+			arrays[Mesh.ARRAY_CUSTOM0] = mats()
+			m.add_surface_from_arrays(Mesh.PRIMITIVE_TRIANGLES, arrays, [], {}, Mesh.ARRAY_CUSTOM_RGBA_FLOAT << Mesh.ARRAY_FORMAT_CUSTOM0_SHIFT)
+		else:
+			m.add_surface_from_arrays(Mesh.PRIMITIVE_TRIANGLES, arrays)
 	return m

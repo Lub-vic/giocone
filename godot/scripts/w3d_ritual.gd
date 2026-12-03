@@ -6,6 +6,7 @@ extends W3DDream
 ## All'istante "simon" della cutscene la regia si ferma e tocca al giocatore ripetere le parole dell'anziano:
 ## sono tre, ognuna con tre gemelle sbagliate. Alla terza arriva il colpo di tosse, qualunque cosa si scelga.
 
+const SCENE := "res://scenes/rituale/scenario.tscn"
 ## le tre parole, divise in sillabe: si ripetono sillaba per sillaba
 const WORDS := [["KLAATHU", ["KLA", "A", "THU"]], ["VERADA", ["VE", "RA", "DA"]], ["NIKTUM", ["NIK", "TUM"]]]
 ## le sillabe gemelle (sbagliate): a ogni domanda se ne pescano alcune a caso, cosi' non si impara a scartarle
@@ -47,6 +48,7 @@ var grips: Array = []          # le mani in prima persona: [nodo, aperta, chiusa
 var hands: Array = []          # [nodo, posizione, ritardo]
 var cracks: Array = []         # [nodo, materiale]
 var portal: Array = []         # [materiale, colore pieno]
+var fixed: Node3D               # la scenografia ferma (dalla scena di Godot)
 var fumes: Array = []          # [nodo, materiale, partenza, fase]
 var mists: Array = []          # [nodo, partenza, fase]
 var bolt: Node3D
@@ -264,6 +266,7 @@ func _add_mesh(m: ClimbSet.Mesher, parent: Node3D, strength := 3.1) -> MeshInsta
 	var mi := MeshInstance3D.new()
 	mi.mesh = m.mesh()
 	mi.material_override = _mat_for(strength)
+	mi.set_meta("mat", "set%.1f" % strength)      # nel gioco prende il materiale vivo (fulmine, superfici dipinte)
 	mi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 	parent.add_child(mi)
 	return mi
@@ -287,81 +290,21 @@ static func ground_y(x: float, z: float) -> float:
 	return maxf(-4.8, minf(side if out > 0.0 else 0.0, along - 0.15 - off * 0.22))
 
 
+## la scenografia ferma e' la scena di Godot SCENE (si modifica nell'editor di Godot, un nodo per gruppo); qui restano
+## le cose che si muovono: il fulmine, il portale, i morti, la nebbia
 func _build_set() -> void:
 	var rng := RandomNumberGenerator.new()
 	rng.seed = 1992
-	_sky(rng)
-	_landscape(rng)
-	var m := ClimbSet.Mesher.new()
-	_ground(m, rng)
-	# la scalinata di pietra: gradini larghi, appena diversi
-	for k in 32:
-		var z2 := 4.0 + k * 0.5 + 0.25
-		var top := stair_y(z2)
-		var x2 := 0.3 - 1.9
-		while x2 < 2.1:
-			var w := rng.randf_range(1.1, 2.0)
-			w = minf(w, 2.2 - x2)
-			_b(m, Vector3(x2 + w * 0.5, top - 0.35, z2), Vector3(w - 0.04, 0.7, 0.52), ClimbSet.tone("#3e485c", rng.randf_range(0.9, 1.08)))
-			x2 += w
-	# poche lastre piatte davanti al dolmen
-	for slab: Array in [[-1.1, 0.7, 1.5], [0.5, 0.3, 1.1], [0.2, 1.9, 1.3], [-0.3, 3.2, 1.7], [1.5, 2.6, 0.9], [-2.4, 1.7, 1.0], [0.8, -1.4, 1.6], [-2.1, -0.8, 1.1]]:
-		_b(m, Vector3(slab[0], 0.0, slab[1]), Vector3(slab[2], 0.09, float(slab[2]) * rng.randf_range(0.55, 0.8)),
-				ClimbSet.tone("#333e50", rng.randf_range(0.92, 1.08)), Basis(Vector3.UP, rng.randf_range(-0.5, 0.5)))
-	_dolmen(m, rng)
-	_graves(m, rng)
-	# l'albero enorme e contorto a sinistra, e pochi sterpi
-	var trees := ClimbSet.new()
-	var u := 1.0 / ClimbSet.V
-	var black_wood := "#12121c"
-	var trunk := [Vector3(-6.0, -0.4, -1.4), Vector3(-5.5, 1.5, -1.7), Vector3(-6.1, 3.0, -1.5), Vector3(-5.2, 4.3, -1.9)]
-	for t2 in trunk.size() - 1:
-		_stick(m, trunk[t2], trunk[t2 + 1], 0.85 - t2 * 0.2, ClimbSet.tone(black_wood, 1.0))
-	for br: Array in [[1, Vector3(0.9, 0.7, 0.2), 3.0], [2, Vector3(-1.0, 0.6, 0.1), 3.2], [3, Vector3(0.7, 0.8, -0.1), 3.0], [3, Vector3(-0.5, 1.0, 0.0), 2.6], [2, Vector3(1.0, 0.25, 0.4), 2.2]]:
-		trees._dead_tree(m, (trunk[br[0]] as Vector3) * u, br[1], float(br[2]) * u, 0.26 * u, 4, rng)
-	for k2 in 4:      # le radici
-		_stick(m, Vector3(-6.0, 0.35, -1.4), Vector3(-6.0, -0.1, -1.4) + Vector3.FORWARD.rotated(Vector3.UP, k2 * 1.7 + 0.4) * 1.5, 0.3, ClimbSet.tone(black_wood, 1.1))
-	for bush: Vector3 in [Vector3(7.8, 0.0, -2.6), Vector3(-4.2, 0.0, 6.6), Vector3(5.4, 0.0, 9.4)]:
-		var base0 := Vector3(bush.x, ground_y(bush.x, bush.z) - 0.1, bush.z)
-		trees._dead_tree(m, base0 * u, Vector3(rng.randf_range(-0.2, 0.2), 1.0, rng.randf_range(-0.2, 0.2)), rng.randf_range(1.7, 2.6) * u, 0.1 * u, 3, rng)
-	# i boschi in basso, nella valle
-	for i3 in 210:
-		var a3 := rng.randf() * TAU
-		var d3 := rng.randf_range(12.0, 21.0)
-		var at3 := Vector3(cos(a3) * d3, -4.8, sin(a3) * d3)
-		if Vector2(at3.x + 10.5, at3.z + 19.5).length() > 7.0 and not (at3.z < -8.0 and absf(at3.x + 4.0) < 9.0):
-			trees._pine(m, at3 * u, rng.randf_range(2.2, 5.0) * u, rng)
-	_add_mesh(m, root)
+	if ResourceLoader.exists(SCENE):
+		fixed = (load(SCENE) as PackedScene).instantiate()
+		root.add_child(fixed)
+		SceneBake.live_materials(fixed, {"set3.1": _mat_for(3.1), "set3.0": _mat_for(3.0)})
+	else:
+		push_error("manca la scena del rituale: " + SCENE)
+	_build_bolt(rng)
 	_build_portal()
 	_build_dead(rng)
 	_build_air(rng)
-
-
-## la terra: grandi facce appena mosse, scura e quasi di un colore, perche' le sagome sopra si leggano
-func _ground(m: ClimbSet.Mesher, rng: RandomNumberGenerator) -> void:
-	var step_n := 1.0
-	var nx := 36
-	var nz := 38
-	var grid: Array = []
-	for j in nz + 1:
-		var row: Array = []
-		for i in nx + 1:
-			var x := -18.0 + i * step_n + rng.randf_range(-0.22, 0.22)
-			var z := -15.0 + j * step_n + rng.randf_range(-0.22, 0.22)
-			var y := ground_y(x, z)
-			y += rng.randf_range(-0.05, 0.015) if y > -0.4 else rng.randf_range(-0.22, 0.16)
-			row.append(Vector3(x, y, z))
-		grid.append(row)
-	for j2 in nz:
-		for i2 in nx:
-			var a: Vector3 = grid[j2][i2]
-			var b: Vector3 = grid[j2][i2 + 1]
-			var c: Vector3 = grid[j2 + 1][i2 + 1]
-			var d: Vector3 = grid[j2 + 1][i2]
-			var col := ClimbSet.tone("#27303f", rng.randf_range(0.93, 1.07) * (1.0 if a.y > -0.6 else 0.82))
-			m.tri(a, b, c, col)
-			m.tri(a, c, d, col)
-	_b(m, Vector3(0, -5.1, 3.0), Vector3(80, 0.3, 80), ClimbSet.tone("#10161e", 1.0))
 
 
 func _stick(m: ClimbSet.Mesher, from: Vector3, to: Vector3, thick: float, col: Color) -> void:
@@ -371,110 +314,8 @@ func _stick(m: ClimbSet.Mesher, from: Vector3, to: Vector3, thick: float, col: C
 	_b(m, (from + to) * 0.5, Vector3(thick, d.length() + thick * 0.4, thick), col, Basis(side, n, side.cross(n)))
 
 
-## il dolmen: due pilastri di pietre, le lastre impilate in cima e, davanti, il masso su cui sta il libro
-func _dolmen(m: ClimbSet.Mesher, rng: RandomNumberGenerator) -> void:
-	for px: float in [-0.75, 1.95]:
-		var y := 0.0
-		while y < 2.45:
-			var h := rng.randf_range(0.6, 0.85)
-			h = minf(h, 2.5 - y)
-			_b(m, Vector3(px + rng.randf_range(-0.05, 0.05), y + h * 0.5, -2.7), Vector3(rng.randf_range(0.82, 0.96), h - 0.035, rng.randf_range(0.86, 1.0)),
-					ClimbSet.tone("#566076", rng.randf_range(0.86, 1.06)), Basis(Vector3.UP, rng.randf_range(-0.14, 0.14)))
-			y += h
-	for slab: Array in [[2.65, 4.3, 0.42, 1.7, 0.03], [3.06, 3.5, 0.34, 1.4, -0.05], [3.37, 2.3, 0.28, 1.15, 0.07]]:
-		_b(m, Vector3(0.6, slab[0], -2.7), Vector3(slab[1], slab[2], slab[3]), ClimbSet.tone("#5c667c", rng.randf_range(0.92, 1.06)),
-				Basis(Vector3.BACK, float(slab[4])) * Basis(Vector3.UP, rng.randf_range(-0.08, 0.08)))
-	_b(m, Vector3(1.45, 0.4, 0.25), Vector3(0.75, 0.8, 0.65), ClimbSet.tone("#465064", 0.9), Basis(Vector3.UP, 0.3))
-	_b(m, Vector3(1.45, 0.89, 0.25), Vector3(1.3, 0.2, 1.0), ClimbSet.tone("#606a80", 1.0), Basis(Vector3.UP, 0.18))
-
-
-## il cimitero tutto intorno, come nel film: obelischi, lapidi e croci dalle sagome pulite. Davanti all'obiettivo
-## resta sgombro; i piu' alti stanno in fondo
-func _graves(m: ClimbSet.Mesher, rng: RandomNumberGenerator) -> void:
-	for o: Array in [[-4.5, -4.9, 3.7], [4.3, -4.3, 4.4], [-2.4, -7.0, 2.8], [3.1, -7.3, 3.2], [6.7, -5.4, 3.5], [-7.4, -4.6, 3.0],
-			[6.9, -0.7, 2.7], [-7.5, 1.3, 2.4], [5.7, 2.9, 1.9], [-3.9, 8.2, 2.5], [4.3, 11.6, 2.3], [-4.8, 14.6, 2.0], [9.6, -3.0, 2.6], [-0.6, -8.3, 2.0]]:
-		_obelisk(m, Vector3(o[0], ground_y(o[0], o[1]) - 0.12, o[1]), o[2], rng)
-	var stones := [[-3.2, -3.5], [-4.9, -2.9], [-1.9, -5.3], [2.7, -4.8], [4.0, -2.5], [5.4, -3.3], [4.6, 0.6], [3.7, 1.8], [6.0, 1.2], [-4.4, 1.8],
-			[-5.6, 0.0], [-3.5, 3.1], [-5.8, 2.9], [5.2, -1.2], [1.4, -5.9], [-6.2, -3.4], [3.4, -6.0], [-3.6, -6.1], [7.8, 0.4], [-7.9, -1.6],
-			[-2.9, 5.6], [3.2, 6.1], [-3.2, 7.1], [3.6, 7.9], [-2.9, 10.2], [3.3, 9.4], [-3.5, 12.4], [3.0, 13.4], [-3.0, 16.2], [3.4, 15.9],
-			[-5.4, 4.8], [5.9, 4.4], [7.2, -3.4], [-9.0, -3.0]]
-	for i in stones.size():
-		var x: float = stones[i][0]
-		var z: float = stones[i][1]
-		var sp := Vector3(x, ground_y(x, z), z)
-		var turn := Basis(Vector3.UP, rng.randf_range(-0.28, 0.28)) * Basis(Vector3.BACK, rng.randf_range(-0.13, 0.13))
-		var col := ClimbSet.tone("#525c72", rng.randf_range(0.84, 1.1))
-		var h := rng.randf_range(0.85, 1.35)
-		_b(m, sp + Vector3(0, 0.03, 0), Vector3(0.92, 0.18, 0.5), col.darkened(0.3), turn)      # lo zoccolo
-		if i % 3 == 1:      # croce
-			_b(m, sp + turn * Vector3(0, h * 0.6, 0), Vector3(0.2, h * 1.2, 0.17), col, turn)
-			_b(m, sp + turn * Vector3(0, h * 0.86, 0), Vector3(0.74, 0.19, 0.17), col, turn)
-		else:      # lapide dalla cima tonda
-			var wide := rng.randf_range(0.56, 0.74)
-			_b(m, sp + turn * Vector3(0, h * 0.42, 0), Vector3(wide, h * 0.84, 0.2), col, turn)
-			for step_n in 3:
-				var shrink: float = [0.88, 0.66, 0.36][step_n]
-				_b(m, sp + turn * Vector3(0, h * 0.84 + 0.045 + step_n * 0.085, 0), Vector3(wide * shrink, 0.09, 0.2), col, turn)
-
-
-## un obelisco: lo zoccolo a due gradini, il fusto che si assottiglia e la punta
-func _obelisk(m: ClimbSet.Mesher, at: Vector3, tall: float, rng: RandomNumberGenerator) -> void:
-	var turn := Basis(Vector3.UP, rng.randf_range(-0.3, 0.3)) * Basis(Vector3.BACK, rng.randf_range(-0.045, 0.045))
-	var col := ClimbSet.tone("#57627a", rng.randf_range(0.86, 1.08))
-	var wide := 0.14 + tall * 0.055
-	_b(m, at + turn * Vector3(0, 0.14, 0), Vector3(wide * 3.1, 0.3, wide * 3.1), col.darkened(0.22), turn)
-	_b(m, at + turn * Vector3(0, 0.42, 0), Vector3(wide * 2.4, 0.3, wide * 2.4), col.darkened(0.1), turn)
-	var low := 0.55
-	var high := tall * 0.88
-	var top := wide * 0.62
-	var corner := func(r: float, y: float, k: int) -> Vector3:
-		return at + turn * Vector3(r if k == 1 or k == 2 else -r, y, r if k >= 2 else -r)
-	for k2 in 4:
-		var n := (k2 + 1) % 4
-		var face: Color = col.darkened(0.07 * (k2 % 2))
-		m.quad(corner.call(wide, low, k2), corner.call(wide, low, n), corner.call(top, high, n), corner.call(top, high, k2), face)
-		m.tri(corner.call(top, high, k2), corner.call(top, high, n), at + turn * Vector3(0, tall, 0), face.lightened(0.08))
-
-
-static var _noise: FastNoiseLite
-
-
-## rumore morbido 0..1
-static func noise3(p: Vector3) -> float:
-	if _noise == null:
-		_noise = FastNoiseLite.new()
-		_noise.noise_type = FastNoiseLite.TYPE_VALUE
-		_noise.frequency = 1.0
-		_noise.fractal_type = FastNoiseLite.FRACTAL_NONE
-	return clampf(_noise.get_noise_3dv(p) * 0.5 + 0.5, 0.0, 1.0)
-
-
-## il cielo: una volta liscia, accesa in basso e nera in alto, con la luna e le stelle
-func _sky(rng: RandomNumberGenerator) -> void:
-	var m := ClimbSet.Mesher.new()
-	var bands := [[-6.0, Color(0.07, 0.16, 0.29)], [-1.0, Color(0.11, 0.25, 0.42)], [2.5, Color(0.065, 0.16, 0.3)],
-			[6.0, Color(0.025, 0.065, 0.15)], [11.0, Color(0.008, 0.022, 0.065)], [18.0, Color(0.003, 0.008, 0.028)], [32.0, Color(0.001, 0.003, 0.012)]]
-	for s in 48:
-		var a0 := TAU * s / 48.0
-		var a1 := TAU * (s + 1) / 48.0
-		var p0 := Vector3(sin(a0), 0, cos(a0)) * 37.0
-		var p1 := Vector3(sin(a1), 0, cos(a1)) * 37.0
-		for i in bands.size() - 1:
-			var low: Color = bands[i][1]
-			var high: Color = bands[i + 1][1]
-			var y0: float = bands[i][0]
-			var y1: float = bands[i + 1][0]
-			_tint(m, [p0 + Vector3(0, y0, 4), p1 + Vector3(0, y0, 4), p1 + Vector3(0, y1, 4), p0 + Vector3(0, y1, 4)], [low, low, high, high])
-	_box(root, Vector3(0, 32.0, 4.0), Vector3(90, 0.2, 90), _paint(Color(0.001, 0.003, 0.012)))
-	_flat_mesh(m)
-	var star := _paint(Color(0.7, 0.82, 1.0))
-	for i3 in 170:
-		var a2 := rng.randf() * TAU
-		_box(root, Vector3(sin(a2) * 36.4, rng.randf_range(5.0, 26.0), cos(a2) * 36.4 + 4.0), Vector3.ONE * rng.randf_range(0.035, 0.12), star)
-	_moon(Vector3(8.6, 10.2, -28.0), 1.35)
-	# il chiarore basso alle spalle: e' lui che trasforma lapidi, albero e figure in sagome
-	_soft(root, Vector3(1.5, 0.6, -33.0), Vector2(46.0, 15.0), Color(0.2, 0.46, 0.78, 0.6))
-	_soft(root, Vector3(0.6, 0.4, -15.0), Vector2(15.0, 5.5), Color(0.28, 0.58, 0.9, 0.36))
+## il fulmine sopra la collina: si accende con i colpi della regia (resta nel codice)
+func _build_bolt(rng: RandomNumberGenerator) -> void:
 	bolt = Node3D.new()
 	root.add_child(bolt)
 	var white := _paint(Color(0.85, 0.93, 1.0))
@@ -487,101 +328,6 @@ func _sky(rng: RandomNumberGenerator) -> void:
 			_box(bolt, to + Vector3(-0.7, -0.6, 0), Vector3(0.07, 1.9, 0.07), white, Vector3(0, 0, -0.9))
 		from = to
 	bolt.visible = false
-
-
-## quattro triangoli colorati per vertice (sfumature lisce)
-func _tint(m: ClimbSet.Mesher, p: Array, c: Array) -> void:
-	m.used = true
-	for i: int in [0, 1, 2, 0, 2, 3]:
-		m.st.set_color(c[i])
-		m.st.add_vertex(p[i])
-
-
-## una mesh a tinte dipinte: niente luci ne' foschia del gioco
-func _flat_mesh(m: ClimbSet.Mesher) -> void:
-	var mi := MeshInstance3D.new()
-	mi.mesh = m.mesh()
-	var mat0 := _paint(Color.WHITE)
-	mat0.vertex_color_use_as_albedo = true
-	mat0.vertex_color_is_srgb = true
-	mat0.cull_mode = BaseMaterial3D.CULL_DISABLED
-	mi.material_override = mat0
-	mi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
-	root.add_child(mi)
-
-
-## la luna: un disco di quadretti con i suoi mari, e l'alone
-func _moon(at: Vector3, r: float) -> void:
-	var m := ClimbSet.Mesher.new()
-	var side := r / 13.0
-	for x in range(-13, 14):
-		for y in range(-13, 14):
-			var d := Vector2(x, y).length() / 13.0
-			if d > 1.0:
-				continue
-			var sea := noise3(Vector3(x * 0.24, y * 0.24, 4.0))
-			var k := 1.0 - maxf(sea - 0.5, 0.0) * 0.75 - d * d * 0.16
-			var c := Color(0.82 * k, 0.9 * k, 1.0 * k)
-			var o := at + Vector3(x * side, y * side, 0)
-			_tint(m, [o, o + Vector3(side, 0, 0), o + Vector3(side, side, 0), o + Vector3(0, side, 0)], [c, c, c, c])
-	_flat_mesh(m)
-	_soft(root, at + Vector3(0, 0, -0.4), Vector2.ONE * r * 5.5, Color(0.3, 0.52, 0.85, 0.42))
-
-
-## lontano: quattro file di monti sempre piu' chiari (l'aria li sbiadisce), con la foschia nelle conche, e la valle di
-## Vespra con le finestre accese e il Campanile Caduto: e' verso di li' che andranno i morti
-func _landscape(rng: RandomNumberGenerator) -> void:
-	var ridges := [[23.0, -2.9, 2.2, Color(0.008, 0.018, 0.04), Color(0.035, 0.085, 0.16)],
-			[27.5, -1.7, 3.2, Color(0.016, 0.038, 0.078), Color(0.06, 0.14, 0.25)],
-			[31.0, -0.4, 4.6, Color(0.032, 0.072, 0.14), Color(0.085, 0.19, 0.33)],
-			[34.5, 0.8, 6.2, Color(0.05, 0.11, 0.2), Color(0.1, 0.22, 0.37)]]
-	for i in ridges.size():
-		var row: Array = ridges[i]
-		var m := ClimbSet.Mesher.new()
-		var rad: float = row[0]
-		var prev := Vector3.ZERO
-		for s in 241:
-			var a := TAU * s / 240.0
-			var ring := Vector3(cos(a), 0, sin(a)) * 2.0
-			var shape := noise3(ring * 2.3 + Vector3(i * 7.0, 0, 0)) * 0.62 + noise3(ring * 6.5 + Vector3(0, i * 11.0, 0)) * 0.28 \
-					+ noise3(ring * 19.0) * 0.1
-			var top: float = float(row[1]) + pow(shape, 1.7) * float(row[2]) * 1.5
-			var p := Vector3(sin(a) * rad, top, cos(a) * rad + 4.0)
-			if s > 0:
-				var dark: Color = row[3]
-				var mist: Color = row[4]
-				var crest := dark.lerp(mist, 0.12)
-				_tint(m, [Vector3(prev.x, -6.5, prev.z), Vector3(p.x, -6.5, p.z), Vector3(p.x, p.y - 2.6, p.z), Vector3(prev.x, prev.y - 2.6, prev.z)], [mist, mist, dark, dark])
-				_tint(m, [Vector3(prev.x, prev.y - 2.6, prev.z), Vector3(p.x, p.y - 2.6, p.z), p, prev], [dark, dark, crest, crest])
-			prev = p
-		_flat_mesh(m)
-	_village(rng, Vector3(-10.5, -0.75, -19.5))
-
-
-func _village(rng: RandomNumberGenerator, at: Vector3) -> void:
-	var m := ClimbSet.Mesher.new()
-	var wall := ClimbSet.tone("#1c2638", 1.0)
-	var roof := ClimbSet.tone("#10172a", 1.0)
-	var lit := _paint(Color(1.0, 0.62, 0.22))
-	for k1 in 5:      # il colle su cui sta
-		_b(m, at + Vector3(0, -0.35 - k1 * 0.9, 0), Vector3(9.6 + k1 * 2.4, 0.9, 5.4 + k1 * 1.5), ClimbSet.tone("#0e1626", 1.0 - k1 * 0.07), Basis(Vector3.UP, k1 * 0.13))
-	for i in 26:
-		var p := at + Vector3(rng.randf_range(-4.6, 4.6), 0.0, rng.randf_range(-2.6, 2.6))
-		var w := rng.randf_range(0.5, 1.0)
-		var h := rng.randf_range(0.45, 0.95)
-		var turn := Basis(Vector3.UP, rng.randf_range(-0.5, 0.5))
-		_b(m, p + Vector3(0, h * 0.5, 0), Vector3(w, h, w * 0.8), wall.darkened(rng.randf() * 0.25), turn)
-		for step_n in 3:      # il tetto a punta, a gradoni
-			_b(m, p + Vector3(0, h + 0.07 + step_n * 0.13, 0), Vector3(w * (1.05 - step_n * 0.34), 0.14, w * 0.86), roof, turn)
-		if rng.randf() < 0.62:
-			_box(root, p + turn * Vector3(rng.randf_range(-w * 0.3, w * 0.3), h * 0.55, w * 0.42), Vector3(0.09, 0.13, 0.03), lit)
-	var tower := at + Vector3(2.9, 0.0, -1.0)      # il campanile spezzato
-	_b(m, tower + Vector3(0, 1.7, 0), Vector3(0.75, 3.4, 0.75), wall)
-	_b(m, tower + Vector3(-0.2, 3.65, 0), Vector3(0.34, 0.6, 0.75), wall)
-	_b(m, tower + Vector3(0.26, 3.5, 0), Vector3(0.22, 0.26, 0.75), wall)
-	_box(root, tower + Vector3(0, 2.7, 0.39), Vector3(0.16, 0.34, 0.03), lit)
-	_add_mesh(m, root, 3.0)
-	_soft(root, at + Vector3(0.4, 0.9, 3.2), Vector2(9.0, 2.8), Color(0.8, 0.44, 0.14, 0.24))
 
 
 ## la luce nel vano del dolmen: appena accennata prima, accesa dopo l'errore

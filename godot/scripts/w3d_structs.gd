@@ -157,6 +157,8 @@ static func build(k: String, o: W3DBuilder, p: Vector2, yaw: float, r: RandomNum
 			_rock_arch(o, t, p, yaw, r, cols)
 		"bone_ribs":
 			_ribs(o, t, p, yaw, r, cols)
+	o.mat = W3DBuilder.M_NONE
+	o.grain = Vector3.ZERO
 	return true
 
 
@@ -187,9 +189,12 @@ static func _beam_z(o: W3DBuilder, t: Transform3D, pos: Vector3, len: float, rad
 static func _roof(o: W3DBuilder, t: Transform3D, ctr: Vector3, len: float, wid: float, rise: float, col: Color) -> void:
 	var ang := atan2(rise, wid * 0.5)
 	var sl := sqrt(rise * rise + wid * wid * 0.25) + 0.25
+	var was := o.mat
+	o.mat = W3DBuilder.M_THATCH if W3DBuilder.guess(col) == W3DBuilder.M_THATCH else W3DBuilder.M_TILE
 	for sg in [-1.0, 1.0]:
 		o.box(t * Transform3D(Basis(Vector3.RIGHT, sg * ang), ctr + Vector3(0, rise * 0.5, sg * wid * 0.25)), Vector3(len, 0.14, sl), col, 0.1, 8)
 	o.box(t * Transform3D(Basis.IDENTITY, ctr + Vector3(0, rise + 0.03, 0)), Vector3(len + 0.1, 0.12, 0.2), _dk(col, 0.7), 0.06, 8)
+	o.mat = was
 
 
 static func _dk(c: Color, k: float) -> Color:
@@ -224,7 +229,9 @@ static func _mill(o: W3DBuilder, t: Transform3D, p: Vector2, yaw: float, r: Rand
 		_bxr(o, t, hub + Vector3(0, 0, 0.35), rot, Vector3(0.18, 5.6, 0.14), WOOD)
 		var along := rot * Vector3(0, 1.85, 0)
 		var side := rot * Vector3(0.38, 0, 0)
+		o.mat = W3DBuilder.M_PLAIN      # la tela delle pale
 		_bxr(o, t, hub + Vector3(0, 0, 0.42) + along + side, rot, Vector3(0.7, 3.1, 0.06), Color(0.5, 0.45, 0.36), 0.06)
+		o.mat = W3DBuilder.M_NONE
 		_bxr(o, t, hub + Vector3(0, 0, 0.46) + along + side, rot, Vector3(0.06, 3.1, 0.06), WOOD_D, 0.02)
 	for sx in 3:
 		_bx(o, t, Vector3(-2.4 + sx * 0.5, 0.2, 2.8), Vector3(0.4, 0.4, 0.4), Color(0.5, 0.42, 0.2), 0.1)
@@ -233,7 +240,11 @@ static func _mill(o: W3DBuilder, t: Transform3D, p: Vector2, yaw: float, r: Rand
 
 static func _barn(o: W3DBuilder, t: Transform3D, p: Vector2, yaw: float, r: RandomNumberGenerator, cols: Array, lamps: Array) -> void:
 	var red := Color(0.33, 0.14, 0.1)
+	o.mat = W3DBuilder.M_WOOD      # assi verticali dipinte di rosso
+	o.grain = Vector3.UP
 	_bx(o, t, Vector3(0, 1.7, 0), Vector3(7.2, 3.4, 5.0), red, 0.1)
+	o.mat = W3DBuilder.M_NONE
+	o.grain = Vector3.ZERO
 	_bx(o, t, Vector3(0, 0.15, 0), Vector3(7.5, 0.3, 5.3), STONE, 0.1)
 	_roof(o, t, Vector3(0, 3.4, 0), 7.8, 5.6, 2.0, Color(0.2, 0.14, 0.11))
 	# portone a due ante con croci di legno
@@ -334,7 +345,9 @@ static func _swamp_hut(o: W3DBuilder, t: Transform3D, p: Vector2, yaw: float, r:
 			_cy(o, t, Vector3(sx, 0, sz), 0.16, 0.13, 1.5, 5, WOOD_D)
 	_bx(o, t, Vector3(0, 1.55, 0), Vector3(3.6, 0.14, 2.8), WOOD_L)
 	_bx(o, t, Vector3(0, 2.4, 0), Vector3(2.8, 1.6, 2.0), WOOD, 0.1)
+	o.mat = W3DBuilder.M_THATCH      # tetto di canne
 	_cy(o, t, Vector3(0, 3.1, 0), 2.5, 0.05, 1.7, 6, Color(0.24, 0.27, 0.12), 0.14)
+	o.mat = W3DBuilder.M_NONE
 	_bx(o, t, Vector3(0, 2.2, 1.03), Vector3(0.7, 1.2, 0.08), WOOD_D)
 	_bx(o, t, Vector3(1.0, 2.6, 1.03), Vector3(0.45, 0.45, 0.08), Color(0.7, 1.0, 0.6, 0.18))
 	_bxr(o, t, Vector3(0, 0.8, 2.1), Basis(Vector3(1, 0, 0), 0.55), Vector3(0.7, 2.0, 0.07), WOOD_L, 0.05)       # scaletta
@@ -367,9 +380,11 @@ static func _ice_cabin(o: W3DBuilder, t: Transform3D, p: Vector2, r: RandomNumbe
 
 static func _smelter(o: W3DBuilder, t: Transform3D, p: Vector2, yaw: float, r: RandomNumberGenerator, cols: Array, lamps: Array) -> void:
 	var brick := Color(0.3, 0.14, 0.1)
+	o.mat = W3DBuilder.M_STONE      # mattoni
 	_bx(o, t, Vector3(0, 0.8, 0), Vector3(3.6, 1.6, 3.0), brick, 0.1)
 	_cy(o, t, Vector3(0, 1.6, 0), 1.3, 0.95, 3.4, 8, Color(0.26, 0.12, 0.09), 0.1)
 	_cy(o, t, Vector3(0, 5.0, 0), 0.7, 0.5, 4.2, 8, Color(0.2, 0.1, 0.08), 0.1)
+	o.mat = W3DBuilder.M_NONE
 	_cy(o, t, Vector3(0, 9.2, 0), 0.62, 0.62, 0.35, 8, Color(0.12, 0.08, 0.07), 0.05)
 	_cy(o, t, Vector3(0, 9.3, 0), 0.45, 0.4, 0.05, 8, Color(1.0, 0.45, 0.12, 0.1), 0.0)
 	_bx(o, t, Vector3(0, 0.7, 1.55), Vector3(1.4, 1.1, 0.15), Color(1.0, 0.5, 0.15, 0.12))         # bocca del forno
@@ -475,7 +490,9 @@ static func _limb(o: W3DBuilder, t: Transform3D, pos: Vector3, rot: Basis, len: 
 
 
 static func _mushroom(o: W3DBuilder, t: Transform3D, pos: Vector3, h: float, cap: float, col: Color, glow: Color) -> void:
+	o.mat = W3DBuilder.M_PLAIN
 	_cy(o, t, pos, cap * 0.2, cap * 0.14, h, 6, Color(0.7, 0.68, 0.6), 0.1)
+	o.mat = W3DBuilder.M_NONE
 	o.blob(t * (pos + Vector3(0, h, 0)), Vector3(cap, cap * 0.55, cap), col, 8, 4, 0.1, 0.05)
 	o.blob(t * (pos + Vector3(0, h + cap * 0.2, 0)), Vector3(cap * 0.5, cap * 0.36, cap * 0.5), glow, 6, 3, 0.1, 0.03)
 
@@ -587,6 +604,7 @@ static func _rock_arch(o: W3DBuilder, t: Transform3D, p: Vector2, yaw: float, r:
 
 
 static func _ribs(o: W3DBuilder, t: Transform3D, p: Vector2, yaw: float, r: RandomNumberGenerator, cols: Array) -> void:
+	o.mat = W3DBuilder.M_PLAIN      # ossa: ne' pietra ne' legno
 	for q in 7:
 		var x := -2.6 + q * 0.85
 		var sc := 1.0 - absf(q - 3) * 0.14
@@ -600,6 +618,7 @@ static func _ribs(o: W3DBuilder, t: Transform3D, p: Vector2, yaw: float, r: Rand
 	o.box(t * Transform3D(Basis.IDENTITY, Vector3(0, 0.08, 0)), Vector3(6.4, 0.16, 0.22), Color(0.6, 0.57, 0.5), 0.08, 8)
 	o.rock(t * Vector3(3.6, 0.5, 0.2), Vector3(1.1, 0.8, 0.9), BONE, 0.1, 0.25, 0.4)      # cranio
 	o.rock(t * Vector3(4.2, 0.35, 0.2), Vector3(0.7, 0.45, 0.55), BONE.lerp(Color.BLACK, 0.1), 0.1, 0.25, 0.2)
+	o.mat = W3DBuilder.M_NONE
 	_cbox(cols, p, yaw, Vector2(0.4, 0), Vector2(3.5, 0.5))
 
 
