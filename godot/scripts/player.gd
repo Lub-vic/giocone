@@ -631,7 +631,7 @@ func _process(dt: float) -> void:
 		main.item_use()
 	# bolla spazio-temporale: un tasto, un oggetto a caso
 	chrono = minf(Chrono.MAX_E, chrono + 0.6 * dt)
-	if act("summon") and idle() and not main.side_scroll_active:
+	if act("summon") and not main.side_scroll_active and (idle() or main.can_throw_chrono_bubble()):
 		main.summon()
 	if not veh.is_empty():
 		veh_tick(dt)

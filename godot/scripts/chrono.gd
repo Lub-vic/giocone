@@ -5,6 +5,12 @@ extends RefCounted
 
 const MAX_E := 100.0        # carica massima del Cronotone
 const COST := 100.0         # costo di un'evocazione
+const THROW_RADIUS := 78.0
+const THROW_DAMAGE_MULT := 1.15
+const THROW_SLOW_SECONDS := 2.8
+const THROW_DISPLACE_CHANCE := 0.10
+const THROW_FUTURE_RETURN_CHANCE := 0.22
+const THROW_FUTURE_RETURN_SECONDS := Vector2(1.5, 2.5)
 const GUN_P := 0.12         # probabilita' fissa che esca un'arma dal futuro (se ce n'e' una sbloccata)
 const PITY_MAX := 3         # dopo tanti oggetti inutili di fila, il prossimo e' garantito utile
 
@@ -363,6 +369,67 @@ static func _use(main, id: String) -> void:
 			main.burst(pl.position + pl.face * 40.0, Color(0.85, 0.65, 0.35), 40, 110.0, 0.6)
 			pl.shock(pl.position + pl.face * 45.0, 50, Color(0.85, 0.65, 0.35))
 			main.shake(4.0)
+
+
+## L'oggetto lanciato collassa in una bolla che ferisce e rallenta i nemici vicini.
+static func throw_impact(main, pos: Vector2, col: Color) -> void:
+	var pl: Player = main.player
+	for e in main.enemies.duplicate():
+		if not is_instance_valid(e) or e.dying:
+			continue
+		var offset: Vector2 = e.position - pos
+		if offset.length() > THROW_RADIUS + e.radius:
+			continue
+		e.apply_status("slow", THROW_SLOW_SECONDS, 0.0)
+		e.hurt(pl.bd() * THROW_DAMAGE_MULT, offset.normalized() if offset.length_squared() > 0.001 else Vector2.UP, 80.0, false)
+		if not e.dying and randf() < THROW_DISPLACE_CHANCE:
+			_exile_enemy(main, e, randf() < THROW_FUTURE_RETURN_CHANCE)
+	main.burst(pos, col, 44, 90.0, 0.65)
+	pl.shock(pos, int(THROW_RADIUS), col)
+	main.snd("slam")
+	main.shake(3.0)
+
+
+static func _exile_enemy(main, e: Enemy, future_return: bool, future_delay := -1.0) -> bool:
+	if e.is_boss or e.champ or e.dying:
+		return false
+	var kind := e.kind
+	var pos: Vector2 = e.position
+	var area := str(main.area)
+	e.visible = false
+	e.set_process(false)
+	main.enemies.erase(e)
+	main.side_scroll_enemies.erase(e)
+	main.burst(pos, Color(0.55, 0.35, 1.0), 22, 55.0, 0.5)
+	e.queue_free()
+	if future_return:
+		_schedule_future_enemy(main, kind, pos, area, future_delay)
+	return true
+
+
+static func _schedule_future_enemy(main, kind: String, pos: Vector2, area: String, delay := -1.0) -> void:
+	var timer := Timer.new()
+	timer.one_shot = true
+	timer.wait_time = randf_range(THROW_FUTURE_RETURN_SECONDS.x, THROW_FUTURE_RETURN_SECONDS.y) if delay < 0.0 else delay
+	main.add_child(timer)
+	timer.timeout.connect(func():
+		timer.queue_free()
+		if not is_instance_valid(main) or main.state != "play" or str(main.area) != area:
+			return
+		_spawn_future_enemy(main, kind, pos)
+	)
+	timer.start()
+
+
+static func _spawn_future_enemy(main, kind: String, pos: Vector2) -> Enemy:
+	var spawn_pos: Vector2 = pos if main.free_at(pos, 8.0) else ChronoBubble.pick_pos(main)
+	var e: Enemy = main.spawn_enemy(kind, spawn_pos)
+	e.arm_future()
+	e.awake = true
+	e.set_process(true)
+	main.burst(spawn_pos, Color(0.35, 0.9, 1.0), 28, 65.0, 0.55)
+	main.snd("laser")
+	return e
 
 
 ## esplosione ritardata con avviso a terra

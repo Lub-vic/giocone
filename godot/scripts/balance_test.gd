@@ -36,8 +36,87 @@ static func run(m) -> void:
 			line += " livello %d=%d anime in totale;" % [lv + 1, total]
 	print("BILANCIO costi:", line)
 	await _locks(m, errors)
+	await _throw(m, errors)
 	print("BILANCIO ESITO=", "OK" if errors.is_empty() else "FALLITO " + str(errors.slice(0, 5)))
 	m.get_tree().quit(0 if errors.is_empty() else 1)
+
+
+static func _throw(m, errors: Array[String]) -> void:
+	m.state = "play"
+	var pl: Player = m.player
+	pl.lock = null
+	var aim_setting := "aim_manual_pad" if m.use_pad else "aim_manual"
+	var aim_was_manual: bool = bool(m.settings[aim_setting])
+	m.settings[aim_setting] = true
+	var target: Vector2 = pl.position + Vector2(180.0, 0.0)
+	pl.aim_world = target
+	var near_a: Enemy = m.spawn_enemy("troll", target + Vector2(18.0, 0.0))
+	var near_b: Enemy = m.spawn_enemy("troll", target + Vector2(52.0, 0.0))
+	var far: Enemy = m.spawn_enemy("troll", target + Vector2(180.0, 0.0))
+	for e in [near_a, near_b, far]:
+		e.hp = 100000.0
+		e.max_hp = e.hp
+	var hp_a := near_a.hp
+	var hp_b := near_b.hp
+	var hp_far := far.hp
+	var items_before := int(pl.items.get("fumo", 0))
+	var chrono_before := pl.chrono
+	var bubble := ChronoBubble.spawn(m, {"cls": "use", "id": "fumo"}, false)
+	m.active_chrono_bubble = bubble
+	pl.lock = near_a
+	if not bubble.can_throw():
+		errors.append("la finestra di lancio non si apre appena compare la bolla")
+	bubble.t = ChronoBubble.T_OPEN * 0.8
+	if not m.can_throw_chrono_bubble():
+		errors.append("la finestra di lancio non si apre")
+	Input.action_press("summon")
+	await m.get_tree().process_frame
+	await m.get_tree().process_frame
+	Input.action_release("summon")
+	if not bubble.thrown:
+		errors.append("il secondo input del giocatore non lancia l'oggetto")
+	if pl.chrono != chrono_before:
+		errors.append("il lancio addebita una seconda evocazione")
+	bubble._process(bubble.throw_duration + 0.01)
+	if not bubble.impacting:
+		errors.append("l'oggetto non raggiunge la fase d'impatto")
+	if near_a.hp >= hp_a or near_b.hp >= hp_b or near_a.slow_t <= 0.0 or near_b.slow_t <= 0.0:
+		errors.append("l'impatto non danneggia e rallenta i nemici nell'area")
+	if far.hp != hp_far or far.slow_t > 0.0:
+		errors.append("l'impatto colpisce nemici fuori raggio")
+	if int(pl.items.get("fumo", 0)) != items_before:
+		errors.append("l'oggetto lanciato finisce anche nell'inventario")
+	m.settings[aim_setting] = aim_was_manual
+	var exile_probe: Enemy = m.spawn_enemy("skeleton", target + Vector2(-125.0, 0.0))
+	var previous_ids := {}
+	for e in m.enemies:
+		previous_ids[e.get_instance_id()] = true
+	if not Chrono._exile_enemy(m, exile_probe, true, 0.05):
+		errors.append("un nemico normale non puo' essere scagliato nel tempo")
+	if m.enemies.has(exile_probe) or not exile_probe.is_queued_for_deletion():
+		errors.append("il nemico scagliato non viene rimosso definitivamente")
+	await m.get_tree().create_timer(0.1).timeout
+	var future_probe: Enemy
+	for e in m.enemies:
+		if e.future_armed and not previous_ids.has(e.get_instance_id()):
+			future_probe = e
+			break
+	if future_probe == null or future_probe.kind != "skeleton" or not future_probe.armed:
+		errors.append("il ritorno dal futuro non porta una pistola laser")
+	var boss_probe: Enemy = m.spawn_enemy("boss_jailer", target + Vector2(-155.0, 0.0))
+	var champ_probe: Enemy = m.spawn_enemy("berserker", target + Vector2(-185.0, 0.0))
+	if Chrono._exile_enemy(m, boss_probe, true) or Chrono._exile_enemy(m, champ_probe, true):
+		errors.append("un boss o mini boss viene scagliato in un'altra epoca")
+	m.active_chrono_bubble = null
+	bubble.free()
+	for e in [near_a, near_b, far, future_probe, boss_probe, champ_probe]:
+		if is_instance_valid(e):
+			m.enemies.erase(e)
+			e.free()
+	var junk_bubble := ChronoBubble.spawn(m, {"cls": "junk", "id": "tostapane"}, false)
+	if not junk_bubble.can_throw() or not junk_bubble.try_throw():
+		errors.append("la finestra di lancio esclude gli oggetti da forgia o si apre troppo tardi")
+	junk_bubble.free()
 
 
 ## i due lucchetti temporali: chiusi senza evocazione, aperti con un'evocazione qualsiasi

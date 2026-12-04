@@ -200,6 +200,7 @@ var block := {}                    # Vector2i -> true (oggetti solidi)
 var rooms: Array[Rect2i] = []
 var themes: Array[int] = []
 var player: Player
+var active_chrono_bubble: ChronoBubble
 var enemies: Array = []
 var props: Array = []
 var pickups: Array = []              # anime e monete a terra (la grafica 3D del mondo aperto le legge da qui)
@@ -5502,8 +5503,15 @@ func stock_chrono(cid: String, nm: String) -> bool:
 
 
 ## bolla spazio-temporale: un tasto, un oggetto a caso dal passato o dal futuro
+func can_throw_chrono_bubble() -> bool:
+	return is_instance_valid(active_chrono_bubble) and active_chrono_bubble.can_throw()
+
+
 func summon() -> void:
 	if state != "play" or player == null:
+		return
+	if is_instance_valid(active_chrono_bubble):
+		active_chrono_bubble.try_throw()
 		return
 	if Story.sing_wait(self):
 		Story.power_up(self)       # il primo tasto dopo il recupero dell'apparecchio: POWER UP!
@@ -5520,7 +5528,9 @@ func summon() -> void:
 	PlayLog.note(self, "evocazione", "%s %s" % [r["cls"], r["id"]])
 	player.pity = player.pity + 1 if str(r["cls"]) == "junk" else 0
 	TemporalLocks.on_summon(self)
-	ChronoBubble.spawn(self, r, str(r["cls"]) != "junk" and str(r["cls"]) != "use")   # la bolla si apre vicino a te; l'effetto parte quando l'oggetto ti raggiunge
+	active_chrono_bubble = ChronoBubble.spawn(self, r, str(r["cls"]) != "junk" and str(r["cls"]) != "use")
+	var key := Keybinds.pad_text("summon") if use_pad else Keybinds.key_text("summon")
+	say(Loc.t("PREMI %s DURANTE LA BOLLA PER LANCIARE" % key))
 
 
 ## ricarica del Cronotone uccidendo

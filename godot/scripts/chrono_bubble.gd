@@ -7,6 +7,9 @@ extends Node2D
 const T_OPEN := 0.7
 const T_HOLD := 0.6
 const T_FLY := 0.5
+const THROW_SPEED := 560.0
+const THROW_MAX_RANGE := 260.0
+const IMPACT_DURATION := 0.62
 
 var main
 var res: Dictionary = {}
@@ -17,6 +20,15 @@ var radius := 17.0
 var spr: Sprite2D
 var light: PointLight2D
 var done := false
+var thrown := false
+var impacting := false
+var throw_origin := Vector2.ZERO
+var throw_target := Vector2.ZERO
+var throw_world_position := Vector2.ZERO
+var throw_enemy: Enemy
+var throw_t := 0.0
+var throw_duration := 0.0
+var impact_t := 0.0
 
 
 ## posizione casuale a 55-105 px dal giocatore, su terreno libero
@@ -29,7 +41,7 @@ static func pick_pos(m) -> Vector2:
 	return pl.position + pl.face * 40.0
 
 
-static func spawn(m, r: Dictionary, big: bool) -> void:
+static func spawn(m, r: Dictionary, big: bool) -> ChronoBubble:
 	var b := ChronoBubble.new()
 	b.main = m
 	b.res = r
@@ -49,14 +61,83 @@ static func spawn(m, r: Dictionary, big: bool) -> void:
 	m.fx.add_child(b)
 	m.burst(b.position, b.col, 20, 60.0, 0.5)
 	m.snd("level")
+	return b
+
+
+func can_throw() -> bool:
+	return (
+		not done
+		and not thrown
+		and not impacting
+		and t < T_OPEN + T_HOLD + T_FLY
+	)
+
+
+func try_throw() -> bool:
+	if not can_throw():
+		return false
+	var pl: Player = main.player
+	throw_enemy = pl.lock if is_instance_valid(pl.lock) and not pl.lock.dying else null
+	var target: Vector2 = throw_enemy.position if throw_enemy != null else pl.aim_world
+	var offset := target - pl.position
+	if offset.length() < 18.0:
+		offset = (pl.face.normalized() if pl.face.length_squared() > 0.001 else Vector2.RIGHT) * 96.0
+	offset = offset.limit_length(THROW_MAX_RANGE)
+	throw_target = pl.position + offset
+	throw_origin = position + spr.position
+	throw_world_position = throw_origin
+	throw_duration = maxf(0.12, throw_origin.distance_to(throw_target) / THROW_SPEED)
+	throw_t = 0.0
+	t = T_OPEN + T_HOLD
+	thrown = true
+	main.snd("shot")
+	return true
+
+
+func _release() -> void:
+	if is_instance_valid(main) and main.active_chrono_bubble == self:
+		main.active_chrono_bubble = null
+	queue_free()
 
 
 func _process(dt: float) -> void:
 	if main.state != "play" or main.player == null:
-		queue_free()
+		_release()
+		return
+	if impacting:
+		impact_t += dt
+		if impact_t >= IMPACT_DURATION:
+			_release()
+			return
+		queue_redraw()
 		return
 	t += dt
 	var pl: Player = main.player
+	if thrown:
+		if is_instance_valid(throw_enemy) and not throw_enemy.dying:
+			throw_target = pl.position + (throw_enemy.position - pl.position).limit_length(THROW_MAX_RANGE)
+		throw_t += dt
+		var flight := clampf(throw_t / throw_duration, 0.0, 1.0)
+		var eased := 1.0 - pow(1.0 - flight, 3.0)
+		throw_world_position = throw_origin.lerp(throw_target, eased)
+		spr.visible = true
+		spr.position = throw_world_position - position + Vector2(0, -16.0 * sin(flight * PI))
+		spr.scale = Vector2.ONE * float(spr.get_meta("k")) * (1.0 - 0.25 * flight)
+		t = T_OPEN + T_HOLD + minf(throw_t, T_FLY)
+		light.texture_scale = 0.9 * (1.0 - flight)
+		light.energy = 1.1 * (1.0 - flight)
+		if throw_t >= throw_duration:
+			position = throw_target
+			throw_world_position = throw_target
+			spr.visible = false
+			impacting = true
+			impact_t = 0.0
+			done = true
+			Chrono.throw_impact(main, position, col)
+		elif int(throw_t * 40.0) % 2 == 0:
+			main.burst(throw_world_position, col, 1, 18.0, 0.18)
+		queue_redraw()
+		return
 	var kopen := clampf(t / T_OPEN, 0.0, 1.0)
 	var grow := 1.0 - pow(1.0 - kopen, 3.0)
 	var tf := t - T_OPEN - T_HOLD
@@ -80,12 +161,20 @@ func _process(dt: float) -> void:
 	if tf >= T_FLY and not done:
 		done = true
 		Chrono.apply(main, res)
-		queue_free()
+		_release()
 		return
 	queue_redraw()
 
 
 func _draw() -> void:
+	if impacting:
+		var p := clampf(impact_t / IMPACT_DURATION, 0.0, 1.0)
+		var r := Chrono.THROW_RADIUS * (0.25 + 0.75 * p)
+		var a := 1.0 - p
+		draw_circle(Vector2.ZERO, r, Color(col.r, col.g, col.b, 0.12 * a))
+		draw_arc(Vector2.ZERO, r, 0.0, TAU, 48, Color(col.r, col.g, col.b, 0.9 * a), 2.0)
+		draw_arc(Vector2.ZERO, r * 0.72, p * TAU, p * TAU + 4.4, 28, Color(1.0, 1.0, 1.0, 0.65 * a), 1.0)
+		return
 	var tf := t - T_OPEN - T_HOLD
 	var kfly := clampf(tf / T_FLY, 0.0, 1.0)
 	var grow := 1.0 - pow(1.0 - clampf(t / T_OPEN, 0.0, 1.0), 3.0)

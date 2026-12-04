@@ -85,17 +85,46 @@ const MODERN_KINDS := ["goblin", "kobold", "skeleton", "orc"]
 const GUN_MIN := 34.0
 const GUN_MAX := 175.0
 var armed := false
+var future_armed := false
 var gun_cd := 1.5
 var gun_aim := 0.0
 var gun_burst := 0
 var gun_next := 0.0
 var gun_dir := Vector2.RIGHT
+var future_weapon: Node2D
 
 
 func arm_modern() -> void:
 	armed = true
 	gun_cd = randf_range(0.8, 1.8)
 	xp = int(xp * 1.3)
+
+
+func arm_future() -> void:
+	if future_armed or is_boss or champ:
+		return
+	future_armed = true
+	armed = true
+	gun_cd = randf_range(1.2, 2.0)
+	dmg *= 1.25
+	xp = int(xp * 1.5)
+	spr.modulate = spr.modulate * Color(0.68, 0.9, 1.25)
+	future_weapon = Node2D.new()
+	future_weapon.position = Vector2(7.0, -7.0)
+	var body := Polygon2D.new()
+	body.polygon = PackedVector2Array([
+		Vector2(-3.0, -2.0), Vector2(3.0, -2.0), Vector2(3.0, 1.0),
+		Vector2(0.0, 1.0), Vector2(-1.0, 4.0), Vector2(-3.0, 3.0),
+	])
+	body.color = Color(0.22, 0.38, 0.5)
+	future_weapon.add_child(body)
+	var barrel := Polygon2D.new()
+	barrel.polygon = PackedVector2Array([
+		Vector2(2.0, -1.0), Vector2(7.0, -1.0), Vector2(7.0, 1.0), Vector2(2.0, 1.0),
+	])
+	barrel.color = Color(0.25, 0.9, 1.0)
+	future_weapon.add_child(barrel)
+	add_child(future_weapon)
 
 
 ## vero mentre sta mirando o sparando: sta fermo, ed e' il momento per spostarsi o colpirlo
@@ -108,9 +137,10 @@ func _gun_update(dt: float, d: float) -> bool:
 			var muzzle := position + Vector2(0, -6) + gun_dir * 10.0
 			var way := gun_dir.rotated(randf_range(-0.05, 0.05))
 			if clear_shot(muzzle, way):
-				main.spawn_projectile(muzzle, way, 205.0, dmg * 0.55, 0.0, "bullet")
-				main.burst(muzzle, Color(1.0, 0.85, 0.4), 3, 35.0, 0.1)      # la vampa: poche scintille, non una ferita
-				main.snd("shot")
+				var color := Color(0.35, 0.9, 1.0) if future_armed else Color(1.0, 0.85, 0.4)
+				main.spawn_projectile(muzzle, way, 250.0 if future_armed else 205.0, dmg * (0.65 if future_armed else 0.55), 0.0, "plasma_bolt" if future_armed else "bullet")
+				main.burst(muzzle, color, 3, 35.0, 0.1)
+				main.snd("laser" if future_armed else "shot")
 		return true
 	if gun_aim > 0.0:
 		gun_aim -= dt
@@ -343,6 +373,9 @@ func _process(dt: float) -> void:
 	var d := to.length()
 	var u: Vector2 = to / maxf(d, 0.001)
 	spr.flip_h = to.x < 0.0
+	if future_weapon != null:
+		var aim := gun_dir if gun_aim > 0.0 or gun_burst > 0 else u
+		future_weapon.rotation = aim.angle()
 	if not awake:
 		if d < 80.0 + 30.0 * fer:        # ai primi livelli ti notano un po' piu' tardi
 			awake = true

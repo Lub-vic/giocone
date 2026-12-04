@@ -1448,6 +1448,14 @@ func _sync_bubble(n: ChronoBubble) -> void:
 	d["seen"] = lamp_t
 	var root3: Node3D = d["root"]
 	root3.position = Vector3(n.position.x / 16.0, 0.12, n.position.y / 16.0)
+	var item3: Node3D = d["item"]
+	if n.impacting:
+		var impact_k := clampf(n.impact_t / ChronoBubble.IMPACT_DURATION, 0.0, 1.0)
+		var impact_r := Chrono.THROW_RADIUS / 16.0 * (0.25 + 0.75 * impact_k) * (1.0 - 0.12 * impact_k)
+		root3.visible = impact_r > 0.03
+		_animate_bubble_rig(d, impact_r, n.impact_t, n.fwd)
+		item3.visible = false
+		return
 	var t: float = n.t
 	var grow := 1.0 - pow(1.0 - clampf(t / ChronoBubble.T_OPEN, 0.0, 1.0), 3.0)
 	var tf := t - ChronoBubble.T_OPEN - ChronoBubble.T_HOLD
@@ -1456,11 +1464,15 @@ func _sync_bubble(n: ChronoBubble) -> void:
 	var fw: float = n.fwd
 	root3.visible = r > 0.03
 	_animate_bubble_rig(d, r, t, fw)
-	var item3: Node3D = d["item"]
-	item3.visible = t > ChronoBubble.T_OPEN * 0.6
+	item3.visible = n.thrown or t > ChronoBubble.T_OPEN * 0.6
 	var k := float(n.spr.get_meta("k")) * 16.0 / 22.0 * 1.15
 	var appear := clampf((t - ChronoBubble.T_OPEN * 0.6) / 0.4, 0.0, 1.0)
-	if tf <= 0.0:
+	if n.thrown:
+		var flight := clampf(n.throw_t / n.throw_duration, 0.0, 1.0)
+		var rel: Vector2 = n.throw_world_position - n.position
+		item3.position = Vector3(rel.x / 16.0, 0.6 + 0.4 * sin(flight * PI), rel.y / 16.0)
+		item3.scale = Vector3.ONE * k * (1.0 - 0.25 * flight)
+	elif tf <= 0.0:
 		item3.position = Vector3(0, 0.6 + sin(t * 5.0) * 0.08, 0)
 		item3.scale = Vector3.ONE * k * appear
 	else:
@@ -1707,7 +1719,7 @@ func _booms_update(dt: float) -> void:
 
 
 # ------------------------------------------------------------------ oggetti dinamici
-## nemico con arma moderna: pistola nel modello e raggio rosso di puntamento mentre mira
+## nemico armato: pistola nel modello e raggio di puntamento mentre mira
 func _sync_gun(e: Enemy, d: Dictionary, node3: Node3D) -> void:
 	if not d.has("gun"):
 		var gun := Node3D.new()
@@ -1738,6 +1750,13 @@ func _sync_gun(e: Enemy, d: Dictionary, node3: Node3D) -> void:
 		vp.add_child(laser)
 		d["gun"] = gun
 		d["laser"] = laser
+		d["gun_body"] = body
+		d["laser_material"] = red
+	var future := e.future_armed
+	var body_mat: StandardMaterial3D = d["gun_body"]
+	body_mat.albedo_color = Color(0.24, 0.48, 0.62) if future else Color(0.5, 0.53, 0.6)
+	var laser_mat: StandardMaterial3D = d["laser_material"]
+	laser_mat.albedo_color = Color(0.18, 0.82, 1.0, 0.8) if future else Color(1.0, 0.12, 0.08, 0.7)
 	var dirv: Vector2 = e.gun_dir if (e.gun_aim > 0.0 or e.gun_burst > 0) else (gm.player.position - e.position).normalized()
 	var dir3 := Vector3(dirv.x, 0.0, dirv.y)
 	var base := Vector3(node3.position.x, node3.position.y, node3.position.z)
