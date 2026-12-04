@@ -70,7 +70,8 @@ const HAUL := 80.0              # quanto sta piu' in alto prima di calarsi
 const PIVOT := Vector3(0.0, 340.0, -80.0)
 const HANG := 220.0
 ## gli isolatori, nel corpo (origine = bocca della campana, y in su, z verso chi gioca): spalle e corona
-const INS := [Vector3(-70.0, 112.0, 0.0), Vector3(70.0, 112.0, 0.0), Vector3(-34.0, 128.0, 24.0), Vector3(34.0, 128.0, 24.0)]
+## (4 dic: i due centrali abbassati sulla spalla della campana, prima erano sospesi sopra il bronzo)
+const INS := [Vector3(-70.0, 112.0, 0.0), Vector3(70.0, 112.0, 0.0), Vector3(-28.0, 105.0, 18.0), Vector3(28.0, 105.0, 18.0)]
 const HEART := Vector3(0.0, -34.0, 14.0)
 const ROD_TIP := Vector3(0.0, 205.0, 10.0)
 # compatibilita' con chi conosceva il vecchio custode (cutscene di ingresso, anteprime)
