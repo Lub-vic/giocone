@@ -39,7 +39,7 @@ func _draw_fx() -> void:
 		ctl.draw_string(f, p + o, txt, HORIZONTAL_ALIGNMENT_LEFT, -1, 8, Color(1.0, 0.93, 0.35))
 	for i in 14:
 		ctl.draw_rect(Rect2(-w * 0.55, -5.0 + i * 0.95, w * 1.1, 0.22), Color(0, 0, 0, 0.3))
-	var hint := "PREMI %s PER EVOCARE OGGETTI DAL FUTURO" % key
+	var hint := Loc.t("PREMI %s PER EVOCARE OGGETTI DAL FUTURO" % key)
 	var hw := f.get_string_size(hint, HORIZONTAL_ALIGNMENT_LEFT, -1, 8).x
 	var kh := maxf(1.0, floorf(vs.x * 0.6 / hw))
 	var a := 0.75 + 0.25 * sin(t * 5.0)

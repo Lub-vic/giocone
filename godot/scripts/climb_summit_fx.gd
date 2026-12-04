@@ -178,9 +178,12 @@ func update(dt: float) -> void:
 			continue
 		var radius: float = b.waves[i]["r"]
 		var m: ShaderMaterial = wave.material_override
+		var fast := float(b.waves[i].get("speed", 1.0)) > 1.0
+		m.set_shader_parameter("core", Color(0.75, 0.95, 1.0) if fast else Color(1.0, 0.96, 0.82))
+		m.set_shader_parameter("glow", Color(0.2, 0.65, 1.0) if fast else Color(1.0, 0.62, 0.2))
 		m.set_shader_parameter("radius", radius * V)
 		m.set_shader_parameter("height", lerpf(17.0, 7.0, clampf(radius / 190.0, 0.0, 1.0)) * V)
-		m.set_shader_parameter("strength", clampf(radius / 12.0, 0.0, 1.0) * clampf((200.0 - radius) / 50.0, 0.0, 1.0))
+		m.set_shader_parameter("strength", clampf(radius / 12.0, 0.0, 1.0) * clampf((200.0 - radius) / 50.0, 0.0, 1.0) * (1.25 if fast else 1.0))
 		m.set_shader_parameter("tm", now + i * 1.7)
 		if drop:       # le schegge di pietra sollevate dal fronte
 			for n in 2:

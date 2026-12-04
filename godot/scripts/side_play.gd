@@ -117,16 +117,7 @@ func setup(r: SideRoad) -> void:
 
 ## in fondo alla via, piantata nel fango, la ruota da recuperare
 func _lay_wheel(at: float) -> void:
-	var o := W3DBuilder.new()
-	var tyre := Color(0.05, 0.05, 0.065)
-	var steel := Color(0.72, 0.76, 0.82)
-	var lay := Basis(Vector3.FORWARD, PI * 0.5)
-	o.cyl(Transform3D(lay, Vector3(-0.22, 0.0, 0.0)), 0.85, 0.85, 0.44, 16, tyre, 0.03)
-	o.cyl(Transform3D(lay, Vector3(-0.27, 0.0, 0.0)), 0.5, 0.5, 0.54, 14, steel, 0.04)
-	o.cyl(Transform3D(lay, Vector3(-0.31, 0.0, 0.0)), 0.18, 0.18, 0.62, 10, Color(0.95, 0.85, 0.4, 0.4), 0.03)
-	for k in 6:
-		o.box(Transform3D(Basis(Vector3.RIGHT, k * PI / 3.0), Vector3(0.29, 0.0, 0.0)), Vector3(0.05, 0.86, 0.11), Color(0.3, 0.32, 0.38), 0.03, 0)
-	var node := _mesh_node(o)
+	var node := _prop("ruota")
 	node.position = node_pos(at, 0.62)
 	var way := road.heading(at * PX)
 	node.rotation = Vector3(0.18, atan2(-way.x, -way.y) + 0.35, 0.12)      # di tre quarti, un po' affondata e storta
@@ -198,6 +189,19 @@ func _cube_node(size: Vector3, col: Color) -> Node3D:
 	var o := W3DBuilder.new()
 	o.box(Transform3D.IDENTITY, size, col, 0.06, 8)
 	return _mesh_node(o)
+
+
+## gli oggetti lungo la via sono scene di Godot (scenes/scorrimento/, da modificare nell'editor): qui si mettono al
+## loro posto; i pezzi segnati con la meta "mat" prendono il materiale vivo (figure e oggetti, o ostacoli)
+const PROPS := "res://scenes/scorrimento/%s.tscn"
+
+
+func _prop(name: String) -> Node3D:
+	var n: Node3D = (load(PROPS % name) as PackedScene).instantiate()
+	SceneBake.live_materials(n, {"stand": sk.stand_material(), "prop": sk.mat_prop})
+	sk.vp.add_child(n)
+	nodes.append(n)
+	return n
 
 
 func _free(n: Node3D) -> void:
@@ -296,17 +300,7 @@ func flat(at: float, half: float) -> bool:
 
 
 func _fire_node(at: float, lit: bool) -> Node3D:
-	var o := W3DBuilder.new()
-	for k in 5:
-		var a := TAU * k / 5.0
-		o.box(Transform3D(Basis(Vector3.UP, a) * Basis(Vector3.BACK, 0.5), Vector3(cos(a) * 0.3, 0.22, sin(a) * 0.3)), Vector3(0.2, 0.75, 0.2), Color(0.16, 0.1, 0.06), 0.12, 8)
-	for k in 8:
-		var a := TAU * k / 8.0
-		o.rock(Vector3(cos(a) * 0.72, 0.1, sin(a) * 0.72), Vector3(0.28, 0.2, 0.28), Color(0.3, 0.3, 0.33), 0.2, 0.4, a)
-	if lit:
-		for row in [[0.35, 0.52, Color(1.0, 0.42, 0.08, 0.1)], [0.7, 0.36, Color(1.0, 0.66, 0.12, 0.08)], [1.0, 0.2, Color(1.0, 0.9, 0.45, 0.05)], [1.25, 0.1, Color(1.0, 0.95, 0.7, 0.03)]]:
-			o.box(Transform3D(Basis(Vector3.UP, 0.7), Vector3(0, row[0], 0)), Vector3(row[1], 0.34, row[1]), row[2], 0.08, 8)
-	var node := _mesh_node(o)
+	var node := _prop("falo_acceso" if lit else "falo_spento")
 	node.position = node_pos(at, 0.0, -1.7)      # di fianco alla via, dalla parte lontana
 	return node
 
@@ -365,29 +359,10 @@ func _lay_blocks() -> void:
 func _add_block(kind: String, at: float) -> void:
 	var wide: float = {"tomb": 2.4, "wall": 0.8, "pit": 1.9}[kind]
 	var top: float = {"tomb": 1.05, "wall": 1.15, "pit": 0.0}[kind]
-	var o := W3DBuilder.new()
-	var stone := Color(0.36, 0.35, 0.4)
-	match kind:
-		"tomb":      # un sarcofago di traverso: ci si sale
-			o.box(Transform3D(Basis.IDENTITY, Vector3(0, 0.4, 0)), Vector3(wide - 0.2, 0.8, 2.1), stone * 0.85, 0.14, 8)
-			o.box(Transform3D(Basis.IDENTITY, Vector3(0, 0.93, 0)), Vector3(wide, 0.24, 2.3), stone * 1.15, 0.12, 8)
-			o.box(Transform3D(Basis.IDENTITY, Vector3(0, 1.07, 0)), Vector3(wide * 0.62, 0.06, 0.2), stone * 1.4, 0.08, 8)
-			o.box(Transform3D(Basis.IDENTITY, Vector3(-wide * 0.12, 1.07, 0)), Vector3(0.2, 0.06, 1.0), stone * 1.4, 0.08, 8)
-		"wall":      # un muro crollato
-			for row in 4:
-				for k in 5:
-					if row < 3 or k % 2 == 0:
-						o.box(Transform3D(Basis(Vector3.UP, rng.randf_range(-0.12, 0.12)), Vector3(rng.randf_range(-0.06, 0.06), 0.15 + row * 0.29, -0.92 + k * 0.46)),
-								Vector3(wide, 0.27, 0.44), stone * rng.randf_range(0.8, 1.2), 0.14, 8)
-		"pit":       # una fossa scoperchiata attraverso la strada
-			for k in 4:
-				o.box(Transform3D(Basis.IDENTITY, Vector3(-wide * 0.5 + wide * (k + 0.5) / 4.0, 0.05, 0)), Vector3(wide / 4.0 + 0.02, 0.05, 2.5), Color(0.015, 0.01, 0.02), 0.03, 8)
-			for side in [-1.0, 1.0]:
-				for k in 6:
-					o.rock(Vector3(side * (wide * 0.5 + 0.12), 0.12, -1.2 + k * 0.48), Vector3(0.24, 0.2, 0.34), stone * rng.randf_range(0.8, 1.15), 0.2, 0.4, rng.randf() * TAU)
-			o.box(Transform3D(Basis(Vector3.BACK, 0.28), Vector3(wide * 0.5 + 0.35, 0.65, -1.55)), Vector3(0.14, 1.3, 0.14), Color(0.28, 0.2, 0.13), 0.12, 8)
-			o.box(Transform3D(Basis(Vector3.BACK, 0.28), Vector3(wide * 0.5 + 0.25, 0.95, -1.55)), Vector3(0.7, 0.13, 0.13), Color(0.28, 0.2, 0.13), 0.12, 8)
-	var node := _mesh_node(o, sk.mat_prop)
+	# (le estrazioni a caso che faceva il vecchio muro e la vecchia fossa: le vie e gli incontri restano gli stessi)
+	for i in {"wall": 54, "pit": 24}.get(kind, 0):
+		rng.randf()
+	var node := _prop({"tomb": "sarcofago", "wall": "muro_%d" % (int(at) % 3), "pit": "fossa"}[kind])
 	node.transform = Transform3D(_along(at), ground_pos(at))
 	blocks.append({"kind": kind, "a": at - wide * 0.5, "b": at + wide * 0.5, "top": top, "node": node})
 
@@ -410,12 +385,7 @@ func _lay_urns() -> void:
 
 
 func _add_urn(at: float) -> void:
-	var o := W3DBuilder.new()
-	var clay := Color(0.4, 0.24, 0.15)
-	for row in [[0.12, 0.5], [0.34, 0.78], [0.58, 0.84], [0.82, 0.62], [1.0, 0.34], [1.14, 0.5]]:
-		o.box(Transform3D(Basis.IDENTITY, Vector3(0, row[0], 0)), Vector3(row[1], 0.23, row[1]), clay * (1.0 + 0.2 * (float(row[0]) - 0.5)), 0.08, 8)
-	o.box(Transform3D(Basis.IDENTITY, Vector3(0, 0.6, 0)), Vector3(0.87, 0.07, 0.87), Color(0.8, 0.65, 0.3, 0.7), 0.04, 8)
-	var node := _mesh_node(o)
+	var node := _prop("urna")
 	node.transform = Transform3D(_along(at), node_pos(at, 0.0))
 	urns.append({"x": at, "node": node})
 

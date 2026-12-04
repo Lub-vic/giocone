@@ -843,24 +843,25 @@ func _screen(p: Vector3) -> Vector2:
 
 func _text(s: String, pos: Vector2, col: Color, width := -1.0, align := HORIZONTAL_ALIGNMENT_LEFT) -> void:
 	var f: Font = Game.font()
+	var text := Loc.t(s).to_upper()
 	var x := roundf(pos.x)
 	if width > 0.0:
-		var w := f.get_string_size(s.to_upper(), HORIZONTAL_ALIGNMENT_LEFT, -1, 9).x
+		var w := f.get_string_size(text, HORIZONTAL_ALIGNMENT_LEFT, -1, 9).x
 		if align == HORIZONTAL_ALIGNMENT_CENTER:
 			x += roundf((width - w) / 2.0)
 		else:
 			x += roundf(width - w)
 	var at2 := Vector2(x, roundf(pos.y))
 	for o in [Vector2(1, 0), Vector2(-1, 0), Vector2(0, 1), Vector2(0, -1)]:
-		ctl.draw_string(f, at2 + o, s.to_upper(), HORIZONTAL_ALIGNMENT_LEFT, -1, 9, Color(0, 0, 0, col.a))
-	ctl.draw_string(f, at2, s.to_upper(), HORIZONTAL_ALIGNMENT_LEFT, -1, 9, col)
+		ctl.draw_string(f, at2 + o, text, HORIZONTAL_ALIGNMENT_LEFT, -1, 9, Color(0, 0, 0, col.a))
+	ctl.draw_string(f, at2, text, HORIZONTAL_ALIGNMENT_LEFT, -1, 9, col)
 
 
 ## tasto in un cerchio nero con la scritta bianca accanto, come nei suggerimenti del gioco; ritorna la larghezza
 func _key_hint(key: String, label: String, x: float, cy: float, dry: bool) -> float:
 	var f: Font = Game.font()
 	var bw := maxf(15.0, roundf(f.get_string_size(key, HORIZONTAL_ALIGNMENT_LEFT, -1, 9).x) + 8.0)
-	var lw := roundf(f.get_string_size(label, HORIZONTAL_ALIGNMENT_LEFT, -1, 9).x)
+	var lw := roundf(f.get_string_size(Loc.t(label).to_upper(), HORIZONTAL_ALIGNMENT_LEFT, -1, 9).x)
 	if not dry:
 		for step in [[8.0, Color(1.0, 0.9, 0.55)], [6.8, Color.BLACK]]:
 			var rr: float = step[0]

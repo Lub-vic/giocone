@@ -49,9 +49,15 @@ func duel(seed_v: int, health: float) -> Dictionary:
 				by[src] = int(by.get(src, 0)) + 1
 		r.events.clear()
 		if health <= 0.0:
+			r.boss.r = null
+			r.puzzles.rules = null
 			return {"win": false, "time": i / 60.0, "hurt": hurt, "hp": r.boss.hp, "by": by}
 		if r.boss.got_bolt:
+			r.boss.r = null
+			r.puzzles.rules = null
 			return {"win": true, "time": i / 60.0, "hurt": hurt, "hp": 0.0}
+	r.boss.r = null
+	r.puzzles.rules = null
 	return {"win": false, "time": 400.0, "hurt": hurt, "hp": r.boss.hp}
 
 
@@ -149,6 +155,58 @@ func _run() -> void:
 	run_for(r, 1.2, fire)
 	check(float(b.shackles[b.side]) < before or b.hp < whole, "i dardi cercano l'isolatore (%d -> %d)" % [int(before), int(b.shackles[b.side])])
 
+	# fase 2: la furia attende la fine dell'apertura, poi insegna Pendolo -> Fulmine
+	b.waves.clear()
+	b._go("open")
+	b.state_t = 1.0
+	b.phase = 1
+	b.fury_pending = false
+	b.side = 0
+	b.shackles = [8.0, 8.0, 8.0, 9.0]
+	b.hp = 33.0
+	r.events.clear()
+	b._hit(b.shackle_pos(0))
+	check(b.phase == 2 and b.fury_pending and b.state == "open", "a meta' vita la furia non cancella l'apertura in corso")
+	check(is_equal_approx(b._speed(), 1.0), "la finestra open in corso conserva la velocita' della fase 1")
+	run_for(r, 0.5)
+	check(b.state == "open", "l'apertura prosegue dopo il passaggio di fase")
+	b.state_t = ClimbBoss.OPEN_TIME
+	run_for(r, 1.0)
+	check(b.state == "fury" and b.force_combo and b.combo_first and has_event(r, "boss_furia"), "dopo il recupero comincia la furia con combinazione garantita")
+	r.events.clear()
+	run_for(r, ClimbBoss.FURY_TIME + 0.1)
+	check(not has_event(r, "male"), "la furia spettacolare non infligge danno")
+	check(b.state == "sweep_tel" and b.last_kind == "sweep_bolt" and is_equal_approx(b.tel_time, ClimbBoss.COMBO_FIRST_TEL), "il primo attacco dopo la furia e' la combinazione con avviso lungo")
+	b.last_kind = "sweep_bolt"
+	b.combo_sweep = true
+	b._go("sweep")
+	run_for(r, ClimbBoss.SWEEP_TIME / b._speed() + 0.1)
+	check(b.state == "slam_tel" and not b.combo_sweep, "il pendolo della combinazione si concatena al fulmine")
+	check(ClimbBoss.SLAM_TEL / b._speed() >= 0.85, "il fulmine lascia almeno 0,85 secondi di avviso")
+
+	# rintocco di fase 2: quattro onde, ultima piu' veloce e ben segnalata
+	b.phase = 2
+	b.fury_pending = false
+	b._go("toll_tel")
+	run_for(r, ClimbBoss.TOLL_TEL / b._speed() + 0.05)
+	check(b.waves.size() == 4, "il rintocco di fase 2 crea quattro onde")
+	var fast_wave: Dictionary = b.waves[b.waves.size() - 1]
+	var previous_wave: Dictionary = b.waves[b.waves.size() - 2]
+	check(is_equal_approx(float(fast_wave["speed"]), ClimbBoss.FURY_WAVE_SPEED) and float(fast_wave["delay"]) - float(previous_wave["delay"]) >= ClimbBoss.FURY_WAVE_GAP - 0.001, "l'ultima onda e' piu' veloce e distaccata")
+	r.events.clear()
+	for i in 60 * 7:
+		b._waves(1.0 / 60.0)
+	check(has_event(r, "boss_onda_furia"), "l'onda veloce ha un segnale distinto")
+	b.phase = 2
+	b.fury_pending = false
+	b.force_combo = false
+	b.since_toll = 0
+	for seed_v in 8:
+		r.rng.seed = seed_v
+		b.last_kind = "sweep_bolt"
+		b._choose()
+		check(b.last_kind != "sweep_bolt", "la combinazione non si ripete subito (seed %d)" % seed_v)
+
 	# rotti i quattro isolatori: cortocircuito, poi precipita
 	b._go("open")
 	for i in ClimbBoss.INS_N:
@@ -167,6 +225,7 @@ func _run() -> void:
 	check(r.at_goal(), "raccolto il fulmine la scalata e' finita")
 	r.restart(r.top)
 	check(not b.active() and b.hp == ClimbBoss.MAX_HP and b.waves.is_empty(), "ripartendo il duello torna da capo")
+	check(b.phase == 1 and not b.fury_pending and not b.force_combo and not b.combo_sweep, "ripartendo si cancellano furia e combinazioni della fase 2")
 
 	var wins := 0
 	for s in 6:

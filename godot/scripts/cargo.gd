@@ -196,50 +196,21 @@ static func clear(_m) -> void:
 
 
 # ------------------------------------------------------------------ il cuore nel mondo
+## il cuore e' la scena SCENE (da modificare nell'editor di Godot): Forma, Nucleo che pulsa, Luce
+const SCENE := "res://scenes/carico/cuore.tscn"
+
+
 static func _build(sk) -> void:
-	node = Node3D.new()
+	node = (load(SCENE) as PackedScene).instantiate()
 	node.name = "CuoreDelMotore"
 	sk.vp.add_child(node)
-	var b := W3DBuilder.new()
-	var iron := Color(0.3, 0.31, 0.36)
-	var dark := Color(0.14, 0.14, 0.17)
-	var steel := Color(0.62, 0.65, 0.72)
-	var rust := Color(0.45, 0.24, 0.13)
-	b.box(Transform3D(Basis.IDENTITY, Vector3(0, 0.0, 0)), Vector3(1.15, 0.62, 0.8), iron, 0.05, 0)
-	b.box(Transform3D(Basis.IDENTITY, Vector3(0, -0.36, 0)), Vector3(0.95, 0.16, 0.66), dark, 0.04, 0)
-	for i in 4:      # le teste dei cilindri
-		var x := -0.42 + i * 0.28
-		b.cyl(Transform3D(Basis(Vector3.RIGHT, -0.18), Vector3(x, 0.3, -0.1)), 0.13, 0.12, 0.3, 8, steel, 0.04)
-		b.cyl(Transform3D(Basis(Vector3.RIGHT, PI * 0.5), Vector3(x, 0.02, 0.38)), 0.07, 0.07, 0.26, 6, rust, 0.05)
-	b.cyl(Transform3D(Basis(Vector3.FORWARD, PI * 0.5), Vector3(-0.68, 0.02, 0.6)), 0.09, 0.09, 1.3, 8, rust, 0.05)
-	for side: float in [-1.0, 1.0]:
-		b.cyl(Transform3D(Basis(Vector3.FORWARD, PI * 0.5), Vector3(side * 0.62 - 0.07, -0.05, 0)), 0.3, 0.3, 0.14, 12, dark, 0.04)
-		b.cyl(Transform3D(Basis(Vector3.FORWARD, PI * 0.5), Vector3(side * 0.72 - 0.05, -0.05, 0)), 0.1, 0.1, 0.1, 8, steel, 0.04)
 	var mat0 := sk.mat_prop.duplicate() as ShaderMaterial
 	mat0.set_shader_parameter("ground_follow", 0.0)
 	mat0.set_shader_parameter("floor_min", 0.7)
 	mat0.set_shader_parameter("side_cut_exempt", 1.0)
 	node.set_meta("mat", mat0)
-	var mi := MeshInstance3D.new()
-	mi.mesh = b.mesh()
-	mi.material_override = mat0
-	node.add_child(mi)
-	var glow := StandardMaterial3D.new()
-	glow.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
-	glow.albedo_color = Color(1.0, 0.35, 0.12)
-	core = MeshInstance3D.new()
-	var ball := BoxMesh.new()
-	ball.size = Vector3(0.34, 0.3, 0.1)
-	core.mesh = ball
-	core.material_override = glow
-	core.position = Vector3(0, -0.02, 0.43)
-	node.add_child(core)
-	var light := OmniLight3D.new()
-	light.light_color = Color(1.0, 0.4, 0.18)
-	light.light_energy = 1.1
-	light.omni_range = 4.5
-	light.position = Vector3(0, 0.3, 0.7)
-	node.add_child(light)
+	SceneBake.live_materials(node, {"prop": mat0})
+	core = node.get_node("Nucleo")
 
 
 ## ogni fotogramma: il cuore segue le spalle di Kilgore o sta posato a terra

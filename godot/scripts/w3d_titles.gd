@@ -710,13 +710,14 @@ func _bar(x: float, y: float, w: float, h: float, frac: float, col: Color) -> vo
 
 func _txt(s: String, pos: Vector2, size: int, col: Color, align := HORIZONTAL_ALIGNMENT_LEFT, width := -1.0) -> void:
 	var fs := 9 if size <= 11 else (18 if size <= 19 else (27 if size <= 28 else size))
+	var text := Loc.t(s)
 	var p := Vector2(roundf(pos.x), roundf(pos.y))
 	if align != HORIZONTAL_ALIGNMENT_LEFT and width > 0.0:
-		var tw := ti_font.get_string_size(s, HORIZONTAL_ALIGNMENT_LEFT, -1, fs).x
+		var tw := ti_font.get_string_size(text, HORIZONTAL_ALIGNMENT_LEFT, -1, fs).x
 		p.x += roundf((width - tw) * (0.5 if align == HORIZONTAL_ALIGNMENT_CENTER else 1.0))
 	for o in [Vector2(1, 0), Vector2(-1, 0), Vector2(0, 1), Vector2(0, -1), Vector2(1, 1)]:
-		ctl.draw_string(ti_font, p + o, s, HORIZONTAL_ALIGNMENT_LEFT, -1, fs, OUTLINE)
-	ctl.draw_string(ti_font, p, s, HORIZONTAL_ALIGNMENT_LEFT, -1, fs, col)
+		ctl.draw_string(ti_font, p + o, text, HORIZONTAL_ALIGNMENT_LEFT, -1, fs, OUTLINE)
+	ctl.draw_string(ti_font, p, text, HORIZONTAL_ALIGNMENT_LEFT, -1, fs, col)
 
 
 ## il titolo in cromo come il logo del gioco (il filtro lo colora): "scala" lo allarga attorno al punto
@@ -724,6 +725,7 @@ func _chrome(text: String, cx: float, cy: float, size: float, scale := Vector2.O
 	var fs := maxi(9, int(round(size / 9.0)) * 9)
 	var extra_xf := Transform2D(Vector2(scale.x, 0.0), Vector2(-0.2 * scale.y, scale.y), Vector2(cx, cy))
 	ctl.draw_set_transform_matrix(ti_base * extra_xf)
+	text = Loc.t(text)
 	var width := ti_font.get_string_size(text, HORIZONTAL_ALIGNMENT_LEFT, -1, fs).x
 	var at := Vector2(-width * 0.5, fs * 0.34)
 	var depth := maxi(2, int(fs / 9.0))
@@ -803,7 +805,7 @@ func _hud_duel(tl: float, ev: Dictionary) -> void:
 		var q := clampf((tl - 0.9 - i * 0.3) / 0.28, 0.0, 1.0)
 		if q <= 0.0:
 			continue
-		var text := str(rows[i][1])
+		var text := Loc.t(str(rows[i][1]))
 		text = text.substr(0, int(ceilf(text.length() * q)))
 		var r := Rect2(L.x - 200, 8 + i * 22, 192, 20)
 		_frame(r, false)

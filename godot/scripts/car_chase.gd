@@ -165,7 +165,7 @@ func _build_models() -> void:
 	super()
 	for name: String in ChaseModels.PIECES:
 		var mi := _mesh(ship, ChaseModels.piece(name), _prop_material())
-		mi.position = ChaseModels.piece_center(name)
+		mi.transform = ChaseModels.piece_xf(name)
 		pieces[name] = mi
 
 
@@ -343,7 +343,7 @@ func _add_catapult(p: Vector2) -> Dictionary:
 	root.add_child(node)
 	_mesh(node, ChaseModels.catapult_frame(), _prop_material())
 	var arm := _mesh(node, ChaseModels.catapult_arm(), _prop_material())
-	arm.position = Vector3(0, 1.82, 0.2)
+	arm.transform = ChaseModels.catapult_arm_xf()
 	_place(node, q, sk.elev_at(q.x, q.y))
 	var made := {"p": q, "hp": CATA_HP, "node": node, "arm": arm, "wait": randf_range(0.6, 1.8), "swing": 0.0}
 	catapults.append(made)

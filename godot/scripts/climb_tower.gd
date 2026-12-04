@@ -879,6 +879,9 @@ func _summit_event(what: String, x: float, z: float, value: int) -> void:
 			main.snd("slam")
 			main.shake(10.0)
 			shake = 1.6
+		"boss_onda_furia":
+			main.snd("level")
+			shake = 0.7
 		"boss_furia":
 			say("GIGOWATT INFURIA")
 			main.snd("roar")
@@ -1287,14 +1290,15 @@ func camera(_dt: float) -> void:
 # ------------------------------------------------------------------ interfaccia
 func _text(s: String, pos: Vector2, col: Color, width := -1.0, align := HORIZONTAL_ALIGNMENT_LEFT, size := 9) -> void:
 	var f: Font = Game.font()
+	var text := Loc.t(s)
 	var x := roundf(pos.x)
 	if width > 0.0:
-		var w := f.get_string_size(s, HORIZONTAL_ALIGNMENT_LEFT, -1, size).x
+		var w := f.get_string_size(text, HORIZONTAL_ALIGNMENT_LEFT, -1, size).x
 		x += roundf((width - w) * (0.5 if align == HORIZONTAL_ALIGNMENT_CENTER else 1.0))
 	var p := Vector2(x, roundf(pos.y))
 	for o: Vector2 in [Vector2(1, 0), Vector2(-1, 0), Vector2(0, 1), Vector2(0, -1)]:
-		ctl.draw_string(f, p + o, s, HORIZONTAL_ALIGNMENT_LEFT, -1, size, Color(0, 0, 0, col.a))
-	ctl.draw_string(f, p, s, HORIZONTAL_ALIGNMENT_LEFT, -1, size, col)
+		ctl.draw_string(f, p + o, text, HORIZONTAL_ALIGNMENT_LEFT, -1, size, Color(0, 0, 0, col.a))
+	ctl.draw_string(f, p, text, HORIZONTAL_ALIGNMENT_LEFT, -1, size, col)
 
 
 func _bar(y: float, wide: float, frac: float, col: Color) -> void:

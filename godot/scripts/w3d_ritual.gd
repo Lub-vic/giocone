@@ -927,9 +927,10 @@ func _miss(timed_out: bool) -> void:
 # ------------------------------------------------------------------ cio' che si vede durante le parole
 func _text(text: String, y: float, size: int, col: Color) -> void:
 	var font := Game.font()
+	var localized := Loc.t(text)
 	var w := panel.size.x
-	panel.draw_string_outline(font, Vector2(0, y), text, HORIZONTAL_ALIGNMENT_CENTER, w, size, maxi(3, size / 4), Color(0, 0, 0, col.a))
-	panel.draw_string(font, Vector2(0, y), text, HORIZONTAL_ALIGNMENT_CENTER, w, size, col)
+	panel.draw_string_outline(font, Vector2(0, y), localized, HORIZONTAL_ALIGNMENT_CENTER, w, size, maxi(3, size / 4), Color(0, 0, 0, col.a))
+	panel.draw_string(font, Vector2(0, y), localized, HORIZONTAL_ALIGNMENT_CENTER, w, size, col)
 
 
 func _draw_panel() -> void:

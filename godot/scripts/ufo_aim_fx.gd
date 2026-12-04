@@ -45,6 +45,7 @@ func _process(dt: float) -> void:
 ## scritta cromata inclinata, centrata in "org", larga circa "wide" pixel
 func _chrome(txt: String, org: Vector2, wide: float, pal: Array, pulse: float, tilt: float) -> void:
 	var f: Font = Game.font()
+	txt = Loc.t(txt)
 	var w := f.get_string_size(txt, HORIZONTAL_ALIGNMENT_LEFT, -1, 8).x
 	if w <= 0.0:
 		return
@@ -63,6 +64,7 @@ func _chrome(txt: String, org: Vector2, wide: float, pal: Array, pulse: float, t
 
 func _small(txt: String, center_x: float, y: float, wide: float, col: Color) -> void:
 	var f: Font = Game.font()
+	txt = Loc.t(txt)
 	var w := f.get_string_size(txt, HORIZONTAL_ALIGNMENT_LEFT, -1, 8).x
 	var k := maxf(1.0, floorf(wide / maxf(w, 1.0)))
 	ctl.draw_set_transform_matrix(Transform2D(Vector2(k, 0.0), Vector2(0.0, k), Vector2(center_x - w * k * 0.5, y)))

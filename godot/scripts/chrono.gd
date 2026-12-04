@@ -8,8 +8,7 @@ const COST := 100.0         # costo di un'evocazione
 const THROW_RADIUS := 78.0
 const THROW_DAMAGE_MULT := 1.15
 const THROW_SLOW_SECONDS := 2.8
-const THROW_DISPLACE_CHANCE := 0.10
-const THROW_FUTURE_RETURN_CHANCE := 0.22
+const THROW_FUTURE_RETURN_CHANCE := 0.10
 const THROW_FUTURE_RETURN_SECONDS := Vector2(1.5, 2.5)
 const GUN_P := 0.12         # probabilita' fissa che esca un'arma dal futuro (se ce n'e' una sbloccata)
 const PITY_MAX := 3         # dopo tanti oggetti inutili di fila, il prossimo e' garantito utile
@@ -382,7 +381,7 @@ static func throw_impact(main, pos: Vector2, col: Color) -> void:
 			continue
 		e.apply_status("slow", THROW_SLOW_SECONDS, 0.0)
 		e.hurt(pl.bd() * THROW_DAMAGE_MULT, offset.normalized() if offset.length_squared() > 0.001 else Vector2.UP, 80.0, false)
-		if not e.dying and randf() < THROW_DISPLACE_CHANCE:
+		if not e.dying:
 			_exile_enemy(main, e, randf() < THROW_FUTURE_RETURN_CHANCE)
 	main.burst(pos, col, 44, 90.0, 0.65)
 	pl.shock(pos, int(THROW_RADIUS), col)

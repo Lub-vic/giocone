@@ -19,7 +19,7 @@ func _process(dt: float) -> void:
 
 
 func _k(k: String, p: String) -> String:
-	return p if main.use_pad else k
+	return Loc.t(p if main.use_pad else k)
 
 
 # ---------------------------------------------------------------- testo
@@ -1189,7 +1189,7 @@ func _detail(p: Player, e: Dictionary, dr: Rect2) -> void:
 			var inf: Dictionary = Relics.info(str(e["id"]))
 			title = str(inf["n"]).to_upper()
 			sub = "RELIQUIA  x%d   %s" % [int(e["n"]), "INDOSSATA" if e.get("eq", false) else "NON ATTIVA"]
-			lines = _wrap(str(inf["d"]).to_upper(), 40)
+			lines = _wrap(Loc.t(str(inf["d"])).to_upper(), 40)
 		"m":
 			title = str(main.MAT_NAMES[e["id"]])
 			sub = "MATERIALE  x%d" % int(e["n"])

@@ -159,7 +159,7 @@ func _build_ui() -> void:
 	vb.add_theme_constant_override("separation", 7)
 	panel.add_child(vb)
 	var t := Label.new()
-	t.text = "EDITOR 3D  -  " + str(sk.gm.area).to_upper()
+	t.text = Loc.t("EDITOR 3D  -  ") + Loc.t(str(sk.gm.area).to_upper())
 	t.add_theme_color_override("font_color", Color(1.0, 0.85, 0.5))
 	t.add_theme_font_size_override("font_size", fs + 2)
 	vb.add_child(t)
@@ -182,7 +182,7 @@ func _build_ui() -> void:
 		hg.add_theme_constant_override("separation", 4)
 		vb.add_child(hg)
 		var gl := Label.new()
-		gl.text = "Vai a:"
+		gl.text = Loc.t("Vai a:")
 		hg.add_child(gl)
 		var go := OptionButton.new()
 		go.focus_mode = Control.FOCUS_NONE
@@ -327,7 +327,7 @@ func _update_preview() -> void:
 	if pv_mi == null or kind_i < 0 or kind_i >= cat.size():
 		return
 	var k := str(cat[kind_i][0])
-	pv_name.text = "Anteprima: " + str(cat[kind_i][1])
+	pv_name.text = Loc.t("Anteprima: ") + Loc.t(str(cat[kind_i][1]))
 	var m: Mesh = _mesh_for(k, 0.0, 7, 1.0)
 	pv_mi.mesh = m
 	if m == null:

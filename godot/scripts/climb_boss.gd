@@ -40,7 +40,7 @@ const CHAIN_GAP := 0.3
 const SWEEP_TEL := 1.05
 const SWEEP_TIME := 2.7         # avanti, un attimo fermo, indietro
 const SWING := 0.5              # quanto oscilla in avanti (radianti)
-const BACK := -0.24             # al ritorno passa oltre il riposo, all'indietro
+const BACK := -0.34             # al ritorno passa oltre il riposo, all'indietro
 const FORTH := 0.45             # la parte del pendolo che e' andata (il resto e' ritorno)
 const SWAY_K := 5.5             # il dondolio libero: richiamo...
 const SWAY_C := 0.75            # ...e smorzamento (poche oscillazioni, sempre piu' piccole)
@@ -55,6 +55,11 @@ const LOWER := 46.0             # di quanto si cala sulle catene per suonare
 const WAVE_SPEED := 122.0
 const WAVE_FROM := Vector2(0.0, -66.0)
 const COLLAPSE_TIME := 3.4      # il cortocircuito
+const FURY_TIME := 1.4          # sovraccarico a meta' vita: spettacolo, nessun danno
+const FURY_WAVE_SPEED := 1.2    # ultima onda della fase 2
+const FURY_WAVE_GAP := 1.2      # distacco minimo dalla precedente
+const COMBO_TEL := 0.85         # avviso minimo del pendolo nella combinazione
+const COMBO_FIRST_TEL := 1.15   # prima combinazione dopo la furia: insegna il ritmo
 # l'ingresso: appeso spento come una campana, il fulmine lo sveglia, le catene lo calano, apre gli occhi
 const PULL_AT := 3.0
 const ROAR_AT := 6.6
@@ -73,11 +78,15 @@ const REST := [Vector3(-66.0, 9.0, -20.0), Vector3(74.0, 9.0, -42.0)]
 const GRIP_AT := [0.8, 2.4]
 
 var r                           # ClimbRules, senza tipo per non chiudere il riferimento circolare
-var state := "sleep"            # sleep, rise, idle, slam_tel, slam, sweep_tel, sweep, toll_tel, toll, open, back, collapse, dead
+var state := "sleep"            # sleep, rise, idle, slam_tel, slam, sweep_tel, sweep, toll_tel, toll, open, back, fury, collapse, dead
 var state_t := 0.0
 var cool := 0.0
 var phase := 1
 var pattern := 0
+var fury_pending := false       # meta' vita durante "open": prima il giocatore finisce la sua finestra
+var force_combo := false        # dopo la furia: Pendolo -> Fulmine garantito
+var combo_first := false        # primo avviso piu' lungo, per insegnare la combinazione
+var combo_sweep := false        # il pendolo corrente deve concatenare il fulmine
 var side := 0                   # l'isolatore che i dardi cercano
 var shackles: Array = []        # vita dei quattro isolatori (il nome resta quello delle vecchie manette)
 var hp := MAX_HP
@@ -114,6 +123,10 @@ func reset() -> void:
 	cool = 0.0
 	phase = 1
 	pattern = 0
+	fury_pending = false
+	force_combo = false
+	combo_first = false
+	combo_sweep = false
 	side = 0
 	shackles = []
 	for i in INS_N:
@@ -247,7 +260,18 @@ func _go(next: String) -> void:
 
 
 func _speed() -> float:
-	return 1.0 if phase == 1 else 1.14
+	# La fase 2 non accorcia la finestra "open" gia' guadagnata dal giocatore.
+	return 1.0 if phase == 1 or fury_pending else 1.14
+
+
+func _start_fury() -> void:
+	fury_pending = false
+	force_combo = true
+	combo_first = true
+	combo_sweep = false
+	waves.clear()
+	_go("fury")
+	_emit("boss_furia", 0.0, FAR)
 
 
 func _all_broken() -> bool:
@@ -309,6 +333,11 @@ func step(dt: float, inp: Dictionary, vitals = null) -> void:
 			cool -= dt
 			if cool <= 0.0:
 				_choose()
+		"fury":
+			_settle(dt)
+			if state_t >= FURY_TIME:
+				_go("idle")
+				cool = 0.0      # il primo attacco e' sempre la combinazione, con avviso lungo
 		"slam_tel":
 			_settle(dt)
 			if state_t < SLAM_LOCK / _speed():
@@ -326,7 +355,7 @@ func step(dt: float, inp: Dictionary, vitals = null) -> void:
 					chain -= 1
 					_go("stuck")
 				else:
-					_after_attack(0.4)
+					_after_attack(0.45 if last_kind == "sweep_bolt" else 0.4)
 		"stuck":      # fra un fulmine e l'altro
 			_settle(dt)
 			if state_t >= CHAIN_GAP:
@@ -352,19 +381,29 @@ func step(dt: float, inp: Dictionary, vitals = null) -> void:
 				swept = true
 				_hurt_hero(30)
 			if k >= 1.0:
-				swing_v = 0.0      # e' in fondo al ritorno, oltre il riposo: da qui dondola libero
-				_after_attack(0.35)
+				swing_v = 0.0
+				if combo_sweep:
+					combo_sweep = false
+					chain = 0
+					target = Vector2(p["x"], p["z"])
+					_go("slam_tel") # 0,55 s di inseguimento + 0,30 s di bersaglio fermo
+					_emit("boss_carica", target.x, target.y)
+				else:
+					_after_attack(0.35)
 		"toll_tel":
 			drop = lerpf(0.0, LOWER, smoothstep(0.0, 1.0, state_t / (TOLL_TEL / _speed())))
 			swing = lerpf(swing, 0.08, 1.0 - exp(-dt * 3.0))
 			if state_t >= TOLL_TEL / _speed():
 				_go("toll")
 				# onde a distanze sempre diverse, ma mai tali da arrivare mentre si sta ancora ricadendo: ognuna ha il suo salto
-				waves = [{"r": 0.0, "delay": 0.1, "hit": false}]
+				waves = [{"r": 0.0, "delay": 0.1, "hit": false, "speed": 1.0, "warned": false}]
 				var after := 0.1
 				for i3 in (2 if phase == 1 else 3):
 					after += rng_range(0.9, 1.22)
-					waves.append({"r": 0.0, "delay": after, "hit": false})
+					var fast := phase == 2 and i3 == 2
+					if fast:
+						after = maxf(after, float(waves[waves.size() - 1]["delay"]) + FURY_WAVE_GAP)
+					waves.append({"r": 0.0, "delay": after, "hit": false, "speed": FURY_WAVE_SPEED if fast else 1.0, "warned": false})
 				_emit("boss_rintocco", WAVE_FROM.x, WAVE_FROM.y)
 		"toll":
 			if state_t >= TOLL_TIME:
@@ -415,6 +454,9 @@ func _strike(at: Vector3, ground: bool) -> void:
 
 
 func _after_attack(pause: float) -> void:
+	if fury_pending:
+		_start_fury()
+		return
 	_go("idle")
 	cool = pause / _speed()
 
@@ -422,26 +464,41 @@ func _after_attack(pause: float) -> void:
 ## a caso, ma il rintocco (l'unica occasione di colpire) torna almeno ogni tre mosse e non si ripete subito
 func _choose() -> void:
 	var roll: float = r.rng.randf()
-	var kind := "slam" if roll < 0.45 else ("sweep" if roll < 0.78 else "toll")
-	if pattern == 0:
-		kind = "slam"
-	elif since_toll >= 2 and last_kind != "toll":
-		kind = "toll"
-	elif kind == "toll" and last_kind == "toll":
-		kind = "sweep"
+	var kind := ""
+	if force_combo:
+		kind = "sweep_bolt"
+		force_combo = false
+	else:
+		if phase == 1:
+			kind = "slam" if roll < 0.45 else ("sweep" if roll < 0.78 else "toll")
+		else:
+			kind = "slam" if roll < 0.35 else ("sweep_bolt" if roll < 0.70 else "toll")
+		if pattern == 0:
+			kind = "slam"
+		elif since_toll >= 2 and last_kind != "toll":
+			kind = "toll"
+		elif kind == "toll" and last_kind == "toll":
+			kind = "sweep" if phase == 1 else "slam"
+		if kind == "sweep_bolt" and last_kind == "sweep_bolt":
+			kind = "slam"      # mai due combinazioni complete una dopo l'altra
 	pattern += 1
 	last_kind = kind
 	since_toll = 0 if kind == "toll" else since_toll + 1
 	chain = 0
+	combo_sweep = kind == "sweep_bolt"
 	match kind:
 		"slam":
 			chain = 2 if phase == 2 else (1 if r.rng.randf() < 0.5 else 0)
 			target = Vector2(p["x"], p["z"])
 			_go("slam_tel")
 			_emit("boss_carica", target.x, target.y)
-		"sweep":
+		"sweep", "sweep_bolt":
 			band_x = clampf(float(p["x"]) + rng_range(-10.0, 10.0), LEFT + BAND_W * 0.5, RIGHT - BAND_W * 0.5)
-			tel_time = rng_range(0.85, 1.25) / _speed()
+			if kind == "sweep_bolt":
+				tel_time = COMBO_FIRST_TEL if combo_first else COMBO_TEL
+				combo_first = false
+			else:
+				tel_time = rng_range(0.85, 1.25) / _speed()
 			_go("sweep_tel")
 			_emit("boss_carica_spazzata", band_x, 0.0)
 		"toll":
@@ -454,7 +511,11 @@ func _waves(dt: float) -> void:
 		if float(w["delay"]) > 0.0:
 			w["delay"] = float(w["delay"]) - dt
 			continue
-		w["r"] = float(w["r"]) + WAVE_SPEED * _speed() * dt
+		var wave_speed := float(w.get("speed", 1.0))
+		if wave_speed > 1.0 and not bool(w.get("warned", false)):
+			w["warned"] = true
+			_emit("boss_onda_furia", WAVE_FROM.x, WAVE_FROM.y)
+		w["r"] = float(w["r"]) + WAVE_SPEED * _speed() * wave_speed * dt
 		if not bool(w["hit"]) and absf(Vector2(p["x"], p["z"]).distance_to(WAVE_FROM) - float(w["r"])) < 6.0 and float(p["y"]) < 9.0 and float(p["dash"]) <= 0.0:
 			w["hit"] = true
 			_hurt_hero(25)
@@ -550,7 +611,10 @@ func _hit(at: Vector3) -> void:
 		_pick_side()
 	if hp <= MAX_HP * 0.5 and phase == 1:
 		phase = 2
-		_emit("boss_furia", 0.0, FAR)
+		if state == "open":
+			fury_pending = true  # non annulla la finestra di attacco appena guadagnata
+		else:
+			_start_fury()
 
 
 func _collapse() -> void:

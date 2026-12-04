@@ -2812,7 +2812,7 @@ func _process(dt: float) -> void:
 	mat.set_shader_parameter("patt", 1.0 if patterns else 0.0)
 	mat_chr.set_shader_parameter("patt", 0.0)
 	post_rect.material = null if nofx else post_mat
-	hud.text = "WASD muovi  SPAZIO colpo  L pesante  SHIFT rotolata  Q fiala  E falo'  ESC esci   |   F2/F3 curva %.3f  F4/F5 bolla  F6 filtro  F7 nuovo  F8 pixel  F9 UFO-cam  T trame  C personaggi   %d FPS" % [curve, Engine.get_frames_per_second()]
+	hud.text = Loc.t("WASD muovi  SPAZIO colpo  L pesante  SHIFT rotolata  Q fiala  E falo'  ESC esci   |   F2/F3 curva %.3f  F4/F5 bolla  F6 filtro  F7 nuovo  F8 pixel  F9 UFO-cam  T trame  C personaggi   %d FPS") % [curve, Engine.get_frames_per_second()]
 	if not shots.is_empty():
 		_shot_step()
 

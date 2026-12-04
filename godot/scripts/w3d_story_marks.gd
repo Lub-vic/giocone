@@ -130,7 +130,7 @@ func _make(kind: String) -> Node3D:
 		"carro":      # il Carro d'Argento: un'auto, con attorno i segni di chi la veglia
 			_mesh(n, sk.era80._mesh("auto_argento"), mat)
 			for piece: String in ChaseModels.PIECES:      # fermo nel bosco sembra un carro corazzato, non un'automobile
-				_mesh(n, ChaseModels.piece(piece), mat).position = ChaseModels.piece_center(piece)
+				_mesh(n, ChaseModels.piece(piece), mat).transform = ChaseModels.piece_xf(piece)
 			for i in 8:
 				var a := TAU * i / 8.0
 				o.cyl(Transform3D(Basis.IDENTITY, Vector3(cos(a) * 2.8, 0.1, sin(a) * 2.8)), 0.16, 0.08, 1.5, 5, Color(0.8, 0.86, 0.95, 0.14), 0.05, false)

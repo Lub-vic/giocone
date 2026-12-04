@@ -6,12 +6,13 @@ render_mode unshaded, cull_disabled, fog_disabled;
 uniform vec3 tinta : source_color = vec3(1.0, 0.82, 0.8);
 uniform float forza = 0.9;
 uniform float corsi = 1.0;
+uniform vec3 colore = vec3(1.0);      // il colore del pezzo (i pezzi fatti con le forme di Godot non hanno colori sui vertici)
 
 varying vec3 quota;
 varying vec4 vcol;
 
 void vertex() {
-	quota = VERTEX;
+	quota = (MODEL_MATRIX * vec4(VERTEX, 1.0)).xyz;      // i corsi di pietra non si stirano sui pezzi scalati
 	vcol = COLOR;
 }
 
@@ -21,7 +22,7 @@ void fragment() {
 		fn = -fn;
 	}
 	vec3 wn = normalize((INV_VIEW_MATRIX * vec4(fn, 0.0)).xyz);
-	vec3 col = vcol.rgb;
+	vec3 col = vcol.rgb * colore;
 	if (vcol.a < 0.5) {
 		col *= 0.28;      // le finestre accese dei fianchi: qui appena un riflesso
 	} else {

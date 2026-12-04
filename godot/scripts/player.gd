@@ -556,7 +556,7 @@ func _process(dt: float) -> void:
 			var aim := Input.get_vector("aim_left", "aim_right", "aim_up", "aim_down")
 			if aim.length() > 0.4:
 				var strength := clampf((aim.length() - 0.4) / 0.6, 0.0, 1.0)
-				var step := (1.5 + 3.5 * strength * strength) * dt
+				var step := (4.0 + 8.0 * strength * strength) * dt
 				face = Vector2.from_angle(face.angle() + clampf(angle_difference(face.angle(), aim.angle()), -step, step))
 			aim_world = position + face * 80.0
 		else:

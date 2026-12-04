@@ -112,6 +112,25 @@ static func _throw(m, errors: Array[String]) -> void:
 	for e in [near_a, near_b, far, future_probe, boss_probe, champ_probe]:
 		if is_instance_valid(e):
 			m.enemies.erase(e)
+			if not e.is_queued_for_deletion():
+				e.free()
+	var exile_group: Array[Enemy] = []
+	for i in 8:
+		var e: Enemy = m.spawn_enemy("skeleton", target + Vector2(12.0 + i * 3.0, 0.0))
+		e.hp = 100000.0
+		e.max_hp = e.hp
+		exile_group.append(e)
+	seed(1234)
+	Chrono.throw_impact(m, target, Color.WHITE)
+	var exiled := 0
+	for e in exile_group:
+		if not m.enemies.has(e) or e.is_queued_for_deletion():
+			exiled += 1
+	if exiled != exile_group.size():
+		errors.append("l'impatto non esilia tutti i nemici normali nel gruppo di prova")
+	for e in exile_group:
+		if is_instance_valid(e) and not e.is_queued_for_deletion():
+			m.enemies.erase(e)
 			e.free()
 	var junk_bubble := ChronoBubble.spawn(m, {"cls": "junk", "id": "tostapane"}, false)
 	if not junk_bubble.can_throw() or not junk_bubble.try_throw():

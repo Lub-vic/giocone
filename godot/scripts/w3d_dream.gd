@@ -114,7 +114,7 @@ func setup(c) -> bool:
 	sk.vp.add_child(root)
 	root.position = base
 	_build_set()
-	var anchors := {"S": Vector3.ZERO, "PORTA": Vector3(0, 1.5, -0.2), "CROCE": Vector3(0, 8.9, -7.5), "FIANCO": Vector3(-2.2, 1.7, -2.4)}
+	var anchors := _anchors()
 	c.anchors.clear()
 	for k in anchors:
 		c.anchors[k] = {"p": base + (anchors[k] as Vector3), "yaw": 0.0}
@@ -167,6 +167,7 @@ func _paint(col: Color, add := false) -> StandardMaterial3D:
 	return m
 
 
+## un blocco a tinta piena (lo usa il rituale, che eredita da qui, per i fulmini e le crepe)
 func _box(parent: Node3D, pos: Vector3, size: Vector3, m: Material, rot := Vector3.ZERO) -> MeshInstance3D:
 	var mi := MeshInstance3D.new()
 	var b := BoxMesh.new()
@@ -204,31 +205,25 @@ func _soft(parent: Node3D, pos: Vector3, size: Vector2, col: Color, add := true)
 	return m
 
 
+## la scenografia e' la scena scenes/sogno/scenario.tscn (cielo, cappella, lapidi, luci della porta, cancellata e le
+## ancore della camera), da modificare nell'editor di Godot. Qui resta solo il fumo che si muove.
+const SET := "res://scenes/sogno/scenario.tscn"
+const ACTORS := "res://scenes/sogno/%s.tscn"      # sagoma, ramo, anta, anta_dx
+
+
 func _build_set() -> void:
+	var set_node: Node3D = (load(SET) as PackedScene).instantiate()
+	root.add_child(set_node)
+	# la luce della porta: ogni pezzo ha il suo materiale, la regia ne cambia la forza (traccia "luce")
+	for n: Node in set_node.get_node("Luci").get_children():
+		if n is MeshInstance3D:
+			var m: StandardMaterial3D = (n as MeshInstance3D).material_override.duplicate()
+			(n as MeshInstance3D).material_override = m
+			glow_mats.append([m, m.albedo_color])
 	var rng := RandomNumberGenerator.new()
 	rng.seed = 1985
-	# cielo della sera: fasce di grigio azzurro, piu' chiare in basso
-	for i in 12:
-		var k := i / 11.0
-		_box(root, Vector3(0, -2.0 + i * 2.6, -9.0), Vector3(70, 2.65, 0.2), _paint(Color(0.34, 0.43, 0.56).lerp(Color(0.2, 0.27, 0.4), k)))
-	_box(root, Vector3(0, -0.15, 3.0), Vector3(60, 0.3, 24), _paint(Color(0.05, 0.035, 0.04)))      # terra
-	_build_chapel()
-	var stone := _paint(Color(0.2, 0.2, 0.23))
-	for gr: Array in [[-4.4, 0.4, 0.9], [-3.7, -2.2, 0.7], [-5.6, -1.0, 1.15], [3.9, 0.9, 0.75], [4.8, -1.6, 1.05], [5.9, 0.2, 0.65]]:
-		var lean := rng.randf_range(-0.14, 0.14)      # le lapidi del cimitero attorno
-		_box(root, Vector3(gr[0], float(gr[2]) * 0.5, gr[1]), Vector3(0.55, gr[2], 0.16), stone, Vector3(0, 0, lean))
-		_box(root, Vector3(float(gr[0]) - lean * float(gr[2]), float(gr[2]) + 0.06, gr[1]), Vector3(0.36, 0.14, 0.16), stone, Vector3(0, 0, lean))
-	# la luce nel vano della porta (il rettangolo e la punta dell'arco della cappella) e il fumo
-	for gq: Array in [[Vector3(0, 1.31, -0.13), Vector3(1.36, 2.14, 0.02), Vector3.ZERO],
-			[Vector3(0, 2.25, -0.135), Vector3(0.94, 0.94, 0.02), Vector3(0, 0, PI * 0.25)]]:
-		var gm0 := _paint(Color(0.13, 0.34, 0.64))
-		_box(root, gq[0], gq[1], gm0, gq[2])
-		glow_mats.append([gm0, Color(0.13, 0.34, 0.64)])
-	for g2: Array in [[Vector3(0.08, 1.3, -0.1), Vector2(1.7, 2.6), Color(0.4, 0.78, 1.0, 1.0)],
-			[Vector3(-0.05, 0.85, -0.09), Vector2(1.1, 1.5), Color(0.74, 0.95, 1.0, 0.95)],
-			[Vector3(0.0, 1.5, 0.45), Vector2(3.0, 3.6), Color(0.1, 0.24, 0.55, 0.22)],
-			[Vector3(0.0, 0.35, 1.0), Vector2(2.8, 0.9), Color(0.16, 0.34, 0.65, 0.22)]]:
-		glow_mats.append([_soft(root, g2[0], g2[1], g2[2]), g2[2]])
+	for i in 6:      # (le stesse estrazioni di prima: il fumo resta com'era)
+		rng.randf_range(-0.14, 0.14)
 	for i5 in 14:
 		var p := Vector3(rng.randf_range(-0.5, 0.5), rng.randf_range(0.4, 2.3), rng.randf_range(-0.095, -0.06))
 		var bright: bool = i5 % 3 != 0
@@ -236,154 +231,25 @@ func _build_set() -> void:
 		var sm := _soft(root, p, Vector2.ONE * rng.randf_range(0.45, 0.95), col, bright)
 		smoke_mats.append([sm, col])
 		smoke.append([root.get_child(root.get_child_count() - 1), p, rng.randf_range(0.0, TAU)])
-	_build_fence()
 
 
-## la cappella del Cimitero Piangente, costruita dallo STESSO codice che la costruisce nel mondo (W3D._chapel): chi
-## ha visto la ripresa la riconosce. Facciata a z = -0.3, porta ad arco al centro, campanile con la croce dietro.
-const CHAPEL_AT := Vector2(0.0, -3.6)
-
-
-func _build_chapel() -> void:
-	var o := W3DBuilder.new()
-	var r := RandomNumberGenerator.new()
-	r.seed = 1985
-	var cols: Array = []
-	var lamps: Array = []
-	sk._chapel(o, CHAPEL_AT, 0.0, r, cols, lamps)
-	var mi := MeshInstance3D.new()
-	mi.mesh = o.mesh()
-	var m := ShaderMaterial.new()
-	m.shader = load("res://shaders/sogno_chiesa.gdshader")
-	mi.material_override = m
-	mi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
-	root.add_child(mi)
-
-
-## la cancellata a punte, con il battente aperto a destra
-func _build_fence() -> void:
-	var iron := _paint(Color(0.34, 0.44, 0.56))
-	var iron_lt := _paint(Color(0.52, 0.63, 0.74))
-	var z := 5.0
-	var x := -6.0
-	while x <= 1.7:
-		_post(Vector3(x, 0, z), 1.5, iron if int(x * 10.0) % 3 else iron_lt)
-		x += 0.78
-	for rail: float in [0.4, 1.24]:
-		_box(root, Vector3(-2.15, rail, z), Vector3(7.8, 0.085, 0.085), iron_lt)
-	# il battente aperto: parte dal montante e va verso la camera, in sbieco
-	var from := Vector3(2.15, 0, z)
-	var to := Vector3(3.5, 0, z + 1.7)
-	for i in 6:
-		_post(from.lerp(to, i / 5.0), 1.82 - i * 0.02, iron)
-	var mid := (from + to) * 0.5
-	var turn := -atan2(to.z - from.z, to.x - from.x)
-	for rail2: float in [0.45, 1.38, 1.64]:
-		_box(root, mid + Vector3(0, rail2, 0), Vector3(from.distance_to(to), 0.07, 0.07), iron, Vector3(0, turn, 0))
-
-
-func _post(at: Vector3, h: float, m: Material) -> void:
-	_box(root, at + Vector3(0, h * 0.5, 0), Vector3(0.075, h, 0.075), m)
-	for k in 4:      # la punta che si assottiglia
-		_box(root, at + Vector3(0, h + 0.025 + k * 0.045, 0), Vector3(0.062 - k * 0.015, 0.05, 0.05), m)
-
-
-## la figura, a cubi come tutte le altre del gioco: stesso costruttore (SideRigs.Vox) e stesso lato del cubo.
-## Qui x e' di lato, y in su, z verso l'obiettivo. E' in controluce: ogni cubo ha il suo tono quasi nero e quelli
-## sul bordo prendono la luce azzurra che arriva da dietro.
-func _build_figure(n: Node3D) -> void:
-	var v := SideRigs.Vox.new()
-	var ink := Color.WHITE
-	v.box(-2, 0, -1, 4, 5, 3, ink)                                   # veste
-	v.box(-3, 0, -1, 1, 3, 2, ink).box(2, 0, -1, 1, 3, 2, ink)
-	v.box(-2, 5, -1, 4, 3, 3, ink)                                   # vita
-	v.box(-3, 8, -1, 6, 2, 3, ink).box(-4, 10, -1, 8, 1, 3, ink)    # busto che si allarga
-	v.box(-5, 11, -1, 10, 1, 3, ink).box(-4, 12, -1, 8, 1, 3, ink)   # spalle larghe e spioventi
-	for side: int in [-5, 4]:                                        # braccia, staccate dal fianco in basso
-		v.box(side, 7, 0, 1, 4, 2, ink)
-	v.box(-5, 5, 0, 1, 2, 1, ink).box(4, 5, 0, 1, 2, 1, ink)         # mani
-	v.box(-2, 13, -1, 4, 1, 3, ink)                                  # il collo, piu' stretto di testa e spalle
-	v.ell(Vector3(0, 16.1, 0), Vector3(2.7, 2.5, 2.2), ink)          # testa tonda, senza punte in cima
-	v.box(-3, 14, -1, 6, 2, 2, ink)                                  # i capelli lunghi ai lati del viso
-	v.put(Vector3i(-4, 14, 0), ink)                                  # una ciocca sola, da un lato
-	var rng := RandomNumberGenerator.new()
-	rng.seed = 87
-	var inside := Color(0.006, 0.01, 0.024)
-	var edge := Color(0.035, 0.085, 0.17)
-	for k: Vector3i in v.m.keys():
-		var rim: bool = not v.m.has(k + Vector3i(1, 0, 0)) or not v.m.has(k + Vector3i(-1, 0, 0)) or not v.m.has(k + Vector3i(0, 1, 0))
-		var col: Color = edge if rim else inside
-		v.m[k] = SideRigs.mul(col, rng.randf_range(0.55, 1.45))
-	var mi := MeshInstance3D.new()
-	mi.mesh = _cube_mesh_of(v)
-	var m := _paint(Color.WHITE)
-	m.vertex_color_use_as_albedo = true
-	m.vertex_color_is_srgb = true
-	m.cull_mode = BaseMaterial3D.CULL_DISABLED
-	mi.material_override = m
-	mi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
-	n.add_child(mi)
-	# un alone sottile sul contorno: la luce che gli passa attorno
-	_soft(n, Vector3(0, 1.2, -0.3), Vector2(1.5, 2.6), Color(0.1, 0.25, 0.55, 0.3))
-
-
-## le facce visibili dei cubi, con la cima piu' chiara e il fondo piu' scuro: la luce della scena e' dipinta
-func _cube_mesh_of(v: SideRigs.Vox) -> ArrayMesh:
-	var st := SurfaceTool.new()
-	st.begin(Mesh.PRIMITIVE_TRIANGLES)
-	var side := SideRigs.V
-	var faces := [
-		[Vector3i(1, 0, 0), [Vector3(1, 0, 0), Vector3(1, 0, 1), Vector3(1, 1, 1), Vector3(1, 1, 0)], 0.8],
-		[Vector3i(-1, 0, 0), [Vector3(0, 0, 1), Vector3(0, 0, 0), Vector3(0, 1, 0), Vector3(0, 1, 1)], 0.8],
-		[Vector3i(0, 1, 0), [Vector3(0, 1, 0), Vector3(1, 1, 0), Vector3(1, 1, 1), Vector3(0, 1, 1)], 1.7],
-		[Vector3i(0, -1, 0), [Vector3(0, 0, 1), Vector3(1, 0, 1), Vector3(1, 0, 0), Vector3(0, 0, 0)], 0.45],
-		[Vector3i(0, 0, 1), [Vector3(1, 0, 1), Vector3(0, 0, 1), Vector3(0, 1, 1), Vector3(1, 1, 1)], 1.0]]
-	for k: Vector3i in v.m:
-		for f: Array in faces:
-			if v.m.has(k + (f[0] as Vector3i)):
-				continue
-			var col := SideRigs.mul(v.m[k], float(f[2]))
-			var q: Array = f[1]
-			for i: int in [0, 1, 2, 0, 2, 3]:
-				st.set_color(col)
-				st.add_vertex((Vector3(k) + (q[i] as Vector3)) * side)
-	return st.commit()
-
-
-## il ramo scuro che passa davanti all'obiettivo
-func _build_branch(n: Node3D) -> void:
-	var rng := RandomNumberGenerator.new()
-	rng.seed = 1999
-	var leaf := _paint(Color(0.012, 0.016, 0.014))
-	for i in 150:
-		var k := rng.randf()
-		var centre := Vector3(0.4, 3.1, 0).lerp(Vector3(-0.35, 3.75, 0), k * k)
-		var spread := lerpf(0.34, 0.07, k)
-		if rng.randf() < 0.4:      # la chioma da cui parte, verso il bordo
-			centre = Vector3(0.55, rng.randf_range(2.4, 3.5), 0)
-			spread = 0.24
-		_box(n, centre + Vector3(rng.randf_range(-spread, spread), rng.randf_range(-spread, spread), rng.randf_range(-0.15, 0.15)),
-				Vector3.ONE * rng.randf_range(0.05, 0.15), leaf, Vector3(rng.randf(), rng.randf(), rng.randf()))
+## i punti verso cui guarda la camera (le ancore della scena, Marker3D in "Ancore")
+func _anchors() -> Dictionary:
+	var out := {"S": Vector3.ZERO}
+	var set_node := root.get_child(0)
+	if set_node.has_node("Ancore"):
+		for mk: Node in set_node.get_node("Ancore").get_children():
+			if mk is Node3D:
+				out[str(mk.name)] = (mk as Node3D).position
+	return out
 
 
 # ------------------------------------------------------------------ attori
-## "sagoma": la figura in controluce, a blocchi. "ramo": il ramo in primo piano. "anta": un battente del portone.
+## "sagoma": la figura in controluce, a blocchi. "ramo": il ramo in primo piano. "anta"/"anta_dx": i battenti del
+## portone. Sono scene in scenes/sogno/.
 func make_actor(kind: String) -> Node3D:
-	var n := Node3D.new()
-	if kind == "ramo":
-		_build_branch(n)
-	elif kind == "sagoma":
-		_build_figure(n)
-	else:
-		# il battente va da x = 0 (cardine) verso il centro del vano; "anta_dx" va nell'altro verso
-		var way := -1.0 if kind == "anta_dx" else 1.0
-		var wood := _paint(Color(0.12, 0.052, 0.045))
-		var inset := _paint(Color(0.075, 0.032, 0.032))
-		_box(n, Vector3(way * 0.345, 1.075, 0), Vector3(0.69, 2.15, 0.07), wood)
-		for k in 3:
-			for face: float in [-0.042, 0.042]:
-				_box(n, Vector3(way * 0.345, 0.38 + k * 0.69, face), Vector3(0.46, 0.52, 0.015), inset)
-		_box(n, Vector3(way * 0.58, 1.0, 0.08), Vector3(0.06, 0.06, 0.05), _paint(Color(0.4, 0.36, 0.3)))
+	var path := ACTORS % kind
+	var n: Node3D = (load(path) as PackedScene).instantiate() if ResourceLoader.exists(path) else Node3D.new()
 	n.visible = false
 	sk.vp.add_child(n)
 	return n

@@ -150,6 +150,7 @@ func _flush(parent: Node3D, name_: String, group := 0) -> Node3D:
 		mi.extra_cull_margin = 20.0      # i vertici spinti dietro l'orlo possono uscire dal riquadro della maglia
 		mi.set_meta("kind", kind)
 		mi.set_meta("group", group)
+		mi.set_meta("mat", key)      # per la scena di Godot: il materiale vivo da rimettere (SceneBake)
 		node.add_child(mi)
 	tools.clear()
 	return node

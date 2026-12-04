@@ -431,7 +431,7 @@ static func brew_lines(fx: Dictionary) -> Array:
 	var out: Array = []
 	match str(fx["base"]):
 		"chrono":
-			out.append(str(Chrono.USE[str(fx["cid"])]["d"]).to_upper())
+			out.append(Loc.t(str(Chrono.USE[str(fx["cid"])]["d"])).to_upper())
 		"heal":
 			out.append("CURA %d%% DELLA VITA" % int(round(float(fx["v"]) * 100.0)))
 		"mana":

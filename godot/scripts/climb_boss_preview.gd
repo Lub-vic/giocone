@@ -73,6 +73,18 @@ static func run(m) -> void:
 	m.weather = ""
 	var b: ClimbBoss = tower.rules.boss
 	tower.bot = func(_t) -> Dictionary: return ClimbBossPreview._still()
+	if OS.get_cmdline_user_args().has("--gigopose"):      # le pose chiave delle braccia, ferme, una per scatto
+		b.start()
+		tower.rules.h["state"] = "walk"
+		await _until(m, tower, "pose_attesa", "idle", 0.3)
+		b.cool = 999.0
+		for name: String in tower.summit.figure.POSES:
+			tower.summit.figure.pose_override = name
+			await ClimbTest.frames(m, 90)
+			await ClimbTest.shot(m, "posa_" + name)
+			print("CAMPANARO SHOT posa_", name)
+		m.get_tree().quit()
+		return
 	if OS.get_cmdline_user_args().has("--gigointro"):      # solo la cutscene d'ingresso, a scatti
 		tower.rules.intro_needed = true
 		tower.rules.h["state"] = "walk"
