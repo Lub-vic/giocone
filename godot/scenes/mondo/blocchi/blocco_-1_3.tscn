@@ -1,0 +1,27 @@
+[gd_scene format=3]
+
+[ext_resource type="PackedScene" path="res://scenes/oggetti/cespuglio/cespuglio_6.tscn" id="1_c1754"]
+[ext_resource type="PackedScene" path="res://scenes/oggetti/albero_secco/albero_secco_2.tscn" id="2_plhxv"]
+[ext_resource type="PackedScene" path="res://scenes/oggetti/tronco_caduto/tronco_caduto_2.tscn" id="3_c4ee5"]
+
+[node name="Blocco_-1_3" type="Node3D" unique_id=1762816120]
+metadata/blocco = Vector2i(-1, 3)
+metadata/nota = "Oggetti del blocco -1,3 del mondo (coordinate = mondo 3D). Spostali, cancellali, duplicali, aggiungine: il gioco li prende da qui. 'gen' dice dove li metteva il codice: non cambiarla."
+
+[node name="cespuglio_1" type="Node3D" parent="." unique_id=951262807 instance=ExtResource("1_c1754")]
+transform = Transform3D(0.8048576, 0, 0.59346795, 0, 1, 0, -0.59346795, 0, 0.8048576, -9.033072, 0, 73.5609)
+metadata/cols = [["c", Vector2(0, 0), 0.55]]
+metadata/lamps = []
+metadata/gen = "cespuglio@-903,7356"
+
+[node name="albero_secco_1" type="Node3D" parent="." unique_id=1814026113 instance=ExtResource("2_plhxv")]
+transform = Transform3D(0.25999883, 0, -0.96560895, 0, 1, 0, 0.96560895, 0, 0.25999883, -3.5855145, 0, 76.312355)
+metadata/cols = [["c", Vector2(0, 0), 0.5]]
+metadata/lamps = []
+metadata/gen = "albero_secco@-359,7631"
+
+[node name="tronco_caduto_1" type="Node3D" parent="." unique_id=39614711 instance=ExtResource("3_c4ee5")]
+transform = Transform3D(-0.99453664, 0, -0.1043883, 0, 1, 0, 0.1043883, 0, -0.99453664, -3.76067, 0, 78.3532)
+metadata/cols = []
+metadata/lamps = []
+metadata/gen = "tronco_caduto@-376,7835"

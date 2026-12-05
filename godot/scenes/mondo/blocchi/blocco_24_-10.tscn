@@ -1,0 +1,28 @@
+[gd_scene format=3]
+
+[ext_resource type="PackedScene" path="res://scenes/oggetti/pira/pira_1.tscn" id="1_xux00"]
+[ext_resource type="PackedScene" path="res://scenes/oggetti/masso/masso_1.tscn" id="2_5nfq7"]
+[ext_resource type="PackedScene" path="res://scenes/oggetti/rovine_di_marmo/rovine_di_marmo_2.tscn" id="3_a3y0s"]
+
+[node name="Blocco_24_-10" type="Node3D" unique_id=191788069]
+metadata/blocco = Vector2i(24, -10)
+metadata/nota = "Oggetti del blocco 24,-10 del mondo (coordinate = mondo 3D). Spostali, cancellali, duplicali, aggiungine: il gioco li prende da qui. 'gen' dice dove li metteva il codice: non cambiarla."
+
+[node name="pira_1" type="Node3D" parent="." unique_id=1146203395 instance=ExtResource("1_xux00")]
+transform = Transform3D(0.14850353, 0, 0.98891187, 0, 1, 0, -0.98891187, 0, 0.14850353, 587.6005, 0, -228.87323)
+metadata/cols = [["c", Vector2(0, 0), 0.9]]
+metadata/lamps = [Vector4(0, 1, 0, 1.9)]
+metadata/gen = "pira@58760,-22887"
+
+[node name="masso_1" type="Node3D" parent="." unique_id=372684347 instance=ExtResource("2_5nfq7")]
+transform = Transform3D(-0.8220706, 0, -1.0045184, 0, 1.2980205, 0, 1.0045184, 0, -0.8220706, 586.5474, 0, -237.37814)
+metadata/cols = [["c", Vector2(0, 0), 0.62]]
+metadata/lamps = []
+metadata/gen = "masso@58655,-23738"
+metadata/tinta = Color(0.72, 0.68, 0.8, 1)
+
+[node name="rovine_di_marmo_1" type="Node3D" parent="." unique_id=1210289176 instance=ExtResource("3_a3y0s")]
+transform = Transform3D(-0.84595, 0, -0.5332622, 0, 1, 0, 0.5332622, 0, -0.84595, 578.8029, 0, -237.15166)
+metadata/cols = [["c", Vector2(0, 0), 1.1]]
+metadata/lamps = []
+metadata/gen = "rovine_di_marmo@57880,-23715"

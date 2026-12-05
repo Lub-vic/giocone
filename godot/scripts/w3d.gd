@@ -436,7 +436,7 @@ func _stream(all: bool) -> void:
 	for i in range(jobs.size() - 1, -1, -1):
 		var jk: Vector2i = jobs[i]["k"]
 		var jc := Vector2((jk.x + 0.5) * CHS, (jk.y + 0.5) * CHS)
-		if jc.distance_to(pos) > fade_a + stream_drop and not _pinned(jc):
+		if jc.distance_to(pos) > fade_a + stream_drop and not _pinned(jc) and not (cuoci_on and cuoci_solo.has(jk)):
 			job_keys.erase(jk)
 			jobs.remove_at(i)
 

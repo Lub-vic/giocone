@@ -3256,7 +3256,14 @@ func _landmarks_slice(j: Dictionary) -> bool:
 		if not entry["ghost"] and not ufo_gone_cells.has(entry["c"]):
 			var mk := _mark(o, j["cols"], j["lamps"])
 			piece_lock += 1
+			# gli oggetti della logica (mappa di gioco) non stanno nelle scene dei blocchi: li mette dove dice la logica
+			var was_cotto := o.cotto_on
+			var was_reg := o.registra
+			o.cotto_on = false
+			o.registra = false
 			W3DLandmarks.build(self, entry, o, j["cols"], j["lamps"])
+			o.cotto_on = was_cotto
+			o.registra = was_reg
 			piece_lock -= 1
 			var piece_kind := W3DLandmarks.piece_kind(str(entry["n"]))
 			if piece_kind != "":
@@ -5180,21 +5187,44 @@ func _process_inner(dt: float) -> void:
 		for ta in OS.get_cmdline_user_args():
 			if str(ta).begins_with("--cuociraggio="):
 				rg = int(str(ta).substr(14))
-		for dz in range(-rg, rg + 1):
-			for dx in range(-rg, rg + 1):
-				var kk := pc + Vector2i(dx, dz)
+		var k0 := pc - Vector2i(rg, rg)
+		var k1 := pc + Vector2i(rg, rg)
+		if OS.get_cmdline_user_args().has("--cuocitutto"):
+			# tutta la mappa: prima la logica completa ogni zona (decide dove il 3D non sparge oggetti)
+			var t0 := Time.get_ticks_msec()
+			var nx := ceili(float(Game.MW) / gm.CH)
+			var ny := ceili(float(Game.MH) / gm.CH)
+			for cy in ny + 1:
+				for cx in nx + 1:
+					gm.gen_chunk(cx, cy)
+			for cy in ny:
+				for cx in nx:
+					gm.finalize_chunk(Vector2i(cx, cy))
+			print("CUOCI logica completata in %d ms" % (Time.get_ticks_msec() - t0))
+			k0 = Vector2i(floori(-world_off.x / CHS), floori(-world_off.y / CHS))
+			k1 = Vector2i(floori((Game.MW - world_off.x) / CHS), floori((Game.MH - world_off.y) / CHS))
+		for kz in range(k0.y, k1.y + 1):
+			for kx in range(k0.x, k1.x + 1):
+				var kk := Vector2i(kx, kz)
 				cuoci_solo[kk] = true
 				if not job_keys.has(kk):
 					blocchi_dati.erase(kk)
 					_enqueue(kk)
 		print("CUOCI blocchi=", cuoci_solo.size(), " attorno a ", pc, " pos ", pos)
 	if OS.get_cmdline_user_args().has("--blocchivedi") and world_on and lamp_t > 1.0 and not test_done:
-		test_done = true          # prova dei blocchi cotti: uno scatto all'avvio e i conti
+		test_done = true          # prova dei blocchi cotti: uno scatto all'avvio (o in --blocchivai=x,y, celle) e i conti
 		bub_shot_t = lamp_t + 3.0
+		for ta in OS.get_cmdline_user_args():
+			if str(ta).begins_with("--blocchivai="):
+				var xy := str(ta).substr(13).split(",")
+				gm.player.position = Vector2(float(xy[0]), float(xy[1])) * 16.0
+				bub_shot_t = lamp_t + 8.0
 	if OS.get_cmdline_user_args().has("--blocchivedi") and test_done and bub_shot_n >= 1:
 		print("BLOCCHI attesa %d ms" % [cotto_attesa_us / 1000])
 		print("BLOCCHI letti=%d in %d ms, liberi=%d, tolti=%d, blocchi=%d, eroe=%s" % [cotto_n, cotto_us / 1000, cotto_liberi, OggettiScene.tolti, chunks.size(), pos - world_off])
 		get_tree().quit()
+	if cuoci_on and test_done and Engine.get_process_frames() % 120 == 0:
+		print("CUOCI in coda=%d scritti=%d" % [jobs.size(), cuoci_fatti.size()])
 	if cuoci_on and test_done and jobs.is_empty():
 		cuoci_on = false
 		print("CUOCI scritti=", cuoci_fatti.size(), " ", cuoci_fatti)
