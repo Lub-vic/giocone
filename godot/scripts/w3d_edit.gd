@@ -36,7 +36,7 @@ var pv_mi: MeshInstance3D
 var pv_piv: Node3D
 var pv_cam: Camera3D
 var pv_name: Label
-const CATS := ["Tutti", "Mondo aperto", "Interni: arredi e decori", "Interni: oggetti veri", "I miei modelli 3D", "Strutture e natura (per bioma)"]
+const CATS := ["Tutti", "Mondo aperto", "Interni: arredi e decori", "Interni: oggetti veri", "I miei modelli 3D", "Strutture e natura (per bioma)", "Oggetti (scene di Godot)"]
 var tool_btns: Array = []
 var ghost: MeshInstance3D
 var ghost_key := ""
@@ -125,6 +125,8 @@ func _exit() -> void:
 
 func _cat_of(c: Array) -> int:
 	var id := str(c[0])
+	if id.begins_with("scena:"):
+		return 6
 	if id.begins_with("model:"):
 		return 4
 	if id.begins_with("dec:"):
@@ -502,6 +504,10 @@ func _ghost_for(k: String, y: float, s: int, sc: float, st := "", ost := "", y0 
 
 ## mesh di un oggetto del catalogo, costruita come quella vera (stesso seme, quindi quello che vedi e' quello che piazzi)
 func _mesh_for(k: String, y: float, s: int, sc: float, st := "", ost := "", y0 := 0.0) -> Mesh:
+	if k.begins_with("scena:") and not k.begins_with("scena:res://") and not k.begins_with("scena:#"):
+		var vp := OggettiScene.variante_da_seme(k.substr(6), s)       # la stessa variante che si piazzera'
+		if vp != "":
+			k = "scena:" + vp
 	if k.begins_with("prop:"):
 		return sk.ed_prop_mesh(k.substr(5))
 	var b := W3DBuilder.new()
@@ -672,7 +678,12 @@ func _import_model() -> void:
 
 
 func _reload_catalog() -> void:
-	cat = W3D.ED_CAT.duplicate()
+	cat = []
+	# per primi gli oggetti che sono scene di Godot: piazzati, finiscono in scenes/mondo/piazzati come nodi
+	for tipo: String in OggettiScene.TIPI:
+		if OggettiScene.ha(tipo):
+			cat.append(["scena:" + tipo, str(OggettiScene.TIPI[tipo][0]) + " (scena)", true])
+	cat.append_array(W3D.ED_CAT)
 	cat.append_array(W3DStructs.catalog())
 	sk.ed_model_cache.clear()
 	for mn in sk.ed_model_names():
@@ -787,7 +798,12 @@ func _click() -> void:
 				dirty = true
 				return
 			_push_undo()
-			sk.ed_adds.append({"k": cat[kind_i][0], "sc": scl, "x": snappedf(pr.x, 0.01), "z": snappedf(pr.y, 0.01), "yaw": yaw, "s": seed_i})
+			var kk := str(cat[kind_i][0])
+			if kk.begins_with("scena:"):       # resta la variante vista nell'anteprima: diventa un nodo della scena dei piazzati
+				var vp := OggettiScene.variante_da_seme(kk.substr(6), seed_i)
+				if vp != "":
+					kk = "scena:" + vp
+			sk.ed_adds.append({"k": kk, "sc": scl, "x": snappedf(pr.x, 0.01), "z": snappedf(pr.y, 0.01), "yaw": yaw, "s": seed_i})
 			_rebuild_at(pr, 14.0)
 			seed_i = randi() % 100000
 			dirty = true

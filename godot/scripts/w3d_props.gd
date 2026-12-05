@@ -333,8 +333,21 @@ static func build(kind: String, w: float, h: float, avg: Color, seed_v: int) -> 
 	elif kind.begins_with("signpost"):
 		b.box(Transform3D(Basis.IDENTITY, Vector3(0, 0.6, 0)), Vector3(0.1, 1.2, 0.1), Color(0.2, 0.13, 0.08), 0.05, 0)
 		b.box(Transform3D(Basis.IDENTITY, Vector3(0.2, 1.0, 0)), Vector3(0.8, 0.28, 0.06), Color(0.26, 0.18, 0.1), 0.05, 0)
+	if not edificio(kind):
+		b.segna_disegno(0)      # gli oggetti si disegnano come i personaggi; gli edifici restano come sono
 	var m := b.mesh()
 	return m
+
+
+const EDIFICI := ["roof_", "chapel_top", "smithy_top", "archive_top", "sanatorium_top", "mill_top", "cathedral_top", "tower_top",
+		"mausoleum_top", "ruin_tower", "wall_top", "door", "exit", "stairs_top", "arena_core", "portal"]
+
+
+static func edificio(kind: String) -> bool:
+	for e: String in EDIFICI:
+		if kind.begins_with(e):
+			return true
+	return false
 
 
 ## tetto a due falde con colmo lungo l'asse piu' lungo

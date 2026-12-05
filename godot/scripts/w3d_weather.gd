@@ -22,6 +22,14 @@ const HAZE_FPV := [Color(0.05, 0.062, 0.105), Color(0.16, 0.18, 0.23), Color(0.1
 # LA FOSCHIA DEI BIOMI (le densita' sono quelle di sempre, main.FOG_BIO): colore dei banchi, bioma per bioma
 const BIO_HAZE := [Color(0.55, 0.57, 0.66), Color(0.46, 0.56, 0.78), Color(0.47, 0.59, 0.52), Color(0.5, 0.66, 0.45),
 	Color(0.62, 0.52, 0.72), Color(0.72, 0.82, 0.95), Color(0.75, 0.48, 0.36)]
+# MONDO "CUPO": piu' scuro e a chiaroscuro (meno luce diffusa, sole piu' forte che fa ombre nette, curva di
+# contrasto sull'immagine). Livelli: 0 com'era prima, 1 medio (scelto dall'utente il 5 dic: e' il normale), 2 forte; si cambia con ALT+F8 o dal menu debug,
+# e per gli scatti con -- --cupo N. La luce del mondo viene soprattutto dall'alone dell'eroe (finto, senza ombre):
+# abbassandolo comandano il sole con le sue ombre e le pozze di luce di fuochi e lanterne.
+# Ogni riga: sole, luce diffusa, contrasto, esposizione, alone dell'eroe
+const CUPO := [[1.0, 1.0, 1.0, 1.0, 1.0], [2.4, 0.4, 1.3, 1.0, 0.45], [3.4, 0.18, 1.55, 0.95, 0.22]]
+const CUPO_NOMI := ["COM'ERA PRIMA", "MEDIO (NORMALE)", "FORTE"]
+var cupo := 1
 const WISPS := 46
 const WISP_AREA := Vector2(52.0, 40.0)             # riquadro attorno a cio' che si guarda; chi esce rientra dall'altra parte
 
@@ -55,6 +63,10 @@ var rng := RandomNumberGenerator.new()
 
 
 func setup(skin) -> void:
+	var args := OS.get_cmdline_user_args()
+	var ic := args.find("--cupo")
+	if ic >= 0 and ic + 1 < args.size():
+		cupo = clampi(int(args[ic + 1]), 0, CUPO.size() - 1)
 	sk = skin
 	gm = skin.gm
 	rng.randomize()
@@ -161,6 +173,7 @@ func update(dt: float) -> void:
 	_fall(open_air, w)
 	_lightning(dt, w)
 	_audio()
+	_cupo_foto()
 	if not open_air:
 		return
 	var clouds := maxf(0.34, maxf(wet * 0.9 + storm * 0.1, maxf(white * 0.8, mist * 0.85)))
@@ -177,10 +190,11 @@ func update(dt: float) -> void:
 	var bad := wet + white * 0.5 + mist * 0.5      # il maltempo spegne il sole
 	var dark := 1.0 - 0.16 * wet - 0.1 * storm
 	sk.sun.light_color = _mix3c(SUN_C, d, tw)
-	sk.sun.light_energy = _mix3(SUN_E, d, tw) * (1.0 - 0.45 * clampf(bad, 0.0, 1.0)) + flash * 0.5
+	var cu: Array = CUPO[cupo]
+	sk.sun.light_energy = (_mix3(SUN_E, d, tw) * (1.0 - 0.45 * clampf(bad, 0.0, 1.0))) * float(cu[0]) + flash * 0.5
 	sk.env.ambient_light_color = _mix3c(AMB_C, d, tw) * era
-	sk.env.ambient_light_energy = _mix3(AMB_E, d, tw) * dark + flash * 0.25
-	sk._mp("hero_glow", _mix3(HERO_GLOW, d, tw))
+	sk.env.ambient_light_energy = _mix3(AMB_E, d, tw) * dark * float(cu[1]) + flash * 0.25
+	sk._mp("hero_glow", _mix3(HERO_GLOW, d, tw) * float(cu[4]))
 	var fpv: bool = sk.fpv
 	var base := FOG_FPV if fpv else FOG_TOP
 	sk.env.fog_density = base + haze * (0.012 if fpv else 0.006) + mist * (0.04 if fpv else 0.021) \
@@ -191,6 +205,19 @@ func update(dt: float) -> void:
 		sk.env.fog_density = 0.0024 + mist * 0.006
 	sk.env.fog_light_color = tinted.lerp(Color(0.17, 0.19, 0.23) * lerpf(0.65, 1.1, d), mist).lerp(Color(0.2, 0.23, 0.31), white * 0.5)
 	sk.env.tonemap_exposure = (1.45 if gm.side_road != null else 1.0) * _mix3(EXPOSURE, d, tw) * dark * (1.0 + flash * 1.6)
+
+
+func cycle_cupo() -> void:
+	cupo = (cupo + 1) % CUPO.size()
+	gm.say("MONDO CUPO: " + str(CUPO_NOMI[cupo]))
+
+
+## la curva di contrasto della prova "cupo" (non sulla scalata, che ha la sua fotografia)
+func _cupo_foto() -> void:
+	if gm.ufo is ClimbTower:
+		return
+	var cu: Array = CUPO[cupo]
+	sk.photo(float(cu[2]), float(cu[3]))
 
 
 ## i banchi di foschia: macchie morbide, larghe e basse, che scorrono piano

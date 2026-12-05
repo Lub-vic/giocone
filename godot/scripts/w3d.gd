@@ -113,7 +113,8 @@ var ufo_cam_transition_speed := 3.0  # velocitÃ  transizione (lerp factor)
 static func add_globals() -> void:
 	if gp_added:
 		return
-	RenderingServer.global_shader_parameter_add("w3d_player", RenderingServer.GLOBAL_VAR_TYPE_VEC3, Vector3.ZERO)
+	if not ProjectSettings.has_setting("shader_globals/w3d_player"):    # dichiarato nel progetto (serve ai personaggi disegnati)
+		RenderingServer.global_shader_parameter_add("w3d_player", RenderingServer.GLOBAL_VAR_TYPE_VEC3, Vector3.ZERO)
 	var img := Image.create(1, 1, false, Image.FORMAT_RH)
 	RenderingServer.global_shader_parameter_add("w3d_elev", RenderingServer.GLOBAL_VAR_TYPE_SAMPLER2D, ImageTexture.create_from_image(img))
 	RenderingServer.global_shader_parameter_add("w3d_elev_info", RenderingServer.GLOBAL_VAR_TYPE_VEC4, Vector4(0, 0, 0, 0))
@@ -233,6 +234,7 @@ func _build_view() -> void:
 	cam.position = Vector3(pos.x, cam_h, pos.y)
 	vp.add_child(cam)
 	cam.current = true
+	OggettiScene.prepara()        # gli oggetti del mondo fatti come scene di Godot (prima dei blocchi in sottofondo)
 	mat = ShaderMaterial.new()
 	mat.shader = load("res://shaders/w3d.gdshader")
 	mat_chr = ShaderMaterial.new()
@@ -463,6 +465,180 @@ func _enqueue(k: Vector2i) -> void:
 	g.gain = 0.82
 	jobs.append({"k": k, "x0": x0, "z0": z0, "g": g, "o": o, "v": v, "cols": [], "lamps": [], "sub": sub, "hs": [], "step": 0, "us": 0})
 	job_keys[k] = true
+	var bf := blocco_file(k)
+	if no_blocchi:
+		blocchi_dati[k] = []
+	if not blocchi_dati.has(k) and not blocchi_attesa.has(k) and ResourceLoader.exists(bf):
+		if ResourceLoader.load_threaded_request(bf, "PackedScene", false, ResourceLoader.CACHE_MODE_IGNORE) == OK:
+			blocchi_attesa[k] = bf
+
+
+# ------------------------------------------------------------------ blocchi cotti in scene di Godot
+## IL MONDO NELLE SCENE (5 dic, prova sul villaggio): un blocco di terreno (CHS x CHS) puo' avere la sua scena
+## scenes/mondo/blocchi/blocco_<x>_<z>.tscn, scritta una volta dal gioco (--cuoci) con gli oggetti che il codice ci
+## mette: un nodo per oggetto, istanza della sua scena in scenes/oggetti/, coordinate = mondo 3D. Da li' in poi e' la scena
+## che comanda: un nodo spostato, girato, scalato o cambiato (anche con "Figli modificabili") si vede cosi' nel gioco, un
+## nodo cancellato sparisce, un nodo aggiunto compare. Il codice genera ancora il blocco (terreno, edifici, regole di gioco)
+## ma, dove mette un oggetto-scena, usa il nodo che ha la stessa meta "gen" (tipo e punto in cui lo metteva).
+const BLOCCHI := "res://scenes/mondo/blocchi/"
+var blocchi_dati: Dictionary = {}       # Vector2i -> Array di voci {key, d, t, tinta} ([] = il blocco non ha scena)
+var blocchi_attesa: Dictionary = {}     # Vector2i -> percorso in caricamento (in sottofondo)
+var cuoci_on := false                   # --cuoci: i blocchi rigenerati senza scena scrivono la loro
+var cuoci_fatti: Array = []
+var cuoci_solo: Dictionary = {}         # i blocchi da cuocere (vuoto = tutti quelli che si costruiscono)
+var cotto_us := 0                       # tempo speso a leggere le scene dei blocchi (prestazioni)
+var cotto_n := 0
+var cotto_attesa_us := 0                # di cui: attesa del caricamento in sottofondo
+var cotto_liberi := 0                   # nodi messi cosi' come sono (aggiunti in Godot o non piu' chiesti dal codice)
+var cotto_tolti := 0                    # oggetti che il codice chiedeva e la scena non ha piu'
+var no_blocchi := OS.get_cmdline_user_args().has("--noblocchi")
+
+
+func blocco_file(k: Vector2i) -> String:
+	return BLOCCHI + "blocco_%d_%d.tscn" % [k.x, k.y]
+
+
+## le voci della scena del blocco (una volta sola per partita: poi restano in memoria)
+func _blocco_dati(k: Vector2i) -> Array:
+	if blocchi_dati.has(k):
+		return blocchi_dati[k]
+	var t0 := Time.get_ticks_usec()
+	var ps: PackedScene = null
+	if blocchi_attesa.has(k):
+		ps = ResourceLoader.load_threaded_get(blocchi_attesa[k]) as PackedScene
+		blocchi_attesa.erase(k)
+		cotto_attesa_us += Time.get_ticks_usec() - t0
+	elif ResourceLoader.exists(blocco_file(k)):
+		ps = ResourceLoader.load(blocco_file(k), "PackedScene", ResourceLoader.CACHE_MODE_IGNORE) as PackedScene
+	var out: Array = []
+	if ps != null:
+		out = _blocco_leggi(ps)
+	blocchi_dati[k] = out
+	cotto_us += Time.get_ticks_usec() - t0
+	cotto_n += 1
+	return out
+
+
+## legge i nodi della scena senza costruirla (veloce): solo quelli con figli cambiati in Godot, o che non sono istanze
+## di una scena, si costruiscono davvero
+static func _blocco_leggi(ps: PackedScene) -> Array:
+	var st := ps.get_state()
+	var lenti := {}
+	for i in range(1, st.get_node_count()):
+		var pp := str(st.get_node_path(i, true))
+		if pp != ".":
+			lenti[pp.trim_prefix("./").get_slice("/", 0)] = true
+	var out: Array = []
+	var root: Node = null
+	for i in range(1, st.get_node_count()):
+		if str(st.get_node_path(i, true)) != ".":
+			continue
+		var nome := str(st.get_node_name(i))
+		var inst := st.get_node_instance(i)
+		var t := Transform3D.IDENTITY
+		var vis := true
+		var gen := ""
+		var tinta := Color(1, 1, 1)
+		for q in st.get_node_property_count(i):
+			match str(st.get_node_property_name(i, q)):
+				"transform": t = st.get_node_property_value(i, q)
+				"visible": vis = bool(st.get_node_property_value(i, q))
+				"metadata/gen": gen = str(st.get_node_property_value(i, q))
+				"metadata/tinta": tinta = st.get_node_property_value(i, q)
+		if not vis:
+			continue
+		var d := {}
+		if inst != null and not lenti.has(nome):
+			d = OggettiScene.dati_di(inst.resource_path)
+		if d.is_empty():
+			if root == null:
+				root = ps.instantiate()
+			var n3 := root.get_node_or_null(NodePath(nome)) as Node3D
+			if n3 == null:
+				continue
+			d = OggettiScene.appiattisci(n3)
+		out.append({"key": gen, "d": d, "t": t, "tinta": tinta})
+	if root != null:
+		root.free()
+	return out
+
+
+## prima che il blocco metta oggetti: o li prende dalla sua scena, o (cuocendo) li annota per scriverla
+func _cotto_prepara(j: Dictionary) -> void:
+	j["cotto_ok"] = true
+	var k: Vector2i = j["k"]
+	var o: W3DBuilder = j["o"]
+	var v: W3DBuilder = j["v"]
+	var voci := _blocco_dati(k)
+	if voci.is_empty():
+		if cuoci_on and (cuoci_solo.is_empty() or cuoci_solo.has(k)) and not ResourceLoader.exists(blocco_file(k)):
+			var reg: Array = []
+			for b: W3DBuilder in [o, v]:
+				b.registra = true
+				b.registro = reg
+			j["registro"] = reg
+		return
+	var cotto := {}
+	var tutte: Array = []
+	for e: Dictionary in voci:
+		var e2 := e.duplicate()
+		e2["usato"] = false
+		tutte.append(e2)
+		if str(e2["key"]) != "":
+			if not cotto.has(e2["key"]):
+				cotto[e2["key"]] = []
+			(cotto[e2["key"]] as Array).append(e2)
+	for b: W3DBuilder in [o, v]:
+		b.cotto_on = true
+		b.cotto = cotto
+	j["cotto_voci"] = tutte
+
+
+## i nodi della scena che il codice non ha chiesto (aggiunti in Godot, o il codice e' cambiato): si mettono cosi' come sono
+func _cotto_liberi(j: Dictionary) -> void:
+	var o: W3DBuilder = j["o"]
+	for b: W3DBuilder in [o, j["v"]]:
+		b.cotto_on = false
+		b.registra = false
+	for e: Dictionary in j.get("cotto_voci", []):
+		if not e["usato"]:
+			cotto_liberi += 1
+			OggettiScene._aggiungi(o, e["d"], e["t"], j["cols"], j["lamps"], e["tinta"])
+
+
+## scrive la scena del blocco con gli oggetti annotati (mai sopra una che c'e' gia')
+func _cuoci_scrivi(j: Dictionary) -> void:
+	var k: Vector2i = j["k"]
+	var reg: Array = j["registro"]
+	var dir := ProjectSettings.globalize_path(BLOCCHI)
+	var fname := dir.path_join("blocco_%d_%d.tscn" % [k.x, k.y])
+	if FileAccess.file_exists(fname) or reg.is_empty():
+		return
+	var root := Node3D.new()
+	root.name = "Blocco_%d_%d" % [k.x, k.y]
+	root.set_meta("blocco", k)
+	root.set_meta("nota", "Oggetti del blocco %d,%d del mondo (coordinate = mondo 3D). Spostali, cancellali, duplicali, aggiungine: il gioco li prende da qui. 'gen' dice dove li metteva il codice: non cambiarla." % [k.x, k.y])
+	var conta := {}
+	for e: Dictionary in reg:
+		var path := str(e["path"])
+		if path == "" or not ResourceLoader.exists(path):
+			continue
+		var node := (load(path) as PackedScene).instantiate() as Node3D
+		var tipo := str(e["tipo"])
+		conta[tipo] = int(conta.get(tipo, 0)) + 1
+		node.name = "%s_%d" % [tipo, conta[tipo]]
+		node.transform = e["t"]
+		node.set_meta("gen", e["key"])
+		if e["tinta"] != Color(1, 1, 1):
+			node.set_meta("tinta", e["tinta"])
+		root.add_child(node)
+		node.owner = root
+	var ps := PackedScene.new()
+	if ps.pack(root) == OK:
+		DirAccess.make_dir_recursive_absolute(dir)
+		ResourceSaver.save(ps, fname)
+		cuoci_fatti.append(k)
+	root.free()
 
 
 # ------------------------------------------------------------------ secondo core
@@ -598,6 +774,8 @@ func _run_jobs(budget_ms: float) -> void:
 func _job_step(j: Dictionary) -> bool:
 	var s: int = j["step"]
 	var n := int(CHS / GS)
+	if s >= 2 and not j.has("cotto_ok"):
+		_cotto_prepara(j)
 	if s == 0:
 		# altezze del terreno ai vertici, a fette di 8 righe
 		if not j.has("vc"):
@@ -656,6 +834,18 @@ var piece_lock := 0               # > 0: si sta costruendo un oggetto piu' grand
 var ufo_cut: Dictionary = {}      # id del pezzo -> true
 var ufo_holes: Dictionary = {}    # id -> {chunk, p, r}: squarci nelle grandi strutture
 var few_graves := false           # mondo di gioco: i cimiteri veri li disegna la mappa, qui restano poche tombe sparse
+
+
+## un oggetto dalle sue scene di Godot (OggettiScene): nel punto p, girato di yaw (e a caso se `gira`); `solido` lo rende
+## un pezzo che si puo' togliere o rompere (come faceva il suo codice). false = il tipo non ha scene: lo fa il codice
+func _scena(tipo: String, o: W3DBuilder, p: Vector2, yaw: float, r: RandomNumberGenerator, cols: Array, lamps: Array, gira: bool, solido := "", raggio := 0.0) -> bool:
+	if not OggettiScene.ha(tipo):
+		return false
+	var mk := _mark(o, cols, lamps)
+	OggettiScene.metti(o, tipo, Transform3D(Basis(Vector3.UP, yaw), Vector3(p.x, 0.0, p.y)), p, r, cols, lamps, gira)
+	if solido != "":
+		_solid(solido, p, mk, o, cols, lamps, raggio)
+	return true
 
 
 func _mark(o: W3DBuilder, cols: Array, lamps: Array) -> Array:
@@ -766,7 +956,10 @@ func _finalize(j: Dictionary) -> void:
 	for hole: Dictionary in ufo_holes.values():
 		if hole["chunk"] == k:
 			_ed_cut(o, (hole["p"] as Vector2).x, (hole["p"] as Vector2).y, float(hole["r"]))
+	_cotto_liberi(j)          # da qui in poi (modifiche del json dell'editor F12) gli oggetti non vengono dalla scena del blocco
 	_ed_apply(j)
+	if j.has("registro"):
+		_cuoci_scrivi(j)
 	if not j.get("gmap_done", false):
 		_gmap_fill(j)
 	var node := Node3D.new()
@@ -1023,7 +1216,14 @@ func _grass(j: Dictionary, half: int, part: int) -> void:
 			_tuft(v, Vector3(p.x, _height(p, 3.0), p.y), dens, n_veg2.get_noise_2d(p.x + 50.0, p.y) * 0.5 + 0.5)
 
 
+## (disegno) cio' che costruisce si disegna come i personaggi: W3DBuilder.segna_disegno
 func _tuft(o: W3DBuilder, p: Vector3, dens: float, tone: float) -> void:
+	var n0 := o.v.size()
+	_tuft_d(o, p, dens, tone)
+	o.segna_disegno(n0)
+
+
+func _tuft_d(o: W3DBuilder, p: Vector3, dens: float, tone: float) -> void:
 	var pal := [Color(0.07, 0.10, 0.055), Color(0.10, 0.13, 0.07), Color(0.17, 0.15, 0.09), Color(0.13, 0.09, 0.06), Color(0.09, 0.11, 0.10), Color(0.20, 0.17, 0.10)]
 	var tb := _bio_at(Vector2(p.x, p.z)) if bio_fn.is_valid() else 0
 	if tb == 1:
@@ -1050,7 +1250,14 @@ func _tuft(o: W3DBuilder, p: Vector3, dens: float, tone: float) -> void:
 		o.tri(p - side, p + side, p + dir * (0.1 + hgt * 0.35) + Vector3(0, hgt, 0), o.shade(col, 0.3))
 
 
+## (disegno) cio' che costruisce si disegna come i personaggi: W3DBuilder.segna_disegno
 func _bone(o: W3DBuilder, p: Vector3) -> void:
+	var n0 := o.v.size()
+	_bone_d(o, p)
+	o.segna_disegno(n0)
+
+
+func _bone_d(o: W3DBuilder, p: Vector3) -> void:
 	var yaw := o.rn.randf() * TAU
 	o.box(Transform3D(Basis(Vector3.UP, yaw), p), Vector3(0.5, 0.07, 0.09), Color(0.62, 0.59, 0.5), 0.1)
 	if o.rn.randf() < 0.4:
@@ -1120,6 +1327,9 @@ func _big_things(j: Dictionary) -> void:
 			var s := rr.randf_range(0.9, 2.1)
 			var rc2 := _rock_col(_bio_at(p2))
 			var rock_mk := _mark(o, cols, [])
+			if OggettiScene.metti(o, "masso", Transform3D(Basis.from_scale(Vector3(s, s, s)), Vector3(p2.x, 0.0, p2.y)), p2, rr, cols, [], true, Color(rc2.r * 2.0, rc2.g * 2.0, rc2.b * 2.0)):
+				_solid("rock", p2, rock_mk, o, cols, [], s * 0.75)
+				continue
 			o.rock(Vector3(p2.x, s * 0.4, p2.y), Vector3(s * 1.3, s * 0.85, s * 1.1), rc2, 0.14, 0.45, rr.randf() * TAU)
 			cols.append(["c", p2, s * 0.62])
 			for q in rr.randi_range(3, 7):
@@ -1212,23 +1422,52 @@ func _big_things(j: Dictionary) -> void:
 			_bone(v, Vector3(pb.x, 0.05, pb.y))
 
 
+## dalle scene di Godot (scenes/oggetti/cespuglio/, OggettiScene); senza scene, dal codice
 func _bush(o: W3DBuilder, p: Vector2, r: RandomNumberGenerator, cols: Array) -> void:
+	var mk := _mark(o, cols, [])
+	if OggettiScene.metti(o, "cespuglio", Transform3D(Basis.IDENTITY, Vector3(p.x, 0.0, p.y)), p, r, cols):
+		_solid("bush", p, mk, o, cols, [], 0.8)
+		return
+	_bush_codice(o, p, r, cols)
+
+
+## (disegno) cio' che costruisce si disegna come i personaggi: W3DBuilder.segna_disegno. Serve a fare varianti nuove
+func _bush_codice(o: W3DBuilder, p: Vector2, r: RandomNumberGenerator, cols: Array) -> void:
+	var n0 := o.v.size()
+	_bush_d(o, p, r, cols)
+	o.segna_disegno(n0)
+
+
+func _bush_d(o: W3DBuilder, p: Vector2, r: RandomNumberGenerator, cols: Array) -> void:
+	# cespuglio disegnato (5 dic): poche palle di foglie tonde, basse, e qualche rametto storto che ne esce
 	var mk := _mark(o, cols, [])
 	var dry := r.randf() < 0.45
 	var base := Color(0.20, 0.17, 0.10) if dry else Color(0.10, 0.15, 0.085)
 	for i in r.randi_range(3, 5):
-		var q := p + Vector2(r.randf_range(-0.75, 0.75), r.randf_range(-0.75, 0.75))
-		var s := r.randf_range(0.7, 1.3)
-		o.rock(Vector3(q.x, s * 0.42, q.y), Vector3(s * 1.1, s * 0.85, s * 1.1), base, 0.2, 0.45, r.randf() * TAU)
-	for i in 4:
-		var t := Transform3D(Basis(Vector3.UP, r.randf() * TAU) * Basis(Vector3.RIGHT, r.randf_range(0.6, 1.1)), Vector3(p.x, 0.5, p.y))
-		o.cyl(t, 0.035, 0.012, r.randf_range(0.8, 1.4), 3, Color(0.2, 0.15, 0.1), 0.15, false)
+		var q := p + Vector2(r.randf_range(-0.6, 0.6), r.randf_range(-0.6, 0.6))
+		var s := r.randf_range(0.55, 0.9)
+		o.parte("foglie")
+		o.palla(Vector3(q.x, s * 0.5, q.y), Vector3(s * 0.95, s * 0.72, s * 0.95), base.lerp(base.lightened(0.3), r.randf() * 0.5), 7, 4, 0.06)
+	for i in 3:
+		var a := r.randf() * TAU
+		var d := Vector3(cos(a), 0, sin(a))
+		o.parte("rametto")
+		o.tubo([Vector3(p.x, 0.3, p.y), Vector3(p.x, 0.75, p.y) + d * 0.5, Vector3(p.x, 1.05 + r.randf() * 0.3, p.y) + d * 0.95], [0.04, 0.03, 0.0], 3, Color(0.2, 0.15, 0.1), 0.1)
 	if r.randf() < 0.5:
 		cols.append(["c", p, 0.55])
 	_solid("bush", p, mk, o, cols, [], 0.8)
 
 
+## (disegno) cio' che costruisce si disegna come i personaggi: W3DBuilder.segna_disegno
 func _fallen_log(o: W3DBuilder, p: Vector2, r: RandomNumberGenerator) -> void:
+	if _scena("tronco_caduto", o, p, 0.0, r, [], [], true, "log", 1.0):
+		return
+	var n0 := o.v.size()
+	_fallen_log_d(o, p, r)
+	o.segna_disegno(n0)
+
+
+func _fallen_log_d(o: W3DBuilder, p: Vector2, r: RandomNumberGenerator) -> void:
 	var t := Transform3D(Basis(Vector3.UP, r.randf() * TAU) * Basis(Vector3.FORWARD, PI * 0.5), Vector3(p.x, 0.22, p.y))
 	var mk := _mark(o, [], [])
 	o.cyl(t, 0.24, 0.17, r.randf_range(1.8, 3.2), 5, Color(0.16, 0.115, 0.09), 0.14)
@@ -1432,7 +1671,14 @@ func _pier(o: W3DBuilder, cp: Vector2, wd: Vector3, r: RandomNumberGenerator, co
 			o.shard(b0, b0 + Vector3(r.randf_range(-0.1, 0.1), r.randf_range(0.5, 0.9), r.randf_range(-0.1, 0.1)), 0.06, 0.01, Color(0.12, 0.2, 0.1).lerp(Color(0.25, 0.25, 0.12), r.randf()), 0.3, 0.1, 0.05)
 
 
+## (disegno) cio' che costruisce si disegna come i personaggi: W3DBuilder.segna_disegno
 func _wheat_field(o: W3DBuilder, p: Vector2, yaw: float, r: RandomNumberGenerator, cols: Array) -> void:
+	var n0 := o.v.size()
+	_wheat_field_d(o, p, yaw, r, cols)
+	o.segna_disegno(n0)
+
+
+func _wheat_field_d(o: W3DBuilder, p: Vector2, yaw: float, r: RandomNumberGenerator, cols: Array) -> void:
 	field_n += 1
 	if field_n == 1:
 		first_field = p
@@ -1471,7 +1717,14 @@ func _wheat_field(o: W3DBuilder, p: Vector2, yaw: float, r: RandomNumberGenerato
 
 
 ## orto: aiuole di cavoli e zucche con un cespuglio di bacche
+## (disegno) cio' che costruisce si disegna come i personaggi: W3DBuilder.segna_disegno
 func _veg_patch(o: W3DBuilder, p: Vector2, yaw: float, r: RandomNumberGenerator, cols: Array) -> void:
+	var n0 := o.v.size()
+	_veg_patch_d(o, p, yaw, r, cols)
+	o.segna_disegno(n0)
+
+
+func _veg_patch_d(o: W3DBuilder, p: Vector2, yaw: float, r: RandomNumberGenerator, cols: Array) -> void:
 	var t := Transform3D(Basis(Vector3.UP, yaw), Vector3(p.x, 0, p.y))
 	var crop_mk := _mark(o, cols, [])
 	for i in 4:
@@ -1622,7 +1875,31 @@ func _grave_lot(o: W3DBuilder, ix: int, iz: int, r: RandomNumberGenerator, cols:
 		_bone(o, Vector3(ox + r.randf_range(0.5, LC - 0.5), 0.05, oz + r.randf_range(0.5, LC - 0.5)))
 
 
+## (disegno) cio' che costruisce si disegna come i personaggi: W3DBuilder.segna_disegno
 func _grave_item(o: W3DBuilder, q: Vector2, r: RandomNumberGenerator, cols: Array, lamps: Array) -> void:
+	if OggettiScene.ha("lapide"):
+		# le tombe sono scene (scenes/oggetti/lapide, croce, obelisco...): si sceglie il tipo come prima, poi la variante
+		var mk := _mark(o, cols, lamps)
+		var tinta := Color(1, 1, 1).lerp(Color(0.8, 1.0, 0.82), r.randf() * 0.5)
+		var yaw := r.randf() * TAU if r.randf() < 0.3 else r.randf_range(-0.6, 0.6)
+		var lean := Basis(Vector3.FORWARD, r.randf_range(-0.28, 0.28)) * Basis(Vector3.RIGHT, r.randf_range(-0.2, 0.2))
+		var kind := r.randf()
+		var tipo := "lapide"
+		for tb: Array in OggettiScene.TOMBE:
+			if kind < float(tb[0]):
+				tipo = str(tb[1])
+				break
+		if tipo in ["sarcofago", "tomba_aperta", "tumulo"]:
+			lean = Basis.IDENTITY          # cio' che sta disteso non pende
+		if OggettiScene.metti(o, tipo, Transform3D(Basis(Vector3.UP, yaw) * lean, Vector3(q.x, 0.0, q.y)), q, r, cols, lamps, false, tinta):
+			_solid("grave", q, mk, o, cols, lamps, 0.7)
+			return
+	var n0 := o.v.size()
+	_grave_item_d(o, q, r, cols, lamps)
+	o.segna_disegno(n0)
+
+
+func _grave_item_d(o: W3DBuilder, q: Vector2, r: RandomNumberGenerator, cols: Array, lamps: Array) -> void:
 	var mk := _mark(o, cols, lamps)
 	var stone := Color(0.30, 0.30, 0.32).lerp(Color(0.24, 0.30, 0.25), r.randf() * 0.5)
 	var yaw := r.randf() * TAU if r.randf() < 0.3 else r.randf_range(-0.6, 0.6)
@@ -1960,18 +2237,58 @@ func _window(o: W3DBuilder, t0: Transform3D, lp: Vector3, face: int, lit: bool, 
 
 
 # ------------------------------------------------------------------ alberi morti e oggetti del villaggio
+## (disegno) cio' che costruisce si disegna come i personaggi: W3DBuilder.segna_disegno
+## dalle scene di Godot (scenes/oggetti/albero_secco/, OggettiScene); senza scene, dal codice
 func _dead_tree(o: W3DBuilder, p: Vector2, r: RandomNumberGenerator, cols: Array) -> void:
+	if not OggettiScene.metti(o, "albero_secco", Transform3D(Basis.IDENTITY, Vector3(p.x, 0.0, p.y)), p, r, cols):
+		_dead_tree_codice(o, p, r, cols)
+
+
+func _dead_tree_codice(o: W3DBuilder, p: Vector2, r: RandomNumberGenerator, cols: Array) -> void:
+	var n0 := o.v.size()
+	_dead_tree_d(o, p, r, cols)
+	o.segna_disegno(n0)
+
+
+func _dead_tree_d(o: W3DBuilder, p: Vector2, r: RandomNumberGenerator, cols: Array) -> void:
+	# albero secco disegnato (5 dic): tronco storto che si assottiglia, radici a terra, rami piegati che si dividono
 	var h := r.randf_range(3.2, 5.6)
-	var t := Transform3D(Basis(Vector3.UP, r.randf() * TAU), Vector3(p.x, 0, p.y))
+	var base := Vector3(p.x, 0, p.y)
 	var bark := Color(0.15, 0.11, 0.09)
-	o.cyl(t, 0.5, 0.18, h, 5, bark, 0.14)
+	var lean := Vector3(r.randf_range(-0.5, 0.5), 0, r.randf_range(-0.5, 0.5))
+	var trunk: Array = [base, base + Vector3(0, h * 0.3, 0) + lean * 0.3 + _jit(r, 0.15), base + Vector3(0, h * 0.62, 0) + lean * 0.75 + _jit(r, 0.2), base + Vector3(0, h, 0) + lean + _jit(r, 0.25)]
+	o.parte("tronco")
+	o.tubo(trunk, [0.5, 0.36, 0.24, 0.08], 5, bark, 0.14)
 	for i in 3:
-		var rt := t * Transform3D(Basis(Vector3.UP, TAU * i / 3.0 + r.randf()) * Basis(Vector3.RIGHT, 1.15), Vector3(0, 0.1, 0))
-		o.cyl(rt, 0.2, 0.06, 1.0, 4, bark, 0.12, false)
+		var a := TAU * i / 3.0 + r.randf()
+		var dir := Vector3(cos(a), 0, sin(a))
+		o.parte("radice")
+		o.tubo([base + Vector3(0, 0.4, 0), base + dir * 0.55 + Vector3(0, 0.12, 0), base + dir * r.randf_range(0.9, 1.2) + Vector3(0, -0.05, 0)], [0.24, 0.14, 0.03], 4, bark, 0.1)
 	for k in 3:
-		var at := t * Transform3D(Basis(Vector3.UP, r.randf() * TAU) * Basis(Vector3.RIGHT, r.randf_range(0.55, 1.0)), Vector3(0, h * r.randf_range(0.5, 0.95), 0))
-		_branch(o, at, r.randf_range(1.6, 2.7), 0.15, 2, r, bark)
+		var t0: float = r.randf_range(0.5, 0.92)
+		var from: Vector3 = (trunk[1] as Vector3).lerp(trunk[3], (t0 - 0.3) / 0.7)
+		var a2 := r.randf() * TAU
+		o.parte("ramo")
+		_ramo_disegnato(o, from, Vector3(cos(a2), r.randf_range(0.5, 1.1), sin(a2)).normalized(), r.randf_range(1.6, 2.7), 0.15, 2, r, bark)
 	cols.append(["c", p, 0.5])
+
+
+func _jit(r: RandomNumberGenerator, k: float) -> Vector3:
+	return Vector3(r.randf_range(-k, k), r.randf_range(-k, k) * 0.3, r.randf_range(-k, k))
+
+
+## un ramo storto (tre punti) che alla fine si divide in due o tre rami piu' corti
+func _ramo_disegnato(o: W3DBuilder, from: Vector3, dir: Vector3, len: float, rad: float, depth: int, r: RandomNumberGenerator, col: Color) -> void:
+	var bend := _jit(r, len * 0.18)
+	var mid := from + dir * len * 0.5 + bend
+	var end := from + dir * len + bend * 0.5 + Vector3(0, len * 0.08, 0)
+	o.tubo([from, mid, end], [rad, rad * 0.75, rad * (0.5 if depth > 0 else 0.0)], 4, col, 0.12)
+	if depth <= 0:
+		return
+	for k in r.randi_range(2, 3):
+		var a := r.randf() * TAU
+		var nd := (dir + Vector3(cos(a), r.randf_range(0.1, 0.6), sin(a)) * 0.8).normalized()
+		_ramo_disegnato(o, mid.lerp(end, r.randf_range(0.4, 1.0)), nd, len * 0.62, rad * 0.55, depth - 1, r, col)
 
 
 func _branch(o: W3DBuilder, t: Transform3D, len: float, rad: float, depth: int, r: RandomNumberGenerator, col: Color) -> void:
@@ -1983,7 +2300,14 @@ func _branch(o: W3DBuilder, t: Transform3D, len: float, rad: float, depth: int, 
 		_branch(o, ct, len * 0.66, rad * 0.58, depth - 1, r, col)
 
 
+## (disegno) cio' che costruisce si disegna come i personaggi: W3DBuilder.segna_disegno
 func _fence_run(o: W3DBuilder, a: Vector2, b: Vector2, r: RandomNumberGenerator, cols: Array, gate: bool) -> void:
+	var n0 := o.v.size()
+	_fence_run_d(o, a, b, r, cols, gate)
+	o.segna_disegno(n0)
+
+
+func _fence_run_d(o: W3DBuilder, a: Vector2, b: Vector2, r: RandomNumberGenerator, cols: Array, gate: bool) -> void:
 	var ln := a.distance_to(b)
 	if ln < 0.6:
 		return
@@ -2010,6 +2334,29 @@ func _fence_run(o: W3DBuilder, a: Vector2, b: Vector2, r: RandomNumberGenerator,
 
 
 func _fence_build(o: W3DBuilder, a: Vector2, b: Vector2, r: RandomNumberGenerator, cols: Array, gate: bool, ln: float) -> void:
+	if OggettiScene.ha("palo_recinto") and OggettiScene.ha("assi_recinto"):
+		# pali e assi sono scene (scenes/oggetti/palo_recinto, assi_recinto): le assi si allungano fra un palo e l'altro
+		var dir0 := (b - a) / ln
+		var yaw0 := atan2(-dir0.y, dir0.x)
+		var n0 := maxi(1, int(ln / 1.6))
+		var g0 := n0 / 2
+		for i in n0 + 1:
+			var q := a + dir0 * ln * float(i) / n0
+			OggettiScene.metti(o, "palo_recinto", Transform3D(Basis.IDENTITY, Vector3(q.x, 0.0, q.y)), q, r, [], [], true)
+		for i in n0:
+			if gate and i == g0:
+				continue
+			var mid := a + dir0 * ln * (float(i) + 0.5) / n0
+			var tb := Transform3D(Basis(Vector3.UP, yaw0) * Basis.from_scale(Vector3(ln / n0 / 1.6, 1.0, 1.0)), Vector3(mid.x, 0.0, mid.y))
+			OggettiScene.metti(o, "assi_recinto", tb, mid, r, [], [], false)
+		if gate and n0 >= 2:
+			var l1 := ln * float(g0) / n0
+			var l2 := ln * float(n0 - g0 - 1) / n0
+			cols.append(["b", a + dir0 * l1 * 0.5, Vector2(maxf(l1 * 0.5, 0.2), 0.15), yaw0])
+			cols.append(["b", b - dir0 * l2 * 0.5, Vector2(maxf(l2 * 0.5, 0.2), 0.15), yaw0])
+		else:
+			cols.append(["b", (a + b) * 0.5, Vector2(ln * 0.5, 0.15), yaw0])
+		return
 	var dir := (b - a) / ln
 	var yaw := atan2(-dir.y, dir.x)
 	var n := maxi(1, int(ln / 1.6))
@@ -2038,38 +2385,81 @@ func _fence_build(o: W3DBuilder, a: Vector2, b: Vector2, r: RandomNumberGenerato
 		cols.append(["b", (a + b) * 0.5, Vector2(ln * 0.5, 0.15), yaw])
 
 
+## (disegno) cio' che costruisce si disegna come i personaggi: W3DBuilder.segna_disegno
 func _barrel(o: W3DBuilder, p: Vector2, r: RandomNumberGenerator, cols: Array) -> void:
-	var t := Transform3D(Basis(Vector3.UP, r.randf() * TAU), Vector3(p.x, 0, p.y))
-	o.cyl(t, 0.42, 0.42, 0.95, 6, Color(0.27, 0.18, 0.11), 0.14)
-	o.cyl(t * Transform3D(Basis.IDENTITY, Vector3(0, 0.25, 0)), 0.44, 0.44, 0.08, 6, Color(0.13, 0.12, 0.13), 0.05, false)
-	o.cyl(t * Transform3D(Basis.IDENTITY, Vector3(0, 0.7, 0)), 0.44, 0.44, 0.08, 6, Color(0.13, 0.12, 0.13), 0.05, false)
-	o.cyl(t * Transform3D(Basis.IDENTITY, Vector3(0, 0.93, 0)), 0.37, 0.37, 0.05, 6, Color(0.38, 0.26, 0.16), 0.1)
-	o.box(t * Transform3D(Basis.IDENTITY, Vector3(0, 0.99, 0)), Vector3(0.66, 0.03, 0.07), Color(0.2, 0.13, 0.08), 0.08, 8)
-	o.box(t * Transform3D(Basis(Vector3.UP, 1.57), Vector3(0, 0.99, 0)), Vector3(0.66, 0.03, 0.07), Color(0.2, 0.13, 0.08), 0.08, 8)
+	if _scena("barile", o, p, 0.0, r, cols, [], true):
+		return
+	var n0 := o.v.size()
+	_barrel_d(o, p, r, cols)
+	o.segna_disegno(n0)
+
+
+func _barrel_d(o: W3DBuilder, p: Vector2, r: RandomNumberGenerator, cols: Array) -> void:
+	# barile disegnato (5 dic): botte panciuta un poco storta, due cerchi di ferro, coperchio di assi
+	var t := Transform3D(Basis(Vector3.UP, r.randf() * TAU) * Basis(Vector3.FORWARD, r.randf_range(-0.06, 0.06)), Vector3(p.x, 0, p.y))
+	var legno := Color(0.27, 0.18, 0.11).lerp(Color(0.32, 0.2, 0.12), r.randf())
+	o.parte("botte")
+	o.tubo([t * Vector3.ZERO, t * Vector3(0, 0.48, 0), t * Vector3(0, 0.95, 0)], [0.38, 0.46, 0.38], 8, legno, 0.04, true, 0.0)
+	for y in [0.22, 0.73]:
+		o.parte("cerchio")
+		o.tubo([t * Vector3(0, y - 0.045, 0), t * Vector3(0, y + 0.045, 0)], [0.445, 0.445], 8, Color(0.13, 0.12, 0.13), 0.02, false, 0.0)
+	o.parte("coperchio")
+	o.box(t * Transform3D(Basis(Vector3.UP, r.randf_range(-0.2, 0.2)), Vector3(0, 0.97, 0)), Vector3(0.62, 0.04, 0.12), Color(0.2, 0.13, 0.08), 0.0, 8)
+	o.box(t * Transform3D(Basis(Vector3.UP, 1.57 + r.randf_range(-0.2, 0.2)), Vector3(0, 0.98, 0)), Vector3(0.5, 0.04, 0.1), Color(0.2, 0.13, 0.08), 0.0, 8)
 	cols.append(["c", p, 0.45])
 
 
+## (disegno) cio' che costruisce si disegna come i personaggi: W3DBuilder.segna_disegno
 func _crate(o: W3DBuilder, p: Vector2, r: RandomNumberGenerator, cols: Array) -> void:
+	if _scena("cassa", o, p, 0.0, r, cols, [], true):
+		return
+	var n0 := o.v.size()
+	_crate_d(o, p, r, cols)
+	o.segna_disegno(n0)
+
+
+func _crate_d(o: W3DBuilder, p: Vector2, r: RandomNumberGenerator, cols: Array) -> void:
+	# cassa disegnata (5 dic): un poco storta, coperchio di tre assi chiare con le fessure, traverse in diagonale
 	var s := r.randf_range(0.7, 1.1)
-	var t := Transform3D(Basis(Vector3.UP, r.randf() * TAU), Vector3(p.x, s * 0.5, p.y))
-	o.box(t, Vector3(s, s, s), Color(0.28, 0.2, 0.13), 0.14, 8)
-	o.box(t * Transform3D(Basis.IDENTITY, Vector3(0, s * 0.5 + 0.02, 0)), Vector3(s * 1.04, 0.06, s * 0.2), Color(0.17, 0.12, 0.085), 0.1, 8)
-	for dg in [0.785, -0.785]:
-		o.box(t * Transform3D(Basis(Vector3.UP, dg), Vector3(0, s * 0.5 + 0.06, 0)), Vector3(s * 1.1, 0.05, s * 0.13), Color(0.16, 0.11, 0.08), 0.08, 8)
-	for cx in [-1.0, 1.0]:
-		for cz in [-1.0, 1.0]:
-			o.box(t * Transform3D(Basis.IDENTITY, Vector3(cx * s * 0.5, s * 0.5, cz * s * 0.5)), Vector3(0.11, 0.11, 0.11), Color(0.13, 0.13, 0.14), 0.05, 8)
+	var t := Transform3D(Basis(Vector3.UP, r.randf() * TAU) * Basis(Vector3.FORWARD, r.randf_range(-0.05, 0.05)), Vector3(p.x, 0, p.y))
+	var legno := Color(0.28, 0.2, 0.13)
+	o.parte("cassa")
+	o.box(t * Transform3D(Basis.IDENTITY, Vector3(0, s * 0.5, 0)), Vector3(s, s, s), legno, 0.0, 8)
+	for k in 3:
+		o.parte("asse")
+		o.box(t * Transform3D(Basis(Vector3.UP, r.randf_range(-0.05, 0.05)), Vector3(0, s + 0.02, (k - 1) * s * 0.33)), Vector3(s * 1.04, 0.05, s * 0.29), legno.lightened(0.15 + r.randf() * 0.1), 0.0, 8)
+	for sz in [-1.0, 1.0]:
+		o.parte("traversa")
+		o.box(t * Transform3D(Basis(Vector3.BACK, 0.785 * sz), Vector3(0, s * 0.5, sz * (s * 0.5 + 0.03))), Vector3(s * 1.25, 0.1, 0.05), Color(0.17, 0.12, 0.085), 0.0, 8)
 	cols.append(["c", p, s * 0.7])
 
 
+## (disegno) cio' che costruisce si disegna come i personaggi: W3DBuilder.segna_disegno
 func _hay(o: W3DBuilder, p: Vector2, r: RandomNumberGenerator, cols: Array) -> void:
+	if _scena("fieno", o, p, 0.0, r, cols, [], true):
+		return
+	var n0 := o.v.size()
+	_hay_d(o, p, r, cols)
+	o.segna_disegno(n0)
+
+
+func _hay_d(o: W3DBuilder, p: Vector2, r: RandomNumberGenerator, cols: Array) -> void:
 	var t := Transform3D(Basis(Vector3.UP, r.randf() * TAU), Vector3(p.x, 0, p.y))
 	o.cyl(t, 1.0, 0.25, 1.35, 6, Color(0.34, 0.28, 0.14), 0.16)
 	o.cyl(t * Transform3D(Basis.IDENTITY, Vector3(0, 0.5, 0)), 1.03, 1.03, 0.07, 6, Color(0.2, 0.15, 0.1), 0.1, false)
 	cols.append(["c", p, 1.0])
 
 
+## (disegno) cio' che costruisce si disegna come i personaggi: W3DBuilder.segna_disegno
 func _woodpile(o: W3DBuilder, p: Vector2, yaw: float, r: RandomNumberGenerator, cols: Array) -> void:
+	if _scena("legnaia", o, p, yaw, r, cols, [], false, "woodpile", 0.9):
+		return
+	var n0 := o.v.size()
+	_woodpile_d(o, p, yaw, r, cols)
+	o.segna_disegno(n0)
+
+
+func _woodpile_d(o: W3DBuilder, p: Vector2, yaw: float, r: RandomNumberGenerator, cols: Array) -> void:
 	var mk := _mark(o, cols, [])
 	for row in 3:
 		for i in 4 - row:
@@ -2080,7 +2470,16 @@ func _woodpile(o: W3DBuilder, p: Vector2, yaw: float, r: RandomNumberGenerator, 
 	_solid("woodpile", p, mk, o, cols, [], 0.9)
 
 
+## (disegno) cio' che costruisce si disegna come i personaggi: W3DBuilder.segna_disegno
 func _cart(o: W3DBuilder, p: Vector2, yaw: float, r: RandomNumberGenerator, cols: Array) -> void:
+	if _scena("carro", o, p, yaw, r, cols, [], false, "cart", 1.1):
+		return
+	var n0 := o.v.size()
+	_cart_d(o, p, yaw, r, cols)
+	o.segna_disegno(n0)
+
+
+func _cart_d(o: W3DBuilder, p: Vector2, yaw: float, r: RandomNumberGenerator, cols: Array) -> void:
 	var mk := _mark(o, cols, [])
 	var t := Transform3D(Basis(Vector3.UP, yaw), Vector3(p.x, 0, p.y))
 	o.box(t * Transform3D(Basis.IDENTITY, Vector3(0, 0.75, 0)), Vector3(2.2, 0.5, 1.3), Color(0.22, 0.15, 0.1), 0.14, 8)
@@ -2097,7 +2496,16 @@ func _cart(o: W3DBuilder, p: Vector2, yaw: float, r: RandomNumberGenerator, cols
 	_solid("cart", p, mk, o, cols, [], 1.1)
 
 
+## (disegno) cio' che costruisce si disegna come i personaggi: W3DBuilder.segna_disegno
 func _bench(o: W3DBuilder, p: Vector2, yaw: float, r: RandomNumberGenerator, cols: Array) -> void:
+	if _scena("panca", o, p, yaw, r, cols, [], false, "bench", 0.8):
+		return
+	var n0 := o.v.size()
+	_bench_d(o, p, yaw, r, cols)
+	o.segna_disegno(n0)
+
+
+func _bench_d(o: W3DBuilder, p: Vector2, yaw: float, r: RandomNumberGenerator, cols: Array) -> void:
 	var mk := _mark(o, cols, [])
 	var t := Transform3D(Basis(Vector3.UP, yaw), Vector3(p.x, 0, p.y))
 	o.box(t * Transform3D(Basis.IDENTITY, Vector3(0, 0.5, 0)), Vector3(1.8, 0.1, 0.5), WOOD * 1.2, 0.12, 8)
@@ -2107,7 +2515,16 @@ func _bench(o: W3DBuilder, p: Vector2, yaw: float, r: RandomNumberGenerator, col
 	_solid("bench", p, mk, o, cols, [], 0.8)
 
 
+## (disegno) cio' che costruisce si disegna come i personaggi: W3DBuilder.segna_disegno
 func _sign(o: W3DBuilder, p: Vector2, yaw: float, r: RandomNumberGenerator, cols: Array) -> void:
+	if _scena("cartello", o, p, yaw, r, cols, [], false, "sign", 0.5):
+		return
+	var n0 := o.v.size()
+	_sign_d(o, p, yaw, r, cols)
+	o.segna_disegno(n0)
+
+
+func _sign_d(o: W3DBuilder, p: Vector2, yaw: float, r: RandomNumberGenerator, cols: Array) -> void:
 	var mk := _mark(o, cols, [])
 	var t := Transform3D(Basis(Vector3.UP, yaw), Vector3(p.x, 0, p.y))
 	o.box(t * Transform3D(Basis.IDENTITY, Vector3(0, 1.1, 0)), Vector3(0.14, 2.2, 0.14), WOOD, 0.12, 8)
@@ -2116,7 +2533,16 @@ func _sign(o: W3DBuilder, p: Vector2, yaw: float, r: RandomNumberGenerator, cols
 	_solid("sign", p, mk, o, cols, [], 0.5)
 
 
+## (disegno) cio' che costruisce si disegna come i personaggi: W3DBuilder.segna_disegno
 func _scarecrow(o: W3DBuilder, p: Vector2, r: RandomNumberGenerator, cols: Array) -> void:
+	if _scena("spaventapasseri", o, p, 0.0, r, cols, [], true, "scarecrow", 0.6):
+		return
+	var n0 := o.v.size()
+	_scarecrow_d(o, p, r, cols)
+	o.segna_disegno(n0)
+
+
+func _scarecrow_d(o: W3DBuilder, p: Vector2, r: RandomNumberGenerator, cols: Array) -> void:
 	var mk := _mark(o, cols, [])
 	var t := Transform3D(Basis(Vector3.UP, r.randf() * TAU) * Basis(Vector3.RIGHT, r.randf_range(-0.1, 0.1)), Vector3(p.x, 0, p.y))
 	o.box(t * Transform3D(Basis.IDENTITY, Vector3(0, 1.0, 0)), Vector3(0.12, 2.0, 0.12), WOOD, 0.1, 8)
@@ -2127,7 +2553,16 @@ func _scarecrow(o: W3DBuilder, p: Vector2, r: RandomNumberGenerator, cols: Array
 	_solid("scarecrow", p, mk, o, cols, [], 0.6)
 
 
+## (disegno) cio' che costruisce si disegna come i personaggi: W3DBuilder.segna_disegno
 func _well(o: W3DBuilder, p: Vector2, r: RandomNumberGenerator, cols: Array) -> void:
+	if _scena("pozzo", o, p, 0.0, r, cols, [], true):
+		return
+	var n0 := o.v.size()
+	_well_d(o, p, r, cols)
+	o.segna_disegno(n0)
+
+
+func _well_d(o: W3DBuilder, p: Vector2, r: RandomNumberGenerator, cols: Array) -> void:
 	for i in 10:
 		var a := TAU * i / 10.0
 		var q := Vector3(p.x + cos(a) * 0.95, 0.4, p.y + sin(a) * 0.95)
@@ -2143,7 +2578,16 @@ func _well(o: W3DBuilder, p: Vector2, r: RandomNumberGenerator, cols: Array) -> 
 	cols.append(["c", p, 1.25])
 
 
+## (disegno) cio' che costruisce si disegna come i personaggi: W3DBuilder.segna_disegno
 func _gallows(o: W3DBuilder, p: Vector2, r: RandomNumberGenerator, cols: Array) -> void:
+	if _scena("forca", o, p, 0.0, r, cols, [], true):
+		return
+	var n0 := o.v.size()
+	_gallows_d(o, p, r, cols)
+	o.segna_disegno(n0)
+
+
+func _gallows_d(o: W3DBuilder, p: Vector2, r: RandomNumberGenerator, cols: Array) -> void:
 	var t := Transform3D(Basis(Vector3.UP, r.randf() * TAU), Vector3(p.x, 0, p.y))
 	o.box(t * Transform3D(Basis.IDENTITY, Vector3(0, 0.25, 0)), Vector3(3.2, 0.5, 2.4), Color(0.2, 0.14, 0.1), 0.1, 8)
 	o.box(t * Transform3D(Basis.IDENTITY, Vector3(-1.2, 2.2, 0)), Vector3(0.28, 4.0, 0.28), WOOD, 0.1, 8)
@@ -2153,7 +2597,16 @@ func _gallows(o: W3DBuilder, p: Vector2, r: RandomNumberGenerator, cols: Array) 
 	cols.append(["b", p, Vector2(1.7, 1.3), 0.0])
 
 
+## (disegno) cio' che costruisce si disegna come i personaggi: W3DBuilder.segna_disegno
 func _pyre(o: W3DBuilder, p: Vector2, r: RandomNumberGenerator, cols: Array, lamps: Array) -> void:
+	if _scena("pira", o, p, 0.0, r, cols, lamps, true):
+		return
+	var n0 := o.v.size()
+	_pyre_d(o, p, r, cols, lamps)
+	o.segna_disegno(n0)
+
+
+func _pyre_d(o: W3DBuilder, p: Vector2, r: RandomNumberGenerator, cols: Array, lamps: Array) -> void:
 	for i in 7:
 		var t := Transform3D(Basis(Vector3.UP, r.randf() * TAU) * Basis(Vector3.FORWARD, r.randf_range(0.4, 1.2)), Vector3(p.x, 0.2, p.y))
 		o.cyl(t, 0.12, 0.1, 1.7, 4, Color(0.13, 0.09, 0.07), 0.15)
@@ -2179,18 +2632,163 @@ func _ruin(o: W3DBuilder, p: Vector2, r: RandomNumberGenerator, cols: Array) -> 
 		cols.append(["b", p + Vector2(off.x, off.z).rotated(-yaw), Vector2(len * 0.5, 0.35), yaw + rot.get_euler().y])
 
 
+## (disegno) cio' che costruisce si disegna come i personaggi: W3DBuilder.segna_disegno
 func _lamp_post(o: W3DBuilder, p: Vector2, lamps: Array, cols: Array) -> void:
-	var t := Transform3D(Basis.IDENTITY, Vector3(p.x, 0, p.y))
-	o.cyl(t, 0.11, 0.08, 2.7, 5, Color(0.12, 0.1, 0.08), 0.1)
-	o.box(t * Transform3D(Basis.IDENTITY, Vector3(0, 2.85, 0)), Vector3(0.38, 0.4, 0.38), Color(0.95, 0.8, 0.55, 0.15), 0.0, 8)
-	o.box(t * Transform3D(Basis.IDENTITY, Vector3(0, 3.1, 0)), Vector3(0.5, 0.1, 0.5), Color(0.1, 0.08, 0.08), 0.0, 8)
-	o.cyl(t, 0.24, 0.2, 0.4, 6, Color(0.24, 0.23, 0.24), 0.12)
-	o.cyl(t * Transform3D(Basis(Vector3.UP, 0.785), Vector3(0, 3.15, 0)), 0.42, 0.03, 0.42, 4, Color(0.1, 0.08, 0.08), 0.0)
-	for lx in [-1.0, 1.0]:
-		for lz in [-1.0, 1.0]:
-			o.box(t * Transform3D(Basis.IDENTITY, Vector3(lx * 0.2, 2.85, lz * 0.2)), Vector3(0.05, 0.44, 0.05), Color(0.08, 0.07, 0.07), 0.0, 8)
-	lamps.append(Vector4(p.x, 2.7, p.y, 1.5))
+	var rl := RandomNumberGenerator.new()
+	rl.seed = hash(Vector2i(roundi(p.x * 10.0), roundi(p.y * 10.0)))
+	if _scena("lampione", o, p, 0.0, rl, cols, lamps, true):
+		return
+	var n0 := o.v.size()
+	_lamp_post_d(o, p, lamps, cols)
+	o.segna_disegno(n0)
+
+
+func _lamp_post_d(o: W3DBuilder, p: Vector2, lamps: Array, cols: Array) -> void:
+	# lampione disegnato (5 dic): palo storto su un piede di pietra, braccio piegato, lanterna accesa appesa
+	var rl := RandomNumberGenerator.new()
+	rl.seed = hash(Vector2i(roundi(p.x * 10.0), roundi(p.y * 10.0))) ^ o.rn.randi()
+	var b := Vector3(p.x, 0, p.y)
+	var lean := Vector3(rl.randf_range(-0.12, 0.12), 0, rl.randf_range(-0.12, 0.12))
+	var ferro := Color(0.12, 0.1, 0.08)
+	o.parte("piede")
+	o.tubo([b, b + Vector3(0, 0.38, 0)], [0.26, 0.19], 6, Color(0.24, 0.23, 0.24), 0.1)
+	o.parte("palo")
+	o.tubo([b, b + Vector3(0, 1.4, 0) + lean * 0.5, b + Vector3(0, 2.9, 0) + lean], [0.11, 0.09, 0.07], 5, ferro, 0.1)
+	var top := b + Vector3(0, 2.85, 0) + lean
+	var dir := Vector3(1, 0, 0).rotated(Vector3.UP, rl.randf() * TAU)
+	var lan := top + dir * 0.7 + Vector3(0, -0.45, 0)
+	o.parte("braccio")
+	o.tubo([top, top + dir * 0.4 + Vector3(0, 0.18, 0), top + dir * 0.7 + Vector3(0, 0.02, 0)], [0.05, 0.045, 0.04], 4, ferro, 0.1)
+	o.parte("lanterna")
+	o.box(Transform3D(Basis(Vector3.UP, rl.randf() * 0.5), lan), Vector3(0.3, 0.38, 0.3), Color(0.95, 0.8, 0.55, 0.15), 0.0, 8)
+	o.tubo([lan + Vector3(0, 0.19, 0), lan + Vector3(0, 0.42, 0)], [0.27, 0.0], 4, ferro, 0.08)
+	o.tubo([lan + Vector3(0, -0.19, 0), lan + Vector3(0, -0.25, 0)], [0.2, 0.16], 4, ferro, 0.05)
+	lamps.append(Vector4(lan.x, lan.y, lan.z, 1.5))
 	cols.append(["c", p, 0.3])
+
+
+## pali e assi dei recinti (scene: palo_recinto, assi_recinto): disegnati, storti, nell'origine
+func _palo_recinto_d(o: W3DBuilder, r: RandomNumberGenerator) -> void:
+	var h := r.randf_range(1.2, 1.8)
+	var lean := Vector3(r.randf_range(-0.12, 0.12), 0, r.randf_range(-0.12, 0.12))
+	o.parte("palo")
+	o.tubo([Vector3.ZERO, Vector3(0, h * 0.5, 0) + lean * 0.5 + _jit(r, 0.04), Vector3(0, h, 0) + lean], [0.12, 0.1, 0.06], 5, Color(0.29, 0.2, 0.15).lerp(Color(0.24, 0.18, 0.14), r.randf()), 0.12)
+	o.segna_disegno(0)
+
+
+## due assi lunghe 1,6 lungo x (il recinto le allunga fino al palo dopo); ogni tanto una manca
+func _assi_recinto_d(o: W3DBuilder, r: RandomNumberGenerator) -> void:
+	var manca := r.randi_range(-2, 1)
+	for k in 2:
+		if k == manca:
+			continue
+		var y := 0.5 + k * 0.45
+		var col := Color(0.33, 0.23, 0.17).lerp(Color(0.27, 0.19, 0.14), r.randf())
+		o.parte("asse")
+		o.tubo([Vector3(-0.85, y + r.randf_range(-0.05, 0.05), 0), Vector3(0, y - r.randf_range(0.0, 0.07), r.randf_range(-0.03, 0.03)), Vector3(0.85, y + r.randf_range(-0.05, 0.05), 0)], [0.065, 0.06, 0.065], 4, col, 0.12)
+	o.segna_disegno(0)
+
+
+## masso disegnato con i suoi sassi (scena masso): grigio medio, il gioco lo tinge col colore delle rocce del bioma
+## e lo scala; nell'origine
+func _masso_d(o: W3DBuilder, r: RandomNumberGenerator, cols: Array) -> void:
+	var g := Color(0.5, 0.5, 0.5)
+	o.parte("masso")
+	o.palla(Vector3(0, 0.3, 0), Vector3(1.3, 0.85, 1.1) * r.randf_range(0.85, 1.1), g, 7, 4, 0.12)
+	if r.randf() < 0.6:
+		var a := r.randf() * TAU
+		o.parte("masso")
+		o.palla(Vector3(cos(a) * 0.8, 0.15, sin(a) * 0.8), Vector3(0.7, 0.5, 0.6), g.darkened(0.08), 6, 3, 0.12)
+	for q in r.randi_range(3, 6):
+		var a2 := r.randf() * TAU
+		var d := r.randf_range(1.0, 1.8)
+		var sz := r.randf_range(0.16, 0.4)
+		o.parte("sasso")
+		o.palla(Vector3(cos(a2) * d, sz * 0.25, sin(a2) * d), Vector3(sz, sz * 0.6, sz * 0.9), g.lightened(0.04), 5, 3, 0.15)
+	cols.append(["c", Vector2.ZERO, 0.62])
+	o.segna_disegno(0)
+
+
+## le tombe del cimitero, disegnate (scene: lapide, croce, obelisco, sarcofago, tomba_aperta, tumulo, lapide_spezzata).
+## Nell'origine, dritte: il cimitero le gira, le inclina e le tinge
+func _tomba_d(o: W3DBuilder, tipo: String, r: RandomNumberGenerator, cols: Array, lamps: Array) -> void:
+	var stone := Color(0.30, 0.30, 0.32)
+	var t := Transform3D.IDENTITY
+	match tipo:
+		"lapide":
+			var h := r.randf_range(1.5, 2.3)
+			var w := r.randf_range(0.95, 1.3)
+			var ct: Array = [Vector2(-w * 0.5, 0), Vector2(w * 0.5, 0), Vector2(w * 0.5 + r.randf_range(-0.04, 0.04), h - w * 0.5)]
+			for k in range(1, 6):
+				var a := PI * k / 6.0
+				ct.append(Vector2(cos(a) * w * 0.5, h - w * 0.5 + sin(a) * w * 0.5 * r.randf_range(0.9, 1.1)))
+			ct.append(Vector2(-w * 0.5 + r.randf_range(-0.04, 0.04), h - w * 0.5))
+			o.parte("lastra")
+			o.lastra(Transform3D(Basis.IDENTITY, Vector3(0, 0, 0)), ct, 0.3, stone)
+			o.parte("base")
+			o.box(Transform3D(Basis.IDENTITY, Vector3(0, 0.1, 0.05)), Vector3(w * 1.25, 0.2, 0.6), stone * 0.8, 0.0, 8)
+			o.parte("incisioni")
+			o.box(Transform3D(Basis.IDENTITY, Vector3(0, h * 0.55, -0.16)), Vector3(w * 0.45, 0.08, 0.04), stone * 0.55, 0.0, 8)
+			o.box(Transform3D(Basis.IDENTITY, Vector3(0, h * 0.4, -0.16)), Vector3(w * 0.32, 0.07, 0.04), stone * 0.55, 0.0, 8)
+			cols.append(["c", Vector2.ZERO, 0.6])
+		"croce":
+			var wood := r.randf() < 0.4
+			var cc := Color(0.27, 0.19, 0.14) if wood else stone * 1.08
+			var h2 := r.randf_range(2.0, 3.0)
+			var y2 := h2 * 0.72
+			o.parte("base")
+			o.box(Transform3D(Basis(Vector3.UP, r.randf_range(-0.1, 0.1)), Vector3(0, 0.17, 0)), Vector3(0.9, 0.34, 0.9), stone * 0.8, 0.0, 8)
+			o.parte("fusto")
+			o.tubo([Vector3(0, 0.2, 0), Vector3(r.randf_range(-0.05, 0.05), h2 * 0.5, 0), Vector3(r.randf_range(-0.08, 0.08), h2, 0)], [0.16, 0.15, 0.13], 4, cc, 0.08)
+			o.parte("braccio")
+			o.tubo([Vector3(-0.68, y2 + r.randf_range(-0.06, 0.06), 0), Vector3(0, y2 + 0.03, 0), Vector3(0.68, y2 + r.randf_range(-0.06, 0.06), 0)], [0.13, 0.14, 0.13], 4, cc, 0.08)
+			cols.append(["c", Vector2.ZERO, 0.55])
+		"obelisco":
+			var h3 := r.randf_range(2.6, 3.8)
+			o.parte("base")
+			o.box(Transform3D(Basis.IDENTITY, Vector3(0, 0.28, 0)), Vector3(1.2, 0.56, 1.2), stone * 0.85, 0.0, 8)
+			o.parte("fusto")
+			o.tubo([Vector3(0, 0.55, 0), Vector3(r.randf_range(-0.06, 0.06), 0.55 + h3 * 0.5, 0), Vector3(r.randf_range(-0.1, 0.1), 0.55 + h3, 0), Vector3(r.randf_range(-0.1, 0.1), 1.05 + h3, 0)], [0.48, 0.32, 0.17, 0.0], 4, stone * 1.1, 0.06)
+			cols.append(["c", Vector2.ZERO, 0.7])
+		"sarcofago":
+			o.parte("cassa")
+			o.box(Transform3D(Basis.IDENTITY, Vector3(0, 0.4, 0)), Vector3(1.3, 0.8, 2.5), stone * 0.9, 0.0, 8)
+			o.parte("coperchio")
+			o.box(Transform3D(Basis(Vector3.UP, r.randf_range(-0.12, 0.12)) * Basis(Vector3.FORWARD, r.randf_range(-0.06, 0.06)), Vector3(0.12, 0.9, 0.1)), Vector3(1.45, 0.2, 2.65), stone * 1.12, 0.0, 8)
+			cols.append(["b", Vector2.ZERO, Vector2(0.78, 1.38), 0.0])
+		"tomba_aperta":
+			o.parte("buca")
+			o.box(Transform3D(Basis.IDENTITY, Vector3(0, 0.03, 0)), Vector3(1.15, 0.06, 2.3), Color(0.015, 0.012, 0.02), 0.0, 8)
+			for sd in [-1.0, 1.0]:
+				o.parte("terra")
+				o.palla(Vector3(sd * 0.95, 0.12, r.randf_range(-0.4, 0.4)), Vector3(0.6, 0.4, 1.4), Color(0.19, 0.14, 0.11), 6, 3, 0.1)
+			o.parte("asse")
+			o.box(Transform3D(Basis(Vector3.FORWARD, r.randf_range(0.3, 0.5)), Vector3(0.1, 0.35, 0.3)), Vector3(0.14, 0.05, 1.5), WOOD, 0.0, 8)
+			o.parte("asse")
+			o.box(Transform3D(Basis(Vector3.UP, 0.2) * Basis(Vector3.FORWARD, -0.2), Vector3(0.3, 0.15, -0.5)), Vector3(0.14, 0.05, 1.2), WOOD, 0.0, 8)
+			cols.append(["b", Vector2.ZERO, Vector2(0.6, 1.2), 0.0])
+		"tumulo":
+			o.parte("terra")
+			o.palla(Vector3(0, 0.1, 0), Vector3(1.0, 0.45, 2.0), Color(0.2, 0.15, 0.11), 7, 4, 0.08)
+			o.parte("croce")
+			o.tubo([Vector3(0, 0.2, -1.0), Vector3(r.randf_range(-0.05, 0.05), 1.3, -1.0)], [0.06, 0.05], 4, WOOD, 0.08)
+			o.tubo([Vector3(-0.28, 1.0, -1.0), Vector3(0.28, 1.0 + r.randf_range(-0.06, 0.06), -1.0)], [0.05, 0.05], 4, WOOD, 0.08)
+			if r.randf() < 0.5:
+				o.parte("lume")
+				o.box(Transform3D(Basis.IDENTITY, Vector3(0.4, 0.14, -0.7)), Vector3(0.1, 0.2, 0.1), Color(0.95, 0.82, 0.55, 0.15), 0.0, 8)
+				lamps.append(Vector4(0.4, 0.4, -0.7, 0.45))
+			cols.append(["b", Vector2.ZERO, Vector2(0.55, 1.0), 0.0])
+		"lapide_spezzata":
+			var ct2: Array = [Vector2(-0.5, 0), Vector2(0.5, 0), Vector2(0.5, 0.75 + r.randf() * 0.2), Vector2(0.25, 1.0 + r.randf() * 0.15),
+				Vector2(0.05, 0.8), Vector2(-0.2, 1.05 + r.randf() * 0.1), Vector2(-0.5, 0.85)]
+			o.parte("lastra")
+			o.lastra(t, ct2, 0.3, stone)
+			o.parte("pezzo")
+			o.lastra(Transform3D(Basis(Vector3.RIGHT, -1.45) * Basis(Vector3.FORWARD, 0.3), Vector3(0.7, 0.12, 0.7)), [Vector2(-0.3, 0), Vector2(0.35, 0), Vector2(0.25, 0.5), Vector2(-0.2, 0.55)], 0.22, stone * 0.9)
+			o.parte("sassi")
+			o.palla(Vector3(-0.7, 0.08, 0.9), Vector3(0.35, 0.22, 0.3), stone * 0.85, 5, 3, 0.15)
+			cols.append(["c", Vector2.ZERO, 0.6])
+	o.segna_disegno(0)
 
 
 # ------------------------------------------------------------------ personaggi: schegge taglienti, vista dall'alto
@@ -2817,7 +3415,16 @@ func _process(dt: float) -> void:
 		_shot_step()
 
 
+## i materiali dei personaggi disegnati (scenes/personaggi) che sono nel mondo: prendono la stessa luce dei personaggi
+var disegno_mats := {}
+const DISEGNO_LUCE := ["lamps", "lamp_col", "hero_glow", "floor_min", "lamp_cap", "fade_a", "fade_b"]
+
+
 func _mp(k: String, v: Variant) -> void:
+	if k in DISEGNO_LUCE:
+		for dm in disegno_mats.values():
+			if k != "lamp_cap":       # i personaggi hanno il loro tetto (CHAR_LAMP_CAP)
+				(dm as ShaderMaterial).set_shader_parameter(k, v)
 	mat.set_shader_parameter(k, v)
 	mat_chr.set_shader_parameter(k, v)
 	mat_prop.set_shader_parameter(k, v)
@@ -2939,6 +3546,15 @@ var ed_hide_keys: Dictionary = {}
 var ed_props: Array = []     # oggetti-nodo dei dungeon/case: {t:"mv",k,ox,oy,dx,dy} sposta, {t:"del",k,ox,oy} nasconde, {t:"add",k,cx,cy} aggiunge
 var ed_loaded := false
 var ed_areas: Dictionary = {}
+## OGGETTI PIAZZATI COME SCENE DI GODOT (5 dic): gli oggetti di OggettiScene messi a mano (editor F12) stanno in
+## scenes/mondo/piazzati/<area>.tscn, un nodo per oggetto (un'istanza della sua scena in scenes/oggetti/): in Godot si
+## spostano, girano, scalano, cancellano, duplicano; con "Figli modificabili" si cambia anche un oggetto solo.
+## Coordinate del nodo = coordinate del mondo 3D (x, z). Nelle modifiche dell'editor sono {"k": "scena:#<n>"}.
+const ED_PIAZZATI := "res://scenes/mondo/piazzati/"
+var ed_scene_nodes: Dictionary = {}      # n -> il nodo letto dalla scena (fuori dall'albero)
+var ed_scene_flat: Dictionary = {}       # "#n" -> l'oggetto appiattito (vertici, colori, collisioni, luci)
+var ed_scene_edit: Dictionary = {}       # n -> true se in Godot ha i figli modificabili
+var ed_scene_next := 1
 var ed_area_key := ""
 
 
@@ -2960,6 +3576,107 @@ func ed_load() -> void:
 							ed_areas[key] = d["areas"][key]
 				elif d.has("add") or d.has("erase") or d.has("hide"):
 					ed_areas["world"] = d
+	_ed_load_piazzati()
+
+
+## legge gli oggetti piazzati (scene di Godot) e li aggiunge alle modifiche della loro area
+func _ed_load_piazzati() -> void:
+	var files := {}           # area -> percorso (quelli in user:// vincono: scritti dall'exe)
+	var dirs: Array = [ED_PIAZZATI]
+	if not OS.has_feature("editor"):
+		dirs.append("user://piazzati/")
+	for dir: String in dirs:
+		if not DirAccess.dir_exists_absolute(dir):
+			continue
+		for f in DirAccess.get_files_at(dir):
+			var ff := f.trim_suffix(".remap")
+			if ff.ends_with(".tscn"):
+				files[ff.get_basename()] = dir + ff
+	for key: String in files:
+		var ps := ResourceLoader.load(files[key], "", ResourceLoader.CACHE_MODE_IGNORE) as PackedScene
+		if ps == null:
+			continue
+		var root := ps.instantiate()
+		var area := str(root.get_meta("area", key))
+		if not ed_areas.has(area):
+			ed_areas[area] = {"add": [], "erase": [], "hide": [], "props": []}
+		var adds: Array = ed_areas[area].get("add", [])
+		for ch in root.get_children():
+			if not (ch is Node3D):
+				continue
+			var n3 := ch as Node3D
+			var n := ed_scene_next
+			ed_scene_next += 1
+			ed_scene_edit[n] = root.is_editable_instance(n3)
+			root.remove_child(n3)
+			ed_scene_nodes[n] = n3
+			ed_scene_flat["#%d" % n] = OggettiScene.appiattisci(n3)
+			adds.append({"k": "scena:#%d" % n, "x": snappedf(n3.position.x, 0.001), "z": snappedf(n3.position.z, 0.001),
+				"yaw": n3.rotation.y, "sc": n3.scale.x, "s": 0})
+		ed_areas[area]["add"] = adds
+		root.free()
+
+
+## salva gli oggetti piazzati di ogni area come scena; dal gioco lanciato da Godot nel progetto, dall'exe in user:// e,
+## se la trova, anche nella cartella del progetto (come w3d_edits.json)
+func _ed_save_piazzati() -> void:
+	var dirs: Array = []
+	if OS.has_feature("editor"):
+		dirs.append(ProjectSettings.globalize_path(ED_PIAZZATI))
+	else:
+		dirs.append(ProjectSettings.globalize_path("user://piazzati/"))
+		var proj := OS.get_executable_path().get_base_dir().path_join("../godot").simplify_path()
+		if FileAccess.file_exists(proj.path_join("project.godot")):
+			dirs.append(proj.path_join("scenes/mondo/piazzati"))
+	for area: String in ed_areas:
+		var adds: Array = ed_areas[area].get("add", [])
+		var mine: Array = adds.filter(func(a: Dictionary) -> bool: return str(a["k"]).begins_with("scena:"))
+		var fname := area.replace("|", "_").replace(":", "_") + ".tscn"
+		var had := false
+		for dir: String in dirs:
+			had = had or FileAccess.file_exists(dir.path_join(fname))
+		if mine.is_empty() and not had:
+			continue
+		var root := Node3D.new()
+		root.name = "Piazzati"
+		root.set_meta("area", area)
+		root.set_meta("nota", "Oggetti piazzati a mano nell'area %s: coordinate = mondo 3D. Si modificano qui o con F12 nel gioco." % area)
+		var conta := {}
+		for a: Dictionary in mine:
+			var ref := str(a["k"]).substr(6)
+			var node: Node3D = null
+			var editable := false
+			if ref.begins_with("#") and ed_scene_nodes.has(int(ref.substr(1))):
+				node = (ed_scene_nodes[int(ref.substr(1))] as Node3D).duplicate()
+				editable = bool(ed_scene_edit.get(int(ref.substr(1)), false))
+			elif ref.begins_with("res://") and ResourceLoader.exists(ref):
+				node = (load(ref) as PackedScene).instantiate() as Node3D
+			if node == null:
+				continue
+			var tipo := (node.scene_file_path.get_base_dir().get_file() if node.scene_file_path != "" else "oggetto")
+			conta[tipo] = int(conta.get(tipo, 0)) + 1
+			node.name = "%s_%d" % [tipo, conta[tipo]]
+			node.transform = Transform3D(Basis(Vector3.UP, float(a["yaw"])) * Basis.from_scale(Vector3.ONE * float(a.get("sc", 1.0))), Vector3(float(a["x"]), 0.0, float(a["z"])))
+			root.add_child(node)
+			node.owner = root
+			if editable:
+				root.set_editable_instance(node, true)
+		var ps := PackedScene.new()
+		if ps.pack(root) == OK:
+			for dir: String in dirs:
+				DirAccess.make_dir_recursive_absolute(dir)
+				ResourceSaver.save(ps, dir.path_join(fname))
+		root.free()
+
+
+## le modifiche da scrivere nel json: senza gli oggetti piazzati come scene (stanno nei loro .tscn)
+func _ed_areas_json() -> Dictionary:
+	var out := {}
+	for area: String in ed_areas:
+		var d: Dictionary = (ed_areas[area] as Dictionary).duplicate()
+		d["add"] = (d.get("add", []) as Array).filter(func(a: Dictionary) -> bool: return not str(a["k"]).begins_with("scena:"))
+		out[area] = d
+	return out
 
 
 func ed_set_area(area_key: String) -> void:
@@ -2981,7 +3698,7 @@ func ed_json() -> String:
 	if ed_area_key == "":
 		ed_area_key = "world"
 	ed_areas[ed_area_key] = {"add": ed_adds, "erase": ed_erase, "hide": ed_hide, "props": ed_props}
-	return JSON.stringify({"areas": ed_areas}, "	")
+	return JSON.stringify({"areas": _ed_areas_json()}, "	")
 
 
 ## dal gioco lanciato dall'editor Godot scrive in godot/data (finisce nel progetto), dall'exe in user://
@@ -2995,9 +3712,10 @@ func ed_save() -> String:
 	var f := FileAccess.open(path, FileAccess.WRITE)
 	if f == null:
 		return ""
-	var txt := JSON.stringify({"areas": ed_areas}, "	")
+	var txt := JSON.stringify({"areas": _ed_areas_json()}, "	")
 	f.store_string(txt)
 	f.close()
+	_ed_save_piazzati()
 	# dall'exe (build/CryptOfEmbers.exe) scrive anche nel progetto (godot/data), cosi' le prossime compilazioni includono le modifiche
 	if not OS.has_feature("editor"):
 		var pd := OS.get_executable_path().get_base_dir().path_join("../godot/data").simplify_path()
@@ -3021,11 +3739,12 @@ func _ed_place(k: String, o: W3DBuilder, p: Vector2, yaw: float, r: RandomNumber
 	if k.begins_with("model:"):
 		_ed_make(k, o, p, yaw, r, cols, lamps, sc)
 		return
-	var native := ED_NATIVE_YAW.has(k) or W3DStructs.KINDS.has(k)
+	var scena := k.begins_with("scena:")       # le scene girano e scalano da se'
+	var native := ED_NATIVE_YAW.has(k) or W3DStructs.KINDS.has(k) or scena
 	var extra := 0.0 if native else yaw - y0
-	var post_sc := 1.0 if ED_NATIVE_SC.has(k) else sc
+	var post_sc := 1.0 if (ED_NATIVE_SC.has(k) or scena) else sc
 	if absf(extra) < 0.0001 and absf(post_sc - 1.0) < 0.0001:
-		_ed_make(k, o, p, yaw if native else y0, r, cols, lamps, sc if ED_NATIVE_SC.has(k) else 1.0)
+		_ed_make(k, o, p, yaw if native else y0, r, cols, lamps, sc if (ED_NATIVE_SC.has(k) or scena) else 1.0)
 		return
 	var n0 := o.v.size()
 	var c0 := cols.size()
@@ -3056,6 +3775,9 @@ func _ed_place(k: String, o: W3DBuilder, p: Vector2, yaw: float, r: RandomNumber
 
 
 func _ed_make(k: String, o: W3DBuilder, p: Vector2, yaw: float, r: RandomNumberGenerator, cols: Array, lamps: Array, sc := 1.0) -> void:
+	if k.begins_with("scena:"):
+		_ed_make_scena(k.substr(6), o, p, yaw, r, cols, lamps, sc)
+		return
 	if k.begins_with("model:"):
 		_ed_make_model(k.substr(6), o, p, yaw, sc, cols)
 		return
@@ -3074,8 +3796,9 @@ func _ed_make(k: String, o: W3DBuilder, p: Vector2, yaw: float, r: RandomNumberG
 		"bush":
 			_bush(o, p, r, cols)
 		"rock":
-			o.rock(Vector3(p.x, 0.32, p.y), Vector3(1.3, 0.75, 1.0), Color(0.22, 0.22, 0.24), 0.14, 0.4, yaw)
-			cols.append(["c", p, 0.6])
+			if not OggettiScene.metti(o, "masso", Transform3D(Basis.from_scale(Vector3(0.8, 0.8, 0.8)), Vector3(p.x, 0.0, p.y)), p, r, cols, [], true, Color(0.44, 0.44, 0.48)):
+				o.rock(Vector3(p.x, 0.32, p.y), Vector3(1.3, 0.75, 1.0), Color(0.22, 0.22, 0.24), 0.14, 0.4, yaw)
+				cols.append(["c", p, 0.6])
 		"log":
 			_fallen_log(o, p, r)
 		"barrel":
@@ -3200,6 +3923,21 @@ func _ed_apply(j: Dictionary) -> void:
 			o.breakables.append({"kind": added_kind, "pos": added_pos})
 		_ed_place(added_kind, o, added_pos, float(a["yaw"]), r, cols, lamps, float(a.get("sc", 1.0)), float(a.get("y0", float(a["yaw"]) if a.has("st") else 0.0)))
 	fence_rule = true
+
+
+## un oggetto-scena piazzato: "#n" = un nodo di scenes/mondo/piazzati (anche modificato da solo), "res://..." = una
+## variante precisa, altrimenti un tipo (variante a caso)
+func _ed_make_scena(ref: String, o: W3DBuilder, p: Vector2, yaw: float, r: RandomNumberGenerator, cols: Array, lamps: Array, sc: float) -> void:
+	var t := Transform3D(Basis(Vector3.UP, yaw) * Basis.from_scale(Vector3.ONE * sc), Vector3(p.x, 0.0, p.y))
+	if ref.begins_with("#"):
+		if ed_scene_flat.has(ref):
+			OggettiScene.metti_dati(o, ed_scene_flat[ref], t, cols, lamps)
+	elif ref.begins_with("res://"):
+		var d := OggettiScene.dati_di(ref)
+		if not d.is_empty():
+			OggettiScene.metti_dati(o, d, t, cols, lamps)
+	else:
+		OggettiScene.metti(o, ref, t, p, r, cols, lamps, false)
 
 
 ## editor degli interni: le geometrie statiche vengono ricostruite quando si salva o si cambia oggetto

@@ -1,7 +1,7 @@
 class_name W3DUfoShow
 extends RefCounted
 ## EFFETTI delle cutscene dell'ufo nella Radura Temporale (bolla, fulmini, vortice, quadranti, echi, faro...).
-## La REGIA non e' qui: "ufo_entrata" e "ufo_uscita" sono linee del tempo in data/cutscenes.json, eseguite da W3DCine
+## La REGIA non e' qui: "ufo_entrata" e "ufo_uscita" sono timeline delle scene scenes/ufo_show/entrata.tscn e uscita.tscn, eseguite da W3DCine
 ## e modificabili con l'editor (F6), come la cinematica del rapimento. Qui ogni fotogramma si leggono le tracce:
 ##  attori: ufo, bolla (s = raggio), anelli (s = raggio, giro), vortice (s = grandezza, giro), bagliore, luce, faro
 ##  fx "cielo", "fulmini" (scariche al secondo), "ufo_fx"

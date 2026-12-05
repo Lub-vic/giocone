@@ -54,7 +54,7 @@ static func covered(items: Array, T: float) -> bool:
 
 
 func _initialize() -> void:
-	var all: Dictionary = JSON.parse_string(FileAccess.get_file_as_string("res://data/cutscenes.json"))
+	var all: Dictionary = W3DCine.load_all()
 	var len_ := func(_k): return 0.5
 	var totals := {"barre": 0, "mosse": 0, "tagli": 0, "tolte": 0, "incollate": 0}
 	for cid: String in all:

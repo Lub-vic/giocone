@@ -31,6 +31,16 @@ var auto_mat := false    # senza materiale esplicito lo si deduce dal colore (so
 var grain := Vector3.ZERO      # venatura imposta (zero = quella della primitiva)
 var mt := PackedFloat32Array() # per vertice: venatura xyz, materiale (vuoto finche' nessuna faccia ha un materiale)
 var tagged := false
+## PEZZI con un nome (OggettiScene): solo quando si costruisce un oggetto per salvarlo come scena, ogni pezzo diventa
+## un nodo che si modifica in Godot. [nome, primo vertice]; nel mondo resta spento
+var parti_on := false
+var auto_parti := false          # ogni primitiva e' un pezzo (per gli oggetti che non dicono i loro pezzi)
+var parti: Array = []
+# blocchi del mondo cotti in scene di Godot (scenes/mondo/blocchi/, vedi W3D._cotto_prepara): OggettiScene.metti
+var registra := false             # annota ogni oggetto-scena messo (per scrivere la scena del blocco)
+var registro: Array = []          # {tipo, path, t, tinta, key}: condiviso dai costruttori del blocco
+var cotto_on := false             # il blocco ha la sua scena: gli oggetti vengono da li' (posizione, variante, pezzi)
+var cotto: Dictionary = {}        # chiave generata -> Array di voci della scena (condiviso)
 var _pm := -1            # materiale della primitiva in corso (-1 = fuori da una primitiva: si decide faccia per faccia)
 var _pg := Vector3.ZERO
 
@@ -67,6 +77,8 @@ func _mat_of(col: Color) -> int:
 
 ## inizio di una primitiva: un solo materiale per tutte le sue facce, e la direzione della venatura
 func _prim(col: Color, axis: Vector3, rocky := false, extent := 99.0) -> void:
+	if auto_parti and parti_on:
+		parti.append(["sasso" if rocky else "pezzo", v.size()])
 	_pm = _mat_of(col)
 	if _pm == M_STONE and (rocky or extent < 1.5):      # un sasso, una lapide, un concio: niente giunti di muratura
 		_pm = M_ROCK
@@ -89,6 +101,28 @@ func _tag(col: Color) -> void:
 	var g := grain if grain != Vector3.ZERO else _pg
 	var f := float(m)
 	mt.append_array(PackedFloat32Array([g.x, g.y, g.z, f, g.x, g.y, g.z, f, g.x, g.y, g.z, f]))
+
+
+## OGGETTI DISEGNATI (5 dic): i vertici da from_v in poi si disegnano come i personaggi (shaders/w3d.gdshader:
+## due toni piatti, colori spenti, tremolio a scatti, un poco storti). Il segno sta nel materiale: + DISEGNO.
+## Le case e gli edifici non lo hanno: restano come sono
+const DISEGNO := 16.0
+
+
+## da qui in poi i vertici sono del pezzo `nome` (solo se parti_on)
+func parte(nome: String) -> void:
+	if parti_on:
+		parti.append([nome, v.size()])
+
+
+func segna_disegno(from_v: int) -> void:
+	if from_v >= v.size():
+		return
+	tagged = true
+	mats()
+	for i in range(from_v, v.size()):
+		if mt[i * 4 + 3] < DISEGNO - 0.5:
+			mt[i * 4 + 3] += DISEGNO
 
 
 ## i materiali allineati ai vertici (zeri dove mancano)
@@ -189,7 +223,14 @@ func cyl(t: Transform3D, rb: float, rt: float, h: float, segs: int, col: Color, 
 
 
 ## sasso: cubo con i vertici sporcati a caso
+## sassi e rocce: si disegnano come i personaggi (segna_disegno)
 func rock(center: Vector3, size: Vector3, col: Color, j := 0.1, vj := 0.3, yaw := 0.0) -> void:
+	var n0 := v.size()
+	rock_d(center, size, col, j, vj, yaw)
+	segna_disegno(n0)
+
+
+func rock_d(center: Vector3, size: Vector3, col: Color, j := 0.1, vj := 0.3, yaw := 0.0) -> void:
 	var h := size * 0.5 * sz
 	var p: Array = []
 	var bas := Basis(Vector3.UP, yaw)
@@ -716,6 +757,107 @@ func blob(c: Vector3, r: Vector3, col: Color, seg := 7, rings := 4, j := 0.1, wo
 			var e: Vector3 = pts[ri + 1][si]
 			tri(a, b2, d, shade(col, j))
 			tri(a, d, e, shade(col, j))
+	_end()
+
+
+# ------------------------------------------------------------------ forme disegnate (5 dic)
+## come i personaggi disegnati: un tubo che segue una linea storta, anelli un poco irregolari, UN colore solo
+## (niente tono diverso per faccia: luce e ombra le fa lo shader in due toni). radius 0 in fondo = punta
+func tubo(pts: Array, radii: Array, sides: int, col: Color, wob := 0.12, cap := true, torci := 0.35) -> void:
+	var n := pts.size()
+	if n < 2:
+		return
+	var flat := shade(col, 0.0)
+	_prim(col, ((pts[n - 1] as Vector3) - (pts[0] as Vector3)).normalized(), false, ((pts[n - 1] as Vector3) - (pts[0] as Vector3)).length())
+	var rings: Array = []
+	var up := Vector3.UP
+	for i in n:
+		var p: Vector3 = pts[i]
+		var d: Vector3 = ((pts[mini(i + 1, n - 1)] as Vector3) - (pts[maxi(i - 1, 0)] as Vector3)).normalized()
+		var u := d.cross(up if absf(d.dot(up)) < 0.9 else Vector3.RIGHT).normalized()
+		var w := d.cross(u)
+		var ring: Array = []
+		for k in sides:
+			var a := TAU * k / sides + i * torci       # torci: le facce girano un poco da un anello all'altro
+			var rr := float(radii[i]) * (1.0 + rn.randf_range(-wob, wob))
+			ring.append(p + (u * cos(a) + w * sin(a)) * rr)
+		rings.append(ring)
+	for i in n - 1:
+		for k in sides:
+			var k2 := (k + 1) % sides
+			quad(rings[i][k], rings[i][k2], rings[i + 1][k2], rings[i + 1][k], flat)
+	if cap and float(radii[n - 1]) > 0.001:
+		var tip: Vector3 = pts[n - 1]
+		for k in sides:
+			tri(tip, rings[n - 1][(k + 1) % sides], rings[n - 1][k], flat)
+	_end()
+
+
+## una massa di foglie disegnata a mano: una nuvoletta di palle tonde (niente punte: bocciate il 5 dic), ognuna con
+## il sotto in ombra piu' scuro come nei disegni; poche facce, storta, un colore solo
+func chioma(c0: Vector3, r: Vector3, col: Color, seg := 6, rings := 3) -> void:
+	_palla(c0, r, col, seg + 3, rings + 1)
+	var n := 3
+	var a0 := rn.randf() * TAU
+	for i in n:
+		var a := a0 + TAU * i / n + rn.randf_range(-0.4, 0.4)
+		var k := rn.randf_range(0.45, 0.6)
+		var c := c0 + Vector3(cos(a) * r.x * 0.62, r.y * rn.randf_range(0.05, 0.4), sin(a) * r.z * 0.62)
+		_palla(c, r * k, col.lerp(col.lightened(0.25), rn.randf() * 0.6), seg + 1, rings)
+
+
+## una palla di foglie: tonda e un poco storta, la meta' sotto di un tono piu' scuro
+func _palla(c: Vector3, r: Vector3, col: Color, seg: int, rings: int) -> void:
+	palla(c, r, col, seg, rings)
+
+
+## palla disegnata (foglie, sassi, terra): tonda, storta di `wob`, il sotto in ombra piu' scuro
+func palla(c: Vector3, r: Vector3, col: Color, seg := 7, rings := 4, wob := 0.035) -> void:
+	var dark := Color(col.r * 0.55, col.g * 0.55, col.b * 0.68, col.a)
+	var pts: Array = []
+	for ri in rings + 1:
+		var phi := -PI * 0.5 + PI * ri / rings
+		var ring: Array = []
+		for si in seg:
+			var th := TAU * (si + 0.5 * (ri % 2)) / seg
+			var p := c + Vector3(cos(phi) * cos(th) * r.x, sin(phi) * r.y * (0.8 if ri < rings / 2.0 else 1.0), cos(phi) * sin(th) * r.z)
+			if ri > 0 and ri < rings:
+				p += Vector3(rn.randf_range(-1, 1), rn.randf_range(-0.6, 0.6), rn.randf_range(-1, 1)) * wob * maxf(r.x, r.z)
+			ring.append(p)
+		pts.append(ring)
+	_prim(col, Vector3.ZERO)
+	for ri in rings:
+		var cc := shade(dark if ri < rings / 2 else col, 0.0)
+		for si in seg:
+			var s2 := (si + 1) % seg
+			if ri == 0:           # ai poli i punti coincidono: basta un triangolo
+				tri(pts[0][0], pts[1][s2], pts[1][si], cc)
+			elif ri == rings - 1:
+				tri(pts[ri][si], pts[ri][s2], pts[rings][0], cc)
+			else:
+				quad(pts[ri][si], pts[ri][s2], pts[ri + 1][s2], pts[ri + 1][si], cc)
+	_end()
+
+
+## lastra disegnata (lapidi, cartelli): il contorno (x, y) e' estruso di `spessore` lungo z, un colore solo.
+## Il contorno puo' essere storto e frastagliato, purche' si veda tutto dal suo centro
+func lastra(t: Transform3D, contorno: Array, spessore: float, col: Color) -> void:
+	var n := contorno.size()
+	if n < 3:
+		return
+	var cen := Vector2.ZERO
+	for q: Vector2 in contorno:
+		cen += q
+	cen /= float(n)
+	var flat := shade(col, 0.0)
+	var f := spessore * 0.5
+	_prim(col, t.basis.y, true, 1.0)
+	for i in n:
+		var a: Vector2 = contorno[i]
+		var b: Vector2 = contorno[(i + 1) % n]
+		tri(t * Vector3(cen.x, cen.y, -f), t * Vector3(a.x, a.y, -f), t * Vector3(b.x, b.y, -f), flat)
+		tri(t * Vector3(cen.x, cen.y, f), t * Vector3(b.x, b.y, f), t * Vector3(a.x, a.y, f), flat)
+		quad(t * Vector3(a.x, a.y, -f), t * Vector3(b.x, b.y, -f), t * Vector3(b.x, b.y, f), t * Vector3(a.x, a.y, f), flat)
 	_end()
 
 

@@ -469,6 +469,8 @@ func _ready() -> void:
 		RitualTest.run.call_deferred(self)
 	if OS.get_cmdline_user_args().has("--sognotest"):
 		DreamTest.run.call_deferred(self)
+	if OS.get_cmdline_user_args().has("--cutscenebake"):
+		load("res://scripts/cutscene_bake.gd").run.call_deferred(self)
 
 	if OS.get_cmdline_user_args().has("--meteotest"):
 		WeatherTest.run.call_deferred(self)
@@ -3360,6 +3362,10 @@ const DEBUG_FUNCTION_ACTIONS := [
 	["contorno", "CONTORNO SCURO: SI / NO"],
 	["anni80", "VILLAGGIO ANNI 80: SI / NO"],
 	["char_mode", "CAMBIA STILE PERSONAGGI (F8)"],
+	["disegno_stile", "PERSONAGGI DISEGNATI: A / C / A+C (MAIUSC+F8)"],
+	["disegno_contorno", "PERSONAGGI DISEGNATI: CONTORNO SI / NO (CTRL+F8)"],
+	["cupo", "MONDO CUPO: PRIMA / MEDIO / FORTE (ALT+F8)"],
+	["disegno_oggetti", "OGGETTI DEL MONDO DISEGNATI: SI / NO"],
 	["fps", "CONTATORE FPS: SI / NO (F3)"],
 	["fpv", "PRIMA PERSONA: SI / NO (F7)"],
 	["fullscreen", "SCHERMO INTERO (F11)"],
@@ -3756,6 +3762,25 @@ func _debug_activate_function(action: String) -> void:
 				say("STILE PERSONAGGI NON DISPONIBILE")
 				return
 			(skin as W3DSkin).cycle_char_mode()
+		"disegno_stile":
+			if not skin is W3DSkin:
+				say("STILE PERSONAGGI NON DISPONIBILE")
+				return
+			(skin as W3DSkin).cycle_disegno_stile()
+		"disegno_contorno":
+			if not skin is W3DSkin:
+				say("CONTORNO PERSONAGGI NON DISPONIBILE")
+				return
+			(skin as W3DSkin).cycle_disegno_contorno()
+		"disegno_oggetti":
+			var on := float(RenderingServer.global_shader_parameter_get("disegno_oggetti")) < 0.5
+			RenderingServer.global_shader_parameter_set("disegno_oggetti", 1.0 if on else 0.0)
+			say("OGGETTI DISEGNATI: " + ("SI" if on else "NO"))
+		"cupo":
+			if not skin is W3DSkin or (skin as W3DSkin).weather3d == null:
+				say("PROVA CUPO NON DISPONIBILE")
+				return
+			(skin as W3DSkin).weather3d.cycle_cupo()
 		"mission_list":
 			_mission_test_build_entries()
 			mission_test_return_state = "debug"
@@ -11885,7 +11910,7 @@ func _anni80_test() -> void:
 		get_tree().quit()
 
 
-## prova dell'editor sulle cutscene della Radura (ATTENZIONE: l'editor salva da solo, salvare e ripristinare i cutscenes.json)
+## prova dell'editor sulle cutscene della Radura (ATTENZIONE: l'editor salva da solo, ripristinare scenes/ufo_show/entrata.tscn e uscita.tscn)
 func _ufo_edit_test() -> void:
 	ufo_movie_f += 1
 	var sk := skin as W3DSkin

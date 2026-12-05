@@ -2,7 +2,7 @@ class_name W3DDream
 extends RefCounted
 ## I MESSAGGI NEL SONNO (STORIA.md; omaggio a "Il signore del male"). Qui stanno la scenografia della ripresa (la
 ## cappella del Cimitero Piangente con il portone acceso e la sagoma in controluce), l'effetto del nastro e la regola di quando arrivano. La REGIA e' la
-## cutscene "sogno" di cutscenes.json, modificabile con F6: inquadrature ("cam"), porta e sagoma (attori), nastro e luce
+## cutscene "sogno" (scenes/sogno/cutscene.tscn, timeline nell'editor di Godot o con F6): inquadrature ("cam"), porta e sagoma (attori), nastro e luce
 ## (traccia "nastro"), sottotitoli e suoni (righe "ev" e "musica"). Nessuna voce: il messaggio si legge (scelta dell'utente).
 ## La ripresa e' sempre la stessa: ogni messaggio ne mostra un pezzo piu' lungo e piu' pulito ("versioni").
 
@@ -209,6 +209,7 @@ func _soft(parent: Node3D, pos: Vector3, size: Vector2, col: Color, add := true)
 ## ancore della camera), da modificare nell'editor di Godot. Qui resta solo il fumo che si muove.
 const SET := "res://scenes/sogno/scenario.tscn"
 const ACTORS := "res://scenes/sogno/%s.tscn"      # sagoma, ramo, anta, anta_dx
+const SAGOMA_DISEGNATA := "res://scenes/personaggi/sagoma_sogno.tscn"      # fatta col laboratorio (data/personaggi.json)
 
 
 func _build_set() -> void:
@@ -250,6 +251,15 @@ func _anchors() -> Dictionary:
 func make_actor(kind: String) -> Node3D:
 	var path := ACTORS % kind
 	var n: Node3D = (load(path) as PackedScene).instantiate() if ResourceLoader.exists(path) else Node3D.new()
+	if kind == "sagoma" and ResourceLoader.exists(SAGOMA_DISEGNATA):
+		# il personaggio disegnato in controluce (5 dic) al posto della figura a cubi; l'alone resta
+		var cubi := n.get_node_or_null("Corpo") as Node3D
+		if cubi != null:
+			cubi.visible = false
+		var fig: Node3D = (load(SAGOMA_DISEGNATA) as PackedScene).instantiate()
+		fig.name = "Disegno"
+		fig.scale = Vector3.ONE * W3DSkin.DISEGNO_SCALA      # la scena guarda verso +Z: verso l'obiettivo, come la sagoma
+		n.add_child(fig)
 	n.visible = false
 	sk.vp.add_child(n)
 	return n

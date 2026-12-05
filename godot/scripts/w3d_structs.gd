@@ -106,10 +106,13 @@ static func build(k: String, o: W3DBuilder, p: Vector2, yaw: float, r: RandomNum
 	if W3DBig.KINDS.has(k):
 		W3DBig.build(k, o, p, yaw, r, cols, lamps)
 		return true
-	if (KINDS[k] as Array).size() > 3 and str(KINDS[k][3]) == "flora":
-		_flora(k, o, Transform3D(Basis(Vector3.UP, yaw), Vector3(p.x, 0.0, p.y)), p, r, cols)
-		return true
 	var t := Transform3D(Basis(Vector3.UP, yaw), Vector3(p.x, 0.0, p.y))
+	# le strutture naturali e piccole sono scene di Godot (scenes/oggetti/<tipo>/, OggettiScene.STRUTTURE)
+	if OggettiScene.metti(o, str(OggettiScene.STRUTTURE.get(k, "")), t, p, r, cols, lamps, false):
+		return true
+	if (KINDS[k] as Array).size() > 3 and str(KINDS[k][3]) == "flora":
+		_flora(k, o, t, p, r, cols)
+		return true
 	match k:
 		"mill":
 			_mill(o, t, p, yaw, r, cols, lamps)
@@ -201,7 +204,14 @@ static func _dk(c: Color, k: float) -> Color:
 	return Color(c.r * k, c.g * k, c.b * k, c.a)
 
 
+## (disegno) cio' che costruisce si disegna come i personaggi: W3DBuilder.segna_disegno
 static func _bale(o: W3DBuilder, t: Transform3D, pos: Vector3, r: RandomNumberGenerator) -> void:
+	var n0 := o.v.size()
+	_bale_d(o, t, pos, r)
+	o.segna_disegno(n0)
+
+
+static func _bale_d(o: W3DBuilder, t: Transform3D, pos: Vector3, r: RandomNumberGenerator) -> void:
 	var col := Color(0.55, 0.45, 0.2).lerp(Color(0.62, 0.52, 0.26), r.randf())
 	o.cyl(t * Transform3D(Basis(Vector3(0, 0, 1), PI * 0.5) * Basis(Vector3.RIGHT, r.randf_range(-0.2, 0.2)), pos + Vector3(0.4, 0.4, 0)), 0.42, 0.42, 0.8, 7, col, 0.1)
 
@@ -275,7 +285,14 @@ static func _stable(o: W3DBuilder, t: Transform3D, p: Vector2, yaw: float, r: Ra
 	_cbox(cols, p, yaw, Vector2.ZERO, Vector2(3.2, 1.9))
 
 
+## (disegno) cio' che costruisce si disegna come i personaggi: W3DBuilder.segna_disegno
 static func _hay_stacks(o: W3DBuilder, t: Transform3D, p: Vector2, r: RandomNumberGenerator, cols: Array) -> void:
+	var n0 := o.v.size()
+	_hay_stacks_d(o, t, p, r, cols)
+	o.segna_disegno(n0)
+
+
+static func _hay_stacks_d(o: W3DBuilder, t: Transform3D, p: Vector2, r: RandomNumberGenerator, cols: Array) -> void:
 	for q in r.randi_range(4, 6):
 		var a := q * TAU / 5.0 + r.randf() * 0.5
 		var lp := Vector3(cos(a) * 1.7, 0, sin(a) * 1.7) * (0.6 + r.randf() * 0.6)
@@ -448,7 +465,14 @@ static func _bell(o: W3DBuilder, t: Transform3D, p: Vector2, yaw: float, r: Rand
 	_cbox(cols, p, yaw, Vector2.ZERO, Vector2(1.7, 0.6))
 
 
+## (disegno) cio' che costruisce si disegna come i personaggi: W3DBuilder.segna_disegno
 static func _circle(o: W3DBuilder, t: Transform3D, p: Vector2, r: RandomNumberGenerator, cols: Array, lamps: Array) -> void:
+	var n0 := o.v.size()
+	_circle_d(o, t, p, r, cols, lamps)
+	o.segna_disegno(n0)
+
+
+static func _circle_d(o: W3DBuilder, t: Transform3D, p: Vector2, r: RandomNumberGenerator, cols: Array, lamps: Array) -> void:
 	var n := r.randi_range(7, 9)
 	for q in n:
 		var a := TAU * q / n
@@ -464,7 +488,14 @@ static func _circle(o: W3DBuilder, t: Transform3D, p: Vector2, r: RandomNumberGe
 	lamps.append(Vector4(lp.x, 0.4, lp.z, 1.1))
 
 
+## (disegno) cio' che costruisce si disegna come i personaggi: W3DBuilder.segna_disegno
 static func _giant_tree(o: W3DBuilder, t: Transform3D, p: Vector2, r: RandomNumberGenerator, cols: Array) -> void:
+	var n0 := o.v.size()
+	_giant_tree_d(o, t, p, r, cols)
+	o.segna_disegno(n0)
+
+
+static func _giant_tree_d(o: W3DBuilder, t: Transform3D, p: Vector2, r: RandomNumberGenerator, cols: Array) -> void:
 	var col := Color(0.15, 0.1, 0.075)
 	_cy(o, t, Vector3(0, 0, 0), 1.2, 0.65, 5.0, 7, col, 0.14)
 	for q in 6:        # radici
@@ -497,7 +528,14 @@ static func _mushroom(o: W3DBuilder, t: Transform3D, pos: Vector3, h: float, cap
 	o.blob(t * (pos + Vector3(0, h + cap * 0.2, 0)), Vector3(cap * 0.5, cap * 0.36, cap * 0.5), glow, 6, 3, 0.1, 0.03)
 
 
+## (disegno) cio' che costruisce si disegna come i personaggi: W3DBuilder.segna_disegno
 static func _mushroom_ring(o: W3DBuilder, t: Transform3D, r: RandomNumberGenerator) -> void:
+	var n0 := o.v.size()
+	_mushroom_ring_d(o, t, r)
+	o.segna_disegno(n0)
+
+
+static func _mushroom_ring_d(o: W3DBuilder, t: Transform3D, r: RandomNumberGenerator) -> void:
 	for q in 10:
 		var a := TAU * q / 10.0 + r.randf() * 0.2
 		var d := 2.4 + r.randf() * 0.25
@@ -505,7 +543,14 @@ static func _mushroom_ring(o: W3DBuilder, t: Transform3D, r: RandomNumberGenerat
 		_mushroom(o, t, Vector3(cos(a) * d, 0, sin(a) * d), h, r.randf_range(0.25, 0.4), Color(0.45, 0.2, 0.5), Color(0.7, 1.0, 0.8, 0.2))
 
 
+## (disegno) cio' che costruisce si disegna come i personaggi: W3DBuilder.segna_disegno
 static func _giant_mushrooms(o: W3DBuilder, t: Transform3D, p: Vector2, r: RandomNumberGenerator, cols: Array, lamps: Array) -> void:
+	var n0 := o.v.size()
+	_giant_mushrooms_d(o, t, p, r, cols, lamps)
+	o.segna_disegno(n0)
+
+
+static func _giant_mushrooms_d(o: W3DBuilder, t: Transform3D, p: Vector2, r: RandomNumberGenerator, cols: Array, lamps: Array) -> void:
 	for q in r.randi_range(3, 4):
 		var a := TAU * q / 4.0 + r.randf() * 0.6
 		var d := r.randf_range(0.6, 2.4)
@@ -539,7 +584,14 @@ static func _pond(o: W3DBuilder, t: Transform3D, r: RandomNumberGenerator) -> vo
 		o.shard(b, b + Vector3(r.randf_range(-0.2, 0.2), r.randf_range(1.0, 1.8), r.randf_range(-0.2, 0.2)), 0.07, 0.01, Color(0.25, 0.3, 0.12), 0.3, 0.0, 0.0)
 
 
+## (disegno) cio' che costruisce si disegna come i personaggi: W3DBuilder.segna_disegno
 static func _spires(o: W3DBuilder, t: Transform3D, p: Vector2, r: RandomNumberGenerator, cols: Array) -> void:
+	var n0 := o.v.size()
+	_spires_d(o, t, p, r, cols)
+	o.segna_disegno(n0)
+
+
+static func _spires_d(o: W3DBuilder, t: Transform3D, p: Vector2, r: RandomNumberGenerator, cols: Array) -> void:
 	for q in r.randi_range(4, 6):
 		var a := TAU * q / 5.0 + r.randf() * 0.6
 		var d := r.randf_range(0.2, 1.8)
@@ -567,7 +619,14 @@ static func _lava(o: W3DBuilder, t: Transform3D, p: Vector2, r: RandomNumberGene
 	cols.append(["c", p, 2.0])
 
 
+## (disegno) cio' che costruisce si disegna come i personaggi: W3DBuilder.segna_disegno
 static func _columns(o: W3DBuilder, t: Transform3D, p: Vector2, yaw: float, r: RandomNumberGenerator, cols: Array) -> void:
+	var n0 := o.v.size()
+	_columns_d(o, t, p, yaw, r, cols)
+	o.segna_disegno(n0)
+
+
+static func _columns_d(o: W3DBuilder, t: Transform3D, p: Vector2, yaw: float, r: RandomNumberGenerator, cols: Array) -> void:
 	_bx(o, t, Vector3(-2.0, 0.25, -1.0), Vector3(1.2, 0.5, 1.2), STONE, 0.1)
 	_cy(o, t, Vector3(-2.0, 0.5, -1.0), 0.45, 0.4, 1.7, 8, STONE_L, 0.08)       # una colonna ancora in piedi, spezzata
 	for q in 3:
@@ -582,7 +641,14 @@ static func _columns(o: W3DBuilder, t: Transform3D, p: Vector2, yaw: float, r: R
 	_cbox(cols, p, yaw, Vector2(-2.0, -1.0), Vector2(0.65, 0.65))
 
 
+## (disegno) cio' che costruisce si disegna come i personaggi: W3DBuilder.segna_disegno
 static func _cairn(o: W3DBuilder, t: Transform3D, p: Vector2, r: RandomNumberGenerator, cols: Array) -> void:
+	var n0 := o.v.size()
+	_cairn_d(o, t, p, r, cols)
+	o.segna_disegno(n0)
+
+
+static func _cairn_d(o: W3DBuilder, t: Transform3D, p: Vector2, r: RandomNumberGenerator, cols: Array) -> void:
 	var y := 0.0
 	for q in 6:
 		var s := 0.8 - q * 0.11
@@ -591,7 +657,14 @@ static func _cairn(o: W3DBuilder, t: Transform3D, p: Vector2, r: RandomNumberGen
 	cols.append(["c", p, 0.55])
 
 
+## (disegno) cio' che costruisce si disegna come i personaggi: W3DBuilder.segna_disegno
 static func _rock_arch(o: W3DBuilder, t: Transform3D, p: Vector2, yaw: float, r: RandomNumberGenerator, cols: Array) -> void:
+	var n0 := o.v.size()
+	_rock_arch_d(o, t, p, yaw, r, cols)
+	o.segna_disegno(n0)
+
+
+static func _rock_arch_d(o: W3DBuilder, t: Transform3D, p: Vector2, yaw: float, r: RandomNumberGenerator, cols: Array) -> void:
 	var col := Color(0.2, 0.19, 0.22)
 	for sg in [-1.0, 1.0]:
 		o.rock(t * Vector3(sg * 2.0, 1.7, 0), Vector3(1.9, 3.5, 1.7), col, 0.16, 0.4, sg)
@@ -603,7 +676,14 @@ static func _rock_arch(o: W3DBuilder, t: Transform3D, p: Vector2, yaw: float, r:
 	_cbox(cols, p, yaw, Vector2(2.0, 0), Vector2(1.2, 1.0))
 
 
+## (disegno) cio' che costruisce si disegna come i personaggi: W3DBuilder.segna_disegno
 static func _ribs(o: W3DBuilder, t: Transform3D, p: Vector2, yaw: float, r: RandomNumberGenerator, cols: Array) -> void:
+	var n0 := o.v.size()
+	_ribs_d(o, t, p, yaw, r, cols)
+	o.segna_disegno(n0)
+
+
+static func _ribs_d(o: W3DBuilder, t: Transform3D, p: Vector2, yaw: float, r: RandomNumberGenerator, cols: Array) -> void:
 	o.mat = W3DBuilder.M_PLAIN      # ossa: ne' pietra ne' legno
 	for q in 7:
 		var x := -2.6 + q * 0.85
@@ -653,9 +733,26 @@ static func _flora(k: String, o: W3DBuilder, t: Transform3D, p: Vector2, r: Rand
 			_ice_boulders(o, t, p, r, cols)
 
 
+## dalle scene di Godot (scenes/oggetti/pino/ e abete_innevato/, OggettiScene); senza scene, dal codice
 static func _pine(o: W3DBuilder, t: Transform3D, p: Vector2, r: RandomNumberGenerator, cols: Array, snow: bool) -> void:
+	if not OggettiScene.metti(o, "abete_innevato" if snow else "pino", t, p, r, cols):
+		_pine_codice(o, t, p, r, cols, snow)
+
+
+## (disegno) cio' che costruisce si disegna come i personaggi: W3DBuilder.segna_disegno. Serve a fare varianti nuove
+static func _pine_codice(o: W3DBuilder, t: Transform3D, p: Vector2, r: RandomNumberGenerator, cols: Array, snow: bool) -> void:
+	var n0 := o.v.size()
+	_pine_d(o, t, p, r, cols, snow)
+	o.segna_disegno(n0)
+
+
+static func _pine_d(o: W3DBuilder, t: Transform3D, p: Vector2, r: RandomNumberGenerator, cols: Array, snow: bool) -> void:
+	# abete disegnato (5 dic): tronco storto, palchi a cono un poco inclinati e irregolari, un colore ciascuno
 	var h := r.randf_range(0.85, 1.35)
-	_cy(o, t, Vector3(0, 0, 0), 0.34 * h, 0.2 * h, 3.4 * h, 6, Color(0.17, 0.11, 0.075), 0.1)
+	var bark := Color(0.17, 0.11, 0.075)
+	var lean := Vector3(r.randf_range(-0.3, 0.3), 0, r.randf_range(-0.3, 0.3))
+	o.parte("tronco")
+	o.tubo([t * Vector3.ZERO, t * (Vector3(0, 1.8 * h, 0) + lean * 0.4), t * (Vector3(0, 3.6 * h, 0) + lean)], [0.34 * h, 0.26 * h, 0.14 * h], 5, bark, 0.1)
 	var lay := 5
 	for i in lay:
 		var f := float(i) / lay
@@ -663,51 +760,114 @@ static func _pine(o: W3DBuilder, t: Transform3D, p: Vector2, r: RandomNumberGene
 		var col := Color(0.04, 0.13, 0.065).lerp(Color(0.07, 0.19, 0.09), r.randf())
 		if snow:
 			col = Color(0.78, 0.86, 0.92).lerp(Color(0.62, 0.74, 0.84), r.randf() * 0.7)
-		_cy(o, t, Vector3(0, (1.2 + i * 1.05) * h, 0), rad, rad * 0.2, 1.5 * h, 7, col, 0.14)
+		var y0 := (1.2 + i * 1.05) * h
+		var c0 := Vector3(0, y0, 0) + lean * (y0 / (3.6 * h))
+		var tip := c0 + Vector3(r.randf_range(-0.2, 0.2), 1.6 * h, r.randf_range(-0.2, 0.2))
+		o.parte("palco")
+		o.tubo([t * c0, t * c0.lerp(tip, 0.45), t * tip], [rad, rad * 0.5, 0.0], 6, col, 0.2)
 		if snow:       # sotto la neve si intravede il verde
-			_cy(o, t, Vector3(0, (1.15 + i * 1.05) * h, 0), rad * 0.97, rad * 0.8, 0.2, 7, Color(0.05, 0.14, 0.08), 0.1)
+			o.tubo([t * (c0 + Vector3(0, -0.05, 0)), t * (c0 + Vector3(0, 0.15, 0))], [rad * 0.97, rad * 0.8], 6, Color(0.05, 0.14, 0.08), 0.1, false)
 	cols.append(["c", p, 0.5 * h])
 
-
+## dalle scene di Godot (scenes/oggetti/quercia/, OggettiScene); senza scene, dal codice
 static func _oak(o: W3DBuilder, t: Transform3D, p: Vector2, r: RandomNumberGenerator, cols: Array) -> void:
+	if not OggettiScene.metti(o, "quercia", t, p, r, cols):
+		_oak_codice(o, t, p, r, cols)
+
+
+## (disegno) cio' che costruisce si disegna come i personaggi: W3DBuilder.segna_disegno. Serve a fare varianti nuove
+static func _oak_codice(o: W3DBuilder, t: Transform3D, p: Vector2, r: RandomNumberGenerator, cols: Array) -> void:
+	var n0 := o.v.size()
+	_oak_d(o, t, p, r, cols)
+	o.segna_disegno(n0)
+
+
+static func _oak_d(o: W3DBuilder, t: Transform3D, p: Vector2, r: RandomNumberGenerator, cols: Array) -> void:
+	# quercia disegnata (5 dic): tronco grosso e storto, tre rami maestri piegati, chioma di masse di foglie a poche facce
 	var bark := Color(0.17, 0.11, 0.075)
 	var h := r.randf_range(0.9, 1.3)
-	_cy(o, t, Vector3(0, 0, 0), 0.6 * h, 0.36 * h, 2.6 * h, 7, bark, 0.14)
+	var top := Vector3(r.randf_range(-0.3, 0.3), 2.4 * h, r.randf_range(-0.3, 0.3))
+	o.parte("tronco")
+	o.tubo([t * Vector3.ZERO, t * Vector3(r.randf_range(-0.15, 0.15), 1.2 * h, r.randf_range(-0.15, 0.15)), t * top], [0.62 * h, 0.46 * h, 0.36 * h], 6, bark, 0.12)
 	for q in 3:       # rami maestri verso la chioma
 		var a := TAU * q / 3.0 + r.randf()
-		var b := t * Vector3(0, 2.2 * h, 0)
-		o.shard(b, b + Vector3(cos(a) * 1.1 * h, 1.1 * h, sin(a) * 1.1 * h), 0.28, 0.1, bark, 0.5, 0.05, 0.0)
+		var d := Vector3(cos(a), 0, sin(a))
+		o.parte("ramo")
+		o.tubo([t * top, t * (top + d * 0.6 * h + Vector3(0, 0.7 * h, 0)), t * (top + d * 1.2 * h + Vector3(0, 1.0 * h, 0))], [0.3 * h, 0.2 * h, 0.08 * h], 4, bark, 0.1)
 	var n := r.randi_range(5, 7)
 	for q in n:       # chioma larga fatta di masse di foglie, verdi e rigogliose
 		var a2 := TAU * q / n + r.randf() * 0.5
-		var d := r.randf_range(0.8, 1.9) * h
+		var d2 := r.randf_range(0.8, 1.9) * h
 		var rad := r.randf_range(1.5, 2.3) * h
 		var leaf := Color(0.06, 0.2, 0.07).lerp(Color(0.16, 0.32, 0.1), r.randf())
-		o.blob(t * Vector3(cos(a2) * d, (3.5 + r.randf() * 1.0) * h, sin(a2) * d), Vector3(rad, rad * 0.78, rad), leaf, 8, 4, 0.12, 0.06)
-	o.blob(t * Vector3(0, 4.7 * h, 0), Vector3(1.9 * h, 1.4 * h, 1.9 * h), Color(0.1, 0.26, 0.09), 8, 4, 0.12, 0.06)
+		o.parte("chioma")
+		o.chioma(t * Vector3(cos(a2) * d2, (3.5 + r.randf() * 1.0) * h, sin(a2) * d2), Vector3(rad, rad * 0.78, rad), leaf)
+	o.parte("chioma")
+	o.chioma(t * Vector3(0, 4.7 * h, 0), Vector3(1.9 * h, 1.4 * h, 1.9 * h), Color(0.1, 0.26, 0.09))
 	cols.append(["c", p, 0.6 * h])
 
-
+## dalle scene di Godot (scenes/oggetti/cipresso/, OggettiScene); senza scene, dal codice
 static func _cypress(o: W3DBuilder, t: Transform3D, p: Vector2, r: RandomNumberGenerator, cols: Array) -> void:
+	if not OggettiScene.metti(o, "cipresso", t, p, r, cols):
+		_cypress_codice(o, t, p, r, cols)
+
+
+## (disegno) cio' che costruisce si disegna come i personaggi: W3DBuilder.segna_disegno. Serve a fare varianti nuove
+static func _cypress_codice(o: W3DBuilder, t: Transform3D, p: Vector2, r: RandomNumberGenerator, cols: Array) -> void:
+	var n0 := o.v.size()
+	_cypress_d(o, t, p, r, cols)
+	o.segna_disegno(n0)
+
+
+static func _cypress_d(o: W3DBuilder, t: Transform3D, p: Vector2, r: RandomNumberGenerator, cols: Array) -> void:
+	# cipresso disegnato (5 dic): fiamma scura storta su un tronco corto
 	var h := r.randf_range(0.9, 1.5)
-	_cy(o, t, Vector3(0, 0, 0), 0.22, 0.16, 1.4, 5, Color(0.17, 0.11, 0.08), 0.1)
-	o.blob(t * Vector3(0, 3.0 * h, 0), Vector3(0.85, 3.0 * h, 0.85), Color(0.04, 0.12, 0.065).lerp(Color(0.07, 0.17, 0.09), r.randf()), 7, 5, 0.1, 0.04)
+	o.parte("tronco")
+	o.tubo([t * Vector3.ZERO, t * Vector3(r.randf_range(-0.1, 0.1), 1.4, r.randf_range(-0.1, 0.1))], [0.22, 0.16], 5, Color(0.17, 0.11, 0.08), 0.1)
+	var col := Color(0.04, 0.12, 0.065).lerp(Color(0.07, 0.17, 0.09), r.randf())
+	var bend := Vector3(r.randf_range(-0.4, 0.4), 0, r.randf_range(-0.4, 0.4))
+	o.parte("chioma")
+	o.tubo([t * Vector3(0, 0.6, 0), t * (Vector3(0, 2.2 * h, 0) + bend * 0.4), t * (Vector3(0, 4.4 * h, 0) + bend), t * (Vector3(0, 6.2 * h, 0) + bend * 1.6)], [0.7, 0.9, 0.6, 0.0], 6, col, 0.18)
 	cols.append(["c", p, 0.35])
 
-
+## dalle scene di Godot (scenes/oggetti/albero_bruciato/, OggettiScene); senza scene, dal codice
 static func _charred(o: W3DBuilder, t: Transform3D, p: Vector2, r: RandomNumberGenerator, cols: Array) -> void:
+	if not OggettiScene.metti(o, "albero_bruciato", t, p, r, cols):
+		_charred_codice(o, t, p, r, cols)
+
+
+## (disegno) cio' che costruisce si disegna come i personaggi: W3DBuilder.segna_disegno. Serve a fare varianti nuove
+static func _charred_codice(o: W3DBuilder, t: Transform3D, p: Vector2, r: RandomNumberGenerator, cols: Array) -> void:
+	var n0 := o.v.size()
+	_charred_d(o, t, p, r, cols)
+	o.segna_disegno(n0)
+
+
+static func _charred_d(o: W3DBuilder, t: Transform3D, p: Vector2, r: RandomNumberGenerator, cols: Array) -> void:
+	# albero bruciato disegnato (5 dic): tronco nero storto, monconi di rami, braci accese
 	var col := Color(0.05, 0.045, 0.05)
-	_cy(o, t, Vector3(0, 0, 0), 0.4, 0.2, 3.2, 5, col, 0.16)
+	var lean := Vector3(r.randf_range(-0.4, 0.4), 0, r.randf_range(-0.4, 0.4))
+	o.parte("tronco")
+	o.tubo([t * Vector3.ZERO, t * (Vector3(0, 1.6, 0) + lean * 0.4), t * (Vector3(0, 3.3, 0) + lean)], [0.42, 0.3, 0.12], 5, col, 0.16)
 	for q in 4:
 		var a := TAU * q / 4.0 + r.randf()
-		var b := t * Vector3(0, 2.0 + r.randf() * 1.0, 0)
-		o.shard(b, b + Vector3(cos(a) * 1.3, r.randf_range(0.6, 1.4), sin(a) * 1.3), 0.14, 0.02, col, 0.5, 0.05, 0.0)
+		var b := Vector3(0, 2.0 + r.randf() * 1.0, 0) + lean * 0.6
+		var e := b + Vector3(cos(a) * 1.3, r.randf_range(0.6, 1.4), sin(a) * 1.3)
+		o.parte("ramo")
+		o.tubo([t * b, t * (b.lerp(e, 0.5) + Vector3(0, 0.2, 0)), t * e], [0.14, 0.08, 0.0], 4, col, 0.1)
+	o.parte("braci")
 	for q in 3:        # braci ancora accese nel tronco
 		o.box(t * Transform3D(Basis.IDENTITY, Vector3(r.randf_range(-0.2, 0.2), 0.6 + q * 0.8, 0.3)), Vector3(0.08, 0.2, 0.08), Color(1.0, 0.4, 0.1, 0.12), 0.0, 8)
 	cols.append(["c", p, 0.4])
 
-
+## (disegno) cio' che costruisce si disegna come i personaggi: W3DBuilder.segna_disegno
 static func _mangrove(o: W3DBuilder, t: Transform3D, p: Vector2, r: RandomNumberGenerator, cols: Array) -> void:
+	var n0 := o.v.size()
+	_mangrove_d(o, t, p, r, cols)
+	o.segna_disegno(n0)
+
+
+static func _mangrove_d(o: W3DBuilder, t: Transform3D, p: Vector2, r: RandomNumberGenerator, cols: Array) -> void:
 	var bark := Color(0.14, 0.11, 0.08)
 	for q in 7:        # radici aeree ad arco
 		var a := TAU * q / 7.0 + r.randf() * 0.3
@@ -723,20 +883,45 @@ static func _mangrove(o: W3DBuilder, t: Transform3D, p: Vector2, r: RandomNumber
 	cols.append(["c", p, 0.5])
 
 
+## dalle scene di Godot (scenes/oggetti/salice/, OggettiScene); senza scene, dal codice
 static func _willow(o: W3DBuilder, t: Transform3D, p: Vector2, r: RandomNumberGenerator, cols: Array) -> void:
+	if not OggettiScene.metti(o, "salice", t, p, r, cols):
+		_willow_codice(o, t, p, r, cols)
+
+
+## (disegno) cio' che costruisce si disegna come i personaggi: W3DBuilder.segna_disegno. Serve a fare varianti nuove
+static func _willow_codice(o: W3DBuilder, t: Transform3D, p: Vector2, r: RandomNumberGenerator, cols: Array) -> void:
+	var n0 := o.v.size()
+	_willow_d(o, t, p, r, cols)
+	o.segna_disegno(n0)
+
+
+static func _willow_d(o: W3DBuilder, t: Transform3D, p: Vector2, r: RandomNumberGenerator, cols: Array) -> void:
+	# salice disegnato (5 dic): tronco doppio storto, chioma bassa, rami che cadono piegati
 	var col := Color(0.16, 0.13, 0.09)
-	_cy(o, t, Vector3(0, 0, 0), 0.55, 0.32, 2.2, 6, col, 0.14)
-	_cy(o, t, Vector3(0.25, 2.0, 0.1), 0.34, 0.22, 1.6, 6, col, 0.14)
+	o.parte("tronco")
+	o.tubo([t * Vector3.ZERO, t * Vector3(0.15, 1.2, 0.05), t * Vector3(0.3, 2.6, 0.1)], [0.55, 0.42, 0.32], 6, col, 0.14)
+	o.parte("ramo")
+	o.tubo([t * Vector3(0.2, 1.8, 0.05), t * Vector3(0.6, 2.6, 0.3), t * Vector3(0.5, 3.4, 0.4)], [0.3, 0.24, 0.18], 5, col, 0.12)
 	var leaf := Color(0.12, 0.2, 0.1).lerp(Color(0.2, 0.26, 0.1), r.randf() * 0.6)
-	o.blob(t * Vector3(0.3, 3.5, 0.1), Vector3(2.3, 0.8, 2.3), leaf, 8, 3, 0.1, 0.06)
+	o.parte("chioma")
+	o.chioma(t * Vector3(0.3, 3.9, 0.1), Vector3(2.1, 1.3, 2.1), leaf, 7, 3)
+	o.parte("rami cadenti")
 	for q in 18:         # rami cadenti
 		var a := TAU * q / 18.0 + r.randf() * 0.2
-		var b := t * Vector3(0.3 + cos(a) * 1.9, 3.3, 0.1 + sin(a) * 1.9)
-		o.shard(b, b + Vector3(cos(a) * 0.2, -r.randf_range(1.8, 2.8), sin(a) * 0.2), 0.16, 0.02, leaf.lerp(Color(0.3, 0.32, 0.12), r.randf() * 0.5), 0.5, 0.05, 0.0)
+		var b := Vector3(0.3 + cos(a) * 1.85, 4.2, 0.1 + sin(a) * 1.85)       # dal fianco della chioma
+		var e := b + Vector3(cos(a) * 0.55, -r.randf_range(2.6, 3.4), sin(a) * 0.55)
+		o.tubo([t * b, t * (b.lerp(e, 0.5) + Vector3(cos(a) * 0.15, 0, sin(a) * 0.15)), t * e], [0.12, 0.08, 0.0], 3, leaf.lerp(Color(0.3, 0.32, 0.12), r.randf() * 0.5), 0.1)
 	cols.append(["c", p, 0.55])
 
-
+## (disegno) cio' che costruisce si disegna come i personaggi: W3DBuilder.segna_disegno
 static func _reeds(o: W3DBuilder, t: Transform3D, r: RandomNumberGenerator) -> void:
+	var n0 := o.v.size()
+	_reeds_d(o, t, r)
+	o.segna_disegno(n0)
+
+
+static func _reeds_d(o: W3DBuilder, t: Transform3D, r: RandomNumberGenerator) -> void:
 	o.cyl(t * Transform3D(Basis.IDENTITY, Vector3(0, 0.02, 0)), 1.2, 1.1, 0.03, 7, Color(0.06, 0.08, 0.05), 0.1)
 	for q in 16:
 		var a := r.randf() * TAU
@@ -763,7 +948,14 @@ static func _mud(o: W3DBuilder, t: Transform3D, r: RandomNumberGenerator) -> voi
 	o.cyl(t * Transform3D(Basis.IDENTITY, Vector3(r.randf_range(-0.4, 0.4), 0.04, r.randf_range(-0.3, 0.3))), 0.3, 0.3, 0.02, 6, Color(0.14, 0.3, 0.12), 0.05)
 
 
+## (disegno) cio' che costruisce si disegna come i personaggi: W3DBuilder.segna_disegno
 static func _marble(o: W3DBuilder, t: Transform3D, p: Vector2, r: RandomNumberGenerator, cols: Array) -> void:
+	var n0 := o.v.size()
+	_marble_d(o, t, p, r, cols)
+	o.segna_disegno(n0)
+
+
+static func _marble_d(o: W3DBuilder, t: Transform3D, p: Vector2, r: RandomNumberGenerator, cols: Array) -> void:
 	var m := Color(0.34, 0.32, 0.38)
 	for q in r.randi_range(3, 5):
 		var s := r.randf_range(0.4, 0.9)
@@ -772,7 +964,14 @@ static func _marble(o: W3DBuilder, t: Transform3D, p: Vector2, r: RandomNumberGe
 	cols.append(["c", p, 1.1])
 
 
+## (disegno) cio' che costruisce si disegna come i personaggi: W3DBuilder.segna_disegno
 static func _basalt(o: W3DBuilder, t: Transform3D, p: Vector2, r: RandomNumberGenerator, cols: Array) -> void:
+	var n0 := o.v.size()
+	_basalt_d(o, t, p, r, cols)
+	o.segna_disegno(n0)
+
+
+static func _basalt_d(o: W3DBuilder, t: Transform3D, p: Vector2, r: RandomNumberGenerator, cols: Array) -> void:
 	for q in r.randi_range(3, 5):
 		var a := TAU * q / 4.0 + r.randf() * 0.7
 		var d := r.randf_range(0.0, 0.9)
@@ -791,7 +990,14 @@ static func _ash(o: W3DBuilder, t: Transform3D, r: RandomNumberGenerator) -> voi
 		o.blob(t * Vector3(cos(a) * 0.8, 0.3, sin(a) * 0.8), Vector3(0.25, 0.12, 0.25), Color(1.0, 0.4, 0.1, 0.1), 5, 2, 0.05, 0.02)
 
 
+## (disegno) cio' che costruisce si disegna come i personaggi: W3DBuilder.segna_disegno
 static func _ice_boulders(o: W3DBuilder, t: Transform3D, p: Vector2, r: RandomNumberGenerator, cols: Array) -> void:
+	var n0 := o.v.size()
+	_ice_boulders_d(o, t, p, r, cols)
+	o.segna_disegno(n0)
+
+
+static func _ice_boulders_d(o: W3DBuilder, t: Transform3D, p: Vector2, r: RandomNumberGenerator, cols: Array) -> void:
 	for q in r.randi_range(3, 5):
 		var s := r.randf_range(0.7, 1.4)
 		var a := r.randf() * TAU

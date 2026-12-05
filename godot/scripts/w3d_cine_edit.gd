@@ -1,6 +1,8 @@
 class_name W3DCineEdit
 extends RefCounted
-## EDITOR DI CUTSCENE (F6 nel mondo aperto). Lavora su W3DCine. TUTTE le modifiche si salvano da sole in user://cutscenes.json.
+## EDITOR DI CUTSCENE (F6 nel mondo aperto). Lavora su W3DCine. TUTTE le modifiche si salvano da sole nella scena di Godot
+## della cutscene (CineRegia.PATHS, la stessa timeline che si modifica nell'editor di Godot); nel gioco
+## esportato in user://cutscenes.json.
 ## Timeline in basso: una riga per traccia (cam, ufo, hero...), i quadratini sono i KEYFRAME (chiavi), la barra rossa e' il tempo attuale.
 ## Pannello a sinistra: i valori della chiave scelta. Aiuto in alto a destra.
 
@@ -147,9 +149,7 @@ func _touch(merge := false) -> void:
 
 
 func _save() -> void:
-	var all := W3DCine.load_all()
-	all[c.id] = c.cut
-	W3DCine.save_all(all)
+	W3DCine.save_all({c.id: c.cut})      # la scena di Godot della cutscene (CineRegia.PATHS)
 
 
 func _undo(way: int) -> void:
@@ -328,9 +328,9 @@ func input(ev: InputEvent) -> void:
 			c.finish(false)
 		KEY_BACKSPACE:
 			if ev.ctrl_pressed:
-				DirAccess.remove_absolute(ProjectSettings.globalize_path("user://cutscenes.json"))
+				DirAccess.remove_absolute(ProjectSettings.globalize_path(W3DCine.USER_FILE))
 				c.finish(false)
-				c.gm.say("CUTSCENE RIPRISTINATE ALL'ORIGINALE: RIAPRI L'EDITOR")
+				c.gm.say("TOLTE LE MODIFICHE FATTE NEL GIOCO ESPORTATO: RIAPRI L'EDITOR")
 		KEY_SPACE:
 			if c.t >= float(c.cut["dur"]) - 0.01:
 				c.seek(0.0)

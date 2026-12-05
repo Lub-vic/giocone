@@ -42,15 +42,40 @@ uniform float floor_min = 0.62;     // luminosita' minima (piu' bassa = piu' con
 uniform vec4 lamps[16];
 uniform vec3 lamp_col[16];         // colore di ogni luce; (0,0,0) = calda di default            // luci finte di torce, finestre e fuochi: xyz posizione, w intensita'
 
+// OGGETTI DISEGNATI (5 dic): alberi, rocce, barili, lampioni, recinti... (W3DBuilder.segna_disegno: materiale + 16)
+// si disegnano come i personaggi: due toni piatti col bordo che trema, un poco storti e che tremano a scatti.
+// Gli edifici e il terreno restano come sono. disegno_oggetti (Impostazioni progetto > Shader Globals): 0 = spento
+global uniform float disegno_oggetti;
+global uniform float disegno_contrasto;
+const float DIS_FPS = 7.0;          // scatti al secondo, come i personaggi
+const float DIS_BOIL = 0.035;        // quanto tremano i vertici
+const float DIS_STORTO = 0.22;      // quanto pendono (per unita' di altezza)
+const float DIS_TRAME = 0.5;        // le trame dipinte sugli oggetti disegnati: a meta' forza
+
 varying vec3 wpos;
 varying vec4 vcol;
 varying vec4 mat_v;
+varying float dis_v;
+
+vec3 dh3(vec3 p) { p = fract(p * vec3(.1031, .1030, .0973)); p += dot(p, p.yxz + 33.33); return fract((p.xxy + p.yxx) * p.zyx); }
+float dh1(vec2 p) { return fract(sin(dot(p, vec2(127.1, 311.7))) * 43758.5453); }
+float dvn(vec2 p) { vec2 i = floor(p); vec2 f = fract(p); f = f * f * (3.0 - 2.0 * f);
+	return mix(mix(dh1(i), dh1(i + vec2(1, 0)), f.x), mix(dh1(i + vec2(0, 1)), dh1(i + vec2(1, 1)), f.x), f.y); }
 
 void vertex() {
 	VERTEX.y += elev(VERTEX.xz) * ground_follow;      // quota del terreno: tutto il mondo (case, alberi, personaggi) sale e scende con le colline
 	wpos = VERTEX;
 	vcol = COLOR;
-	mat_v = CUSTOM0;
+	float segnato = step(15.5, CUSTOM0.w);
+	mat_v = vec4(CUSTOM0.xyz, CUSTOM0.w - 16.0 * segnato);
+	dis_v = segnato * step(0.5, disegno_oggetti);
+	if (dis_v > 0.5) {
+		// storti: pendono un poco, ognuno dalla sua parte (la spinta cambia piano da un posto all'altro), e tremano a scatti
+		float alto = max(VERTEX.y - elev(VERTEX.xz) * ground_follow, 0.0);
+		vec2 pende = vec2(dvn(VERTEX.xz * 0.15) - 0.5, dvn(VERTEX.xz * 0.15 + 7.3) - 0.5);
+		VERTEX.xz += pende * DIS_STORTO * alto;
+		VERTEX += (dh3(VERTEX * 3.0 + floor(TIME * DIS_FPS) * 3.1) - 0.5) * DIS_BOIL;
+	}
 	vec2 d = VERTEX.xz - w3d_player.xz;
 	float dist = length(d);
 	float f = smoothstep(fade_a, fade_b, dist);
@@ -104,7 +129,7 @@ void fragment() {
 		col = mix(vec3(ll), col, sat_k) * boost;
 	}
 	int mat_id = int(mat_v.w + 0.5);
-	if (patt > 0.5 && vcol.a > 0.99 && mat_id != 7) {
+	if ((patt > 0.5 || dis_v > 0.5) && vcol.a > 0.99 && mat_id != 7) {
 		// la trama e' ancorata al mondo: normale e direzione delle file dalla geometria NON piegata (niente scorrimento)
 		vec3 wnw = normalize(cross(dFdx(wpos), dFdy(wpos)));
 		float ny = abs(wnw.y);
@@ -143,7 +168,7 @@ void fragment() {
 			} else {
 				k = paint(uv / 2.5, 0);
 			}
-			col *= pow(k, forza * trame);
+			col *= pow(k, forza * trame * (dis_v > 0.5 ? DIS_TRAME : 1.0));
 		}
 		// blocchi di muratura e file di tegole: sulle facce senza materiale come prima, poi solo pietra (muri) e tegole (tetti)
 		if (mat_id == 1) {
@@ -154,7 +179,7 @@ void fragment() {
 			roof = false;
 			wall = false;
 		}
-		if (roof || wall) {
+		if ((roof || wall) && dis_v < 0.5) {
 			float ch = roof ? 0.72 : 0.9;
 			float cs = roof ? 1.6 : 2.1;
 			float yy = wpos.y / ch;
@@ -168,6 +193,15 @@ void fragment() {
 			float line = min(min(fy, 1.0 - fy) * 1.6, min(fx, 1.0 - fx) * 0.9);
 			col *= 1.0 - (1.0 - smoothstep(0.0, 0.16, line)) * (roof ? 0.28 : 0.22);
 		}
+	}
+	if (dis_v > 0.5 && vcol.a > 0.99) {
+		// disegnati: luce e ombra in due toni, col confine che si muove a scatti (sopra le trame, leggere)
+		float kk = max(VIEWPORT_SIZE.y / 440.0, 0.5);
+		float fr = floor(TIME * DIS_FPS);
+		float l = dot(wn, normalize(vec3(-0.5, 0.75, 0.45)));
+		float lit = step(0.2 + (dvn(FRAGCOORD.xy * 0.03 / kk + fr) - 0.5) * 0.3, l);
+		vec3 ombra = col * vec3(0.48, 0.47, 0.6);
+		col = mix(mix(col, ombra, disegno_contrasto), col, lit);
 	}
 	float em = (1.0 - vcol.a) * 2.6;
 	vec3 add = vec3(0.0);

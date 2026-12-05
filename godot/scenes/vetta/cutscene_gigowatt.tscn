@@ -1,0 +1,356 @@
+[gd_scene format=3]
+
+[ext_resource type="Script" path="res://scripts/cine_anteprima.gd" id="1_7ehif"]
+
+[sub_resource type="Animation" id="Animation_kkjpr"]
+length = 13.0
+tracks/0/type = "value"
+tracks/0/imported = false
+tracks/0/enabled = true
+tracks/0/path = NodePath("Camera:metadata/modo")
+tracks/0/interp = 0
+tracks/0/loop_wrap = true
+tracks/0/keys = {
+"times": PackedFloat32Array(0, 1.25, 1.3, 5.1, 5.2, 6.75, 6.8, 9.15, 9.2, 11.25, 11.3),
+"transitions": PackedFloat32Array(1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1),
+"update": 1,
+"values": [1.0, 1.0, 1.0, 1.0, 1.0, 1.0, 1.0, 1.0, 1.0, 1.0, 1.0]
+}
+tracks/1/type = "value"
+tracks/1/imported = false
+tracks/1/enabled = true
+tracks/1/path = NodePath("Camera:metadata/ancora")
+tracks/1/interp = 0
+tracks/1/loop_wrap = true
+tracks/1/keys = {
+"times": PackedFloat32Array(0, 1.25, 1.3, 5.1, 5.2, 6.75, 6.8, 9.15, 9.2, 11.25, 11.3),
+"transitions": PackedFloat32Array(1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1),
+"update": 1,
+"values": ["S", "S", "S", "S", "S", "S", "S", "S", "S", "S", "G"]
+}
+tracks/2/type = "value"
+tracks/2/imported = false
+tracks/2/enabled = true
+tracks/2/path = NodePath("Camera:metadata/scarto")
+tracks/2/interp = 0
+tracks/2/loop_wrap = true
+tracks/2/keys = {
+"times": PackedFloat32Array(0, 1.25, 1.3, 5.1, 5.2, 6.75, 6.8, 9.15, 9.2, 11.25, 11.3),
+"transitions": PackedFloat32Array(1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1),
+"update": 1,
+"values": [Vector3(-4.8, 18, 43.2), Vector3(-1.2, 14.16, 37.2), Vector3(6, 9.36, 27.12), Vector3(8.4, 11.04, 24.72), Vector3(0, 10.8, 30), Vector3(0, 12, 31.44), Vector3(-7.92, 9.84, 18), Vector3(-7.44, 9.6, 17.28), Vector3(-7.92, 9.84, 18), Vector3(-7.44, 9.6, 17.28), Vector3(0, 0, 0)]
+}
+tracks/3/type = "value"
+tracks/3/imported = false
+tracks/3/enabled = true
+tracks/3/path = NodePath("Camera:metadata/rotazione")
+tracks/3/interp = 0
+tracks/3/loop_wrap = true
+tracks/3/keys = {
+"times": PackedFloat32Array(0, 1.25, 1.3, 5.1, 5.2, 6.75, 6.8, 9.15, 9.2, 11.25, 11.3),
+"transitions": PackedFloat32Array(1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1),
+"update": 1,
+"values": [Vector3(0, 0, 0), Vector3(0, 0, 0), Vector3(0, 0, 0), Vector3(0, 0, 0), Vector3(0, 0, 0), Vector3(0, 0, 0), Vector3(0, 0, 0), Vector3(0, 0, 0), Vector3(0, 0, 0), Vector3(0, 0, 0), Vector3(0, 0, 0)]
+}
+tracks/4/type = "value"
+tracks/4/imported = false
+tracks/4/enabled = true
+tracks/4/path = NodePath("Camera:metadata/fov")
+tracks/4/interp = 0
+tracks/4/loop_wrap = true
+tracks/4/keys = {
+"times": PackedFloat32Array(0, 1.25, 1.3, 5.1, 5.2, 6.75, 6.8, 9.15, 9.2, 11.25, 11.3),
+"transitions": PackedFloat32Array(1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1),
+"update": 1,
+"values": [44.0, 44.0, 38.0, 36.0, 44.0, 44.0, 42.0, 40.0, 42.0, 40.0, 44.0]
+}
+tracks/5/type = "value"
+tracks/5/imported = false
+tracks/5/enabled = true
+tracks/5/path = NodePath("Camera:metadata/curva")
+tracks/5/interp = 0
+tracks/5/loop_wrap = true
+tracks/5/keys = {
+"times": PackedFloat32Array(0, 1.25, 1.3, 5.1, 5.2, 6.75, 6.8, 9.15, 9.2, 11.25, 11.3),
+"transitions": PackedFloat32Array(1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1),
+"update": 1,
+"values": [1.0, 1.0, 1.0, 1.0, 1.0, 1.0, 1.0, 1.0, 1.0, 1.0, 1.0]
+}
+tracks/6/type = "value"
+tracks/6/imported = false
+tracks/6/enabled = true
+tracks/6/path = NodePath("Camera:metadata/mira")
+tracks/6/interp = 0
+tracks/6/loop_wrap = true
+tracks/6/keys = {
+"times": PackedFloat32Array(0, 1.25, 1.3, 5.1, 5.2, 6.75, 6.8, 9.15, 9.2, 11.25),
+"transitions": PackedFloat32Array(1, 1, 1, 1, 1, 1, 1, 1, 1, 1),
+"update": 1,
+"values": ["S", "S", "S", "S", "S", "S", "S", "S", "S", "S"]
+}
+tracks/7/type = "value"
+tracks/7/imported = false
+tracks/7/enabled = true
+tracks/7/path = NodePath("Camera:metadata/mira_o")
+tracks/7/interp = 0
+tracks/7/loop_wrap = true
+tracks/7/keys = {
+"times": PackedFloat32Array(0, 1.25, 1.3, 5.1, 5.2, 6.75, 6.8, 9.15, 9.2, 11.25),
+"transitions": PackedFloat32Array(1, 1, 1, 1, 1, 1, 1, 1, 1, 1),
+"update": 1,
+"values": [Vector3(0, 4.8, -2.4), Vector3(0, 5.28, -3.12), Vector3(16.32, 11.04, -7.92), Vector3(18, 11.76, -7.92), Vector3(2.4, 8.4, -4.8), Vector3(2.4, 7.92, -4.8), Vector3(-3.6, 3.12, 11.52), Vector3(-3.6, 3.12, 11.52), Vector3(-3.6, 3.12, 11.52), Vector3(-3.6, 3.12, 11.52)]
+}
+tracks/8/type = "value"
+tracks/8/imported = false
+tracks/8/enabled = true
+tracks/8/path = NodePath("Camera:metadata/stacco")
+tracks/8/interp = 0
+tracks/8/loop_wrap = true
+tracks/8/keys = {
+"times": PackedFloat32Array(1.3, 5.2, 6.8, 9.2, 11.3),
+"transitions": PackedFloat32Array(1, 1, 1, 1, 1),
+"update": 1,
+"values": [1.0, 1.0, 1.0, 1.0, 1.0]
+}
+tracks/9/type = "value"
+tracks/9/imported = false
+tracks/9/enabled = true
+tracks/9/path = NodePath("Camera:metadata/auto")
+tracks/9/interp = 0
+tracks/9/loop_wrap = true
+tracks/9/keys = {
+"times": PackedFloat32Array(11.3),
+"transitions": PackedFloat32Array(1),
+"update": 1,
+"values": [1.0]
+}
+tracks/10/type = "value"
+tracks/10/imported = false
+tracks/10/enabled = true
+tracks/10/path = NodePath("Eventi:metadata/tipo")
+tracks/10/interp = 0
+tracks/10/loop_wrap = true
+tracks/10/keys = {
+"times": PackedFloat32Array(0, 0.0005, 0.001, 1.3, 1.9, 1.9005, 1.901, 1.9015, 1.902, 2.9, 2.9005, 2.901, 2.9015, 2.902, 3.9, 3.9005, 3.901, 3.9015, 3.902, 3.9025, 4.4, 4.7, 4.7005, 6.2, 6.2005, 6.201, 6.8, 6.8005, 6.801, 9.2, 9.2005, 9.9, 10.6, 11.3, 11.3005, 11.301, 11.3015, 11.302, 12.6),
+"transitions": PackedFloat32Array(1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1),
+"update": 1,
+"values": ["dissolvenza", "vhs", "snd", "orologio", "shake", "flash", "snd", "audio", "colpo", "colpo", "audio", "snd", "flash", "shake", "colpo", "audio", "snd", "flash", "shake", "cartello", "snd", "cartello", "shake", "scarica", "flash", "snd", "sfida", "snd", "flash", "snd", "conto", "snd", "snd", "combatti", "snd", "snd", "flash", "shake", "dissolvenza"]
+}
+tracks/11/type = "value"
+tracks/11/imported = false
+tracks/11/enabled = true
+tracks/11/path = NodePath("Eventi:metadata/durata")
+tracks/11/interp = 0
+tracks/11/loop_wrap = true
+tracks/11/keys = {
+"times": PackedFloat32Array(0, 0.0005, 1.3, 3.9025, 4.7, 6.2, 6.8, 9.2005, 11.3, 12.6),
+"transitions": PackedFloat32Array(1, 1, 1, 1, 1, 1, 1, 1, 1, 1),
+"update": 1,
+"values": [0.3, 1.3, 3.9, 0.9, 1.4, 0.6, 2.4, 2.1, 1.5, 0.4]
+}
+tracks/12/type = "value"
+tracks/12/imported = false
+tracks/12/enabled = true
+tracks/12/path = NodePath("Eventi:metadata/da")
+tracks/12/interp = 0
+tracks/12/loop_wrap = true
+tracks/12/keys = {
+"times": PackedFloat32Array(0, 12.6),
+"transitions": PackedFloat32Array(1, 1),
+"update": 1,
+"values": [1.0, 0.0]
+}
+tracks/13/type = "value"
+tracks/13/imported = false
+tracks/13/enabled = true
+tracks/13/path = NodePath("Eventi:metadata/suono")
+tracks/13/interp = 0
+tracks/13/loop_wrap = true
+tracks/13/keys = {
+"times": PackedFloat32Array(0.001, 1.901, 2.901, 3.901, 4.4, 6.201, 6.8005, 9.2, 9.9, 10.6, 11.3005, 11.301),
+"transitions": PackedFloat32Array(1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1),
+"update": 1,
+"values": ["rumble", "thunder", "thunder", "thunder", "alarm", "boom_big", "slam", "level", "level", "level", "boom_big", "roar"]
+}
+tracks/14/type = "value"
+tracks/14/imported = false
+tracks/14/enabled = true
+tracks/14/path = NodePath("Eventi:metadata/volume")
+tracks/14/interp = 0
+tracks/14/loop_wrap = true
+tracks/14/keys = {
+"times": PackedFloat32Array(0.001, 1.901, 1.9015, 2.9005, 2.901, 3.9005, 3.901, 4.4, 6.201, 6.8005, 9.2, 9.9, 10.6, 11.3005, 11.301),
+"transitions": PackedFloat32Array(1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1),
+"update": 1,
+"values": [-4.0, -6.0, -2.0, -1.0, -4.0, 0.0, -2.0, -3.0, 0.0, -3.0, -6.0, -6.0, -6.0, 0.0, -2.0]
+}
+tracks/15/type = "value"
+tracks/15/imported = false
+tracks/15/enabled = true
+tracks/15/path = NodePath("Eventi:metadata/valore")
+tracks/15/interp = 0
+tracks/15/loop_wrap = true
+tracks/15/keys = {
+"times": PackedFloat32Array(1.9, 1.902, 2.9, 2.902, 3.9, 3.902, 4.7005, 11.302),
+"transitions": PackedFloat32Array(1, 1, 1, 1, 1, 1, 1, 1),
+"update": 1,
+"values": [3.0, 0.4, 0.8, 4.0, 1.21, 5.0, 5.0, 6.0]
+}
+tracks/16/type = "value"
+tracks/16/imported = false
+tracks/16/enabled = true
+tracks/16/path = NodePath("Eventi:metadata/a")
+tracks/16/interp = 0
+tracks/16/loop_wrap = true
+tracks/16/keys = {
+"times": PackedFloat32Array(1.9005, 2.9015, 3.9015, 6.2005, 6.801, 11.3015),
+"transitions": PackedFloat32Array(1, 1, 1, 1, 1, 1),
+"update": 1,
+"values": [0.5, 0.6, 0.85, 1.0, 0.5, 1.0]
+}
+tracks/17/type = "value"
+tracks/17/imported = false
+tracks/17/enabled = true
+tracks/17/path = NodePath("Eventi:metadata/colore")
+tracks/17/interp = 0
+tracks/17/loop_wrap = true
+tracks/17/keys = {
+"times": PackedFloat32Array(1.9005, 2.9015, 3.9015, 6.2005, 6.801, 11.3015),
+"transitions": PackedFloat32Array(1, 1, 1, 1, 1, 1),
+"update": 1,
+"values": [Vector3(0.75, 0.85, 1), Vector3(0.75, 0.85, 1), Vector3(0.75, 0.85, 1), Vector3(1, 1, 1), Vector3(1, 0.8, 0.5), Vector3(1, 0.95, 0.8)]
+}
+tracks/18/type = "value"
+tracks/18/imported = false
+tracks/18/enabled = true
+tracks/18/path = NodePath("Eventi:metadata/file")
+tracks/18/interp = 0
+tracks/18/loop_wrap = true
+tracks/18/keys = {
+"times": PackedFloat32Array(1.9015, 2.9005, 3.9005),
+"transitions": PackedFloat32Array(1, 1, 1),
+"update": 1,
+"values": ["res://audio/sogno/campana.wav", "res://audio/sogno/campana.wav", "res://audio/sogno/campana.wav"]
+}
+tracks/19/type = "value"
+tracks/19/imported = false
+tracks/19/enabled = true
+tracks/19/path = NodePath("Eventi:metadata/testo")
+tracks/19/interp = 0
+tracks/19/loop_wrap = true
+tracks/19/keys = {
+"times": PackedFloat32Array(3.9025, 4.7),
+"transitions": PackedFloat32Array(1, 1),
+"update": 1,
+"values": ["WARNING", "OVERLOAD"]
+}
+tracks/20/type = "value"
+tracks/20/imported = false
+tracks/20/enabled = true
+tracks/20/path = NodePath("Eventi:metadata/grande")
+tracks/20/interp = 0
+tracks/20/loop_wrap = true
+tracks/20/keys = {
+"times": PackedFloat32Array(3.9025, 4.7),
+"transitions": PackedFloat32Array(1, 1),
+"update": 1,
+"values": [0.0, 1.0]
+}
+tracks/21/type = "value"
+tracks/21/imported = false
+tracks/21/enabled = true
+tracks/21/path = NodePath("Eventi:metadata/righe")
+tracks/21/interp = 0
+tracks/21/loop_wrap = true
+tracks/21/keys = {
+"times": PackedFloat32Array(6.8),
+"transitions": PackedFloat32Array(1),
+"update": 1,
+"values": [[["WEIGHT", "A BELL TOWER"], ["SPECIAL", "THE PENDULUM"], ["WEAKNESS", "THE INSULATORS"], ["POWER", "1.21 GW"]]]
+}
+
+[sub_resource type="AnimationLibrary" id="AnimationLibrary_7ehif"]
+_data = {
+&"regia": SubResource("Animation_kkjpr")
+}
+
+[node name="gigowatt_intro" type="Node3D" unique_id=1213642668]
+metadata/scena = "titoli"
+metadata/dur = 13.0
+metadata/velocita = 1.0
+metadata/actors = {}
+metadata/end = {}
+metadata/gruppi = {
+"act": [],
+"fx": []
+}
+
+[node name="Regia" type="AnimationPlayer" parent="." unique_id=1890902612]
+libraries/ = SubResource("AnimationLibrary_7ehif")
+
+[node name="Camera" type="Node3D" parent="." unique_id=669068029]
+metadata/modo = 1.0
+metadata/ancora = "S"
+metadata/scarto = Vector3(-4.8, 18, 43.2)
+metadata/rotazione = Vector3(0, 0, 0)
+metadata/fov = 44.0
+metadata/curva = 1.0
+metadata/mira = "S"
+metadata/mira_o = Vector3(0, 4.8, -2.4)
+metadata/stacco = 1.0
+metadata/auto = 1.0
+metadata/chiavi = 11
+
+[node name="Ambiente" type="Node3D" parent="." unique_id=1956027251]
+metadata/chiavi = 0
+
+[node name="Eventi" type="Node3D" parent="." unique_id=786082286]
+metadata/tipo = "dissolvenza"
+metadata/durata = 0.3
+metadata/da = 1.0
+metadata/suono = "rumble"
+metadata/volume = -4.0
+metadata/valore = 3.0
+metadata/a = 0.5
+metadata/colore = Vector3(0.75, 0.85, 1)
+metadata/file = "res://audio/sogno/campana.wav"
+metadata/testo = "WARNING"
+metadata/grande = 0.0
+metadata/righe = [["WEIGHT", "A BELL TOWER"], ["SPECIAL", "THE PENDULUM"], ["WEAKNESS", "THE INSULATORS"], ["POWER", "1.21 GW"]]
+metadata/chiavi = 39
+
+[node name="Musica" type="Node3D" parent="." unique_id=1704312735]
+metadata/chiavi = 0
+
+[node name="Anteprima" type="Node3D" parent="." unique_id=1398716162]
+script = ExtResource("1_7ehif")
+scenografia = "res://scenes/vetta/scenario.tscn"
+scenografia_2 = "res://scenes/gigowatt/gigowatt.tscn"
+
+[node name="Ancore" type="Node3D" parent="Anteprima" unique_id=1953403530]
+
+[node name="S" type="Marker3D" parent="Anteprima/Ancore" unique_id=346193100]
+gizmo_extents = 0.6
+
+[node name="CAMPANA" type="Marker3D" parent="Anteprima/Ancore" unique_id=138712430]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 19, 11.4, -7.8375)
+gizmo_extents = 0.6
+
+[node name="BOSS" type="Marker3D" parent="Anteprima/Ancore" unique_id=255285518]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 7.3624997, -4.75)
+gizmo_extents = 0.6
+
+[node name="ALTO" type="Marker3D" parent="Anteprima/Ancore" unique_id=340801520]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 7.125, 20.1875, -11.875)
+gizmo_extents = 0.6
+
+[node name="KIL" type="Marker3D" parent="Anteprima/Ancore" unique_id=2012457867]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -4.0375, 2.1375, 9.025)
+gizmo_extents = 0.6
+
+[node name="G" type="Marker3D" parent="Anteprima/Ancore" unique_id=701883005]
+transform = Transform3D(1, 0, 0, 0, 0.9995503, 0.029986514, 0, -0.029986514, 0.9995503, 0, 16.625, 40.375)
+gizmo_extents = 0.6
+metadata/fov = 44.0
+
+[node name="Inquadratura" type="Camera3D" parent="Anteprima" unique_id=1023818656]

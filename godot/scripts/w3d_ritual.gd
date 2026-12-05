@@ -1,7 +1,7 @@
 class_name W3DRitual
 extends W3DDream
 ## IL RITUALE SBAGLIATO (omaggio a "L'armata delle tenebre"): la collina delle lapidi, il dolmen, il libro. La REGIA e'
-## la cutscene "rituale" di cutscenes.json, modificabile con F6: inquadrature ("cam"), Kilgore, le mani in prima
+## la cutscene "rituale" (scenes/rituale/cutscene.tscn, timeline nell'editor di Godot o con F6): inquadrature ("cam"), Kilgore, le mani in prima
 ## persona e il libro (attori), gesti, portale e morti (traccia "rito"), sottotitoli e suoni ("ev", "musica").
 ## All'istante "simon" della cutscene la regia si ferma e tocca al giocatore ripetere le parole dell'anziano:
 ## sono tre, ognuna con tre gemelle sbagliate. Alla terza arriva il colpo di tosse, qualunque cosa si scelga.
@@ -85,6 +85,12 @@ static func start(m, on_done: Callable) -> bool:
 
 
 # ------------------------------------------------------------------ Kilgore a cubi, con i gesti del rituale
+const KILGORE_LUCE := 1.8
+const LIBRO_DISEGNATO := "res://scenes/personaggi/libro_rituale.tscn"
+const KILGORE_TONO := 0.8      # a colori pieni sarebbe troppo chiaro di notte: una via di mezzo
+const KILGORE_PIATTO := true    # a colori pieni come nei ritratti: con le luci deboli della collina era tutto nero      # quanto e' piu' chiaro il Kilgore disegnato nel rituale (1 = come nel mondo)
+
+
 class RitualRig:
 	extends SideRigs.Rig
 
@@ -96,6 +102,55 @@ class RitualRig:
 	var eyes := 1.0            # 0 socchiusi, 1 normali, 2 sbarrati
 	var glance := 0.0          # dove guardano gli occhi, -1..1
 	static var face_mesh: ArrayMesh
+
+	var eye_base := {}         # occhi del personaggio disegnato: scala e posto di partenza
+
+	## il Kilgore disegnato (5 dic): le pose del rito si fanno girando braccia e testa della scena; camminando
+	## comanda la sua animazione "cammina", da fermo nessuna (le pose restano quelle scritte qui)
+	func _drive_drawn(s: Dictionary) -> void:
+		var t: float = s.get("t", 0.0)
+		var at: float = s.get("x", 0.0)
+		var dt := clampf(t - last_t, 0.0, 0.1) if last_t >= 0.0 else 0.0
+		var moved := absf(at - last_x) if last_x != INF else 0.0
+		if moved > 1.5:
+			moved = 0.0
+		if dt > 0.0:
+			speed = lerpf(speed, moved / dt, 1.0 - exp(-dt * 14.0))
+		last_t = t
+		last_x = at
+		if drawn_arma != "-":
+			drawn_arma = "-"
+			for c in drawn.find_children("Arma_*", "Node3D", true, false):
+				(c as Node3D).visible = false
+		var posa := maxf(raise, maxf(mouth, hold))
+		if drawn_ap != null:
+			if speed > 0.25 and posa < 0.05:
+				if drawn_ap.current_animation != "cammina":
+					drawn_ap.play("cammina")
+				return
+			if drawn_ap.is_playing():
+				drawn_ap.stop()
+		var sx := drawn.find_child("Braccio_sx", true, false) as Node3D
+		var dx := drawn.find_child("Braccio_dx", true, false) as Node3D
+		var testa := drawn.find_child("Testa", true, false) as Node3D
+		var bocca := mouth * (1.0 - raise)
+		if sx != null:
+			sx.rotation = Vector3(-2.8 * raise - 1.15 * hold, 0.0, -0.4 * raise + 0.6 * hold)
+		if dx != null:
+			dx.rotation = Vector3(-2.8 * raise - 1.15 * hold * (1.0 - bocca) - 2.3 * bocca, 0.0, 0.4 * raise - 0.6 * hold - 0.55 * bocca)
+		if testa != null:
+			testa.rotation = Vector3(-look_up, turn_head, 0.0)
+			# occhi: 0 socchiusi, 1 normali, 2 sbarrati; "sguardo" li sposta di lato
+			for e in testa.get_children():
+				if not (e is MeshInstance3D and str(e.name).begins_with("Occhi")):
+					continue
+				var mi := e as MeshInstance3D
+				if not eye_base.has(mi):
+					eye_base[mi] = [mi.scale, mi.position]
+				var tall := lerpf(0.25, 1.0, clampf(eyes, 0.0, 1.0)) + maxf(eyes - 1.0, 0.0) * 0.6
+				var wide := 1.0 + maxf(eyes - 1.0, 0.0) * 0.25
+				mi.scale = (eye_base[mi][0] as Vector3) * Vector3(wide, tall, 1.0)
+				mi.position = (eye_base[mi][1] as Vector3) + Vector3(glance * 0.025, 0.0, 0.0)
 
 	func _humanoid(d: Dictionary, dt: float, moved: float) -> void:
 		var e := d.duplicate()
@@ -498,6 +553,8 @@ func make_actor(kind: String) -> Node3D:
 			rig = RitualRig.new()
 			rig.setup(sk, "hero_hero")
 			_dress(rig, fig_mat)
+			if rig.drawn != null:
+				_disegno_locale(rig.drawn)
 			n.add_child(rig)
 		"mani":
 			_build_hands(n)
@@ -508,53 +565,96 @@ func make_actor(kind: String) -> Node3D:
 	return n
 
 
+## i materiali disegnati di Kilgore qui (anche le sue braccia in prima persona): la collina e' lontana dall'eroe del
+## mondo e il buio della lontananza lo faceva nero. Niente buio lontano ne' alone, solo le luci vere della scena, e
+## piu' chiaro (KILGORE_LUCE). Copie: i materiali della scena valgono anche per l'eroe del mondo
+func _disegno_locale(fig: Node) -> void:
+	var spente := PackedVector4Array()
+	spente.resize(16)
+	for mi in fig.find_children("*", "MeshInstance3D", true, false):
+		var m0 := (mi as MeshInstance3D).material_override as ShaderMaterial
+		if m0 == null or m0.shader == null or not m0.shader.resource_path.ends_with("disegno.gdshader"):
+			continue
+		var m1 := m0.duplicate() as ShaderMaterial
+		m1.set_shader_parameter("mondo", 0.0 if KILGORE_PIATTO else 1.0)
+		if KILGORE_PIATTO and not bool(m1.get_shader_parameter("luce")):      # gli occhi restano accesi
+			for key in ["col", "col_s"]:
+				var c0: Color = m1.get_shader_parameter(key)
+				m1.set_shader_parameter(key, Color(c0.r * KILGORE_TONO, c0.g * KILGORE_TONO, c0.b * KILGORE_TONO, c0.a))
+		m1.set_shader_parameter("luce_k", KILGORE_LUCE)
+		m1.set_shader_parameter("fade_a", 100000.0)
+		m1.set_shader_parameter("fade_b", 100001.0)
+		m1.set_shader_parameter("floor_min", 1.0)
+		m1.set_shader_parameter("hero_glow", 0.0)
+		m1.set_shader_parameter("lamp_cap", 0.5)
+		m1.set_shader_parameter("lamps", spente)
+		(mi as MeshInstance3D).material_override = m1
+
+
+## una base che punta il suo -Y verso "dir" (le braccia disegnate pendono lungo il -Y dalla spalla)
+static func _verso(dir: Vector3) -> Basis:
+	var y := -dir.normalized()
+	var x := y.cross(Vector3.BACK if absf(y.z) < 0.9 else Vector3.UP).normalized()
+	return Basis(x, y, x.cross(y))
+
+
 ## le due mani a cubi di Kilgore, nude, che entrano dal basso (-Z = avanti). Arrivano di taglio, coi
 ## palmi uno di fronte all'altro, e si chiudono sui fianchi del libro: pollici sulla copertina, dita sotto. Il libro e'
 ## largo +-0.28, alto da -0.11 a 0.11 e sta 0.28 celle davanti ai polsi (le chiavi di "mani" e "libro" lo rispettano)
 func _build_hands(n: Node3D) -> void:
+	# le braccia di Kilgore in prima persona sono QUELLE del suo personaggio disegnato (manica viola, mano nera),
+	# prese dalla scena: stesso stile di quando lo si vede da fuori. Aperte arrivano ai lati del libro; chiuse ci
+	# stanno sopra, sulla copertina
 	grips.clear()
+	var dn := SideRigs.disegno_di(sk, "hero_x")
+	if dn == "":
+		dn = "eroe"
+	var src: Node3D = (load("res://scenes/personaggi/%s.tscn" % dn) as PackedScene).instantiate()
 	for s0: float in [-1.0, 1.0]:
-		var skin := ClimbSet.tone("#c8a080", 1.0)
-		var cloth := ClimbSet.tone("#34284a", 1.0)
-		var wrist := Vector3(s0 * 0.35, -0.02, 0.07)
 		var side := Node3D.new()
 		n.add_child(side)
 		side.position = Vector3(0, 0.05, 0)
+		var orig := src.find_child("Braccio_sx" if s0 < 0.0 else "Braccio_dx", true, false) as Node3D
 		var states: Array = []
+		var start := Vector3(s0 * 0.7, -0.5, 0.9)          # la spalla, fuori dall'inquadratura in basso
 		for closed in [false, true]:
-			var m := ClimbSet.Mesher.new()
-			_stick(m, wrist + Vector3(s0 * 0.34, -0.32, 0.75), wrist + Vector3(s0 * 0.02, -0.03, 0.14), 0.15, cloth)
-			_stick(m, wrist + Vector3(s0 * 0.17, -0.16, 0.44), wrist + Vector3(s0 * 0.01, -0.015, 0.11), 0.2, cloth.lightened(0.07))
-				# il palmo, in piedi contro il fianco
-			_stick(m, wrist + Vector3(0, 0, 0.04), Vector3(s0 * 0.33, -0.01, -0.04), 0.11, skin)
-			_b(m, Vector3(s0 * 0.33, -0.005, -0.07), Vector3(0.078, 0.2, 0.18), skin)
-			for f in 4:
-				var z := -0.015 - f * 0.052
-				var tint := skin.darkened(0.06 * (f % 2))
-				if closed:      # la nocca sporge, il dito scende lungo il fianco e rientra sotto il libro
-					var knuckle := Vector3(s0 * 0.355, 0.035 - f * 0.004, z - 0.04)
-					var corner := Vector3(s0 * 0.325, -0.14, z - 0.045)
-					_stick(m, Vector3(s0 * 0.34, 0.03, z), knuckle, 0.047, tint)
-					_stick(m, knuckle, corner, 0.047, tint)
-					_stick(m, corner, Vector3(s0 * (0.19 + 0.012 * f), -0.145, z - 0.05), 0.043, tint)
-				else:           # dita in avanti, appena curve verso l'interno, una sopra l'altra
-					var y := 0.065 - f * 0.052
-					var mid := Vector3(s0 * 0.34, y, -0.24 + absf(f - 1.2) * 0.012)
-					_stick(m, Vector3(s0 * 0.335, y, -0.13), mid, 0.045, tint)
-					_stick(m, mid, mid + Vector3(-s0 * 0.04, -0.008, -0.085), 0.04, tint)
-			# il pollice: alto e aperto, poi appoggiato sopra la copertina
-			if closed:
-				_stick(m, Vector3(s0 * 0.335, 0.08, 0.0), Vector3(s0 * 0.275, 0.155, -0.07), 0.075, skin)
-				_stick(m, Vector3(s0 * 0.275, 0.155, -0.07), Vector3(s0 * 0.16, 0.148, -0.135), 0.064, skin)
-			else:
-				_stick(m, Vector3(s0 * 0.33, 0.08, -0.01), Vector3(s0 * 0.285, 0.18, -0.08), 0.075, skin)
-				_stick(m, Vector3(s0 * 0.285, 0.18, -0.08), Vector3(s0 * 0.235, 0.205, -0.17), 0.062, skin)
-			states.append(_add_mesh(m, side, 2.9))
+			var arm := orig.duplicate() as Node3D
+			for c in arm.get_children():
+				if str(c.name).begins_with("Arma_") or str(c.name).begins_with("Moderno") or str(c.name).begins_with("Antico"):
+					c.free()
+			# il libro: largo +-0.28, alto -0.11..0.11, centrato a z -0.21. Le mani premono sui due fianchi
+			var to := Vector3(s0 * 0.31, 0.02, -0.21) if closed else Vector3(s0 * 0.37, 0.0, -0.2)
+			# dov'e' la mano (il pezzo nero in fondo al braccio) rispetto alla spalla: la si porta proprio su "to"
+			var mano := Vector3(0, -0.5, 0)
+			for mi in arm.find_children("Nero*", "MeshInstance3D", true, false):
+				var bb: AABB = (mi as MeshInstance3D).transform * (mi as MeshInstance3D).get_aabb()
+				mano = bb.get_center()
+			var want := to - start
+			var k := want.length() / maxf(mano.length(), 0.05)
+			var vn := mano.normalized()
+			# allungato lungo il braccio, piu' sottile di traverso
+			var sc := Basis.from_scale(Vector3.ONE * k * 0.5)
+			for ax in 3:
+				var e := Vector3.ZERO
+				e[ax] = 1.0
+				sc[ax] = e * k * 0.5 + vn * (vn.dot(e) * k * 0.5)
+			arm.transform = Transform3D(Basis(Quaternion(vn, want.normalized())) * sc, start)
+			_disegno_locale(arm)
+			side.add_child(arm)
+			states.append(arm)
 		grips.append([side, states[0], states[1], s0])
+	src.free()
 
 
 ## il libro: cuoio spesso, angoli di metallo e il sigillo a forma di campana
 func _build_book(n: Node3D) -> void:
+	# il libro disegnato come i personaggi (ricetta "libro_rituale" del laboratorio); quello a blocchi solo se manca
+	if ResourceLoader.exists(LIBRO_DISEGNATO):
+		var fig: Node3D = (load(LIBRO_DISEGNATO) as PackedScene).instantiate()
+		fig.position.y = -0.025
+		_disegno_locale(fig)
+		n.add_child(fig)
+		return
 	var m := ClimbSet.Mesher.new()
 	var leather := ClimbSet.tone("#6a3c24", 1.0)
 	var metal := ClimbSet.tone("#8a7c60", 1.0)

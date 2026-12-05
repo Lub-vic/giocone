@@ -1,6 +1,6 @@
 class_name W3DTitles
 extends W3DDream
-## LE SCHERMATE PRIMA DELLO SCONTRO CON GIGOWATT (cutscene "gigowatt_intro" di cutscenes.json, modificabile con F6).
+## LE SCHERMATE PRIMA DELLO SCONTRO CON GIGOWATT (cutscene scenes/vetta/cutscene_gigowatt.tscn, timeline in Godot o con F6).
 ## Tutto e' il gioco: la ripresa e' 3D sulla vera cima del Campanile (la scena del duello, con Kilgore e Gigowatt coi loro
 ## modelli, la campana grande, la luna), il nastro e' quello dei messaggi nel sonno, e sopra ci sono solo elementi
 ## dell'interfaccia (pannelli dorati, barre, carattere a pixel) e il titolo cromato come il logo.

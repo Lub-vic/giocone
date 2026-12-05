@@ -35,8 +35,8 @@ var fx_step := 0
 var fx_last := -1
 var shot_n := 0
 var want_shot := false
-var char_mode := 0               # 0 cubetti dall'alto (default), 1 cubetti piatti, 2 modelli stilizzati (F8 cicla)
-var exact_chars := true
+var char_mode := 3               # 0 cubetti dall'alto, 1 cubetti piatti, 2 modelli stilizzati, 3 disegnati (default dal 5 dic; F8 cicla)
+var exact_chars := false
 var killed_test := false
 var fwd := false
 var hero_light: OmniLight3D
@@ -723,7 +723,14 @@ func _tr(p: Vector3, yaw: float) -> Transform3D:
 	return Transform3D(Basis(Vector3.UP, yaw).scaled(Vector3.ONE * dscale), p)
 
 
+## (disegno) cio' che costruisce si disegna come i personaggi: W3DBuilder.segna_disegno
 func _m_chest(b: W3DBuilder, p: Vector3, yaw: float, open: bool) -> void:
+	var n0 := b.v.size()
+	_m_chest_d(b, p, yaw, open)
+	b.segna_disegno(n0)
+
+
+func _m_chest_d(b: W3DBuilder, p: Vector3, yaw: float, open: bool) -> void:
 	var t := _tr(p, yaw)
 	b.box(t * Transform3D(Basis.IDENTITY, Vector3(0, 0.28, 0)), Vector3(0.92, 0.56, 0.64), WOOD_D, 0.14, 8)
 	b.cyl(t * Transform3D(Basis(Vector3(0, 0, 1), PI * 0.5), Vector3(0.46, 0.56, 0)), 0.32, 0.32, 0.92, 8, Color(0.3, 0.19, 0.11), 0.14)
@@ -736,7 +743,14 @@ func _m_chest(b: W3DBuilder, p: Vector3, yaw: float, open: bool) -> void:
 		b.box(t * Transform3D(Basis.IDENTITY, Vector3(0, 0.62, 0)), Vector3(0.7, 0.04, 0.4), Color(0.9, 0.7, 0.2, 0.2), 0.0, 8)
 
 
+## (disegno) cio' che costruisce si disegna come i personaggi: W3DBuilder.segna_disegno
 func _m_sarcophagus(b: W3DBuilder, p: Vector3, yaw: float, broken: bool) -> void:
+	var n0 := b.v.size()
+	_m_sarcophagus_d(b, p, yaw, broken)
+	b.segna_disegno(n0)
+
+
+func _m_sarcophagus_d(b: W3DBuilder, p: Vector3, yaw: float, broken: bool) -> void:
 	var t := _tr(p, yaw)
 	var st := Color(0.34, 0.33, 0.35)
 	b.box(t * Transform3D(Basis.IDENTITY, Vector3(0, 0.25, 0)), Vector3(2.0, 0.5, 0.92), _k(st, 0.85), 0.16, 8)
@@ -753,7 +767,14 @@ func _m_sarcophagus(b: W3DBuilder, p: Vector3, yaw: float, broken: bool) -> void
 		b.box(t * Transform3D(Basis(Vector3.UP, 0.6), Vector3(-0.55, 0.56, 0.1)), Vector3(0.45, 0.07, 0.09), BONE, 0.1, 8)
 
 
+## (disegno) cio' che costruisce si disegna come i personaggi: W3DBuilder.segna_disegno
 func _m_coffin(b: W3DBuilder, p: Vector3, yaw: float, ajar: bool) -> void:
+	var n0 := b.v.size()
+	_m_coffin_d(b, p, yaw, ajar)
+	b.segna_disegno(n0)
+
+
+func _m_coffin_d(b: W3DBuilder, p: Vector3, yaw: float, ajar: bool) -> void:
 	var t := _tr(p, yaw)
 	var wd := WOOD_D
 	b.box(t * Transform3D(Basis.IDENTITY, Vector3(0.1, 0.2, 0)), Vector3(1.5, 0.4, 0.58), wd, 0.14, 8)
@@ -770,7 +791,14 @@ func _m_coffin(b: W3DBuilder, p: Vector3, yaw: float, ajar: bool) -> void:
 		b.box(t * Transform3D(Basis.IDENTITY, Vector3(0.5, 0.3, -0.38)), Vector3(0.06, 0.05, 0.2), BONE, 0.1, 8)
 
 
+## (disegno) cio' che costruisce si disegna come i personaggi: W3DBuilder.segna_disegno
 func _m_altar(b: W3DBuilder, p: Vector3, yaw: float, lamps: Array) -> void:
+	var n0 := b.v.size()
+	_m_altar_d(b, p, yaw, lamps)
+	b.segna_disegno(n0)
+
+
+func _m_altar_d(b: W3DBuilder, p: Vector3, yaw: float, lamps: Array) -> void:
 	var t := _tr(p, yaw)
 	var st := Color(0.30, 0.28, 0.31)
 	b.box(t * Transform3D(Basis.IDENTITY, Vector3(0, 0.09, 0)), Vector3(2.4, 0.18, 1.5), _k(st, 0.8), 0.14, 8)
@@ -791,7 +819,14 @@ func _m_altar(b: W3DBuilder, p: Vector3, yaw: float, lamps: Array) -> void:
 		b.box(t * Transform3D(Basis(Vector3.UP, a), Vector3(cos(a) * 1.5, 0.02, sin(a) * 1.15)), Vector3(0.5, 0.012, 0.06), Color(0.42, 0.2, 1.0, 0.55), 0.0, 8)
 
 
+## (disegno) cio' che costruisce si disegna come i personaggi: W3DBuilder.segna_disegno
 func _m_brazier(b: W3DBuilder, p: Vector3, lamps: Array) -> void:
+	var n0 := b.v.size()
+	_m_brazier_d(b, p, lamps)
+	b.segna_disegno(n0)
+
+
+func _m_brazier_d(b: W3DBuilder, p: Vector3, lamps: Array) -> void:
 	var t := _tr(p, 0.0)
 	for q in 3:
 		var a := TAU * q / 3.0
@@ -803,7 +838,14 @@ func _m_brazier(b: W3DBuilder, p: Vector3, lamps: Array) -> void:
 	lamps.append(t * Vector3(0, 1.9, 0))
 
 
+## (disegno) cio' che costruisce si disegna come i personaggi: W3DBuilder.segna_disegno
 func _m_statue(b: W3DBuilder, p: Vector3, yaw: float) -> void:
+	var n0 := b.v.size()
+	_m_statue_d(b, p, yaw)
+	b.segna_disegno(n0)
+
+
+func _m_statue_d(b: W3DBuilder, p: Vector3, yaw: float) -> void:
 	var t := _tr(p, yaw)
 	var st := Color(0.33, 0.33, 0.36)
 	b.box(t * Transform3D(Basis.IDENTITY, Vector3(0, 0.22, 0)), Vector3(0.95, 0.44, 0.95), _k(st, 0.8), 0.14, 8)
@@ -814,7 +856,14 @@ func _m_statue(b: W3DBuilder, p: Vector3, yaw: float) -> void:
 	b.box(t * Transform3D(Basis(Vector3.RIGHT, 0.4), Vector3(0, 1.72, -0.2)), Vector3(0.5, 0.2, 0.12), _k(st, 0.7), 0.14, 8)
 
 
+## (disegno) cio' che costruisce si disegna come i personaggi: W3DBuilder.segna_disegno
 func _m_barrels(b: W3DBuilder, p: Vector3, yaw: float, r: RandomNumberGenerator) -> void:
+	var n0 := b.v.size()
+	_m_barrels_d(b, p, yaw, r)
+	b.segna_disegno(n0)
+
+
+func _m_barrels_d(b: W3DBuilder, p: Vector3, yaw: float, r: RandomNumberGenerator) -> void:
 	var t := _tr(p, yaw)
 	for q in 3:
 		var o := Vector3(-0.25 + q * 0.27, 0, r.randf_range(-0.2, 0.2))
@@ -825,7 +874,14 @@ func _m_barrels(b: W3DBuilder, p: Vector3, yaw: float, r: RandomNumberGenerator)
 	b.box(t * Transform3D(Basis(Vector3.UP, 0.1), Vector3(0.05, 0.6, 0.4)), Vector3(0.4, 0.34, 0.4), _k(WOOD_D, 1.1), 0.14, 8)
 
 
+## (disegno) cio' che costruisce si disegna come i personaggi: W3DBuilder.segna_disegno
 func _m_rack(b: W3DBuilder, p: Vector3, yaw: float) -> void:
+	var n0 := b.v.size()
+	_m_rack_d(b, p, yaw)
+	b.segna_disegno(n0)
+
+
+func _m_rack_d(b: W3DBuilder, p: Vector3, yaw: float) -> void:
 	# cavalletto di tortura / rastrelliera di legno con ferri
 	var t := _tr(p, yaw)
 	b.box(t * Transform3D(Basis.IDENTITY, Vector3(0, 0.45, 0)), Vector3(1.9, 0.12, 0.7), WOOD_D, 0.14, 8)
@@ -839,7 +895,14 @@ func _m_rack(b: W3DBuilder, p: Vector3, yaw: float) -> void:
 	b.box(t * Transform3D(Basis.IDENTITY, Vector3(0.45, 0.53, 0.0)), Vector3(0.55, 0.05, 0.12), BONE, 0.1, 8)
 
 
+## (disegno) cio' che costruisce si disegna come i personaggi: W3DBuilder.segna_disegno
 func _m_cage(b: W3DBuilder, p: Vector3, lamps: Array) -> void:
+	var n0 := b.v.size()
+	_m_cage_d(b, p, lamps)
+	b.segna_disegno(n0)
+
+
+func _m_cage_d(b: W3DBuilder, p: Vector3, lamps: Array) -> void:
 	# gabbia sospesa con scheletro, appesa a una catena (sopra la testa: nessuna collisione)
 	var t := _tr(p, 0.0)
 	b.box(t * Transform3D(Basis.IDENTITY, Vector3(0, 3.0, 0)), Vector3(0.04, 1.6, 0.04), IRON, 0.1, 8)
@@ -2310,6 +2373,12 @@ func _sync_node2d(n: Node, is_player := false) -> void:
 				kind = ek
 		var chr := n is Enemy or n is Villager or n is Ally or n is Critter or is_player or (n is Prop and str((n as Prop).kind) in ["elder", "npc"])
 		var tdn := ""
+		# i personaggi disegnati (scenes/personaggi): chi non ce l'ha ancora resta com'era nella modalita' 0
+		var dname := ""
+		if char_mode == 3 and chr:          # anche nello scorrimento laterale (5 dic)
+			dname = _disegno_name(n, is_player)
+		var cm0 := char_mode == 0 or (char_mode == 3 and dname == "" and not fpv)
+		var blocchi := char_mode == 1 or (char_mode == 3 and fpv)
 		# di fianco i modelli "dall'alto" sono macchie schiacciate: gli stessi disegni, composti a cubi in piedi
 		var stand := ""
 		if gm.side_road != null and chr:
@@ -2317,13 +2386,17 @@ func _sync_node2d(n: Node, is_player := false) -> void:
 
 			if stand.begins_with("ch:") or not _stand_has(stand):
 				stand = ""
-		if char_mode == 0 and chr and stand == "":
+		if cm0 and chr and stand == "" and dname == "":
 			tdn = _td_name(n, is_player)
 		# le figure snodate: nella vista dall'alto e in prima persona
 		var rig_name := ""
-		if chr and gm.side_road == null and (char_mode == 0 or fpv):
+		if chr and gm.side_road == null and dname == "" and (cm0 or fpv):
 			rig_name = _rig_name(n, tdn if tdn != "" else _td_name(n, is_player))
-		if stand != "" and is_player:
+		if dname != "":
+			kind = ""
+			node = _make_disegno(dname)
+			model = true
+		elif stand != "" and is_player:
 			kind = ""
 			node = SideRigs.make(self, "hero_" + stand)
 			model = true
@@ -2339,7 +2412,7 @@ func _sync_node2d(n: Node, is_player := false) -> void:
 			kind = ""
 			node = _make_td(tdn)
 			model = true
-		elif char_mode < 2 and chr:
+		elif (char_mode < 2 or blocchi) and chr:
 			kind = ""
 			node = _make_exact(spr)
 		elif kind != "":
@@ -2360,7 +2433,7 @@ func _sync_node2d(n: Node, is_player := false) -> void:
 			okey = "npc"
 		if okey != "" and tdn == "" and char_mode == 2:      # i personaggi a blocchi (cubetti) non hanno contorno nero
 			_add_outline(node, okey)
-		dyn[id] = {"node": node, "kind": kind, "model": model, "last": n2.position, "ph": randf() * 6.0, "flow": 0.0, "td": tdn, "road": gm.side_road != null}
+		dyn[id] = {"node": node, "kind": kind, "model": model, "last": n2.position, "ph": randf() * 6.0, "flow": 0.0, "td": tdn, "road": gm.side_road != null, "disegno": dname}
 	var d: Dictionary = dyn[id]
 	if bool(d.get("road", false)) != (gm.side_road != null) or (gm.side_road == null and is_player and char_mode == 0 and str(d.get("td", "")) != _td_name(n, true)):
 		_drop_dyn(id)       # sceso o salito da un mezzo, o cambiata la vista: il modello cambia
@@ -2374,12 +2447,19 @@ func _sync_node2d(n: Node, is_player := false) -> void:
 	if is_model:
 		# i modelli stanno in piedi sul punto di terra (position), non al centro dello sprite
 		node3.position = Vector3(n2.position.x / 16.0, 0.0, n2.position.y / 16.0)
+		if str(d.get("disegno", "")) != "":
+			node3.position.y = _disegno_y(node3.position.x, node3.position.z)
+			if is_player and gm.side_road != null:     # di fianco: salti, accucciata e rotolata
+				var spd: SidePlay = gm.side_road.play
+				node3.position.y += spd.h
 		var face := Vector2.ZERO
 		if is_player:
 			face = gm.player.face
 		elif n is Enemy:
 			var tp: Vector2 = gm.player.position - n2.position
 			face = tp if tp.length() > 1.0 else dirv
+		elif moving and str(d.get("disegno", "")) != "":
+			face = dirv           # paesani, animali e alleati disegnati guardano dove vanno
 		if gm.side_road != null and face.length() > 0.1:
 			# di tre quarti: guarda dove va, ma mostra un poco il davanti a chi gioca
 			face = (face.normalized() + gm.side_road.toward() * 0.6).normalized()
@@ -2389,7 +2469,7 @@ func _sync_node2d(n: Node, is_player := false) -> void:
 		var sc := 1.0
 		if n is Enemy:
 			sc = (n as Enemy).scl
-		node3.scale = Vector3.ONE * sc * (1.0 if (str(d.get("td", "")) != "" or (node3 is SideRigs.Rig and gm.side_road == null)) else 0.8) * (1.0 + (0.1 if (n is Enemy and float((n as Enemy).flash) > 0.0) else 0.0))
+		node3.scale = Vector3.ONE * sc * (1.0 if (str(d.get("td", "")) != "" or (node3 is SideRigs.Rig and gm.side_road == null)) else (DISEGNO_SCALA if str(d.get("disegno", "")) != "" else 0.8)) * (1.0 + (0.1 if (n is Enemy and float((n as Enemy).flash) > 0.0) else 0.0))
 		d["flow"] = lerpf(float(d["flow"]), 1.0 if moving else 0.0, 0.2)
 		d["ph"] = float(d["ph"]) + (0.15 if moving else 0.02)
 		if node3 is SideRigs.Rig:
@@ -2397,6 +2477,11 @@ func _sync_node2d(n: Node, is_player := false) -> void:
 				_drive_hero(node3 as SideRigs.Rig)
 			else:
 				_drive_actor(n, node3 as SideRigs.Rig, d, is_player, dirv.length() / 16.0)
+		elif str(d.get("disegno", "")) != "":
+			_drive_disegno(n, d, is_player)
+			if is_player and gm.side_road != null:
+				var spd2: SidePlay = gm.side_road.play
+				node3.scale.y *= 0.66 if spd2.crouch else (0.6 if spd2.rolling() else 1.0)
 		else:
 			(node3.get_child(0) as Node3D).position.y = absf(sin(float(d["ph"]))) * 0.06 if moving else 0.0
 			_flow_anim(node3, float(d["flow"]), lamp_t + float(d["ph"]))
@@ -2414,14 +2499,14 @@ func _sync_node2d(n: Node, is_player := false) -> void:
 		if is_player:
 			var p: Player = gm.player
 			node3.visible = (p.spr.visible or not (p.veh as Dictionary).is_empty()) and not fpv and gm.ufo == null and not (cine != null and cine.active and cine.stage == null)
-			if gm.side_road == null and not (node3 is SideRigs.Rig) and p.atk_t > 0.0 and p.atk_dur > 0.0 and str(Rpg.FAM[p.weapon()["f"]]["ranged"]) == "false":
+			if gm.side_road == null and not (node3 is SideRigs.Rig) and str(d.get("disegno", "")) == "" and p.atk_t > 0.0 and p.atk_dur > 0.0 and str(Rpg.FAM[p.weapon()["f"]]["ranged"]) == "false":
 				var k := 1.0 - p.atk_t / p.atk_dur
 				node3.rotation.y += lerpf(-0.9, 0.9, k * k * (3.0 - 2.0 * k))
 	else:
 		node3.position = Vector3(c.x / 16.0, 0.0, c.y / 16.0)
 		var sc2 := spr.scale
 		node3.scale = Vector3(sc2.x * (-1.0 if spr.flip_h else 1.0), (sc2.x + sc2.y) * 0.5, sc2.y)
-		if char_mode == 1 and (n is Enemy or n is Villager or n is Ally or n is Critter or is_player):
+		if (char_mode == 1 or (char_mode == 3 and fpv)) and (n is Enemy or n is Villager or n is Ally or n is Critter or is_player):
 			var bob := absf(sin(float(d["ph"]))) * 0.05 if moving else 0.0
 			node3.position.y = bob
 			d["ph"] = float(d["ph"]) + (0.2 if moving else 0.02)
@@ -2429,7 +2514,7 @@ func _sync_node2d(n: Node, is_player := false) -> void:
 			node3.scale *= 0.9
 			node3.scale *= 1.0 + (0.12 if (n is Enemy and float((n as Enemy).flash) > 0.0) else 0.0)
 		node3.visible = spr.visible and n2.visible
-		if fpv and char_mode == 1 and (n is Enemy or n is Villager or n is Ally or n is Critter):
+		if fpv and (char_mode == 1 or char_mode == 3) and (n is Enemy or n is Villager or n is Ally or n is Critter):
 			# prima persona: personaggio a blocchi completo che guarda dove si muove (i nemici verso di te): si vedono fianchi e schiena
 			node3.position = Vector3(n2.position.x / 16.0, node3.position.y, n2.position.y / 16.0)
 			var fdir := Vector2.ZERO
@@ -4964,6 +5049,49 @@ func _process_inner(dt: float) -> void:
 			mi3.position = Vector3(pos.x - 11.0 + (i % 9) * 2.9, 0.0, pos.y - 7.5 + (i / 9) * 3.0)
 			vp.add_child(mi3)
 		bub_shot_t = lamp_t + 1.0
+	if OS.get_cmdline_user_args().has("--skinvedi") and lamp_t > 1.0 and not test_done:
+		test_done = true          # prova: uno scatto attorno al primo oggetto piazzato come scena (o all'eroe)
+		for a in ed_adds:
+			if str(a["k"]).begins_with("scena:"):
+				gm.player.position = (Vector2(float(a["x"]) + 1.0, float(a["z"]) - 2.0) + world_off) * 16.0
+				print("VEDI vado a ", a["x"], ",", a["z"])
+				break
+		bub_shot_t = lamp_t + 4.0
+	if OS.get_cmdline_user_args().has("--skinpiazza") and lamp_t > 1.0 and not test_done:
+		# prova: piazza come l'editor F12 due oggetti-scena davanti all'eroe e salva (scenes/mondo/piazzati)
+		test_done = true
+		ed_set_area("world")
+		var gp := pos
+		ed_adds.append({"k": "scena:res://scenes/oggetti/barile/barile_2.tscn", "sc": 1.5, "x": gp.x + 3.0, "z": gp.y + 2.0, "yaw": 0.5, "s": 1})
+		ed_adds.append({"k": "scena:" + OggettiScene.variante_da_seme("lampione", 3), "sc": 1.0, "x": gp.x - 3.0, "z": gp.y + 2.0, "yaw": 0.0, "s": 3})
+		print("PIAZZA salvato ", ed_save(), " pos ", gp)
+		bub_shot_t = lamp_t + 1.0
+	if OS.get_cmdline_user_args().has("--skinalberi") and lamp_t > 1.0 and not test_done:
+		# prova: gli alberi del mondo in fila davanti all'eroe
+		test_done = true
+		if OS.get_cmdline_user_args().has("--nodis"):
+			RenderingServer.global_shader_parameter_set("disegno_oggetti", 0.0)
+		var fila := ["pino", "quercia", "cipresso", "bruciato", "salice", "secco", "cespuglio"]
+		for i in fila.size():
+			var o := W3DBuilder.new()
+			var r := RandomNumberGenerator.new()
+			r.seed = 7 + i
+			var x := pos.x - 13.5 + i * 4.5
+			var z := pos.y + 1.5
+			var t := Transform3D(Basis.IDENTITY, Vector3(x, 0.0, z))
+			match fila[i]:
+				"pino": W3DStructs._pine(o, t, Vector2(x, z), r, [], false)
+				"quercia": W3DStructs._oak(o, t, Vector2(x, z), r, [])
+				"cipresso": W3DStructs._cypress(o, t, Vector2(x, z), r, [])
+				"bruciato": W3DStructs._charred(o, t, Vector2(x, z), r, [])
+				"salice": W3DStructs._willow(o, t, Vector2(x, z), r, [])
+				"secco": _dead_tree(o, Vector2(x, z), r, [])
+				"cespuglio": _bush(o, Vector2(x, z), r, [])
+			var mi3 := MeshInstance3D.new()
+			mi3.mesh = o.mesh()
+			mi3.material_override = mat
+			vp.add_child(mi3)
+		bub_shot_t = lamp_t + 1.0
 	for ua in OS.get_cmdline_user_args():
 		if str(ua).begins_with("--skinui=") and lamp_t > 1.5 and not test_done:
 			test_done = true
@@ -5041,6 +5169,36 @@ func _process_inner(dt: float) -> void:
 		gm.player.position = Vector2(float(ex + 4), 592.0) * 16.0
 		print("EDGE first inside x=", ex)
 		bub_shot_t = lamp_t + 3.0
+	if OS.get_cmdline_user_args().has("--cuoci") and world_on and lamp_t > 1.0 and not test_done:
+		# cuoce in scene di Godot (scenes/mondo/blocchi/) i blocchi attorno all'eroe che non ne hanno gia' una
+		test_done = true
+		cuoci_on = true
+		job_boost = true
+		var lp := pos - world_off       # coordinate dei blocchi (il mondo di gioco e' spostato di world_off)
+		var pc := Vector2i(floori(lp.x / CHS), floori(lp.y / CHS))
+		var rg := 2
+		for ta in OS.get_cmdline_user_args():
+			if str(ta).begins_with("--cuociraggio="):
+				rg = int(str(ta).substr(14))
+		for dz in range(-rg, rg + 1):
+			for dx in range(-rg, rg + 1):
+				var kk := pc + Vector2i(dx, dz)
+				cuoci_solo[kk] = true
+				if not job_keys.has(kk):
+					blocchi_dati.erase(kk)
+					_enqueue(kk)
+		print("CUOCI blocchi=", cuoci_solo.size(), " attorno a ", pc, " pos ", pos)
+	if OS.get_cmdline_user_args().has("--blocchivedi") and world_on and lamp_t > 1.0 and not test_done:
+		test_done = true          # prova dei blocchi cotti: uno scatto all'avvio e i conti
+		bub_shot_t = lamp_t + 3.0
+	if OS.get_cmdline_user_args().has("--blocchivedi") and test_done and bub_shot_n >= 1:
+		print("BLOCCHI attesa %d ms" % [cotto_attesa_us / 1000])
+		print("BLOCCHI letti=%d in %d ms, liberi=%d, tolti=%d, blocchi=%d, eroe=%s" % [cotto_n, cotto_us / 1000, cotto_liberi, OggettiScene.tolti, chunks.size(), pos - world_off])
+		get_tree().quit()
+	if cuoci_on and test_done and jobs.is_empty():
+		cuoci_on = false
+		print("CUOCI scritti=", cuoci_fatti.size(), " ", cuoci_fatti)
+		get_tree().quit()
 	if bub_shot_t > 0.0 and lamp_t > bub_shot_t:
 		get_viewport().get_texture().get_image().save_png("user://bub_%d.png" % bub_shot_n)
 		bub_shot_n += 1
@@ -5465,8 +5623,9 @@ func fpv_set(on: bool) -> void:
 			fpv_pitch = 0.3          # un invito ad alzare lo sguardo: la mira la fa il giocatore
 		fpv_curve_saved = curve
 		fpv_char_saved = char_mode
-		char_mode = 1            # in prima persona i personaggi sono a blocchi (pixel dello sprite -> cubi), in piedi e di fronte
-		exact_chars = true
+		if char_mode != 3:
+			char_mode = 1            # in prima persona i personaggi sono a blocchi (pixel dello sprite -> cubi), in piedi e di fronte
+			exact_chars = true       # (i disegnati restano disegnati; chi non ha ancora la sua scena va a blocchi)
 		for k in dyn.keys():
 			_drop_dyn(k)
 		Input.mouse_mode = Input.MOUSE_MODE_CAPTURED
@@ -5639,15 +5798,151 @@ func _unhandled_input(ev: InputEvent) -> void:
 		fpv_pitch = clampf(fpv_pitch - mm.relative.y * 0.0026, -1.2, fpv_pitch_max())
 		return
 	if ev is InputEventKey and ev.pressed and not ev.echo and ev.keycode == KEY_F8:
-		cycle_char_mode()
+		if ev.alt_pressed:
+			if weather3d != null:
+				weather3d.cycle_cupo()
+		elif ev.ctrl_pressed:
+			cycle_disegno_contorno()
+		elif ev.shift_pressed:
+			cycle_disegno_stile()
+		else:
+			cycle_char_mode()
 
 
 func cycle_char_mode() -> void:
-	char_mode = (char_mode + 1) % 3
+	char_mode = (char_mode + 1) % 4
 	exact_chars = char_mode < 2
 	for k in dyn.keys():
 		_drop_dyn(k)
-	gm.say(["CUBETTI DALL'ALTO", "CUBETTI PIATTI (SPRITE ESATTI)", "PERSONAGGI STILIZZATI"][char_mode])
+	gm.say(["CUBETTI DALL'ALTO", "CUBETTI PIATTI (SPRITE ESATTI)", "PERSONAGGI STILIZZATI", "PERSONAGGI DISEGNATI (MAIUSC+F8: STILE)"][char_mode])
+
+
+# ------------------------------------------------------------------ personaggi disegnati (scenes/personaggi)
+## quale scena disegnata usa chi: l'eroe e i mostri che ce l'hanno (gli altri restano come nella modalita' 0)
+## quale scena usa chi: Disegni (scripts/disegni.gd)
+const DISEGNO_STILI := ["A PENNARELLO", "C PASTELLO A CERA", "A+C CERA NELLE OMBRE"]
+const DISEGNO_SCALA := 1.4      # le scene sono alte circa 1,4: cosi' sono grandi come i personaggi a cubetti
+var disegno_scene := {}
+var disegno_stile := 0
+
+
+## il contorno nero dei personaggi disegnati, acceso o spento (parametro globale disegno_contorno)
+func cycle_disegno_contorno() -> void:
+	var on := float(RenderingServer.global_shader_parameter_get("disegno_contorno")) < 0.5
+	RenderingServer.global_shader_parameter_set("disegno_contorno", 1.0 if on else 0.0)
+	gm.say("CONTORNO DEI PERSONAGGI: " + ("ACCESO" if on else "SPENTO"))
+
+
+## lo stile vale per tutti i personaggi disegnati: e' il parametro globale disegno_stile degli shader
+func cycle_disegno_stile() -> void:
+	disegno_stile = (disegno_stile + 1) % 3
+	RenderingServer.global_shader_parameter_set("disegno_stile", float(disegno_stile))
+	gm.say("STILE DISEGNO: " + str(DISEGNO_STILI[disegno_stile]))
+
+
+## la scena disegnata di chiunque (Disegni): giocatore per classe, nemici e custodi, paesani, animali, personaggi fissi, alleati
+func _disegno_name(n: Node, is_player: bool) -> String:
+	var nm := ""
+	if is_player:
+		nm = str(Disegni.CLASSI.get(str(gm.player.cls), "eroe")) if (gm.player.veh as Dictionary).is_empty() else ""
+	elif n is Enemy:
+		nm = Disegni.scena_nemico(str((n as Enemy).kind))
+	elif n is Villager:
+		nm = str(Disegni.PAESANI.get(str((n as Villager).role), ""))
+	elif n is Critter:
+		nm = str(Disegni.ANIMALI.get(str((n as Critter).kind), ""))
+	elif n is Ally:
+		nm = "scheletro" if str((n as Ally).kind) == "" else ""
+	elif n is Prop:
+		var pr := n as Prop
+		nm = str(Disegni.FISSI.get("elder" if str(pr.kind) == "elder" else str(pr.npc_id), ""))
+	if nm != "" and not disegno_scene.has(nm) and not ResourceLoader.exists("res://scenes/personaggi/%s.tscn" % nm):
+		return ""
+	return nm
+
+
+func _make_disegno(nm: String) -> Node3D:
+	var holder := Node3D.new()
+	holder.add_child(disegno_figura(nm))
+	vp.add_child(holder)
+	return holder
+
+
+## un personaggio disegnato girato come i modelli del gioco (guarda il -Z), con l'epoca e la luce del mondo;
+## da mettere dove serve (anche nelle figure snodate: SideRigs.Rig)
+func disegno_figura(nm: String) -> Node3D:
+	if not disegno_scene.has(nm):
+		disegno_scene[nm] = load("res://scenes/personaggi/%s.tscn" % nm)
+	var fig: Node3D = (disegno_scene[nm] as PackedScene).instantiate()
+	fig.rotation.y = PI       # le scene guardano verso +Z, i modelli del gioco verso -Z
+	_disegno_epoca(fig)
+	_disegno_luce(fig)
+	return fig
+
+
+## i materiali della figura prendono la luce del mondo (fuochi, lanterne, alone, buio lontano) come i personaggi del mondo;
+## le scene sono condivise fra le copie: ogni materiale si registra una volta, poi _mp lo tiene aggiornato
+func _disegno_luce(fig: Node) -> void:
+	for mi in fig.find_children("*", "MeshInstance3D", true, false):
+		var m := (mi as MeshInstance3D).material_override as ShaderMaterial
+		if m == null or disegno_mats.has(m.get_instance_id()):
+			continue
+		disegno_mats[m.get_instance_id()] = m
+		m.set_shader_parameter("mondo", 1.0)
+		for k: String in DISEGNO_LUCE:
+			m.set_shader_parameter(k, mat_chr.get_shader_parameter(k))
+		m.set_shader_parameter("lamp_cap", CHAR_LAMP_CAP)
+		m.set_shader_parameter("luce_k", 1.0)
+
+
+## gli oggetti moderni (nodi "Moderno") solo quando le anomalie temporali sono cominciate; prima quelli "Antico"
+func _disegno_epoca(fig: Node) -> void:
+	var modern := Chrono.eighties() >= 0.3
+	for c in fig.find_children("Moderno*", "Node3D", true, false):
+		(c as Node3D).visible = modern
+	for c in fig.find_children("Antico*", "Node3D", true, false):
+		(c as Node3D).visible = not modern
+
+
+## i personaggi disegnati non usano lo shader del mondo: la quota e la curvatura dell'orizzonte si aggiungono qui
+func _disegno_y(x: float, z: float) -> float:
+	var dd := Vector2(x - pos.x, z - pos.y).length()
+	return elev_at(x, z) - curve * dd * dd - smoothstep(fade_a, fade_a + 18.0, dd) * 18.0
+
+
+func _drive_disegno(n: Node, d: Dictionary, is_player: bool) -> void:
+	var ap: AnimationPlayer = d.get("ap")
+	if ap == null or not is_instance_valid(ap):
+		ap = (d["node"] as Node3D).find_child("Mosse", true, false) as AnimationPlayer
+		d["ap"] = ap
+	if ap == null:
+		return
+	var atk := false
+	var atk_anim := "attacco"
+	if is_player:
+		atk = gm.player.atk_t > 0.0
+		var arma := Disegni.arma_di(str(gm.player.weapon()["f"]))
+		if str(d.get("arma", "")) != arma:
+			d["arma"] = arma
+			var fig := d["node"] as Node3D
+			if fig.find_child("Arma_" + arma, true, false) != null:
+				for c in fig.find_children("Arma_*", "Node3D", true, false):
+					(c as Node3D).visible = c.name == "Arma_" + arma
+		if ap.has_animation("attacco_" + arma):
+			atk_anim = "attacco_" + arma
+	elif n is Enemy:
+		atk = float((n as Enemy).tel) > 0.0 or float((n as Enemy).lunge) > 0.0
+	if atk and not bool(d.get("atk_on", false)):
+		d["atk_on"] = true
+		ap.play(atk_anim)
+		return
+	if not atk:
+		d["atk_on"] = false
+	if ap.current_animation.begins_with("attacco") and ap.is_playing():
+		return
+	var want := "cammina" if float(d["flow"]) > 0.5 else "fermo"
+	if ap.current_animation != want:
+		ap.play(want)
 
 
 ## anime e monete a terra: prismi luminosi che ruotano e ondeggiano (colore dal tipo, emissivi: non dipendono dalle luci)
@@ -5986,7 +6281,7 @@ func cine_prewarm() -> void:
 	c.prewarm(self)
 
 
-## avvia una cutscene (id nel file cutscenes.json); i resti dell'ufo vivono nella loro istanza (wreck_cine)
+## avvia una cutscene (id in CineRegia.PATHS); i resti dell'ufo vivono nella loro istanza (wreck_cine)
 func start_cine(cid := "ufo", editing := false) -> bool:
 	if cine != null and cine.active:
 		return false
@@ -6006,7 +6301,7 @@ func _cine_tick(dt: float) -> void:
 		if wreck_cine == null:
 			wreck_cine = W3DCine.new()
 		wreck_cine.restore_wreck(self)      # i resti ricompaiono se il mondo viene ricostruito (morte, cambio zona, nuova partita)
-	var trame_test := OS.get_cmdline_user_args().has("--trameshot")
+	var trame_test := OS.get_cmdline_user_args().has("--trameshot") or OS.get_cmdline_user_args().has("--disegnoshot")
 	if cine == null and not (OS.get_cmdline_user_args().has("--cinetest") or OS.get_cmdline_user_args().has("--cinereal") or OS.get_cmdline_user_args().has("--cineedit") or OS.get_cmdline_user_args().has("--singtest") or OS.get_cmdline_user_args().has("--barnshot") or trame_test):
 		return
 	var real := OS.get_cmdline_user_args().has("--cinereal")
@@ -6039,7 +6334,10 @@ func _cine_tick(dt: float) -> void:
 		_sing_test()
 		return
 	if trame_test and cine_test >= 2 and world_on and lamp_t > 5.0:
-		_trame_shot()
+		if OS.get_cmdline_user_args().has("--disegnoshot"):
+			_disegno_shot()
+		else:
+			_trame_shot()
 		return
 	if OS.get_cmdline_user_args().has("--barnshot") and cine_test >= 2 and world_on and lamp_t > 5.0:
 		if cine_test == 2:
@@ -6101,6 +6399,74 @@ func _cine_tick(dt: float) -> void:
 			gm.summon()
 			print("CINE evocazione dopo il recupero: energia=", gm.player.chrono)
 		get_tree().quit()
+
+
+## prova dei personaggi disegnati (--disegnoshot): l'eroe e sei mostri vicino al villaggio; scatti in user://disegno_*.png
+## (gli stili A, C, A+C sullo stesso istante, poi una sequenza dello scontro per vedere le mosse)
+var dis_step := 0
+var dis_t := 0.0
+var dis_f := 0
+func _disegno_shot() -> void:
+	var now := Time.get_ticks_msec() / 1000.0
+	var v: Vector2 = Vector2(gm.SEEDS[0]) + Vector2(0.0, 4.0)
+	match dis_step:
+		0:
+			char_mode = 2
+			cycle_char_mode()
+			gm.player.max_hp = 99999.0
+			gm.player.hp = 99999.0
+			gm.player.position = v * 16.0
+			var ks := ["skeleton", "troll", "ooze", "bat", "wolf", "skel_archer"]
+			for i in ks.size():
+				var a := TAU * i / ks.size()
+				var e: Enemy = gm.spawn_enemy(ks[i], (v + Vector2(cos(a), sin(a)) * 3.2) * 16.0)
+				e.awake = true
+			dis_t = now + 10.0
+			dis_step = 1
+		1:
+			if now > dis_t:
+				Engine.time_scale = 0.0001
+				if now > dis_t + 0.3:
+					for st in 3:
+						RenderingServer.global_shader_parameter_set("disegno_stile", float(st))
+						RenderingServer.force_draw(false)
+						get_viewport().get_texture().get_image().save_png("user://disegno_stile_%d.png" % st)
+					RenderingServer.global_shader_parameter_set("disegno_stile", 0.0)
+					if weather3d != null:          # la prova "cupo" sullo stesso istante
+						var cu0 := weather3d.cupo
+						for c in W3DWeather.CUPO.size():
+							weather3d.cupo = c
+							weather3d.update(0.0)
+							RenderingServer.force_draw(false)
+							RenderingServer.force_draw(false)
+							get_viewport().get_texture().get_image().save_png("user://cupo_%d.png" % c)
+						weather3d.cupo = cu0
+						weather3d.update(0.0)
+					for ov in 2:                    # oggetti del mondo: com'erano / disegnati
+						RenderingServer.global_shader_parameter_set("disegno_oggetti", float(ov))
+						RenderingServer.force_draw(false)
+						get_viewport().get_texture().get_image().save_png("user://oggetti_%d.png" % ov)
+					RenderingServer.global_shader_parameter_set("disegno_oggetti", 1.0)
+					Engine.time_scale = 1.0
+					if OS.get_cmdline_user_args().has("--fpv"):
+						fpv_set(true)
+					dis_t = now
+					dis_step = 2
+		2:
+			if not fpv:
+				gm.player.position += Vector2(cos(now * 1.5), sin(now * 1.5)) * 0.7
+			else:
+				fpv_yaw += 0.02
+			if int(now * 2.0) % 3 == 0 and gm.player.atk_t <= 0.0:
+				gm.player.atk_dur = 0.4
+				gm.player.atk_t = 0.4
+			if now > dis_t + 0.1:
+				get_viewport().get_texture().get_image().save_png("user://disegno_mossa_%02d.png" % dis_f)
+				dis_f += 1
+				dis_t = now
+				if dis_f >= 30:
+					print("DISEGNO fatto")
+					get_tree().quit()
 
 
 ## prova delle trame dipinte (--trameshot, con --skintilt per la camera inclinata): in tre punti del villaggio

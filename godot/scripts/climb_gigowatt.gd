@@ -40,6 +40,7 @@ var collision_xf := Transform3D.IDENTITY     # trasformazione usata nel frame co
 const SCENE := "res://scenes/gigowatt/gigowatt.tscn"
 const MOSSE := "res://scenes/gigowatt/mosse.tres"
 const ARM_BLEND := 0.25          # secondi di dissolvenza fra una mossa e l'altra
+const HOLD := 120.0              # quanto resta ferma sull'ultima posa una mossa finita (piu' di ogni stato del duello)
 ## le mosse che durano quanto dicono le regole: in fase 2 vanno piu' veloci
 const SCALED := ["slam_tel", "sweep", "toll_tel", "open"]
 ## nella scena: Gigowatt > corpo (dove lo mettono le regole: e' li' che si colpisce) > mira (si gira verso Kilgore) >
@@ -54,6 +55,7 @@ var look_f := 0.0                # lo sguardo verso Kilgore, ammorbidito come il
 var look_v := 0.0
 var mosse: AnimationPlayer
 var arm_clip := ""
+var blend_left := 0.0            # quanto manca alla fine della dissolvenza in corso
 
 
 func build(parent: Node3D, scale_v: float) -> Node3D:
@@ -119,6 +121,20 @@ func _load_scene(parent: Node3D) -> Node3D:
 	foot_targets = [root.get_node(FOOT_TARGET % 0), root.get_node(FOOT_TARGET % 1)]
 	mosse = root.get_node("Mosse")
 	mosse.callback_mode_process = AnimationMixer.ANIMATION_CALLBACK_MODE_PROCESS_MANUAL
+	# quando una mossa finisce Godot la toglie, e la dissolvenza verso la successiva partiva da niente: il corpo saltava
+	# (il fulmine dura 0,1 s, meno della dissolvenza). Qui le mosse senza "_ciclo" restano ferme sull'ultima posa finche'
+	# le regole non passano alla mossa dopo (la posa e' la stessa: cambia solo quanto dura il fermo).
+	for lib_name in mosse.get_animation_library_list():
+		var lib := mosse.get_animation_library(lib_name)
+		for clip_name in lib.get_animation_list():
+			var clip := lib.get_animation(clip_name)
+			if clip.loop_mode == Animation.LOOP_NONE and clip.length > 0.01 and not lib.has_animation(clip_name + "_ciclo") and not clip.has_meta("hold"):
+				clip.set_meta("hold", clip.length)
+				clip.length += HOLD
+			for i in 2:
+				_steady_roll(clip, root, "%s/omero_%d" % [BELL_PATH, i], "%s/omero_%d/avambraccio_%d" % [BELL_PATH, i, i])
+			_same_hemisphere(clip, root)
+
 	_chains(root)
 	big_bell = Node3D.new()
 	big_bell.name = "campana_grande"
@@ -128,6 +144,49 @@ func _load_scene(parent: Node3D) -> Node3D:
 	inner_eyes = []
 	_weak_ring(root)
 	return root
+
+
+## Una rotazione q e la sua opposta -q sono la stessa posa, ma nelle dissolvenze fra due mosse si sommano: se una mossa
+## ha q e l'altra -q, a meta' strada il braccio fa un giro intero (la mano descriveva un cerchio di 180 gradi all'inizio
+## del fulmine). Si sceglie per ogni chiave il segno vicino alla posa ferma della scena, e fra una chiave e la
+## successiva quello piu' vicino alla precedente: le pose restano identiche.
+static func _same_hemisphere(clip: Animation, root: Node) -> void:
+	for track in clip.get_track_count():
+		if clip.track_get_type(track) != Animation.TYPE_ROTATION_3D:
+			continue
+		var node := root.get_node_or_null(NodePath(str(clip.track_get_path(track)).get_slice(":", 0))) as Node3D
+		var ref := node.quaternion if node != null else Quaternion.IDENTITY
+		for key in clip.track_get_key_count(track):
+			var q: Quaternion = clip.track_get_key_value(track, key)
+			if q.dot(ref) < 0.0:
+				clip.track_set_key_value(track, key, -q)
+				q = -q
+			ref = q
+
+
+## L'omero e' un osso lungo x: girato di 180 gradi sul suo asse punta nello stesso posto. Nelle mosse del fulmine e'
+## registrato cosi' rispetto all'attesa, e nella dissolvenza il braccio si avvitava (mano e avambraccio facevano mezzo
+## giro). Per ogni chiave si sceglie il verso piu' vicino alla posa ferma (e poi alla chiave prima) e si compensa
+## l'avambraccio nella stessa chiave: avambraccio e mano restano esattamente dove li mette la mossa.
+static func _steady_roll(clip: Animation, root: Node, upper_path: String, fore_path: String) -> void:
+	var up_track := clip.find_track(NodePath(upper_path), Animation.TYPE_ROTATION_3D)
+	var fore_track := clip.find_track(NodePath(fore_path), Animation.TYPE_ROTATION_3D)
+	if up_track < 0 or fore_track < 0:
+		return
+	var turn := Quaternion(Vector3.RIGHT, PI)
+	var node := root.get_node_or_null(upper_path) as Node3D
+	var ref := node.quaternion if node != null else Quaternion.IDENTITY
+	for key in clip.track_get_key_count(up_track):
+		var q: Quaternion = clip.track_get_key_value(up_track, key)
+		var turned := q * turn
+		if absf(turned.dot(ref)) > absf(q.dot(ref)):
+			var at := clip.track_get_key_time(up_track, key)
+			var fk := clip.track_find_key(fore_track, at, Animation.FIND_MODE_APPROX)
+			if fk >= 0:
+				clip.track_set_key_value(up_track, key, turned)
+				clip.track_set_key_value(fore_track, fk, turn.inverse() * (clip.track_get_key_value(fore_track, fk) as Quaternion))
+				q = turned
+		ref = q
 
 
 ## dove le regole mettono il corpo (in unita' del duello): li' stanno isolatori, cuore e punti da colpire
@@ -192,22 +251,41 @@ func _play_moves(b: ClimbBoss, dt: float) -> void:
 		mosse.seek(at, true)
 		arm_clip = name
 		dt = 0.0
-	elif name != arm_clip and not (arm_clip == name + "_ciclo"):
+	elif name != arm_clip and not (arm_clip == name + "_ciclo") and blend_left <= 0.0:
+		# una dissolvenza interrotta ripartirebbe dalla mossa "pura" e non da cio' che si vede (il corpo saltava dopo
+		# il fulmine, che dura meno della dissolvenza): la mossa nuova aspetta che quella in corso sia finita
 		mosse.play(name, ARM_BLEND)
 		if at > 0.1:      # cambio di lato a meta' mossa: si riprende dallo stesso istante
 			mosse.seek(at)
 		arm_clip = name
+		blend_left = ARM_BLEND
 	elif arm_clip == name and clip.loop_mode == Animation.LOOP_NONE and mosse.current_animation_position >= clip.length - 0.001 and mosse.has_animation(name + "_ciclo"):
 		mosse.play(name + "_ciclo", ARM_BLEND)
 		arm_clip = name + "_ciclo"
+		blend_left = ARM_BLEND
 	mosse.speed_scale = ratio
 	mosse.advance(dt)
+	blend_left -= dt * ratio
 
 
 ## LE GAMBE: attaccate al corpo, e i piedi sui loro bersagli della timeline (piede_bersaglio_0/1): anca, ginocchio e
 ## piede si piegano da soli per arrivarci (il ginocchio va dalla parte dove lo mette l'animazione)
-func _plant_legs() -> void:
+## Il ginocchio guarda in avanti e in fuori (direzione nella campana): quella della timeline pesa solo KNEE_ANIM e
+## cambia con una molla, cosi' non gira attorno alla gamba. Il rollio di coscia e stinco viene dal piano della gamba
+## (il loro z e' sempre l'opposto della normale anca-ginocchio-caviglia, come nelle pose registrate): nella timeline
+## a volte e' capovolto di 180 gradi e lo stinco si avvitava su se stesso.
+const KNEE_OUT := [Vector3(-0.6, 0.15, 0.78), Vector3(0.6, 0.15, 0.78)]
+const KNEE_ANIM := 0.35
+const KNEE_RATE := 10.0
+var knee_dir: Array = [Vector3.ZERO, Vector3.ZERO]
+## nella morte i piedi cadono col corpo: penzolano sotto le anche invece di restare sul tetto
+const DEAD_DANGLE := Vector3(30.0, -165.0, -35.0)      # dalle anche, nel mondo: giu' e un poco all'indietro
+const ROOF_BOX := Vector3(117.0, 33.0, -106.0)      # meta' larghezza, quota della caviglia, bordo lontano del tetto
+
+
+func _plant_legs(b: ClimbBoss = null, dt := 0.0) -> void:
 	var bell_w := corpo.transform * mira.transform * bell_node.transform
+	var dead_w := smoothstep(0.0, 0.35, b.dead_t) if b != null and b.state == "dead" else 0.0
 	for i in 2:
 		var made: Dictionary = legs[i]
 		var thigh: Node3D = made["thigh"]
@@ -217,11 +295,28 @@ func _plant_legs() -> void:
 		var shin_w := thigh_w * shin.transform
 		var hip := thigh_w.origin / v
 		var target: Transform3D = (foot_targets[i] as Node3D).transform
-		var bones := _two_bone(hip, target.origin / v, THIGH, SHIN, shin_w.origin / v - hip)
+		var want := target.origin / v
+		if dead_w > 0.0:
+			var way := -1.0 if i == 0 else 1.0
+			var hang := hip + Vector3(DEAD_DANGLE.x * way, DEAD_DANGLE.y, DEAD_DANGLE.z)
+			want = want.lerp(hang, dead_w)
+			if absf(want.x) < ROOF_BOX.x and want.z > ROOF_BOX.z:      # finche' e' sopra il tetto, ci scivola sopra
+				want.y = maxf(want.y, ROOF_BOX.y)
+		# la direzione del ginocchio, nella campana
+		var axis := (want - hip).normalized()
+		var anim_dir := bell_w.basis.inverse() * (shin_w.origin / v - hip)
+		var goal: Vector3 = ((KNEE_OUT[i] as Vector3) * (1.0 - KNEE_ANIM) + anim_dir.normalized() * KNEE_ANIM).normalized()
+		if knee_dir[i] == Vector3.ZERO or dt >= 0.5:
+			knee_dir[i] = goal
+		else:
+			knee_dir[i] = (knee_dir[i] as Vector3).lerp(goal, 1.0 - exp(-dt * KNEE_RATE)).normalized()
+		var pole: Vector3 = bell_w.basis * (knee_dir[i] as Vector3)
+		var bones := _two_bone(hip, want, THIGH, SHIN, pole - axis * pole.dot(axis))
 		var knee: Vector3 = bones[0]
 		var ankle: Vector3 = bones[1]
-		var thigh_new := Transform3D(_bone_basis((knee - hip).normalized(), thigh_w.basis.z), hip * v)
-		var shin_new := Transform3D(_bone_basis((ankle - knee).normalized(), shin_w.basis.z), knee * v)
+		var side := -((knee - hip).cross(ankle - hip)).normalized()
+		var thigh_new := Transform3D(_bone_basis((knee - hip).normalized(), side), hip * v)
+		var shin_new := Transform3D(_bone_basis((ankle - knee).normalized(), side), knee * v)
 		thigh.transform = bell_w.affine_inverse() * thigh_new
 		shin.transform = thigh_new.affine_inverse() * shin_new
 		foot.transform = shin_new.affine_inverse() * Transform3D(target.basis, ankle * v)
@@ -230,25 +325,62 @@ func _plant_legs() -> void:
 ## IL BRACCIO CHE INDICA (gameplay): il braccio dalla parte del bersaglio del fulmine (che insegue Kilgore) si tende
 ## in avanti, davanti alla campana, e il dito punta proprio li'. Il peso cresce mentre alza il braccio per indicare;
 ## la mano e il resto del corpo restano quelli della timeline.
-const POINT_LIFT := 0.8          # quanto l'omero sta piu' alto della retta spalla-bersaglio (gomito appena piegato)
-func _aim_arm(b: ClimbBoss, whole: Transform3D) -> void:
+## Il braccio si tende verso il bersaglio: il polso sta sulla retta spalla-bersaglio, a POINT_GAP dal bersaglio (se e'
+## vicino il gomito si piega in avanti invece di mandare la mano sul tetto). Prima l'omero saliva di 40 gradi e
+## l'avambraccio ricadeva dritto: gomito in alto, innaturale. Ogni braccio entra ed esce dal gesto con la sua dissolvenza
+## (se Kilgore passa dall'altra parte un braccio scende mentre l'altro sale); il rollio delle ossa e' quello della
+## mossa, cosi' entrando e uscendo dal gesto non si avvitano.
+const POINT_GAP := 110.0         # quanto la mano resta lontana dal bersaglio (il polso; gli artigli vanno oltre): mai sul tetto
+const POINT_POLE := Vector3(0.35, -0.55, -0.75)  # da che parte piega il gomito: indietro e in basso, verso il fianco (come chi indica in basso)
+const POINT_RATE := 3.5          # quanto in fretta un braccio entra o esce dal gesto (al secondo)
+var point_w := [0.0, 0.0]
+var point_sign := [0.0, 0.0, 0.0, 0.0]   # da che parte va la fusione di omero e avambraccio (0 = da decidere)
+
+
+func _steady_slerp(from: Quaternion, to: Quaternion, k: float, slot: int) -> Quaternion:
+	if point_sign[slot] == 0.0:
+		point_sign[slot] = 1.0 if from.dot(to) >= 0.0 else -1.0
+	elif from.dot(to) * float(point_sign[slot]) < -0.2:      # la mossa ha girato davvero: si riparte dalla via breve
+		point_sign[slot] = -float(point_sign[slot])
+	return from.slerpni(to * float(point_sign[slot]), k).normalized()
+
+
+func _aim_arm(b: ClimbBoss, whole: Transform3D, dt := 0.0) -> void:
 	var w := 0.0
 	if b.state == "slam_tel":
 		w = smoothstep(0.3, 0.55, b.state_t / (ClimbBoss.SLAM_TEL / b._speed()))
 	elif b.state in ["slam", "stuck"]:
 		w = 1.0
-	if w > 0.0:
-		var made: Dictionary = arms[0 if b.target.x < 0.0 else 1]
+	var pointing := 0 if b.target.x < 0.0 else 1
+	var spot := whole.affine_inverse() * (Vector3(b.target.x, 0.0, b.target.y) * v)      # nella campana
+	for i in 2:
+		var goal := w if i == pointing else 0.0
+		point_w[i] = goal if dt >= 0.5 else move_toward(float(point_w[i]), goal, dt * POINT_RATE)
+		var k := smoothstep(0.0, 1.0, float(point_w[i]))
+		if k <= 0.0:
+			point_sign[i * 2] = 0.0
+			point_sign[i * 2 + 1] = 0.0
+			continue
+		var made: Dictionary = arms[i]
 		var upper: Node3D = made["upper"]
 		var fore: Node3D = made["fore"]
-		var spot := whole.affine_inverse() * (Vector3(b.target.x, 0.0, b.target.y) * v)      # nella campana
-		var to_spot := (spot - upper.position).normalized()
-		var up_dir := (to_spot + Vector3.UP * POINT_LIFT).normalized()
-		var want_upper := _bone_basis(up_dir, upper.basis.z)
-		upper.quaternion = upper.quaternion.slerp(want_upper.get_rotation_quaternion(), w).normalized()
-		var elbow := upper.position + upper.basis * fore.position
-		var want_fore := _bone_basis((spot - elbow).normalized(), (upper.basis * fore.basis).z)
-		fore.quaternion = fore.quaternion.slerp((upper.basis.inverse() * want_fore).get_rotation_quaternion(), w).normalized()
+		var way := -1.0 if i == 0 else 1.0
+		var ref_upper := upper.basis.z      # il rollio resta quello della mossa (reso costante da _steady_roll)
+		var ref_fore := (upper.basis * fore.basis).z
+		var shoulder := upper.position
+		var to_spot := (spot - shoulder).normalized()
+		var upper_len := fore.position.length()
+		var fore_len := (made["hand"] as Node3D).position.length()
+		var reach := upper_len + fore_len
+		var hand_d := clampf(shoulder.distance_to(spot) - POINT_GAP * v, reach * 0.5, reach)
+		var bones := _two_bone(shoulder, shoulder + to_spot * hand_d, upper_len, fore_len, Vector3(way * POINT_POLE.x, POINT_POLE.y, POINT_POLE.z))
+		var elbow: Vector3 = bones[0]
+		var want_upper := _bone_basis((elbow - shoulder).normalized(), ref_upper)
+		var want_fore := _bone_basis(((bones[1] as Vector3) - elbow).normalized(), ref_fore)
+		# la fusione va sempre dalla stessa parte del fotogramma prima (con pose quasi opposte la via piu' breve cambiava
+		# da un fotogramma all'altro e la mano saltava)
+		upper.quaternion = _steady_slerp(upper.quaternion, want_upper.get_rotation_quaternion(), k, i * 2)
+		fore.quaternion = _steady_slerp(fore.quaternion, (upper.basis.inverse() * want_fore).get_rotation_quaternion(), k, i * 2 + 1)
 	for i in 2:
 		var made: Dictionary = arms[i]
 		var pts: Array = []
@@ -361,12 +493,12 @@ func _pose_from_scene(b: ClimbBoss, t: float, dt: float) -> void:
 	mira.transform = scaled(aim_xf(), v)
 	_play_moves(b, dt)
 	var whole := corpo.transform * mira.transform * bell_node.transform
-	_aim_arm(b, whole)
+	_aim_arm(b, whole, dt)
 	var xf := scaled(whole, 1.0 / v)
 	collision_xf = xf
 	if b.hurt_flash > 0.0:      # il sussulto quando e' colpito
 		bell_node.position += Vector3(randf_range(-2.0, 2.0), randf_range(-1.2, 1.2), 0) * v
-	_plant_legs()
+	_plant_legs(b, dt)
 	_pose_duel(b, xf, t, dt, bell_node.visible)
 
 

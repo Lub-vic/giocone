@@ -41,6 +41,8 @@ var cam_set := false
 var shake := 0.0
 var hero: SideRigs.Rig
 var climber: Node3D
+var climber_ap: AnimationPlayer = null      # il personaggio disegnato sulla scala
+var climber_walk := 0.0
 var climber_arms: Array = []
 var fig_mat: ShaderMaterial
 var torches: Array = []         # {node, flame, light, u, y, phase}
@@ -263,6 +265,15 @@ func _make_figures() -> void:
 		_part(arm, Vector3(side * 4.2, 19.6, -2.4), Vector3(1.5, 4.4, 1.5), Color.html("#3a2e48"))
 		_part(arm, Vector3(side * 3.9, 22.2, -3.4), Vector3(1.5, 1.5, 1.5), Color.html("#c8a080"))
 		climber_arms.append(arm)
+	# il personaggio disegnato, se c'e': di spalle sulla scala (i cubi restano nascosti, le braccia servono solo al conto)
+	var dn := SideRigs.disegno_di(sk, "hero_x")
+	if dn != "":
+		for c in climber.get_children():
+			(c as Node3D).visible = false
+		var fig := sk.disegno_figura(dn)
+		fig.scale = Vector3.ONE * W3DSkin.DISEGNO_SCALA
+		climber.add_child(fig)
+		climber_ap = fig.find_child("Mosse", true, false) as AnimationPlayer
 	climber.visible = false
 
 
@@ -1131,6 +1142,12 @@ func _view_hero(dt: float) -> void:
 		climber.basis = Basis(Vector3.UP, s[1])
 		for i in 2:
 			(climber_arms[i] as Node3D).position.y = (1.0 if i else -1.0) * sin(float(h["walk"]) * 11.0) * 2.4 * V
+		if climber_ap != null:
+			var sale := absf(float(h["walk"]) - climber_walk) > 0.0001
+			climber_walk = float(h["walk"])
+			var want := "cammina" if sale else "fermo"
+			if climber_ap.current_animation != want:
+				climber_ap.play(want)
 	else:
 		var air := state == "air"
 		var wind: bool = state == "glide" or bool(h.get("umbrella", false))

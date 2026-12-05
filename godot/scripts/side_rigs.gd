@@ -114,6 +114,28 @@ static func has_kind(name_: String) -> bool:
 			"wolf", "spider", "bat", "crow", "harpy", "gargoyle", "ooze", "toad", "wisp", "campanaro"]
 
 
+## I PERSONAGGI DISEGNATI (scenes/personaggi) al posto delle figure a cubi, dove ce n'e' uno (5 dic): scorrimento
+## laterale, scalata, cutscene. Il campanaro resta com'e'. Stessa grandezza che hanno nel mondo (W3DSkin.DISEGNO_SCALA).
+const DISEGNO_PAESANI := {"villager_a": "contadino", "villager_b": "contadina", "villager_c": "anziano", "smith": "fabbro",
+		"guard": "guardia", "monk": "monaco"}
+
+
+static func disegno_di(sk: W3DSkin, name_: String) -> String:
+	if sk == null or sk.char_mode != 3 or name_ == "campanaro":
+		return ""
+	var nm := ""
+	if name_.begins_with("hero_"):
+		nm = str(Disegni.CLASSI.get(str(sk.gm.player.cls), "eroe")) if sk.gm != null and sk.gm.player != null else "eroe"
+	else:
+		var k: String = {"wolf_shadow": "wolf", "skeleton_rags": "skeleton"}.get(name_, name_)
+		nm = Disegni.scena_nemico(k)
+		if nm == "":
+			nm = str(DISEGNO_PAESANI.get(k, Disegni.ANIMALI.get(k, "")))
+	if nm == "" or not ResourceLoader.exists("res://scenes/personaggi/%s.tscn" % nm):
+		return ""
+	return nm
+
+
 ## il nome della figura per un modello del gioco ("" = non ne ha una)
 static func rig_for(model: String) -> String:
 	if model in ["hero", "necro", "hunter", "cleric"]:
@@ -563,9 +585,25 @@ class Rig:
 	var tag_frames := {}            # pezzo -> dove sta in questo fotogramma
 	var custom := {}                # pezzo -> la maglia venuta dal file modificato
 	var capture = null              # durante l'esportazione: pezzo -> [{xf, verts, colors}]
+	var drawn: Node3D = null        # il personaggio disegnato, se ce l'ha (allora niente cubi)
+	var drawn_ap: AnimationPlayer = null
+	var drawn_atk := false
+	var drawn_arma := ""
+	var skin: W3DSkin = null
+	var no_drawn := false           # figure con pose proprie (il Kilgore del rituale): restano a cubi
 
 	func setup(sk: W3DSkin, name_: String, with_custom := true) -> void:
 		kind = name_
+		skin = sk
+		var dn := SideRigs.disegno_di(sk, name_) if with_custom and not no_drawn else ""
+		if dn != "":
+			add_child(lean)
+			lean.add_child(holder)
+			drawn = sk.disegno_figura(dn)
+			holder.add_child(drawn)
+			holder.basis = Basis.from_scale(Vector3.ONE * W3DSkin.DISEGNO_SCALA)
+			drawn_ap = drawn.find_child("Mosse", true, false) as AnimationPlayer
+			return
 		mat = sk.stand_material()
 		add_child(lean)
 		lean.add_child(holder)
@@ -639,6 +677,9 @@ class Rig:
 	## "s": x lungo la strada, t orologio, face +1/-1, state, e cio' che serve alla figura
 	func drive(s: Dictionary) -> void:
 		st = s
+		if drawn != null:
+			_drive_drawn(s)
+			return
 		var t: float = s.get("t", 0.0)
 		var at: float = s.get("x", 0.0)
 		var dt := clampf(t - last_t, 0.0, 0.1) if last_t >= 0.0 else 0.0
@@ -685,6 +726,44 @@ class Rig:
 		mm.visible_instance_count = used
 		for key: String in parts:
 			(parts[key] as MeshInstance3D).visible = shown.has(key)
+
+	## il personaggio disegnato: guarda gia' dove guarda il nodo (il -Z); qui solo quale mossa fa
+	func _drive_drawn(s: Dictionary) -> void:
+		var t: float = s.get("t", 0.0)
+		var at: float = s.get("x", 0.0)
+		var dt := clampf(t - last_t, 0.0, 0.1) if last_t >= 0.0 else 0.0
+		var moved := absf(at - last_x) if last_x != INF else 0.0
+		if moved > 1.5:
+			moved = 0.0
+		if dt > 0.0:
+			speed = lerpf(speed, moved / dt, 1.0 - exp(-dt * 14.0))
+		last_t = t
+		last_x = at
+		clock = t
+		if drawn_ap == null:
+			return
+		var state: String = s.get("state", "idle")
+		var atk := state in ["windup", "charge_up", "slam_up", "swing", "charge"] or float(s.get("wind", 0.0)) > 0.5 or float(s.get("strike", 0.0)) > 0.0
+		var anim := "attacco"
+		if kind.begins_with("hero_") and skin != null and skin.gm != null and skin.gm.player != null:
+			var arma := Disegni.arma_di(str(skin.gm.player.weapon()["f"]))
+			if arma != drawn_arma and drawn.find_child("Arma_" + arma, true, false) != null:
+				drawn_arma = arma
+				for c in drawn.find_children("Arma_*", "Node3D", true, false):
+					(c as Node3D).visible = c.name == "Arma_" + arma
+			if drawn_ap.has_animation("attacco_" + drawn_arma):
+				anim = "attacco_" + drawn_arma
+		if atk and not drawn_atk:
+			drawn_atk = true
+			drawn_ap.play(anim)
+			return
+		if not atk:
+			drawn_atk = false
+		if drawn_ap.current_animation.begins_with("attacco") and drawn_ap.is_playing():
+			return
+		var want := "cammina" if speed > 0.25 and not bool(s.get("air", false)) else "fermo"
+		if drawn_ap.current_animation != want:
+			drawn_ap.play(want)
 
 	## avanza il ciclo del passo di quanto si e' percorso, cosi' il piede a terra non scivola
 	func _gait(dt: float, moved_vox: float, stride: float, duty: float) -> float:

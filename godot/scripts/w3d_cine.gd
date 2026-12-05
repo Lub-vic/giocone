@@ -1,6 +1,7 @@
+@tool
 class_name W3DCine
 extends RefCounted
-## CUTSCENE GENERICHE guidate da dati (data/cutscenes.json; l'editor salva in user://cutscenes.json, che ha la precedenza).
+## CUTSCENE GENERICHE guidate da dati: le scene di Godot elencate in CineRegia.PATHS (la timeline "Regia", vedi CineRegia).
 ## Una cutscene = durata + ancore (punti calcolati nel mondo) + attori con tracce di keyframe + traccia camera + traccia ambiente + eventi.
 ##  - posizione di una chiave = posizione dell'ancora/attore "a" + offset "o" ruotato come l'ancora; rotazione "r" = euler + yaw dell'ancora
 ##  - camera m=0 dall'alto (o.y = altezza), m=1 libera (r = pitch,yaw,roll); "cut":1 = taglio secco, "e" = curva (0 lineare,1 morbida,2 accelera,3 frena)
@@ -13,7 +14,7 @@ const FLAG := "ufo_cine"
 const FLIGHT_MIN := 100.0
 const FLIGHT_CUT := 8.2
 const DEFAULT_RATE := 0.85       # velocita' di tutte le cutscene (1 = tempi della timeline); ognuna puo' avere la sua "velocita"
-const FILES := ["user://cutscenes.json", "res://data/cutscenes.json"]
+const USER_FILE := "user://cutscenes.json"     # solo nel gioco esportato (vedi load_all)
 const BASE_SC := {"ufo": 0.8, "device": 1.5, "hero": 1.0}
 const RIG_IN_SCENE := 0.65       # la figura in piedi e' molto piu' alta del vecchio modello schiacciato su cui sono nate le chiavi
 const RIG_BLEND := 1.5           # secondi per passare dalla taglia di gioco a quella di scena, e ritorno: niente scatti
@@ -63,27 +64,38 @@ var dream: W3DDream             # "scena": "sogno" o "rituale": scene girate in 
 
 
 # ------------------------------------------------------------------ dati
+## le cutscene sono scene di Godot (CineRegia.PATHS, timeline "Regia": vedi CineRegia). Nel gioco esportato,
+## dove le scene non si possono riscrivere, l'editor F6 salva in user://cutscenes.json, che vale sopra le scene.
 static func load_all() -> Dictionary:
-	# si uniscono cutscene per cutscene: quelle modificate (user://) valgono su quelle del gioco,
-	# quelle nuove del gioco compaiono anche se esiste gia' un file salvato dall'editor
 	var out := {}
-	for i in range(FILES.size() - 1, -1, -1):
-		var path: String = FILES[i]
-		if FileAccess.file_exists(path):
-			var d: Variant = JSON.parse_string(FileAccess.get_file_as_string(path))
-			if d is Dictionary:
-				out.merge(d, true)
+	for cid: String in CineRegia.ids():
+		out[cid] = CineRegia.read(cid)
+	if FileAccess.file_exists(USER_FILE):
+		var d: Variant = JSON.parse_string(FileAccess.get_file_as_string(USER_FILE))
+		if d is Dictionary:
+			out.merge(d, true)
 	return out
 
 
 static func save_all(d: Dictionary) -> String:
-	var txt := JSON.stringify(d, " ")
 	var out := ""
-	for path in FILES:
-		var f := FileAccess.open(path, FileAccess.WRITE)
+	var failed := {}
+	for cid: String in d:
+		if CineRegia.save(cid, d[cid]) == OK:
+			out += CineRegia.path_of(cid) + " "
+		else:
+			failed[cid] = d[cid]
+	if not failed.is_empty():
+		var kept := {}
+		if FileAccess.file_exists(USER_FILE):
+			var old: Variant = JSON.parse_string(FileAccess.get_file_as_string(USER_FILE))
+			if old is Dictionary:
+				kept = old
+		kept.merge(failed, true)
+		var f := FileAccess.open(USER_FILE, FileAccess.WRITE)
 		if f != null:
-			f.store_string(txt)
-			out += path + " "
+			f.store_string(JSON.stringify(kept, " "))
+			out += USER_FILE
 	return out
 
 

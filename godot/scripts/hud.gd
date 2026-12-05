@@ -427,6 +427,12 @@ func _td_tex(name: String) -> Texture2D:
 	return null
 
 
+## il ritratto disegnato di un nemico del bestiario (assets/ritratti), o il vecchio sprite se non c'e'
+func _ritratto_nemico(kind: String, spr: String, px: int) -> Texture2D:
+	var t := Disegni.ritratto(Disegni.scena_nemico(kind), px)
+	return t if t != null else _ui_tex(spr)
+
+
 func _ui_tex(name: String) -> Texture2D:
 	var t := _td_tex(name)
 	return t if t != null else Game.tex(name)
@@ -726,8 +732,8 @@ func _bestiary() -> void:
 		var st: Dictionary = Bestiary.stats(E[i][0])
 		if st.is_empty():
 			continue
-		var t: Texture2D = _ui_tex(str(st["spr"]))
-		var k := minf(1.0, 21.0 / maxf(t.get_width(), t.get_height()))
+		var t: Texture2D = _ritratto_nemico(str(E[i][0]), str(st["spr"]), 23)
+		var k := minf(1.0, 23.0 / maxf(t.get_width(), t.get_height()))
 		var sz := Vector2(t.get_width(), t.get_height()) * k
 		draw_texture_rect(t, Rect2(cell.position + (cell.size - sz) / 2.0, sz), false,
 			Color.WHITE if book.has(E[i][0]) else Color(0, 0, 0, 0.85))
@@ -738,8 +744,8 @@ func _bestiary() -> void:
 	_frame(r, true, 0.92)
 	var st2: Dictionary = Bestiary.stats(en[0])
 	if not st2.is_empty():
-		var t2: Texture2D = _ui_tex(str(st2["spr"]))
-		var k2 := minf(3.0, 64.0 / maxf(t2.get_width(), t2.get_height()))
+		var t2: Texture2D = _ritratto_nemico(str(en[0]), str(st2["spr"]), 70)
+		var k2 := minf(3.0, 70.0 / maxf(t2.get_width(), t2.get_height()))
 		var sz2 := Vector2(t2.get_width(), t2.get_height()) * k2
 		draw_texture_rect(t2, Rect2(Vector2(r.position.x + r.size.x / 2.0 - sz2.x / 2.0, r.position.y + 8), sz2), false,
 			Color.WHITE if known else Color(0, 0, 0, 0.9))
@@ -1096,7 +1102,9 @@ func _inv(p: Player) -> void:
 	# ---- personaggio
 	_txt("EQUIPAGGIAMENTO", Vector2(lx, 18), GOLD_L)
 	var cx := lx + 74.0
-	var td_hero: Texture2D = _td_tex(str(Rpg.CLASSES[p.cls]["spr"]))
+	var td_hero: Texture2D = Disegni.ritratto_giocatore(str(p.cls), str(p.weapon()["f"]), 80)   # disegnato, con l'arma in mano
+	if td_hero == null:
+		td_hero = _td_tex(str(Rpg.CLASSES[p.cls]["spr"]))
 	if td_hero != null:
 		# con la grafica 3D il personaggio e' mostrato come in gioco (visto dall'alto, con la sua arma)
 		draw_texture_rect(td_hero, Rect2(cx - 40, 24, 80, 80), false)
@@ -1416,8 +1424,11 @@ func _class_select() -> void:
 		var r := Rect2(8 + i * 116, 36, 110, 216)
 		var sel: bool = i == main.class_sel
 		_frame(r, sel, 0.97 if sel else 0.85)
-		var t: Texture2D = _ui_tex(str(c["spr"]))
-		draw_texture_rect(t, Rect2(r.position.x + 35, r.position.y + 10, 40, 40), false)
+		var t: Texture2D = Disegni.ritratto_giocatore(id, str(c["weapon"]), 60)
+		if t != null:
+			draw_texture_rect(t, Rect2(r.position.x + 25, r.position.y + 2, 60, 60), false)
+		else:
+			draw_texture_rect(_ui_tex(str(c["spr"])), Rect2(r.position.x + 35, r.position.y + 10, 40, 40), false)
 		_txt(c["n"], Vector2(r.position.x, r.position.y + 66), Color(1, 0.92, 0.6) if sel else Color(0.72, 0.7, 0.82), 9, HORIZONTAL_ALIGNMENT_CENTER, r.size.x)
 		draw_rect(Rect2(r.position.x + 12, r.position.y + 71, r.size.x - 24, 1), GOLD_D)
 		var lx := r.position.x + 7

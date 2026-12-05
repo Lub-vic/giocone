@@ -1,0 +1,239 @@
+[gd_scene format=3]
+
+[ext_resource type="Script" path="res://scripts/cine_anteprima.gd" id="1_h5t67"]
+
+[sub_resource type="Animation" id="Animation_2v86e"]
+length = 6.0
+tracks/0/type = "value"
+tracks/0/imported = false
+tracks/0/enabled = true
+tracks/0/path = NodePath("Camera:metadata/modo")
+tracks/0/interp = 0
+tracks/0/loop_wrap = true
+tracks/0/keys = {
+"times": PackedFloat32Array(0, 0.45, 0.8, 1.15, 1.55, 1.95, 2.4, 2.9, 3.4, 4, 4.6, 6),
+"transitions": PackedFloat32Array(1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1),
+"update": 1,
+"values": [1.0, 1.0, 1.0, 1.0, 1.0, 1.0, 1.0, 1.0, 1.0, 1.0, 1.0, 1.0]
+}
+tracks/1/type = "value"
+tracks/1/imported = false
+tracks/1/enabled = true
+tracks/1/path = NodePath("Camera:metadata/ancora")
+tracks/1/interp = 0
+tracks/1/loop_wrap = true
+tracks/1/keys = {
+"times": PackedFloat32Array(0, 0.45, 0.8, 1.15, 1.55, 1.95, 2.4, 2.9, 3.4, 4, 4.6, 6),
+"transitions": PackedFloat32Array(1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1),
+"update": 1,
+"values": ["P0", "P0", "P0", "P0", "P0", "P0", "P0", "P0", "P0", "P0", "P0", "P0"]
+}
+tracks/2/type = "value"
+tracks/2/imported = false
+tracks/2/enabled = true
+tracks/2/path = NodePath("Camera:metadata/scarto")
+tracks/2/interp = 0
+tracks/2/loop_wrap = true
+tracks/2/keys = {
+"times": PackedFloat32Array(0, 0.45, 0.8, 1.15, 1.55, 1.95, 2.4, 2.9, 3.4, 4, 4.6, 6),
+"transitions": PackedFloat32Array(1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1),
+"update": 1,
+"values": [Vector3(0, 1.75, 0), Vector3(0, 1.75, 0), Vector3(0, 1.75, 0), Vector3(0, 1.75, 0), Vector3(0, 1.75, 0), Vector3(0, 1.75, 0), Vector3(0, 1.75, 0), Vector3(0, 1.75, 0), Vector3(0, 1.75, 0), Vector3(0, 1.75, 0), Vector3(0, 1.75, 0), Vector3(0, 1.75, 0)]
+}
+tracks/3/type = "value"
+tracks/3/imported = false
+tracks/3/enabled = true
+tracks/3/path = NodePath("Camera:metadata/rotazione")
+tracks/3/interp = 0
+tracks/3/loop_wrap = true
+tracks/3/keys = {
+"times": PackedFloat32Array(0, 0.45, 0.8, 1.15, 1.55, 1.95, 2.4, 2.9, 3.4, 4, 4.6, 6),
+"transitions": PackedFloat32Array(1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1),
+"update": 1,
+"values": [Vector3(-0.05, 0, 0), Vector3(0, 0.95, 0.05), Vector3(0, 0.95, 0.03), Vector3(0.15, -1.2, -0.05), Vector3(0.15, -1.2, -0.03), Vector3(-0.2, 2.2, 0.06), Vector3(-0.25, 2.2, 0.04), Vector3(0.45, 3.7, -0.05), Vector3(0.4, 3.7, -0.02), Vector3(-0.3, 5.2, 0.05), Vector3(-0.05, 6.28, 0), Vector3(-0.05, 6.28, 0)]
+}
+tracks/4/type = "value"
+tracks/4/imported = false
+tracks/4/enabled = true
+tracks/4/path = NodePath("Camera:metadata/fov")
+tracks/4/interp = 0
+tracks/4/loop_wrap = true
+tracks/4/keys = {
+"times": PackedFloat32Array(0, 0.45, 0.8, 1.15, 1.55, 1.95, 2.4, 2.9, 3.4, 4, 4.6, 6),
+"transitions": PackedFloat32Array(1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1),
+"update": 1,
+"values": [78.0, 78.0, 78.0, 78.0, 78.0, 78.0, 78.0, 78.0, 78.0, 78.0, 78.0, 78.0]
+}
+tracks/5/type = "value"
+tracks/5/imported = false
+tracks/5/enabled = true
+tracks/5/path = NodePath("Eventi:metadata/tipo")
+tracks/5/interp = 0
+tracks/5/loop_wrap = true
+tracks/5/keys = {
+"times": PackedFloat32Array(0, 0.0005, 0.4, 1, 1.1, 1.9, 2.9),
+"transitions": PackedFloat32Array(1, 1, 1, 1, 1, 1, 1),
+"update": 1,
+"values": ["flash", "snd", "shake", "text", "shake", "shake", "shake"]
+}
+tracks/6/type = "value"
+tracks/6/imported = false
+tracks/6/enabled = true
+tracks/6/path = NodePath("Eventi:metadata/colore")
+tracks/6/interp = 0
+tracks/6/loop_wrap = true
+tracks/6/keys = {
+"times": PackedFloat32Array(0),
+"transitions": PackedFloat32Array(1),
+"update": 1,
+"values": [Vector3(1, 1, 1)]
+}
+tracks/7/type = "value"
+tracks/7/imported = false
+tracks/7/enabled = true
+tracks/7/path = NodePath("Eventi:metadata/a")
+tracks/7/interp = 0
+tracks/7/loop_wrap = true
+tracks/7/keys = {
+"times": PackedFloat32Array(0),
+"transitions": PackedFloat32Array(1),
+"update": 1,
+"values": [0.8]
+}
+tracks/8/type = "value"
+tracks/8/imported = false
+tracks/8/enabled = true
+tracks/8/path = NodePath("Eventi:metadata/suono")
+tracks/8/interp = 0
+tracks/8/loop_wrap = true
+tracks/8/keys = {
+"times": PackedFloat32Array(0.0005),
+"transitions": PackedFloat32Array(1),
+"update": 1,
+"values": ["hit"]
+}
+tracks/9/type = "value"
+tracks/9/imported = false
+tracks/9/enabled = true
+tracks/9/path = NodePath("Eventi:metadata/valore")
+tracks/9/interp = 0
+tracks/9/loop_wrap = true
+tracks/9/keys = {
+"times": PackedFloat32Array(0.4, 1.1, 1.9, 2.9),
+"transitions": PackedFloat32Array(1, 1, 1, 1),
+"update": 1,
+"values": [1.5, 1.5, 1.5, 1.5]
+}
+tracks/10/type = "value"
+tracks/10/imported = false
+tracks/10/enabled = true
+tracks/10/path = NodePath("Eventi:metadata/testo")
+tracks/10/interp = 0
+tracks/10/loop_wrap = true
+tracks/10/keys = {
+"times": PackedFloat32Array(1),
+"transitions": PackedFloat32Array(1),
+"update": 1,
+"values": ["????"]
+}
+tracks/11/type = "value"
+tracks/11/imported = false
+tracks/11/enabled = true
+tracks/11/path = NodePath("Eventi:metadata/durata")
+tracks/11/interp = 0
+tracks/11/loop_wrap = true
+tracks/11/keys = {
+"times": PackedFloat32Array(1),
+"transitions": PackedFloat32Array(1),
+"update": 1,
+"values": [4.0]
+}
+
+[sub_resource type="AnimationLibrary" id="AnimationLibrary_h5t67"]
+_data = {
+&"regia": SubResource("Animation_2v86e")
+}
+
+[node name="liberazione" type="Node3D" unique_id=1313837470]
+metadata/dur = 6.0
+metadata/actors = {}
+metadata/end = {}
+metadata/gruppi = {
+"act": []
+}
+
+[node name="Regia" type="AnimationPlayer" parent="." unique_id=1227437053]
+libraries/ = SubResource("AnimationLibrary_h5t67")
+
+[node name="Camera" type="Node3D" parent="." unique_id=1968228341]
+metadata/modo = 1.0
+metadata/ancora = "P0"
+metadata/scarto = Vector3(0, 1.75, 0)
+metadata/rotazione = Vector3(-0.05, 0, 0)
+metadata/fov = 78.0
+metadata/chiavi = 12
+
+[node name="Ambiente" type="Node3D" parent="." unique_id=2145433742]
+metadata/chiavi = 0
+
+[node name="Eventi" type="Node3D" parent="." unique_id=203629354]
+metadata/tipo = "flash"
+metadata/colore = Vector3(1, 1, 1)
+metadata/a = 0.8
+metadata/suono = "hit"
+metadata/valore = 1.5
+metadata/testo = "????"
+metadata/durata = 4.0
+metadata/chiavi = 7
+
+[node name="Musica" type="Node3D" parent="." unique_id=1314480432]
+metadata/chiavi = 0
+
+[node name="Anteprima" type="Node3D" parent="." unique_id=574366811]
+script = ExtResource("1_h5t67")
+scenografia = "res://scenes/anteprima/mondo/liberazione.scn"
+
+[node name="Ancore" type="Node3D" parent="Anteprima" unique_id=1006024952]
+
+[node name="P0" type="Marker3D" parent="Anteprima/Ancore" unique_id=501018958]
+transform = Transform3D(0.8660254, 0, 0.5, 0, 1, 0, -0.5, 0, 0.8660254, 144.5, 0, 598.5)
+gizmo_extents = 0.6
+
+[node name="VOLO" type="Marker3D" parent="Anteprima/Ancore" unique_id=253195212]
+transform = Transform3D(0.8660254, 0, 0.5, 0, 1, 0, -0.5, 0, 0.8660254, 188.75, 0, 669.5092)
+gizmo_extents = 0.6
+
+[node name="V" type="Marker3D" parent="Anteprima/Ancore" unique_id=787137601]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 144, 0, 592)
+gizmo_extents = 0.6
+
+[node name="F0" type="Marker3D" parent="Anteprima/Ancore" unique_id=1391709380]
+transform = Transform3D(0.8660254, 0, 0.5, 0, 1, 0, -0.5, 0, 0.8660254, 169.75, 0.000995276, 636.6003)
+gizmo_extents = 0.6
+
+[node name="F1" type="Marker3D" parent="Anteprima/Ancore" unique_id=1526944649]
+transform = Transform3D(0.8660254, 0, 0.5, 0, 1, 0, -0.5, 0, 0.8660254, 138.75, 0, 582.9067)
+gizmo_extents = 0.6
+
+[node name="Bw" type="Marker3D" parent="Anteprima/Ancore" unique_id=990671577]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 130.75, 0, 569.0503)
+gizmo_extents = 0.6
+
+[node name="H" type="Marker3D" parent="Anteprima/Ancore" unique_id=2060157852]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 137.5, 0, 577.5)
+gizmo_extents = 0.6
+
+[node name="Dv" type="Marker3D" parent="Anteprima/Ancore" unique_id=788905431]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 139.5, 0, 574.5)
+gizmo_extents = 0.6
+
+[node name="M" type="Marker3D" parent="Anteprima/Ancore" unique_id=1606692976]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 134.125, 0, 573.27515)
+gizmo_extents = 0.6
+
+[node name="G" type="Marker3D" parent="Anteprima/Ancore" unique_id=377299835]
+transform = Transform3D(1, 0, 0, 0, -4.371139e-08, 1, 0, -1, -4.371139e-08, 144.50551, 27.999853, 598.4662)
+gizmo_extents = 0.6
+metadata/fov = 38.6
+
+[node name="Inquadratura" type="Camera3D" parent="Anteprima" unique_id=877903534]

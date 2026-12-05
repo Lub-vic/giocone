@@ -1,0 +1,434 @@
+class_name OggettiScene
+extends RefCounted
+## GLI OGGETTI DEL MONDO SONO SCENE DI GODOT (5 dic): ogni tipo ha una cartella scenes/oggetti/<tipo>/ con una scena per
+## variante (<tipo>_1.tscn, <tipo>_2.tscn...). Ogni pezzo (tronco, ramo, chioma...) e' un nodo MeshInstance3D: in Godot
+## si sposta, si gira, si scala, si duplica, si cancella; il colore del suo materiale TINGE il pezzo; si possono aggiungere
+## pezzi nuovi con le forme di Godot (BoxMesh, SphereMesh...: prendono il colore del materiale). Una variante nuova =
+## una scena nuova nella cartella (anche copiandone una). Il mondo sceglie a caso una variante per ogni oggetto e la gira.
+## Le collisioni stanno nella meta "cols" della radice (cerchi ["c", centro, raggio] e scatole ["b", centro, mezze misure,
+## rotazione], relativi all'oggetto) e le luci finte nella meta "lamps" (Vector4: posizione, forza).
+## Mentre si gioca i pezzi di un blocco di terreno si uniscono in una mesh sola (solo per andare veloci).
+## I tipi senza cartella si costruiscono ancora dal codice, che serve anche a fare varianti nuove (nuova_variante).
+## Gli edifici (case, mulini, granai, torri, grandi strutture) restano nel codice: hanno porte e interni.
+
+const DIR := "res://scenes/oggetti/"
+## tipo -> [descrizione, quante varianti fa oggetti_costruisci.gd]
+const TIPI := {
+	"quercia": ["Quercia", 5], "pino": ["Pino", 5], "abete_innevato": ["Abete innevato", 5], "cipresso": ["Cipresso", 5],
+	"salice": ["Salice", 5], "albero_bruciato": ["Albero bruciato", 5], "albero_secco": ["Albero secco", 5],
+	"cespuglio": ["Cespuglio", 6], "masso": ["Masso con sassi (scala e colore del bioma)", 6],
+	"tronco_caduto": ["Tronco caduto", 4], "barile": ["Barile", 4], "cassa": ["Cassa", 4], "fieno": ["Mucchio di fieno", 3],
+	"legnaia": ["Legnaia", 3], "carro": ["Carro", 3], "panca": ["Panca", 3], "cartello": ["Cartello", 3],
+	"spaventapasseri": ["Spaventapasseri", 3], "pozzo": ["Pozzo", 2], "forca": ["Forca", 2], "pira": ["Pira accesa", 3],
+	"lampione": ["Lampione", 4], "palo_recinto": ["Palo del recinto", 5], "assi_recinto": ["Assi del recinto (lunghe 1,6)", 5],
+	"lapide": ["Lapide", 5], "croce": ["Croce", 5], "obelisco": ["Obelisco", 3], "sarcofago": ["Sarcofago", 3],
+	"tomba_aperta": ["Tomba aperta", 3], "tumulo": ["Tumulo con croce", 4], "lapide_spezzata": ["Lapide spezzata", 3],
+	"covoni": ["Covoni di fieno", 3], "edicola": ["Edicola votiva", 3], "arco_in_rovina": ["Arco in rovina", 3],
+	"campanile_crollato": ["Campanile crollato", 2], "cerchio_di_menhir": ["Cerchio di menhir", 3],
+	"albero_gigante": ["Grande albero morto", 3], "cerchio_di_funghi": ["Cerchio di funghi", 3],
+	"funghi_giganti": ["Funghi giganti", 3], "stagno": ["Stagno di palude", 3], "guglie_di_ghiaccio": ["Guglie di ghiaccio", 3],
+	"bocca_di_lava": ["Bocca di lava", 3], "colonne_crollate": ["Colonne crollate", 3], "ometto_di_pietre": ["Ometto di pietre", 3],
+	"arco_di_roccia": ["Arco di roccia", 3], "carcassa_gigante": ["Carcassa gigante", 3], "mangrovia": ["Mangrovia", 4],
+	"canneto": ["Canneto", 4], "pozza_di_fango": ["Pozza di fango", 3], "rovine_di_marmo": ["Rovine di marmo", 4],
+	"guglia_di_basalto": ["Guglia di basalto", 4], "cumulo_di_cenere": ["Cumulo di cenere", 3],
+	"blocchi_di_ghiaccio": ["Blocchi di ghiaccio", 4],
+}
+## strutture dei biomi (W3DStructs.KINDS) -> tipo
+const STRUTTURE := {
+	"hay_stacks": "covoni", "shrine": "edicola", "ruined_arch": "arco_in_rovina", "bell_frame": "campanile_crollato",
+	"stone_circle": "cerchio_di_menhir", "giant_tree": "albero_gigante", "mushroom_ring": "cerchio_di_funghi",
+	"giant_mushrooms": "funghi_giganti", "bog_pond": "stagno", "ice_spire": "guglie_di_ghiaccio", "lava_vent": "bocca_di_lava",
+	"fallen_columns": "colonne_crollate", "cairn": "ometto_di_pietre", "rock_arch": "arco_di_roccia",
+	"bone_ribs": "carcassa_gigante", "mangrove": "mangrovia", "reed_clump": "canneto", "mud_pool": "pozza_di_fango",
+	"marble_rubble": "rovine_di_marmo", "basalt_spire": "guglia_di_basalto", "ash_mound": "cumulo_di_cenere",
+	"ice_boulder": "blocchi_di_ghiaccio",
+}
+## le tombe del cimitero: soglia del tiro a caso -> tipo (come il vecchio _grave_item)
+const TOMBE := [[0.28, "lapide"], [0.5, "croce"], [0.62, "obelisco"], [0.74, "sarcofago"], [0.84, "tomba_aperta"],
+	[0.93, "tumulo"], [1.01, "lapide_spezzata"]]
+
+## mentre si costruiscono varianti nuove dal codice: le scene non si usano
+static var spento := false
+static var tolti := 0            # oggetti di blocchi cotti che la scena non ha piu' (prove)
+
+static var _cache := {}          # tipo -> Array di varianti appiattite {v, c, mt, cols, lamps, path}
+static var _per_path := {}       # percorso della variante -> la stessa variante appiattita
+static var _pronto := false
+static var _w3d: W3D = null
+
+
+## carica tutte le varianti (sul thread principale, prima che i blocchi del mondo si costruiscano in sottofondo)
+static func prepara(forza := false) -> void:
+	if _pronto and not forza:
+		return
+	_cache.clear()
+	_per_path.clear()
+	for tipo: String in TIPI.keys():
+		_carica(tipo, forza)
+	_pronto = true
+	var tot := 0
+	for k in _cache:
+		tot += (_cache[k] as Array).size()
+	print("OGGETTI SCENE tipi=%d varianti=%d" % [_cache.size(), tot])
+
+
+## rilegge dal disco le varianti di un tipo solo (il laboratorio, dopo una modifica in Godot)
+static func ricarica(tipo: String) -> void:
+	prepara()
+	_carica(tipo, true)
+
+
+static func _carica(tipo: String, forza: bool) -> void:
+	var lst: Array = []
+	for path in varianti(tipo):
+		var ps := ResourceLoader.load(path, "", ResourceLoader.CACHE_MODE_REPLACE if forza else ResourceLoader.CACHE_MODE_REUSE) as PackedScene
+		if ps == null:
+			continue
+		var root := ps.instantiate()
+		var d := appiattisci(root)
+		root.free()
+		d["path"] = path
+		if (d["v"] as PackedVector3Array).size() > 0:
+			lst.append(d)
+			_per_path[path] = d
+	if lst.is_empty():
+		_cache.erase(tipo)
+	else:
+		_cache[tipo] = lst
+
+
+static func varianti(tipo: String) -> Array:
+	var out: Array = []
+	var dir := DIR + tipo + "/"
+	if not DirAccess.dir_exists_absolute(dir):
+		return out
+	for f in DirAccess.get_files_at(dir):
+		var ff := f.trim_suffix(".remap")
+		if ff.ends_with(".tscn") or ff.ends_with(".scn"):
+			if not out.has(dir + ff):
+				out.append(dir + ff)
+	out.sort_custom(func(a: String, b: String) -> bool: return a.naturalnocasecmp_to(b) < 0)
+	return out
+
+
+static func ha(tipo: String) -> bool:
+	return _pronto and not spento and _cache.has(tipo)
+
+
+static func quante(tipo: String) -> int:
+	return (_cache.get(tipo, []) as Array).size()
+
+
+## mette nel costruttore una variante a caso del tipo nel punto di `t` (che puo' girarla e scalarla); con `gira` la
+## gira anche a caso. `tinta` moltiplica i colori (sassi del bioma, pietre piu' verdi). false = il tipo non ha scene
+static func metti(o: W3DBuilder, tipo: String, t: Transform3D, _p: Vector2, r: RandomNumberGenerator, cols: Array, lamps: Array = [], gira := true, tinta := Color(1, 1, 1)) -> bool:
+	if not ha(tipo):
+		return false
+	var lst: Array = _cache[tipo]
+	var d: Dictionary = lst[r.randi() % lst.size()]
+	var t2 := t * Transform3D(Basis(Vector3.UP, r.randf() * TAU), Vector3.ZERO) if gira else t
+	if o.cotto_on:          # blocco cotto in una scena: l'oggetto e' il suo nodo (spostato, cambiato o tolto in Godot)
+		var q: Array = o.cotto.get(chiave(tipo, t.origin), [])
+		if q.is_empty():
+			tolti += 1
+			return true
+		var e: Dictionary = q.pop_front()
+		e["usato"] = true
+		_aggiungi(o, e["d"], e["t"], cols, lamps, e["tinta"])
+		return true
+	if o.registra:
+		o.registro.append({"tipo": tipo, "path": str(d.get("path", "")), "t": t2, "tinta": tinta, "key": chiave(tipo, t.origin)})
+	_aggiungi(o, d, t2, cols, lamps, tinta)
+	return true
+
+
+## come si riconosce un oggetto generato dentro la scena del suo blocco: tipo e punto in cui il codice lo mette
+static func chiave(tipo: String, at: Vector3) -> String:
+	return "%s@%d,%d" % [tipo, roundi(at.x * 100.0), roundi(at.z * 100.0)]
+
+
+## un oggetto gia' appiattito (un nodo piazzato a mano) nel punto di t
+static func metti_dati(o: W3DBuilder, d: Dictionary, t: Transform3D, cols: Array, lamps: Array) -> void:
+	_aggiungi(o, d, t, cols, lamps)
+
+
+## la variante salvata in `path` (gia' caricata), o vuoto
+static func dati_di(path: String) -> Dictionary:
+	return _per_path.get(path, {})
+
+
+## la variante che il seme sceglie (per piazzarla a mano: da li' in poi resta quella)
+static func variante_da_seme(tipo: String, seme: int) -> String:
+	var vs := varianti(tipo)
+	if vs.is_empty():
+		return ""
+	return str(vs[posmod(seme, vs.size())])
+
+
+## una variante precisa (laboratorio)
+static func metti_variante(o: W3DBuilder, tipo: String, i: int, t: Transform3D) -> bool:
+	if not ha(tipo):
+		return false
+	var lst: Array = _cache[tipo]
+	_aggiungi(o, lst[posmod(i, lst.size())], t, [], [])
+	return true
+
+
+static func _aggiungi(o: W3DBuilder, d: Dictionary, t: Transform3D, cols: Array, lamps: Array, tinta := Color(1, 1, 1)) -> void:
+	var vv: PackedVector3Array = d["v"]
+	var cc: PackedColorArray = d["c"]
+	var mm: PackedFloat32Array = d["mt"]
+	var n0 := o.v.size()
+	o.mats()
+	o.tagged = true
+	var nv := PackedVector3Array()
+	nv.resize(vv.size())
+	var nm := mm.duplicate()
+	for i in vv.size():
+		nv[i] = t * vv[i]
+		var g := Vector3(mm[i * 4], mm[i * 4 + 1], mm[i * 4 + 2])
+		if g != Vector3.ZERO:
+			g = t.basis * g
+			nm[i * 4] = g.x
+			nm[i * 4 + 1] = g.y
+			nm[i * 4 + 2] = g.z
+	o.v.append_array(nv)
+	if tinta == Color(1, 1, 1):
+		o.c.append_array(cc)
+	else:
+		for col in cc:
+			o.c.append(Color(col.r * tinta.r, col.g * tinta.g, col.b * tinta.b, col.a))
+	o.mt.resize(n0 * 4)
+	o.mt.append_array(nm)
+	for e in d["cols"]:
+		cols.append(_sposta(e, t))
+	for e in d["lamps"]:
+		lamps.append(_sposta(e, t))
+
+
+## una collisione (["c", centro, raggio] o ["b", centro, mezze misure, rotazione]) o una luce (Vector4) portata nel mondo
+static func _sposta(e: Variant, t: Transform3D) -> Variant:
+	if e is Vector4:
+		var l: Vector4 = e
+		var w := t * Vector3(l.x, l.y, l.z)
+		return Vector4(w.x, w.y, w.z, l.w)
+	if not (e is Array) or (e as Array).size() < 3:
+		return e
+	var a: Array = (e as Array).duplicate()
+	var sc := t.basis.get_scale()
+	var c: Vector2 = a[1]
+	var w2 := t * Vector3(c.x, 0.0, c.y)
+	a[1] = Vector2(w2.x, w2.z)
+	if str(a[0]) == "c":
+		a[2] = float(a[2]) * maxf(sc.x, sc.z)
+	elif str(a[0]) == "b" and a.size() >= 4:
+		var h: Vector2 = a[2]
+		a[2] = Vector2(h.x * sc.x, h.y * sc.z)
+		a[3] = float(a[3]) + t.basis.orthonormalized().get_euler().y
+	return a
+
+
+## tutti i pezzi visibili della scena in tre liste di vertici (come W3DBuilder): posizione, colore (per la tinta del
+## materiale), materiale/disegno
+static func appiattisci(root: Node) -> Dictionary:
+	var d := {"v": PackedVector3Array(), "c": PackedColorArray(), "mt": PackedFloat32Array(),
+		"cols": root.get_meta("cols", []), "lamps": root.get_meta("lamps", [])}
+	_raccogli(root, Transform3D.IDENTITY, d, true)
+	return d
+
+
+static func _raccogli(n: Node, xf: Transform3D, d: Dictionary, is_root: bool) -> void:
+	var x := xf
+	if n is Node3D:
+		if not (n as Node3D).visible:
+			return
+		if not is_root:
+			x = xf * (n as Node3D).transform
+	if n is MeshInstance3D and (n as MeshInstance3D).mesh != null:
+		_pezzo(n as MeshInstance3D, x, d)
+	for ch in n.get_children():
+		_raccogli(ch, x, d, false)
+
+
+static func _pezzo(mi: MeshInstance3D, x: Transform3D, d: Dictionary) -> void:
+	var tinta := Color(1, 1, 1)
+	var propria := false        # forma di Godot senza colori nei vertici: prende il colore del materiale
+	var m := mi.material_override
+	if m == null and mi.mesh.get_surface_count() > 0:
+		m = mi.mesh.surface_get_material(0)
+	if m is StandardMaterial3D:
+		tinta = (m as StandardMaterial3D).albedo_color
+	var vv: PackedVector3Array = d["v"]
+	var cc: PackedColorArray = d["c"]
+	var mm: PackedFloat32Array = d["mt"]
+	for s in mi.mesh.get_surface_count():
+		var a := mi.mesh.surface_get_arrays(s)
+		var pv: PackedVector3Array = a[Mesh.ARRAY_VERTEX]
+		var pc: PackedColorArray = a[Mesh.ARRAY_COLOR] if a[Mesh.ARRAY_COLOR] != null else PackedColorArray()
+		var pm := PackedFloat32Array()
+		var cu: Variant = a[Mesh.ARRAY_CUSTOM0]
+		if cu is PackedFloat32Array:
+			pm = cu
+		elif cu is PackedByteArray:
+			pm = (cu as PackedByteArray).to_float32_array()
+		var idx: PackedInt32Array = a[Mesh.ARRAY_INDEX] if a[Mesh.ARRAY_INDEX] != null else PackedInt32Array()
+		propria = pc.size() != pv.size()
+		var order := idx if idx.size() > 0 else PackedInt32Array(range(pv.size()))
+		for k in order.size():
+			var i := order[k]
+			vv.append(x * pv[i])
+			var col := tinta if propria else pc[i] * Color(tinta.r, tinta.g, tinta.b, 1.0)
+			if propria:
+				col.a = 1.0
+			cc.append(col)
+			if pm.size() >= (i + 1) * 4:
+				var g := x.basis * Vector3(pm[i * 4], pm[i * 4 + 1], pm[i * 4 + 2])
+				mm.append_array(PackedFloat32Array([g.x, g.y, g.z, pm[i * 4 + 3]]))
+			else:
+				mm.append_array(PackedFloat32Array([0, 0, 0, W3DBuilder.DISEGNO]))
+	d["v"] = vv
+	d["c"] = cc
+	d["mt"] = mm
+
+
+# ------------------------------------------------------------------ varianti nuove dal codice
+static func w3d() -> W3D:
+	if _w3d == null:
+		_w3d = (load("res://scripts/w3d.gd") as GDScript).new() as W3D
+	return _w3d
+
+
+## costruisce col codice una variante del tipo (seme) e la salva come scena nuova; da' il percorso ("" se non riesce)
+static func nuova_variante(tipo: String, seme: int) -> String:
+	var o := W3DBuilder.new()
+	o.parti_on = true
+	o.rn.seed = seme
+	var r := RandomNumberGenerator.new()
+	r.seed = seme
+	var cols: Array = []
+	var lamps: Array = []
+	if not _genera(tipo, o, r, cols, lamps):
+		return ""
+	if o.parti.is_empty():       # l'oggetto non dice i suoi pezzi: uno per primitiva
+		o = W3DBuilder.new()
+		o.parti_on = true
+		o.auto_parti = true
+		o.rn.seed = seme
+		r.seed = seme
+		cols.clear()
+		lamps.clear()
+		_genera(tipo, o, r, cols, lamps)
+	if o.v.is_empty():
+		return ""
+	var n := 1
+	while ResourceLoader.exists(DIR + tipo + "/%s_%d.tscn" % [tipo, n]):
+		n += 1
+	var path := DIR + tipo + "/%s_%d.tscn" % [tipo, n]
+	var root := scena_da(o, tipo, cols, lamps)
+	DirAccess.make_dir_recursive_absolute(ProjectSettings.globalize_path(DIR + tipo))
+	var ps := PackedScene.new()
+	var err := ps.pack(root)
+	if err == OK:
+		err = ResourceSaver.save(ps, path)
+	root.free()
+	return path if err == OK else ""
+
+
+## il codice che costruisce il tipo, nell'origine e senza rotazione
+static func _genera(tipo: String, o: W3DBuilder, r: RandomNumberGenerator, cols: Array, lamps: Array) -> bool:
+	var t := Transform3D.IDENTITY
+	var p := Vector2.ZERO
+	var w := w3d()
+	spento = true
+	var ok := true
+	match tipo:
+		"quercia": W3DStructs._oak_codice(o, t, p, r, cols)
+		"pino": W3DStructs._pine_codice(o, t, p, r, cols, false)
+		"abete_innevato": W3DStructs._pine_codice(o, t, p, r, cols, true)
+		"cipresso": W3DStructs._cypress_codice(o, t, p, r, cols)
+		"salice": W3DStructs._willow_codice(o, t, p, r, cols)
+		"albero_bruciato": W3DStructs._charred_codice(o, t, p, r, cols)
+		"albero_secco": w._dead_tree_codice(o, p, r, cols)
+		"cespuglio": w._bush_codice(o, p, r, cols)
+		"masso": w._masso_d(o, r, cols)
+		"tronco_caduto": w._fallen_log(o, p, r)
+		"barile": w._barrel(o, p, r, cols)
+		"cassa": w._crate(o, p, r, cols)
+		"fieno": w._hay(o, p, r, cols)
+		"legnaia": w._woodpile(o, p, 0.0, r, cols)
+		"carro": w._cart(o, p, 0.0, r, cols)
+		"panca": w._bench(o, p, 0.0, r, cols)
+		"cartello": w._sign(o, p, 0.0, r, cols)
+		"spaventapasseri": w._scarecrow(o, p, r, cols)
+		"pozzo": w._well(o, p, r, cols)
+		"forca": w._gallows(o, p, r, cols)
+		"pira": w._pyre(o, p, r, cols, lamps)
+		"lampione": w._lamp_post(o, p, lamps, cols)
+		"palo_recinto": w._palo_recinto_d(o, r)
+		"assi_recinto": w._assi_recinto_d(o, r)
+		_:
+			if TOMBE.any(func(x: Array) -> bool: return x[1] == tipo):
+				w._tomba_d(o, tipo, r, cols, lamps)
+			elif STRUTTURE.values().has(tipo):
+				W3DStructs.build(str(STRUTTURE.find_key(tipo)), o, p, 0.0, r, cols, lamps)
+			else:
+				ok = false
+	spento = false
+	return ok
+
+
+## i pezzi del costruttore (W3DBuilder.parte) come nodi: ognuno col perno alla sua base
+static func scena_da(o: W3DBuilder, tipo: String, cols: Array, lamps: Array) -> Node3D:
+	var root := Node3D.new()
+	root.name = tipo.capitalize().replace(" ", "")
+	root.set_meta("cols", cols)
+	root.set_meta("lamps", lamps)
+	var parti: Array = o.parti.duplicate()
+	if parti.is_empty() or int(parti[0][1]) > 0:
+		parti.push_front(["corpo", 0])
+	var mt := o.mats()
+	var conta := {}
+	for nome in parti:
+		conta[nome[0]] = int(conta.get(nome[0], 0)) + 1
+	var visti := {}
+	for k in parti.size():
+		var v0 := int(parti[k][1])
+		var v1 := int(parti[k + 1][1]) if k + 1 < parti.size() else o.v.size()
+		if v1 <= v0:
+			continue
+		var nome := str(parti[k][0])
+		visti[nome] = int(visti.get(nome, 0)) + 1
+		var nn := nome.capitalize().replace(" ", "")
+		if int(conta[nome]) > 1:
+			nn += str(visti[nome])
+		var lo := Vector3.INF
+		var hi := -Vector3.INF
+		for i in range(v0, v1):
+			lo = lo.min(o.v[i])
+			hi = hi.max(o.v[i])
+		var perno := Vector3((lo.x + hi.x) * 0.5, lo.y, (lo.z + hi.z) * 0.5)
+		var pv := PackedVector3Array()
+		var pc := PackedColorArray()
+		var pm := PackedFloat32Array()
+		for i in range(v0, v1):
+			pv.append(o.v[i] - perno)
+			pc.append(o.c[i])
+			pm.append_array(PackedFloat32Array([mt[i * 4], mt[i * 4 + 1], mt[i * 4 + 2], mt[i * 4 + 3]]))
+		var arrays: Array = []
+		arrays.resize(Mesh.ARRAY_MAX)
+		arrays[Mesh.ARRAY_VERTEX] = pv
+		arrays[Mesh.ARRAY_COLOR] = pc
+		arrays[Mesh.ARRAY_CUSTOM0] = pm
+		var am := ArrayMesh.new()
+		am.add_surface_from_arrays(Mesh.PRIMITIVE_TRIANGLES, arrays, [], {}, Mesh.ARRAY_CUSTOM_RGBA_FLOAT << Mesh.ARRAY_FORMAT_CUSTOM0_SHIFT)
+		var mi := MeshInstance3D.new()
+		mi.name = nn
+		mi.mesh = am
+		mi.position = perno
+		var prev := StandardMaterial3D.new()        # nell'editor: i colori dei vertici; il suo colore tinge il pezzo
+		prev.vertex_color_use_as_albedo = true
+		prev.roughness = 1.0
+		mi.material_override = prev
+		root.add_child(mi)
+		mi.owner = root
+	return root
