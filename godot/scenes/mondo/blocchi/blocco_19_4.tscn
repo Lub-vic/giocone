@@ -1,20 +1,35 @@
 [gd_scene format=3]
 
-[ext_resource type="PackedScene" path="res://scenes/oggetti/guglia_di_basalto/guglia_di_basalto_4.tscn" id="1_q2xgl"]
-[ext_resource type="PackedScene" path="res://scenes/oggetti/cumulo_di_cenere/cumulo_di_cenere_2.tscn" id="2_o0bqk"]
+[ext_resource type="PackedScene" path="res://scenes/oggetti/guglia_di_basalto/guglia_di_basalto_4.tscn" id="1_ieplv"]
+[ext_resource type="PackedScene" path="res://scenes/oggetti/cumulo_di_cenere/cumulo_di_cenere_2.tscn" id="2_wqiv2"]
 
-[node name="Blocco_19_4" type="Node3D" unique_id=1111023205]
+[node name="Blocco_19_4" type="Node3D" unique_id=1479651712]
 metadata/blocco = Vector2i(19, 4)
-metadata/nota = "Oggetti del blocco 19,4 del mondo (coordinate = mondo 3D). Spostali, cancellali, duplicali, aggiungine: il gioco li prende da qui. 'gen' dice dove li metteva il codice: non cambiarla."
+metadata/tipi = ["quercia", "pino", "abete_innevato", "cipresso", "salice", "albero_bruciato", "albero_secco", "cespuglio", "masso", "tronco_caduto", "barile", "cassa", "fieno", "legnaia", "carro", "panca", "cartello", "spaventapasseri", "pozzo", "forca", "pira", "lampione", "palo_recinto", "assi_recinto", "lapide", "croce", "obelisco", "sarcofago", "tomba_aperta", "tumulo", "lapide_spezzata", "covoni", "edicola", "arco_in_rovina", "campanile_crollato", "cerchio_di_menhir", "albero_gigante", "cerchio_di_funghi", "funghi_giganti", "stagno", "guglie_di_ghiaccio", "bocca_di_lava", "colonne_crollate", "ometto_di_pietre", "arco_di_roccia", "carcassa_gigante", "mangrovia", "canneto", "pozza_di_fango", "rovine_di_marmo", "guglia_di_basalto", "cumulo_di_cenere", "blocchi_di_ghiaccio", "casa", "mulino", "granaio", "stalla", "capanna_del_cacciatore", "torre_di_vedetta", "palafitta", "rifugio_di_ghiaccio", "fornace", "cappella", "mausoleo", "lastra", "castello_in_rovina", "monastero_in_rovina", "forte_di_palizzata", "anfiteatro_in_rovina", "villaggio_abbandonato", "ingresso_di_miniera", "tempio_nel_ghiaccio", "accampamento_di_banditi"]
+metadata/nota = "Oggetti del blocco 19,4 del mondo (coordinate = mondo 3D). Spostali, cancellali, duplicali, aggiungine: il gioco li prende da qui. 'pezzo' dice se si distrugge o si rompe (barili, casse, recinti): lasciala com'e'."
 
-[node name="guglia_di_basalto_1" type="Node3D" parent="." unique_id=1894152201 instance=ExtResource("1_q2xgl")]
+[node name="guglia_di_basalto_1" type="Node3D" parent="." unique_id=1894152201 instance=ExtResource("1_ieplv")]
 transform = Transform3D(-0.3824382, 0, 0.9239811, 0, 1, 0, -0.9239811, 0, -0.3824382, 472.84723, 0, 97.946106)
 metadata/cols = [["c", Vector2(0, 0), 1.1]]
 metadata/lamps = []
 metadata/gen = "guglia_di_basalto@47285,9795"
+metadata/pezzo = {
+"dp": Vector2(0, 0),
+"id": "g47285,9795",
+"kind": "basalt_spire",
+"o0": Vector2(472.84723, 97.946106),
+"r": 0.0
+}
 
-[node name="cumulo_di_cenere_1" type="Node3D" parent="." unique_id=1610995156 instance=ExtResource("2_o0bqk")]
+[node name="cumulo_di_cenere_1" type="Node3D" parent="." unique_id=1610995156 instance=ExtResource("2_wqiv2")]
 transform = Transform3D(-0.8852682, 0, 0.46508086, 0, 1, 0, -0.46508086, 0, -0.8852682, 476.09534, 0, 98.63579)
 metadata/cols = []
 metadata/lamps = []
 metadata/gen = "cumulo_di_cenere@47610,9864"
+metadata/pezzo = {
+"dp": Vector2(0, 0),
+"id": "g47610,9864",
+"kind": "ash_mound",
+"o0": Vector2(476.09534, 98.63579),
+"r": 0.0
+}

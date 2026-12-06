@@ -24,6 +24,17 @@ const KINDS := {
 }
 
 
+## dove sta il tesoro della struttura nel punto mp (coordinate locali): dal segnaposto "Tesoro" della sua scena, se c'e'
+static func tesoro(k: String, mp: Vector2) -> Vector2:
+	var tipo := str(OggettiScene.GRANDI.get(k, ""))
+	if OggettiScene.ha(tipo):
+		var segni: Dictionary = OggettiScene.variante_punto(tipo, mp).get("segni", {})
+		if segni.has("Tesoro"):
+			var sp: Vector3 = segni["Tesoro"]
+			return Vector2(sp.x, sp.z)
+	return loot_spot(k)
+
+
 ## dove sta il tesoro dentro la struttura (coordinate locali)
 static func loot_spot(k: String) -> Vector2:
 	match k:
@@ -82,6 +93,7 @@ static func _bx(o: W3DBuilder, t: Transform3D, pos: Vector3, rot: Basis, size: V
 
 ## muro da a a b (coordinate locali), con brecce (gaps = frazioni [da, a] della lunghezza), merli e altezza irregolare (rovina)
 static func _wall(o: W3DBuilder, t: Transform3D, p: Vector2, yaw: float, a: Vector2, b: Vector2, h: float, th: float, col: Color, r: RandomNumberGenerator, cols: Array, gaps: Array, broke := 0.3, merlons := true, spikes := false) -> void:
+	o.parte("muro")
 	var len := a.distance_to(b)
 	if len < 0.5:
 		return
@@ -125,12 +137,17 @@ static func _rect_walls(o: W3DBuilder, t: Transform3D, p: Vector2, yaw: float, c
 	var c2 := ctr + Vector2(half.x, half.y)
 	var c3 := ctr + Vector2(-half.x, half.y)
 	_wall(o, t, p, yaw, c0, c1, h, th, col, r, cols, gaps_by_side.get(0, []), broke, merlons)
+	o.parte("struttura")
 	_wall(o, t, p, yaw, c1, c2, h, th, col, r, cols, gaps_by_side.get(1, []), broke, merlons)
+	o.parte("struttura")
 	_wall(o, t, p, yaw, c2, c3, h, th, col, r, cols, gaps_by_side.get(2, []), broke, merlons)
+	o.parte("struttura")
 	_wall(o, t, p, yaw, c3, c0, h, th, col, r, cols, gaps_by_side.get(3, []), broke, merlons)
+	o.parte("struttura")
 
 
 static func _round_tower(o: W3DBuilder, t: Transform3D, p: Vector2, yaw: float, pos: Vector2, rad: float, h: float, col: Color, r: RandomNumberGenerator, cols: Array, broken: bool) -> void:
+	o.parte("torre")
 	var rings := maxi(2, int(h / 1.5))
 	var rh := h / rings
 	for i in rings:
@@ -168,6 +185,7 @@ static func _bx2(o: W3DBuilder, t: Transform3D, pos: Vector3, rot: Basis, size: 
 
 
 static func _torch(o: W3DBuilder, t: Transform3D, pos: Vector3, lamps: Array, power := 1.8) -> void:
+	o.parte("torcia")
 	_bx(o, t, pos, Basis.IDENTITY, Vector3(0.1, 0.8, 0.1), Color(0.18, 0.15, 0.13), 0.05)
 	o.shard(t * (pos + Vector3(0, 0.4, 0)), t * (pos + Vector3(0, 1.1, 0)), 0.17, 0.03, Color(1.0, 0.55, 0.18, 0.08), 0.4, 0.0, 0.05)
 	var wp := t * (pos + Vector3(0, 0.9, 0))
@@ -175,6 +193,7 @@ static func _torch(o: W3DBuilder, t: Transform3D, pos: Vector3, lamps: Array, po
 
 
 static func _rubble(o: W3DBuilder, t: Transform3D, center: Vector2, rad: float, n: int, col: Color, r: RandomNumberGenerator) -> void:
+	o.parte("macerie")
 	for q in n:
 		var a := r.randf() * TAU
 		var d := sqrt(r.randf()) * rad
@@ -183,6 +202,7 @@ static func _rubble(o: W3DBuilder, t: Transform3D, center: Vector2, rad: float, 
 
 
 static func _floor(o: W3DBuilder, t: Transform3D, ctr: Vector2, half: Vector2, col: Color, y := 0.04) -> void:
+	o.parte("pavimento")
 	o.quad(t * Vector3(ctr.x - half.x, y, ctr.y - half.y), t * Vector3(ctr.x + half.x, y, ctr.y - half.y), t * Vector3(ctr.x + half.x, y, ctr.y + half.y), t * Vector3(ctr.x - half.x, y, ctr.y + half.y), col)
 
 
@@ -190,6 +210,7 @@ static func _floor(o: W3DBuilder, t: Transform3D, ctr: Vector2, half: Vector2, c
 ## muro di pietra a corsi di blocchi sfalsati, con malta scura fra i blocchi, camminamento di ronda coi merli sul lato esterno, brecce e crolli.
 ## Direzione a->b in senso orario (visto dall'alto): il lato esterno e' a sinistra di chi cammina da a verso b.
 static func _stone_wall(o: W3DBuilder, t: Transform3D, p: Vector2, yaw: float, a: Vector2, b: Vector2, h: float, th: float, col: Color, r: RandomNumberGenerator, cols: Array, gaps: Array, broke := 0.22, walk := true) -> void:
+	o.parte("muro di pietra")
 	var len := a.distance_to(b)
 	if len < 0.5:
 		return
@@ -260,13 +281,18 @@ static func _stone_rect(o: W3DBuilder, t: Transform3D, p: Vector2, yaw: float, c
 	var c2 := ctr + Vector2(half.x, half.y)
 	var c3 := ctr + Vector2(-half.x, half.y)
 	_stone_wall(o, t, p, yaw, c0, c1, h, th, col, r, cols, gaps_by_side.get(0, []), broke, walk)
+	o.parte("struttura")
 	_stone_wall(o, t, p, yaw, c1, c2, h, th, col, r, cols, gaps_by_side.get(1, []), broke, walk)
+	o.parte("struttura")
 	_stone_wall(o, t, p, yaw, c2, c3, h, th, col, r, cols, gaps_by_side.get(2, []), broke, walk)
+	o.parte("struttura")
 	_stone_wall(o, t, p, yaw, c3, c0, h, th, col, r, cols, gaps_by_side.get(3, []), broke, walk)
+	o.parte("struttura")
 
 
 ## torre quadrata piena: facce a blocchi, terrazza con merli, eventualmente sventrata
 static func _sq_tower(o: W3DBuilder, t: Transform3D, p: Vector2, yaw: float, ctr: Vector2, half: Vector2, h: float, col: Color, r: RandomNumberGenerator, cols: Array, broken: bool) -> void:
+	o.parte("torre")
 	o.box(t * Transform3D(Basis.IDENTITY, Vector3(ctr.x, h * 0.5, ctr.y)), Vector3(half.x * 2.0 - 0.2, h, half.y * 2.0 - 0.2), col.lerp(Color.BLACK, 0.55), 0.03, 8)
 	var c0 := ctr + Vector2(-half.x, -half.y)
 	var c1 := ctr + Vector2(half.x, -half.y)
@@ -274,20 +300,26 @@ static func _sq_tower(o: W3DBuilder, t: Transform3D, p: Vector2, yaw: float, ctr
 	var c3 := ctr + Vector2(-half.x, half.y)
 	var sub: Array = []
 	_stone_wall(o, t, p, yaw, c0, c1, h, 1.0, col, r, sub, [], 0.0 if not broken else 0.4, true)
+	o.parte("struttura")
 	_stone_wall(o, t, p, yaw, c1, c2, h, 1.0, col, r, sub, [], 0.0 if not broken else 0.4, true)
+	o.parte("struttura")
 	_stone_wall(o, t, p, yaw, c2, c3, h, 1.0, col, r, sub, [], 0.0 if not broken else 0.4, true)
+	o.parte("struttura")
 	_stone_wall(o, t, p, yaw, c3, c0, h, 1.0, col, r, sub, [], 0.0 if not broken else 0.4, true)
+	o.parte("struttura")
 	o.box(t * Transform3D(Basis.IDENTITY, Vector3(ctr.x, h + 0.15, ctr.y)), Vector3(half.x * 2.0 - 1.0, 0.3, half.y * 2.0 - 1.0), col.lerp(Color.WHITE, 0.12), 0.08, 8)
 	for q in 3:        # feritoie illuminate
 		var wx := ctr.x - half.x * 0.5 + q * half.x * 0.5
 		o.box(t * Transform3D(Basis.IDENTITY, Vector3(wx, h * 0.7, ctr.y + half.y + 0.02)), Vector3(0.28, 1.1, 0.12), Color(1.0, 0.78, 0.4, 0.15) if r.randf() < 0.35 else Color(0.02, 0.02, 0.03), 0.0, 8)
 	if broken:
 		_rubble(o, t, ctr + Vector2(half.x + 2.0, half.y + 1.0), 3.0, 8, col, r)
+		o.parte("struttura")
 	cols.append(["b", _lw(t, p, yaw, ctr), half + Vector2(0.2, 0.2), yaw])
 
 
 ## torre tonda a corsi di pietra: fasce chiare e scure alternate, feritoie, merli o sommita' crollata
 static func _stone_tower(o: W3DBuilder, t: Transform3D, p: Vector2, yaw: float, pos: Vector2, rad: float, h: float, col: Color, r: RandomNumberGenerator, cols: Array, broken: bool, roof: bool) -> void:
+	o.parte("torre")
 	var rh := 1.5
 	var rings := maxi(2, ceili(h / rh))
 	for i in rings:
@@ -324,6 +356,7 @@ static func _stone_tower(o: W3DBuilder, t: Transform3D, p: Vector2, yaw: float, 
 
 
 static func _stairs(o: W3DBuilder, t: Transform3D, start: Vector3, dir: Vector2, steps: int, width: float, rise: float, col: Color) -> void:
+	o.parte("scala")
 	var rot := Basis(Vector3.UP, -atan2(dir.y, dir.x))
 	for i in steps:
 		var pos := start + Vector3(dir.x, 0, dir.y) * (0.5 * (i + 0.5)) + Vector3(0, rise * (i + 0.5) * 0.5, 0)
@@ -331,25 +364,31 @@ static func _stairs(o: W3DBuilder, t: Transform3D, start: Vector3, dir: Vector2,
 
 
 static func _column(o: W3DBuilder, t: Transform3D, pos: Vector2, h: float, col: Color) -> void:
+	o.parte("colonna")
 	o.cyl(t * Transform3D(Basis.IDENTITY, Vector3(pos.x, 0, pos.y)), 0.75, 0.7, 0.5, 8, col.lerp(Color.BLACK, 0.15), 0.06)
 	o.cyl(t * Transform3D(Basis.IDENTITY, Vector3(pos.x, 0.5, pos.y)), 0.56, 0.5, h, 8, col.lerp(Color.WHITE, 0.08), 0.08)
 	o.cyl(t * Transform3D(Basis.IDENTITY, Vector3(pos.x, 0.5 + h, pos.y)), 0.72, 0.68, 0.3, 8, col, 0.06)
 
 
 static func _castle(o: W3DBuilder, t: Transform3D, p: Vector2, yaw: float, r: RandomNumberGenerator, cols: Array, lamps: Array, pal: Array) -> void:
+	o.parte("struttura")
 	var col: Color = pal[0]
 	var X := 30.0
 	var Z := 24.0
 	var cs := cols
 	# pavimentazione: lastricato di cortile con chiazze d'erba
 	_floor(o, t, Vector2(0, 0), Vector2(X, Z), Color(0.12, 0.115, 0.12), 0.03)
+	o.parte("struttura")
 	for q in 26:
 		var qc := Vector2(r.randf_range(-X + 3.0, X - 3.0), r.randf_range(-Z + 3.0, Z - 3.0))
 		_floor(o, t, qc, Vector2(r.randf_range(1.5, 4.0), r.randf_range(1.2, 3.0)), Color(0.19, 0.18, 0.18).lerp(Color(0.1, 0.18, 0.1), r.randf() * 0.8), 0.05)
+		o.parte("struttura")
 	# fossato asciutto attorno ai tre lati (nord, est, ovest)
 	for sg in [-1.0, 1.0]:
 		_floor(o, t, Vector2(sg * (X + 4.0), 0), Vector2(3.0, Z + 7.0), Color(0.05, 0.05, 0.055), 0.025)
+		o.parte("struttura")
 	_floor(o, t, Vector2(0, -Z - 4.0), Vector2(X + 7.0, 3.0), Color(0.05, 0.05, 0.055), 0.025)
+	o.parte("struttura")
 	# ---- mura esterne: portone a sud, tre grandi brecce a nord, est e ovest
 	var bn := 0.18 + r.randf() * 0.5
 	var be := 0.15 + r.randf() * 0.55
@@ -359,47 +398,69 @@ static func _castle(o: W3DBuilder, t: Transform3D, p: Vector2, yaw: float, r: Ra
 	var c2 := Vector2(X, Z)
 	var c3 := Vector2(-X, Z)
 	_stone_wall(o, t, p, yaw, c0, c1, 7.5, 2.2, col, r, cs, [[bn, bn + 0.13]], 0.16)
+	o.parte("struttura")
 	_stone_wall(o, t, p, yaw, c1, c2, 7.5, 2.2, col, r, cs, [[be, be + 0.16]], 0.16)
+	o.parte("struttura")
 	_stone_wall(o, t, p, yaw, c2, c3, 7.5, 2.2, col, r, cs, [[0.435, 0.565]], 0.16)
+	o.parte("struttura")
 	_stone_wall(o, t, p, yaw, c3, c0, 7.5, 2.2, col, r, cs, [[bw, bw + 0.14]], 0.16)
+	o.parte("struttura")
 	# ---- torri d'angolo (due crollate) e torri quadrate a meta' dei lati est e ovest
 	var rt := [Vector2(-X, -Z), Vector2(X, -Z), Vector2(X, Z), Vector2(-X, Z)]
 	var rh := [13.5, 11.0, 12.5, 9.0]
 	for q in 4:
 		_stone_tower(o, t, p, yaw, rt[q], 4.4, rh[q], col, r, cs, q % 2 == 1, q == 0)
+		o.parte("struttura")
 	_sq_tower(o, t, p, yaw, Vector2(-X, 0), Vector2(3.4, 3.4), 10.5, col, r, cs, false)
+	o.parte("struttura")
 	_sq_tower(o, t, p, yaw, Vector2(X, 0), Vector2(3.4, 3.4), 9.0, col, r, cs, true)
+	o.parte("struttura")
 	# ---- porta fortificata a sud: due torri quadrate, arco spezzato, saracinesca, barbacane
 	_sq_tower(o, t, p, yaw, Vector2(-7.4, Z), Vector2(3.6, 3.6), 12.0, col, r, cs, false)
+	o.parte("struttura")
 	_sq_tower(o, t, p, yaw, Vector2(7.4, Z), Vector2(3.6, 3.6), 11.0, col, r, cs, true)
+	o.parte("struttura")
 	o.box(t * Transform3D(Basis(Vector3(0, 0, 1), 0.04), Vector3(-1.9, 8.8, Z)), Vector3(5.2, 1.3, 2.6), col.lerp(Color.WHITE, 0.1), 0.1, 8)       # architrave dell'arco
 	for q in 7:
 		o.box(t * Transform3D(Basis.IDENTITY, Vector3(-2.2 + q * 0.7, 6.4, Z + 0.15)), Vector3(0.12, 3.8, 0.12), Color(0.17, 0.12, 0.1), 0.05, 8)    # sbarre della saracinesca
 	_stone_wall(o, t, p, yaw, Vector2(-3.6, Z + 3.7), Vector2(-3.6, Z + 12.0), 5.0, 1.6, col, r, cs, [], 0.3, false)
+	o.parte("struttura")
 	_stone_wall(o, t, p, yaw, Vector2(3.6, Z + 12.0), Vector2(3.6, Z + 3.7), 5.0, 1.6, col, r, cs, [], 0.3, false)
+	o.parte("struttura")
 	for q in 5:        # ponte levatoio: assi marcite
 		o.box(t * Transform3D(Basis(Vector3.UP, r.randf_range(-0.05, 0.05)), Vector3(r.randf_range(-1.4, 1.4), 0.12, Z + 3.0 + q * 1.4)), Vector3(3.8, 0.18, 1.2), WOOD, 0.1, 8)
 	_torch(o, t, Vector3(-3.0, 0.0, Z + 5.5), lamps, 2.0)
+	o.parte("struttura")
 	_torch(o, t, Vector3(3.0, 0.0, Z + 5.5), lamps, 2.0)
+	o.parte("struttura")
 	var bp := t * Vector3(-1.2, 9.5, Z + 1.5)
 	o.quad(bp, bp + t.basis * Vector3(1.6, 0, 0), bp + t.basis * Vector3(1.6, -4.0, 0), bp + t.basis * Vector3(0.0, -4.8, 0), Color(0.42, 0.08, 0.1))
 	# ---- muro interno tra cortile esterno e cortile interno (nord), con porta e una breccia, scale di accesso al camminamento
 	var iz := -6.0
 	_stone_wall(o, t, p, yaw, Vector2(-X + 3.0, iz), Vector2(X - 3.0, iz), 8.5, 2.0, col, r, cs, [[0.43, 0.57], [0.78, 0.86]], 0.14, false)
+	o.parte("struttura")
 	_sq_tower(o, t, p, yaw, Vector2(-5.5, iz), Vector2(2.2, 2.2), 11.0, col, r, cs, false)
+	o.parte("struttura")
 	_sq_tower(o, t, p, yaw, Vector2(5.5, iz), Vector2(2.2, 2.2), 10.0, col, r, cs, true)
+	o.parte("struttura")
 	_stairs(o, t, Vector3(-X + 6.0, 0, iz + 2.0), Vector2(1, 0), 11, 1.6, 0.74, col)
+	o.parte("struttura")
 	_stairs(o, t, Vector3(X - 6.0, 0, Z - 2.0), Vector2(0, -1), 9, 1.6, 0.8, col)
+	o.parte("struttura")
 	# ---- mastio nel cortile interno: tre sale, torrette d'angolo, finestre illuminate, trono
 	var kc := Vector2(0, -15.0)
 	var kh := Vector2(9.5, 6.5)
 	_floor(o, t, kc, kh, Color(0.2, 0.19, 0.21), 0.06)
+	o.parte("struttura")
 	for q in 5:       # mattonelle del pavimento del mastio
 		_floor(o, t, kc + Vector2(r.randf_range(-7.0, 7.0), r.randf_range(-4.5, 4.5)), Vector2(r.randf_range(0.8, 2.0), r.randf_range(0.8, 1.6)), Color(0.14, 0.13, 0.15), 0.065)
+		o.parte("struttura")
 	_stone_rect(o, t, p, yaw, kc, kh, 14.0, 2.4, pal[1], r, cs, {2: [[0.42, 0.58]], 3: [[0.3, 0.4]]}, 0.2, true)
+	o.parte("struttura")
 	_stone_wall(o, t, p, yaw, Vector2(-2.5, kc.y - kh.y + 1.0), Vector2(-2.5, kc.y + 1.5), 9.0, 1.3, pal[1], r, cs, [[0.4, 0.62]], 0.3, false)       # tramezzo: sala del trono / sale laterali
 	for q in 4:
 		_column(o, t, Vector2(kc.x - 6.5 + q * 4.2, kc.y + 3.2), r.randf_range(4.5, 9.0) if q % 2 == 1 else 9.5, pal[1])
+		o.parte("struttura")
 		cs.append(["c", _lw(t, p, yaw, Vector2(kc.x - 6.5 + q * 4.2, kc.y + 3.2)), 0.8])
 	for q in 5:        # finestre lungo la facciata sud del mastio
 		o.box(t * Transform3D(Basis.IDENTITY, Vector3(kc.x - 7.0 + q * 3.5, 8.0, kc.y + kh.y + 0.04)), Vector3(0.8, 2.0, 0.14), Color(1.0, 0.78, 0.4, 0.18) if q != 2 else Color(0.02, 0.02, 0.03), 0.0, 8)
@@ -407,40 +468,54 @@ static func _castle(o: W3DBuilder, t: Transform3D, p: Vector2, yaw: float, r: Ra
 	var kth := [17.0, 15.0, 17.5, 12.5]
 	for q in 4:
 		_stone_tower(o, t, p, yaw, kt[q], 2.9, kth[q], pal[1], r, cs, q == 3, q % 2 == 0)
+		o.parte("struttura")
 	o.box(t * Transform3D(Basis.IDENTITY, Vector3(kc.x + 3.5, 0.55, kc.y - kh.y + 2.2)), Vector3(7.0, 1.1, 2.6), pal[2], 0.08, 8)       # pedana del trono
 	o.box(t * Transform3D(Basis.IDENTITY, Vector3(kc.x + 3.5, 1.9, kc.y - kh.y + 1.4)), Vector3(1.4, 1.7, 0.8), pal[1], 0.1, 8)
 	cs.append(["b", _lw(t, p, yaw, Vector2(kc.x + 3.5, kc.y - kh.y + 2.2)), Vector2(3.6, 1.4), yaw])
 	_torch(o, t, Vector3(kc.x - 1.0, 0.0, kc.y + kh.y - 1.6), lamps, 1.9)
+	o.parte("struttura")
 	_torch(o, t, Vector3(kc.x + 1.0, 0.0, kc.y + kh.y - 1.6), lamps, 1.9)
+	o.parte("struttura")
 	_torch(o, t, Vector3(kc.x + 3.5, 0.0, kc.y - kh.y + 3.4), lamps, 1.8)
+	o.parte("struttura")
 	_bx2(o, t, Vector3(kc.x - 5.5, 12.5, kc.y - 2.0), Basis(Vector3(0, 0, 1), -0.3), Vector3(7.0, 0.5, 0.6), WOOD_D, 0.08)      # travi del tetto crollato
 	_bx2(o, t, Vector3(kc.x + 5.0, 11.0, kc.y + 2.0), Basis(Vector3(1, 0, 0), 0.4), Vector3(0.6, 0.5, 7.0), WOOD_D, 0.08)
 	# ---- grande sala (est del cortile esterno): colonne e finestre, tetto crollato
 	var hc := Vector2(16.0, 12.0)
 	var hh2 := Vector2(10.0, 5.2)
 	_floor(o, t, hc, hh2, Color(0.17, 0.16, 0.17), 0.06)
+	o.parte("struttura")
 	_stone_rect(o, t, p, yaw, hc, hh2, 8.5, 1.5, col, r, cs, {3: [[0.4, 0.6]], 0: [[0.2, 0.33]], 1: [[0.5, 0.6]]}, 0.28, true)
+	o.parte("struttura")
 	for q in 4:
 		for sg in [-1.0, 1.0]:
 			_column(o, t, hc + Vector2(-6.5 + q * 4.4, sg * 2.2), r.randf_range(3.0, 7.0) if r.randf() < 0.5 else 7.2, col)
+			o.parte("struttura")
 			cs.append(["c", _lw(t, p, yaw, hc + Vector2(-6.5 + q * 4.4, sg * 2.2)), 0.75])
 	for q in 4:
 		o.box(t * Transform3D(Basis.IDENTITY, Vector3(hc.x - 7.5 + q * 5.0, 5.0, hc.y + hh2.y + 0.05)), Vector3(1.0, 2.2, 0.14), Color(0.35, 0.5, 0.9, 0.14) if q % 2 == 0 else Color(0.02, 0.02, 0.03), 0.0, 8)
 	_torch(o, t, Vector3(hc.x - 9.0, 0.0, hc.y), lamps, 1.7)
+	o.parte("struttura")
 	# ---- cappella con abside (ovest del cortile esterno)
 	var cc := Vector2(-17.0, 13.0)
 	var ch := Vector2(7.0, 4.6)
 	_floor(o, t, cc, ch, Color(0.18, 0.17, 0.19), 0.06)
+	o.parte("struttura")
 	_stone_rect(o, t, p, yaw, cc, ch, 8.0, 1.4, pal[1], r, cs, {2: [[0.42, 0.58]], 3: [[0.4, 0.6]]}, 0.25, true)
+	o.parte("struttura")
 	var ap0 := Vector2(cc.x - ch.x, cc.y - ch.y)
 	var ap1 := Vector2(cc.x - ch.x - 3.4, cc.y - ch.y * 0.45)
 	var ap2 := Vector2(cc.x - ch.x - 3.4, cc.y + ch.y * 0.45)
 	var ap3 := Vector2(cc.x - ch.x, cc.y + ch.y)
 	_stone_wall(o, t, p, yaw, ap3, ap2, 8.0, 1.4, pal[1], r, cs, [], 0.3, false)
+	o.parte("struttura")
 	_stone_wall(o, t, p, yaw, ap2, ap1, 8.0, 1.4, pal[1], r, cs, [], 0.3, false)
+	o.parte("struttura")
 	_stone_wall(o, t, p, yaw, ap1, ap0, 8.0, 1.4, pal[1], r, cs, [], 0.3, false)
+	o.parte("struttura")
 	o.box(t * Transform3D(Basis.IDENTITY, Vector3(cc.x - ch.x - 1.8, 0.6, cc.y)), Vector3(1.4, 1.2, 2.4), pal[2], 0.08, 8)       # altare
 	_torch(o, t, Vector3(cc.x - ch.x - 0.5, 0.0, cc.y - 1.5), lamps, 1.5)
+	o.parte("struttura")
 	for q in 3:
 		o.box(t * Transform3D(Basis.IDENTITY, Vector3(cc.x - 3.0 + q * 2.8, 4.8, cc.y + ch.y + 0.05)), Vector3(0.9, 2.4, 0.14), Color(0.35, 0.5, 0.9, 0.14), 0.0, 8)
 	# ---- scuderia a cielo aperto, pozzo, bancarelle, carri e rovine nel cortile
@@ -465,8 +540,11 @@ static func _castle(o: W3DBuilder, t: Transform3D, p: Vector2, yaw: float, r: Ra
 	o.cyl(t * Transform3D(Basis(Vector3.UP, 0.6) * Basis(Vector3(0, 0, 1), PI * 0.5), Vector3(-22.0, 1.4, -17.0)), 1.5, 1.45, 7.0, 10, col, 0.1)       # tronco di torre caduto
 	cs.append(["b", _lw(t, p, yaw, Vector2(-19.0, -16.0)), Vector2(3.6, 1.5), yaw + 0.6])
 	_rubble(o, t, Vector2(-X + 4.0, -iz), 4.0, 8, col, r)
+	o.parte("struttura")
 	_rubble(o, t, Vector2(X - 5.0, -14.0), 4.0, 9, col, r)
+	o.parte("struttura")
 	_rubble(o, t, Vector2(0, 18.0), 3.0, 6, col, r)
+	o.parte("struttura")
 	for q in 10:      # alberelli e arbusti che si riprendono il castello
 		var a6 := r.randf() * TAU
 		var d6 := r.randf_range(4.0, 22.0)
@@ -477,8 +555,10 @@ static func _castle(o: W3DBuilder, t: Transform3D, p: Vector2, yaw: float, r: Ra
 
 # ------------------------------------------------------------------ monastero in rovina
 static func _monastery(o: W3DBuilder, t: Transform3D, p: Vector2, yaw: float, r: RandomNumberGenerator, cols: Array, lamps: Array, pal: Array) -> void:
+	o.parte("struttura")
 	var H := 8.0
 	_floor(o, t, Vector2.ZERO, Vector2(H + 1.5, H + 1.5), Color(0.15, 0.15, 0.16))
+	o.parte("struttura")
 	# chiostro: portici di colonne con archi spezzati, aperti verso il cortile
 	for side in 4:
 		var a := Vector2(-H, -H)
@@ -509,18 +589,22 @@ static func _monastery(o: W3DBuilder, t: Transform3D, p: Vector2, yaw: float, r:
 	# cappella a nord con navata scoperchiata e abside
 	var cc := Vector2(0, -H - 7.0)
 	_rect_walls(o, t, p, yaw, cc, Vector2(4.2, 6.0), 7.0, 1.0, pal[0], r, cols, {2: [[0.38, 0.62]]}, 0.28, false)
+	o.parte("struttura")
 	for sg in [-1.0, 1.0]:
 		for q in 3:
 			_bx(o, t, Vector3(cc.x + sg * 4.2, 4.2, cc.y - 3.5 + q * 3.5), Basis.IDENTITY, Vector3(0.14, 2.2, 1.2), Color(0.35, 0.5, 0.9, 0.12), 0.0)      # vetrate
 	o.cyl(t * Transform3D(Basis.IDENTITY, Vector3(cc.x, 0, cc.y - 5.5)), 0.9, 0.9, 1.0, 6, pal[1], 0.08)       # altare
 	_torch(o, t, Vector3(cc.x - 1.4, 0.0, cc.y - 5.0), lamps, 1.5)
+	o.parte("struttura")
 	_torch(o, t, Vector3(cc.x + 1.4, 0.0, cc.y - 5.0), lamps, 1.5)
+	o.parte("struttura")
 	# fontana al centro e giardino incolto
 	o.cyl(t * Transform3D(Basis.IDENTITY, Vector3.ZERO), 1.9, 1.9, 0.7, 10, pal[1], 0.08)
 	o.cyl(t * Transform3D(Basis.IDENTITY, Vector3(0, 0.55, 0)), 1.55, 1.55, 0.05, 10, Color(0.06, 0.1, 0.16), 0.0)
 	o.cyl(t * Transform3D(Basis.IDENTITY, Vector3.ZERO), 0.3, 0.2, 1.8, 6, pal[1], 0.08)
 	cols.append(["c", p, 2.0])
 	_rubble(o, t, Vector2(-4.5, 4.0), 2.5, 5, pal[0], r)
+	o.parte("struttura")
 	for q in 8:
 		var a2 := r.randf() * TAU
 		var d := r.randf_range(2.8, 6.0)
@@ -528,14 +612,17 @@ static func _monastery(o: W3DBuilder, t: Transform3D, p: Vector2, yaw: float, r:
 		o.shard(b, b + Vector3(r.randf_range(-0.2, 0.2), r.randf_range(0.5, 1.1), r.randf_range(-0.2, 0.2)), 0.08, 0.01, Color(0.18, 0.28, 0.12), 0.3, 0.0, 0.0)
 	# refettorio in rovina a est
 	_rect_walls(o, t, p, yaw, Vector2(H + 7.0, 0), Vector2(5.0, 4.0), 5.0, 1.0, pal[0], r, cols, {3: [[0.4, 0.6]], 0: [[0.2, 0.34]]}, 0.4, false)
+	o.parte("struttura")
 
 
 # ------------------------------------------------------------------ forte di palizzata
 static func _fort(o: W3DBuilder, t: Transform3D, p: Vector2, yaw: float, r: RandomNumberGenerator, cols: Array, lamps: Array) -> void:
+	o.parte("struttura")
 	var R := 12.0
 	var n := 14
 	o.mat = W3DBuilder.M_PLAIN      # terra battuta
 	_floor(o, t, Vector2.ZERO, Vector2(R, R), Color(0.17, 0.14, 0.1))
+	o.parte("struttura")
 	o.mat = W3DBuilder.M_NONE
 	for i in n:
 		var a0 := TAU * i / n
@@ -544,6 +631,7 @@ static func _fort(o: W3DBuilder, t: Transform3D, p: Vector2, yaw: float, r: Rand
 		if i == 0:
 			gap = [[0.2, 0.8]]       # cancello
 		_wall(o, t, p, yaw, Vector2(cos(a0), sin(a0)) * R, Vector2(cos(a1), sin(a1)) * R, 3.6, 0.5, WOOD, r, cols, gap, 0.2, false, true)
+		o.parte("struttura")
 	for q in 2:      # torrette di guardia
 		var a := PI * q + PI * 0.5
 		var c := Vector2(cos(a), sin(a)) * (R - 0.2)
@@ -581,6 +669,7 @@ static func _fort(o: W3DBuilder, t: Transform3D, p: Vector2, yaw: float, r: Rand
 
 # ------------------------------------------------------------------ anfiteatro in rovina
 static func _arena(o: W3DBuilder, t: Transform3D, p: Vector2, yaw: float, r: RandomNumberGenerator, cols: Array, lamps: Array, pal: Array) -> void:
+	o.parte("struttura")
 	o.mat = W3DBuilder.M_PLAIN      # la sabbia dell'arena
 	o.cyl(t * Transform3D(Basis.IDENTITY, Vector3(0, 0.0, 0)), 8.2, 8.2, 0.06, 20, Color(0.36, 0.3, 0.2), 0.05)
 	o.mat = W3DBuilder.M_NONE
@@ -620,11 +709,14 @@ static func _arena(o: W3DBuilder, t: Transform3D, p: Vector2, yaw: float, r: Ran
 		var d := r.randf_range(2.0, 6.5)
 		o.quad(t * Vector3(cos(a3) * d - 0.4, 0.07, sin(a3) * d), t * Vector3(cos(a3) * d + 0.4, 0.07, sin(a3) * d - 0.3), t * Vector3(cos(a3) * d + 0.5, 0.07, sin(a3) * d + 0.4), t * Vector3(cos(a3) * d - 0.3, 0.07, sin(a3) * d + 0.3), Color(0.28, 0.04, 0.05))
 	_torch(o, t, Vector3(0.0, 0.0, 8.8), lamps, 1.6)
+	o.parte("struttura")
 	_torch(o, t, Vector3(8.8, 0.0, 0.0), lamps, 1.6)
+	o.parte("struttura")
 
 
 # ------------------------------------------------------------------ villaggio abbandonato
 static func _village(o: W3DBuilder, t: Transform3D, p: Vector2, yaw: float, r: RandomNumberGenerator, cols: Array, lamps: Array) -> void:
+	o.parte("struttura")
 	var n := 6
 	for i in n:
 		var a := TAU * i / n + r.randf_range(-0.2, 0.2)
@@ -639,8 +731,10 @@ static func _village(o: W3DBuilder, t: Transform3D, p: Vector2, yaw: float, r: R
 		var hp := _lw(t, p, yaw, c)
 		var hyaw := yaw + hy
 		_floor(o, ht, Vector2.ZERO, Vector2(hw, hd), Color(0.16, 0.12, 0.09), 0.05)
+		o.parte("struttura")
 		o.mat = W3DBuilder.M_PLASTER      # muri di fango e intonaco
 		_rect_walls(o, ht, hp, hyaw, Vector2.ZERO, Vector2(hw, hd), 2.7, 0.35, wall_col, r, cols, {2: [[0.4, 0.6]], [0, 1, 3][r.randi() % 3]: [[0.15, 0.4]]}, 0.5, false)
+		o.parte("struttura")
 		o.mat = W3DBuilder.M_NONE
 		for q in 2:        # travi del tetto crollato
 			_bx(o, ht, Vector3(r.randf_range(-hw * 0.5, hw * 0.5), 2.2 + q * 0.3, r.randf_range(-hd * 0.5, hd * 0.5)), Basis(Vector3.UP, r.randf() * PI) * Basis(Vector3(0, 0, 1), r.randf_range(-0.3, 0.3)), Vector3(hw * 1.6, 0.14, 0.18), WOOD_D, 0.08)
@@ -666,6 +760,7 @@ static func _village(o: W3DBuilder, t: Transform3D, p: Vector2, yaw: float, r: R
 
 # ------------------------------------------------------------------ ingresso di miniera
 static func _mine(o: W3DBuilder, t: Transform3D, p: Vector2, yaw: float, r: RandomNumberGenerator, cols: Array, lamps: Array) -> void:
+	o.parte("struttura")
 	var rock := Color(0.2, 0.19, 0.21)
 	# parete rocciosa con apertura al centro (verso +z)
 	for q in 9:
@@ -697,11 +792,14 @@ static func _mine(o: W3DBuilder, t: Transform3D, p: Vector2, yaw: float, r: Rand
 			o.rock(t * Vector3(c.x + r.randf_range(-0.8, 0.8), 0.25, c.y + r.randf_range(-0.8, 0.8)), Vector3(0.7, 0.5, 0.7), Color(0.34, 0.3, 0.27).lerp(Color(0.2, 0.3, 0.4), r.randf()), 0.14, 0.4, q + k)
 		cols.append(["c", _lw(t, p, yaw, c), 1.1])
 	_torch(o, t, Vector3(-2.4, 0.0, 1.8), lamps, 1.6)
+	o.parte("struttura")
 	_torch(o, t, Vector3(2.4, 0.0, 1.8), lamps, 1.6)
+	o.parte("struttura")
 
 
 # ------------------------------------------------------------------ tempio nel ghiaccio
 static func _ice_temple(o: W3DBuilder, t: Transform3D, p: Vector2, yaw: float, r: RandomNumberGenerator, cols: Array, lamps: Array) -> void:
+	o.parte("struttura")
 	var ice := Color(0.62, 0.78, 0.9)
 	var snow := Color(0.85, 0.9, 0.96)
 	for q in 3:
@@ -735,6 +833,7 @@ static func _ice_temple(o: W3DBuilder, t: Transform3D, p: Vector2, yaw: float, r
 
 # ------------------------------------------------------------------ accampamento di banditi
 static func _camp(o: W3DBuilder, t: Transform3D, p: Vector2, yaw: float, r: RandomNumberGenerator, cols: Array, lamps: Array) -> void:
+	o.parte("struttura")
 	for q in 7:
 		var a := TAU * q / 7.0
 		o.rock(t * Vector3(cos(a) * 1.0, 0.18, sin(a) * 1.0), Vector3(0.45, 0.34, 0.45), STONE, 0.14, 0.4, a)

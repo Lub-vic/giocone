@@ -1,29 +1,51 @@
 [gd_scene format=3]
 
-[ext_resource type="PackedScene" path="res://scenes/oggetti/masso/masso_1.tscn" id="1_1vfx2"]
-[ext_resource type="PackedScene" path="res://scenes/oggetti/masso/masso_6.tscn" id="2_jk6le"]
+[ext_resource type="PackedScene" path="res://scenes/oggetti/masso/masso_1.tscn" id="1_ubnqp"]
+[ext_resource type="PackedScene" path="res://scenes/oggetti/masso/masso_6.tscn" id="2_fo7cn"]
 
-[node name="Blocco_24_-17" type="Node3D" unique_id=2060718330]
+[node name="Blocco_24_-17" type="Node3D" unique_id=483249477]
 metadata/blocco = Vector2i(24, -17)
-metadata/nota = "Oggetti del blocco 24,-17 del mondo (coordinate = mondo 3D). Spostali, cancellali, duplicali, aggiungine: il gioco li prende da qui. 'gen' dice dove li metteva il codice: non cambiarla."
+metadata/tipi = ["quercia", "pino", "abete_innevato", "cipresso", "salice", "albero_bruciato", "albero_secco", "cespuglio", "masso", "tronco_caduto", "barile", "cassa", "fieno", "legnaia", "carro", "panca", "cartello", "spaventapasseri", "pozzo", "forca", "pira", "lampione", "palo_recinto", "assi_recinto", "lapide", "croce", "obelisco", "sarcofago", "tomba_aperta", "tumulo", "lapide_spezzata", "covoni", "edicola", "arco_in_rovina", "campanile_crollato", "cerchio_di_menhir", "albero_gigante", "cerchio_di_funghi", "funghi_giganti", "stagno", "guglie_di_ghiaccio", "bocca_di_lava", "colonne_crollate", "ometto_di_pietre", "arco_di_roccia", "carcassa_gigante", "mangrovia", "canneto", "pozza_di_fango", "rovine_di_marmo", "guglia_di_basalto", "cumulo_di_cenere", "blocchi_di_ghiaccio", "casa", "mulino", "granaio", "stalla", "capanna_del_cacciatore", "torre_di_vedetta", "palafitta", "rifugio_di_ghiaccio", "fornace", "cappella", "mausoleo", "lastra", "castello_in_rovina", "monastero_in_rovina", "forte_di_palizzata", "anfiteatro_in_rovina", "villaggio_abbandonato", "ingresso_di_miniera", "tempio_nel_ghiaccio", "accampamento_di_banditi"]
+metadata/nota = "Oggetti del blocco 24,-17 del mondo (coordinate = mondo 3D). Spostali, cancellali, duplicali, aggiungine: il gioco li prende da qui. 'pezzo' dice se si distrugge o si rompe (barili, casse, recinti): lasciala com'e'."
 
-[node name="masso_1" type="Node3D" parent="." unique_id=372684347 instance=ExtResource("1_1vfx2")]
+[node name="masso_1" type="Node3D" parent="." unique_id=372684347 instance=ExtResource("1_ubnqp")]
 transform = Transform3D(0.22314335, 0, 1.3407987, 0, 1.3592403, 0, -1.3407987, 0, 0.22314335, 587.8015, 0, -407.39618)
 metadata/cols = [["c", Vector2(0, 0), 0.62]]
 metadata/lamps = []
 metadata/gen = "masso@58780,-40740"
+metadata/pezzo = {
+"dp": Vector2(0, 0),
+"id": "s58780,-40740,rock",
+"kind": "rock",
+"o0": Vector2(587.8015, -407.39618),
+"r": 1.0194302201271057
+}
 metadata/tinta = Color(1.2, 1.4, 1.64, 1)
 
-[node name="masso_2" type="Node3D" parent="." unique_id=971180539 instance=ExtResource("2_jk6le")]
+[node name="masso_2" type="Node3D" parent="." unique_id=971180539 instance=ExtResource("2_fo7cn")]
 transform = Transform3D(1.1446521, 0, 0.6630083, 0, 1.3228033, 0, -0.6630083, 0, 1.1446521, 581.0546, 0, -381.28946)
 metadata/cols = [["c", Vector2(0, 0), 0.62]]
 metadata/lamps = []
 metadata/gen = "masso@58105,-38129"
+metadata/pezzo = {
+"dp": Vector2(0, 0),
+"id": "s58105,-38129,rock",
+"kind": "rock",
+"o0": Vector2(581.0546, -381.28946),
+"r": 0.99210244
+}
 metadata/tinta = Color(1.2, 1.4, 1.64, 1)
 
-[node name="masso_3" type="Node3D" parent="." unique_id=807746621 instance=ExtResource("1_1vfx2")]
+[node name="masso_3" type="Node3D" parent="." unique_id=243074775 instance=ExtResource("1_ubnqp")]
 transform = Transform3D(-1.198956, 0, -0.33236292, 0, 1.2441707, 0, 0.33236292, 0, -1.198956, 590.4485, 0, -382.55423)
 metadata/cols = [["c", Vector2(0, 0), 0.62]]
 metadata/lamps = []
 metadata/gen = "masso@59045,-38255"
+metadata/pezzo = {
+"dp": Vector2(0, 0),
+"id": "s59045,-38255,rock",
+"kind": "rock",
+"o0": Vector2(590.4485, -382.55423),
+"r": 0.933128
+}
 metadata/tinta = Color(0.72, 0.68, 0.8, 1)

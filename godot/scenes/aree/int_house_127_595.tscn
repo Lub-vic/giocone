@@ -1,0 +1,150 @@
+[gd_scene format=4]
+
+[ext_resource type="TileSet" path="res://scenes/aree/pianta.tres" id="1_copsf"]
+[ext_resource type="Texture2D" path="res://assets/sprites/door_top.png" id="2_7vgee"]
+[ext_resource type="Texture2D" path="res://assets/sprites/hearth_top.png" id="3_0eqy5"]
+[ext_resource type="Texture2D" path="res://assets/sprites/chair_top.png" id="4_ydeld"]
+[ext_resource type="Texture2D" path="res://assets/sprites/cauldron_top.png" id="5_scqav"]
+[ext_resource type="Texture2D" path="res://assets/sprites/rug_top_2.png" id="6_kv3jo"]
+[ext_resource type="Texture2D" path="res://assets/sprites/barrel_top.png" id="7_df32w"]
+[ext_resource type="Texture2D" path="res://assets/sprites/crate_top.png" id="8_nvqbi"]
+[ext_resource type="Texture2D" path="res://assets/sprites/sack_top.png" id="9_ay3o8"]
+[ext_resource type="Texture2D" path="res://assets/sprites/chest.png" id="10_2cu6b"]
+
+[node name="Area" type="Node2D" unique_id=1085775307]
+metadata/nota = "Pianta: celle dipinte = pavimento, vuote = muro. Oggetti: angolo in alto a sinistra = cella (16 px). Non cambiare le meta via e kind. Nemici: meta k, mult, elite, tint. Arredi3D: arredi del 3D (centro, rotazione = verso; meta k = dec:tipo). temi = tema 3D di ogni stanza (0 cripta, 1 tesoro, 2 prigione, 3 santuario, 4 magazzino)."
+metadata/mw = 46
+metadata/mh = 36
+metadata/rooms = Array[Rect2i]([Rect2i(16, 15, 7, 6), Rect2i(24, 15, 7, 6)])
+metadata/themes = Array[int]([12, 12])
+metadata/exit_cell = Vector2i(19, 20)
+metadata/boss_kind = ""
+metadata/boss_pos = Vector2(200, 760)
+metadata/boss_tint = Color(1, 1, 1, 1)
+metadata/camp_locks = [Vector2(488, 306), Vector2(808, 306), Vector2(504, 162), Vector2(792, 162)]
+metadata/temi = [0, 1]
+
+[node name="Pianta" type="TileMapLayer" parent="." unique_id=1545662798]
+tile_map_data = PackedByteArray("AAAQAA8AAAABAAAAAAARAA8AAAABAAAAAAASAA8AAAABAAAAAAATAA8AAAABAAAAAAAUAA8AAAABAAAAAAAVAA8AAAABAAAAAAAWAA8AAAABAAAAAAAYAA8AAAABAAAAAAAZAA8AAAABAAAAAAAaAA8AAAABAAAAAAAbAA8AAAABAAAAAAAcAA8AAAABAAAAAAAdAA8AAAABAAAAAAAeAA8AAAABAAAAAAAQABAAAAABAAAAAAARABAAAAABAAAAAAASABAAAAABAAAAAAATABAAAAABAAAAAAAUABAAAAABAAAAAAAVABAAAAABAAAAAAAWABAAAAABAAAAAAAYABAAAAABAAAAAAAZABAAAAABAAAAAAAaABAAAAABAAAAAAAbABAAAAABAAAAAAAcABAAAAABAAAAAAAdABAAAAABAAAAAAAeABAAAAABAAAAAAAQABEAAAABAAAAAAARABEAAAABAAAAAAASABEAAAABAAAAAAATABEAAAABAAAAAAAUABEAAAABAAAAAAAVABEAAAABAAAAAAAWABEAAAABAAAAAAAXABEAAAABAAAAAAAYABEAAAABAAAAAAAZABEAAAABAAAAAAAaABEAAAABAAAAAAAbABEAAAABAAAAAAAcABEAAAABAAAAAAAdABEAAAABAAAAAAAeABEAAAABAAAAAAAQABIAAAABAAAAAAARABIAAAABAAAAAAASABIAAAABAAAAAAATABIAAAABAAAAAAAUABIAAAABAAAAAAAVABIAAAABAAAAAAAWABIAAAABAAAAAAAXABIAAAABAAAAAAAYABIAAAABAAAAAAAZABIAAAABAAAAAAAaABIAAAABAAAAAAAbABIAAAABAAAAAAAcABIAAAABAAAAAAAdABIAAAABAAAAAAAeABIAAAABAAAAAAAQABMAAAABAAAAAAARABMAAAABAAAAAAASABMAAAABAAAAAAATABMAAAABAAAAAAAUABMAAAABAAAAAAAVABMAAAABAAAAAAAWABMAAAABAAAAAAAYABMAAAABAAAAAAAZABMAAAABAAAAAAAaABMAAAABAAAAAAAbABMAAAABAAAAAAAcABMAAAABAAAAAAAdABMAAAABAAAAAAAeABMAAAABAAAAAAAQABQAAAABAAAAAAARABQAAAABAAAAAAASABQAAAABAAAAAAATABQAAAABAAAAAAAUABQAAAABAAAAAAAVABQAAAABAAAAAAAWABQAAAABAAAAAAAYABQAAAABAAAAAAAZABQAAAABAAAAAAAaABQAAAABAAAAAAAbABQAAAABAAAAAAAcABQAAAABAAAAAAAdABQAAAABAAAAAAAeABQAAAABAAAAAAA=")
+tile_set = ExtResource("1_copsf")
+
+[node name="Torce" type="Node2D" parent="." unique_id=995544020]
+
+[node name="Oggetti" type="Node2D" parent="." unique_id=349853623]
+y_sort_enabled = true
+
+[node name="exit" type="Sprite2D" parent="Oggetti" unique_id=749405515]
+position = Vector2(304, 320)
+texture = ExtResource("2_7vgee")
+centered = false
+metadata/via = "uscita"
+metadata/kind = "exit"
+
+[node name="hearth_top" type="Sprite2D" parent="Oggetti" unique_id=1325977099]
+position = Vector2(288, 240)
+texture = ExtResource("3_0eqy5")
+centered = false
+metadata/via = "try_place"
+metadata/kind = "hearth_top"
+
+[node name="chair_top" type="Sprite2D" parent="Oggetti" unique_id=690992608]
+position = Vector2(304, 256)
+texture = ExtResource("4_ydeld")
+centered = false
+metadata/via = "try_place"
+metadata/kind = "chair_top"
+
+[node name="chair_top2" type="Sprite2D" parent="Oggetti" unique_id=1179266730]
+position = Vector2(272, 256)
+texture = ExtResource("4_ydeld")
+centered = false
+metadata/via = "try_place"
+metadata/kind = "chair_top"
+
+[node name="cauldron_top" type="Sprite2D" parent="Oggetti" unique_id=1339042425]
+position = Vector2(272, 240)
+texture = ExtResource("5_scqav")
+centered = false
+metadata/via = "try_place"
+metadata/kind = "cauldron_top"
+
+[node name="chair_top3" type="Sprite2D" parent="Oggetti" unique_id=1670220730]
+position = Vector2(272, 288)
+texture = ExtResource("4_ydeld")
+centered = false
+metadata/via = "try_place"
+metadata/kind = "chair_top"
+
+[node name="rug_top_2" type="Sprite2D" parent="Oggetti" unique_id=528885073]
+position = Vector2(272, 272)
+texture = ExtResource("6_kv3jo")
+centered = false
+metadata/via = "decor"
+metadata/kind = "rug_top_2"
+
+[node name="barrel_top" type="Sprite2D" parent="Oggetti" unique_id=919583474]
+position = Vector2(272, 320)
+texture = ExtResource("7_df32w")
+centered = false
+metadata/via = "try_place"
+metadata/kind = "barrel_top"
+
+[node name="barrel_top2" type="Sprite2D" parent="Oggetti" unique_id=1844374681]
+position = Vector2(336, 320)
+texture = ExtResource("7_df32w")
+centered = false
+metadata/via = "try_place"
+metadata/kind = "barrel_top"
+
+[node name="crate_top" type="Sprite2D" parent="Oggetti" unique_id=1897969426]
+position = Vector2(272, 304)
+texture = ExtResource("8_nvqbi")
+centered = false
+metadata/via = "try_place"
+metadata/kind = "crate_top"
+
+[node name="sack_top" type="Sprite2D" parent="Oggetti" unique_id=1268626937]
+position = Vector2(256, 256)
+texture = ExtResource("9_ay3o8")
+centered = false
+metadata/via = "try_place"
+metadata/kind = "sack_top"
+
+[node name="rug_top_3" type="Sprite2D" parent="Oggetti" unique_id=187318291]
+position = Vector2(432, 272)
+texture = ExtResource("6_kv3jo")
+centered = false
+metadata/via = "decor"
+metadata/kind = "rug_top_2"
+
+[node name="chest" type="Sprite2D" parent="Oggetti" unique_id=937650089]
+position = Vector2(432, 256)
+texture = ExtResource("10_2cu6b")
+centered = false
+metadata/via = "add_prop"
+metadata/kind = "chest"
+
+[node name="Nemici" type="Node2D" parent="." unique_id=382084534]
+
+[node name="Arredi3D" type="Node2D" parent="." unique_id=125202186]
+
+[node name="candles" type="Marker2D" parent="Arredi3D" unique_id=1575792642]
+position = Vector2(408, 264)
+gizmo_extents = 6.0
+metadata/k = "dec:candles"
+metadata/st = "0"
+metadata/os = "0"
+
+[node name="hlamp" type="Marker2D" parent="Arredi3D" unique_id=128018576]
+position = Vector2(312, 288)
+gizmo_extents = 6.0
+metadata/k = "dec:hlamp"
+metadata/st = "0"
+metadata/os = "0"
+
+[node name="hlamp2" type="Marker2D" parent="Arredi3D" unique_id=1458215465]
+position = Vector2(440, 288)
+gizmo_extents = 6.0
+metadata/k = "dec:hlamp"
+metadata/st = "0"
+metadata/os = "0"

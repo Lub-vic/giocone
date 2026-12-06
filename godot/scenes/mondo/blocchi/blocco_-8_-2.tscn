@@ -1,27 +1,49 @@
 [gd_scene format=3]
 
-[ext_resource type="PackedScene" path="res://scenes/oggetti/albero_secco/albero_secco_1.tscn" id="1_2qsuo"]
-[ext_resource type="PackedScene" path="res://scenes/oggetti/cespuglio/cespuglio_2.tscn" id="2_5jqhu"]
-[ext_resource type="PackedScene" path="res://scenes/oggetti/cespuglio/cespuglio_3.tscn" id="3_8uvf5"]
+[ext_resource type="PackedScene" path="res://scenes/oggetti/albero_secco/albero_secco_1.tscn" id="1_5saab"]
+[ext_resource type="PackedScene" path="res://scenes/oggetti/cespuglio/cespuglio_2.tscn" id="2_lff5l"]
+[ext_resource type="PackedScene" path="res://scenes/oggetti/cespuglio/cespuglio_3.tscn" id="3_fwuaa"]
 
-[node name="Blocco_-8_-2" type="Node3D" unique_id=578052731]
+[node name="Blocco_-8_-2" type="Node3D" unique_id=1888532102]
 metadata/blocco = Vector2i(-8, -2)
-metadata/nota = "Oggetti del blocco -8,-2 del mondo (coordinate = mondo 3D). Spostali, cancellali, duplicali, aggiungine: il gioco li prende da qui. 'gen' dice dove li metteva il codice: non cambiarla."
+metadata/tipi = ["quercia", "pino", "abete_innevato", "cipresso", "salice", "albero_bruciato", "albero_secco", "cespuglio", "masso", "tronco_caduto", "barile", "cassa", "fieno", "legnaia", "carro", "panca", "cartello", "spaventapasseri", "pozzo", "forca", "pira", "lampione", "palo_recinto", "assi_recinto", "lapide", "croce", "obelisco", "sarcofago", "tomba_aperta", "tumulo", "lapide_spezzata", "covoni", "edicola", "arco_in_rovina", "campanile_crollato", "cerchio_di_menhir", "albero_gigante", "cerchio_di_funghi", "funghi_giganti", "stagno", "guglie_di_ghiaccio", "bocca_di_lava", "colonne_crollate", "ometto_di_pietre", "arco_di_roccia", "carcassa_gigante", "mangrovia", "canneto", "pozza_di_fango", "rovine_di_marmo", "guglia_di_basalto", "cumulo_di_cenere", "blocchi_di_ghiaccio", "casa", "mulino", "granaio", "stalla", "capanna_del_cacciatore", "torre_di_vedetta", "palafitta", "rifugio_di_ghiaccio", "fornace", "cappella", "mausoleo", "lastra", "castello_in_rovina", "monastero_in_rovina", "forte_di_palizzata", "anfiteatro_in_rovina", "villaggio_abbandonato", "ingresso_di_miniera", "tempio_nel_ghiaccio", "accampamento_di_banditi"]
+metadata/nota = "Oggetti del blocco -8,-2 del mondo (coordinate = mondo 3D). Spostali, cancellali, duplicali, aggiungine: il gioco li prende da qui. 'pezzo' dice se si distrugge o si rompe (barili, casse, recinti): lasciala com'e'."
 
-[node name="albero_secco_1" type="Node3D" parent="." unique_id=749770506 instance=ExtResource("1_2qsuo")]
+[node name="albero_secco_1" type="Node3D" parent="." unique_id=749770506 instance=ExtResource("1_5saab")]
 transform = Transform3D(0.07838546, 0, -0.99692315, 0, 1, 0, 0.99692315, 0, 0.07838546, -164.55347, 0, -39.941826)
 metadata/cols = [["c", Vector2(0, 0), 0.5]]
 metadata/lamps = []
 metadata/gen = "albero_secco@-16455,-3994"
+metadata/pezzo = {
+"dp": Vector2(0, 0),
+"id": "g-16455,-3994",
+"kind": "tree",
+"o0": Vector2(-164.55347, -39.941826),
+"r": 0.0
+}
 
-[node name="cespuglio_1" type="Node3D" parent="." unique_id=827692039 instance=ExtResource("2_5jqhu")]
+[node name="cespuglio_1" type="Node3D" parent="." unique_id=827692039 instance=ExtResource("2_lff5l")]
 transform = Transform3D(-0.060132433, 0, -0.9981904, 0, 1, 0, 0.9981904, 0, -0.060132433, -163.45128, 0, -41.038013)
 metadata/cols = []
 metadata/lamps = []
 metadata/gen = "cespuglio@-16345,-4104"
+metadata/pezzo = {
+"dp": Vector2(0, 0),
+"id": "s-16345,-4104,bush",
+"kind": "bush",
+"o0": Vector2(-163.45128, -41.038013),
+"r": 0.8
+}
 
-[node name="cespuglio_2" type="Node3D" parent="." unique_id=1287096943 instance=ExtResource("3_8uvf5")]
+[node name="cespuglio_2" type="Node3D" parent="." unique_id=1287096943 instance=ExtResource("3_fwuaa")]
 transform = Transform3D(-0.22665383, 0, 0.97397536, 0, 1, 0, -0.97397536, 0, -0.22665383, -163.08917, 0, -40.350063)
 metadata/cols = [["c", Vector2(0, 0), 0.55]]
 metadata/lamps = []
 metadata/gen = "cespuglio@-16309,-4035"
+metadata/pezzo = {
+"dp": Vector2(0, 0),
+"id": "s-16309,-4035,bush",
+"kind": "bush",
+"o0": Vector2(-163.08917, -40.350063),
+"r": 0.8
+}

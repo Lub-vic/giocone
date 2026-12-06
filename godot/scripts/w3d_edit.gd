@@ -681,7 +681,7 @@ func _reload_catalog() -> void:
 	cat = []
 	# per primi gli oggetti che sono scene di Godot: piazzati, finiscono in scenes/mondo/piazzati come nodi
 	for tipo: String in OggettiScene.TIPI:
-		if OggettiScene.ha(tipo):
+		if OggettiScene.ha(tipo) and tipo != "casa":      # la casa con la sua porta: voce "Casa" (la fa il codice dalle scene)
 			cat.append(["scena:" + tipo, str(OggettiScene.TIPI[tipo][0]) + " (scena)", true])
 	cat.append_array(W3D.ED_CAT)
 	cat.append_array(W3DStructs.catalog())

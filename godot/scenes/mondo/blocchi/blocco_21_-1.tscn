@@ -1,71 +1,135 @@
 [gd_scene format=3]
 
-[ext_resource type="PackedScene" path="res://scenes/oggetti/masso/masso_3.tscn" id="1_kmf3o"]
-[ext_resource type="PackedScene" path="res://scenes/oggetti/masso/masso_4.tscn" id="2_x1lrb"]
-[ext_resource type="PackedScene" path="res://scenes/oggetti/albero_bruciato/albero_bruciato_2.tscn" id="3_hcsa2"]
-[ext_resource type="PackedScene" path="res://scenes/oggetti/cumulo_di_cenere/cumulo_di_cenere_1.tscn" id="4_wjcrc"]
-[ext_resource type="PackedScene" path="res://scenes/oggetti/cumulo_di_cenere/cumulo_di_cenere_2.tscn" id="5_j8ynr"]
-[ext_resource type="PackedScene" path="res://scenes/oggetti/guglia_di_basalto/guglia_di_basalto_1.tscn" id="6_hf4ab"]
-[ext_resource type="PackedScene" path="res://scenes/oggetti/guglia_di_basalto/guglia_di_basalto_2.tscn" id="7_v1ios"]
-[ext_resource type="PackedScene" path="res://scenes/oggetti/cumulo_di_cenere/cumulo_di_cenere_3.tscn" id="8_7ehhm"]
+[ext_resource type="PackedScene" path="res://scenes/oggetti/masso/masso_3.tscn" id="1_dsmft"]
+[ext_resource type="PackedScene" path="res://scenes/oggetti/masso/masso_4.tscn" id="2_2nf0x"]
+[ext_resource type="PackedScene" path="res://scenes/oggetti/albero_bruciato/albero_bruciato_2.tscn" id="3_uhn6h"]
+[ext_resource type="PackedScene" path="res://scenes/oggetti/cumulo_di_cenere/cumulo_di_cenere_1.tscn" id="4_22nf7"]
+[ext_resource type="PackedScene" path="res://scenes/oggetti/cumulo_di_cenere/cumulo_di_cenere_2.tscn" id="5_fp4rw"]
+[ext_resource type="PackedScene" path="res://scenes/oggetti/guglia_di_basalto/guglia_di_basalto_1.tscn" id="6_b303u"]
+[ext_resource type="PackedScene" path="res://scenes/oggetti/guglia_di_basalto/guglia_di_basalto_2.tscn" id="7_1vxun"]
+[ext_resource type="PackedScene" path="res://scenes/oggetti/cumulo_di_cenere/cumulo_di_cenere_3.tscn" id="8_eba3o"]
 
-[node name="Blocco_21_-1" type="Node3D" unique_id=67206228]
+[node name="Blocco_21_-1" type="Node3D" unique_id=1980390608]
 metadata/blocco = Vector2i(21, -1)
-metadata/nota = "Oggetti del blocco 21,-1 del mondo (coordinate = mondo 3D). Spostali, cancellali, duplicali, aggiungine: il gioco li prende da qui. 'gen' dice dove li metteva il codice: non cambiarla."
+metadata/tipi = ["quercia", "pino", "abete_innevato", "cipresso", "salice", "albero_bruciato", "albero_secco", "cespuglio", "masso", "tronco_caduto", "barile", "cassa", "fieno", "legnaia", "carro", "panca", "cartello", "spaventapasseri", "pozzo", "forca", "pira", "lampione", "palo_recinto", "assi_recinto", "lapide", "croce", "obelisco", "sarcofago", "tomba_aperta", "tumulo", "lapide_spezzata", "covoni", "edicola", "arco_in_rovina", "campanile_crollato", "cerchio_di_menhir", "albero_gigante", "cerchio_di_funghi", "funghi_giganti", "stagno", "guglie_di_ghiaccio", "bocca_di_lava", "colonne_crollate", "ometto_di_pietre", "arco_di_roccia", "carcassa_gigante", "mangrovia", "canneto", "pozza_di_fango", "rovine_di_marmo", "guglia_di_basalto", "cumulo_di_cenere", "blocchi_di_ghiaccio", "casa", "mulino", "granaio", "stalla", "capanna_del_cacciatore", "torre_di_vedetta", "palafitta", "rifugio_di_ghiaccio", "fornace", "cappella", "mausoleo", "lastra", "castello_in_rovina", "monastero_in_rovina", "forte_di_palizzata", "anfiteatro_in_rovina", "villaggio_abbandonato", "ingresso_di_miniera", "tempio_nel_ghiaccio", "accampamento_di_banditi"]
+metadata/nota = "Oggetti del blocco 21,-1 del mondo (coordinate = mondo 3D). Spostali, cancellali, duplicali, aggiungine: il gioco li prende da qui. 'pezzo' dice se si distrugge o si rompe (barili, casse, recinti): lasciala com'e'."
 
-[node name="masso_1" type="Node3D" parent="." unique_id=513692072 instance=ExtResource("1_kmf3o")]
+[node name="masso_1" type="Node3D" parent="." unique_id=513692072 instance=ExtResource("1_dsmft")]
 transform = Transform3D(-1.8226094, 0, -0.112607434, 0, 1.8260847, 0, 0.112607434, 0, -1.8226094, 511.2686, 0, -13.926783)
 metadata/cols = [["c", Vector2(0, 0), 0.62]]
 metadata/lamps = []
 metadata/gen = "masso@51127,-1393"
+metadata/pezzo = {
+"dp": Vector2(0, 0),
+"id": "s51127,-1393,rock",
+"kind": "rock",
+"o0": Vector2(511.2686, -13.926783),
+"r": 1.3695635497570038
+}
 metadata/tinta = Color(0.13, 0.11, 0.13, 1)
 
-[node name="masso_2" type="Node3D" parent="." unique_id=1258163038 instance=ExtResource("2_x1lrb")]
+[node name="masso_2" type="Node3D" parent="." unique_id=1258163038 instance=ExtResource("2_2nf0x")]
 transform = Transform3D(-0.7294889, 0, 0.96238744, 0, 1.207619, 0, -0.96238744, 0, -0.7294889, 518.24774, 0, -18.43147)
 metadata/cols = [["c", Vector2(0, 0), 0.62]]
 metadata/lamps = []
 metadata/gen = "masso@51825,-1843"
+metadata/pezzo = {
+"dp": Vector2(0, 0),
+"id": "s51825,-1843,rock",
+"kind": "rock",
+"o0": Vector2(518.24774, -18.43147),
+"r": 0.9057142
+}
 metadata/tinta = Color(0.13, 0.11, 0.13, 1)
 
-[node name="masso_3" type="Node3D" parent="." unique_id=569692000 instance=ExtResource("2_x1lrb")]
+[node name="masso_3" type="Node3D" parent="." unique_id=1700623678 instance=ExtResource("2_2nf0x")]
 transform = Transform3D(-1.4524505, 0, 0.14791802, 0, 1.4599631, 0, -0.14791802, 0, -1.4524505, 522.6473, 0, -18.415634)
 metadata/cols = [["c", Vector2(0, 0), 0.62]]
 metadata/lamps = []
 metadata/gen = "masso@52265,-1842"
+metadata/pezzo = {
+"dp": Vector2(0, 0),
+"id": "s52265,-1842,rock",
+"kind": "rock",
+"o0": Vector2(522.6473, -18.415634),
+"r": 1.094972312450409
+}
 metadata/tinta = Color(0.13, 0.11, 0.13, 1)
 
-[node name="albero_bruciato_1" type="Node3D" parent="." unique_id=624734527 instance=ExtResource("3_hcsa2")]
+[node name="albero_bruciato_1" type="Node3D" parent="." unique_id=624734527 instance=ExtResource("3_uhn6h")]
 transform = Transform3D(-0.8574239, 0, -0.5146108, 0, 1, 0, 0.5146108, 0, -0.8574239, 507.47916, 0, -20.33935)
 metadata/cols = [["c", Vector2(0, 0), 0.4]]
 metadata/lamps = []
 metadata/gen = "albero_bruciato@50748,-2034"
+metadata/pezzo = {
+"dp": Vector2(0, 0),
+"id": "g50748,-2034",
+"kind": "charred_tree",
+"o0": Vector2(507.47916, -20.33935),
+"r": 0.0
+}
 
-[node name="cumulo_di_cenere_1" type="Node3D" parent="." unique_id=161332091 instance=ExtResource("4_wjcrc")]
+[node name="cumulo_di_cenere_1" type="Node3D" parent="." unique_id=161332091 instance=ExtResource("4_22nf7")]
 transform = Transform3D(0.0927523, 0, 0.9956892, 0, 1, 0, -0.9956892, 0, 0.0927523, 505.09238, 0, -21.878036)
 metadata/cols = []
 metadata/lamps = []
 metadata/gen = "cumulo_di_cenere@50509,-2188"
+metadata/pezzo = {
+"dp": Vector2(0, 0),
+"id": "g50509,-2188",
+"kind": "ash_mound",
+"o0": Vector2(505.09238, -21.878036),
+"r": 0.0
+}
 
-[node name="cumulo_di_cenere_2" type="Node3D" parent="." unique_id=1610995156 instance=ExtResource("5_j8ynr")]
+[node name="cumulo_di_cenere_2" type="Node3D" parent="." unique_id=1610995156 instance=ExtResource("5_fp4rw")]
 transform = Transform3D(0.75281346, 0, -0.65823394, 0, 1, 0, 0.65823394, 0, 0.75281346, 527.25305, 0, -17.842041)
 metadata/cols = []
 metadata/lamps = []
 metadata/gen = "cumulo_di_cenere@52725,-1784"
+metadata/pezzo = {
+"dp": Vector2(0, 0),
+"id": "g52725,-1784",
+"kind": "ash_mound",
+"o0": Vector2(527.25305, -17.842041),
+"r": 0.0
+}
 
-[node name="guglia_di_basalto_1" type="Node3D" parent="." unique_id=472459316 instance=ExtResource("6_hf4ab")]
+[node name="guglia_di_basalto_1" type="Node3D" parent="." unique_id=472459316 instance=ExtResource("6_b303u")]
 transform = Transform3D(-0.5451938, 0, 0.83831006, 0, 1, 0, -0.83831006, 0, -0.5451938, 517.02655, 0, -6.4941154)
 metadata/cols = [["c", Vector2(0, 0), 1.1]]
 metadata/lamps = []
 metadata/gen = "guglia_di_basalto@51703,-649"
+metadata/pezzo = {
+"dp": Vector2(0, 0),
+"id": "g51703,-649",
+"kind": "basalt_spire",
+"o0": Vector2(517.02655, -6.4941154),
+"r": 0.0
+}
 
-[node name="guglia_di_basalto_2" type="Node3D" parent="." unique_id=186847890 instance=ExtResource("7_v1ios")]
+[node name="guglia_di_basalto_2" type="Node3D" parent="." unique_id=186847890 instance=ExtResource("7_1vxun")]
 transform = Transform3D(0.9765735, 0, 0.21518403, 0, 1, 0, -0.21518403, 0, 0.9765735, 524.5445, 0, -11.285951)
 metadata/cols = [["c", Vector2(0, 0), 1.1]]
 metadata/lamps = []
 metadata/gen = "guglia_di_basalto@52454,-1129"
+metadata/pezzo = {
+"dp": Vector2(0, 0),
+"id": "g52454,-1129",
+"kind": "basalt_spire",
+"o0": Vector2(524.5445, -11.285951),
+"r": 0.0
+}
 
-[node name="cumulo_di_cenere_3" type="Node3D" parent="." unique_id=390488246 instance=ExtResource("8_7ehhm")]
+[node name="cumulo_di_cenere_3" type="Node3D" parent="." unique_id=390488246 instance=ExtResource("8_eba3o")]
 transform = Transform3D(-0.86274636, 0, 0.50563693, 0, 1, 0, -0.50563693, 0, -0.86274636, 524.06964, 0, -1.1603036)
 metadata/cols = []
 metadata/lamps = []
 metadata/gen = "cumulo_di_cenere@52407,-116"
+metadata/pezzo = {
+"dp": Vector2(0, 0),
+"id": "g52407,-116",
+"kind": "ash_mound",
+"o0": Vector2(524.06964, -1.1603036),
+"r": 0.0
+}

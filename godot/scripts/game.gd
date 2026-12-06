@@ -65,8 +65,6 @@ static func tone(b: int) -> Color:
 		var t: Color = BIO[clampi(b, 0, BIO.size() - 1)]["tint"]
 		_tones[b] = Color.WHITE.lerp(t, 0.6)
 	return _tones[b]
-static var aiground := false      # terreno dipinto dall'AI (assets/aiground): texture pixel art senza giunture
-static var photo := false      # grafica FOTO (prova): sprite da assets/sprites_photo, se presenti
 static var _light: Texture2D
 
 
@@ -98,13 +96,7 @@ static func font() -> Font:
 static func tex(n: String) -> Texture2D:
 	if not _cache.has(n):
 		var path := "res://assets/sprites/%s.png" % n
-		var ph := "res://assets/sprites_photo/%s.png" % n
-		var ai := "res://assets/aisprites/%s.png" % n
-		if aiground and not photo and ResourceLoader.exists(ai):
-			_cache[n] = load(ai)
-		elif photo and ResourceLoader.exists(ph):
-			_cache[n] = load(ph)
-		elif ResourceLoader.exists(path):
+		if ResourceLoader.exists(path):
 			_cache[n] = load(path)
 		else:
 			# sprite aggiunti con l'editor: PNG grezzi in assets/custom (o user://sprites)

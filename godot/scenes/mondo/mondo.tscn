@@ -1,0 +1,24 @@
+[gd_scene format=3]
+
+[ext_resource type="Script" path="res://scripts/vista_mondo.gd" id="vista_mondo"]
+[ext_resource type="PackedScene" path="res://scenes/mondo/fiumi.tscn" id="fiumi"]
+[ext_resource type="PackedScene" path="res://scenes/mondo/strade.tscn" id="strade"]
+[ext_resource type="PackedScene" path="res://scenes/mondo/vie_villaggio.tscn" id="vie"]
+[ext_resource type="PackedScene" path="res://scenes/mondo/luoghi.tscn" id="luoghi"]
+[ext_resource type="PackedScene" path="res://scenes/mondo/rilievi.tscn" id="rilievi"]
+
+[node name="Mondo" type="Node3D"]
+metadata/nota = "Solo da guardare: l'insieme del mondo. Per cambiare strade, fiumi, luoghi, rilievi o vie apri la loro scena (anche quella ha la vista del mondo)."
+
+[node name="VistaMondo" type="Node3D" parent="."]
+script = ExtResource("vista_mondo")
+
+[node name="Fiumi" parent="." instance=ExtResource("fiumi")]
+
+[node name="Strade" parent="." instance=ExtResource("strade")]
+
+[node name="ViePaese" parent="." instance=ExtResource("vie")]
+
+[node name="Luoghi" parent="." instance=ExtResource("luoghi")]
+
+[node name="Rilievi" parent="." instance=ExtResource("rilievi")]

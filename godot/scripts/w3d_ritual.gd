@@ -28,7 +28,7 @@ const BONE := "#c8c4b0"
 ## la versione grafica (in scelta): "0" tinte piatte, "A" superfici dipinte, "B" filtro a inchiostro, "C" tutt'e due
 static var look := "A"
 ## quanto si vede il disegno sulle superfici (0 = tinta piatta, 1 = pieno): le pietre, Kilgore, i morti
-static var paint_stone := 0.5
+static var paint_stone := 0.7
 static var paint_hero := 0.18
 static var paint_bone := 0.3
 static var _paints := {}
@@ -86,6 +86,11 @@ static func start(m, on_done: Callable) -> bool:
 
 # ------------------------------------------------------------------ Kilgore a cubi, con i gesti del rituale
 const KILGORE_LUCE := 1.8
+const OGGETTI_CHIARI := 1.25    # quanto sono chiari: la luna li deve staccare dal buio come il dolmen
+const PIETRE_DIPINTE := ["Lapidi", "Obelischi"]
+const LEGNO_PIENO := ["Albero", "Sterpi"]
+const LEGNO_CHIARO := 2.6
+const OGGETTI_LUCE := 1.0       # luminosita' minima di lapidi, obelischi e alberi del mondo sulla collina
 const LIBRO_DISEGNATO := "res://scenes/personaggi/libro_rituale.tscn"
 const KILGORE_TONO := 0.8      # a colori pieni sarebbe troppo chiaro di notte: una via di mezzo
 const KILGORE_PIATTO := true    # a colori pieni come nei ritratti: con le luci deboli della collina era tutto nero      # quanto e' piu' chiaro il Kilgore disegnato nel rituale (1 = come nel mondo)
@@ -354,12 +359,75 @@ func _build_set() -> void:
 		fixed = (load(SCENE) as PackedScene).instantiate()
 		root.add_child(fixed)
 		SceneBake.live_materials(fixed, {"set3.1": _mat_for(3.1), "set3.0": _mat_for(3.0)})
+		_oggetti_mondo(fixed)
 	else:
 		push_error("manca la scena del rituale: " + SCENE)
 	_build_bolt(rng)
 	_build_portal()
 	_build_dead(rng)
 	_build_air(rng)
+
+
+## i gruppi con la meta "oggetti_mondo" (lapidi, obelischi, alberi, boschi) sono istanze degli oggetti disegnati del
+## mondo (scenes/oggetti/): come nei blocchi del gioco si uniscono in una mesh per gruppo, col materiale del mondo.
+## Copia locale: la collina e' lontana dall'eroe, quindi niente curvatura, sparizione, alone, ne' quote del terreno
+func _oggetti_mondo(set_root: Node) -> void:
+	var mat: ShaderMaterial = null
+	var mat_legno: ShaderMaterial = null
+	for g in set_root.get_children():
+		if not (g is Node3D) or not g.has_meta("oggetti_mondo"):
+			continue
+		var d := OggettiScene.appiattisci(g)
+		for ch in g.get_children():
+			ch.free()
+		if (d["v"] as PackedVector3Array).is_empty():
+			continue
+		var gm_mat := mat
+		if str(g.name) in LEGNO_PIENO:      # tronchi e rami: corteccia del mondo a piena forza (senza materiale non ne avevano)
+			var mt: PackedFloat32Array = d["mt"]
+			for i in range(3, mt.size(), 4):
+				var segnato := mt[i] >= W3DBuilder.DISEGNO - 0.1
+				var base_m := mt[i] - (W3DBuilder.DISEGNO if segnato else 0.0)
+				if base_m < 0.5:
+					mt[i] = float(W3DBuilder.M_WOOD) + (W3DBuilder.DISEGNO if segnato else 0.0)
+			d["mt"] = mt
+			if mat_legno == null:
+				mat_legno = _mat_oggetti(2.0)      # sugli oggetti disegnati lo shader la dimezza: qui piena
+				mat_legno.set_shader_parameter("boost", LEGNO_CHIARO)      # il tronco nero non mostrava la corteccia
+			gm_mat = mat_legno
+		if mat == null:
+			mat = _mat_oggetti(1.0)
+		if gm_mat == null:
+			gm_mat = mat
+		var arr := []
+		arr.resize(Mesh.ARRAY_MAX)
+		arr[Mesh.ARRAY_VERTEX] = d["v"]
+		arr[Mesh.ARRAY_COLOR] = d["c"]
+		arr[Mesh.ARRAY_CUSTOM0] = d["mt"]
+		var m := ArrayMesh.new()
+		m.add_surface_from_arrays(Mesh.PRIMITIVE_TRIANGLES, arr, [], {}, Mesh.ARRAY_CUSTOM_RGBA_FLOAT << Mesh.ARRAY_FORMAT_CUSTOM0_SHIFT)
+		var mi := MeshInstance3D.new()
+		mi.mesh = m
+		mi.material_override = gm_mat
+		if str(g.name) in PIETRE_DIPINTE:      # pietre: la stessa superficie dipinta del dolmen (niente trame degli edifici)
+			mi.material_override = _mat_for(3.1)
+		mi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+		g.add_child(mi)
+
+
+func _mat_oggetti(trame_k: float) -> ShaderMaterial:
+	var mat := ShaderMaterial.new()
+	mat.shader = load("res://shaders/w3d.gdshader")
+	mat.set_shader_parameter("curve", 0.0)
+	mat.set_shader_parameter("fade_a", 100000.0)
+	mat.set_shader_parameter("fade_b", 100001.0)
+	mat.set_shader_parameter("hero_glow", 0.0)
+	mat.set_shader_parameter("ground_follow", 0.0)
+	mat.set_shader_parameter("base_y", base.y - 5.0)      # la valle sta 5 sotto la cima
+	mat.set_shader_parameter("floor_min", OGGETTI_LUCE)
+	mat.set_shader_parameter("boost", OGGETTI_CHIARI)
+	mat.set_shader_parameter("trame", trame_k)
+	return mat
 
 
 func _stick(m: ClimbSet.Mesher, from: Vector3, to: Vector3, thick: float, col: Color) -> void:

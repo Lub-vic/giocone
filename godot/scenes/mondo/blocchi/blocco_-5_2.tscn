@@ -1,14 +1,22 @@
 [gd_scene format=3]
 
-[ext_resource type="PackedScene" path="res://scenes/oggetti/masso/masso_2.tscn" id="1_jniy2"]
+[ext_resource type="PackedScene" path="res://scenes/oggetti/masso/masso_2.tscn" id="1_uo1jy"]
 
-[node name="Blocco_-5_2" type="Node3D" unique_id=137648509]
+[node name="Blocco_-5_2" type="Node3D" unique_id=989845478]
 metadata/blocco = Vector2i(-5, 2)
-metadata/nota = "Oggetti del blocco -5,2 del mondo (coordinate = mondo 3D). Spostali, cancellali, duplicali, aggiungine: il gioco li prende da qui. 'gen' dice dove li metteva il codice: non cambiarla."
+metadata/tipi = ["quercia", "pino", "abete_innevato", "cipresso", "salice", "albero_bruciato", "albero_secco", "cespuglio", "masso", "tronco_caduto", "barile", "cassa", "fieno", "legnaia", "carro", "panca", "cartello", "spaventapasseri", "pozzo", "forca", "pira", "lampione", "palo_recinto", "assi_recinto", "lapide", "croce", "obelisco", "sarcofago", "tomba_aperta", "tumulo", "lapide_spezzata", "covoni", "edicola", "arco_in_rovina", "campanile_crollato", "cerchio_di_menhir", "albero_gigante", "cerchio_di_funghi", "funghi_giganti", "stagno", "guglie_di_ghiaccio", "bocca_di_lava", "colonne_crollate", "ometto_di_pietre", "arco_di_roccia", "carcassa_gigante", "mangrovia", "canneto", "pozza_di_fango", "rovine_di_marmo", "guglia_di_basalto", "cumulo_di_cenere", "blocchi_di_ghiaccio", "casa", "mulino", "granaio", "stalla", "capanna_del_cacciatore", "torre_di_vedetta", "palafitta", "rifugio_di_ghiaccio", "fornace", "cappella", "mausoleo", "lastra", "castello_in_rovina", "monastero_in_rovina", "forte_di_palizzata", "anfiteatro_in_rovina", "villaggio_abbandonato", "ingresso_di_miniera", "tempio_nel_ghiaccio", "accampamento_di_banditi"]
+metadata/nota = "Oggetti del blocco -5,2 del mondo (coordinate = mondo 3D). Spostali, cancellali, duplicali, aggiungine: il gioco li prende da qui. 'pezzo' dice se si distrugge o si rompe (barili, casse, recinti): lasciala com'e'."
 
-[node name="masso_1" type="Node3D" parent="." unique_id=30092509 instance=ExtResource("1_jniy2")]
+[node name="masso_1" type="Node3D" parent="." unique_id=30092509 instance=ExtResource("1_uo1jy")]
 transform = Transform3D(1.7428976, 0, 1.1275663, 0, 2.0758367, 0, -1.1275663, 0, 1.7428976, -96.20543, 0, 61.84159)
 metadata/cols = [["c", Vector2(0, 0), 0.62]]
 metadata/lamps = []
 metadata/gen = "masso@-9621,6184"
+metadata/pezzo = {
+"dp": Vector2(0, 0),
+"id": "s-9621,6184,rock",
+"kind": "rock",
+"o0": Vector2(-96.20543, 61.84159),
+"r": 1.5568775
+}
 metadata/tinta = Color(0.38, 0.38, 0.42, 1)

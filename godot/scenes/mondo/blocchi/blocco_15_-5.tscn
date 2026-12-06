@@ -1,27 +1,49 @@
 [gd_scene format=3]
 
-[ext_resource type="PackedScene" path="res://scenes/oggetti/cespuglio/cespuglio_5.tscn" id="1_jf5oj"]
-[ext_resource type="PackedScene" path="res://scenes/oggetti/cespuglio/cespuglio_2.tscn" id="2_i80w3"]
-[ext_resource type="PackedScene" path="res://scenes/oggetti/albero_secco/albero_secco_3.tscn" id="3_58qy5"]
+[ext_resource type="PackedScene" path="res://scenes/oggetti/cespuglio/cespuglio_5.tscn" id="1_e88je"]
+[ext_resource type="PackedScene" path="res://scenes/oggetti/cespuglio/cespuglio_2.tscn" id="2_2tbf8"]
+[ext_resource type="PackedScene" path="res://scenes/oggetti/albero_secco/albero_secco_3.tscn" id="3_2py7a"]
 
-[node name="Blocco_15_-5" type="Node3D" unique_id=1320309590]
+[node name="Blocco_15_-5" type="Node3D" unique_id=842900440]
 metadata/blocco = Vector2i(15, -5)
-metadata/nota = "Oggetti del blocco 15,-5 del mondo (coordinate = mondo 3D). Spostali, cancellali, duplicali, aggiungine: il gioco li prende da qui. 'gen' dice dove li metteva il codice: non cambiarla."
+metadata/tipi = ["quercia", "pino", "abete_innevato", "cipresso", "salice", "albero_bruciato", "albero_secco", "cespuglio", "masso", "tronco_caduto", "barile", "cassa", "fieno", "legnaia", "carro", "panca", "cartello", "spaventapasseri", "pozzo", "forca", "pira", "lampione", "palo_recinto", "assi_recinto", "lapide", "croce", "obelisco", "sarcofago", "tomba_aperta", "tumulo", "lapide_spezzata", "covoni", "edicola", "arco_in_rovina", "campanile_crollato", "cerchio_di_menhir", "albero_gigante", "cerchio_di_funghi", "funghi_giganti", "stagno", "guglie_di_ghiaccio", "bocca_di_lava", "colonne_crollate", "ometto_di_pietre", "arco_di_roccia", "carcassa_gigante", "mangrovia", "canneto", "pozza_di_fango", "rovine_di_marmo", "guglia_di_basalto", "cumulo_di_cenere", "blocchi_di_ghiaccio", "casa", "mulino", "granaio", "stalla", "capanna_del_cacciatore", "torre_di_vedetta", "palafitta", "rifugio_di_ghiaccio", "fornace", "cappella", "mausoleo", "lastra", "castello_in_rovina", "monastero_in_rovina", "forte_di_palizzata", "anfiteatro_in_rovina", "villaggio_abbandonato", "ingresso_di_miniera", "tempio_nel_ghiaccio", "accampamento_di_banditi"]
+metadata/nota = "Oggetti del blocco 15,-5 del mondo (coordinate = mondo 3D). Spostali, cancellali, duplicali, aggiungine: il gioco li prende da qui. 'pezzo' dice se si distrugge o si rompe (barili, casse, recinti): lasciala com'e'."
 
-[node name="cespuglio_1" type="Node3D" parent="." unique_id=1999876782 instance=ExtResource("1_jf5oj")]
+[node name="cespuglio_1" type="Node3D" parent="." unique_id=1999876782 instance=ExtResource("1_e88je")]
 transform = Transform3D(0.8043308, 0, -0.5941817, 0, 1, 0, 0.5941817, 0, 0.8043308, 374.5316, 0, -96.03747)
 metadata/cols = [["c", Vector2(0, 0), 0.55]]
 metadata/lamps = []
 metadata/gen = "cespuglio@37453,-9604"
+metadata/pezzo = {
+"dp": Vector2(0, 0),
+"id": "s37453,-9604,bush",
+"kind": "bush",
+"o0": Vector2(374.5316, -96.03747),
+"r": 0.8
+}
 
-[node name="cespuglio_2" type="Node3D" parent="." unique_id=827692039 instance=ExtResource("2_i80w3")]
+[node name="cespuglio_2" type="Node3D" parent="." unique_id=827692039 instance=ExtResource("2_2tbf8")]
 transform = Transform3D(0.99993026, 0, -0.011808423, 0, 1, 0, 0.011808423, 0, 0.99993026, 378.5713, 0, -96.67043)
 metadata/cols = []
 metadata/lamps = []
 metadata/gen = "cespuglio@37857,-9667"
+metadata/pezzo = {
+"dp": Vector2(0, 0),
+"id": "s37857,-9667,bush",
+"kind": "bush",
+"o0": Vector2(378.5713, -96.67043),
+"r": 0.8
+}
 
-[node name="albero_secco_1" type="Node3D" parent="." unique_id=1818132611 instance=ExtResource("3_58qy5")]
+[node name="albero_secco_1" type="Node3D" parent="." unique_id=1818132611 instance=ExtResource("3_2py7a")]
 transform = Transform3D(-0.26302722, 0, -0.96478844, 0, 1, 0, 0.96478844, 0, -0.26302722, 378.73654, 0, -101.21268)
 metadata/cols = [["c", Vector2(0, 0), 0.5]]
 metadata/lamps = []
 metadata/gen = "albero_secco@37874,-10121"
+metadata/pezzo = {
+"dp": Vector2(0, 0),
+"id": "g37874,-10121",
+"kind": "tree",
+"o0": Vector2(378.73654, -101.21268),
+"r": 0.0
+}

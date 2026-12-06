@@ -295,18 +295,64 @@ static func _railing(o: W3DBuilder, p: Vector2, horizontal: bool, iron: bool, r:
 
 ## cattedrale in rovina sull'ingombro della mappa: navata a cielo aperto, contrafforti, finestre ogivali, colonne,
 ## abside, due torri di altezza diversa e il portale a sud davanti all'ingresso del campanile
+## LA CATTEDRALE (5 dic) e' una scena di Godot fatta su misura per il suo ingombro (lo decide la logica, una per mondo):
+## scenes/oggetti/cattedrale/cattedrale_<larghezza>x<profondita'>_<aperture>.tscn, coi pezzi come nodi (facciata, torri,
+## rosone, colonne, altare...). La scrive il gioco cuocendo (--cuoci) la prima volta; le collisioni stanno nella meta
+## "cols" e coincidono con le celle della logica (cathedral_cells): spostando i muri in Godot restano dove sono.
 static func _cathedral(o: W3DBuilder, origin: Vector2, size: Vector2, openings: Array, r: RandomNumberGenerator, cols: Array, lamps: Array) -> void:
+	var path := cattedrale_file(size, openings)
+	if not ResourceLoader.exists(path) and _cuoci_cattedrali:
+		var b := W3DBuilder.new()
+		b.parti_on = true
+		OggettiScene.costruttore_mondo(b)
+		b.rn.seed = r.seed
+		var rr := RandomNumberGenerator.new()
+		rr.state = r.state
+		var c2: Array = []
+		var l2: Array = []
+		_cathedral_codice(b, Vector2.ZERO, size, openings, rr, c2, l2)
+		var root := OggettiScene.scena_da(b, "cattedrale", c2, l2)
+		root.set_meta("ingombro", size)
+		DirAccess.make_dir_recursive_absolute(ProjectSettings.globalize_path(path.get_base_dir()))
+		var ps := PackedScene.new()
+		if ps.pack(root) == OK:
+			ResourceSaver.save(ps, ProjectSettings.globalize_path(path))
+		root.free()
+	var d := OggettiScene.dati_file(path) if ResourceLoader.exists(path) else {}
+	if d.is_empty():
+		_cathedral_codice(o, origin, size, openings, r, cols, lamps)
+		return
+	var scarto := W3DBuilder.new()          # il codice a vuoto: consuma gli stessi numeri a caso
+	scarto.rn = o.rn
+	_cathedral_codice(scarto, origin, size, openings, r, [], [])
+	OggettiScene._aggiungi(o, d, Transform3D(Basis.IDENTITY, Vector3(origin.x, 0.0, origin.y)), cols, lamps)
+
+
+static var _cuoci_cattedrali := OS.get_cmdline_user_args().has("--cuoci")
+
+
+static func cattedrale_file(size: Vector2, openings: Array) -> String:
+	var aperture := []
+	for side in openings:
+		aperture.append((side as Dictionary).keys())
+	return "res://scenes/oggetti/cattedrale/cattedrale_%dx%d_%d.tscn" % [roundi(size.x), roundi(size.y), absi(hash(str(aperture))) % 100000]
+
+
+static func _cathedral_codice(o: W3DBuilder, origin: Vector2, size: Vector2, openings: Array, r: RandomNumberGenerator, cols: Array, lamps: Array) -> void:
 	var w := size.x
 	var h := size.y
 	var at := func(x: float, y: float, z: float) -> Vector3: return Vector3(origin.x + x, y, origin.y + z)
+	o.parte("pavimento")
 	# pavimento di lastre sconnesse
 	for zi in int(h) - 1:
 		for xi in int(w) - 1:
 			if r.randf() < 0.86:
 				o.box(Transform3D(Basis(Vector3.UP, r.randf_range(-0.05, 0.05)), at.call(xi + 1.0, 0.03, zi + 1.0)),
 					Vector3(0.92, 0.07, 0.92), STONE * r.randf_range(0.42, 0.66), 0.1, 8)
+	o.parte("muri")
 	# muri laterali e abside: blocchi di pietra a corsi, con altezze spezzate
 	for side_x in [0.5, w - 0.5]:
+		o.parte("muri")
 		var gap: Dictionary = openings[0 if side_x < 1.0 else 1]
 		var row := 0
 		while row < int(h) - 4:
@@ -326,6 +372,7 @@ static func _cathedral(o: W3DBuilder, origin: Vector2, size: Vector2, openings: 
 			for sgn in [-1.0, 1.0]:      # arco a sesto acuto sopra il passaggio
 				o.box(Transform3D(Basis(Vector3.RIGHT, -sgn * 0.62), at.call(side_x, 5.0, middle + sgn * (last - first) * 0.25)),
 					Vector3(0.9, 0.46, (last - first) * 0.66), STONE * 1.14, 0.1, 0)
+		o.parte("contrafforti")
 		for i in 5:      # contrafforti esterni
 			var bz := 2.0 + i * 3.1
 			if gap.has(int(bz)) or gap.has(int(bz) - 1) or gap.has(int(bz) + 1):
@@ -334,6 +381,7 @@ static func _cathedral(o: W3DBuilder, origin: Vector2, size: Vector2, openings: 
 			for step in 3:
 				o.box(Transform3D(Basis.IDENTITY, at.call(side_x + out * (1.9 - step * 0.45), 0.9 + step * 1.5, bz)),
 					Vector3(0.72 - step * 0.12, 1.8, 0.66), STONE * (0.84 + step * 0.07), 0.12, 8)
+		o.parte("finestre")
 		for i in 4:      # finestre ogivali sulle due facce del muro
 			var wz := 3.55 + i * 3.1
 			if gap.has(int(wz)) or gap.has(int(wz) - 1) or gap.has(int(wz) + 1):
@@ -343,6 +391,7 @@ static func _cathedral(o: W3DBuilder, origin: Vector2, size: Vector2, openings: 
 				_lancet(o, at.call(side_x + face, 2.7, wz), Basis(Vector3.UP, PI * 0.5), 0.8, 2.2, lit)
 				if lit and absf(face) > 0.0 and r.randf() < 0.4:
 					lamps.append(Vector4(origin.x + side_x + face * 2.2, 2.4, origin.y + wz, 0.5))
+	o.parte("abside")
 	var x := 0.5
 	while x < w - 0.5:
 		var arch := 7.8 - absf(x + 0.65 - w * 0.5) * 0.42
@@ -351,12 +400,14 @@ static func _cathedral(o: W3DBuilder, origin: Vector2, size: Vector2, openings: 
 	for i in 3:
 		_lancet(o, at.call(w * 0.5 + (i - 1) * 2.0, 4.0 - absf(i - 1) * 0.5, 0.96), Basis.IDENTITY, 0.9, 3.0 - absf(i - 1) * 0.6, i == 1)
 	lamps.append(Vector4(origin.x + w * 0.5, 3.2, origin.y + 2.2, 0.9))
+	o.parte("altare")
 	# altare sotto l'abside
 	o.box(Transform3D(Basis.IDENTITY, at.call(w * 0.5, 0.18, 2.3)), Vector3(4.2, 0.36, 2.0), STONE * 0.8, 0.12, 8)
 	o.box(Transform3D(Basis.IDENTITY, at.call(w * 0.5, 0.78, 2.1)), Vector3(2.4, 0.84, 0.8), STONE * 1.15, 0.12, 8)
 	for cx in [-0.85, 0.85]:
 		o.box(Transform3D(Basis.IDENTITY, at.call(w * 0.5 + cx, 1.45, 2.1)), Vector3(0.1, 0.5, 0.1), Color(0.55, 0.5, 0.38), 0.1, 8)
 		o.box(Transform3D(Basis.IDENTITY, at.call(w * 0.5 + cx, 1.78, 2.1)), Vector3(0.12, 0.17, 0.12), Color(1.0, 0.78, 0.42, 0.15), 0.0, 8)
+	o.parte("colonne")
 	# colonne della navata, alcune spezzate; stesse celle occupate nella logica
 	for col_x in [3.5, w - 3.5]:
 		var cy := 4
@@ -370,6 +421,7 @@ static func _cathedral(o: W3DBuilder, origin: Vector2, size: Vector2, openings: 
 			else:
 				o.box(Transform3D(Basis.IDENTITY, at.call(col_x, high + 0.5, cy + 0.5)), Vector3(0.95, 0.3, 0.95), STONE * 0.9, 0.08, 8)
 			cy += 3
+	o.parte("facciata")
 	# facciata: due torri, portale ad arco, rosone e frontone
 	for t in 2:
 		var tx := 1.55 if t == 0 else w - 1.55
@@ -390,6 +442,7 @@ static func _cathedral(o: W3DBuilder, origin: Vector2, size: Vector2, openings: 
 			for i in 9:
 				o.rock(at.call(tx + r.randf_range(-1.2, 1.2), th + r.randf_range(0.0, 0.5), tz + r.randf_range(-1.6, 1.6)),
 					Vector3(0.7, r.randf_range(0.4, 1.3), 0.7), STONE * r.randf_range(0.75, 1.0), 0.2, 0.45, r.randf() * TAU)
+	o.parte("fianchi del portale")
 	# tratti di facciata ai lati del portale (aperto per tre celle al centro)
 	var half := w * 0.5
 	for sgn in [-1.0, 1.0]:
@@ -400,10 +453,12 @@ static func _cathedral(o: W3DBuilder, origin: Vector2, size: Vector2, openings: 
 		for k in 3:      # strombatura del portale
 			o.box(Transform3D(Basis.IDENTITY, at.call(half + sgn * (1.62 + k * 0.16), 1.5 - k * 0.1, h - 0.1 + k * 0.1)),
 				Vector3(0.18, 3.0 - k * 0.2, 0.2), STONE * (1.25 - k * 0.15), 0.08, 8)
+	o.parte("arco e frontone")
 	for sgn in [-1.0, 1.0]:      # arco a sesto acuto e frontone sopra il portale
 		o.box(Transform3D(Basis(Vector3(0, 0, 1), sgn * 0.72), at.call(half + sgn * 0.85, 3.55, h - 0.35)), Vector3(0.42, 2.45, 0.8), STONE * 1.12, 0.1, 0)
 		o.box(Transform3D(Basis(Vector3(0, 0, 1), sgn * 0.9), at.call(half + sgn * 1.65, 6.35, h - 0.5)), Vector3(0.4, 4.3, 0.7), STONE * 0.95, 0.1, 0)
 	_masonry(o, at.call(half, 4.35, h - 0.55), Vector2(3.4, 0.7), 2.3, r)
+	o.parte("rosone")
 	for k in 12:      # rosone illuminato
 		var a := TAU * k / 12.0
 		o.box(Transform3D(Basis(Vector3(0, 0, 1), a), at.call(half + cos(a) * 0.92, 5.55 + sin(a) * 0.92, h - 0.12)), Vector3(0.2, 0.52, 0.16), STONE * 1.3, 0.08, 0)
@@ -411,6 +466,7 @@ static func _cathedral(o: W3DBuilder, origin: Vector2, size: Vector2, openings: 
 			o.box(Transform3D(Basis(Vector3(0, 0, 1), a), at.call(half, 5.55, h - 0.14)), Vector3(1.75, 0.07, 0.07), STONE * 1.15, 0.08, 0)
 	o.box(Transform3D(Basis(Vector3(0, 0, 1), PI * 0.25), at.call(half, 5.55, h - 0.22)), Vector3(1.15, 1.15, 0.08), Color(0.72, 0.45, 0.85, 0.2), 0.0, 8)
 	lamps.append(Vector4(origin.x + half, 4.6, origin.y + h + 1.0, 0.8))
+	o.parte("macerie")
 	for i in 28:      # macerie
 		var q := Vector2(r.randf_range(1.4, w - 1.4), r.randf_range(3.5, h - 5.0))
 		if absf(q.x - 3.5) < 0.9 or absf(q.x - (w - 3.5)) < 0.9 or absf(q.x - half) < 1.2:

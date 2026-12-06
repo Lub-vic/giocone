@@ -200,6 +200,10 @@ var room_theme: Dictionary = {}
 
 
 func _theme_of(room: Rect2i) -> int:
+	if not (gm.area_temi as Array).is_empty() and gm.rooms is Array:
+		var ri: int = gm.rooms.find(room)
+		if ri >= 0 and ri < gm.area_temi.size():
+			return clampi(int(gm.area_temi[ri]), 0, 4)      # dalla scena dell'area
 	var r := RandomNumberGenerator.new()
 	r.seed = hash(Vector3i(room.position.x, room.position.y, int(gm.world_seed)))
 	var t := r.randi() % 5
@@ -235,6 +239,7 @@ func _rebuild_static() -> void:
 	built_area = gm.area
 	built_grid_id = gm.grid.size()
 	room_lamps.clear()
+	reg_static.clear()      # prima di muri, travi e candele: anche loro sono arredi registrati (scena dell'area, F12)
 	room_theme.clear()
 	for ri2 in gm.rooms.size():
 		room_theme[ri2] = _theme_of(gm.rooms[ri2])
@@ -351,7 +356,6 @@ func _rebuild_static() -> void:
 			room_lamps.append([rc, TH_LIGHT[int(room_theme.get(ri4, 4))]])
 	_extras(fb, ob, wb, mw, mh)
 	decor_lights.clear()
-	reg_static.clear()
 	_reg_props()
 	if decor_blk != null and is_same(decor_blk, gm.block) and decor_area == str(gm.area) and decor_seed == str(gm.world_seed):
 		for dc in decor_cells:
@@ -372,11 +376,15 @@ func _rebuild_static() -> void:
 		for rw3 in gm.rooms:
 			var rc3: Rect2i = rw3
 			var cc3 := Vector2(rc3.position) + Vector2(rc3.size) * 0.5
-			if not ed_hide_keys.has(Vector2i(roundi(cc3.x * 100.0), roundi(cc3.y * 100.0))):
+			if not _dec_nascosto(Vector2i(roundi(cc3.x * 100.0), roundi(cc3.y * 100.0))):
 				reg_static.append(["dec:hlamp", cc3, 0.0, 0, 0])
 				_hlamp_make(ob, cc3, decor_lights)
+	if gm.area_arredi_on:
+		_arredi_scena(wb, ob, pb, decor_lights)
 	_ed_apply_static([wb, ob, pb], ob, decor_lights)
 	_ed_block_adds()
+	if gm.area_arredi_on:
+		_arredi_blocca()
 	for pr in [[fb, false], [wb, true], [ob, true], [pb, true]]:
 		var bld: W3DBuilder = pr[0]
 		if bld.v.size() == 0:
@@ -672,12 +680,12 @@ func _extras(fb: W3DBuilder, ob: W3DBuilder, wb: W3DBuilder, mw: int, mh: int) -
 			var wd: bool = not gm.is_floor(Vector2i(x, y + 1))
 			var bkey := Vector2i(roundi((x + 0.5) * 100.0), roundi((y + 0.5) * 100.0))
 			if wl and wr and (y % 5 == 0):
-				if not ed_hide_keys.has(bkey):
+				if not _dec_nascosto(bkey):
 					var lant := 1 if _hash2(x, y, 90) < 0.5 else 0
 					reg_static.append(["dec:beam", Vector2(x + 0.5, y + 0.5), 0.0, lant, 0])
 					_beam_make(wb, ob, Vector2(x + 0.5, y + 0.5), 0.0, lant == 1)
 			elif wu and wd and (x % 5 == 0):
-				if not ed_hide_keys.has(bkey):
+				if not _dec_nascosto(bkey):
 					reg_static.append(["dec:beam", Vector2(x + 0.5, y + 0.5), PI * 0.5, 0, 0])
 					_beam_make(wb, ob, Vector2(x + 0.5, y + 0.5), PI * 0.5, false)
 	# cerchi runici luminosi al centro delle stanze grandi
@@ -703,7 +711,7 @@ func _extras(fb: W3DBuilder, ob: W3DBuilder, wb: W3DBuilder, mw: int, mh: int) -
 	for y in range(1, mh - 1):
 		for x in range(1, mw - 1):
 			if gm.is_floor(Vector2i(x, y)) and _hash2(x, y, 55) > 0.985:
-				if not ed_hide_keys.has(Vector2i(roundi((x + 0.5) * 100.0), roundi((y + 0.5) * 100.0))):
+				if not _dec_nascosto(Vector2i(roundi((x + 0.5) * 100.0), roundi((y + 0.5) * 100.0))):
 					reg_static.append(["dec:candles", Vector2(x + 0.5, y + 0.5), 0.0, 0, 0])
 					_candles_make(ob, Vector2(x + 0.5, y + 0.5))
 
@@ -931,6 +939,51 @@ func _ed_erased(c0: Vector2i, fw: int, fh: int) -> bool:
 				if Vector2(c0.x + dx + 0.5, c0.y + dy + 0.5).distance_to(ep) < float(e[2]):
 					return true
 	return false
+
+
+## arredo generato da non fare: nascosto con F12, o l'area ha i suoi arredi nella scena (scenes/aree/, nodo Arredi3D)
+func _dec_nascosto(k: Vector2i) -> bool:
+	return gm.area_arredi_on or ed_hide_keys.has(k)
+
+
+## gli arredi 3D della scena dell'area: fatti come li faceva il codice (stessi numeri casuali, stessi costruttori)
+func _arredi_scena(wb: W3DBuilder, ob: W3DBuilder, pb: W3DBuilder, lamps: Array) -> void:
+	for a: Dictionary in gm.area_arredi:
+		var pv := Vector2(float(a["x"]), float(a["z"]))
+		if ed_hide_keys.has(Vector2i(roundi(pv.x * 100.0), roundi(pv.y * 100.0))):
+			continue
+		var kk := str(a["k"])
+		var item := kk.substr(4)
+		var r := RandomNumberGenerator.new()
+		r.state = int(str(a["st"]))
+		var tb: W3DBuilder = pb
+		if item.begins_with("w_") or item == "beam":
+			tb = wb
+		elif item in ["candles", "hlamp", "torch"]:
+			tb = ob
+		var os0 := tb.rn.state
+		tb.rn.state = int(str(a["os"]))
+		_ed_decor(item, tb, pv, float(a["yaw"]), r, 1.0, lamps)
+		tb.rn.state = os0
+		reg_static.append([kk, pv, float(a["yaw"]), int(str(a["st"])), int(str(a["os"]))])
+
+
+func _arredi_blocca() -> void:
+	for a: Dictionary in gm.area_arredi:
+		var item := str(a["k"]).substr(4)
+		if not DEC_HALF.has(item):
+			continue
+		var pv := Vector2(float(a["x"]), float(a["z"]))
+		if ed_hide_keys.has(Vector2i(roundi(pv.x * 100.0), roundi(pv.y * 100.0))):
+			continue
+		# lo stesso ingombro del codice (_wall_spot): misure lungo il muro, centrate sul punto
+		var d := _dec_dims(item, "N" if absf(sin(float(a["yaw"]))) < 0.7 else "W")
+		var x0 := roundi(pv.x - d.x * 0.5)
+		var y0 := roundi(pv.y - d.y * 0.5)
+		for dy in d.y:
+			for dx in d.x:
+				gm.block[Vector2i(x0 + dx, y0 + dy)] = true
+				decor_cells.append(Vector2i(x0 + dx, y0 + dy))
 
 
 ## gli arredi piazzati dall'editor bloccano il passaggio come quelli generati
@@ -1164,7 +1217,7 @@ func _build_decor(b: W3DBuilder, lamps: Array) -> void:
 			var base_yaw: float = DEC_FACE[side] if item != "brazier" else 0.0
 			var pv := Vector2(cx, cz)
 			var st := r.state
-			if ed_hide_keys.has(Vector2i(roundi(cx * 100.0), roundi(cz * 100.0))) or _ed_erased(Vector2i(int(spot["x"]), int(spot["y"])), fw, fh):
+			if _dec_nascosto(Vector2i(roundi(cx * 100.0), roundi(cz * 100.0))) or _ed_erased(Vector2i(int(spot["x"]), int(spot["y"])), fw, fh):
 				# nascosto o spostato dall'editor: si genera in un contenitore di scarto (i numeri casuali avanzano uguale) e si libera lo spazio
 				var tmp := W3DBuilder.new()
 				_decor_make(item, tmp, Vector3(cx, 0, cz), base_yaw, [], r, sc)
@@ -1179,7 +1232,7 @@ func _build_decor(b: W3DBuilder, lamps: Array) -> void:
 			for q in 2:
 				var cx2: float = room.position.x + room.size.x * (0.3 + 0.4 * q)
 				var cz2: float = room.position.y + 1.6
-				if ed_hide_keys.has(Vector2i(roundi(cx2 * 100.0), roundi(cz2 * 100.0))):
+				if _dec_nascosto(Vector2i(roundi(cx2 * 100.0), roundi(cz2 * 100.0))):
 					continue
 				reg_static.append(["dec:cage", Vector2(cx2, cz2), 0.0, r.state, 0])
 				_decor_make("cage", b, Vector3(cx2, 0, cz2), 0.0, lamps, r, 1.3)
@@ -1247,7 +1300,7 @@ func _wall_faces(wb: W3DBuilder, ob: W3DBuilder, x: int, y: int, h: float, wc: C
 			var bx := roundi(base.x * 100.0)
 			var bz := roundi(base.z * 100.0)
 			var extra := 1 if _hash2(x, y, 7) > 0.5 else 0
-			if ed_hide_keys.has(Vector2i(bx, bz)):
+			if _dec_nascosto(Vector2i(bx, bz)):
 				pass
 			else:
 				reg_static.append(["dec:" + dk, Vector2(base.x, base.z), yaw, int(h * 100.0) * 2 + extra, 0])
@@ -2870,10 +2923,28 @@ func _elev_build() -> void:
 	n_elev.frequency = 0.03
 	n_elev.fractal_octaves = 2
 	n_elev.fractal_gain = 0.4
-	var segs: Array = []
-	for rv in gm.RIVERS:
-		for k in (rv as Array).size() - 1:
-			segs.append([Vector2((rv as Array)[k]), Vector2((rv as Array)[k + 1])])
+	# fiumi: la valle segue il corso vero (gm.river_courses, dalla scena fiumi.tscn): distanza fino a 24 celle, per tratti
+	var dmap := PackedFloat32Array()
+	dmap.resize(g_w * g_h)
+	dmap.fill(999.0)
+	for cr: Array in gm.river_courses:
+		var cp: PackedVector2Array = cr[0]
+		var k := 0
+		while k < cp.size() - 1:
+			var a: Vector2 = cp[k]
+			var k2 := mini(k + 6, cp.size() - 1)
+			var bb: Vector2 = cp[k2]
+			var ab := bb - a
+			var i0 := maxi(floori((minf(a.x, bb.x) - 24.0) / EG), 0)
+			var i1 := mini(ceili((maxf(a.x, bb.x) + 24.0) / EG), g_w - 1)
+			var j0 := maxi(floori((minf(a.y, bb.y) - 24.0) / EG), 0)
+			var j1 := mini(ceili((maxf(a.y, bb.y) + 24.0) / EG), g_h - 1)
+			for j in range(j0, j1 + 1):
+				for i in range(i0, i1 + 1):
+					var p := Vector2(i * EG, j * EG)
+					var tt := clampf((p - a).dot(ab) / maxf(ab.length_squared(), 0.001), 0.0, 1.0)
+					dmap[j * g_w + i] = minf(dmap[j * g_w + i], p.distance_to(a + ab * tt))
+			k = k2
 	for j in g_h:
 		for i in g_w:
 			var cx := i * EG
@@ -2882,15 +2953,7 @@ func _elev_build() -> void:
 			g_base[j * g_w + i] = ELEV_BASE[b]
 			g_rough[j * g_w + i] = ELEV_ROUGH[b]
 			# fiumi: a valle (quota 0) con sponde che salgono dolcemente
-			var dr := 999.0
-			var p := Vector2(cx, cz)
-			for sg in segs:
-				var a: Vector2 = sg[0]
-				var bb: Vector2 = sg[1]
-				var ab := bb - a
-				var tt := clampf((p - a).dot(ab) / maxf(ab.length_squared(), 0.001), 0.0, 1.0)
-				dr = minf(dr, p.distance_to(a + ab * tt))
-			g_river[j * g_w + i] = smoothstep(8.0, 24.0, dr)
+			g_river[j * g_w + i] = smoothstep(8.0, 24.0, dmap[j * g_w + i])
 			# costa: l'isola scende a livello del mare
 			var nxc := (cx - 480.0) / 538.0
 			var nyc := (cz - 352.0) / 397.0
@@ -2916,6 +2979,9 @@ func _elev_build() -> void:
 	elev_barn = gm.barn_pos
 	if gm.barn_pos.x >= 0.0:
 		_add_barn_site()
+	rilievi_fatti = false
+	if world_off != Vector2.ZERO:
+		_rilievi_applica()
 	_elev_upload()
 	elev_ok = true
 	elev_seed = int(gm.world_seed)
@@ -2973,6 +3039,406 @@ func _add_barn_site() -> void:
 	_add_site([gm.barn_pos, 12.0, 24.0])
 	_blend_site(elev_sites[elev_sites.size() - 1])
 	_level_sites(_site_texels(gm.barn_pos, 24.0))
+
+
+## RILIEVI (5 dic): scenes/mondo/rilievi.tscn, ritocchi del terreno messi in Godot nelle coordinate dei blocchi del mondo.
+## Ogni Marker3D visibile e' un ritocco; il raggio e' la sua "Gizmo Extents" (celle) e la meta dice cosa fa:
+##   modo = "spiana" (default): il terreno va alla quota del nodo (la sua y)
+##   modo = "alza": alza (o abbassa, se negativo) il terreno di meta "di"
+##   bordo = celle di raccordo oltre il raggio (default meta' del raggio)
+const RILIEVI_FILE := "res://scenes/mondo/rilievi.tscn"
+var rilievi_fatti := false
+
+
+func _rilievi_applica() -> void:
+	if rilievi_fatti or not ResourceLoader.exists(RILIEVI_FILE):
+		return
+	rilievi_fatti = true
+	var ps := ResourceLoader.load(RILIEVI_FILE) as PackedScene
+	if ps == null:
+		return
+	var root := ps.instantiate()
+	var n := 0
+	for ch in root.get_children():
+		if not (ch is Marker3D) or not (ch as Node3D).visible:
+			continue
+		var mk := ch as Marker3D
+		var c := Vector2(mk.position.x, mk.position.z) + world_off
+		var raggio := maxf(mk.gizmo_extents, 0.5)
+		var bordo := float(mk.get_meta("bordo", raggio * 0.5))
+		var alza := str(mk.get_meta("modo", "spiana")) == "alza"
+		var di := float(mk.get_meta("di", 0.0))
+		var box := _site_texels(c, raggio + bordo)
+		for tj in range(box.position.y, box.end.y):
+			for ti in range(box.position.x, box.end.x):
+				var d := Vector2((ti + 0.5) * ET, (tj + 0.5) * ET).distance_to(c)
+				var f := 1.0 - smoothstep(raggio, raggio + maxf(bordo, 0.01), d)
+				if f <= 0.0:
+					continue
+				var h := elev[tj * elev_tw + ti]
+				elev[tj * elev_tw + ti] = maxf(0.0, h + di * f) if alza else lerpf(h, mk.position.y, f)
+		n += 1
+	root.free()
+	print("QUOTE: rilievi da Godot=", n)
+
+
+## prove: il 3D dell'area (arredi registrati e vertici), senza le modifiche F12
+func _firma_3d(a: String) -> String:
+	ed_area_key = a
+	ed_adds = []
+	ed_erase = []
+	ed_hide = []
+	ed_props = []
+	ed_hide_sync()
+	_rebuild_static()
+	var ks: Array = []
+	for g: Array in reg_static:
+		if str(g[0]).begins_with("dec:"):
+			ks.append("%s@%.2f,%.2f" % [g[0], (g[1] as Vector2).x, (g[1] as Vector2).y])
+	ks.sort()
+	if OS.get_cmdline_user_args().has("--firmadbg"):
+		print("DBGK ", a, " ", ks)
+	var nv := 0
+	for c in static_root.get_children():
+		if c is MeshInstance3D and not c.is_queued_for_deletion():
+			nv += (c as MeshInstance3D).mesh.get_faces().size()
+	var nb := 0
+	for c in gm.block:
+		nb += 1
+	ed_area_key = ""
+	return "3d:%d:%d:%d" % [hash(ks), nv, nb]
+
+
+## per la VISTA DEL MONDO nell'editor (scripts/vista_mondo.gd): colori della mappa di tutte le celle, quote, world_off.
+## Solo un riferimento: si riscrive ogni volta con --scrivifiumi, il gioco non lo legge
+func _scrivi_terreno_vista() -> void:
+	var t0 := Time.get_ticks_msec()
+	# colori del suolo 3D (gli stessi dei blocchi del gioco), 2 punti per cella; le strade le disegna lo shader dalla mappa sotto
+	var img := Image.create(Game.MW * GRES, Game.MH * GRES, false, Image.FORMAT_RGB8)
+	for y in Game.MH * GRES:
+		for x in Game.MW * GRES:
+			var p := Vector2((x + 0.5) / GRES - world_off.x, (y + 0.5) / GRES - world_off.y)
+			img.set_pixel(x, y, _ground_col(p, 99.0, 2.0))
+	img.save_png(ProjectSettings.globalize_path("res://scenes/mondo/terreno_colori.png"))
+	# strade e selciato di tutto il mondo, come nel gioco (la mappa che il suolo 3D legge per pixel)
+	if gmap_img == null:
+		_gmap_init()
+	for kz in range(floori(-world_off.y / CHS) - 1, ceili((Game.MH - world_off.y) / CHS) + 1):
+		for kx in range(floori(-world_off.x / CHS) - 1, ceili((Game.MW - world_off.x) / CHS) + 1):
+			var x0 := float(kx * CHS)
+			var z0 := float(kz * CHS)
+			var sub: Array = []
+			for i in segs_a.size():
+				var a := segs_a[i]
+				var b := segs_b[i]
+				if maxf(a.x, b.x) < x0 - 12.0 or minf(a.x, b.x) > x0 + CHS + 12.0 or maxf(a.y, b.y) < z0 - 12.0 or minf(a.y, b.y) > z0 + CHS + 12.0:
+					continue
+				sub.append([a, b - a, segs_w[i]])
+			_gmap_fill({"x0": x0, "z0": z0, "sub": sub})
+	ResourceSaver.save(gmap_img.duplicate(), ProjectSettings.globalize_path("res://scenes/mondo/terreno_strade.res"))
+	if elev_tw > 0:
+		var q := Image.create_from_data(elev_tw, elev_th, false, Image.FORMAT_RF, elev.to_byte_array())
+		ResourceSaver.save(q, ProjectSettings.globalize_path("res://scenes/mondo/terreno_quote.res"))
+	var f := FileAccess.open("res://scenes/mondo/terreno_info.json", FileAccess.WRITE)
+	f.store_string(JSON.stringify({"off": [world_off.x, world_off.y], "mw": Game.MW, "mh": Game.MH, "et": ET}))
+	f.close()
+	print("TERRENO per la vista scritto ", Game.MW, "x", Game.MH, " in ", Time.get_ticks_msec() - t0, " ms")
+
+
+## --cuociaree: ogni dungeon e ogni interno del mondo (porte della logica e case dei blocchi) diventa una scena in scenes/aree/
+func _cuoci_aree() -> void:
+	var t0 := Time.get_ticks_msec()
+	var nx := ceili(float(Game.MW) / gm.CH)
+	var ny := ceili(float(Game.MH) / gm.CH)
+	for cy in ny + 1:
+		for cx in nx + 1:
+			gm.gen_chunk(cx, cy)
+	for cy in ny:
+		for cx in nx:
+			gm.finalize_chunk(Vector2i(cx, cy))
+	var aree := {}
+	for a in gm.DUNS:
+		aree[str(a)] = true
+	for d: Dictionary in gm.doors:
+		if str(d["dest"]).begins_with("int|"):
+			aree[str(d["dest"])] = true
+	for d: Dictionary in gm.map_doors:
+		if str(d.get("dest", "")).begins_with("int|"):
+			aree[str(d["dest"])] = true
+	# le case dei blocchi: la meta "porta" e' il punto da cui prende il nome l'interno
+	var rx := RegEx.create_from_string("metadata/porta = Vector2\\(([-0-9.e]+), ([-0-9.e]+)\\)")
+	var dir := DirAccess.open("res://scenes/mondo/blocchi")
+	if dir != null:
+		for f in dir.get_files():
+			if not f.ends_with(".tscn"):
+				continue
+			var txt := FileAccess.get_file_as_string("res://scenes/mondo/blocchi/" + f)
+			for m in rx.search_all(txt):
+				var og := Vector2(float(m.get_string(1)), float(m.get_string(2))) + world_off
+				aree["int|house|%d|%d" % [roundi(og.x), roundi(og.y)]] = true
+	# persist pulito: niente oggetti rotti, scrigni aperti o fuochi accesi del giocatore nelle scene
+	var salva := {}
+	for k in ["broken", "opened", "fires", "bosses"]:
+		salva[k] = gm.persist.get(k, {})
+		gm.persist[k] = {}
+	var scritte := 0
+	var nomi: Array = aree.keys()
+	nomi.sort()
+	if OS.get_cmdline_user_args().has("--areeconfronto"):
+		for ua in OS.get_cmdline_user_args():
+			if ua.begins_with("--soloarea="):
+				nomi = [ua.substr(11)]
+		var diversi := 0
+		for a: String in nomi:
+			gm.aree_spente = true
+			gm.build_area(a)
+			var f1: String = gm.area_firma() + "|" + _firma_3d(a)
+			gm.aree_spente = false
+			gm.build_area(a)
+			var f2: String = gm.area_firma() + "|" + _firma_3d(a)
+			if f1 != f2:
+				diversi += 1
+				print("AREA DIVERSA ", a, "
+  gen=", f1, "
+  scn=", f2)
+		print("AREE confronto: ", nomi.size(), " diverse=", diversi)
+		nomi = []
+	for a: String in nomi:
+		if ResourceLoader.exists(gm.area_file(a)):
+			continue
+		gm.build_area(a)
+		# il 3D dell'area senza le modifiche F12 (restano nel json e si applicano sopra la scena)
+		ed_area_key = a
+		ed_adds = []
+		ed_erase = []
+		ed_hide = []
+		ed_props = []
+		ed_hide_sync()
+		_rebuild_static()
+		var arredi: Array = []
+		for g: Array in reg_static:
+			if str(g[0]).begins_with("dec:") and str(g[0]) != "dec:torch":
+				arredi.append(g)
+		var temi: Array = []
+		for ri in gm.rooms.size():
+			temi.append(int(room_theme.get(ri, 4)))
+		if gm.area_scrivi(a, arredi, temi):
+			scritte += 1
+	for k in salva:
+		gm.persist[k] = salva[k]
+	ed_area_key = ""
+	print("AREE trovate=%d scritte=%d in %d ms" % [aree.size(), scritte, Time.get_ticks_msec() - t0])
+
+
+## scrive (se mancano) scenes/mondo/fiumi.tscn dal corso attuale dei fiumi e il modello vuoto di scenes/mondo/rilievi.tscn.
+## Le radici sono spostate di -world_off: aperte in Godot accanto ai blocchi del mondo, combaciano
+func _scrivi_fiumi_e_rilievi() -> void:
+	DirAccess.make_dir_recursive_absolute(ProjectSettings.globalize_path("res://scenes/mondo"))
+	_scrivi_terreno_vista()
+	if not ResourceLoader.exists(gm.FIUMI_FILE):
+		var root := Node3D.new()
+		root.name = "Fiumi"
+		root.position = Vector3(-world_off.x, 0.0, -world_off.y)
+		root.set_meta("nota", "Un Path3D per fiume, punti in celle della mappa. Tilt di un punto = raggio dell'acqua (celle). Spostando i punti cambia dove scorre l'acqua: gli oggetti dei blocchi non si spostano da soli.")
+		var n := 0
+		for cr: Array in gm.river_courses:
+			var pts: PackedVector2Array = cr[0]
+			var rs: PackedFloat32Array = cr[1]
+			var cv := Curve3D.new()
+			cv.bake_interval = 1.0
+			var k := 0
+			while k < pts.size():
+				cv.add_point(Vector3(pts[k].x, 0.0, pts[k].y))
+				cv.set_point_tilt(cv.point_count - 1, rs[k])
+				if k == pts.size() - 1:
+					break
+				k = mini(k + 4, pts.size() - 1)
+			n += 1
+			var pt := Path3D.new()
+			pt.name = "Fiume%d" % n
+			pt.curve = cv
+			root.add_child(pt)
+			pt.owner = root
+		var ps := PackedScene.new()
+		if ps.pack(root) == OK:
+			ResourceSaver.save(ps, ProjectSettings.globalize_path(gm.FIUMI_FILE))
+		root.free()
+		print("FIUMI scritti=", n)
+	if not ResourceLoader.exists(gm.STRADE_FILE):
+		var r3 := Node3D.new()
+		r3.name = "Strade"
+		r3.position = Vector3(-world_off.x, 0.0, -world_off.y)
+		r3.set_meta("nota", "Un Path3D per strada (gruppo road_paths: vie principali con id numero, collegamenti ai luoghi con id testo; gruppo trails: sentieri verso gli ingressi). Punti in celle della mappa. Sposta i punti per cambiare il tracciato, nascondi o cancella per toglierla, aggiungi un Path3D per una strada nuova. Non cambiare le meta id, gruppo, orig.")
+		var ids: Array = []
+		var rows: Array = []
+		for id in gm.road_paths:
+			rows.append(["road_paths", id, gm.road_paths[id]])
+		for ti in gm.trails.size():
+			rows.append(["trails", ti, gm.trails[ti]])
+		for row: Array in rows:
+			var cells: Array = row[2]
+			if cells.size() < 2:
+				continue
+			var pts := _rdp(cells, 0.75)
+			var cv := Curve3D.new()
+			var orig := PackedVector2Array()
+			for q: Vector2 in pts:
+				cv.add_point(Vector3(q.x, 0.0, q.y))
+				orig.append(q)
+			var pt := Path3D.new()
+			pt.name = ("%s_%s" % [row[0], str(row[1])]).replace(":", "_").replace("/", "_")
+			pt.curve = cv
+			pt.set_meta("gruppo", row[0])
+			pt.set_meta("id", row[1])
+			pt.set_meta("orig", orig)
+			r3.add_child(pt)
+			pt.owner = r3
+			ids.append("%s|%s" % [row[0], str(row[1])])
+		r3.set_meta("ids", ids)
+		var ps3 := PackedScene.new()
+		if ps3.pack(r3) == OK:
+			ResourceSaver.save(ps3, ProjectSettings.globalize_path(gm.STRADE_FILE))
+		r3.free()
+		print("STRADE scritte=", ids.size())
+	if not ResourceLoader.exists(gm.LUOGHI_FILE):
+		var r4 := Node3D.new()
+		r4.name = "Luoghi"
+		r4.position = Vector3(-world_off.x, 0.0, -world_off.y)
+		r4.set_meta("nota", "Un Marker3D per luogo d'interesse, in celle della mappa. Sposta, nascondi, o duplica e cambia tpl (togliendo id) per aggiungerne uno. tpl validi: vedi data dei luoghi (PoiData).")
+		var ids: Array = []
+		for po: Dictionary in gm.pois:
+			var mk := Marker3D.new()
+			mk.name = str(po["n"]).capitalize().replace(" ", "")
+			mk.position = Vector3((po["cell"] as Vector2i).x, 0.0, (po["cell"] as Vector2i).y)
+			mk.gizmo_extents = 6.0
+			mk.set_meta("id", int(po["id"]))
+			mk.set_meta("tpl", str(po["tpl"]))
+			r4.add_child(mk, true)
+			mk.owner = r4
+			ids.append(int(po["id"]))
+		r4.set_meta("ids", ids)
+		var ps4 := PackedScene.new()
+		if ps4.pack(r4) == OK:
+			ResourceSaver.save(ps4, ProjectSettings.globalize_path(gm.LUOGHI_FILE))
+		r4.free()
+		print("LUOGHI scritti=", ids.size())
+	if not ResourceLoader.exists(gm.NEMICI_FILE):
+		var nx := ceili(float(Game.MW) / gm.CH)
+		var ny := ceili(float(Game.MH) / gm.CH)
+		for cy in ny + 1:
+			for cx in nx + 1:
+				gm.gen_chunk(cx, cy)
+		for cy in ny:
+			for cx in nx:
+				gm.finalize_chunk(Vector2i(cx, cy))
+		var r5 := Node3D.new()
+		r5.name = "Nemici"
+		r5.position = Vector3(-world_off.x, 0.0, -world_off.y)
+		r5.set_meta("nota", "Un Marker3D per nemico (celle della mappa), meta k (tipo), mult (forza), elite, tint. I gruppi sono le zone della logica, solo per ordine: un nemico spostato vale dove sta.")
+		var gruppi := {}
+		var n5 := 0
+		for e: Dictionary in gm.spawns:
+			if not e.has("fz"):
+				continue
+			var kz: Vector2i = e["fz"]
+			if not gruppi.has(kz):
+				var g := Node3D.new()
+				g.name = "zona_%d_%d" % [kz.x, kz.y]
+				r5.add_child(g)
+				g.owner = r5
+				gruppi[kz] = g
+			var mk := Marker3D.new()
+			mk.name = str(e["k"])
+			mk.position = Vector3((e["pos"] as Vector2).x / Game.TS, 0.0, (e["pos"] as Vector2).y / Game.TS)
+			mk.set_meta("k", str(e["k"]))
+			mk.set_meta("mult", float(e["mult"]))
+			if bool(e["elite"]):
+				mk.set_meta("elite", true)
+			if e["tint"] != Color.WHITE:
+				mk.set_meta("tint", e["tint"])
+			(gruppi[kz] as Node3D).add_child(mk, true)
+			mk.owner = r5
+			n5 += 1
+		var ps5 := PackedScene.new()
+		if ps5.pack(r5) == OK:
+			ResourceSaver.save(ps5, ProjectSettings.globalize_path(gm.NEMICI_FILE))
+		r5.free()
+		print("NEMICI scritti=", n5)
+	if not ResourceLoader.exists(VIE_FILE):
+		var r6 := Node3D.new()
+		r6.name = "ViaDelVillaggio"
+		r6.set_meta("nota", "Le vie del villaggio del motore 3D (coordinate del mondo 3D, come i blocchi). Un Path3D per via; meta larghezza = mezza larghezza. Spostare i punti sposta la via (le case dei blocchi restano dove sono).")
+		var n6 := 0
+		for pl: Array in vie_poly:
+			var cv := Curve3D.new()
+			for q: Vector2 in pl[0]:
+				cv.add_point(Vector3(q.x, 0.0, q.y))
+			var pt := Path3D.new()
+			n6 += 1
+			pt.name = "Via%d" % n6
+			pt.curve = cv
+			pt.set_meta("larghezza", float(pl[1]))
+			r6.add_child(pt)
+			pt.owner = r6
+		var ps6 := PackedScene.new()
+		if ps6.pack(r6) == OK:
+			ResourceSaver.save(ps6, ProjectSettings.globalize_path(VIE_FILE))
+		r6.free()
+		print("VIE del villaggio scritte=", n6)
+	if not ResourceLoader.exists(RILIEVI_FILE):
+		var r2 := Node3D.new()
+		r2.name = "Rilievi"
+		r2.set_meta("nota", "Ogni Marker3D visibile ritocca il terreno. Raggio = Gizmo Extents. meta modo: spiana (alla y del nodo) o alza (di meta 'di'). meta bordo: raccordo. Questi due esempi sono nascosti.")
+		for e in [["EsempioSpiana", "spiana", 0.0], ["EsempioAlza", "alza", 3.0]]:
+			var mk := Marker3D.new()
+			mk.name = e[0]
+			mk.gizmo_extents = 8.0
+			mk.position = Vector3(-30.0 if e[1] == "spiana" else -10.0, 1.0, 10.0)
+			mk.visible = false
+			mk.set_meta("modo", e[1])
+			mk.set_meta("bordo", 4.0)
+			if e[1] == "alza":
+				mk.set_meta("di", e[2])
+			r2.add_child(mk)
+			mk.owner = r2
+		var ps2 := PackedScene.new()
+		if ps2.pack(r2) == OK:
+			ResourceSaver.save(ps2, ProjectSettings.globalize_path(RILIEVI_FILE))
+		r2.free()
+		print("RILIEVI modello scritto")
+
+
+## semplifica un tracciato di celle (Ramer-Douglas-Peucker): i punti che restano sono celle del tracciato
+static func _rdp(cells: Array, tol: float) -> Array:
+	var pts: Array = []
+	for c: Vector2i in cells:
+		pts.append(Vector2(c))
+	var keep := PackedByteArray()
+	keep.resize(pts.size())
+	keep.fill(0)
+	keep[0] = 1
+	keep[pts.size() - 1] = 1
+	var stack: Array = [[0, pts.size() - 1]]
+	while not stack.is_empty():
+		var seg: Array = stack.pop_back()
+		var a: int = seg[0]
+		var b: int = seg[1]
+		var best := -1
+		var bd := tol
+		for i in range(a + 1, b):
+			var d := Geometry2D.get_closest_point_to_segment(pts[i], pts[a], pts[b]).distance_to(pts[i])
+			if d > bd:
+				bd = d
+				best = i
+		if best >= 0:
+			keep[best] = 1
+			stack.append([a, best])
+			stack.append([best, b])
+	var out: Array = []
+	for i in pts.size():
+		if keep[i] == 1:
+			out.append(pts[i])
+	return out
 
 
 func _elev_upload() -> void:
@@ -3369,7 +3835,10 @@ func _build_mark(builders: Array, cols: Array, lamps: Array) -> Dictionary:
 	var sizes: Array = []
 	for b: W3DBuilder in builders:
 		sizes.append([b.v.size(), b.reg.size(), b.breakables.size(), b.smokes.size(), b.pieces.size(), b.bodies.size()])
-	return {"builders": sizes, "cols": cols.size(), "lamps": lamps.size(), "doors": house_doors.keys()}
+	var regs: Array = []
+	for b: W3DBuilder in builders:
+		regs.append(b.registro.size() if b.registra and b.registro != null else -1)
+	return {"builders": sizes, "cols": cols.size(), "lamps": lamps.size(), "doors": house_doors.keys(), "registro": regs}
 
 
 func _build_rollback(mark: Dictionary, builders: Array, cols: Array, lamps: Array) -> void:
@@ -3383,12 +3852,17 @@ func _build_rollback(mark: Dictionary, builders: Array, cols: Array, lamps: Arra
 		b.smokes.resize(sizes[3])
 		b.pieces.resize(sizes[4])
 		b.bodies.resize(sizes[5])
+		var rs: int = (mark.get("registro", []) as Array)[n] if n < (mark.get("registro", []) as Array).size() else -1
+		if rs >= 0 and b.registro != null and b.registro.size() > rs:
+			b.registro.resize(rs)      # cuocendo: cio' che il codice ha tolto non finisce nella scena del blocco
 	cols.resize(mark["cols"])
 	lamps.resize(mark["lamps"])
 	var before: Array = mark["doors"]
 	for key in house_doors.keys():
 		if not before.has(key):
 			house_doors.erase(key)
+			house_door_orig.erase(key)
+			house_roofs.erase(key)
 
 
 func _guarding_roads() -> bool:
@@ -4028,7 +4502,8 @@ func _sync_doors() -> void:
 		doors_seen[key] = true
 		var dv: Vector3 = house_doors[key]
 		var gp := Vector2(dv.x, dv.y) + world_off
-		var dest := "int|house|%d|%d" % [roundi(gp.x), roundi(gp.y)]
+		var og: Vector2 = (house_door_orig.get(key, Vector2(dv.x, dv.y)) as Vector2) + world_off      # casa spostata: stesso interno
+		var dest := "int|house|%d|%d" % [roundi(og.x), roundi(og.y)]
 		var out := gp + Vector2(cos(dv.z), -sin(dv.z)) * 2.4
 		gm.doors.append({"pos": gp * 16.0, "hw": 0.0, "dest": dest, "cell": Vector2i(floori(out.x), floori(out.y)), "r": true})
 
@@ -4614,6 +5089,9 @@ func _world_init() -> void:
 	_gen_roads()
 	# il falo' del villaggio di gioco coincide con il primo falo' del motore: stesse strade organiche, stessa partenza
 	world_off = Vector2(gm.SEEDS[0]) + Vector2(3.5, 0.5) - (bonfires[1] as Vector2)
+	if not rilievi_fatti and ResourceLoader.exists(RILIEVI_FILE):
+		_rilievi_applica()
+		_elev_upload()
 	_clip_engine_roads()
 	_game_roads_build()
 	_merge_broken_keys()
@@ -4865,7 +5343,7 @@ func _mega_guardians(kind: String, mg: Vector2, yaw: float, r: RandomNumberGener
 		gm.spawns.append({"k": pool[r.randi() % pool.size()], "pos": gm.cell_pos(cc), "mult": mult, "elite": r.randf() < 0.15, "tint": tint})
 	for i in 1 + int(n >= 6) + int(n >= 12) * 2:
 		gm.add_champion(Vector2i(floori(mg.x), floori(mg.y)) + Vector2i(r.randi_range(-3, 3), r.randi_range(-3, 3)), 1.2)
-	var spot: Vector2 = W3DBig.loot_spot(kind)
+	var spot: Vector2 = W3DBig.tesoro(kind, mg - world_off)
 	var wl := Basis(Vector3.UP, yaw) * Vector3(spot.x, 0, spot.y)
 	var lc: Vector2i = gm.free_near(Vector2i(floori(mg.x + wl.x), floori(mg.y + wl.z)))
 	gm.add_prop("chest", lc)
@@ -5176,6 +5654,14 @@ func _process_inner(dt: float) -> void:
 		gm.player.position = Vector2(float(ex + 4), 592.0) * 16.0
 		print("EDGE first inside x=", ex)
 		bub_shot_t = lamp_t + 3.0
+	if OS.get_cmdline_user_args().has("--cuociaree") and world_on and lamp_t > 1.0 and not test_done:
+		test_done = true
+		_cuoci_aree()
+		get_tree().quit()
+	if OS.get_cmdline_user_args().has("--scrivifiumi") and world_on and lamp_t > 1.0 and not test_done:
+		test_done = true
+		_scrivi_fiumi_e_rilievi()
+		get_tree().quit()
 	if OS.get_cmdline_user_args().has("--cuoci") and world_on and lamp_t > 1.0 and not test_done:
 		# cuoce in scene di Godot (scenes/mondo/blocchi/) i blocchi attorno all'eroe che non ne hanno gia' una
 		test_done = true
@@ -5213,6 +5699,8 @@ func _process_inner(dt: float) -> void:
 		print("CUOCI blocchi=", cuoci_solo.size(), " attorno a ", pc, " pos ", pos)
 	if OS.get_cmdline_user_args().has("--blocchivedi") and world_on and lamp_t > 1.0 and not test_done:
 		test_done = true          # prova dei blocchi cotti: uno scatto all'avvio (o in --blocchivai=x,y, celle) e i conti
+		for mg in megas:
+			print("MEGA ", mg[0], " cella ", (mg[1] as Vector2) + world_off)
 		bub_shot_t = lamp_t + 3.0
 		for ta in OS.get_cmdline_user_args():
 			if str(ta).begins_with("--blocchivai="):
@@ -5221,7 +5709,14 @@ func _process_inner(dt: float) -> void:
 				bub_shot_t = lamp_t + 8.0
 	if OS.get_cmdline_user_args().has("--blocchivedi") and test_done and bub_shot_n >= 1:
 		print("BLOCCHI attesa %d ms" % [cotto_attesa_us / 1000])
-		print("BLOCCHI letti=%d in %d ms, liberi=%d, tolti=%d, blocchi=%d, eroe=%s" % [cotto_n, cotto_us / 1000, cotto_liberi, OggettiScene.tolti, chunks.size(), pos - world_off])
+		var nv := 0
+		var np := 0
+		var nb := 0
+		for kc in chunks:
+			nv += blocchi_dati.get(kc, []).size()
+			np += (chunks[kc].get("pieces", []) as Array).size()
+			nb += (chunks[kc].get("breakables", []) as Array).size()
+		print("BLOCCHI letti=%d in %d ms; nei blocchi visibili: nodi=%d pezzi=%d rompibili=%d, blocchi=%d, eroe=%s" % [cotto_n, cotto_us / 1000, nv, np, nb, chunks.size(), pos - world_off])
 		get_tree().quit()
 	if cuoci_on and test_done and Engine.get_process_frames() % 120 == 0:
 		print("CUOCI in coda=%d scritti=%d" % [jobs.size(), cuoci_fatti.size()])

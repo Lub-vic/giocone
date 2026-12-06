@@ -103,10 +103,16 @@ static func pick_big(bio: int, r: RandomNumberGenerator) -> String:
 static func build(k: String, o: W3DBuilder, p: Vector2, yaw: float, r: RandomNumberGenerator, cols: Array, lamps: Array) -> bool:
 	if not KINDS.has(k):
 		return false
+	var t := Transform3D(Basis(Vector3.UP, yaw), Vector3(p.x, 0.0, p.y))
 	if W3DBig.KINDS.has(k):
+		# grandi strutture (5 dic): scene di Godot (scenes/oggetti/<tipo>/), variante scelta dal punto. Stanno dove le mette
+		# il piano del mondo (strade, guardiani e forziere sono calcolati li'): non finiscono nelle scene dei blocchi
+		var tg := str(OggettiScene.GRANDI.get(k, ""))
+		if OggettiScene.ha(tg):
+			OggettiScene._aggiungi(o, OggettiScene.variante_punto(tg, p), t, cols, lamps)
+			return true
 		W3DBig.build(k, o, p, yaw, r, cols, lamps)
 		return true
-	var t := Transform3D(Basis(Vector3.UP, yaw), Vector3(p.x, 0.0, p.y))
 	# le strutture naturali e piccole sono scene di Godot (scenes/oggetti/<tipo>/, OggettiScene.STRUTTURE)
 	if OggettiScene.metti(o, str(OggettiScene.STRUTTURE.get(k, "")), t, p, r, cols, lamps, false):
 		return true

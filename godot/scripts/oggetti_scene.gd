@@ -32,7 +32,29 @@ const TIPI := {
 	"canneto": ["Canneto", 4], "pozza_di_fango": ["Pozza di fango", 3], "rovine_di_marmo": ["Rovine di marmo", 4],
 	"guglia_di_basalto": ["Guglia di basalto", 4], "cumulo_di_cenere": ["Cumulo di cenere", 3],
 	"blocchi_di_ghiaccio": ["Blocchi di ghiaccio", 4],
+	# edifici (5 dic): la casa e' il corpo (muri, tetto, camino, porta, finestre); la meta "casa" ne da' le misure, che
+	# decidono porta e tetto per le insegne. Il contorno (vialetto, recinto, cortile) lo fa il codice
+	"casa": ["Casa (le misure stanno nella meta 'casa': porta a x = w/2, z = dz)", 12],
+	"mulino": ["Mulino a vento", 3], "granaio": ["Granaio", 3], "stalla": ["Stalla", 3],
+	"capanna_del_cacciatore": ["Capanna del cacciatore", 3], "torre_di_vedetta": ["Torre di vedetta in legno", 3],
+	"palafitta": ["Palafitta della palude", 3], "rifugio_di_ghiaccio": ["Rifugio di ghiaccio", 3],
+	"fornace": ["Fornace con ciminiera", 3],
+	"cappella": ["Cappella con campanile", 3], "mausoleo": ["Mausoleo", 3],
+	"lastra": ["Lastra del vialetto", 3],
+	# grandi strutture: stanno dove le mette il piano del mondo; il segnaposto "Tesoro" (Marker3D) e' dove va il forziere
+	"castello_in_rovina": ["Castello in rovina", 1], "monastero_in_rovina": ["Monastero in rovina", 3],
+	"forte_di_palizzata": ["Forte di palizzata", 3], "anfiteatro_in_rovina": ["Anfiteatro in rovina", 3],
+	"villaggio_abbandonato": ["Villaggio abbandonato", 3], "ingresso_di_miniera": ["Ingresso di miniera", 3],
+	"tempio_nel_ghiaccio": ["Tempio nel ghiaccio", 3], "accampamento_di_banditi": ["Accampamento di banditi", 3],
 }
+## i tipi che c'erano quando sono state cotte le prime scene dei blocchi (quelle senza la meta "tipi")
+const TIPI_PRIMI_BLOCCHI := ["quercia", "pino", "abete_innevato", "cipresso", "salice", "albero_bruciato", "albero_secco",
+	"cespuglio", "masso", "tronco_caduto", "barile", "cassa", "fieno", "legnaia", "carro", "panca", "cartello",
+	"spaventapasseri", "pozzo", "forca", "pira", "lampione", "palo_recinto", "assi_recinto", "lapide", "croce", "obelisco",
+	"sarcofago", "tomba_aperta", "tumulo", "lapide_spezzata", "covoni", "edicola", "arco_in_rovina", "campanile_crollato",
+	"cerchio_di_menhir", "albero_gigante", "cerchio_di_funghi", "funghi_giganti", "stagno", "guglie_di_ghiaccio",
+	"bocca_di_lava", "colonne_crollate", "ometto_di_pietre", "arco_di_roccia", "carcassa_gigante", "mangrovia", "canneto",
+	"pozza_di_fango", "rovine_di_marmo", "guglia_di_basalto", "cumulo_di_cenere", "blocchi_di_ghiaccio"]
 ## strutture dei biomi (W3DStructs.KINDS) -> tipo
 const STRUTTURE := {
 	"hay_stacks": "covoni", "shrine": "edicola", "ruined_arch": "arco_in_rovina", "bell_frame": "campanile_crollato",
@@ -42,6 +64,29 @@ const STRUTTURE := {
 	"bone_ribs": "carcassa_gigante", "mangrove": "mangrovia", "reed_clump": "canneto", "mud_pool": "pozza_di_fango",
 	"marble_rubble": "rovine_di_marmo", "basalt_spire": "guglia_di_basalto", "ash_mound": "cumulo_di_cenere",
 	"ice_boulder": "blocchi_di_ghiaccio",
+	"mill": "mulino", "barn": "granaio", "stable": "stalla", "hunter_lodge": "capanna_del_cacciatore",
+	"watchtower": "torre_di_vedetta", "swamp_hut": "palafitta", "ice_cabin": "rifugio_di_ghiaccio", "smelter": "fornace",
+}
+## gli edifici si fanno come li faceva il mondo (colori piu' saturi e contrastati, trame dipinte dal materiale); gli
+## oggetti disegnati (alberi, cespugli, arredi) restano come sono stati approvati
+const EDIFICI := ["casa", "cappella", "mausoleo", "lastra", "mulino", "granaio", "stalla", "capanna_del_cacciatore",
+	"torre_di_vedetta", "palafitta", "rifugio_di_ghiaccio", "fornace", "castello_in_rovina", "monastero_in_rovina",
+	"forte_di_palizzata", "anfiteatro_in_rovina", "villaggio_abbandonato", "ingresso_di_miniera", "tempio_nel_ghiaccio",
+	"accampamento_di_banditi", "cattedrale"]
+
+
+## un costruttore come quello degli edifici e degli oggetti del mondo (W3D._enqueue)
+static func costruttore_mondo(o: W3DBuilder) -> void:
+	o.sat = 1.55
+	o.con = 1.45
+	o.auto_mat = true
+
+
+## grandi strutture (W3DBig.KINDS) -> tipo
+const GRANDI := {
+	"castle_ruin": "castello_in_rovina", "monastery_ruin": "monastero_in_rovina", "palisade_fort": "forte_di_palizzata",
+	"arena_ruin": "anfiteatro_in_rovina", "ghost_village": "villaggio_abbandonato", "mine_entrance": "ingresso_di_miniera",
+	"ice_temple": "tempio_nel_ghiaccio", "bandit_camp": "accampamento_di_banditi",
 }
 ## le tombe del cimitero: soglia del tiro a caso -> tipo (come il vecchio _grave_item)
 const TOMBE := [[0.28, "lapide"], [0.5, "croce"], [0.62, "obelisco"], [0.74, "sarcofago"], [0.84, "tomba_aperta"],
@@ -49,7 +94,6 @@ const TOMBE := [[0.28, "lapide"], [0.5, "croce"], [0.62, "obelisco"], [0.74, "sa
 
 ## mentre si costruiscono varianti nuove dal codice: le scene non si usano
 static var spento := false
-static var tolti := 0            # oggetti di blocchi cotti che la scena non ha piu' (prove)
 
 static var _cache := {}          # tipo -> Array di varianti appiattite {v, c, mt, cols, lamps, path}
 static var _per_path := {}       # percorso della variante -> la stessa variante appiattita
@@ -127,17 +171,11 @@ static func metti(o: W3DBuilder, tipo: String, t: Transform3D, _p: Vector2, r: R
 	var lst: Array = _cache[tipo]
 	var d: Dictionary = lst[r.randi() % lst.size()]
 	var t2 := t * Transform3D(Basis(Vector3.UP, r.randf() * TAU), Vector3.ZERO) if gira else t
-	if o.cotto_on:          # blocco cotto in una scena: l'oggetto e' il suo nodo (spostato, cambiato o tolto in Godot)
-		var q: Array = o.cotto.get(chiave(tipo, t.origin), [])
-		if q.is_empty():
-			tolti += 1
-			return true
-		var e: Dictionary = q.pop_front()
-		e["usato"] = true
-		_aggiungi(o, e["d"], e["t"], cols, lamps, e["tinta"])
+	if o.cotto_on and o.cotto_tipi.has(tipo):     # blocco cotto in una scena: i suoi nodi sono gia' stati messi tutti
 		return true
 	if o.registra:
-		o.registro.append({"tipo": tipo, "path": str(d.get("path", "")), "t": t2, "tinta": tinta, "key": chiave(tipo, t.origin)})
+		o.registro.append({"tipo": tipo, "path": str(d.get("path", "")), "t": t2, "tinta": tinta, "key": chiave(tipo, t.origin),
+			"b": o, "v0": o.v.size(), "v1": o.v.size() + (d["v"] as PackedVector3Array).size()})
 	_aggiungi(o, d, t2, cols, lamps, tinta)
 	return true
 
@@ -150,6 +188,46 @@ static func chiave(tipo: String, at: Vector3) -> String:
 ## un oggetto gia' appiattito (un nodo piazzato a mano) nel punto di t
 static func metti_dati(o: W3DBuilder, d: Dictionary, t: Transform3D, cols: Array, lamps: Array) -> void:
 	_aggiungi(o, d, t, cols, lamps)
+
+
+## la variante di casa dello stile `style` con le misure piu' vicine (se di quello stile non ce n'e', tra tutte)
+static func casa_vicina(style: int, w: float, d: float) -> Dictionary:
+	var best := {}
+	var bs := INF
+	for q: Dictionary in _cache.get("casa", []):
+		var mc: Dictionary = q.get("casa", {})
+		if mc.is_empty():
+			continue
+		var sc := pow(float(mc["w"]) - w, 2.0) + pow(float(mc["d"]) - d, 2.0) + (0.0 if int(mc.get("style", -1)) == style else 100.0)
+		if sc < bs:
+			bs = sc
+			best = q
+	return best
+
+
+## la variante del tipo che tocca al punto p (sempre la stessa per quel punto)
+static func variante_punto(tipo: String, p: Vector2) -> Dictionary:
+	var lst: Array = _cache.get(tipo, [])
+	if lst.is_empty():
+		return {}
+	return lst[posmod(hash(Vector2i(roundi(p.x * 10.0), roundi(p.y * 10.0))), lst.size())]
+
+
+## una scena fuori dai tipi (la cattedrale cotta su misura): caricata e appiattita una volta sola
+static func dati_file(path: String) -> Dictionary:
+	if _per_path.has(path):
+		return _per_path[path]
+	if not ResourceLoader.exists(path):
+		return {}
+	var ps := ResourceLoader.load(path) as PackedScene
+	if ps == null:
+		return {}
+	var root := ps.instantiate()
+	var d := appiattisci(root)
+	root.free()
+	d["path"] = path
+	_per_path[path] = d
+	return d
 
 
 ## la variante salvata in `path` (gia' caricata), o vuoto
@@ -204,6 +282,8 @@ static func _aggiungi(o: W3DBuilder, d: Dictionary, t: Transform3D, cols: Array,
 		cols.append(_sposta(e, t))
 	for e in d["lamps"]:
 		lamps.append(_sposta(e, t))
+	for f in d.get("fumi", []):
+		o.smokes.append(t * (f as Vector3))
 
 
 ## una collisione (["c", centro, raggio] o ["b", centro, mezze misure, rotazione]) o una luce (Vector4) portata nel mondo
@@ -232,7 +312,8 @@ static func _sposta(e: Variant, t: Transform3D) -> Variant:
 ## materiale), materiale/disegno
 static func appiattisci(root: Node) -> Dictionary:
 	var d := {"v": PackedVector3Array(), "c": PackedColorArray(), "mt": PackedFloat32Array(),
-		"cols": root.get_meta("cols", []), "lamps": root.get_meta("lamps", [])}
+		"cols": root.get_meta("cols", []), "lamps": root.get_meta("lamps", []), "fumi": root.get_meta("fumi", []),
+		"casa": root.get_meta("casa", {}), "segni": {}}
 	_raccogli(root, Transform3D.IDENTITY, d, true)
 	return d
 
@@ -244,6 +325,8 @@ static func _raccogli(n: Node, xf: Transform3D, d: Dictionary, is_root: bool) ->
 			return
 		if not is_root:
 			x = xf * (n as Node3D).transform
+	if n is Marker3D:
+		d["segni"][str(n.name)] = x.origin
 	if n is MeshInstance3D and (n as MeshInstance3D).mesh != null:
 		_pezzo(n as MeshInstance3D, x, d)
 	for ch in n.get_children():
@@ -302,6 +385,8 @@ static func w3d() -> W3D:
 static func nuova_variante(tipo: String, seme: int) -> String:
 	var o := W3DBuilder.new()
 	o.parti_on = true
+	if EDIFICI.has(tipo):
+		costruttore_mondo(o)
 	o.rn.seed = seme
 	var r := RandomNumberGenerator.new()
 	r.seed = seme
@@ -313,6 +398,8 @@ static func nuova_variante(tipo: String, seme: int) -> String:
 		o = W3DBuilder.new()
 		o.parti_on = true
 		o.auto_parti = true
+		if EDIFICI.has(tipo):
+			costruttore_mondo(o)
 		o.rn.seed = seme
 		r.seed = seme
 		cols.clear()
@@ -365,10 +452,25 @@ static func _genera(tipo: String, o: W3DBuilder, r: RandomNumberGenerator, cols:
 		"pira": w._pyre(o, p, r, cols, lamps)
 		"lampione": w._lamp_post(o, p, lamps, cols)
 		"palo_recinto": w._palo_recinto_d(o, r)
-		"assi_recinto": w._assi_recinto_d(o, r)
+		"lastra": w._lastra_d(o, r)
+		"assi_recinto":
+			w._assi_recinto_d(o, r)
+			cols.append(["b", Vector2.ZERO, Vector2(0.8, 0.15), 0.0])
+		"cappella": w._chapel_codice(o, p, 0.0, r, cols, lamps)
+		"mausoleo": w._mausoleum_codice(o, p, 0.0, r, cols, lamps)
+		"casa":
+			var info := w._house_corpo(o, p, 0.0, r, lamps, int(r.seed) + 977)
+			info.erase("t")
+			o.meta["casa"] = info
+			cols.append(["b", Vector2.ZERO, Vector2(float(info["w"]) * 0.5 + 0.4, float(info["d"]) * 0.5 + 0.4), 0.0])
 		_:
 			if TOMBE.any(func(x: Array) -> bool: return x[1] == tipo):
 				w._tomba_d(o, tipo, r, cols, lamps)
+			elif GRANDI.values().has(tipo):
+				var kk := str(GRANDI.find_key(tipo))
+				W3DBig.build(kk, o, p, 0.0, r, cols, lamps)
+				var sp := W3DBig.loot_spot(kk)
+				o.meta["segni"] = {"Tesoro": Vector3(sp.x, 0.0, sp.y)}
 			elif STRUTTURE.values().has(tipo):
 				W3DStructs.build(str(STRUTTURE.find_key(tipo)), o, p, 0.0, r, cols, lamps)
 			else:
@@ -383,6 +485,18 @@ static func scena_da(o: W3DBuilder, tipo: String, cols: Array, lamps: Array) -> 
 	root.name = tipo.capitalize().replace(" ", "")
 	root.set_meta("cols", cols)
 	root.set_meta("lamps", lamps)
+	if not o.smokes.is_empty():
+		root.set_meta("fumi", o.smokes.duplicate())
+	for k in o.meta:
+		if k == "segni":
+			for nome in o.meta[k]:       # segnaposto (il tesoro delle grandi strutture): si spostano in Godot
+				var mk := Marker3D.new()
+				mk.name = str(nome)
+				mk.position = o.meta[k][nome]
+				root.add_child(mk)
+				mk.owner = root
+		else:
+			root.set_meta(k, o.meta[k])
 	var parti: Array = o.parti.duplicate()
 	if parti.is_empty() or int(parti[0][1]) > 0:
 		parti.push_front(["corpo", 0])

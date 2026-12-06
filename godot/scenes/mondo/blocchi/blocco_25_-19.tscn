@@ -1,76 +1,147 @@
 [gd_scene format=3]
 
-[ext_resource type="PackedScene" path="res://scenes/oggetti/masso/masso_1.tscn" id="1_o0gq3"]
-[ext_resource type="PackedScene" path="res://scenes/oggetti/albero_secco/albero_secco_4.tscn" id="2_877gl"]
-[ext_resource type="PackedScene" path="res://scenes/oggetti/abete_innevato/abete_innevato_4.tscn" id="3_1jbuu"]
-[ext_resource type="PackedScene" path="res://scenes/oggetti/abete_innevato/abete_innevato_5.tscn" id="4_norjk"]
-[ext_resource type="PackedScene" path="res://scenes/oggetti/abete_innevato/abete_innevato_1.tscn" id="5_fpo6h"]
-[ext_resource type="PackedScene" path="res://scenes/oggetti/albero_secco/albero_secco_1.tscn" id="6_uhjul"]
-[ext_resource type="PackedScene" path="res://scenes/oggetti/abete_innevato/abete_innevato_2.tscn" id="7_6n26n"]
-[ext_resource type="PackedScene" path="res://scenes/oggetti/blocchi_di_ghiaccio/blocchi_di_ghiaccio_3.tscn" id="8_ypfdu"]
-[ext_resource type="PackedScene" path="res://scenes/oggetti/blocchi_di_ghiaccio/blocchi_di_ghiaccio_2.tscn" id="9_ecw4n"]
+[ext_resource type="PackedScene" path="res://scenes/oggetti/masso/masso_1.tscn" id="1_knw6b"]
+[ext_resource type="PackedScene" path="res://scenes/oggetti/albero_secco/albero_secco_4.tscn" id="2_afg4q"]
+[ext_resource type="PackedScene" path="res://scenes/oggetti/abete_innevato/abete_innevato_4.tscn" id="3_ja1md"]
+[ext_resource type="PackedScene" path="res://scenes/oggetti/abete_innevato/abete_innevato_5.tscn" id="4_am5fp"]
+[ext_resource type="PackedScene" path="res://scenes/oggetti/abete_innevato/abete_innevato_1.tscn" id="5_c745f"]
+[ext_resource type="PackedScene" path="res://scenes/oggetti/albero_secco/albero_secco_1.tscn" id="6_5nls1"]
+[ext_resource type="PackedScene" path="res://scenes/oggetti/abete_innevato/abete_innevato_2.tscn" id="7_112sn"]
+[ext_resource type="PackedScene" path="res://scenes/oggetti/blocchi_di_ghiaccio/blocchi_di_ghiaccio_3.tscn" id="8_u6kcq"]
+[ext_resource type="PackedScene" path="res://scenes/oggetti/blocchi_di_ghiaccio/blocchi_di_ghiaccio_2.tscn" id="9_s8cg8"]
 
-[node name="Blocco_25_-19" type="Node3D" unique_id=1653049229]
+[node name="Blocco_25_-19" type="Node3D" unique_id=1446661656]
 metadata/blocco = Vector2i(25, -19)
-metadata/nota = "Oggetti del blocco 25,-19 del mondo (coordinate = mondo 3D). Spostali, cancellali, duplicali, aggiungine: il gioco li prende da qui. 'gen' dice dove li metteva il codice: non cambiarla."
+metadata/tipi = ["quercia", "pino", "abete_innevato", "cipresso", "salice", "albero_bruciato", "albero_secco", "cespuglio", "masso", "tronco_caduto", "barile", "cassa", "fieno", "legnaia", "carro", "panca", "cartello", "spaventapasseri", "pozzo", "forca", "pira", "lampione", "palo_recinto", "assi_recinto", "lapide", "croce", "obelisco", "sarcofago", "tomba_aperta", "tumulo", "lapide_spezzata", "covoni", "edicola", "arco_in_rovina", "campanile_crollato", "cerchio_di_menhir", "albero_gigante", "cerchio_di_funghi", "funghi_giganti", "stagno", "guglie_di_ghiaccio", "bocca_di_lava", "colonne_crollate", "ometto_di_pietre", "arco_di_roccia", "carcassa_gigante", "mangrovia", "canneto", "pozza_di_fango", "rovine_di_marmo", "guglia_di_basalto", "cumulo_di_cenere", "blocchi_di_ghiaccio", "casa", "mulino", "granaio", "stalla", "capanna_del_cacciatore", "torre_di_vedetta", "palafitta", "rifugio_di_ghiaccio", "fornace", "cappella", "mausoleo", "lastra", "castello_in_rovina", "monastero_in_rovina", "forte_di_palizzata", "anfiteatro_in_rovina", "villaggio_abbandonato", "ingresso_di_miniera", "tempio_nel_ghiaccio", "accampamento_di_banditi"]
+metadata/nota = "Oggetti del blocco 25,-19 del mondo (coordinate = mondo 3D). Spostali, cancellali, duplicali, aggiungine: il gioco li prende da qui. 'pezzo' dice se si distrugge o si rompe (barili, casse, recinti): lasciala com'e'."
 
-[node name="masso_1" type="Node3D" parent="." unique_id=372684347 instance=ExtResource("1_o0gq3")]
+[node name="masso_1" type="Node3D" parent="." unique_id=372684347 instance=ExtResource("1_knw6b")]
 transform = Transform3D(-1.3401256, 0, 0.22948486, 0, 1.3596323, 0, -0.22948486, 0, -1.3401256, 625.78076, 0, -439.51498)
 metadata/cols = [["c", Vector2(0, 0), 0.62]]
 metadata/lamps = []
 metadata/gen = "masso@62578,-43951"
+metadata/pezzo = {
+"dp": Vector2(0, 0),
+"id": "s62578,-43951,rock",
+"kind": "rock",
+"o0": Vector2(625.78076, -439.51498),
+"r": 1.019724190235138
+}
 metadata/tinta = Color(1.2, 1.4, 1.64, 1)
 
-[node name="albero_secco_1" type="Node3D" parent="." unique_id=683148529 instance=ExtResource("2_877gl")]
+[node name="albero_secco_1" type="Node3D" parent="." unique_id=683148529 instance=ExtResource("2_afg4q")]
 transform = Transform3D(0.16570878, 0, 0.9861747, 0, 1, 0, -0.9861747, 0, 0.16570878, 619.20856, 0, -451.65213)
 metadata/cols = [["c", Vector2(0, 0), 0.5]]
 metadata/lamps = []
 metadata/gen = "albero_secco@61921,-45165"
+metadata/pezzo = {
+"dp": Vector2(0, 0),
+"id": "g61921,-45165",
+"kind": "tree",
+"o0": Vector2(619.20856, -451.65213),
+"r": 0.0
+}
 
-[node name="abete_innevato_1" type="Node3D" parent="." unique_id=654564950 instance=ExtResource("3_1jbuu")]
+[node name="abete_innevato_1" type="Node3D" parent="." unique_id=654564950 instance=ExtResource("3_ja1md")]
 transform = Transform3D(0.99563885, 0, 0.09329103, 0, 1, 0, -0.09329103, 0, 0.99563885, 600.54736, 0, -444.83432)
 metadata/cols = [["c", Vector2(0, 0), 0.4869807]]
 metadata/lamps = []
 metadata/gen = "abete_innevato@60055,-44483"
+metadata/pezzo = {
+"dp": Vector2(0, 0),
+"id": "g60055,-44483",
+"kind": "snow_pine",
+"o0": Vector2(600.54736, -444.83432),
+"r": 0.0
+}
 
-[node name="abete_innevato_2" type="Node3D" parent="." unique_id=287119147 instance=ExtResource("3_1jbuu")]
+[node name="abete_innevato_2" type="Node3D" parent="." unique_id=1298649616 instance=ExtResource("3_ja1md")]
 transform = Transform3D(0.37097782, 0, 0.92864174, 0, 1, 0, -0.92864174, 0, 0.37097782, 600.22205, 0, -441.4451)
 metadata/cols = [["c", Vector2(0, 0), 0.4869807]]
 metadata/lamps = []
 metadata/gen = "abete_innevato@60022,-44145"
+metadata/pezzo = {
+"dp": Vector2(0, 0),
+"id": "g60022,-44145",
+"kind": "snow_pine",
+"o0": Vector2(600.22205, -441.4451),
+"r": 0.0
+}
 
-[node name="abete_innevato_3" type="Node3D" parent="." unique_id=1115176666 instance=ExtResource("4_norjk")]
+[node name="abete_innevato_3" type="Node3D" parent="." unique_id=1115176666 instance=ExtResource("4_am5fp")]
 transform = Transform3D(-0.27699167, 0, -0.9608723, 0, 1, 0, 0.9608723, 0, -0.27699167, 620.3543, 0, -435.9664)
 metadata/cols = [["c", Vector2(0, 0), 0.6533875]]
 metadata/lamps = []
 metadata/gen = "abete_innevato@62035,-43597"
+metadata/pezzo = {
+"dp": Vector2(0, 0),
+"id": "g62035,-43597",
+"kind": "snow_pine",
+"o0": Vector2(620.3543, -435.9664),
+"r": 0.0
+}
 
-[node name="abete_innevato_4" type="Node3D" parent="." unique_id=1244455535 instance=ExtResource("5_fpo6h")]
+[node name="abete_innevato_4" type="Node3D" parent="." unique_id=1244455535 instance=ExtResource("5_c745f")]
 transform = Transform3D(-0.6461469, 0, 0.7632131, 0, 1, 0, -0.7632131, 0, -0.6461469, 626.70593, 0, -436.29156)
 metadata/cols = [["c", Vector2(0, 0), 0.46379876]]
 metadata/lamps = []
 metadata/gen = "abete_innevato@62671,-43629"
+metadata/pezzo = {
+"dp": Vector2(0, 0),
+"id": "g62671,-43629",
+"kind": "snow_pine",
+"o0": Vector2(626.70593, -436.29156),
+"r": 0.0
+}
 
-[node name="albero_secco_2" type="Node3D" parent="." unique_id=749770506 instance=ExtResource("6_uhjul")]
+[node name="albero_secco_2" type="Node3D" parent="." unique_id=749770506 instance=ExtResource("6_5nls1")]
 transform = Transform3D(-0.9404619, 0, -0.3398992, 0, 1, 0, 0.3398992, 0, -0.9404619, 610.084, 0, -430.8798)
 metadata/cols = [["c", Vector2(0, 0), 0.5]]
 metadata/lamps = []
 metadata/gen = "albero_secco@61008,-43088"
+metadata/pezzo = {
+"dp": Vector2(0, 0),
+"id": "g61008,-43088",
+"kind": "tree",
+"o0": Vector2(610.084, -430.8798),
+"r": 0.0
+}
 
-[node name="abete_innevato_5" type="Node3D" parent="." unique_id=1742551018 instance=ExtResource("7_6n26n")]
+[node name="abete_innevato_5" type="Node3D" parent="." unique_id=1742551018 instance=ExtResource("7_112sn")]
 transform = Transform3D(-0.9781257, 0, -0.20801497, 0, 1, 0, 0.20801497, 0, -0.9781257, 618.9283, 0, -433.89935)
 metadata/cols = [["c", Vector2(0, 0), 0.6736749]]
 metadata/lamps = []
 metadata/gen = "abete_innevato@61893,-43390"
+metadata/pezzo = {
+"dp": Vector2(0, 0),
+"id": "g61893,-43390",
+"kind": "snow_pine",
+"o0": Vector2(618.9283, -433.89935),
+"r": 0.0
+}
 
-[node name="blocchi_di_ghiaccio_1" type="Node3D" parent="." unique_id=324505885 instance=ExtResource("8_ypfdu")]
+[node name="blocchi_di_ghiaccio_1" type="Node3D" parent="." unique_id=324505885 instance=ExtResource("8_u6kcq")]
 transform = Transform3D(-0.22001503, 0, -0.9754965, 0, 1, 0, 0.9754965, 0, -0.22001503, 617.1959, 0, -448.51236)
 metadata/cols = [["c", Vector2(0, 0), 1.3]]
 metadata/lamps = []
 metadata/gen = "blocchi_di_ghiaccio@61720,-44851"
+metadata/pezzo = {
+"dp": Vector2(0, 0),
+"id": "g61720,-44851",
+"kind": "ice_boulder",
+"o0": Vector2(617.1959, -448.51236),
+"r": 0.0
+}
 
-[node name="blocchi_di_ghiaccio_2" type="Node3D" parent="." unique_id=1693305514 instance=ExtResource("9_ecw4n")]
+[node name="blocchi_di_ghiaccio_2" type="Node3D" parent="." unique_id=1693305514 instance=ExtResource("9_s8cg8")]
 transform = Transform3D(0.9969592, 0, 0.07792541, 0, 1, 0, -0.07792541, 0, 0.9969592, 621.0987, 0, -443.8735)
 metadata/cols = [["c", Vector2(0, 0), 1.3]]
 metadata/lamps = []
 metadata/gen = "blocchi_di_ghiaccio@62110,-44387"
+metadata/pezzo = {
+"dp": Vector2(0, 0),
+"id": "g62110,-44387",
+"kind": "ice_boulder",
+"o0": Vector2(621.0987, -443.8735),
+"r": 0.0
+}

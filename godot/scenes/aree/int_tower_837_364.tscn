@@ -1,0 +1,631 @@
+[gd_scene format=4]
+
+[ext_resource type="TileSet" path="res://scenes/aree/pianta.tres" id="1_5s56g"]
+[ext_resource type="Texture2D" path="res://assets/sprites/door_top.png" id="2_usokw"]
+[ext_resource type="Texture2D" path="res://assets/sprites/rack_top.png" id="3_wavxe"]
+[ext_resource type="Texture2D" path="res://assets/sprites/chair_top.png" id="4_mmwmq"]
+[ext_resource type="Texture2D" path="res://assets/sprites/barrel_top.png" id="5_vgdc6"]
+[ext_resource type="Texture2D" path="res://assets/sprites/lamp_top.png" id="6_x6lew"]
+[ext_resource type="Texture2D" path="res://assets/sprites/bed_top.png" id="7_f2jiy"]
+[ext_resource type="Texture2D" path="res://assets/sprites/wardrobe_top.png" id="8_jfemv"]
+[ext_resource type="Texture2D" path="res://assets/sprites/rug_top_0.png" id="9_jf8d2"]
+[ext_resource type="Texture2D" path="res://assets/sprites/chest.png" id="10_t3s8y"]
+[ext_resource type="Texture2D" path="res://assets/sprites/skeleton.png" id="11_yypih"]
+[ext_resource type="Texture2D" path="res://assets/sprites/gargoyle.png" id="12_h1g2q"]
+[ext_resource type="Texture2D" path="res://assets/sprites/skel_archer.png" id="13_aaohg"]
+[ext_resource type="Texture2D" path="res://assets/sprites/frost_mage.png" id="14_ydagq"]
+
+[node name="Area" type="Node2D" unique_id=813917164]
+metadata/nota = "Pianta: celle dipinte = pavimento, vuote = muro. Oggetti: angolo in alto a sinistra = cella (16 px). Non cambiare le meta via e kind. Nemici: meta k, mult, elite, tint. Arredi3D: arredi del 3D (centro, rotazione = verso; meta k = dec:tipo). temi = tema 3D di ogni stanza (0 cripta, 1 tesoro, 2 prigione, 3 santuario, 4 magazzino)."
+metadata/mw = 46
+metadata/mh = 36
+metadata/rooms = Array[Rect2i]([Rect2i(9, 17, 7, 7), Rect2i(35, 15, 7, 6), Rect2i(18, 8, 6, 6)])
+metadata/themes = Array[int]([0, 0, 0])
+metadata/exit_cell = Vector2i(12, 23)
+metadata/boss_kind = ""
+metadata/boss_pos = Vector2(200, 760)
+metadata/boss_tint = Color(1, 1, 1, 1)
+metadata/camp_locks = [Vector2(488, 306), Vector2(808, 306), Vector2(504, 162), Vector2(792, 162)]
+metadata/temi = [1, 4, 4]
+
+[node name="Pianta" type="TileMapLayer" parent="." unique_id=1658119327]
+tile_map_data = PackedByteArray("AAASAAgAAAABAAAAAAATAAgAAAABAAAAAAAUAAgAAAABAAAAAAAVAAgAAAABAAAAAAAWAAgAAAABAAAAAAAXAAgAAAABAAAAAAASAAkAAAABAAAAAAATAAkAAAABAAAAAAAUAAkAAAABAAAAAAAVAAkAAAABAAAAAAAWAAkAAAABAAAAAAAXAAkAAAABAAAAAAASAAoAAAABAAAAAAATAAoAAAABAAAAAAAUAAoAAAABAAAAAAAVAAoAAAABAAAAAAAWAAoAAAABAAAAAAAXAAoAAAABAAAAAAASAAsAAAABAAAAAAATAAsAAAABAAAAAAAUAAsAAAABAAAAAAAVAAsAAAABAAAAAAAWAAsAAAABAAAAAAAXAAsAAAABAAAAAAASAAwAAAABAAAAAAATAAwAAAABAAAAAAAUAAwAAAABAAAAAAAVAAwAAAABAAAAAAAWAAwAAAABAAAAAAAXAAwAAAABAAAAAAASAA0AAAABAAAAAAATAA0AAAABAAAAAAAUAA0AAAABAAAAAAAVAA0AAAABAAAAAAAWAA0AAAABAAAAAAAXAA0AAAABAAAAAAAVAA4AAAABAAAAAAAWAA4AAAABAAAAAAAVAA8AAAABAAAAAAAWAA8AAAABAAAAAAAjAA8AAAABAAAAAAAkAA8AAAABAAAAAAAlAA8AAAABAAAAAAAmAA8AAAABAAAAAAAnAA8AAAABAAAAAAAoAA8AAAABAAAAAAApAA8AAAABAAAAAAAVABAAAAABAAAAAAAWABAAAAABAAAAAAAjABAAAAABAAAAAAAkABAAAAABAAAAAAAlABAAAAABAAAAAAAmABAAAAABAAAAAAAnABAAAAABAAAAAAAoABAAAAABAAAAAAApABAAAAABAAAAAAAJABEAAAABAAAAAAAKABEAAAABAAAAAAALABEAAAABAAAAAAAMABEAAAABAAAAAAANABEAAAABAAAAAAAOABEAAAABAAAAAAAPABEAAAABAAAAAAAVABEAAAABAAAAAAAWABEAAAABAAAAAAAjABEAAAABAAAAAAAkABEAAAABAAAAAAAlABEAAAABAAAAAAAmABEAAAABAAAAAAAnABEAAAABAAAAAAAoABEAAAABAAAAAAApABEAAAABAAAAAAAJABIAAAABAAAAAAAKABIAAAABAAAAAAALABIAAAABAAAAAAAMABIAAAABAAAAAAANABIAAAABAAAAAAAOABIAAAABAAAAAAAPABIAAAABAAAAAAAQABIAAAABAAAAAAARABIAAAABAAAAAAASABIAAAABAAAAAAATABIAAAABAAAAAAAUABIAAAABAAAAAAAVABIAAAABAAAAAAAWABIAAAABAAAAAAAXABIAAAABAAAAAAAYABIAAAABAAAAAAAZABIAAAABAAAAAAAaABIAAAABAAAAAAAbABIAAAABAAAAAAAcABIAAAABAAAAAAAdABIAAAABAAAAAAAeABIAAAABAAAAAAAfABIAAAABAAAAAAAgABIAAAABAAAAAAAhABIAAAABAAAAAAAiABIAAAABAAAAAAAjABIAAAABAAAAAAAkABIAAAABAAAAAAAlABIAAAABAAAAAAAmABIAAAABAAAAAAAnABIAAAABAAAAAAAoABIAAAABAAAAAAApABIAAAABAAAAAAAJABMAAAABAAAAAAAKABMAAAABAAAAAAALABMAAAABAAAAAAAMABMAAAABAAAAAAANABMAAAABAAAAAAAOABMAAAABAAAAAAAPABMAAAABAAAAAAAQABMAAAABAAAAAAARABMAAAABAAAAAAASABMAAAABAAAAAAATABMAAAABAAAAAAAUABMAAAABAAAAAAAVABMAAAABAAAAAAAWABMAAAABAAAAAAAXABMAAAABAAAAAAAYABMAAAABAAAAAAAZABMAAAABAAAAAAAaABMAAAABAAAAAAAbABMAAAABAAAAAAAcABMAAAABAAAAAAAdABMAAAABAAAAAAAeABMAAAABAAAAAAAfABMAAAABAAAAAAAgABMAAAABAAAAAAAhABMAAAABAAAAAAAiABMAAAABAAAAAAAjABMAAAABAAAAAAAkABMAAAABAAAAAAAlABMAAAABAAAAAAAmABMAAAABAAAAAAAnABMAAAABAAAAAAAoABMAAAABAAAAAAApABMAAAABAAAAAAAJABQAAAABAAAAAAAKABQAAAABAAAAAAALABQAAAABAAAAAAAMABQAAAABAAAAAAANABQAAAABAAAAAAAOABQAAAABAAAAAAAPABQAAAABAAAAAAAQABQAAAABAAAAAAARABQAAAABAAAAAAASABQAAAABAAAAAAATABQAAAABAAAAAAAUABQAAAABAAAAAAAVABQAAAABAAAAAAAWABQAAAABAAAAAAAXABQAAAABAAAAAAAYABQAAAABAAAAAAAZABQAAAABAAAAAAAaABQAAAABAAAAAAAbABQAAAABAAAAAAAcABQAAAABAAAAAAAdABQAAAABAAAAAAAeABQAAAABAAAAAAAfABQAAAABAAAAAAAgABQAAAABAAAAAAAhABQAAAABAAAAAAAiABQAAAABAAAAAAAjABQAAAABAAAAAAAkABQAAAABAAAAAAAlABQAAAABAAAAAAAmABQAAAABAAAAAAAnABQAAAABAAAAAAAoABQAAAABAAAAAAApABQAAAABAAAAAAAJABUAAAABAAAAAAAKABUAAAABAAAAAAALABUAAAABAAAAAAAMABUAAAABAAAAAAANABUAAAABAAAAAAAOABUAAAABAAAAAAAPABUAAAABAAAAAAAQABUAAAABAAAAAAARABUAAAABAAAAAAASABUAAAABAAAAAAATABUAAAABAAAAAAAUABUAAAABAAAAAAAVABUAAAABAAAAAAAWABUAAAABAAAAAAAXABUAAAABAAAAAAAYABUAAAABAAAAAAAZABUAAAABAAAAAAAaABUAAAABAAAAAAAbABUAAAABAAAAAAAcABUAAAABAAAAAAAdABUAAAABAAAAAAAeABUAAAABAAAAAAAfABUAAAABAAAAAAAgABUAAAABAAAAAAAhABUAAAABAAAAAAAiABUAAAABAAAAAAAjABUAAAABAAAAAAAkABUAAAABAAAAAAAlABUAAAABAAAAAAAJABYAAAABAAAAAAAKABYAAAABAAAAAAALABYAAAABAAAAAAAMABYAAAABAAAAAAANABYAAAABAAAAAAAOABYAAAABAAAAAAAPABYAAAABAAAAAAAJABcAAAABAAAAAAAKABcAAAABAAAAAAALABcAAAABAAAAAAAMABcAAAABAAAAAAANABcAAAABAAAAAAAOABcAAAABAAAAAAAPABcAAAABAAAAAAA=")
+tile_set = ExtResource("1_5s56g")
+
+[node name="Torce" type="Node2D" parent="." unique_id=1298496076]
+
+[node name="Torcia" type="Marker2D" parent="Torce" unique_id=2023659884]
+position = Vector2(360, 120)
+
+[node name="Torcia2" type="Marker2D" parent="Torce" unique_id=13549161]
+position = Vector2(616, 232)
+
+[node name="Torcia3" type="Marker2D" parent="Torce" unique_id=2083303427]
+position = Vector2(200, 264)
+
+[node name="Torcia4" type="Marker2D" parent="Torce" unique_id=2111430176]
+position = Vector2(216, 264)
+
+[node name="Torcia5" type="Marker2D" parent="Torce" unique_id=342919406]
+position = Vector2(392, 280)
+
+[node name="Oggetti" type="Node2D" parent="." unique_id=1047295339]
+y_sort_enabled = true
+
+[node name="exit" type="Sprite2D" parent="Oggetti" unique_id=1506089050]
+position = Vector2(192, 368)
+texture = ExtResource("2_usokw")
+centered = false
+metadata/via = "uscita"
+metadata/kind = "exit"
+
+[node name="rack_top" type="Sprite2D" parent="Oggetti" unique_id=1584145690]
+position = Vector2(160, 272)
+texture = ExtResource("3_wavxe")
+centered = false
+metadata/via = "try_place"
+metadata/kind = "rack_top"
+
+[node name="rack_top2" type="Sprite2D" parent="Oggetti" unique_id=976540582]
+position = Vector2(208, 272)
+texture = ExtResource("3_wavxe")
+centered = false
+metadata/via = "try_place"
+metadata/kind = "rack_top"
+
+[node name="chair_top" type="Sprite2D" parent="Oggetti" unique_id=1683751541]
+position = Vector2(176, 304)
+texture = ExtResource("4_mmwmq")
+centered = false
+metadata/via = "try_place"
+metadata/kind = "chair_top"
+
+[node name="chair_top2" type="Sprite2D" parent="Oggetti" unique_id=1350240281]
+position = Vector2(160, 320)
+texture = ExtResource("4_mmwmq")
+centered = false
+metadata/via = "try_place"
+metadata/kind = "chair_top"
+
+[node name="barrel_top" type="Sprite2D" parent="Oggetti" unique_id=924248649]
+position = Vector2(224, 368)
+texture = ExtResource("5_vgdc6")
+centered = false
+metadata/via = "try_place"
+metadata/kind = "barrel_top"
+
+[node name="barrel_top2" type="Sprite2D" parent="Oggetti" unique_id=197255633]
+position = Vector2(160, 368)
+texture = ExtResource("5_vgdc6")
+centered = false
+metadata/via = "try_place"
+metadata/kind = "barrel_top"
+
+[node name="lamp_top" type="Sprite2D" parent="Oggetti" unique_id=1233009444]
+position = Vector2(160, 288)
+texture = ExtResource("6_x6lew")
+centered = false
+metadata/via = "try_place"
+metadata/kind = "lamp_top"
+metadata/fx = true
+
+[node name="bed_top" type="Sprite2D" parent="Oggetti" unique_id=1752270928]
+position = Vector2(608, 240)
+texture = ExtResource("7_f2jiy")
+centered = false
+metadata/via = "try_place"
+metadata/kind = "bed_top"
+
+[node name="bed_top2" type="Sprite2D" parent="Oggetti" unique_id=2132303876]
+position = Vector2(576, 240)
+texture = ExtResource("7_f2jiy")
+centered = false
+metadata/via = "try_place"
+metadata/kind = "bed_top"
+
+[node name="wardrobe_top" type="Sprite2D" parent="Oggetti" unique_id=202571719]
+position = Vector2(608, 256)
+texture = ExtResource("8_jfemv")
+centered = false
+metadata/via = "try_place"
+metadata/kind = "wardrobe_top"
+
+[node name="rug_top_0" type="Sprite2D" parent="Oggetti" unique_id=344673635]
+position = Vector2(592, 288)
+texture = ExtResource("9_jf8d2")
+centered = false
+metadata/via = "decor"
+metadata/kind = "rug_top_0"
+
+[node name="chest" type="Sprite2D" parent="Oggetti" unique_id=2037162899]
+position = Vector2(304, 192)
+texture = ExtResource("10_t3s8y")
+centered = false
+metadata/via = "add_prop"
+metadata/kind = "chest"
+
+[node name="Nemici" type="Node2D" parent="." unique_id=1700972394]
+
+[node name="skeleton" type="Sprite2D" parent="Nemici" unique_id=24215275]
+position = Vector2(584, 280)
+texture = ExtResource("11_yypih")
+metadata/k = "skeleton"
+metadata/mult = 1.3
+metadata/elite = false
+
+[node name="skeleton2" type="Sprite2D" parent="Nemici" unique_id=249409217]
+position = Vector2(584, 312)
+texture = ExtResource("11_yypih")
+metadata/k = "skeleton"
+metadata/mult = 1.3
+metadata/elite = false
+
+[node name="gargoyle" type="Sprite2D" parent="Nemici" unique_id=1019334976]
+position = Vector2(312, 168)
+texture = ExtResource("12_h1g2q")
+metadata/k = "gargoyle"
+metadata/mult = 1.3
+metadata/elite = false
+
+[node name="skel_archer" type="Sprite2D" parent="Nemici" unique_id=2131829377]
+position = Vector2(312, 184)
+texture = ExtResource("13_aaohg")
+metadata/k = "skel_archer"
+metadata/mult = 1.3
+metadata/elite = false
+
+[node name="skeleton3" type="Sprite2D" parent="Nemici" unique_id=1709170727]
+position = Vector2(344, 152)
+texture = ExtResource("11_yypih")
+metadata/k = "skeleton"
+metadata/mult = 1.3
+metadata/elite = false
+
+[node name="frost_mage" type="Sprite2D" parent="Nemici" unique_id=688840996]
+position = Vector2(328, 152)
+texture = ExtResource("14_ydagq")
+metadata/k = "frost_mage"
+metadata/mult = 1.2
+metadata/elite = false
+
+[node name="Arredi3D" type="Node2D" parent="." unique_id=480559827]
+
+[node name="w_pillar" type="Marker2D" parent="Arredi3D" unique_id=103493246]
+position = Vector2(344, 128)
+rotation = 1.5707964
+gizmo_extents = 6.0
+metadata/k = "dec:w_pillar"
+metadata/st = "695"
+metadata/os = "0"
+
+[node name="w_skulls" type="Marker2D" parent="Arredi3D" unique_id=1260160306]
+position = Vector2(360, 128)
+rotation = 1.5707964
+gizmo_extents = 6.0
+metadata/k = "dec:w_skulls"
+metadata/st = "592"
+metadata/os = "0"
+
+[node name="w_web" type="Marker2D" parent="Arredi3D" unique_id=1460089815]
+position = Vector2(288, 184)
+gizmo_extents = 6.0
+metadata/k = "dec:w_web"
+metadata/st = "718"
+metadata/os = "0"
+
+[node name="w_niche" type="Marker2D" parent="Arredi3D" unique_id=940738606]
+position = Vector2(384, 184)
+rotation = -3.1415927
+gizmo_extents = 6.0
+metadata/k = "dec:w_niche"
+metadata/st = "605"
+metadata/os = "0"
+
+[node name="w_pillar2" type="Marker2D" parent="Arredi3D" unique_id=1974636944]
+position = Vector2(384, 200)
+rotation = -3.1415927
+gizmo_extents = 6.0
+metadata/k = "dec:w_pillar"
+metadata/st = "696"
+metadata/os = "0"
+
+[node name="w_chains" type="Marker2D" parent="Arredi3D" unique_id=1969506625]
+position = Vector2(288, 216)
+gizmo_extents = 6.0
+metadata/k = "dec:w_chains"
+metadata/st = "643"
+metadata/os = "0"
+
+[node name="w_niche2" type="Marker2D" parent="Arredi3D" unique_id=1351043245]
+position = Vector2(384, 216)
+rotation = -3.1415927
+gizmo_extents = 6.0
+metadata/k = "dec:w_niche"
+metadata/st = "692"
+metadata/os = "0"
+
+[node name="w_pillar3" type="Marker2D" parent="Arredi3D" unique_id=648821432]
+position = Vector2(296, 224)
+rotation = -1.5707964
+gizmo_extents = 6.0
+metadata/k = "dec:w_pillar"
+metadata/st = "628"
+metadata/os = "0"
+
+[node name="w_pillar4" type="Marker2D" parent="Arredi3D" unique_id=1550476368]
+position = Vector2(368, 232)
+rotation = -3.1415927
+gizmo_extents = 6.0
+metadata/k = "dec:w_pillar"
+metadata/st = "589"
+metadata/os = "0"
+
+[node name="w_web2" type="Marker2D" parent="Arredi3D" unique_id=346356078]
+position = Vector2(584, 240)
+rotation = 1.5707964
+gizmo_extents = 6.0
+metadata/k = "dec:w_web"
+metadata/st = "740"
+metadata/os = "0"
+
+[node name="w_pillar5" type="Marker2D" parent="Arredi3D" unique_id=1153003181]
+position = Vector2(632, 240)
+rotation = 1.5707964
+gizmo_extents = 6.0
+metadata/k = "dec:w_pillar"
+metadata/st = "627"
+metadata/os = "0"
+
+[node name="w_banner" type="Marker2D" parent="Arredi3D" unique_id=1033228466]
+position = Vector2(648, 240)
+rotation = 1.5707964
+gizmo_extents = 6.0
+metadata/k = "dec:w_banner"
+metadata/st = "604"
+metadata/os = "0"
+
+[node name="w_chains2" type="Marker2D" parent="Arredi3D" unique_id=582110521]
+position = Vector2(560, 248)
+gizmo_extents = 6.0
+metadata/k = "dec:w_chains"
+metadata/st = "653"
+metadata/os = "0"
+
+[node name="w_banner2" type="Marker2D" parent="Arredi3D" unique_id=1146393200]
+position = Vector2(152, 272)
+rotation = 1.5707964
+gizmo_extents = 6.0
+metadata/k = "dec:w_banner"
+metadata/st = "743"
+metadata/os = "0"
+
+[node name="w_skulls2" type="Marker2D" parent="Arredi3D" unique_id=1092488666]
+position = Vector2(168, 272)
+rotation = 1.5707964
+gizmo_extents = 6.0
+metadata/k = "dec:w_skulls"
+metadata/st = "628"
+metadata/os = "0"
+
+[node name="w_pillar6" type="Marker2D" parent="Arredi3D" unique_id=192571093]
+position = Vector2(184, 272)
+rotation = 1.5707964
+gizmo_extents = 6.0
+metadata/k = "dec:w_pillar"
+metadata/st = "606"
+metadata/os = "0"
+
+[node name="w_pillar7" type="Marker2D" parent="Arredi3D" unique_id=1654812899]
+position = Vector2(200, 272)
+rotation = 1.5707964
+gizmo_extents = 6.0
+metadata/k = "dec:w_pillar"
+metadata/st = "628"
+metadata/os = "0"
+
+[node name="w_pillar8" type="Marker2D" parent="Arredi3D" unique_id=1613747491]
+position = Vector2(216, 272)
+rotation = 1.5707964
+gizmo_extents = 6.0
+metadata/k = "dec:w_pillar"
+metadata/st = "740"
+metadata/os = "0"
+
+[node name="w_pillar9" type="Marker2D" parent="Arredi3D" unique_id=980467027]
+position = Vector2(248, 272)
+rotation = 1.5707964
+gizmo_extents = 6.0
+metadata/k = "dec:w_pillar"
+metadata/st = "607"
+metadata/os = "0"
+
+[node name="w_pillar10" type="Marker2D" parent="Arredi3D" unique_id=1295318996]
+position = Vector2(256, 280)
+rotation = -3.1415927
+gizmo_extents = 6.0
+metadata/k = "dec:w_pillar"
+metadata/st = "660"
+metadata/os = "0"
+
+[node name="w_skulls3" type="Marker2D" parent="Arredi3D" unique_id=2119876675]
+position = Vector2(280, 288)
+rotation = 1.5707964
+gizmo_extents = 6.0
+metadata/k = "dec:w_skulls"
+metadata/st = "666"
+metadata/os = "0"
+
+[node name="w_pillar11" type="Marker2D" parent="Arredi3D" unique_id=1761834914]
+position = Vector2(440, 288)
+rotation = 1.5707964
+gizmo_extents = 6.0
+metadata/k = "dec:w_pillar"
+metadata/st = "654"
+metadata/os = "0"
+
+[node name="w_skulls4" type="Marker2D" parent="Arredi3D" unique_id=811523784]
+position = Vector2(488, 288)
+rotation = 1.5707964
+gizmo_extents = 6.0
+metadata/k = "dec:w_skulls"
+metadata/st = "575"
+metadata/os = "0"
+
+[node name="w_pillar12" type="Marker2D" parent="Arredi3D" unique_id=1715514420]
+position = Vector2(504, 288)
+rotation = 1.5707964
+gizmo_extents = 6.0
+metadata/k = "dec:w_pillar"
+metadata/st = "592"
+metadata/os = "0"
+
+[node name="w_pillar13" type="Marker2D" parent="Arredi3D" unique_id=1319660167]
+position = Vector2(520, 288)
+rotation = 1.5707964
+gizmo_extents = 6.0
+metadata/k = "dec:w_pillar"
+metadata/st = "757"
+metadata/os = "0"
+
+[node name="w_banner3" type="Marker2D" parent="Arredi3D" unique_id=135327729]
+position = Vector2(144, 328)
+gizmo_extents = 6.0
+metadata/k = "dec:w_banner"
+metadata/st = "610"
+metadata/os = "0"
+
+[node name="w_banner4" type="Marker2D" parent="Arredi3D" unique_id=1795675065]
+position = Vector2(672, 328)
+rotation = -3.1415927
+gizmo_extents = 6.0
+metadata/k = "dec:w_banner"
+metadata/st = "579"
+metadata/os = "0"
+
+[node name="w_web3" type="Marker2D" parent="Arredi3D" unique_id=320527386]
+position = Vector2(608, 344)
+rotation = -3.1415927
+gizmo_extents = 6.0
+metadata/k = "dec:w_web"
+metadata/st = "696"
+metadata/os = "0"
+
+[node name="w_chains3" type="Marker2D" parent="Arredi3D" unique_id=820455975]
+position = Vector2(632, 336)
+rotation = -1.5707964
+gizmo_extents = 6.0
+metadata/k = "dec:w_chains"
+metadata/st = "641"
+metadata/os = "0"
+
+[node name="w_skulls5" type="Marker2D" parent="Arredi3D" unique_id=661646936]
+position = Vector2(144, 360)
+gizmo_extents = 6.0
+metadata/k = "dec:w_skulls"
+metadata/st = "599"
+metadata/os = "0"
+
+[node name="w_pillar14" type="Marker2D" parent="Arredi3D" unique_id=251261473]
+position = Vector2(264, 352)
+rotation = -1.5707964
+gizmo_extents = 6.0
+metadata/k = "dec:w_pillar"
+metadata/st = "749"
+metadata/os = "0"
+
+[node name="w_pillar15" type="Marker2D" parent="Arredi3D" unique_id=1931507536]
+position = Vector2(328, 352)
+rotation = -1.5707964
+gizmo_extents = 6.0
+metadata/k = "dec:w_pillar"
+metadata/st = "610"
+metadata/os = "0"
+
+[node name="w_pillar16" type="Marker2D" parent="Arredi3D" unique_id=1128582366]
+position = Vector2(360, 352)
+rotation = -1.5707964
+gizmo_extents = 6.0
+metadata/k = "dec:w_pillar"
+metadata/st = "560"
+metadata/os = "0"
+
+[node name="w_pillar17" type="Marker2D" parent="Arredi3D" unique_id=1593064355]
+position = Vector2(376, 352)
+rotation = -1.5707964
+gizmo_extents = 6.0
+metadata/k = "dec:w_pillar"
+metadata/st = "753"
+metadata/os = "0"
+
+[node name="w_niche3" type="Marker2D" parent="Arredi3D" unique_id=250759023]
+position = Vector2(408, 352)
+rotation = -1.5707964
+gizmo_extents = 6.0
+metadata/k = "dec:w_niche"
+metadata/st = "589"
+metadata/os = "0"
+
+[node name="w_pillar18" type="Marker2D" parent="Arredi3D" unique_id=2146089900]
+position = Vector2(440, 352)
+rotation = -1.5707964
+gizmo_extents = 6.0
+metadata/k = "dec:w_pillar"
+metadata/st = "724"
+metadata/os = "0"
+
+[node name="w_chains4" type="Marker2D" parent="Arredi3D" unique_id=723742939]
+position = Vector2(472, 352)
+rotation = -1.5707964
+gizmo_extents = 6.0
+metadata/k = "dec:w_chains"
+metadata/st = "651"
+metadata/os = "0"
+
+[node name="w_pillar19" type="Marker2D" parent="Arredi3D" unique_id=486591521]
+position = Vector2(536, 352)
+rotation = -1.5707964
+gizmo_extents = 6.0
+metadata/k = "dec:w_pillar"
+metadata/st = "603"
+metadata/os = "0"
+
+[node name="w_skulls6" type="Marker2D" parent="Arredi3D" unique_id=1140544932]
+position = Vector2(568, 352)
+rotation = -1.5707964
+gizmo_extents = 6.0
+metadata/k = "dec:w_skulls"
+metadata/st = "736"
+metadata/os = "0"
+
+[node name="w_banner5" type="Marker2D" parent="Arredi3D" unique_id=604533605]
+position = Vector2(144, 376)
+gizmo_extents = 6.0
+metadata/k = "dec:w_banner"
+metadata/st = "695"
+metadata/os = "0"
+
+[node name="w_chains5" type="Marker2D" parent="Arredi3D" unique_id=1259504227]
+position = Vector2(168, 384)
+rotation = -1.5707964
+gizmo_extents = 6.0
+metadata/k = "dec:w_chains"
+metadata/st = "566"
+metadata/os = "0"
+
+[node name="w_pillar20" type="Marker2D" parent="Arredi3D" unique_id=345781588]
+position = Vector2(184, 384)
+rotation = -1.5707964
+gizmo_extents = 6.0
+metadata/k = "dec:w_pillar"
+metadata/st = "755"
+metadata/os = "0"
+
+[node name="w_pillar21" type="Marker2D" parent="Arredi3D" unique_id=1149495533]
+position = Vector2(216, 384)
+rotation = -1.5707964
+gizmo_extents = 6.0
+metadata/k = "dec:w_pillar"
+metadata/st = "630"
+metadata/os = "0"
+
+[node name="candles" type="Marker2D" parent="Arredi3D" unique_id=1074390010]
+position = Vector2(360, 168)
+gizmo_extents = 6.0
+metadata/k = "dec:candles"
+metadata/st = "0"
+metadata/os = "0"
+
+[node name="candles2" type="Marker2D" parent="Arredi3D" unique_id=1911423033]
+position = Vector2(664, 280)
+gizmo_extents = 6.0
+metadata/k = "dec:candles"
+metadata/st = "0"
+metadata/os = "0"
+
+[node name="candles3" type="Marker2D" parent="Arredi3D" unique_id=282596816]
+position = Vector2(584, 296)
+gizmo_extents = 6.0
+metadata/k = "dec:candles"
+metadata/st = "0"
+metadata/os = "0"
+
+[node name="candles4" type="Marker2D" parent="Arredi3D" unique_id=1250840575]
+position = Vector2(504, 344)
+gizmo_extents = 6.0
+metadata/k = "dec:candles"
+metadata/st = "0"
+metadata/os = "0"
+
+[node name="candles5" type="Marker2D" parent="Arredi3D" unique_id=804779578]
+position = Vector2(152, 376)
+gizmo_extents = 6.0
+metadata/k = "dec:candles"
+metadata/st = "0"
+metadata/os = "0"
+
+[node name="brazier" type="Marker2D" parent="Arredi3D" unique_id=1552264276]
+position = Vector2(152, 280)
+gizmo_extents = 6.0
+metadata/k = "dec:brazier"
+metadata/st = "-4319192635426630893"
+metadata/os = "0"
+
+[node name="brazier2" type="Marker2D" parent="Arredi3D" unique_id=1082252620]
+position = Vector2(248, 280)
+gizmo_extents = 6.0
+metadata/k = "dec:brazier"
+metadata/st = "-4319192635426630893"
+metadata/os = "0"
+
+[node name="barrels" type="Marker2D" parent="Arredi3D" unique_id=2136707361]
+position = Vector2(656, 328)
+rotation = -3.1415927
+gizmo_extents = 6.0
+metadata/k = "dec:barrels"
+metadata/st = "-2836340204869799827"
+metadata/os = "0"
+
+[node name="chest" type="Marker2D" parent="Arredi3D" unique_id=954577299]
+position = Vector2(664, 288)
+rotation = 1.5707964
+gizmo_extents = 6.0
+metadata/k = "dec:chest"
+metadata/st = "1823728605025040693"
+metadata/os = "0"
+
+[node name="barrels2" type="Marker2D" parent="Arredi3D" unique_id=451593657]
+position = Vector2(656, 248)
+gizmo_extents = 6.0
+metadata/k = "dec:barrels"
+metadata/st = "6050084419763366905"
+metadata/os = "0"
+
+[node name="barrels3" type="Marker2D" parent="Arredi3D" unique_id=1220464664]
+position = Vector2(304, 136)
+gizmo_extents = 6.0
+metadata/k = "dec:barrels"
+metadata/st = "5557128351130407916"
+metadata/os = "0"
+
+[node name="barrels4" type="Marker2D" parent="Arredi3D" unique_id=1148005240]
+position = Vector2(320, 216)
+rotation = -3.1415927
+gizmo_extents = 6.0
+metadata/k = "dec:barrels"
+metadata/st = "-8008423899359162476"
+metadata/os = "0"
+
+[node name="chest2" type="Marker2D" parent="Arredi3D" unique_id=530485114]
+position = Vector2(376, 176)
+rotation = 1.5707964
+gizmo_extents = 6.0
+metadata/k = "dec:chest"
+metadata/st = "8877991767653402684"
+metadata/os = "0"
+
+[node name="barrels5" type="Marker2D" parent="Arredi3D" unique_id=1588621259]
+position = Vector2(368, 136)
+gizmo_extents = 6.0
+metadata/k = "dec:barrels"
+metadata/st = "-715948566020924048"
+metadata/os = "0"

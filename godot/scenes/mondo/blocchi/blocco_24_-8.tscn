@@ -1,28 +1,50 @@
 [gd_scene format=3]
 
-[ext_resource type="PackedScene" path="res://scenes/oggetti/masso/masso_2.tscn" id="1_mbhwe"]
-[ext_resource type="PackedScene" path="res://scenes/oggetti/cipresso/cipresso_5.tscn" id="2_ji1uv"]
-[ext_resource type="PackedScene" path="res://scenes/oggetti/rovine_di_marmo/rovine_di_marmo_3.tscn" id="3_1k1k4"]
+[ext_resource type="PackedScene" path="res://scenes/oggetti/masso/masso_2.tscn" id="1_py6e2"]
+[ext_resource type="PackedScene" path="res://scenes/oggetti/cipresso/cipresso_5.tscn" id="2_8w5uo"]
+[ext_resource type="PackedScene" path="res://scenes/oggetti/rovine_di_marmo/rovine_di_marmo_3.tscn" id="3_lifdl"]
 
-[node name="Blocco_24_-8" type="Node3D" unique_id=2115027119]
+[node name="Blocco_24_-8" type="Node3D" unique_id=1479450710]
 metadata/blocco = Vector2i(24, -8)
-metadata/nota = "Oggetti del blocco 24,-8 del mondo (coordinate = mondo 3D). Spostali, cancellali, duplicali, aggiungine: il gioco li prende da qui. 'gen' dice dove li metteva il codice: non cambiarla."
+metadata/tipi = ["quercia", "pino", "abete_innevato", "cipresso", "salice", "albero_bruciato", "albero_secco", "cespuglio", "masso", "tronco_caduto", "barile", "cassa", "fieno", "legnaia", "carro", "panca", "cartello", "spaventapasseri", "pozzo", "forca", "pira", "lampione", "palo_recinto", "assi_recinto", "lapide", "croce", "obelisco", "sarcofago", "tomba_aperta", "tumulo", "lapide_spezzata", "covoni", "edicola", "arco_in_rovina", "campanile_crollato", "cerchio_di_menhir", "albero_gigante", "cerchio_di_funghi", "funghi_giganti", "stagno", "guglie_di_ghiaccio", "bocca_di_lava", "colonne_crollate", "ometto_di_pietre", "arco_di_roccia", "carcassa_gigante", "mangrovia", "canneto", "pozza_di_fango", "rovine_di_marmo", "guglia_di_basalto", "cumulo_di_cenere", "blocchi_di_ghiaccio", "casa", "mulino", "granaio", "stalla", "capanna_del_cacciatore", "torre_di_vedetta", "palafitta", "rifugio_di_ghiaccio", "fornace", "cappella", "mausoleo", "lastra", "castello_in_rovina", "monastero_in_rovina", "forte_di_palizzata", "anfiteatro_in_rovina", "villaggio_abbandonato", "ingresso_di_miniera", "tempio_nel_ghiaccio", "accampamento_di_banditi"]
+metadata/nota = "Oggetti del blocco 24,-8 del mondo (coordinate = mondo 3D). Spostali, cancellali, duplicali, aggiungine: il gioco li prende da qui. 'pezzo' dice se si distrugge o si rompe (barili, casse, recinti): lasciala com'e'."
 
-[node name="masso_1" type="Node3D" parent="." unique_id=30092509 instance=ExtResource("1_mbhwe")]
+[node name="masso_1" type="Node3D" parent="." unique_id=30092509 instance=ExtResource("1_py6e2")]
 transform = Transform3D(1.117452, 0, 1.2422082, 0, 1.6708622, 0, -1.2422082, 0, 1.117452, 593.90515, 0, -190.41164)
 metadata/cols = [["c", Vector2(0, 0), 0.62]]
 metadata/lamps = []
 metadata/gen = "masso@59391,-19041"
+metadata/pezzo = {
+"dp": Vector2(0, 0),
+"id": "s59391,-19041,rock",
+"kind": "rock",
+"o0": Vector2(593.90515, -190.41164),
+"r": 1.2531466
+}
 metadata/tinta = Color(0.72, 0.68, 0.8, 1)
 
-[node name="cipresso_1" type="Node3D" parent="." unique_id=1550820728 instance=ExtResource("2_ji1uv")]
+[node name="cipresso_1" type="Node3D" parent="." unique_id=1550820728 instance=ExtResource("2_8w5uo")]
 transform = Transform3D(-0.5582999, 0, 0.8296392, 0, 1, 0, -0.8296392, 0, -0.5582999, 590.0401, 0, -190.70285)
 metadata/cols = [["c", Vector2(0, 0), 0.35]]
 metadata/lamps = []
 metadata/gen = "cipresso@59004,-19070"
+metadata/pezzo = {
+"dp": Vector2(0, 0),
+"id": "g59004,-19070",
+"kind": "cypress",
+"o0": Vector2(590.0401, -190.70285),
+"r": 0.0
+}
 
-[node name="rovine_di_marmo_1" type="Node3D" parent="." unique_id=1958601395 instance=ExtResource("3_1k1k4")]
+[node name="rovine_di_marmo_1" type="Node3D" parent="." unique_id=1958601395 instance=ExtResource("3_lifdl")]
 transform = Transform3D(0.49768105, 0, -0.8673601, 0, 1, 0, 0.8673601, 0, 0.49768105, 600.82996, 0, -165.11522)
 metadata/cols = [["c", Vector2(0, 0), 1.1]]
 metadata/lamps = []
 metadata/gen = "rovine_di_marmo@60083,-16512"
+metadata/pezzo = {
+"dp": Vector2(0, 0),
+"id": "g60083,-16512",
+"kind": "marble_rubble",
+"o0": Vector2(600.82996, -165.11522),
+"r": 0.0
+}

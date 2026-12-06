@@ -39,6 +39,7 @@ var grid_road_fn := Callable()    # se valido: le strade vengono dalla mappa di 
 var no_base_houses := false
 var bio_fn := Callable()          # (Vector2 punto) -> indice di bioma (0 = villaggio)
 var vp: SubViewport
+static var aa_livello := 0       # antialias scelto nelle opzioni: 0 spento (bordi netti), 1 = 2x, 2 = 4x, 3 = 8x
 var sheet := false
 var extra_mats: Array = []
 var shadow_disc := false
@@ -200,13 +201,19 @@ func _exit_tree() -> void:
 	get_window().content_scale_size = Vector2i(480, 270)
 
 
+## antialias delle opzioni (MSAA sul mondo 3D); spento = bordi netti come prima
+func apply_aa() -> void:
+	if vp != null:
+		vp.msaa_3d = [Viewport.MSAA_DISABLED, Viewport.MSAA_2X, Viewport.MSAA_4X, Viewport.MSAA_8X][clampi(aa_livello, 0, 3)]
+
+
 func _build_view() -> void:
 	vp = SubViewport.new()
 	vp.size = RES[res_i]
 	vp.own_world_3d = true
 	vp.render_target_update_mode = SubViewport.UPDATE_ALWAYS
-	vp.msaa_3d = Viewport.MSAA_DISABLED   # niente antialiasing: bordi netti
 	add_child(vp)
+	apply_aa()
 	env = Environment.new()
 	env.background_mode = Environment.BG_COLOR
 	env.background_color = Color(0.01, 0.008, 0.02)
@@ -311,10 +318,18 @@ func _new_world() -> void:
 
 
 # ------------------------------------------------------------------ strade
+## VIE DEL VILLAGGIO (5 dic): scenes/mondo/vie_villaggio.tscn, un Path3D per via (coordinate del mondo 3D, meta
+## "larghezza"). Se c'e', le vie vengono da li'; i falo' e il punto di partenza restano quelli del generatore (tutto il
+## mondo e' allineato al falo' del villaggio)
+const VIE_FILE := "res://scenes/mondo/vie_villaggio.tscn"
+var vie_poly: Array = []      # [punti, larghezza] come li fa il generatore
+
+
 func _gen_roads() -> void:
 	segs_a.clear()
 	segs_b.clear()
 	segs_w.clear()
+	vie_poly.clear()
 	var r := RandomNumberGenerator.new()
 	r.seed = seed_v
 	var p := Vector2(-130, r.randf_range(-14, 14))
@@ -341,9 +356,36 @@ func _gen_roads() -> void:
 			h2 += r.randfn(0.0, 0.22)
 			q += Vector2.from_angle(h2) * 10.0
 		_add_poly(pts, 1.9)
+	_vie_da_scena()
+
+
+func _vie_da_scena() -> void:
+	if not ResourceLoader.exists(VIE_FILE):
+		return
+	var ps := ResourceLoader.load(VIE_FILE) as PackedScene
+	if ps == null:
+		return
+	var root := ps.instantiate()
+	segs_a.clear()
+	segs_b.clear()
+	segs_w.clear()
+	for ch in root.get_children():
+		if not (ch is Path3D) or (ch as Path3D).curve == null or not (ch as Node3D).visible:
+			continue
+		var pt := ch as Path3D
+		var w := float(pt.get_meta("larghezza", 2.0))
+		var line := pt.curve.tessellate(4, 4.0)
+		for i in line.size() - 1:
+			var a3: Vector3 = pt.transform * line[i]
+			var b3: Vector3 = pt.transform * line[i + 1]
+			segs_a.append(Vector2(a3.x, a3.z))
+			segs_b.append(Vector2(b3.x, b3.z))
+			segs_w.append(w)
+	root.free()
 
 
 func _add_poly(pts: Array, w: float) -> void:
+	vie_poly.append([pts.duplicate(), w])
 	for i in pts.size() - 1:
 		segs_a.append(pts[i])
 		segs_b.append(pts[i + 1])
@@ -483,14 +525,13 @@ func _enqueue(k: Vector2i) -> void:
 const BLOCCHI := "res://scenes/mondo/blocchi/"
 var blocchi_dati: Dictionary = {}       # Vector2i -> Array di voci {key, d, t, tinta} ([] = il blocco non ha scena)
 var blocchi_attesa: Dictionary = {}     # Vector2i -> percorso in caricamento (in sottofondo)
+var blocchi_tipi: Dictionary = {}       # Vector2i -> i tipi che esistevano quando il blocco e' stato cotto
 var cuoci_on := false                   # --cuoci: i blocchi rigenerati senza scena scrivono la loro
 var cuoci_fatti: Array = []
 var cuoci_solo: Dictionary = {}         # i blocchi da cuocere (vuoto = tutti quelli che si costruiscono)
 var cotto_us := 0                       # tempo speso a leggere le scene dei blocchi (prestazioni)
 var cotto_n := 0
 var cotto_attesa_us := 0                # di cui: attesa del caricamento in sottofondo
-var cotto_liberi := 0                   # nodi messi cosi' come sono (aggiunti in Godot o non piu' chiesti dal codice)
-var cotto_tolti := 0                    # oggetti che il codice chiedeva e la scena non ha piu'
 var no_blocchi := OS.get_cmdline_user_args().has("--noblocchi")
 
 
@@ -512,7 +553,9 @@ func _blocco_dati(k: Vector2i) -> Array:
 		ps = ResourceLoader.load(blocco_file(k), "PackedScene", ResourceLoader.CACHE_MODE_IGNORE) as PackedScene
 	var out: Array = []
 	if ps != null:
-		out = _blocco_leggi(ps)
+		var tipi := {}
+		out = _blocco_leggi(ps, tipi)
+		blocchi_tipi[k] = tipi
 	blocchi_dati[k] = out
 	cotto_us += Time.get_ticks_usec() - t0
 	cotto_n += 1
@@ -521,8 +564,14 @@ func _blocco_dati(k: Vector2i) -> Array:
 
 ## legge i nodi della scena senza costruirla (veloce): solo quelli con figli cambiati in Godot, o che non sono istanze
 ## di una scena, si costruiscono davvero
-static func _blocco_leggi(ps: PackedScene) -> Array:
+static func _blocco_leggi(ps: PackedScene, tipi: Dictionary) -> Array:
 	var st := ps.get_state()
+	var elenco: Array = OggettiScene.TIPI_PRIMI_BLOCCHI
+	for q in st.get_node_property_count(0):
+		if str(st.get_node_property_name(0, q)) == "metadata/tipi":
+			elenco = st.get_node_property_value(0, q)
+	for tp in elenco:
+		tipi[str(tp)] = true
 	var lenti := {}
 	for i in range(1, st.get_node_count()):
 		var pp := str(st.get_node_path(i, true))
@@ -539,12 +588,18 @@ static func _blocco_leggi(ps: PackedScene) -> Array:
 		var vis := true
 		var gen := ""
 		var tinta := Color(1, 1, 1)
+		var pezzo := {}
+		var bb := "o"
+		var porta = null
 		for q in st.get_node_property_count(i):
 			match str(st.get_node_property_name(i, q)):
 				"transform": t = st.get_node_property_value(i, q)
 				"visible": vis = bool(st.get_node_property_value(i, q))
 				"metadata/gen": gen = str(st.get_node_property_value(i, q))
 				"metadata/tinta": tinta = st.get_node_property_value(i, q)
+				"metadata/pezzo": pezzo = st.get_node_property_value(i, q)
+				"metadata/b": bb = str(st.get_node_property_value(i, q))
+				"metadata/porta": porta = st.get_node_property_value(i, q)
 		if not vis:
 			continue
 		var d := {}
@@ -557,13 +612,15 @@ static func _blocco_leggi(ps: PackedScene) -> Array:
 			if n3 == null:
 				continue
 			d = OggettiScene.appiattisci(n3)
-		out.append({"key": gen, "d": d, "t": t, "tinta": tinta})
+		out.append({"key": gen, "d": d, "t": t, "tinta": tinta, "pezzo": pezzo, "b": bb, "porta": porta})
 	if root != null:
 		root.free()
 	return out
 
 
-## prima che il blocco metta oggetti: o li prende dalla sua scena, o (cuocendo) li annota per scriverla
+## prima che il blocco metta oggetti: se ha la sua scena, ci mette TUTTI i suoi nodi (con collisioni, luci, pezzi che si
+## distruggono e cose che si rompono, dalla meta "pezzo") e il codice non mette piu' gli oggetti di quei tipi; senza scena,
+## cuocendo, annota gli oggetti per scriverla
 func _cotto_prepara(j: Dictionary) -> void:
 	j["cotto_ok"] = true
 	var k: Vector2i = j["k"]
@@ -578,32 +635,98 @@ func _cotto_prepara(j: Dictionary) -> void:
 				b.registro = reg
 			j["registro"] = reg
 		return
-	var cotto := {}
-	var tutte: Array = []
-	for e: Dictionary in voci:
-		var e2 := e.duplicate()
-		e2["usato"] = false
-		tutte.append(e2)
-		if str(e2["key"]) != "":
-			if not cotto.has(e2["key"]):
-				cotto[e2["key"]] = []
-			(cotto[e2["key"]] as Array).append(e2)
 	for b: W3DBuilder in [o, v]:
 		b.cotto_on = true
-		b.cotto = cotto
-	j["cotto_voci"] = tutte
+		b.cotto_tipi = blocchi_tipi.get(k, {})
+	# i nodi dello stesso pezzo (un recinto: pali e assi) si mettono uno dopo l'altro: il pezzo e' una fetta sola
+	var gruppi := {}
+	var ordine: Array = []
+	for e: Dictionary in voci:
+		var pz: Dictionary = e.get("pezzo", {})
+		var gid := str(pz.get("id", "")) if not pz.is_empty() else ""
+		if gid == "":
+			gid = "#%d" % ordine.size()
+		if not gruppi.has(gid):
+			gruppi[gid] = []
+			ordine.append(gid)
+		(gruppi[gid] as Array).append(e)
+	var cols: Array = j["cols"]
+	var lamps: Array = j["lamps"]
+	for gid: String in ordine:
+		var lst: Array = gruppi[gid]
+		var e0: Dictionary = lst[0]
+		var pz: Dictionary = e0.get("pezzo", {})
+		var b: W3DBuilder = v if str(e0.get("b", "o")) == "v" else o
+		var d0 := (e0["t"] as Transform3D).origin
+		var at0 := Vector2(d0.x, d0.z)
+		var p := at0 + (pz.get("dp", Vector2.ZERO) as Vector2)
+		if not pz.is_empty() and ed_hide_keys.has(Vector2i(roundi(p.x * 100.0), roundi(p.y * 100.0))):
+			continue          # rotto dal giocatore o nascosto con F12
+		var mk := _mark(b, cols, lamps)
+		var s0 := b.smokes.size()
+		var porte: Array = []
+		for e: Dictionary in lst:
+			OggettiScene._aggiungi(b, e["d"], e["t"], cols, lamps, e["tinta"])
+			if e.get("porta") is Vector2 and not (e["d"].get("casa", {}) as Dictionary).is_empty():
+				porte.append(_registra_porta(e["t"], e["d"]["casa"], e["porta"]))
+		if pz.is_empty():
+			continue
+		var off := at0 - (pz.get("o0", at0) as Vector2)      # quanto e' stato spostato in Godot
+		var piece := {"id": str(pz["id"]), "kind": str(pz["kind"]), "p": p, "r": float(pz.get("r", 0.0)),
+			"v0": int(mk[0]), "v1": b.v.size(), "cols": cols.slice(mk[1]), "lamps": lamps.slice(mk[2]),
+			"smokes": b.smokes.slice(s0), "doors": porte}
+		if pz.has("a"):
+			piece["a"] = (pz["a"] as Vector2) + off
+			piece["b"] = (pz["b"] as Vector2) + off
+		var rompe := str(pz.get("rompe", ""))
+		if rompe != "":
+			var br := {"kind": rompe, "pos": p}
+			if rompe == "fence" and piece.has("a"):
+				br["a"] = piece["a"]
+				br["b"] = piece["b"]
+			b.breakables.append(br)
+			piece["breakables"] = [br]
+		b.pieces.append(piece)
 
 
-## i nodi della scena che il codice non ha chiesto (aggiunti in Godot, o il codice e' cambiato): si mettono cosi' come sono
+## da qui in poi (fine del blocco, modifiche del json dell'editor F12) il codice mette di nuovo gli oggetti come sempre
 func _cotto_liberi(j: Dictionary) -> void:
-	var o: W3DBuilder = j["o"]
-	for b: W3DBuilder in [o, j["v"]]:
+	for b: W3DBuilder in [j["o"], j["v"]]:
 		b.cotto_on = false
 		b.registra = false
-	for e: Dictionary in j.get("cotto_voci", []):
-		if not e["usato"]:
-			cotto_liberi += 1
-			OggettiScene._aggiungi(o, e["d"], e["t"], j["cols"], j["lamps"], e["tinta"])
+
+
+## cuocendo: a quale pezzo (distruttibile) appartiene ogni oggetto annotato, e se si rompe; il pezzo piu' piccolo che lo
+## contiene (gli oggetti del cortile stanno dentro il pezzo della casa, ma hanno il loro)
+func _cuoci_pezzi(j: Dictionary) -> void:
+	var reg: Array = j["registro"]
+	# cio' che il blocco toglie perche' copre una porta (sempre, non per un evento) non va nella scena
+	var tagli := _door_blockers(j)
+	for e: Dictionary in reg:
+		var b: W3DBuilder = e["b"]
+		for piece: Dictionary in b.pieces:
+			if tagli.has(piece["id"]) and int(piece["v0"]) <= int(e["v0"]) and int(piece["v1"]) >= int(e["v1"]):
+				e["tolto"] = true
+				break
+		var best := {}
+		var span := 1 << 30
+		for piece: Dictionary in b.pieces:
+			if int(piece["v0"]) <= int(e["v0"]) and int(piece["v1"]) >= int(e["v1"]) and int(piece["v1"]) - int(piece["v0"]) < span:
+				span = int(piece["v1"]) - int(piece["v0"])
+				best = piece
+		if best.is_empty():
+			continue
+		var o0 := Vector2((e["t"] as Transform3D).origin.x, (e["t"] as Transform3D).origin.z)
+		var pz := {"id": str(best["id"]), "kind": str(best["kind"]), "r": float(best["r"]), "dp": (best["p"] as Vector2) - o0, "o0": o0}
+		if best.has("a"):
+			pz["a"] = best["a"]
+			pz["b"] = best["b"]
+		if str(best["kind"]) == "fence":
+			pz["rompe"] = "fence"
+		for br: Dictionary in best.get("breakables", []):
+			if str(br["kind"]) in ["barrel", "crate", "hay"]:
+				pz["rompe"] = str(br["kind"])
+		e["pezzo"] = pz
 
 
 ## scrive la scena del blocco con gli oggetti annotati (mai sopra una che c'e' gia')
@@ -617,11 +740,12 @@ func _cuoci_scrivi(j: Dictionary) -> void:
 	var root := Node3D.new()
 	root.name = "Blocco_%d_%d" % [k.x, k.y]
 	root.set_meta("blocco", k)
-	root.set_meta("nota", "Oggetti del blocco %d,%d del mondo (coordinate = mondo 3D). Spostali, cancellali, duplicali, aggiungine: il gioco li prende da qui. 'gen' dice dove li metteva il codice: non cambiarla." % [k.x, k.y])
+	root.set_meta("tipi", OggettiScene.TIPI.keys())     # gli oggetti di tipi venuti dopo li mette ancora il codice
+	root.set_meta("nota", "Oggetti del blocco %d,%d del mondo (coordinate = mondo 3D). Spostali, cancellali, duplicali, aggiungine: il gioco li prende da qui. 'pezzo' dice se si distrugge o si rompe (barili, casse, recinti): lasciala com'e'." % [k.x, k.y])
 	var conta := {}
 	for e: Dictionary in reg:
 		var path := str(e["path"])
-		if path == "" or not ResourceLoader.exists(path):
+		if path == "" or not ResourceLoader.exists(path) or e.get("tolto", false):
 			continue
 		var node := (load(path) as PackedScene).instantiate() as Node3D
 		var tipo := str(e["tipo"])
@@ -629,6 +753,12 @@ func _cuoci_scrivi(j: Dictionary) -> void:
 		node.name = "%s_%d" % [tipo, conta[tipo]]
 		node.transform = e["t"]
 		node.set_meta("gen", e["key"])
+		if e.has("pezzo"):
+			node.set_meta("pezzo", e["pezzo"])
+		if e.has("porta"):
+			node.set_meta("porta", e["porta"])
+		if is_same(e["b"], j["v"]):
+			node.set_meta("b", "v")
 		if e["tinta"] != Color(1, 1, 1):
 			node.set_meta("tinta", e["tinta"])
 		root.add_child(node)
@@ -952,6 +1082,8 @@ func _finalize(j: Dictionary) -> void:
 			var c0 := cols.size()
 			_obj(str(mg[0]), o, mp, float(mg[2]), o.rn, cols, lamps)
 			mega_cols[str(mp)] = {"c": mp, "r": W3DStructs.radius(str(mg[0])), "cols": cols.slice(c0)}
+	if j.has("registro"):
+		_cuoci_pezzi(j)
 	_cut_pieces(o, cols, lamps, _door_blockers(j))
 	for hole: Dictionary in ufo_holes.values():
 		if hole["chunk"] == k:
@@ -1962,39 +2094,67 @@ func _grave_item_d(o: W3DBuilder, q: Vector2, r: RandomNumberGenerator, cols: Ar
 	_solid("grave", q, mk, o, cols, lamps, 0.7)
 
 
+## mausoleo e cappella (5 dic): dalle scene di Godot (scenes/oggetti/mausoleo/, cappella/), una variante scelta dal punto
+## (non dal generatore del mondo: il resto non cambia). Le porte le mette la logica della mappa
 func _mausoleum(o: W3DBuilder, p: Vector2, yaw: float, r: RandomNumberGenerator, cols: Array, lamps: Array) -> void:
+	if not _scena("mausoleo", o, p, yaw, _rng_punto(p), cols, lamps, false):
+		_mausoleum_codice(o, p, yaw, r, cols, lamps)
+
+
+func _chapel(o: W3DBuilder, p: Vector2, yaw: float, r: RandomNumberGenerator, cols: Array, lamps: Array) -> void:
+	if not _scena("cappella", o, p, yaw, _rng_punto(p), cols, lamps, false):
+		_chapel_codice(o, p, yaw, r, cols, lamps)
+
+
+func _rng_punto(p: Vector2) -> RandomNumberGenerator:
+	var rv := RandomNumberGenerator.new()
+	rv.seed = hash(Vector2i(roundi(p.x * 10.0), roundi(p.y * 10.0)))
+	return rv
+
+
+func _mausoleum_codice(o: W3DBuilder, p: Vector2, yaw: float, r: RandomNumberGenerator, cols: Array, lamps: Array) -> void:
 	var stone := Color(0.30, 0.30, 0.33)
 	var t := Transform3D(Basis(Vector3.UP, yaw), Vector3(p.x, 0, p.y))
 	var w := 4.6
 	var d := 4.2
 	var h := 3.4
+	o.parte("scalini")
 	for i in 3:
 		o.box(t * Transform3D(Basis.IDENTITY, Vector3(0, 0.15 + i * 0.0, d * 0.5 + 0.5 + i * 0.5)), Vector3(w + 0.4, 0.3 - 0.0, 0.6), stone * (0.8 + 0.06 * i), 0.14, 8)
+	o.parte("corpo")
 	o.box(t * Transform3D(Basis.IDENTITY, Vector3(0, h * 0.5, 0)), Vector3(w, h, d), stone, 0.16, 8)
+	o.parte("cornice")
 	o.box(t * Transform3D(Basis.IDENTITY, Vector3(0, h * 0.5 + 0.05, 0)), Vector3(w + 0.25, 0.22, d + 0.25), stone * 0.75, 0.12, 8)
 	# frontone triangolare e tetto
 	var a: Vector3 = t * Vector3(-w * 0.5 - 0.3, h + 0.1, d * 0.5 + 0.3)
 	var b: Vector3 = t * Vector3(w * 0.5 + 0.3, h + 0.1, d * 0.5 + 0.3)
 	var c: Vector3 = t * Vector3(0, h + 1.5, d * 0.5 + 0.3)
+	o.parte("frontone")
 	o.tri(a, b, c, o.shade(stone * 1.05, 0.15))
 	o.tri(b, a, c, o.shade(stone * 0.8, 0.15))
 	var e0: Vector3 = t * Vector3(-w * 0.5 - 0.3, h + 0.1, -d * 0.5 - 0.3)
 	var e1: Vector3 = t * Vector3(w * 0.5 + 0.3, h + 0.1, -d * 0.5 - 0.3)
 	var rf0: Vector3 = t * Vector3(0, h + 1.5, -d * 0.5 - 0.3)
+	o.parte("tetto")
 	o.mat = W3DBuilder.M_TILE
 	o.lattice(a, a + (e0 - a), c, rf0, 1, 1, stone * 0.7, 0.05, 0.0, Vector3.UP)
 	o.lattice(b, e1, c, rf0, 1, 1, stone * 0.75, 0.05, 0.0, Vector3.UP)
 	o.mat = W3DBuilder.M_NONE
 	# colonne davanti, porta scura, cancelletto, statue e croce
+	o.parte("colonne")
 	for sx in [-1.7, -0.6, 0.6, 1.7]:
 		o.cyl(t * Transform3D(Basis.IDENTITY, Vector3(sx, 0.3, d * 0.5 + 0.55)), 0.26, 0.22, h - 0.3, 6, stone * 1.1, 0.14)
+	o.parte("porta")
 	o.box(t * Transform3D(Basis.IDENTITY, Vector3(0, 1.25, d * 0.5 + 0.06)), Vector3(1.5, 2.5, 0.2), Color(0.02, 0.015, 0.025), 0.0, 8)
 	o.box(t * Transform3D(Basis.IDENTITY, Vector3(0, 1.0, d * 0.5 + 0.2)), Vector3(1.0, 2.0, 0.07), Color(0.12, 0.1, 0.1), 0.1, 8)
+	o.parte("croce")
 	o.box(t * Transform3D(Basis.IDENTITY, Vector3(0, h + 1.9, d * 0.5 + 0.3)), Vector3(0.18, 0.9, 0.18), stone * 1.1, 0.14, 8)
 	o.box(t * Transform3D(Basis.IDENTITY, Vector3(0, h + 2.1, d * 0.5 + 0.3)), Vector3(0.7, 0.16, 0.18), stone * 1.1, 0.14, 8)
+	o.parte("statue")
 	for sx in [-1.0, 1.0]:
 		o.cyl(t * Transform3D(Basis.IDENTITY, Vector3(sx * 3.2, 0.0, d * 0.5 + 0.6)), 0.4, 0.3, 1.3, 5, stone * 0.9, 0.14)
 		o.rock(t * Vector3(sx * 3.2, 1.7, d * 0.5 + 0.6), Vector3(0.55, 0.8, 0.55), stone * 1.1, 0.14, 0.3, 0.0)
+	o.parte("lanterna")
 	var lp: Vector3 = t * Vector3(-1.2, 1.6, d * 0.5 + 0.9)
 	o.box(Transform3D(Basis.IDENTITY, lp), Vector3(0.22, 0.34, 0.22), Color(0.9, 0.85, 0.6, 0.15), 0.0, 8)
 	lamps.append(Vector4(lp.x, lp.y, lp.z, 0.9))
@@ -2002,16 +2162,19 @@ func _mausoleum(o: W3DBuilder, p: Vector2, yaw: float, r: RandomNumberGenerator,
 	cols.append(["b", p + Vector2(sin(yaw), cos(yaw)) * (d * 0.5 + 0.9), Vector2(w * 0.5, 0.35), yaw])
 
 
-func _chapel(o: W3DBuilder, p: Vector2, yaw: float, r: RandomNumberGenerator, cols: Array, lamps: Array) -> void:
+func _chapel_codice(o: W3DBuilder, p: Vector2, yaw: float, r: RandomNumberGenerator, cols: Array, lamps: Array) -> void:
 	var wall := Color(0.27, 0.26, 0.28)
 	var slate := Color(0.14, 0.15, 0.19)
 	var t := Transform3D(Basis(Vector3.UP, yaw), Vector3(p.x, 0, p.y))
 	var w := 4.4
 	var d := 6.6
 	var h := 3.0
+	o.parte("basamento")
 	o.box(t * Transform3D(Basis.IDENTITY, Vector3(0, 0.2, 0)), Vector3(w + 0.5, 0.4, d + 0.5), wall * 0.75, 0.12, 8)
+	o.parte("muri")
 	o.box(t * Transform3D(Basis.IDENTITY, Vector3(0, h * 0.5, 0)), Vector3(w, h, d), wall, 0.16, 8)
 	# tetto a falde (con buchi) e frontone
+	o.parte("tetto")
 	var ov := 0.5
 	for sgn in [1.0, -1.0]:
 		var e0: Vector3 = t * Vector3(sgn * (w * 0.5 + ov), h - 0.1, -(d * 0.5 + ov))
@@ -2023,12 +2186,14 @@ func _chapel(o: W3DBuilder, p: Vector2, yaw: float, r: RandomNumberGenerator, co
 		o.lattice(e0, e1, rr0, rr1, 1, 1, slate, 0.05, 0.0, nrm, 0.0, 0.0)
 		o.mat = W3DBuilder.M_NONE
 		o.quad(e0 - nrm * 0.18, e1 - nrm * 0.18, rr1 - nrm * 0.18, rr0 - nrm * 0.18, Color(0.04, 0.035, 0.04))
+	o.parte("frontone")
 	var fa: Vector3 = t * Vector3(-w * 0.5, h, d * 0.5)
 	var fb: Vector3 = t * Vector3(w * 0.5, h, d * 0.5)
 	var fc: Vector3 = t * Vector3(0, h + 2.0, d * 0.5)
 	o.tri(fa, fb, fc, o.shade(wall * 1.05, 0.15))
 	o.tri(fb, fa, fc, o.shade(wall * 0.8, 0.15))
 	# campanile
+	o.parte("campanile")
 	var tw := Transform3D(t.basis, t * Vector3(0, 0, -d * 0.5 - 0.6))
 	o.box(tw * Transform3D(Basis.IDENTITY, Vector3(0, 3.0, 0)), Vector3(2.0, 6.0, 2.0), wall * 1.05, 0.16, 8)
 	o.box(tw * Transform3D(Basis.IDENTITY, Vector3(0, 6.1, 0)), Vector3(2.3, 0.3, 2.3), wall * 0.7, 0.12, 8)
@@ -2039,9 +2204,12 @@ func _chapel(o: W3DBuilder, p: Vector2, yaw: float, r: RandomNumberGenerator, co
 	o.box(tw * Transform3D(Basis.IDENTITY, Vector3(0, 8.9, 0)), Vector3(0.14, 0.8, 0.14), wall * 1.2, 0.14, 8)
 	o.box(tw * Transform3D(Basis.IDENTITY, Vector3(0, 9.0, 0)), Vector3(0.55, 0.14, 0.14), wall * 1.2, 0.14, 8)
 	# porta ad arco, vetrate accese, scalini
+	o.parte("porta")
 	o.box(t * Transform3D(Basis.IDENTITY, Vector3(0, 1.1, d * 0.5 + 0.06)), Vector3(1.4, 2.2, 0.16), Color(0.03, 0.02, 0.03), 0.0, 8)
 	o.box(t * Transform3D(Basis(Vector3.FORWARD, 0.785), Vector3(0, 2.25, d * 0.5 + 0.06)), Vector3(1.0, 1.0, 0.16), Color(0.03, 0.02, 0.03), 0.0, 8)
+	o.parte("scalini")
 	o.box(t * Transform3D(Basis.IDENTITY, Vector3(0, 0.12, d * 0.5 + 0.6)), Vector3(2.4, 0.24, 1.0), wall * 0.8, 0.12, 8)
+	o.parte("vetrate")
 	for sz in [-1.7, 0.2, 2.0]:
 		for sd in [-1.0, 1.0]:
 			var wp: Vector3 = t * Vector3(sd * (w * 0.5 + 0.05), 1.7, sz)
@@ -2052,13 +2220,70 @@ func _chapel(o: W3DBuilder, p: Vector2, yaw: float, r: RandomNumberGenerator, co
 
 
 # ------------------------------------------------------------------ casa
+## CASE (5 dic): il corpo viene dalle scene di Godot (scenes/oggetti/casa/, una variante per scena, i pezzi sono nodi;
+## nella meta "casa" le misure: porta, tetto per le insegne). Il codice decide ancora dove stanno (porte e interni sono
+## legati al punto), sceglie la variante dello stesso stile e di misure piu' vicine e ci costruisce il contorno.
 func _house(o: W3DBuilder, p: Vector2, yaw: float, r: RandomNumberGenerator, cols: Array, lamps: Array) -> void:
+	if not OggettiScene.ha("casa") or OggettiScene.casa_vicina(0, 4.0, 5.0).is_empty():
+		_house_contorno(o, p, yaw, r, cols, _house_corpo(o, p, yaw, r, lamps))
+		return
+	# il corpo del codice si fa a vuoto: consuma gli stessi numeri a caso, cosi' il contorno e il resto del mondo non cambiano
+	var scarto := W3DBuilder.new()
+	scarto.rn = o.rn
+	var hd := house_doors.duplicate()
+	var hr := house_roofs.duplicate()
+	var info := _house_corpo(scarto, p, yaw, r, [])
+	house_doors = hd
+	house_roofs = hr
+	var dv := OggettiScene.casa_vicina(int(info["style"]), float(info["w"]), float(info["d"]))
+	var t := Transform3D(Basis(Vector3.UP, yaw), Vector3(p.x, 0.0, p.y))
+	var mc: Dictionary = dv["casa"]
+	var w := float(mc["w"])
+	var d := float(mc["d"])
+	var dz := float(mc["dz"])
+	var cotta := o.cotto_on and o.cotto_tipi.has("casa")
+	if not cotta:
+		var dwp: Vector3 = t * Vector3(w * 0.5 + 0.8, 0, dz)
+		if o.registra:      # cuocendo: la casa diventa un nodo del blocco, con la sua porta (meta "porta": l'interno la segue)
+			o.registro.append({"tipo": "casa", "path": str(dv.get("path", "")), "t": t, "tinta": Color(1, 1, 1),
+				"key": OggettiScene.chiave("casa", t.origin), "b": o, "v0": o.v.size(), "v1": o.v.size() + (dv["v"] as PackedVector3Array).size(),
+				"porta": Vector2(dwp.x, dwp.z)})
+		var c0 := cols.size()
+		OggettiScene._aggiungi(o, dv, t, cols, lamps)
+		cols.resize(c0)       # il collisore del corpo lo mette il contorno
+		_registra_porta(t, mc, Vector2(dwp.x, dwp.z))
+	_house_contorno(o, p, yaw, r, cols, {"t": t, "w": w, "d": d, "dz": dz}, not cotta)
+
+
+var house_door_orig: Dictionary = {}     # chiave della porta -> punto dove il codice l'aveva messa (da li' il nome dell'interno)
+
+
+## porta e tetto di una casa-scena messa in `t`; `orig` = dove il codice metteva la porta: decide quale interno apre,
+## cosi' una casa spostata in Godot si porta dietro il suo interno
+func _registra_porta(t: Transform3D, mc: Dictionary, orig: Vector2) -> Vector2i:
+	var w := float(mc["w"])
+	var dz := float(mc["dz"])
+	var dwp: Vector3 = t * Vector3(w * 0.5 + 0.8, 0, dz)
+	var key := Vector2i(roundi(dwp.x * 2.0), roundi(dwp.z * 2.0))
+	var yaw := t.basis.orthonormalized().get_euler().y
+	house_doors[key] = Vector3(dwp.x, dwp.z, yaw)
+	house_door_orig[key] = orig
+	house_roofs[key] = {"t": Transform3D(t.basis.orthonormalized(), t.origin), "w": w, "d": float(mc["d"]), "wh": float(mc["wh"]),
+		"rh": float(mc["rh"]), "ov": float(mc["ov"]), "dz": dz, "busy": (mc.get("busy", []) as Array).duplicate()}
+	return key
+
+
+## il corpo della casa (muri, tetto, camino, porta, finestre, facciata, abbaino, insegna): registra porta e tetto e da'
+## le misure che servono al contorno
+func _house_corpo(o: W3DBuilder, p: Vector2, yaw: float, r: RandomNumberGenerator, lamps: Array, dseed := 0) -> Dictionary:
 	var w := r.randf_range(3.6, 4.9)
 	var d := r.randf_range(4.2, 6.0)
 	var wh := r.randf_range(2.1, 2.9)
 	var rh := w * r.randf_range(0.45, 0.7)
 	var dr := RandomNumberGenerator.new()      # dettagli: generatore a parte, cosi' la forma delle case non cambia
 	dr.seed = hash(Vector2i(roundi(p.x * 8.0), roundi(p.y * 8.0)))
+	if dseed != 0:
+		dr.seed = dseed
 	var style := r.randi() % 3
 	var base_col: Color = [Color(0.25, 0.235, 0.235), Color(0.21, 0.15, 0.11), Color(0.30, 0.27, 0.24)][style]
 	var roof_col: Color = [Color(0.22, 0.14, 0.12), Color(0.15, 0.155, 0.17), Color(0.19, 0.16, 0.13), Color(0.15, 0.18, 0.145)][r.randi() % 4]
@@ -2075,10 +2300,12 @@ func _house(o: W3DBuilder, p: Vector2, yaw: float, r: RandomNumberGenerator, col
 		tc.append(t0 * Vector3(bx * 0.96, wh + r.randf_range(-0.3, 0.3), bz * 0.96))
 	# anima scura che chiude le fessure. Gli angoli rientrano fino a 0.3 (e in cima di un altro 4%): deve restarci
 	# dentro, altrimenti buca le pareti e in prima persona si vedono grandi macchie nere.
+	o.parte("anima")
 	o.box(t0 * Transform3D(Basis.IDENTITY, Vector3(0, (wh - 0.36) * 0.5, 0)), Vector3(w - 0.86, wh - 0.36, d - 0.9), Color(0.04, 0.035, 0.04), 0.0, 0)
 	var apex_a: Vector3 = t0 * Vector3(0, wh + rh, -d * 0.5)
 	var apex_b: Vector3 = t0 * Vector3(0, wh + rh, d * 0.5)
 	# il materiale dei muri segue lo stile: pietra, assi verticali (come quelle della facciata), intonaco
+	o.parte("muri")
 	var wall_mat: int = [W3DBuilder.M_STONE, W3DBuilder.M_WOOD, W3DBuilder.M_PLASTER][style]
 	o.mat = wall_mat
 	o.grain = Vector3.UP if style == 1 else Vector3.ZERO
@@ -2094,6 +2321,7 @@ func _house(o: W3DBuilder, p: Vector2, yaw: float, r: RandomNumberGenerator, col
 			o.tri(tc[j2], ap, cen, o.shade(base_col, 0.2))
 			o.tri(ap, tc[i], cen, o.shade(base_col, 0.2))
 	o.grain = Vector3.ZERO
+	o.parte("tetto")
 	o.mat = W3DBuilder.M_TILE
 	var ov := 0.6
 	var holes := r.randf_range(0.0, 0.14)
@@ -2122,11 +2350,13 @@ func _house(o: W3DBuilder, p: Vector2, yaw: float, r: RandomNumberGenerator, col
 			var pax: Vector3 = ridge_dir * ph * 1.4
 			var pay: Vector3 = slope_dir * ph * 0.6
 			o.quad(pc - pax - pay, pc + pax - pay, pc + pax + pay, pc - pax + pay, o.shade(pcol, 0.08))
+	o.parte("colmo")
 	o.box(t0 * Transform3D(Basis.IDENTITY, Vector3(0, wh + rh + 0.06, 0)), Vector3(0.34, 0.26, d + 2.0 * ov), roof_col * 0.7, 0.12, 8)
 	o.mat = W3DBuilder.M_NONE
 	var cxl := r.randf_range(-w * 0.22, w * 0.22)
 	var czl := r.randf_range(-d * 0.3, d * 0.3)
 	var roof_y := wh + rh * (1.0 - absf(cxl) / (w * 0.5 + ov))
+	o.parte("camino")
 	o.cyl(t0 * Transform3D(Basis(Vector3.UP, r.randf() * TAU), Vector3(cxl, wh * 0.4, czl)), 0.5, 0.42, roof_y + 1.0 - wh * 0.4, 5, Color(0.22, 0.2, 0.2), 0.16)
 	# camino: cappello, brace accesa e fumo (particelle animate, vedi _make_smoke)
 	var chy := roof_y + 1.0
@@ -2141,8 +2371,10 @@ func _house(o: W3DBuilder, p: Vector2, yaw: float, r: RandomNumberGenerator, col
 	var dwp: Vector3 = t0 * Vector3(w * 0.5 + 0.8, 0, dz)
 	house_doors[Vector2i(roundi(dwp.x * 2.0), roundi(dwp.z * 2.0))] = Vector3(dwp.x, dwp.z, yaw)
 	house_roofs[Vector2i(roundi(dwp.x * 2.0), roundi(dwp.z * 2.0))] = {"t": t0, "w": w, "d": d, "wh": wh, "rh": rh, "ov": ov, "dz": dz, "busy": ([czl] if cxl > -0.2 else [])}
+	o.parte("porta")
 	o.box(Transform3D(ab, t0 * Vector3(w * 0.5 + 0.1, 1.0, dz)), Vector3(0.42, 2.1, 1.2), Color(0.05, 0.035, 0.035), 0.1, 8)
 	o.box(Transform3D(ab, t0 * Vector3(w * 0.5 + 0.55, 0.12, dz)), Vector3(0.9, 0.24, 1.6), Color(0.24, 0.23, 0.23), 0.12, 8)
+	o.parte("lanterna")
 	if r.randf() < 0.85:
 		var lp := t0 * Vector3(w * 0.5 + 0.5, 2.3, dz + 0.95)
 		o.box(Transform3D(ab, lp), Vector3(0.24, 0.36, 0.24), Color(0.95, 0.8, 0.55, 0.2), 0.0, 8)
@@ -2162,8 +2394,10 @@ func _house(o: W3DBuilder, p: Vector2, yaw: float, r: RandomNumberGenerator, col
 		if on:
 			var wp := t0 * Vector3(w * 0.5 + 0.9, 1.4, wz)
 			lamps.append(Vector4(wp.x, wp.y, wp.z, 0.55))
+	o.parte("facciata")
 	W3DFacade.decorate(o, bc, tc, [apex_a, apex_b], d, dz, front_windows, style, base_col, roof_col, dr.seed + 977)
 	# abbaino con finestra, vialetto di lastre dalla porta e insegna appesa
+	o.parte("abbaino")
 	if dr.randf() < 0.65:
 		var ds := -1.0 if dr.randf() < 0.5 else 1.0
 		var dvv := 0.4
@@ -2185,19 +2419,36 @@ func _house(o: W3DBuilder, p: Vector2, yaw: float, r: RandomNumberGenerator, col
 		if dlit:
 			var dwq: Vector3 = t0 * Vector3(dxl + ds * 0.9, dyl + 0.5, dzc)
 			lamps.append(Vector4(dwq.x, dwq.y, dwq.z, 0.45))
-	for si in 5:
-		var spl := Vector3(w * 0.5 + 1.3 + si * 0.8, 0.07, dz + sin(float(si) * 1.9) * 0.18)
-		var swp: Vector3 = t0 * spl
-		var srd := _road_near(Vector2(swp.x, swp.z))
-		if float(srd["d"]) < float(srd["w"]) * 0.5 + 1.2:     # il vialetto finisce prima della strada, mai sopra
-			break
-		o.box(Transform3D(ab, swp), Vector3(0.55, 0.12, 0.5 + dr.randf() * 0.15), Color(0.27, 0.26, 0.26), 0.14, 8)
+	o.parte("insegna")
 	if dr.randf() < 0.35:
 		var sx0 := w * 0.5
 		var sz0 := clampf(dz - 1.15 if dz > 0.0 else dz + 1.15, -d * 0.5 + 0.3, d * 0.5 - 0.3)
 		o.box(Transform3D(ab, t0 * Vector3(sx0 + 0.55, 2.5, sz0)), Vector3(1.1, 0.07, 0.07), WOOD, 0.1, 8)
 		o.box(Transform3D(ab, t0 * Vector3(sx0 + 1.0, 2.1, sz0)), Vector3(0.07, 0.55, 0.7), Color(0.30, 0.2, 0.12), 0.1, 8)
 		o.box(Transform3D(ab, t0 * Vector3(sx0 + 1.0, 2.1, sz0)), Vector3(0.09, 0.3, 0.4), [Color(0.6, 0.15, 0.1), Color(0.65, 0.5, 0.15), Color(0.15, 0.35, 0.5)][dr.randi() % 3], 0.05, 8)
+	var rk2 := Vector2i(roundi(dwp.x * 2.0), roundi(dwp.z * 2.0))
+	return {"t": t0, "w": w, "d": d, "wh": wh, "rh": rh, "ov": ov, "dz": dz, "style": style,
+		"busy": (house_roofs[rk2]["busy"] as Array).duplicate() if house_roofs.has(rk2) else []}
+
+
+## attorno alla casa: vialetto fino alla strada, recinto, barili, casse e cataste; il collisore del corpo (resta l'ultimo)
+func _house_contorno(o: W3DBuilder, p: Vector2, yaw: float, r: RandomNumberGenerator, cols: Array, info: Dictionary, col_corpo := true) -> void:
+	var t0: Transform3D = info["t"]
+	var ab := t0.basis
+	var w: float = info["w"]
+	var dz: float = info["dz"]
+	var dr := RandomNumberGenerator.new()
+	dr.seed = hash(Vector2i(roundi(p.x * 8.0), roundi(p.y * 8.0))) + 31
+	for si in 5:
+		var spl := Vector3(w * 0.5 + 1.3 + si * 0.8, 0.07, dz + sin(float(si) * 1.9) * 0.18)
+		var swp: Vector3 = t0 * spl
+		var srd := _road_near(Vector2(swp.x, swp.z))
+		if float(srd["d"]) < float(srd["w"]) * 0.5 + 1.2:     # il vialetto finisce prima della strada, mai sopra
+			break
+		var lz := 0.5 + dr.randf() * 0.15
+		if not OggettiScene.metti(o, "lastra", Transform3D(ab * Basis.from_scale(Vector3(1.0, 1.0, lz / 0.5)), Vector3(swp.x, 0.0, swp.z)), Vector2(swp.x, swp.z), dr, [], [], false):
+			o.box(Transform3D(ab, swp), Vector3(0.55, 0.12, lz), Color(0.27, 0.26, 0.26), 0.14, 8)
+	var d: float = info["d"]
 	if not plain_house and r.randf() < 0.5 and _fence_ok(p):
 		var m := r.randf_range(1.4, 2.4)
 		var hx := w * 0.5 + m
@@ -2218,7 +2469,8 @@ func _house(o: W3DBuilder, p: Vector2, yaw: float, r: RandomNumberGenerator, col
 			_obj("crate", o, q, 0.0, r, cols, [])
 		else:
 			_woodpile(o, q, yaw, r, cols)
-	cols.append(["b", p, Vector2(w * 0.5 + 0.4, d * 0.5 + 0.4), yaw])
+	if col_corpo:
+		cols.append(["b", p, Vector2(w * 0.5 + 0.4, d * 0.5 + 0.4), yaw])
 
 
 func _window(o: W3DBuilder, t0: Transform3D, lp: Vector3, face: int, lit: bool, r: RandomNumberGenerator) -> void:
@@ -2330,6 +2582,8 @@ func _fence_run_d(o: W3DBuilder, a: Vector2, b: Vector2, r: RandomNumberGenerato
 	o.breakables.append({"kind": "fence", "a": a, "b": b, "pos": center})
 	var mk := _mark(o, cols, [])
 	_fence_build(o, a, b, r, cols, gate, ln)
+	if o.cotto_on and o.v.size() == int(mk[0]):
+		o.breakables.resize(o.breakables.size() - 1)      # blocco cotto: il recinto e' nei nodi della scena
 	_solid("fence", center, mk, o, cols, [], 0.5, {"a": a, "b": b})
 
 
@@ -2349,6 +2603,8 @@ func _fence_build(o: W3DBuilder, a: Vector2, b: Vector2, r: RandomNumberGenerato
 			var mid := a + dir0 * ln * (float(i) + 0.5) / n0
 			var tb := Transform3D(Basis(Vector3.UP, yaw0) * Basis.from_scale(Vector3(ln / n0 / 1.6, 1.0, 1.0)), Vector3(mid.x, 0.0, mid.y))
 			OggettiScene.metti(o, "assi_recinto", tb, mid, r, [], [], false)
+		if o.cotto_on and o.cotto_tipi.has("assi_recinto"):
+			return      # blocco cotto: le collisioni le hanno le assi della scena (si spostano e si cancellano con loro)
 		if gate and n0 >= 2:
 			var l1 := ln * float(g0) / n0
 			var l2 := ln * float(n0 - g0 - 1) / n0
@@ -2668,6 +2924,12 @@ func _lamp_post_d(o: W3DBuilder, p: Vector2, lamps: Array, cols: Array) -> void:
 
 
 ## pali e assi dei recinti (scene: palo_recinto, assi_recinto): disegnati, storti, nell'origine
+## lastra di pietra del vialetto delle case (nell'origine)
+func _lastra_d(o: W3DBuilder, r: RandomNumberGenerator) -> void:
+	o.parte("lastra")
+	o.box(Transform3D(Basis(Vector3.UP, r.randf_range(-0.15, 0.15)), Vector3(0, 0.07, 0)), Vector3(0.55, 0.12, 0.5), Color(0.27, 0.26, 0.26).lerp(Color(0.3, 0.29, 0.27), r.randf()), 0.14, 8)
+
+
 func _palo_recinto_d(o: W3DBuilder, r: RandomNumberGenerator) -> void:
 	var h := r.randf_range(1.2, 1.8)
 	var lean := Vector3(r.randf_range(-0.12, 0.12), 0, r.randf_range(-0.12, 0.12))
@@ -4181,6 +4443,12 @@ func _obj(k: String, o: W3DBuilder, p: Vector2, yaw: float, r: RandomNumberGener
 	piece_lock += 1
 	_ed_make(k, o, p, yaw, r, cols, lamps)
 	piece_lock -= 1
+	if o.cotto_on and o.v.size() == int(mk[0]):
+		# blocco cotto: l'oggetto e' un nodo della sua scena (gia' messo, coi suoi dati): qui non resta niente
+		o.reg.resize(o.reg.size() - 1)
+		if k in ["barrel", "crate", "hay"]:
+			o.breakables.resize(breakable0)
+		return
 	o.mat = W3DBuilder.M_NONE      # un materiale dimenticato non passa all'oggetto dopo
 	o.grain = Vector3.ZERO
 	_solid(k, p, mk, o, cols, lamps, 0.0, {"id": "g%d,%d" % [roundi(p.x * 100.0), roundi(p.y * 100.0)], "reg": true,

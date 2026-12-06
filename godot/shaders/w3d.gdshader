@@ -9,6 +9,7 @@ global uniform vec4 w3d_side_cut;    // vista di fianco: xy = punto della strada
 uniform float side_cut_exempt = 0.0;
 uniform float near_cut = 0.0;       // cutscene: cio' che sta fra la camera e l'azione si dissolve (distanza dalla camera; 0 = spento)
 uniform float near_cut_y = 2.5;     // solo sopra questa quota: terreno ed eroe restano
+uniform float base_y = 0.0;         // quota del suolo per chi sta fuori dal mondo (la collina del rituale): da qui si misura quanto e' alto un oggetto disegnato
 uniform float ground_follow = 1.0;  // 0 = oggetti in volo: non seguono il terreno vertice per vertice (si deformerebbero)
 
 float elev(vec2 p) {
@@ -71,7 +72,7 @@ void vertex() {
 	dis_v = segnato * step(0.5, disegno_oggetti);
 	if (dis_v > 0.5) {
 		// storti: pendono un poco, ognuno dalla sua parte (la spinta cambia piano da un posto all'altro), e tremano a scatti
-		float alto = max(VERTEX.y - elev(VERTEX.xz) * ground_follow, 0.0);
+		float alto = max(VERTEX.y - base_y - elev(VERTEX.xz) * ground_follow, 0.0);
 		vec2 pende = vec2(dvn(VERTEX.xz * 0.15) - 0.5, dvn(VERTEX.xz * 0.15 + 7.3) - 0.5);
 		VERTEX.xz += pende * DIS_STORTO * alto;
 		VERTEX += (dh3(VERTEX * 3.0 + floor(TIME * DIS_FPS) * 3.1) - 0.5) * DIS_BOIL;

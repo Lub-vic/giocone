@@ -1,50 +1,93 @@
 [gd_scene format=3]
 
-[ext_resource type="PackedScene" path="res://scenes/oggetti/masso/masso_2.tscn" id="1_b2nqk"]
-[ext_resource type="PackedScene" path="res://scenes/oggetti/masso/masso_6.tscn" id="2_flyc1"]
-[ext_resource type="PackedScene" path="res://scenes/oggetti/masso/masso_1.tscn" id="3_x6wxq"]
-[ext_resource type="PackedScene" path="res://scenes/oggetti/blocchi_di_ghiaccio/blocchi_di_ghiaccio_4.tscn" id="4_16s4l"]
-[ext_resource type="PackedScene" path="res://scenes/oggetti/blocchi_di_ghiaccio/blocchi_di_ghiaccio_2.tscn" id="5_1ow33"]
+[ext_resource type="PackedScene" path="res://scenes/oggetti/masso/masso_2.tscn" id="1_td71x"]
+[ext_resource type="PackedScene" path="res://scenes/oggetti/masso/masso_6.tscn" id="2_xar4g"]
+[ext_resource type="PackedScene" path="res://scenes/oggetti/masso/masso_1.tscn" id="3_i6kv5"]
+[ext_resource type="PackedScene" path="res://scenes/oggetti/blocchi_di_ghiaccio/blocchi_di_ghiaccio_4.tscn" id="4_xcabq"]
+[ext_resource type="PackedScene" path="res://scenes/oggetti/blocchi_di_ghiaccio/blocchi_di_ghiaccio_2.tscn" id="5_7wh3v"]
 
-[node name="Blocco_27_-23" type="Node3D" unique_id=914683375]
+[node name="Blocco_27_-23" type="Node3D" unique_id=2030483061]
 metadata/blocco = Vector2i(27, -23)
-metadata/nota = "Oggetti del blocco 27,-23 del mondo (coordinate = mondo 3D). Spostali, cancellali, duplicali, aggiungine: il gioco li prende da qui. 'gen' dice dove li metteva il codice: non cambiarla."
+metadata/tipi = ["quercia", "pino", "abete_innevato", "cipresso", "salice", "albero_bruciato", "albero_secco", "cespuglio", "masso", "tronco_caduto", "barile", "cassa", "fieno", "legnaia", "carro", "panca", "cartello", "spaventapasseri", "pozzo", "forca", "pira", "lampione", "palo_recinto", "assi_recinto", "lapide", "croce", "obelisco", "sarcofago", "tomba_aperta", "tumulo", "lapide_spezzata", "covoni", "edicola", "arco_in_rovina", "campanile_crollato", "cerchio_di_menhir", "albero_gigante", "cerchio_di_funghi", "funghi_giganti", "stagno", "guglie_di_ghiaccio", "bocca_di_lava", "colonne_crollate", "ometto_di_pietre", "arco_di_roccia", "carcassa_gigante", "mangrovia", "canneto", "pozza_di_fango", "rovine_di_marmo", "guglia_di_basalto", "cumulo_di_cenere", "blocchi_di_ghiaccio", "casa", "mulino", "granaio", "stalla", "capanna_del_cacciatore", "torre_di_vedetta", "palafitta", "rifugio_di_ghiaccio", "fornace", "cappella", "mausoleo", "lastra", "castello_in_rovina", "monastero_in_rovina", "forte_di_palizzata", "anfiteatro_in_rovina", "villaggio_abbandonato", "ingresso_di_miniera", "tempio_nel_ghiaccio", "accampamento_di_banditi"]
+metadata/nota = "Oggetti del blocco 27,-23 del mondo (coordinate = mondo 3D). Spostali, cancellali, duplicali, aggiungine: il gioco li prende da qui. 'pezzo' dice se si distrugge o si rompe (barili, casse, recinti): lasciala com'e'."
 
-[node name="masso_1" type="Node3D" parent="." unique_id=30092509 instance=ExtResource("1_b2nqk")]
+[node name="masso_1" type="Node3D" parent="." unique_id=30092509 instance=ExtResource("1_td71x")]
 transform = Transform3D(-0.09807128, 0, 1.6259085, 0, 1.6288636, 0, -1.6259085, 0, -0.09807128, 672.2717, 0, -548.12244)
 metadata/cols = [["c", Vector2(0, 0), 0.62]]
 metadata/lamps = []
 metadata/gen = "masso@67227,-54812"
+metadata/pezzo = {
+"dp": Vector2(0, 0),
+"id": "s67227,-54812,rock",
+"kind": "rock",
+"o0": Vector2(672.2717, -548.12244),
+"r": 1.2216476798057556
+}
 metadata/tinta = Color(1.2, 1.4, 1.64, 1)
 
-[node name="masso_2" type="Node3D" parent="." unique_id=971180539 instance=ExtResource("2_flyc1")]
+[node name="masso_2" type="Node3D" parent="." unique_id=971180539 instance=ExtResource("2_xar4g")]
 transform = Transform3D(0.0200037, 0, -1.1697346, 0, 1.1699057, 0, 1.1697346, 0, 0.0200037, 660.5409, 0, -545.7716)
 metadata/cols = [["c", Vector2(0, 0), 0.62]]
 metadata/lamps = []
 metadata/gen = "masso@66054,-54577"
+metadata/pezzo = {
+"dp": Vector2(0, 0),
+"id": "s66054,-54577,rock",
+"kind": "rock",
+"o0": Vector2(660.5409, -545.7716),
+"r": 0.87742925
+}
 metadata/tinta = Color(1.2, 1.4, 1.64, 1)
 
-[node name="masso_3" type="Node3D" parent="." unique_id=372684347 instance=ExtResource("3_x6wxq")]
+[node name="masso_3" type="Node3D" parent="." unique_id=372684347 instance=ExtResource("3_i6kv5")]
 transform = Transform3D(-1.5540301, 0, -1.1287652, 0, 1.9207083, 0, 1.1287652, 0, -1.5540301, 673.34955, 0, -535.1955)
 metadata/cols = [["c", Vector2(0, 0), 0.62]]
 metadata/lamps = []
 metadata/gen = "masso@67335,-53520"
+metadata/pezzo = {
+"dp": Vector2(0, 0),
+"id": "s67335,-53520,rock",
+"kind": "rock",
+"o0": Vector2(673.34955, -535.1955),
+"r": 1.4405312240123749
+}
 metadata/tinta = Color(1.2, 1.4, 1.64, 1)
 
-[node name="blocchi_di_ghiaccio_1" type="Node3D" parent="." unique_id=1591204600 instance=ExtResource("4_16s4l")]
+[node name="blocchi_di_ghiaccio_1" type="Node3D" parent="." unique_id=1591204600 instance=ExtResource("4_xcabq")]
 transform = Transform3D(0.9798742, 0, -0.19961616, 0, 1, 0, 0.19961616, 0, 0.9798742, 657.6982, 0, -545.5996)
 metadata/cols = [["c", Vector2(0, 0), 1.3]]
 metadata/lamps = []
 metadata/gen = "blocchi_di_ghiaccio@65770,-54560"
+metadata/pezzo = {
+"dp": Vector2(0, 0),
+"id": "g65770,-54560",
+"kind": "ice_boulder",
+"o0": Vector2(657.6982, -545.5996),
+"r": 0.0
+}
 
-[node name="blocchi_di_ghiaccio_2" type="Node3D" parent="." unique_id=1269463389 instance=ExtResource("4_16s4l")]
+[node name="blocchi_di_ghiaccio_2" type="Node3D" parent="." unique_id=1354191694 instance=ExtResource("4_xcabq")]
 transform = Transform3D(-0.80084604, 0, -0.5988703, 0, 1, 0, 0.5988703, 0, -0.80084604, 648.23145, 0, -538.5414)
 metadata/cols = [["c", Vector2(0, 0), 1.3]]
 metadata/lamps = []
 metadata/gen = "blocchi_di_ghiaccio@64823,-53854"
+metadata/pezzo = {
+"dp": Vector2(0, 0),
+"id": "g64823,-53854",
+"kind": "ice_boulder",
+"o0": Vector2(648.23145, -538.5414),
+"r": 0.0
+}
 
-[node name="blocchi_di_ghiaccio_3" type="Node3D" parent="." unique_id=1693305514 instance=ExtResource("5_1ow33")]
+[node name="blocchi_di_ghiaccio_3" type="Node3D" parent="." unique_id=1693305514 instance=ExtResource("5_7wh3v")]
 transform = Transform3D(0.8813543, 0, 0.47245595, 0, 1, 0, -0.47245595, 0, 0.8813543, 659.8428, 0, -532.09674)
 metadata/cols = [["c", Vector2(0, 0), 1.3]]
 metadata/lamps = []
 metadata/gen = "blocchi_di_ghiaccio@65984,-53210"
+metadata/pezzo = {
+"dp": Vector2(0, 0),
+"id": "g65984,-53210",
+"kind": "ice_boulder",
+"o0": Vector2(659.8428, -532.09674),
+"r": 0.0
+}

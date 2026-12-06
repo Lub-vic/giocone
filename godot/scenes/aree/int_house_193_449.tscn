@@ -1,0 +1,142 @@
+[gd_scene format=4]
+
+[ext_resource type="TileSet" path="res://scenes/aree/pianta.tres" id="1_aqb1w"]
+[ext_resource type="Texture2D" path="res://assets/sprites/door_top.png" id="2_b26po"]
+[ext_resource type="Texture2D" path="res://assets/sprites/hearth_top.png" id="3_5vl3v"]
+[ext_resource type="Texture2D" path="res://assets/sprites/chair_top.png" id="4_r4gaj"]
+[ext_resource type="Texture2D" path="res://assets/sprites/shelf_top.png" id="5_2d7m4"]
+[ext_resource type="Texture2D" path="res://assets/sprites/cauldron_top.png" id="6_fi0j7"]
+[ext_resource type="Texture2D" path="res://assets/sprites/rug_top_1.png" id="7_rsnot"]
+[ext_resource type="Texture2D" path="res://assets/sprites/barrel_top.png" id="8_bgsjx"]
+[ext_resource type="Texture2D" path="res://assets/sprites/crate_top.png" id="9_cbwbe"]
+[ext_resource type="Texture2D" path="res://assets/sprites/chest.png" id="10_wrl6y"]
+
+[node name="Area" type="Node2D" unique_id=670446817]
+metadata/nota = "Pianta: celle dipinte = pavimento, vuote = muro. Oggetti: angolo in alto a sinistra = cella (16 px). Non cambiare le meta via e kind. Nemici: meta k, mult, elite, tint. Arredi3D: arredi del 3D (centro, rotazione = verso; meta k = dec:tipo). temi = tema 3D di ogni stanza (0 cripta, 1 tesoro, 2 prigione, 3 santuario, 4 magazzino)."
+metadata/mw = 46
+metadata/mh = 36
+metadata/rooms = Array[Rect2i]([Rect2i(19, 15, 8, 6)])
+metadata/themes = Array[int]([12])
+metadata/exit_cell = Vector2i(23, 20)
+metadata/boss_kind = ""
+metadata/boss_pos = Vector2(200, 760)
+metadata/boss_tint = Color(1, 1, 1, 1)
+metadata/camp_locks = [Vector2(488, 306), Vector2(808, 306), Vector2(504, 162), Vector2(792, 162)]
+metadata/temi = [2]
+
+[node name="Pianta" type="TileMapLayer" parent="." unique_id=755734603]
+tile_map_data = PackedByteArray("AAATAA8AAAABAAAAAAAUAA8AAAABAAAAAAAVAA8AAAABAAAAAAAWAA8AAAABAAAAAAAXAA8AAAABAAAAAAAYAA8AAAABAAAAAAAZAA8AAAABAAAAAAAaAA8AAAABAAAAAAATABAAAAABAAAAAAAUABAAAAABAAAAAAAVABAAAAABAAAAAAAWABAAAAABAAAAAAAXABAAAAABAAAAAAAYABAAAAABAAAAAAAZABAAAAABAAAAAAAaABAAAAABAAAAAAATABEAAAABAAAAAAAUABEAAAABAAAAAAAVABEAAAABAAAAAAAWABEAAAABAAAAAAAXABEAAAABAAAAAAAYABEAAAABAAAAAAAZABEAAAABAAAAAAAaABEAAAABAAAAAAATABIAAAABAAAAAAAUABIAAAABAAAAAAAVABIAAAABAAAAAAAWABIAAAABAAAAAAAXABIAAAABAAAAAAAYABIAAAABAAAAAAAZABIAAAABAAAAAAAaABIAAAABAAAAAAATABMAAAABAAAAAAAUABMAAAABAAAAAAAVABMAAAABAAAAAAAWABMAAAABAAAAAAAXABMAAAABAAAAAAAYABMAAAABAAAAAAAZABMAAAABAAAAAAAaABMAAAABAAAAAAATABQAAAABAAAAAAAUABQAAAABAAAAAAAVABQAAAABAAAAAAAWABQAAAABAAAAAAAXABQAAAABAAAAAAAYABQAAAABAAAAAAAZABQAAAABAAAAAAAaABQAAAABAAAAAAA=")
+tile_set = ExtResource("1_aqb1w")
+
+[node name="Torce" type="Node2D" parent="." unique_id=655492239]
+
+[node name="Torcia" type="Marker2D" parent="Torce" unique_id=1508983012]
+position = Vector2(408, 232)
+
+[node name="Torcia2" type="Marker2D" parent="Torce" unique_id=522753023]
+position = Vector2(424, 232)
+
+[node name="Oggetti" type="Node2D" parent="." unique_id=1681214761]
+y_sort_enabled = true
+
+[node name="exit" type="Sprite2D" parent="Oggetti" unique_id=323361316]
+position = Vector2(368, 320)
+texture = ExtResource("2_b26po")
+centered = false
+metadata/via = "uscita"
+metadata/kind = "exit"
+
+[node name="hearth_top" type="Sprite2D" parent="Oggetti" unique_id=1712236568]
+position = Vector2(352, 240)
+texture = ExtResource("3_5vl3v")
+centered = false
+metadata/via = "try_place"
+metadata/kind = "hearth_top"
+
+[node name="chair_top" type="Sprite2D" parent="Oggetti" unique_id=789716950]
+position = Vector2(368, 256)
+texture = ExtResource("4_r4gaj")
+centered = false
+metadata/via = "try_place"
+metadata/kind = "chair_top"
+
+[node name="chair_top2" type="Sprite2D" parent="Oggetti" unique_id=844127826]
+position = Vector2(336, 256)
+texture = ExtResource("4_r4gaj")
+centered = false
+metadata/via = "try_place"
+metadata/kind = "chair_top"
+
+[node name="shelf_top" type="Sprite2D" parent="Oggetti" unique_id=323707802]
+position = Vector2(320, 240)
+texture = ExtResource("5_2d7m4")
+centered = false
+metadata/via = "try_place"
+metadata/kind = "shelf_top"
+
+[node name="cauldron_top" type="Sprite2D" parent="Oggetti" unique_id=528135635]
+position = Vector2(320, 256)
+texture = ExtResource("6_fi0j7")
+centered = false
+metadata/via = "try_place"
+metadata/kind = "cauldron_top"
+
+[node name="chair_top3" type="Sprite2D" parent="Oggetti" unique_id=2113349704]
+position = Vector2(336, 288)
+texture = ExtResource("4_r4gaj")
+centered = false
+metadata/via = "try_place"
+metadata/kind = "chair_top"
+
+[node name="rug_top_1" type="Sprite2D" parent="Oggetti" unique_id=1193573487]
+position = Vector2(336, 272)
+texture = ExtResource("7_rsnot")
+centered = false
+metadata/via = "decor"
+metadata/kind = "rug_top_1"
+
+[node name="barrel_top" type="Sprite2D" parent="Oggetti" unique_id=781003251]
+position = Vector2(320, 320)
+texture = ExtResource("8_bgsjx")
+centered = false
+metadata/via = "try_place"
+metadata/kind = "barrel_top"
+
+[node name="barrel_top2" type="Sprite2D" parent="Oggetti" unique_id=472549284]
+position = Vector2(336, 320)
+texture = ExtResource("8_bgsjx")
+centered = false
+metadata/via = "try_place"
+metadata/kind = "barrel_top"
+
+[node name="crate_top" type="Sprite2D" parent="Oggetti" unique_id=594552334]
+position = Vector2(336, 304)
+texture = ExtResource("9_cbwbe")
+centered = false
+metadata/via = "try_place"
+metadata/kind = "crate_top"
+
+[node name="chest" type="Sprite2D" parent="Oggetti" unique_id=395171283]
+position = Vector2(384, 256)
+texture = ExtResource("10_wrl6y")
+centered = false
+metadata/via = "add_prop"
+metadata/kind = "chest"
+
+[node name="Nemici" type="Node2D" parent="." unique_id=371825490]
+
+[node name="Arredi3D" type="Node2D" parent="." unique_id=541925373]
+
+[node name="candles" type="Marker2D" parent="Arredi3D" unique_id=264764695]
+position = Vector2(408, 264)
+gizmo_extents = 6.0
+metadata/k = "dec:candles"
+metadata/st = "0"
+metadata/os = "0"
+
+[node name="hlamp" type="Marker2D" parent="Arredi3D" unique_id=1727482101]
+position = Vector2(368, 288)
+gizmo_extents = 6.0
+metadata/k = "dec:hlamp"
+metadata/st = "0"
+metadata/os = "0"

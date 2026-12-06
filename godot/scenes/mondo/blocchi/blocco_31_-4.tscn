@@ -1,62 +1,119 @@
 [gd_scene format=3]
 
-[ext_resource type="PackedScene" path="res://scenes/oggetti/masso/masso_4.tscn" id="1_e3qub"]
-[ext_resource type="PackedScene" path="res://scenes/oggetti/cipresso/cipresso_3.tscn" id="2_mlbms"]
-[ext_resource type="PackedScene" path="res://scenes/oggetti/rovine_di_marmo/rovine_di_marmo_1.tscn" id="3_q5116"]
-[ext_resource type="PackedScene" path="res://scenes/oggetti/rovine_di_marmo/rovine_di_marmo_4.tscn" id="4_hurbl"]
-[ext_resource type="PackedScene" path="res://scenes/oggetti/rovine_di_marmo/rovine_di_marmo_3.tscn" id="5_27x8r"]
-[ext_resource type="PackedScene" path="res://scenes/oggetti/rovine_di_marmo/rovine_di_marmo_2.tscn" id="6_gaf7h"]
-[ext_resource type="PackedScene" path="res://scenes/oggetti/cumulo_di_cenere/cumulo_di_cenere_3.tscn" id="7_ipcbt"]
+[ext_resource type="PackedScene" path="res://scenes/oggetti/masso/masso_4.tscn" id="1_u8fvy"]
+[ext_resource type="PackedScene" path="res://scenes/oggetti/cipresso/cipresso_3.tscn" id="2_n66gd"]
+[ext_resource type="PackedScene" path="res://scenes/oggetti/rovine_di_marmo/rovine_di_marmo_1.tscn" id="3_o54xx"]
+[ext_resource type="PackedScene" path="res://scenes/oggetti/rovine_di_marmo/rovine_di_marmo_4.tscn" id="4_gsal3"]
+[ext_resource type="PackedScene" path="res://scenes/oggetti/rovine_di_marmo/rovine_di_marmo_3.tscn" id="5_1dmjm"]
+[ext_resource type="PackedScene" path="res://scenes/oggetti/rovine_di_marmo/rovine_di_marmo_2.tscn" id="6_53vmx"]
+[ext_resource type="PackedScene" path="res://scenes/oggetti/cumulo_di_cenere/cumulo_di_cenere_3.tscn" id="7_w23ia"]
 
-[node name="Blocco_31_-4" type="Node3D" unique_id=1141862721]
+[node name="Blocco_31_-4" type="Node3D" unique_id=612266590]
 metadata/blocco = Vector2i(31, -4)
-metadata/nota = "Oggetti del blocco 31,-4 del mondo (coordinate = mondo 3D). Spostali, cancellali, duplicali, aggiungine: il gioco li prende da qui. 'gen' dice dove li metteva il codice: non cambiarla."
+metadata/tipi = ["quercia", "pino", "abete_innevato", "cipresso", "salice", "albero_bruciato", "albero_secco", "cespuglio", "masso", "tronco_caduto", "barile", "cassa", "fieno", "legnaia", "carro", "panca", "cartello", "spaventapasseri", "pozzo", "forca", "pira", "lampione", "palo_recinto", "assi_recinto", "lapide", "croce", "obelisco", "sarcofago", "tomba_aperta", "tumulo", "lapide_spezzata", "covoni", "edicola", "arco_in_rovina", "campanile_crollato", "cerchio_di_menhir", "albero_gigante", "cerchio_di_funghi", "funghi_giganti", "stagno", "guglie_di_ghiaccio", "bocca_di_lava", "colonne_crollate", "ometto_di_pietre", "arco_di_roccia", "carcassa_gigante", "mangrovia", "canneto", "pozza_di_fango", "rovine_di_marmo", "guglia_di_basalto", "cumulo_di_cenere", "blocchi_di_ghiaccio", "casa", "mulino", "granaio", "stalla", "capanna_del_cacciatore", "torre_di_vedetta", "palafitta", "rifugio_di_ghiaccio", "fornace", "cappella", "mausoleo", "lastra", "castello_in_rovina", "monastero_in_rovina", "forte_di_palizzata", "anfiteatro_in_rovina", "villaggio_abbandonato", "ingresso_di_miniera", "tempio_nel_ghiaccio", "accampamento_di_banditi"]
+metadata/nota = "Oggetti del blocco 31,-4 del mondo (coordinate = mondo 3D). Spostali, cancellali, duplicali, aggiungine: il gioco li prende da qui. 'pezzo' dice se si distrugge o si rompe (barili, casse, recinti): lasciala com'e'."
 
-[node name="masso_1" type="Node3D" parent="." unique_id=1258163038 instance=ExtResource("1_e3qub")]
+[node name="masso_1" type="Node3D" parent="." unique_id=1258163038 instance=ExtResource("1_u8fvy")]
 transform = Transform3D(-1.6710893, 0, 0.41250446, 0, 1.7212493, 0, -0.41250446, 0, -1.6710893, 755.40356, 0, -91.74176)
 metadata/cols = [["c", Vector2(0, 0), 0.62]]
 metadata/lamps = []
 metadata/gen = "masso@75540,-9174"
+metadata/pezzo = {
+"dp": Vector2(0, 0),
+"id": "s75540,-9174,rock",
+"kind": "rock",
+"o0": Vector2(755.40356, -91.74176),
+"r": 1.2909370064735413
+}
 metadata/tinta = Color(0.72, 0.68, 0.8, 1)
 
-[node name="cipresso_1" type="Node3D" parent="." unique_id=924692717 instance=ExtResource("2_mlbms")]
+[node name="cipresso_1" type="Node3D" parent="." unique_id=924692717 instance=ExtResource("2_n66gd")]
 transform = Transform3D(0.44597343, 0, 0.89504623, 0, 1, 0, -0.89504623, 0, 0.44597343, 759.89215, 0, -82.53584)
 metadata/cols = [["c", Vector2(0, 0), 0.35]]
 metadata/lamps = []
 metadata/gen = "cipresso@75989,-8254"
+metadata/pezzo = {
+"dp": Vector2(0, 0),
+"id": "g75989,-8254",
+"kind": "cypress",
+"o0": Vector2(759.89215, -82.53584),
+"r": 0.0
+}
 
-[node name="rovine_di_marmo_1" type="Node3D" parent="." unique_id=1616633667 instance=ExtResource("3_q5116")]
+[node name="rovine_di_marmo_1" type="Node3D" parent="." unique_id=1616633667 instance=ExtResource("3_o54xx")]
 transform = Transform3D(-0.9119969, 0, -0.41019714, 0, 1, 0, 0.41019714, 0, -0.9119969, 749.9978, 0, -93.21995)
 metadata/cols = [["c", Vector2(0, 0), 1.1]]
 metadata/lamps = []
 metadata/gen = "rovine_di_marmo@75000,-9322"
+metadata/pezzo = {
+"dp": Vector2(0, 0),
+"id": "g75000,-9322",
+"kind": "marble_rubble",
+"o0": Vector2(749.9978, -93.21995),
+"r": 0.0
+}
 
-[node name="rovine_di_marmo_2" type="Node3D" parent="." unique_id=793016351 instance=ExtResource("4_hurbl")]
+[node name="rovine_di_marmo_2" type="Node3D" parent="." unique_id=793016351 instance=ExtResource("4_gsal3")]
 transform = Transform3D(0.8474808, 0, 0.5308261, 0, 1, 0, -0.5308261, 0, 0.8474808, 770.266, 0, -95.382706)
 metadata/cols = [["c", Vector2(0, 0), 1.1]]
 metadata/lamps = []
 metadata/gen = "rovine_di_marmo@77027,-9538"
+metadata/pezzo = {
+"dp": Vector2(0, 0),
+"id": "g77027,-9538",
+"kind": "marble_rubble",
+"o0": Vector2(770.266, -95.382706),
+"r": 0.0
+}
 
-[node name="rovine_di_marmo_3" type="Node3D" parent="." unique_id=1958601395 instance=ExtResource("5_27x8r")]
+[node name="rovine_di_marmo_3" type="Node3D" parent="." unique_id=1958601395 instance=ExtResource("5_1dmjm")]
 transform = Transform3D(-0.9096732, 0, 0.41532478, 0, 1, 0, -0.41532478, 0, -0.9096732, 762.2308, 0, -79.210594)
 metadata/cols = [["c", Vector2(0, 0), 1.1]]
 metadata/lamps = []
 metadata/gen = "rovine_di_marmo@76223,-7921"
+metadata/pezzo = {
+"dp": Vector2(0, 0),
+"id": "g76223,-7921",
+"kind": "marble_rubble",
+"o0": Vector2(762.2308, -79.210594),
+"r": 0.0
+}
 
-[node name="rovine_di_marmo_4" type="Node3D" parent="." unique_id=1210289176 instance=ExtResource("6_gaf7h")]
+[node name="rovine_di_marmo_4" type="Node3D" parent="." unique_id=1210289176 instance=ExtResource("6_53vmx")]
 transform = Transform3D(0.108381115, 0, -0.9941094, 0, 1, 0, 0.9941094, 0, 0.108381115, 748.55273, 0, -74.92857)
 metadata/cols = [["c", Vector2(0, 0), 1.1]]
 metadata/lamps = []
 metadata/gen = "rovine_di_marmo@74855,-7493"
+metadata/pezzo = {
+"dp": Vector2(0, 0),
+"id": "g74855,-7493",
+"kind": "marble_rubble",
+"o0": Vector2(748.55273, -74.92857),
+"r": 0.0
+}
 
-[node name="cumulo_di_cenere_1" type="Node3D" parent="." unique_id=390488246 instance=ExtResource("7_ipcbt")]
+[node name="cumulo_di_cenere_1" type="Node3D" parent="." unique_id=390488246 instance=ExtResource("7_w23ia")]
 transform = Transform3D(-0.6273849, 0, 0.7787093, 0, 1, 0, -0.7787093, 0, -0.6273849, 758.3232, 0, -71.672485)
 metadata/cols = []
 metadata/lamps = []
 metadata/gen = "cumulo_di_cenere@75832,-7167"
+metadata/pezzo = {
+"dp": Vector2(0, 0),
+"id": "g75832,-7167",
+"kind": "ash_mound",
+"o0": Vector2(758.3232, -71.672485),
+"r": 0.0
+}
 
-[node name="rovine_di_marmo_5" type="Node3D" parent="." unique_id=576413113 instance=ExtResource("6_gaf7h")]
+[node name="rovine_di_marmo_5" type="Node3D" parent="." unique_id=928828108 instance=ExtResource("6_53vmx")]
 transform = Transform3D(0.9940289, 0, 0.109116934, 0, 1, 0, -0.109116934, 0, 0.9940289, 767.57074, 0, -76.33719)
 metadata/cols = [["c", Vector2(0, 0), 1.1]]
 metadata/lamps = []
 metadata/gen = "rovine_di_marmo@76757,-7634"
+metadata/pezzo = {
+"dp": Vector2(0, 0),
+"id": "g76757,-7634",
+"kind": "marble_rubble",
+"o0": Vector2(767.57074, -76.33719),
+"r": 0.0
+}

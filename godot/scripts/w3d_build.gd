@@ -40,7 +40,8 @@ var parti: Array = []
 var registra := false             # annota ogni oggetto-scena messo (per scrivere la scena del blocco)
 var registro: Array = []          # {tipo, path, t, tinta, key}: condiviso dai costruttori del blocco
 var cotto_on := false             # il blocco ha la sua scena: gli oggetti vengono da li' (posizione, variante, pezzi)
-var cotto: Dictionary = {}        # chiave generata -> Array di voci della scena (condiviso)
+var cotto_tipi: Dictionary = {}   # i tipi che esistevano quando il blocco e' stato cotto (gli altri: dal codice)
+var meta: Dictionary = {}         # dati in piu' di un oggetto fatto dal codice (vanno nella meta della sua scena)
 var _pm := -1            # materiale della primitiva in corso (-1 = fuori da una primitiva: si decide faccia per faccia)
 var _pg := Vector3.ZERO
 

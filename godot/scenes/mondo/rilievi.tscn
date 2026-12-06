@@ -1,0 +1,24 @@
+[gd_scene format=3]
+
+[ext_resource type="Script" path="res://scripts/vista_mondo.gd" id="vista_mondo"]
+
+[node name="Rilievi" type="Node3D" unique_id=1952611766]
+metadata/nota = "Ogni Marker3D visibile ritocca il terreno. Raggio = Gizmo Extents. meta modo: spiana (alla y del nodo) o alza (di meta 'di'). meta bordo: raccordo. Questi due esempi sono nascosti."
+
+[node name="EsempioSpiana" type="Marker3D" parent="." unique_id=182921210]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -30, 1, 10)
+visible = false
+gizmo_extents = 8.0
+metadata/modo = "spiana"
+metadata/bordo = 4.0
+
+[node name="EsempioAlza" type="Marker3D" parent="." unique_id=1168918426]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -10, 1, 10)
+visible = false
+gizmo_extents = 8.0
+metadata/modo = "alza"
+metadata/bordo = 4.0
+metadata/di = 3.0
+
+[node name="VistaMondo" type="Node3D" parent="."]
+script = ExtResource("vista_mondo")

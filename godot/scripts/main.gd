@@ -266,7 +266,7 @@ var doors: Array = []
 var carved: Array = []
 var use_pad := false
 var show_fps := false
-var settings := {"full": false, "language": "it", "master": 8, "sfx": 8, "amb": 8, "shake": true, "bright": 2, "fps": false, "aim_manual": false, "aim_manual_pad": true, "photo": false, "aiground": false, "auto_fire": false, "contorno": false, "gigowatt_lowpoly": true}
+var settings := {"full": false, "language": "it", "master": 8, "sfx": 8, "amb": 8, "shake": true, "bright": 2, "fps": false, "aim_manual": false, "aim_manual_pad": true, "auto_fire": false, "contorno": false, "gigowatt_lowpoly": true, "antialias": 0}
 var opt_sel := 0
 var pause_sel := 0
 const DebugMenu := preload("res://scripts/debug_menu.gd")
@@ -296,12 +296,11 @@ const OPTIONS := [
 	{"k": "amb", "n": "VOLUME AMBIENTE", "t": "slider", "max": 10},
 	{"k": "shake", "n": "SCUOTIMENTO SCHERMO", "t": "toggle"},
 	{"k": "bright", "n": "LUMINOSITA", "t": "slider", "max": 5},
+	{"k": "antialias", "n": "ANTIALIAS", "t": "slider", "max": 3},     # 0 spento, poi 2x, 4x, 8x (MSAA)
 	{"k": "fps", "n": "MOSTRA FPS", "t": "toggle"},
 	{"k": "aim_manual_pad", "n": "MIRA MANUALE (PAD)", "t": "toggle"},
 	{"k": "aim_manual", "n": "MIRA MANUALE (MOUSE)", "t": "toggle"},
 	{"k": "auto_fire", "n": "FUOCO AUTOMATICO", "t": "toggle"},
-	{"k": "photo", "n": "GRAFICA FOTO (PROVA)", "t": "toggle"},
-	{"k": "aiground", "n": "TERRENO AI (PROVA)", "t": "toggle"},
 	{"k": "remap", "n": "RIMAPPA TASTI", "t": "action"},
 	{"k": "ctrl", "n": "CONTROLLI", "t": "action"},
 	{"k": "back", "n": "INDIETRO", "t": "action"},
@@ -491,10 +490,6 @@ func _ready() -> void:
 		get_tree().change_scene_to_file.call_deferred("res://scenes/w3d.tscn")
 		return
 	toggle_skin.call_deferred()      # il gioco e' solo 3D
-	if OS.get_cmdline_user_args().has("--noai"):   # confronto: terreno procedurale classico
-		settings["aiground"] = false
-	if OS.get_cmdline_user_args().has("--photo"):   # prove della grafica FOTO
-		settings["photo"] = true
 	randomize()
 	world_seed = new_seed()
 	pop_salt = randi()
@@ -1332,9 +1327,10 @@ func build_area(a: String) -> void:
 		populate_world()
 	elif a.begins_with("int|"):
 		dun = interior_def(a)
-		gen_dungeon()
-		build_tiles()
-		populate_interior()
+		if not area_da_scena(a):
+			gen_dungeon()
+			build_tiles()
+			populate_interior()
 		amb_target = dun["amb"]
 		sfx_node.ambient("dun")
 	elif a == "temporal_clearing":
@@ -1344,9 +1340,10 @@ func build_area(a: String) -> void:
 		sfx_node.ambient("world")
 	else:
 		dun = DUNS[a]
-		gen_dungeon()
-		build_tiles()
-		populate_dungeon()
+		if not area_da_scena(a):
+			gen_dungeon()
+			build_tiles()
+			populate_dungeon()
 		amb_target = dun["amb"]
 		sfx_node.ambient("dun")
 	make_stain()
@@ -2271,8 +2268,9 @@ func gen_world() -> void:
 	for e in ENTR.values():
 		clear_disc(e, 4)
 	prof("alloc+clear")
-	for rv in RIVERS:
-		carve_river(rv)
+	river_courses = fiumi_corsi()
+	for cr: Array in river_courses:
+		carve_course(cr)
 	prof("fiumi")
 	for ri in ROADS.size():
 		road_paths[ri] = carve_path(SEEDS[ROADS[ri][0]], SEEDS[ROADS[ri][1]])
@@ -2307,8 +2305,10 @@ func gen_world() -> void:
 		if bc.size() > 0:
 			gate_cell[gd["id"]] = bc[bc.size() / 2]
 	gen_pois()
+	luoghi_da_scena()
 	# Dopo gen_pois: posizioni, ID e RNG dei luoghi restano identici alle partite precedenti.
 	RoadNetwork.generate(self)
+	strade_da_scena()
 	prof("collegamenti POI")
 	# zone "eager": intorno ai centri regione il terreno e' generato subito (li' ci sono le strutture pianificate)
 	var zones: Array = []
@@ -2345,10 +2345,50 @@ func river_protected(c: Vector2i) -> bool:
 	return false
 
 
-func carve_river(pts: Array) -> void:
+## FIUMI (5 dic): il corso vero dei fiumi sta in scenes/mondo/fiumi.tscn, un Path3D per fiume (punti in celle della mappa,
+## la radice e' spostata per combaciare coi blocchi del mondo). L'inclinazione (tilt) di ogni punto e' la larghezza:
+## il raggio dell'acqua in celle. Senza la scena il corso si calcola dai punti di controllo (RIVERS) con i meandri.
+const FIUMI_FILE := "res://scenes/mondo/fiumi.tscn"
+var river_courses: Array = []     # per fiume: [PackedVector2Array punti (celle), PackedFloat32Array raggi]
+
+
+func fiumi_corsi() -> Array:
+	var out: Array = []
+	if ResourceLoader.exists(FIUMI_FILE):
+		var ps := ResourceLoader.load(FIUMI_FILE) as PackedScene
+		var root: Node = ps.instantiate() if ps != null else null
+		if root != null:
+			for ch in root.get_children():
+				if not (ch is Path3D) or (ch as Path3D).curve == null or not (ch as Node3D).visible:
+					continue
+				var pt := ch as Path3D
+				var cv := pt.curve
+				cv.bake_interval = 1.0
+				var bp := cv.get_baked_points()
+				var bt := cv.get_baked_tilts()
+				var pts := PackedVector2Array()
+				var rs := PackedFloat32Array()
+				for i in bp.size():
+					var w: Vector3 = pt.transform * bp[i]
+					pts.append(Vector2(w.x, w.z))
+					rs.append(bt[i] if i < bt.size() and bt[i] > 0.3 else 3.0)
+				if pts.size() >= 2:
+					out.append([pts, rs])
+			root.free()
+			if not out.is_empty():
+				return out
+	for rv in RIVERS:
+		out.append(river_meander(rv))
+	return out
+
+
+## il corso coi meandri dai punti di controllo (com'era scavato prima della scena: stessi punti, stessi raggi)
+func river_meander(pts: Array) -> Array:
 	var nz := FastNoiseLite.new()
 	nz.seed = world_seed + 91
 	nz.frequency = 0.012
+	var out := PackedVector2Array()
+	var rs := PackedFloat32Array()
 	for i in range(pts.size() - 1):
 		var a: Vector2 = Vector2(pts[i])
 		var b: Vector2 = Vector2(pts[i + 1])
@@ -2359,17 +2399,290 @@ func carve_river(pts: Array) -> void:
 			var t := float(s) / steps
 			var meander := sin((i + t) * 2.4) * 16.0 + sin((i + t) * 7.0) * 7.0 + nz.get_noise_2d(a.x + dirv.x * s, a.y + dirv.y * s) * 18.0
 			var p := a.lerp(b, t) + perp * meander
-			var r := 3.0 + 1.0 * sin((i * 40 + s) * 0.09) + nz.get_noise_2d(p.x * 3, p.y * 3) * 0.6
-			for dy in range(-4, 5):
-				for dx in range(-4, 5):
-					if dx * dx + dy * dy > r * r:
+			out.append(p)
+			rs.append(3.0 + 1.0 * sin((i * 40 + s) * 0.09) + nz.get_noise_2d(p.x * 3, p.y * 3) * 0.6)
+	return [out, rs]
+
+
+## scava l'acqua lungo il corso (fra due punti lontani piu' di una cella riempie il tratto)
+func carve_course(cr: Array) -> void:
+	var pts: PackedVector2Array = cr[0]
+	var rs: PackedFloat32Array = cr[1]
+	for k in pts.size():
+		_river_disc(pts[k], rs[k])
+		if k + 1 < pts.size():
+			var n := int(pts[k].distance_to(pts[k + 1]))
+			for q in range(1, n):
+				var t := float(q) / n
+				_river_disc(pts[k].lerp(pts[k + 1], t), lerpf(rs[k], rs[k + 1], t))
+
+
+func _river_disc(p: Vector2, r: float) -> void:
+	for dy in range(-4, 5):
+		for dx in range(-4, 5):
+			if dx * dx + dy * dy > r * r:
+				continue
+			var c := Vector2i(roundi(p.x) + dx, roundi(p.y) + dy)
+			if not inb(c) or c.x < 3 or c.y < 3 or c.x >= Game.MW - 3 or c.y >= Game.MH - 3 or river_protected(c):
+				continue
+			grid[idx(c)] = 0
+			ovr[idx(c)] = 2
+			water[idx(c)] = 1
+
+
+## LUOGHI D'INTERESSE (5 dic): scenes/mondo/luoghi.tscn, un Marker3D per luogo (posizione in celle della mappa, meta
+## "tpl" = quale luogo e' (data/poi), "id"). Spostalo per spostare il luogo, nascondilo per toglierlo, duplicalo e cambia
+## "tpl" (togli "id") per aggiungerne uno. Le strade si collegano ai luoghi dove sono nella scena.
+const LUOGHI_FILE := "res://scenes/mondo/luoghi.tscn"
+
+
+func luoghi_da_scena() -> void:
+	if not ResourceLoader.exists(LUOGHI_FILE):
+		return
+	var ps := ResourceLoader.load(LUOGHI_FILE) as PackedScene
+	if ps == null:
+		return
+	var root := ps.instantiate()
+	var per_id := {}
+	for po: Dictionary in pois:
+		per_id[int(po["id"])] = po
+	var nuovi: Array = []
+	var visti := {}
+	for mk in root.get_children():
+		if not (mk is Node3D):
+			continue
+		var w: Vector3 = (mk as Node3D).position
+		var c := Vector2i(roundi(w.x), roundi(w.z))
+		var tpl := str(mk.get_meta("tpl", ""))
+		var t: Dictionary = PoiData.by_id(tpl)
+		if mk.has_meta("id") and per_id.has(int(mk.get_meta("id"))):
+			var po: Dictionary = per_id[int(mk.get_meta("id"))]
+			visti[int(po["id"])] = true
+			if not (mk as Node3D).visible:
+				continue
+			po["cell"] = c
+			if tpl != "" and tpl != str(po["tpl"]) and not t.is_empty():
+				po["tpl"] = tpl
+				po["type"] = str(t["type"])
+				po["n"] = str(t["name"])
+			nuovi.append(po)
+		elif (mk as Node3D).visible and not t.is_empty():
+			nuovi.append({"id": -1, "type": str(t["type"]), "tpl": tpl, "cell": c, "n": str(t["name"])})
+	for id in root.get_meta("ids", []):
+		visti[int(id)] = visti.get(int(id), false)
+	root.free()
+	# i luoghi nati dopo la scritta della scena (non li conosce): restano come li fa il codice
+	for po: Dictionary in pois:
+		if not visti.has(int(po["id"])):
+			nuovi.append(po)
+	var next_id := 0
+	for po: Dictionary in pois:
+		next_id = maxi(next_id, int(po["id"]) + 1)
+	for po: Dictionary in nuovi:
+		if int(po["id"]) < 0:
+			po["id"] = next_id
+			next_id += 1
+	pois = nuovi
+	poi_buckets.clear()
+	for po: Dictionary in pois:
+		var key := Vector2i((po["cell"] as Vector2i).x / CH, (po["cell"] as Vector2i).y / CH)
+		if not poi_buckets.has(key):
+			poi_buckets[key] = []
+		(poi_buckets[key] as Array).append(po)
+
+
+## NEMICI DEL MONDO (5 dic): scenes/mondo/nemici.tscn, un Marker3D per nemico (celle della mappa; meta k, mult, elite,
+## tint), raggruppati per zona solo per ordine. Se la scena c'e', i nemici che il codice metteva in una zona della logica
+## si sostituiscono con quelli della scena che ci stanno dentro (spostati, tolti o aggiunti in Godot)
+const NEMICI_FILE := "res://scenes/mondo/nemici.scn"      # binaria: migliaia di nodi si caricano in fretta
+var nemici_scena = null       # zona -> Array di voci; null = da leggere
+
+
+func _nemici_del_blocco(key: Vector2i, s0: int, _eager: bool) -> void:
+	for i in range(s0, spawns.size()):
+		(spawns[i] as Dictionary)["fz"] = key      # nato da questa zona (serve a scrivere la scena)
+	if nemici_scena == null:
+		nemici_scena = {}
+		var tn := Time.get_ticks_msec()
+		if ResourceLoader.exists(NEMICI_FILE):
+			var ps := ResourceLoader.load(NEMICI_FILE) as PackedScene
+			var tl := Time.get_ticks_msec() - tn
+			if ps != null:
+				# letta senza istanziarla (migliaia di nodi): i gruppi stanno nell'origine
+				var st := ps.get_state()
+				for i in st.get_node_count():
+					var meta := {}
+					var w := Vector3.ZERO
+					var vis := true
+					for q in st.get_node_property_count(i):
+						var pn := str(st.get_node_property_name(i, q))
+						if pn == "position":
+							w = st.get_node_property_value(i, q)
+						elif pn == "transform":
+							w = (st.get_node_property_value(i, q) as Transform3D).origin
+						elif pn == "visible":
+							vis = bool(st.get_node_property_value(i, q))
+						elif pn.begins_with("metadata/"):
+							meta[pn.substr(9)] = st.get_node_property_value(i, q)
+					if not meta.has("k") or not vis:
 						continue
-					var c := Vector2i(roundi(p.x) + dx, roundi(p.y) + dy)
-					if not inb(c) or c.x < 3 or c.y < 3 or c.x >= Game.MW - 3 or c.y >= Game.MH - 3 or river_protected(c):
+					var pos := Vector2(w.x, w.z) * Game.TS
+					var kz := Vector2i(floori(pos.x / (CH * Game.TS)), floori(pos.y / (CH * Game.TS)))
+					if not nemici_scena.has(kz):
+						nemici_scena[kz] = []
+					(nemici_scena[kz] as Array).append({"k": str(meta["k"]), "pos": pos, "mult": float(meta.get("mult", 1.0)),
+						"elite": bool(meta.get("elite", false)), "tint": meta.get("tint", Color.WHITE)})
+				nemici_scena["_on"] = true
+				print("NEMICI dalla scena di Godot: zone=", nemici_scena.size() - 1, " letti in ", Time.get_ticks_msec() - tn, " ms (file ", tl, " ms)")
+	if not nemici_scena.has("_on") or spawn_indexed > s0:
+		return
+	spawns.resize(s0)
+	for e: Dictionary in nemici_scena.get(key, []):
+		var e2 := e.duplicate()
+		e2["fz"] = key
+		spawns.append(e2)
+
+
+## STRADE (5 dic): scenes/mondo/strade.tscn, un Path3D per strada o sentiero (punti in celle della mappa; meta "gruppo" =
+## road_paths o trails, "id" = la strada). Il mondo le genera come sempre; poi la scena comanda: una strada mossa in Godot
+## lascia il vecchio tracciato (torna erba, il ponte torna fiume) e si scava sul nuovo; un Path3D nascosto o cancellato
+## toglie la strada; un Path3D nuovo e' una strada nuova. Missioni, carichi e cancelli usano il tracciato nuovo.
+const STRADE_FILE := "res://scenes/mondo/strade.tscn"
+var strade_cambiate := 0
+
+
+func strade_da_scena() -> void:
+	strade_cambiate = 0
+	if not ResourceLoader.exists(STRADE_FILE):
+		return
+	var ps := ResourceLoader.load(STRADE_FILE) as PackedScene
+	if ps == null:
+		return
+	var root := ps.instantiate()
+	var visti := {}
+	var cambi: Array = []        # [gruppo, id, celle nuove (vuoto = tolta)]
+	for ch in root.get_children():
+		if not (ch is Path3D) or (ch as Path3D).curve == null:
+			continue
+		var pt := ch as Path3D
+		var g := str(pt.get_meta("gruppo", "road_paths"))
+		var id = pt.get_meta("id", "scena:%s" % pt.name)
+		visti["%s|%s" % [g, str(id)]] = true
+		if not pt.visible:
+			cambi.append([g, id, []])
+			continue
+		var orig: PackedVector2Array = pt.get_meta("orig", PackedVector2Array())
+		var pts := PackedVector2Array()
+		for i in pt.curve.point_count:
+			var w: Vector3 = pt.transform * pt.curve.get_point_position(i)
+			pts.append(Vector2(w.x, w.z))
+		var uguale := pts.size() == orig.size() and pt.curve.get_point_in(0).is_zero_approx()
+		if uguale:
+			for i in pts.size():
+				if pts[i].distance_squared_to(orig[i]) > 0.0001 or not pt.curve.get_point_out(i).is_zero_approx() or not pt.curve.get_point_in(i).is_zero_approx():
+					uguale = false
+					break
+		if not uguale:
+			cambi.append([g, id, _celle_curva(pt)])
+	for chiave in root.get_meta("ids", []):        # generate quando la scena fu scritta e poi cancellate in Godot
+		if not visti.has(str(chiave)):
+			var parti := str(chiave).split("|", true, 1)
+			var id2 = parti[1]
+			if parti[0] == "trails" or parti[1].is_valid_int():
+				id2 = int(parti[1])
+			cambi.append([parti[0], id2, []])
+	root.free()
+	if cambi.is_empty():
+		return
+	# i vecchi tracciati di cio' che cambia
+	var vecchi: Array = []
+	for cb: Array in cambi:
+		if cb[0] == "road_paths" and road_paths.has(cb[1]):
+			vecchi.append(road_paths[cb[1]])
+		elif cb[0] == "trails" and int(cb[1]) >= 0 and int(cb[1]) < trails.size():
+			vecchi.append(trails[int(cb[1])])
+		var nuove: Array = cb[2]
+		if cb[0] == "road_paths":
+			if nuove.is_empty():
+				road_paths.erase(cb[1])
+			else:
+				road_paths[cb[1]] = nuove
+		elif int(cb[1]) >= 0 and int(cb[1]) < trails.size():
+			trails[int(cb[1])] = nuove
+		elif not nuove.is_empty():
+			trails.append(nuove)
+	# celle vicine alle strade che restano: li' non si cancella niente
+	var tenere := {}
+	for path: Array in road_paths.values() + trails:
+		for c: Vector2i in path:
+			for dy in range(-1, 2):
+				for dx in range(-1, 2):
+					tenere[c + Vector2i(dx, dy)] = true
+	for path: Array in vecchi:
+		for c: Vector2i in path:
+			for dy in range(-1, 2):
+				for dx in range(-1, 2):
+					var q: Vector2i = c + Vector2i(dx, dy)
+					if not inb(q) or tenere.has(q):
 						continue
-					grid[idx(c)] = 0
-					ovr[idx(c)] = 2
-					water[idx(c)] = 1
+					road[idx(q)] = 0
+					road_keep.erase(q)
+					if bridge[idx(q)] == 1:
+						bridge[idx(q)] = 0
+						water[idx(q)] = 1
+						grid[idx(q)] = 0
+						ovr[idx(q)] = 2
+	var rng := RandomNumberGenerator.new()
+	rng.seed = world_seed + 717
+	for cb: Array in cambi:
+		var nuove: Array = cb[2]
+		for c: Vector2i in nuove:
+			if cb[0] == "road_paths" and not (cb[1] is int):
+				road_keep[c] = true
+			for dy in range(-1, 2):
+				for dx in range(-1, 2):
+					var q := c + Vector2i(dx, dy)
+					if not inb(q) or q.x <= 2 or q.y <= 2 or q.x >= Game.MW - 3 or q.y >= Game.MH - 3:
+						continue
+					if water[idx(q)] == 1:
+						water[idx(q)] = 0
+						bridge[idx(q)] = 1
+					grid[idx(q)] = 1
+					ovr[idx(q)] = 1
+					if (dx == 0 and dy == 0) or rng.randf() < 0.4:
+						road[idx(q)] = 1
+	main_road_cells = {}
+	gate_cell.clear()
+	for gd in GATE_DEF:
+		var bc: Array = []
+		for pc in road_paths.get(int(gd["road"]), []):
+			if bridge[idx(pc)] == 1:
+				bc.append(pc)
+		if bc.size() > 0:
+			gate_cell[gd["id"]] = bc[bc.size() / 2]
+	strade_cambiate = cambi.size()
+	print("STRADE dalla scena di Godot: cambiate=", cambi.size())
+
+
+## le celle (collegate di lato, in ordine) lungo la curva di un Path3D
+func _celle_curva(pt: Path3D) -> Array:
+	var cv := pt.curve
+	cv.bake_interval = 0.5
+	var out: Array = []
+	for bp: Vector3 in cv.get_baked_points():
+		var w: Vector3 = pt.transform * bp
+		var c := Vector2i(roundi(w.x), roundi(w.z))
+		if not out.is_empty():
+			var last: Vector2i = out[out.size() - 1]
+			if c == last:
+				continue
+			if absi(c.x - last.x) + absi(c.y - last.y) > 1:
+				var mid := Vector2i(c.x, last.y)
+				if inb(mid):
+					out.append(mid)
+		if inb(c):
+			out.append(c)
+	return out
 
 
 func clear_rect(c: Vector2i, half: Vector2i) -> void:
@@ -2505,6 +2818,7 @@ func finalize_chunk(key: Vector2i, eager := false) -> void:
 	# un blocco rimandato mantiene le regole di quelli completati al caricamento
 	var was_deferred := deferred_chunks.erase(key)
 	eager = eager or was_deferred
+	var s0 := spawns.size()
 	seed(world_seed * 7919 + key.x * 131 + key.y * 9973)
 	pop_rng.seed = hash([world_seed, key.x, key.y, pop_salt])
 	var tA := Time.get_ticks_usec()
@@ -2531,6 +2845,7 @@ func finalize_chunk(key: Vector2i, eager := false) -> void:
 	apply_cuts(key.x, key.y)
 	fin_prof[0] += tB - tA
 	fin_prof[1] += tC - tB
+	_nemici_del_blocco(key, s0, eager)
 	gen_chunks[key] = true
 	index_spawns()
 	randomize()
@@ -6407,6 +6722,8 @@ func try_place(name: String, c: Vector2i, fx := false) -> Prop:
 		return dummy_prop
 	var p := Prop.new()
 	p.setup_top(name, c, f)
+	p.set_meta("via", "try_place")
+	p.set_meta("fx", fx)
 	if area == "world" and inb(c):
 		p.spr.modulate *= Game.tone(biome[idx(c)])
 	var cells: Array = []
@@ -7435,6 +7752,7 @@ func decor(name: String, c: Vector2i) -> void:
 	var p := Prop.new()
 	p.setup_top(name, c, tex_fp(name), true)
 	p.z_index = -2
+	p.set_meta("via", "decor")
 	ents.add_child(p)
 
 
@@ -7661,13 +7979,7 @@ func populate_interior() -> void:
 			reserved[exit_cell + Vector2i(rx, ry)] = true
 	for cc0 in carved:
 		reserved[cc0] = true
-	var ex := Prop.new()
-	ex.setup_top("door_top", exit_cell, Vector2i(1, 1))
-	ex.kind = "exit"
-	ex.cell = exit_cell
-	ents.add_child(ex)
-	props.append(ex)
-	Game.make_light(ex, Vector2(8, -6), Color(1.0, 0.8, 0.5), 1.6, 0.7)
+	_uscita_interno(exit_cell)
 	var pool: Array = dun["pool"]
 	for i in rooms.size():
 		var r := rooms[i]
@@ -7694,6 +8006,300 @@ func populate_interior() -> void:
 		if cc3 != Vector2i(-1, -1):
 			spawns.append({"k": cl[randi() % cl.size()], "pos": cell_pos(cc3), "mult": 1.2, "elite": false, "tint": Color.WHITE})
 	spawn_all()
+
+
+func _uscita_interno(c: Vector2i) -> void:
+	var ex := Prop.new()
+	ex.setup_top("door_top", c, Vector2i(1, 1))
+	ex.kind = "exit"
+	ex.cell = c
+	ex.set_meta("via", "uscita")
+	ents.add_child(ex)
+	props.append(ex)
+	Game.make_light(ex, Vector2(8, -6), Color(1.0, 0.8, 0.5), 1.6, 0.7)
+
+
+# ------------------------------------------------------------------ AREE COME SCENE
+## AREE (5 dic): interni e dungeon sono scene di Godot, scenes/aree/<area>.tscn (scritte da --cuociaree). Se la scena c'e',
+## l'area si costruisce da li' e non si genera piu':
+##   Pianta (TileMapLayer): le celle dipinte sono pavimento, quelle vuote muro;
+##   Oggetti: un'immagine per oggetto (angolo in alto a sinistra = la sua cella), spostala, copiala o cancellala;
+##     la meta "via" dice come si mette (add_prop, try_place, decor, uscita), "dest" dove porta un portale;
+##   Torce: Marker2D sulle celle di muro con la torcia;
+##   Nemici: uno per nemico (meta k, mult, elite, tint);
+##   meta della radice: stanze (rooms), temi delle stanze (themes), boss, uscita.
+const AREE_DIR := "res://scenes/aree/"
+const PIANTA_TILESET := "res://scenes/aree/pianta.tres"
+
+
+func area_file(a: String) -> String:
+	return AREE_DIR + a.replace("|", "_") + ".tscn"
+
+
+var aree_spente := false      # prove: costruisce come prima, senza scene
+var area_arredi_on := false    # l'area viene da una scena con il nodo Arredi3D: gli arredi 3D li decide la scena
+var area_arredi: Array = []    # voci {k, x, z, yaw, st, os} (celle)
+var area_temi: Array = []      # tema 3D di ogni stanza (0 cripta, 1 tesoro, 2 prigione, 3 santuario, 4 magazzino); vuoto = dal codice
+
+
+## firma di un'area costruita (prove: scena e generazione devono coincidere)
+func area_firma() -> String:
+	var ks: Array = []
+	for p in ents.get_children():
+		if p is Prop and not (p as Node).is_queued_for_deletion():
+			ks.append("%s@%s" % [(p as Prop).kind, str((p as Prop).cell)])
+	ks.sort()
+	var sp: Array = []
+	for e: Dictionary in spawns:
+		sp.append("%s@%s" % [e["k"], str(e["pos"])])
+	sp.sort()
+	var fl := 0
+	for v in grid:
+		fl += int(v == 1)
+	var nt := 0
+	for nd in area_nodes:
+		if is_instance_valid(nd) and (nd as Node).has_meta("torcia") and not (nd as Node).is_queued_for_deletion():
+			nt += 1
+	return "%s|%s|%d|%d|%s|%s|%s|%s" % [hash(ks), hash(sp), fl, nt, str(rooms), str(themes), boss_kind, str(exit_cell)]
+
+
+func area_da_scena(a: String) -> bool:
+	area_arredi_on = false
+	area_arredi = []
+	area_temi = []
+	var path := area_file(a)
+	if aree_spente or not ResourceLoader.exists(path):
+		return false
+	var ps := ResourceLoader.load(path) as PackedScene
+	if ps == null:
+		return false
+	var root := ps.instantiate()
+	carved.clear()
+	area_temi = (root.get_meta("temi", []) as Array).duplicate()
+	var arr := root.get_node_or_null("Arredi3D")
+	area_arredi_on = arr != null
+	area_arredi = []
+	if arr != null:
+		for n in arr.get_children():
+			if not (n is Node2D) or not (n as Node2D).visible or not n.has_meta("k"):
+				continue
+			var q: Vector2 = (n as Node2D).position / Game.TS
+			area_arredi.append({"k": str(n.get_meta("k")), "x": q.x, "z": q.y, "yaw": -(n as Node2D).rotation,
+				"st": str(n.get_meta("st", "0")), "os": str(n.get_meta("os", "0"))})
+	Game.MW = int(root.get_meta("mw", 80))
+	Game.MH = int(root.get_meta("mh", 60))
+	var n := Game.MW * Game.MH
+	grid.resize(n)
+	grid.fill(0)
+	room_of.resize(n)
+	room_of.fill(-1)
+	biome.resize(n)
+	biome.fill(dun["bio"])
+	rooms.clear()
+	for r in root.get_meta("rooms", []):
+		rooms.append(r as Rect2i)
+	themes.clear()
+	for t in root.get_meta("themes", []):
+		themes.append(int(t))
+	for i in rooms.size():
+		var r := rooms[i]
+		for y in range(r.position.y, r.end.y):
+			for x in range(r.position.x, r.end.x):
+				if inb(Vector2i(x, y)):
+					room_of[idx(Vector2i(x, y))] = i
+	var tm := root.get_node_or_null("Pianta") as TileMapLayer
+	if tm != null:
+		for c: Vector2i in tm.get_used_cells():
+			if inb(c):
+				grid[idx(c)] = maxi(1, tm.get_cell_atlas_coords(c).x)
+	var torce := root.get_node_or_null("Torce")
+	if torce != null:
+		for t in torce.get_children():
+			add_torch(Vector2i(((t as Node2D).position / Game.TS).floor()))
+	exit_cell = root.get_meta("exit_cell", Vector2i.ZERO)
+	boss_kind = str(root.get_meta("boss_kind", ""))
+	boss_pos = root.get_meta("boss_pos", Vector2.ZERO)
+	boss_tint = root.get_meta("boss_tint", Color.WHITE)
+	camp_locks = (root.get_meta("camp_locks", []) as Array).duplicate()
+	var ogg := root.get_node_or_null("Oggetti")
+	if ogg != null:
+		for o in ogg.get_children():
+			if not (o is Node2D) or not (o as Node2D).visible:
+				continue
+			var k := str(o.get_meta("kind", ""))
+			var c := Vector2i(((o as Node2D).position / Game.TS).round())
+			var p: Prop = null
+			match str(o.get_meta("via", "add_prop")):
+				"uscita":
+					exit_cell = c
+					_uscita_interno(c)
+				"decor":
+					decor(k, c)
+				"loot":
+					drop_loot((o as Node2D).position + Vector2(8, 8), o.get_meta("item", loot_tome()))
+				"try_place":
+					p = try_place(k, c, bool(o.get_meta("fx", false)))
+				_:
+					if k == "bonfire" and not area.begins_with("int|") and not rooms.is_empty() and rooms[0].has_point(c):
+						persist["fires"][key(c)] = true       # il falo' dell'ingresso del dungeon e' gia' scoperto
+					p = add_prop(k, c)
+			if p != null and o.has_meta("dest"):
+				p.dest = str(o.get_meta("dest"))
+				if k == "portal":
+					Game.make_light(p, Vector2(0, -8), Color(0.7, 0.4, 1.0), 1.6, 0.7)
+	if dun.get("safe", false):
+		for fe in furn:
+			var bp: Prop = fe[0]
+			if bp.kind == "bed_top" and not props.has(bp):
+				props.append(bp)
+	spawns.clear()
+	var nem := root.get_node_or_null("Nemici")
+	if nem != null and not dun.get("safe", false):
+		for e in nem.get_children():
+			if not (e is Node2D) or not (e as Node2D).visible:
+				continue
+			spawns.append({"k": str(e.get_meta("k", "rat")), "pos": (e as Node2D).position, "mult": float(e.get_meta("mult", 1.0)),
+				"elite": bool(e.get_meta("elite", false)), "tint": e.get_meta("tint", Color.WHITE)})
+	root.free()
+	spawn_all()
+	if testing:
+		print("AREA dalla scena di Godot: ", a, " oggetti=", props.size(), " nemici=", spawns.size())
+	return true
+
+
+## la tavolozza della pianta: 0 muro, 1 pavimento (un'immagine dentro la risorsa, non serve importarla)
+func _pianta_tileset() -> TileSet:
+	if ResourceLoader.exists(PIANTA_TILESET):
+		return ResourceLoader.load(PIANTA_TILESET) as TileSet
+	var img := Image.create(32, 16, false, Image.FORMAT_RGBA8)
+	img.fill_rect(Rect2i(0, 0, 16, 16), Color(0.18, 0.17, 0.2))
+	img.fill_rect(Rect2i(16, 0, 16, 16), Color(0.62, 0.52, 0.4))
+	img.fill_rect(Rect2i(16, 0, 16, 1), Color(0.5, 0.42, 0.32))
+	img.fill_rect(Rect2i(16, 0, 1, 16), Color(0.5, 0.42, 0.32))
+	var ts := TileSet.new()
+	ts.tile_size = Vector2i(16, 16)
+	var src := TileSetAtlasSource.new()
+	src.texture = ImageTexture.create_from_image(img)
+	src.texture_region_size = Vector2i(16, 16)
+	src.create_tile(Vector2i(0, 0))
+	src.create_tile(Vector2i(1, 0))
+	ts.add_source(src, 0)
+	DirAccess.make_dir_recursive_absolute(ProjectSettings.globalize_path(AREE_DIR))
+	ResourceSaver.save(ts, ProjectSettings.globalize_path(PIANTA_TILESET))
+	return ResourceLoader.load(PIANTA_TILESET, "", ResourceLoader.CACHE_MODE_REPLACE) as TileSet
+
+
+## scrive la scena dell'area appena costruita (se manca). Va fatto con persist pulito (niente rotti, aperti, accesi)
+func area_scrivi(a: String, arredi: Array = [], temi: Array = []) -> bool:
+	var path := area_file(a)
+	if ResourceLoader.exists(path):
+		return false
+	var root := Node2D.new()
+	root.name = "Area"
+	root.set_meta("nota", "Pianta: celle dipinte = pavimento, vuote = muro. Oggetti: angolo in alto a sinistra = cella (16 px). Non cambiare le meta via e kind. Nemici: meta k, mult, elite, tint. Arredi3D: arredi del 3D (centro, rotazione = verso; meta k = dec:tipo). temi = tema 3D di ogni stanza (0 cripta, 1 tesoro, 2 prigione, 3 santuario, 4 magazzino).")
+	root.set_meta("mw", Game.MW)
+	root.set_meta("mh", Game.MH)
+	root.set_meta("rooms", Array(rooms))
+	root.set_meta("themes", Array(themes))
+	root.set_meta("exit_cell", exit_cell)
+	root.set_meta("boss_kind", boss_kind)
+	root.set_meta("boss_pos", boss_pos)
+	root.set_meta("boss_tint", boss_tint)
+	root.set_meta("camp_locks", camp_locks.duplicate())
+	root.set_meta("temi", temi.duplicate())
+	var tm := TileMapLayer.new()
+	tm.name = "Pianta"
+	tm.tile_set = _pianta_tileset()
+	for y in Game.MH:
+		for x in Game.MW:
+			if grid[idx(Vector2i(x, y))] >= 1:
+				tm.set_cell(Vector2i(x, y), 0, Vector2i(1, 0))
+	root.add_child(tm)
+	tm.owner = root
+	var torce := Node2D.new()
+	torce.name = "Torce"
+	root.add_child(torce)
+	torce.owner = root
+	for nd in area_nodes:
+		if is_instance_valid(nd) and (nd as Node).has_meta("torcia") and not (nd as Node).is_queued_for_deletion():
+			var mk := Marker2D.new()
+			mk.name = "Torcia"
+			mk.position = Vector2(nd.get_meta("torcia")) * Game.TS + Vector2(8, 8)
+			torce.add_child(mk, true)
+			mk.owner = root
+	var ogg := Node2D.new()
+	ogg.name = "Oggetti"
+	ogg.y_sort_enabled = true
+	root.add_child(ogg)
+	ogg.owner = root
+	var senza := 0
+	for p in ents.get_children():
+		if not (p is Prop) or (p as Node).is_queued_for_deletion():
+			continue
+		if not (p as Node).has_meta("via"):
+			senza += 1
+			print("AREA ", a, ": senza etichetta ", (p as Prop).kind, " ", (p as Prop).cell)
+			continue
+		var pr := p as Prop
+		var sp := Sprite2D.new()
+		sp.name = pr.kind
+		sp.texture = Game.tex("door_top" if pr.kind == "exit" else pr.kind)
+		sp.centered = false
+		sp.position = Vector2(pr.cell) * Game.TS
+		sp.flip_h = pr.spr != null and pr.spr.flip_h
+		sp.set_meta("via", pr.get_meta("via"))
+		sp.set_meta("kind", pr.kind)
+		if pr.kind == "loot":
+			sp.texture = pr.spr.texture
+			sp.position = pr.position + Vector2(0, -16)      # drop_loot: (x - 8, y + 8) -> il punto e' posizione + (8, 8) - (8, -8)
+			sp.set_meta("item", pr.item)
+		if pr.get_meta("via") == "try_place" and bool(pr.get_meta("fx", false)):
+			sp.set_meta("fx", true)
+		if pr.dest != "":
+			sp.set_meta("dest", pr.dest)
+		ogg.add_child(sp, true)
+		sp.owner = root
+	var nem := Node2D.new()
+	nem.name = "Nemici"
+	root.add_child(nem)
+	nem.owner = root
+	for e: Dictionary in spawns:
+		var t: Texture2D = Game.tex(str(e["k"])) if ResourceLoader.exists("res://assets/sprites/%s.png" % str(e["k"])) else null
+		var en: Node2D = Sprite2D.new() if t != null else Marker2D.new()
+		if t != null:
+			(en as Sprite2D).texture = t
+		en.name = str(e["k"])
+		en.position = e["pos"]
+		en.set_meta("k", str(e["k"]))
+		en.set_meta("mult", float(e["mult"]))
+		en.set_meta("elite", bool(e["elite"]))
+		if e["tint"] != Color.WHITE:
+			en.set_meta("tint", e["tint"])
+		nem.add_child(en, true)
+		en.owner = root
+	# arredi 3D (sarcofagi, altari, travi, candele, decorazioni dei muri...): posizione = centro in celle x 16, rotazione = verso
+	var ar := Node2D.new()
+	ar.name = "Arredi3D"
+	root.add_child(ar)
+	ar.owner = root
+	for g: Array in arredi:
+		var mk := Marker2D.new()
+		mk.name = str(g[0]).substr(4)
+		mk.position = (g[1] as Vector2) * Game.TS
+		mk.rotation = -float(g[2])
+		mk.gizmo_extents = 6.0
+		mk.set_meta("k", str(g[0]))
+		mk.set_meta("st", str(g[3]))
+		mk.set_meta("os", str(g[4]))
+		ar.add_child(mk, true)
+		mk.owner = root
+	DirAccess.make_dir_recursive_absolute(ProjectSettings.globalize_path(AREE_DIR))
+	var ps := PackedScene.new()
+	var ok := ps.pack(root) == OK and ResourceSaver.save(ps, ProjectSettings.globalize_path(path)) == OK
+	root.free()
+	if senza > 0:
+		print("AREA ", a, ": oggetti senza etichetta (non salvati)=", senza)
+	return ok
 
 
 # ------------------------------------------------------------------ DUNGEON
@@ -7804,6 +8410,7 @@ func build_tiles() -> void:
 
 func add_torch(c: Vector2i) -> void:
 	var n := Node2D.new()
+	n.set_meta("torcia", c)
 	n.position = Vector2(c) * Game.TS + Vector2(8, 10)
 	Game.make_fire(n, Vector2(0, -4))
 	var l := Game.make_light(n, Vector2(0, 12), Color(1.0, 0.62, 0.3), 1.5, 1.0)
@@ -7957,6 +8564,7 @@ func add_prop(k: String, c: Vector2i) -> Prop:
 		p.spr.modulate = Color(0.5, 0.45, 0.55)
 	ents.add_child(p)
 	props.append(p)
+	p.set_meta("via", "add_prop")
 	if k == "bonfire" and persist["fires"].has(ky):
 		light_bonfire(p)
 	return p
@@ -8735,6 +9343,7 @@ func drop_loot(pos: Vector2, item: Dictionary) -> void:
 	p.position = Vector2(pos.x - 8.0, pos.y + 8.0)
 	p.kind = "loot"
 	p.item = item
+	p.set_meta("via", "loot")
 	var col := Color(0.7, 0.4, 1.0)
 	if item["k"] == "w":
 		col = Rpg.RARITY[int(item["r"])]["c"]
@@ -9205,8 +9814,10 @@ func save_settings() -> void:
 
 
 func apply_settings() -> void:
+	W3D.aa_livello = clampi(int(settings.get("antialias", 0)), 0, 3)
 	if skin is W3DSkin:
 		(skin as W3DSkin).apply_contour()
+		(skin as W3D).apply_aa()
 	if OS.get_cmdline_user_args().size() == 0:
 		DisplayServer.window_set_mode(DisplayServer.WINDOW_MODE_FULLSCREEN if settings["full"] else DisplayServer.WINDOW_MODE_WINDOWED)
 	var mv: float = float(settings["master"]) / 10.0
@@ -9215,12 +9826,6 @@ func apply_settings() -> void:
 	if sfx_node != null:
 		sfx_node.set_levels(float(settings["sfx"]) / 10.0, float(settings["amb"]) / 10.0)
 	show_fps = bool(settings["fps"])
-	if Game.aiground != bool(settings.get("aiground", false)):
-		Game.aiground = bool(settings.get("aiground", false))
-		Game._cache.clear()
-	if Game.photo != bool(settings.get("photo", false)):
-		Game.photo = bool(settings.get("photo", false))
-		Game._cache.clear()
 
 
 func set_fullscreen(on: bool) -> void:
@@ -9244,12 +9849,6 @@ func opt_change(dir: int) -> void:
 		return
 	apply_settings()
 	save_settings()
-	if (k == "photo" or k == "aiground") and area != "" and player != null:
-		# la grafica cambia ricaricando: si salva e si torna al titolo (CONTINUA riprende da qui)
-		save_game()
-		Engine.time_scale = 1.0
-		get_tree().reload_current_scene()
-		return
 	if k == "sfx" or k == "master":
 		snd("hit")
 	else:
@@ -10503,121 +11102,6 @@ func _pad_test() -> void:
 				Input.parse_input_event(m2)
 	if tpad == 6 * items.size() + 4:
 		get_tree().quit()
-
-
-var tmd := 0
-
-
-func _mapdump() -> void:
-	tmd += 1
-	if tmd != 3:
-		return
-	var out := "C:/Users/VINCIN~1/AppData/Local/Temp/claude/cea0f73972c190b5/f0bdea24-4d3b-4caf-a462-67170e2f77cd/scratchpad"
-	for a2 in OS.get_cmdline_user_args():
-		if a2.begins_with("--out="):
-			out = a2.substr(6)
-	var forced := 0
-	for a3 in OS.get_cmdline_user_args():
-		if a3.begins_with("--seed="):
-			forced = int(a3.substr(7))
-	if forced > 0:
-		world_seed = forced
-		build_area("world")
-	elif has_save():
-		var sd := load_save()
-		world_seed = int(sd["seed"])
-		build_area("world")
-	for gy in range(0, (Game.MH + CH - 1) / CH):
-		for gx in range(0, (Game.MW + CH - 1) / CH):
-			gen_chunk(gx, gy)
-	if forced > 0 and OS.get_cmdline_user_args().has("--objects"):
-		# genera tutto il mondo (oggetti, nemici, luoghi) e lo scrive per l'editor, senza gli oggetti messi a mano
-		dump_objects = true
-		for gy2 in range(0, (Game.MH + CH - 1) / CH):
-			for gx2 in range(0, (Game.MW + CH - 1) / CH):
-				finalize_chunk(Vector2i(gx2, gy2))
-		var od := {"props": [], "pois": [], "enemies": []}
-		for pr in ents.get_children():
-			if pr is Prop and pr.scene and pr.kind != "":
-				od["props"].append([str(pr.kind), pr.cell.x, pr.cell.y])
-		for po in pois:
-			od["pois"].append([str(po["type"]), str(po["n"]), (po["cell"] as Vector2i).x, (po["cell"] as Vector2i).y])
-		for sp in spawns:
-			var spc := Vector2i(int(sp["pos"].x / 16), int(sp["pos"].y / 16))
-			od["enemies"].append([str(sp["k"]), spc.x, spc.y])
-		var of := FileAccess.open(out + "/world_objects.json", FileAccess.WRITE)
-		of.store_string(JSON.stringify(od))
-		of.close()
-		print("OGGETTI scritti: props=", od["props"].size(), " luoghi=", od["pois"].size(), " nemici=", od["enemies"].size())
-	var S := 2
-	var W := Game.MW
-	var H := Game.MH
-	var img := Image.create(W * S, H * S, false, Image.FORMAT_RGB8)
-	var ground := [Color(0.42, 0.33, 0.28), Color(0.22, 0.34, 0.34), Color(0.13, 0.2, 0.13), Color(0.24, 0.34, 0.2), Color(0.34, 0.3, 0.42), Color(0.72, 0.8, 0.9), Color(0.28, 0.14, 0.12)]
-	var block_c := [Color(0.2, 0.17, 0.17), Color(0.07, 0.13, 0.1), Color(0.05, 0.1, 0.07), Color(0.08, 0.18, 0.26), Color(0.16, 0.13, 0.2), Color(0.55, 0.62, 0.75), Color(0.8, 0.28, 0.08)]
-	for y in H:
-		for x in W:
-			var i := y * W + x
-			var c: Color
-			if outside[i] == 1 and grid[i] == 0 and water[i] == 0:
-				c = Color(0.03, 0.03, 0.05)
-			elif water[i] == 1:
-				c = Color(0.1, 0.22, 0.36)
-			elif bridge[i] == 1:
-				c = Color(0.6, 0.42, 0.22)
-			elif grid[i] == 0:
-				c = block_c[biome[i]]
-			elif cobble[i] == 1:
-				c = Color(0.5, 0.48, 0.52)
-			elif road[i] == 1:
-				c = Color(0.5, 0.4, 0.25)
-			else:
-				c = ground[biome[i]]
-			var k := 0.92 + 0.16 * Game.hh(x, y, 5)
-			img.fill_rect(Rect2i(x * S, y * S, S, S), Color(c.r * k, c.g * k, c.b * k))
-	var mk := {"seed": world_seed, "w": W, "h": H, "bonfires": [], "portals": [], "npcs": [], "chests": [], "pages": [], "buildings": [], "seeds": [], "entr": {}}
-	for sdv in SEEDS:
-		mk["seeds"].append([sdv.x, sdv.y])
-	mk["gates"] = []
-	for gk in gate_cell.keys():
-		mk["gates"].append([gate_cell[gk].x, gate_cell[gk].y, gk])
-	for kk in ENTR.keys():
-		mk["entr"][kk] = [ENTR[kk].x, ENTR[kk].y]
-	for d in doors:
-		var dp: Vector2 = d["pos"]
-		mk["buildings"].append([int(dp.x / 16), int(dp.y / 16), str(d["dest"]).split("|")[1]])
-	for pr in props:
-		var cc: Vector2i = pr.cell
-		match pr.kind:
-			"bonfire":
-				mk["bonfires"].append([cc.x, cc.y])
-			"portal":
-				mk["portals"].append([cc.x, cc.y, pr.dest])
-			"npc":
-				mk["npcs"].append([cc.x, cc.y, pr.npc_id])
-			"chest":
-				mk["chests"].append([cc.x, cc.y, pr.rare])
-			"page":
-				mk["pages"].append([cc.x, cc.y])
-	img.save_png(out + "/map_raw.png")
-	if forced > 0:
-		img.save_png(out + "/world_preview.png")
-		var lj := {"seeds": [], "weights": bio_w, "rivers": []}
-		for sdv2 in SEEDS:
-			lj["seeds"].append([sdv2.x, sdv2.y])
-		for rv2 in RIVERS:
-			var rl: Array = []
-			for pt2 in rv2:
-				rl.append([pt2.x, pt2.y])
-			lj["rivers"].append(rl)
-		var lf := FileAccess.open(out + "/layout_current.json", FileAccess.WRITE)
-		lf.store_string(JSON.stringify(lj))
-		lf.close()
-	var f := FileAccess.open(out + "/map_data.json", FileAccess.WRITE)
-	f.store_string(JSON.stringify(mk))
-	f.close()
-	print("MAPPA salvata seed=", world_seed, " bonfires=", mk["bonfires"].size(), " edifici=", mk["buildings"].size(), " forzieri=", mk["chests"].size())
-	get_tree().quit()
 
 
 var tpg := 0
@@ -13343,7 +13827,14 @@ func _process(_dt: float) -> void:
 			var reg_count := 0
 			var fence_count := 0
 			var found := false
-			for ck in skin3d.chunks:
+			for ck in skin3d.chunks:     # anche i barili dei blocchi cotti (nodi delle scene: non sono in "reg")
+				for item in skin3d.chunks[ck].get("breakables", []):
+					if not found and str(item["kind"]) in ["barrel", "crate", "hay"]:
+						test_pos = item["pos"]
+						test_chunk = ck
+						test_kind = str(item["kind"])
+						found = true
+			for ck in ([] if found else skin3d.chunks):
 				for entry in skin3d.chunks[ck].get("reg", []):
 					reg_count += 1
 					if str(entry[0]) in ["barrel", "crate", "hay"]:
@@ -13427,7 +13918,7 @@ func _process(_dt: float) -> void:
 				if skin3d._world_prop_key(item["pos"]) == roll_key:
 					roll_visible = true
 					break
-			print("DEST3D primo colpo sopravvive=", survived_first, " secondo distrugge=", persist["broken"].has(key3d), " mesh rimossa=", not still_visible, " rotolata distrugge=", persist["broken"].has(roll_key), " mesh rimossa=", not roll_visible)
+			print("DEST3D tipo=", test_kind, " primo colpo sopravvive=", survived_first, " secondo distrugge=", persist["broken"].has(key3d), " mesh rimossa=", not still_visible, " rotolata distrugge=", persist["broken"].has(roll_key), " mesh rimossa=", not roll_visible)
 			get_tree().quit()
 	if OS.get_cmdline_user_args().has("--desttest"):
 		tgs += 1
@@ -14110,8 +14601,6 @@ func _process(_dt: float) -> void:
 		_gatetest()
 	if OS.get_cmdline_user_args().has("--padgame"):
 		_padgame()
-	if OS.get_cmdline_user_args().has("--mapdump"):
-		_mapdump()
 	if OS.get_cmdline_user_args().has("--padtest"):
 		_pad_test()
 	if OS.get_cmdline_user_args().has("--zoomtest"):
