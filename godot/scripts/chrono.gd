@@ -141,6 +141,7 @@ static func world_tint() -> Color:
 
 ## ritocca un nemico appena creato in base all'era: piu' vita e danno, tinta, e qualche tratto tecnologico
 static func tune_enemy(e, strong: bool) -> void:
+	e.speed *= Anomalie.enemy_speed()      # anomalia del giorno (anomalie.gd)
 	var n := era()
 	if n <= 0:
 		return
@@ -183,6 +184,8 @@ static func reset() -> void:
 	owned.clear()
 	tech = 0.0
 	played = 0.0
+	Anomalie.cur = ""
+	Anomalie.last_t = -1.0
 
 
 static func gun_allowed(id: String) -> bool:
@@ -251,6 +254,8 @@ static func name_of(r: Dictionary) -> String:
 			return str(JACKPOT[r["id"]]["n"])
 		"gun":
 			return str(GUN[r["id"]]["n"])
+		"echo":
+			return str(Echoes.DEFS[r["id"]]["n"])
 	return str(JUNK[r["id"]]["n"])
 
 
@@ -260,7 +265,7 @@ static func era_of(r: Dictionary) -> String:
 			return str(USE[r["id"]]["era"])
 		"jackpot":
 			return str(JACKPOT[r["id"]]["era"])
-		"gun":
+		"gun", "echo":
 			return "f"
 	return str(JUNK[r["id"]]["era"])
 
@@ -282,6 +287,9 @@ static func apply(main, r: Dictionary) -> void:
 		main.shake(6.0)
 	var nm := name_of(r)
 	match str(r["cls"]):
+		"echo":
+			Echoes.arrive(main, str(r["id"]), pl.position + pl.face * 34.0)
+			return
 		"junk":
 			var id := str(r["id"])
 			owned[id] = int(owned.get(id, 0)) + 1

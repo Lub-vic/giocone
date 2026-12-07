@@ -12,8 +12,30 @@ var rr := 0
 var sfx_lin := 1.0
 var amb_lin := 1.0
 
+## FILE PRIMA DEL CODICE: un suono in godot/audio/sfx/<nome>.ogg|wav|mp3 sostituisce quello sintetizzato con lo stesso nome;
+## la musica sta in godot/audio/musica/<nome>.ogg|wav|mp3 (vedi audio/LEGGIMI.txt). Il direttore e' musica.gd.
+const EXT := ["ogg", "wav", "mp3"]
+const MUS_DB := -8.0              # volume base della musica (poi scala con il cursore AMBIENTE delle opzioni)
+const MUS_FADE := 1.6             # secondi di dissolvenza fra due brani
+const MUS_HOLD_MIN := 3.0         # un brano dura almeno tanti secondi prima di cambiare (niente rimbalzi)
+var file_cache := {}              # "cartella/nome" -> AudioStream o null (anche chi non c'e': si cerca una volta sola)
+var mus_a: AudioStreamPlayer
+var mus_b: AudioStreamPlayer
+var mus_cur: AudioStreamPlayer = null
+var mus_name := ""                # brano in corso ("" = silenzio)
+var mus_since := -100.0
+var mus_hold := false             # una cutscene ha la sua musica: la nostra tace
+var ev_name := ""
+var ev_t := 0.0
+var poll_t := 0.0
+
 
 func _ready() -> void:
+	mus_a = AudioStreamPlayer.new()
+	mus_b = AudioStreamPlayer.new()
+	for mp in [mus_a, mus_b]:
+		(mp as AudioStreamPlayer).volume_db = -80.0
+		add_child(mp)
 	for i in 8:
 		var p := AudioStreamPlayer.new()
 		p.volume_db = -7.0
@@ -197,14 +219,42 @@ func _build() -> void:
 	cache["amb_dun"] = _wav(_drone(46.0, 3.0, 0.3), true)
 
 
-func play(name: String, vol := 0.0) -> void:
-	if not cache.has(name):
-		return
+## il file audio/<dir>/<nome>.(ogg|wav|mp3) se c'e' (importato da Godot), altrimenti null
+func _find(dir: String, name: String) -> AudioStream:
+	var key := dir + "/" + name
+	if file_cache.has(key):
+		return file_cache[key]
+	var st: AudioStream = null
+	for e in EXT:
+		var p := "res://audio/%s/%s.%s" % [dir, name, e]
+		if ResourceLoader.exists(p):
+			st = load(p) as AudioStream
+			if st != null:
+				break
+	file_cache[key] = st
+	return st
+
+
+func has_file(dir: String, name: String) -> bool:
+	return _find(dir, name) != null
+
+
+## suona un effetto: prima il file audio/sfx/<nome>, poi il suono sintetizzato, poi (se dato) quello di riserva
+func play(name: String, vol := 0.0, fallback := "") -> void:
+	var st: AudioStream = _find("sfx", name)
+	if st == null:
+		if cache.has(name):
+			st = cache[name]
+		elif fallback != "":
+			play(fallback, vol)
+			return
+		else:
+			return
 	for k in players.size():
 		rr = (rr + 1) % players.size()
 		var p: AudioStreamPlayer = players[rr]
 		if not p.playing:
-			p.stream = cache[name]
+			p.stream = st
 			p.volume_db = -7.0 + vol + linear_to_db(maxf(sfx_lin, 0.0001))
 			p.pitch_scale = randf_range(0.92, 1.08)
 			p.play()
@@ -216,6 +266,96 @@ func set_levels(sfx_v: float, amb_v: float) -> void:
 	amb_lin = amb_v
 	if amb != null:
 		amb.volume_db = -19.0 + linear_to_db(maxf(amb_lin, 0.0001))
+	if mus_cur != null and not mus_hold:
+		mus_cur.volume_db = _mus_db()
+
+
+func _mus_db() -> float:
+	return MUS_DB + linear_to_db(maxf(amb_lin, 0.0001))
+
+
+## ripete il brano all'infinito
+static func _loop(st: AudioStream) -> void:
+	if st is AudioStreamOggVorbis:
+		(st as AudioStreamOggVorbis).loop = true
+	elif st is AudioStreamMP3:
+		(st as AudioStreamMP3).loop = true
+	elif st is AudioStreamWAV:
+		var w := st as AudioStreamWAV
+		if w.loop_mode == AudioStreamWAV.LOOP_DISABLED and w.format != AudioStreamWAV.FORMAT_IMA_ADPCM:
+			var bytes := (2 if w.format == AudioStreamWAV.FORMAT_16_BITS else 1) * (2 if w.stereo else 1)
+			w.loop_mode = AudioStreamWAV.LOOP_FORWARD
+			w.loop_begin = 0
+			w.loop_end = w.data.size() / bytes
+
+
+## il primo brano della lista che ha un file (audio/musica/<nome>); se nessuno ce l'ha, silenzio.
+## Il cambio e' una dissolvenza incrociata; un brano resta almeno MUS_HOLD_MIN secondi.
+func musica(chain: Array, force := false) -> void:
+	var pick := ""
+	var st: AudioStream = null
+	for n in chain:
+		var s := _find("musica", str(n))
+		if s != null:
+			pick = str(n)
+			st = s
+			break
+	if pick == mus_name:
+		return
+	var now := Time.get_ticks_msec() / 1000.0
+	if not force and now - mus_since < MUS_HOLD_MIN:
+		return
+	mus_name = pick
+	mus_since = now
+	var old := mus_cur
+	if st != null:
+		_loop(st)
+		var nxt: AudioStreamPlayer = mus_b if mus_cur == mus_a else mus_a
+		nxt.stream = st
+		nxt.volume_db = -60.0
+		nxt.play()
+		if not mus_hold:
+			nxt.create_tween().tween_property(nxt, "volume_db", _mus_db(), MUS_FADE)
+		mus_cur = nxt
+	else:
+		mus_cur = null
+	if old != null and old != mus_cur:
+		var tw := old.create_tween()
+		tw.tween_property(old, "volume_db", -60.0, MUS_FADE)
+		tw.tween_callback(old.stop)
+
+
+## una cutscene con la sua musica: la nostra si abbassa fino a tacere e torna quando finisce
+func tieni(on: bool) -> void:
+	if mus_hold == on:
+		return
+	mus_hold = on
+	if mus_cur != null:
+		mus_cur.create_tween().tween_property(mus_cur, "volume_db", -60.0 if on else _mus_db(), 0.6)
+
+
+## un evento di gameplay chiede un brano per un po' (audio/musica/<nome>): ha la precedenza sul resto
+func evento(nome: String, secondi := 60.0) -> void:
+	ev_name = nome
+	ev_t = secondi
+
+
+func _process(dt: float) -> void:
+	poll_t -= dt
+	if poll_t > 0.0:
+		return
+	poll_t = 0.5
+	var m = get_parent()
+	if m == null or not ("state" in m) or m.player == null:
+		return
+	var ch: Variant = Musica.chain(m)
+	if ch == null:
+		return          # caricamento, dissolvenze, cartelli: il brano in corso continua
+	var list: Array = ch
+	if ev_t > 0.0:
+		ev_t -= 0.5
+		list = [ev_name] + list
+	musica(list)
 
 
 func ambient(name: String) -> void:

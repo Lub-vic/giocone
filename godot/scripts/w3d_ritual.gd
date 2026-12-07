@@ -469,17 +469,11 @@ func _build_dead(rng: RandomNumberGenerator) -> void:
 			[Vector3(-2.0, -2.3, 11.6), 0.35]]:
 		var n := Node3D.new()
 		root.add_child(n)
-		var m := ClimbSet.Mesher.new()
-		var col := ClimbSet.tone(BONE, rng.randf_range(0.75, 1.0))
-		_stick(m, Vector3(0, -0.5, 0), Vector3(0.03, 0.18, 0), 0.11, col)
-		_b(m, Vector3(0.03, 0.25, 0), Vector3(0.24, 0.18, 0.09), col)
-		for f in 4:
-			var fx := -0.07 + f * 0.065
-			var mid := Vector3(fx * 1.7, 0.47 - absf(f - 1.5) * 0.03, rng.randf_range(-0.03, 0.05))
-			_stick(m, Vector3(fx, 0.32, 0), mid, 0.045, col)
-			_stick(m, mid, mid + Vector3(fx * 0.3, 0.09, 0.12), 0.037, col)
-		_stick(m, Vector3(0.13, 0.22, 0), Vector3(0.28, 0.32, 0.06), 0.05, col)
-		_add_mesh(m, n, 2.3)
+		var mano: Node3D = sk.disegno_figura("mano_scheletro")      # disegnata (scenes/personaggi): artiglia da sola
+		mano.rotation.y = 0.0
+		n.add_child(mano)
+		var mosse := mano.get_node("Mosse") as AnimationPlayer
+		mosse.ready.connect(func(): mosse.advance(float(h[1]) * 2.3), CONNECT_ONE_SHOT)      # non tutte insieme
 		n.rotation = Vector3(rng.randf_range(-0.2, 0.2), rng.randf_range(-0.9, 0.9), rng.randf_range(-0.25, 0.25))
 		n.scale = Vector3.ONE * 1.25
 		hands.append([n, h[0], h[1]])

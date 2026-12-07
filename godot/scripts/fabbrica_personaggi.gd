@@ -10,7 +10,7 @@ extends RefCounted
 
 const DIR := "res://scenes/personaggi/"
 const RICETTE_FILE := "res://data/personaggi.json"
-const MODELLI := ["umano", "quadrupede", "uccello", "ragno", "rospo", "fuoco", "libro", "eroe", "bestia", "scheletro", "troll", "melma", "pipistrello"]
+const MODELLI := ["umano", "quadrupede", "uccello", "ragno", "rospo", "fuoco", "libro", "eroe", "bestia", "scheletro", "troll", "melma", "pipistrello", "mano"]
 
 const C := {
 	"viola": "3a2f52", "viola_s": "1c1628", "rosso": "7a2a36", "rosso_s": "3a1218", "oro": "b09040", "occhi": "ffd84a",
@@ -19,7 +19,7 @@ const C := {
 	"pipi": "463a46", "pipi_s": "161218", "cartello": "c0323c", "cartello_s": "4a1016", "metallo": "70747a", "gomma": "1c1a1e",
 	"legno": "6a4a30", "legno_s": "2e1e14", "ruggine": "8a6a4a", "ruggine_s": "3a2618",
 }
-const LUCE := ["occhi", "occhi_m", "fuoco", "laser"]
+const LUCE := ["occhi", "occhi_m", "fuoco", "laser", "tron_luce", "tron_luce_r", "tron_luce_g"]
 
 var fill_sh: Shader
 var line_sh: Shader
@@ -320,6 +320,87 @@ func at(g: String, off := Vector3.ZERO) -> Vector3:
 	return (groups[g][1] as Vector3) - pp + off
 
 
+# ------------------------------------------------------------------ gambe col ginocchio
+## Una gamba: Gamba_<lato> (anca) > Stinco_<lato> (ginocchio) > Piede_<lato> (caviglia). Il piede si aggiunge dopo,
+## nel gruppo che resta corrente.
+func _gamba(lato: String, hip: Vector3, kn: Vector3, ft: Vector3, radii: Array, sides: int, k: String, rotula: float) -> void:
+	grp("Gamba_" + lato, "", hip)
+	P_(lo([hip, kn], [radii[0], radii[1]], sides), k)
+	grp("Stinco_" + lato, "Gamba_" + lato, kn)
+	P_(lo([kn, ft], [radii[1], radii[2]], sides), k)
+	P_(ball(rotula, 5, 3), k, kn)      # chiude la giuntura quando si piega
+	grp("Piede_" + lato, "Stinco_" + lato, ft)
+
+
+## il passo a ottavi di ciclo per la gamba sinistra (la destra e' sfasata di mezzo): da 0 a 4 appoggia e spinge,
+## da 4 a 8 torna avanti. Anca: negativa = avanti (in parti dell'ampiezza). Ginocchio: positivo = piegato.
+## Piede: inclinazione rispetto a terra, positiva = punta in giu'.
+const PASSO_ANCA := [-1.0, -0.6, -0.1, 0.45, 0.9, 0.45, -0.35, -1.0]
+const PASSO_GINOCCHIO := [0.06, 0.3, 0.12, 0.08, 0.45, 1.05, 0.95, 0.35]
+const PASSO_PIEDE := [-0.25, 0.0, 0.0, 0.0, 0.4, 0.3, 0.05, -0.15]
+
+
+## quanto scende l'anca dal riposo perche' il piede d'appoggio resti a terra
+func _calo(lato: String, anca: float, gin: float) -> float:
+	var coscia: float = (groups["Gamba_" + lato][1] as Vector3).y - (groups["Stinco_" + lato][1] as Vector3).y
+	var stinco: float = (groups["Stinco_" + lato][1] as Vector3).y - (groups["Piede_" + lato][1] as Vector3).y
+	return coscia + stinco - coscia * cos(anca) - stinco * cos(anca + gin)
+
+
+## una posa delle due gambe, aggiunta alle chiavi (percorso -> [[tempo, valore]]); "pose": lato -> [anca, ginocchio, piede]
+func _chiavi_gambe(chiavi: Dictionary, t: float, pose: Dictionary, giu: Vector3) -> void:
+	for lato: String in ["sx", "dx"]:
+		var q: Array = pose[lato]
+		var v := [["Gamba_" + lato, ":position", at("Gamba_" + lato, giu)], ["Gamba_" + lato, ":rotation", Vector3(q[0], 0, 0)],
+				["Stinco_" + lato, ":rotation", Vector3(q[1], 0, 0)], ["Piede_" + lato, ":rotation", Vector3(q[2], 0, 0)]]
+		for e: Array in v:
+			var path: String = gpath(e[0]) + str(e[1])
+			if not chiavi.has(path):
+				chiavi[path] = []
+			(chiavi[path] as Array).append([t, e[2]])
+
+
+func _tracce(chiavi: Dictionary) -> Array:
+	var tr: Array = []
+	for path: String in chiavi:
+		tr.append([path, chiavi[path]])
+	return tr
+
+
+## le gambe che camminano, piu' il busto che sale e scende con loro
+func _cammina_gambe(T: float, amp: float, piega: float, curvo: float, co: Vector3) -> Array:
+	var chino := curvo * 0.35
+	var chiavi := {}
+	var corpo: Array = []
+	for i in 9:
+		var calo := 99.0
+		var pose := {}
+		for lato: String in ["sx", "dx"]:
+			var n := (i + (0 if lato == "sx" else 4)) % 8
+			var anca: float = PASSO_ANCA[n] * amp - chino * 0.5
+			var gin: float = PASSO_GINOCCHIO[n] * piega + chino
+			pose[lato] = [anca, gin, PASSO_PIEDE[n] * piega - anca - gin]
+			calo = minf(calo, _calo(lato, anca, gin))
+		var giu := Vector3(0, -calo, 0)
+		corpo.append([T * i / 8.0, co + giu])
+		_chiavi_gambe(chiavi, T * i / 8.0, pose, giu)
+	return [["Corpo:position", corpo]] + _tracce(chiavi)
+
+
+## le gambe a riposo (senza, fermandosi restano a meta' passo); "busto" = rimette a posto anche il Corpo
+func _ferme_gambe(durata: float, curvo: float, co: Vector3, busto: bool) -> Array:
+	var chino := curvo * 0.35
+	var giu := Vector3(0, -_calo("sx", -chino * 0.5, chino), 0)
+	var q := [-chino * 0.5, chino, -chino * 0.5]
+	var chiavi := {}
+	for t: float in [0.0, durata]:
+		_chiavi_gambe(chiavi, t, {"sx": q, "dx": q}, giu)
+	var tr := _tracce(chiavi)
+	if busto:
+		tr.append(["Corpo:position", [[0.0, co + giu], [durata, co + giu]]])
+	return tr
+
+
 # ------------------------------------------------------------------ eroe
 func _eroe(_p: Dictionary = {}) -> void:
 	grp("Corpo", "", Vector3.ZERO)
@@ -445,9 +526,7 @@ func _scheletro(p: Dictionary = {}) -> void:
 		var hip := Vector3(0.08 * s, 0.6, 0)
 		var kn := Vector3(0.11 * s + 0.03, 0.32, 0.05 * s)
 		var ft := Vector3(0.1 * s, 0.03, 0.02)
-		grp("Gamba_" + ("sx" if s < 0 else "dx"), "", hip)
-		P_(lo([hip, kn, ft], [0.03, 0.03, 0.025], 3, Vector2.ONE, [], true), "osso")
-		P_(ball(0.045, 4, 2), "osso", kn)
+		_gamba("sx" if s < 0 else "dx", hip, kn, ft, [0.03, 0.03, 0.025], 3, "osso", 0.045)
 		P_(box(Vector3(0.08, 0.04, 0.16)), "osso", ft + Vector3(0, 0, 0.05), Vector3(0, 0.3 * s, 0))
 	grp("Corpo", "", Vector3(0, 0.6, 0))
 	P_(lo([Vector3(-0.13, 0.6, 0), Vector3(0.0, 0.66, 0.02), Vector3(0.13, 0.58, 0)], [0.05, 0.07, 0.04], 4), "osso")
@@ -488,19 +567,20 @@ func _scheletro(p: Dictionary = {}) -> void:
 
 func _mosse_scheletro(lib: AnimationLibrary, p: Dictionary = {}) -> void:
 	var co := at("Corpo")
-	anim(lib, "fermo", 1.4, true, [
+	var fermo: Array = [
 		["Corpo/Testa/Mascella:rotation", [[0.0, Vector3.ZERO], [0.12, Vector3(0.3, 0, 0)], [0.24, Vector3.ZERO], [0.36, Vector3(0.25, 0, 0)], [0.48, Vector3.ZERO], [1.4, Vector3.ZERO]]],
 		["Corpo/Testa:rotation", [[0.0, Vector3(0, 0, 0.08)], [0.7, Vector3(0.05, 0.1, -0.08)], [1.4, Vector3(0, 0, 0.08)]]],
 		["Corpo:position", [[0.0, co], [0.7, co + Vector3(0, -0.015, 0)], [1.4, co]]],
-	])
-	anim(lib, "cammina", 0.6, true, [
-		["Gamba_sx:rotation", [[0.0, Vector3(-0.45, 0, 0)], [0.3, Vector3(0.45, 0, 0)], [0.6, Vector3(-0.45, 0, 0)]]],
-		["Gamba_dx:rotation", [[0.0, Vector3(0.45, 0, 0)], [0.3, Vector3(-0.45, 0, 0)], [0.6, Vector3(0.45, 0, 0)]]],
-		["Corpo:position", [[0.0, co], [0.15, co + Vector3(0, 0.035, 0)], [0.3, co], [0.45, co + Vector3(0, 0.035, 0)], [0.6, co]]],
+	]
+	fermo.append_array(_ferme_gambe(1.4, 0.0, co, false))
+	anim(lib, "fermo", 1.4, true, fermo)
+	var cammina: Array = [
 		["Corpo:rotation", [[0.0, Vector3(0.05, 0, 0.07)], [0.3, Vector3(0.05, 0, -0.07)], [0.6, Vector3(0.05, 0, 0.07)]]],
 		["Corpo/Testa:rotation", [[0.0, Vector3(0, 0, -0.12)], [0.3, Vector3(0, 0, 0.1)], [0.6, Vector3(0, 0, -0.12)]]],
 		["Corpo/Testa/Mascella:rotation", [[0.0, Vector3.ZERO], [0.15, Vector3(0.2, 0, 0)], [0.3, Vector3.ZERO], [0.45, Vector3(0.2, 0, 0)], [0.6, Vector3.ZERO]]],
-	])
+	]
+	cammina.append_array(_cammina_gambe(0.6, 0.45, 1.0, 0.0, co))
+	anim(lib, "cammina", 0.6, true, cammina)
 	anim(lib, "attacco", 0.5, false, [
 		["Corpo:rotation", [[0.0, Vector3.ZERO], [0.05, Vector3(-0.28, 0.1, 0)], [0.3, Vector3(-0.05, 0, 0)], [0.5, Vector3.ZERO]]],
 		["Corpo/Testa:rotation", [[0.0, Vector3.ZERO], [0.05, Vector3(-0.35, 0, 0.1)], [0.35, Vector3.ZERO]]],
@@ -511,8 +591,7 @@ func _mosse_scheletro(lib: AnimationLibrary, p: Dictionary = {}) -> void:
 # ------------------------------------------------------------------ troll col cartello
 func _troll(_p: Dictionary = {}) -> void:
 	for s in [-1.0, 1.0]:
-		grp("Gamba_" + ("sx" if s < 0 else "dx"), "", Vector3(0.18 * s, 0.4, 0))
-		P_(lo([Vector3(0.18 * s, 0.4, 0), Vector3(0.22 * s, 0.05, 0.04)], [0.13, 0.11], 4, Vector2.ONE, [], true), "troll_s")
+		_gamba("sx" if s < 0 else "dx", Vector3(0.18 * s, 0.4, 0), Vector3(0.21 * s, 0.22, 0.07), Vector3(0.22 * s, 0.05, 0.04), [0.13, 0.12, 0.11], 4, "troll_s", 0.12)
 		P_(box(Vector3(0.2, 0.08, 0.26)), "troll_s", Vector3(0.22 * s, 0.04, 0.09), Vector3(0, 0.2 * s, 0))
 	grp("Corpo", "", Vector3(0, 0.4, 0))
 	P_(lo([Vector3(0, 0.3, 0), Vector3(0.02, 0.75, 0.02), Vector3(-0.02, 1.15, -0.1), Vector3(0.0, 1.32, 0.05)], [0.32, 0.45, 0.42, 0.2], 5, Vector2(1.1, 0.85), [], true, 0.3), "troll",
@@ -546,23 +625,64 @@ func _troll(_p: Dictionary = {}) -> void:
 
 func _mosse_troll(lib: AnimationLibrary, _p: Dictionary = {}) -> void:
 	var co := at("Corpo")
-	anim(lib, "fermo", 2.0, true, [
+	var fermo: Array = [
 		["Corpo:scale", [[0.0, Vector3.ONE], [1.0, Vector3(1.03, 0.97, 1.03)], [2.0, Vector3.ONE]]],
 		["Corpo:rotation", [[0.0, Vector3(0, 0, 0.03)], [1.0, Vector3(0, 0, -0.03)], [2.0, Vector3(0, 0, 0.03)]]],
 		["Corpo/Braccio_dx:rotation", [[0.0, Vector3.ZERO], [1.0, Vector3(0.07, 0, 0)], [2.0, Vector3.ZERO]]],
 		["Corpo/Testa:rotation", [[0.0, Vector3.ZERO], [1.3, Vector3(0, 0.3, 0.1)], [1.5, Vector3(0, 0.25, 0.1)], [2.0, Vector3.ZERO]]],
-	])
-	anim(lib, "cammina", 0.9, true, [
-		["Gamba_sx:rotation", [[0.0, Vector3(-0.35, 0, 0)], [0.45, Vector3(0.35, 0, 0)], [0.9, Vector3(-0.35, 0, 0)]]],
-		["Gamba_dx:rotation", [[0.0, Vector3(0.35, 0, 0)], [0.45, Vector3(-0.35, 0, 0)], [0.9, Vector3(0.35, 0, 0)]]],
-		["Corpo:position", [[0.0, co], [0.225, co + Vector3(0, -0.04, 0)], [0.45, co], [0.675, co + Vector3(0, -0.04, 0)], [0.9, co]]],
+	]
+	fermo.append_array(_ferme_gambe(2.0, 0.0, co, true))
+	anim(lib, "fermo", 2.0, true, fermo)
+	var cammina: Array = [
 		["Corpo:rotation", [[0.0, Vector3(0.05, 0, 0.08)], [0.45, Vector3(0.05, 0, -0.08)], [0.9, Vector3(0.05, 0, 0.08)]]],
 		["Corpo/Braccio_sx:rotation", [[0.0, Vector3(0.3, 0, 0)], [0.45, Vector3(-0.3, 0, 0)], [0.9, Vector3(0.3, 0, 0)]]],
-	])
+	]
+	cammina.append_array(_cammina_gambe(0.9, 0.4, 0.8, 0.0, co))
+	anim(lib, "cammina", 0.9, true, cammina)
 	anim(lib, "attacco", 0.8, false, [
 		["Corpo/Braccio_dx:rotation", [[0.0, Vector3.ZERO], [0.35, Vector3(-0.9, 0, 0.1)], [0.5, Vector3(1.3, 0, -0.1)], [0.8, Vector3.ZERO]]],
 		["Corpo:rotation", [[0.0, Vector3.ZERO], [0.35, Vector3(-0.12, 0, 0)], [0.5, Vector3(0.25, 0, 0)], [0.8, Vector3.ZERO]]],
 	])
+
+
+# ------------------------------------------------------------------ la mano d'osso che esce dalla terra (rituale)
+## due ossa d'avambraccio, polso, quattro dita a due falangi e il pollice; le dita curvano verso +Z e artigliano
+func _mano(_p: Dictionary = {}) -> void:
+	grp("Corpo", "", Vector3.ZERO)
+	for s in [-1.0, 1.0]:
+		P_(lo([Vector3(0.075 * s, -0.5, 0), Vector3(0.035 * s, -0.14, 0.01 * s), Vector3(0.055 * s, 0.17, 0)], [0.05, 0.032, 0.042], 5), "osso")
+		P_(ball(0.052, 5, 3), "osso", Vector3(0.055 * s, 0.17, 0))
+	for i in 3:
+		P_(ball(0.045, 5, 3), "osso", Vector3(-0.06 + 0.06 * i, 0.22 + j(0.012), j(0.012)))
+	for f in 4:
+		var x := -0.105 + 0.07 * f
+		var base := Vector3(x * 0.65, 0.23, 0)
+		var nocca := Vector3(x * 1.25, 0.35 - absf(f - 1.5) * 0.012, j(0.02))
+		P_(lo([base, nocca], [0.024, 0.022], 4), "osso")
+		P_(ball(0.032, 5, 3), "osso", nocca)
+		var mid := Vector3(x * 1.8, 0.48 - absf(f - 1.5) * 0.035, 0.03 + j(0.025))
+		var punta := mid + Vector3(x * 0.35, 0.08, 0.12 + j(0.02))
+		grp("Dito_%d" % f, "Corpo", nocca)
+		P_(lo([nocca, mid], [0.023, 0.02], 4), "osso")
+		P_(ball(0.028, 5, 3), "osso", mid)
+		P_(lo([mid, punta], [0.019, 0.003], 4), "osso")
+		grp("Corpo", "", Vector3.ZERO)
+	var attacco := Vector3(0.07, 0.2, 0.01)
+	var pollice := Vector3(0.2, 0.29, 0.04)
+	grp("Pollice", "Corpo", attacco)
+	P_(lo([attacco, pollice], [0.028, 0.024], 4), "osso")
+	P_(ball(0.03, 5, 3), "osso", pollice)
+	P_(lo([pollice, Vector3(0.24, 0.37, 0.13)], [0.021, 0.003], 4), "osso")
+
+
+func _mosse_mano(lib: AnimationLibrary, _p: Dictionary = {}) -> void:
+	for nm: String in ["fermo", "cammina", "attacco"]:
+		var tr: Array = [["Corpo/Pollice:rotation", [[0.0, Vector3.ZERO], [0.6, Vector3(0.35, 0, 0.25)], [1.2, Vector3.ZERO]]]]
+		for f in 4:
+			var piega := 0.55 + 0.1 * (f % 2)
+			var a := 0.25 + 0.12 * f
+			tr.append(["Corpo/Dito_%d:rotation" % f, [[0.0, Vector3.ZERO], [a, Vector3(piega, 0, 0)], [a + 0.35, Vector3(-0.15, 0, 0)], [1.2, Vector3.ZERO]]])
+		anim(lib, nm, 1.2, true, tr)
 
 
 # ------------------------------------------------------------------ melma
@@ -698,7 +818,7 @@ const SCHEMA := {
 	"libro": [["s", "num", 0.3, 3.0, 0.05, 1.0], ["spessore", "num", 0.4, 2.0, 0.05, 1.0], ["col", "col"], ["carta", "col"], ["sigillo", "col"]],
 	"scheletro": [["arco", "si"]],
 	"melma": [["madre", "si"]],
-	"eroe": [], "bestia": [], "troll": [], "pipistrello": [],
+	"eroe": [], "bestia": [], "troll": [], "pipistrello": [], "mano": [],
 }
 
 
@@ -721,6 +841,8 @@ const COLORI_PIU := {
 	"brace": "3e2e2a", "brace_s": "120c0a", "spettro": "5e6e80", "spettro_s": "1e2632", "azzurro": "4a7ab4", "azzurro_s": "1a2e4e", "carta": "c8b48a", "carta_s": "6e5e44", "controluce": "16243c", "controluce_s": "04070e", "biondo": "bc9c4c", "biondo_s": "5a4418",
 	"piume": "6a5a6e", "piume_s": "28202c", "orco": "5e7a3e", "orco_s": "222e14", "ogre": "a08a6a", "ogre_s": "4a3a28", "paglia": "c8b060", "paglia_s": "6a5420",
 	"pelo": "6a5440", "pelo_s": "2a2018", "vetro": "c8e0b0",
+	# echi del Cronotone: tute nere con linee di luce (le "luce" sono in LUCE: brillano, senza contorno)
+	"tron_nero": "0b1018", "tron_nero_s": "03050a", "tron_luce": "3ad8ff", "tron_luce_r": "ff7a1a", "tron_luce_g": "ffe14a",
 }
 
 var rng := RandomNumberGenerator.new()
@@ -921,10 +1043,12 @@ func _umano(p: Dictionary) -> void:
 		for s in [-1.0, 1.0]:
 			var hip := Vector3(0.09 * w * s, hy, 0)
 			var ft := Vector3(0.12 * w * s + j(0.02), 0.04 * h, j(0.03))
-			grp("Gamba_" + ("sx" if s < 0 else "dx"), "", hip)
+			var lato := "sx" if s < 0 else "dx"
 			if veste == "":
 				var kn := (hip + ft) * 0.5 + Vector3(j(0.03) * h, 0, 0.03 * h)
-				P_(lo([hip, kn, ft], [0.065 * w, 0.055 * w, 0.045 * w], 4), gam)
+				_gamba(lato, hip, kn, ft, [0.065 * w, 0.055 * w, 0.045 * w], 4, gam, 0.056 * w)
+			else:
+				grp("Gamba_" + lato, "", hip)
 			P_(ball(0.075 * w, 5, 3), piedi, ft + Vector3(0, 0, 0.04 * h), Vector3(0, j(0.3), 0), Vector3(1, 0.6, 1.6 + j(0.3)))
 	grp("Corpo", "", Vector3(0, hy + base, 0))
 	# il busto e' un sacco a campana come quello di Kilgore: largo e sfrangiato in basso, stretto alle spalle
@@ -1165,10 +1289,14 @@ func _mosse_umano(lib: AnimationLibrary, p: Dictionary) -> void:
 		cm.append(["Corpo:position", [[0.0, co], [T / 2.0, co + Vector3(0, 0.06 * h, 0)], [T, co]]])
 		cm.append(["Corpo:rotation", [[0.0, Vector3(0.25, 0, 0.06)], [T / 2.0, Vector3(0.25, 0, -0.06)], [T, Vector3(0.25, 0, 0.06)]]])
 	else:
-		var lg := 0.5
-		cm.append(["Gamba_sx:rotation", [[0.0, Vector3(-lg, 0, 0)], [T / 2.0, Vector3(lg, 0, 0)], [T, Vector3(-lg, 0, 0)]]])
-		cm.append(["Gamba_dx:rotation", [[0.0, Vector3(lg, 0, 0)], [T / 2.0, Vector3(-lg, 0, 0)], [T, Vector3(lg, 0, 0)]]])
-		cm.append(["Corpo:position", [[0.0, co], [T / 4.0, co + Vector3(0, 0.045 * h, 0)], [T / 2.0, co], [T * 0.75, co + Vector3(0, 0.045 * h, 0)], [T, co]]])
+		if has_g("Stinco_sx"):
+			cm.append_array(_cammina_gambe(T, 0.5, 0.45 if avanti else 1.0, curvo, co))      # gli zombi si trascinano rigidi
+			fm.append_array(_ferme_gambe(2.2, curvo, co, true))
+		else:
+			var lg := 0.5
+			cm.append(["Gamba_sx:rotation", [[0.0, Vector3(-lg, 0, 0)], [T / 2.0, Vector3(lg, 0, 0)], [T, Vector3(-lg, 0, 0)]]])
+			cm.append(["Gamba_dx:rotation", [[0.0, Vector3(lg, 0, 0)], [T / 2.0, Vector3(-lg, 0, 0)], [T, Vector3(lg, 0, 0)]]])
+			cm.append(["Corpo:position", [[0.0, co], [T / 4.0, co + Vector3(0, 0.045 * h, 0)], [T / 2.0, co], [T * 0.75, co + Vector3(0, 0.045 * h, 0)], [T, co]]])
 		cm.append(["Corpo:rotation", [[0.0, Vector3(0.08 + curvo * 0.1, 0, 0.08)], [T / 2.0, Vector3(0.08 + curvo * 0.1, 0, -0.08)], [T, Vector3(0.08 + curvo * 0.1, 0, 0.08)]]])
 	for g: String in ["Mantello", "Ala_sx", "Ala_dx", "Coda"]:
 		if not has_g(g):
@@ -1191,6 +1319,15 @@ func _mosse_umano(lib: AnimationLibrary, p: Dictionary) -> void:
 		for a: String in Disegni.ARMI_GIOCATORE:
 			anim(lib, "attacco_" + a, _durata(colpo_di(a)), false, _attacco(colpo_di(a), co, h))
 	anim(lib, "attacco", _durata(colpo), false, _attacco(colpo, co, h))
+	if has_g("Stinco_sx"):      # attaccando i piedi tornano a terra
+		for nome: StringName in lib.get_animation_list():
+			if str(nome).begins_with("attacco"):
+				var a := lib.get_animation(nome)
+				for t: Array in _ferme_gambe(a.length, curvo, co, false):
+					var ti := a.add_track(Animation.TYPE_VALUE)
+					a.track_set_path(ti, NodePath("Verso/" + str(t[0])))
+					for key: Array in t[1]:
+						a.track_insert_key(ti, float(key[0]), key[1])
 
 
 static func _durata(c: String) -> float:

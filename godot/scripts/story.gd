@@ -462,6 +462,11 @@ static func _barn_update(m, dt: float) -> void:
 	BarnMission.active(m, dt, near)
 	if barn_status(m) != "active":      # scorte perdute: si ripete
 		return
+	# nel pieno della terza ondata qualcuno tira fuori Kilgore dalla mischia
+	if near:
+		RampinoCine.forse(m)
+		if m.state != "play":
+			return
 	if near:
 		barn_t = maxf(0.0, barn_t - dt)
 	var boss_down: bool = StoryClock.on(m) and flags(m).has(BarnMission.BOSS_DEAD)
@@ -574,7 +579,7 @@ static func start_sing(m) -> void:
 
 static func power_up(m) -> void:
 	flags(m)[SING] = 2
-	m.snd("level")
+	m.snd2("evento_powerup", "level")
 	m.shake(8.0)
 	m.burst(m.player.position, Color(1.0, 0.4, 1.0), 60, 140.0, 1.0)
 	m.burst(m.player.position, Color(0.4, 1.0, 1.0), 40, 100.0, 0.8)

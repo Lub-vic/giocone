@@ -19,7 +19,7 @@ extends Node3D
 @export var terreno := false
 
 ## i modelli degli attori: le scene del sogno, poi le figure salvate dal gioco (cutscene_bake.gd)
-const MODELS := {"sagoma": "res://scenes/sogno/sagoma.tscn", "ramo": "res://scenes/sogno/ramo.tscn", "anta": "res://scenes/sogno/anta.tscn", "anta_dx": "res://scenes/sogno/anta_dx.tscn", "ufo_scena": "res://scenes/anteprima/attori/ufo.scn"}
+const MODELS := {"hero": "res://scenes/personaggi/eroe.tscn", "sagoma": "res://scenes/sogno/sagoma.tscn", "ramo": "res://scenes/sogno/ramo.tscn", "anta": "res://scenes/sogno/anta.tscn", "anta_dx": "res://scenes/sogno/anta_dx.tscn", "ufo_scena": "res://scenes/anteprima/attori/ufo.scn"}
 const BAKED := "res://scenes/anteprima/attori/%s.scn"
 ## nella Radura gli attori sono gli effetti dello scontro (scenes/ufo_show/effetti.tscn), come li disegna W3DUfoShow
 const EFFECTS := "res://scenes/ufo_show/effetti.tscn"
@@ -218,6 +218,9 @@ func _figure(name: String, kind: String) -> Node3D:
 	for path: String in [MODELS.get(kind, ""), BAKED % kind]:
 		if path != "" and ResourceLoader.exists(path):
 			var fig: Node3D = (load(path) as PackedScene).instantiate()
+			if kind == "hero":      # la figura disegnata, grande e girata come nel gioco
+				fig.rotation.y = PI
+				fig.scale = Vector3(1.0, Disegni.ALTEZZA, 1.0) * W3DSkin.DISEGNO_SCALA * W3DCine.RIG_IN_SCENE
 			if kind == "ufo_scena":
 				fig.scale = Vector3.ONE * 0.8
 			return fig

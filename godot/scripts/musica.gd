@@ -1,0 +1,79 @@
+class_name Musica
+extends RefCounted
+## Il DIRETTORE DELLA MUSICA: dice a Sfx (sfx.gd) quali brani cercare in questo momento, dal piu' specifico al piu' generale.
+## Per ogni nome si cerca godot/audio/musica/<nome>.ogg|wav|mp3: vince il primo che esiste; se non ne esiste nessuno,
+## silenzio (restano i droni ambientali). Quindi basta aggiungere un file col nome giusto, senza toccare il codice.
+## Tutti i nomi sono elencati in audio/LEGGIMI.txt. Un evento puo' anche chiedere un brano: main.sfx_node.evento("nome", secondi).
+## Ritorna null quando il brano in corso deve continuare (caricamento, dissolvenze, cartelli di storia).
+
+## stati in cui si gioca (o si sta in un menu sopra il gioco): la musica segue il luogo e gli eventi
+const ATTIVI := ["play", "dialog", "menu", "craft", "map", "pause", "bestiary", "options", "controls", "remap", "debug", "travel"]
+## modalita' che prendono il comando (main.ufo): classe -> nome del brano
+const MODI := {"UfoFlight": "volo_ufo", "CarDrive": "guida_auto", "CarChase": "inseguimento", "Cargo": "carico", "ClimbTower": "scalata_campanile"}
+
+
+static func chain(m) -> Variant:
+	match str(m.state):
+		"title", "class", "pick":
+			return ["titolo"]
+		"dying":
+			return ["morte"]
+		"win":
+			return ["vittoria"]
+		"results", "demo_end":
+			return ["fine"]
+	if not ATTIVI.has(str(m.state)):
+		return null
+	var out: Array = []
+	# 1. una modalita' che ha preso il comando (volo in UFO, auto, inseguimento, scalata...)
+	if m.ufo != null and is_instance_valid(m.ufo):
+		var sc: Script = (m.ufo as Object).get_script()
+		var cn := str(sc.get_global_name()) if sc != null else ""
+		if MODI.has(cn):
+			out.append(MODI[cn])
+		if cn != "":
+			out.append("modalita_" + cn.to_snake_case())
+		out.append("modalita")
+	if m.side_road != null:
+		out.append("scorrimento")
+	# 2. eventi di gameplay: boss, orda, arena della campana
+	if m.boss != null and is_instance_valid(m.boss) and m.boss.awake and m.boss.hp > 0.0:
+		if str(m.boss_kind) != "":
+			out.append(str(m.boss_kind))          # per esempio boss_wraith
+		out.append("boss")
+	if Story.barn_assault_active(m) or (m.run_mode and m.horde_age > 0.0):
+		out.append("orda")
+	for a in m.arenas:
+		if bool(a.get("active", false)) and not bool(a.get("done", false)):
+			out.append("arena")
+			break
+	# 3. il power up (la singolarita' del Cronotone)
+	match Story.sing(m):
+		1:
+			out.append("powerup_attesa")
+		2:
+			out.append("powerup")
+	# 4. scontro in corso
+	var e = m.nearest_enemy(m.player.position, 120.0)
+	if e != null and e.awake:
+		out.append("combattimento")
+	# 5. il luogo
+	var area := str(m.area)
+	if area == "d0":
+		out.append("prigione")
+	elif area == "world":
+		if m.day_light() < 0.3:
+			out.append("mondo_notte")
+		if int(m.cur_bio) >= 0:
+			out.append("mondo_bioma_%d" % int(m.cur_bio))
+		out.append("mondo")
+	elif area == "temporal_clearing":
+		out.append("radura")
+	elif area.begins_with("int|"):
+		var parts := area.split("|")
+		out.append("interno_" + str(parts[1]))
+		out.append("interno")
+	elif area != "":
+		out.append("dungeon_" + area)
+		out.append("dungeon")
+	return out

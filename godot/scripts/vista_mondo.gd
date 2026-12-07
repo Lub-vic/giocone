@@ -5,7 +5,7 @@ extends Node3D
 ## Mette sotto le scene del mondo (strade, fiumi, luoghi, rilievi, vie del villaggio, nemici) il terreno di tutta la
 ## mappa coi suoi colori, gli oggetti veri dei blocchi attorno alla telecamera, i nastri colorati di strade, fiumi e vie
 ## e i nomi dei luoghi. Niente di quello che mostra viene salvato: e' solo un riferimento per lavorare.
-## Il terreno lo scrive il gioco (--scrivifiumi): scenes/mondo/terreno_colori.png, terreno_quote.res, terreno_info.json.
+## Il terreno lo scrive il gioco (--scrivifiumi): scenes/mondo/terreno_suolo.res, terreno_strade.res, terreno_quote.res, terreno_info.json.
 
 @export var oggetti := true:            ## gli oggetti dei blocchi attorno alla telecamera
 	set(v):
@@ -68,13 +68,10 @@ func _ricostruisci() -> void:
 	if not FileAccess.file_exists(DIR + "terreno_info.json"):
 		return
 	_info = JSON.parse_string(FileAccess.get_file_as_string(DIR + "terreno_info.json"))
-	var col := Image.load_from_file(ProjectSettings.globalize_path(DIR + "terreno_colori.png"))
 	_quote = null
 	if rilievo and ResourceLoader.exists(DIR + "terreno_quote.res"):
 		_quote = load(DIR + "terreno_quote.res") as Image
 	_globali()
-	if col == null:
-		return
 	var off := Vector2(float(_info["off"][0]), float(_info["off"][1]))
 	var mw := int(_info["mw"])
 	var mh := int(_info["mh"])
@@ -98,18 +95,14 @@ func _ricostruisci() -> void:
 	arr[Mesh.ARRAY_INDEX] = idx
 	var m := ArrayMesh.new()
 	m.add_surface_from_arrays(Mesh.PRIMITIVE_TRIANGLES, arr)
-	var sh := Shader.new()
-	var code := (load("res://shaders/w3d_ground.gdshader") as Shader).code
-	code = code.replace("uniform sampler2D gmap :", "uniform sampler2D vista_colori : filter_linear, repeat_disable;
-uniform sampler2D gmap :")
-	code = code.replace("vec3 col = vcol.rgb;", "vec3 col = texture(vista_colori, w * gmap_inv).rgb;")
-	sh.code = code
 	var mat := ShaderMaterial.new()
-	mat.shader = sh
-	mat.set_shader_parameter("vista_colori", ImageTexture.create_from_image(col))
+	mat.shader = load("res://shaders/w3d_ground.gdshader")
+	if ResourceLoader.exists(DIR + "terreno_suolo.res"):
+		mat.set_shader_parameter("nmap", ImageTexture.create_from_image(load(DIR + "terreno_suolo.res") as Image))
 	if ResourceLoader.exists(DIR + "terreno_strade.res"):
 		mat.set_shader_parameter("gmap", ImageTexture.create_from_image(load(DIR + "terreno_strade.res") as Image))
 	mat.set_shader_parameter("gmap_inv", Vector2(1.0 / mw, 1.0 / mh))
+	mat.set_shader_parameter("map_off", off)
 	mat.set_shader_parameter("boost", 0.27)
 	mat.set_shader_parameter("sat_k", 1.25)
 	mat.set_shader_parameter("curve", 0.0)

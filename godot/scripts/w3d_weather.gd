@@ -46,6 +46,7 @@ var wet := 0.0                 # quantita' attuali: cambiano con calma
 var white := 0.0
 var mist := 0.0
 var storm := 0.0
+var cover := 0.0               # neve posata a terra: cresce mentre nevica, poi si scioglie
 var flash := 0.0
 var next_bolt := 6.0
 var thunder_t := -1.0
@@ -77,12 +78,12 @@ func setup(skin) -> void:
 	sky.radiance_size = Sky.RADIANCE_SIZE_32
 	sk.env.sky = sky
 	sk.env.reflected_light_source = Environment.REFLECTION_SOURCE_DISABLED      # il cielo non illumina: le luci restano quelle
-	rain_mat = _flat(Color(0.66, 0.77, 1.0, 0.5))
+	rain_mat = _flat(Color(0.66, 0.77, 1.0, 0.24))
 	var drop := BoxMesh.new()
 	drop.size = Vector3(0.03, 0.75, 0.03)
 	rain = _particles(drop, rain_mat, 1100, 0.75, Vector3(22.0, 1.5, 18.0), Vector3(0.2, -1.0, 0.36), 2.0, 21.0, 26.0)
 	rain.particle_flag_align_y = true
-	splash_mat = _flat(Color(0.72, 0.82, 1.0, 0.42))
+	splash_mat = _flat(Color(0.72, 0.82, 1.0, 0.24))
 	var ring := BoxMesh.new()
 	ring.size = Vector3(0.13, 0.025, 0.13)
 	splash = _particles(ring, splash_mat, 220, 0.22, Vector3(18.0, 0.02, 14.0), Vector3.UP, 40.0, 0.2, 1.0)
@@ -164,6 +165,10 @@ func update(dt: float) -> void:
 		white = 0.0
 		mist = 0.0
 		storm = 0.0
+	if open_air:
+		cover = clampf(cover + (dt / 45.0 if w == "snow" else -dt / 60.0), 0.0, 1.0)
+	if sk.mat_ground != null:
+		sk.mat_ground.set_shader_parameter("neve", cover)
 	daylight = gm.day_light()
 	twilight = clampf(1.0 - absf(daylight - 0.45) / 0.42, 0.0, 1.0)
 	var bio: int = clampi(gm.cur_bio, 0, BIO_HAZE.size() - 1)
@@ -197,7 +202,7 @@ func update(dt: float) -> void:
 	sk._mp("hero_glow", _mix3(HERO_GLOW, d, tw) * float(cu[4]))
 	var fpv: bool = sk.fpv
 	var base := FOG_FPV if fpv else FOG_TOP
-	sk.env.fog_density = base + haze * (0.012 if fpv else 0.006) + mist * (0.04 if fpv else 0.021) \
+	sk.env.fog_density = base + haze * (0.009 if fpv else 0.0045) + mist * (0.026 if fpv else 0.013) \
 			+ wet * (0.006 if fpv else 0.0016) + white * (0.008 if fpv else 0.002)
 	var tone := _mix3c(HAZE_FPV if fpv else HAZE_TOP, d, tw)
 	var tinted := tone.lerp(Color(haze_col.r, haze_col.g, haze_col.b) * (tone.get_luminance() * 1.7), haze * 0.7)
@@ -282,7 +287,7 @@ func _drift_wisps(dt: float, open_air: bool) -> void:
 		var near := clampf((Vector2(x - at.x, z - at.y).length() - 3.0) / 6.0, 0.0, 1.0) if sk.fpv else 1.0
 		var breathe := 0.82 + 0.18 * sin(drift * 0.35 + i * 2.1)
 		(wisp_mats[i] as StandardMaterial3D).albedo_color = Color(col.r * light, col.g * light, col.b * light,
-				amount * float(row[4]) * breathe * edge * near * 0.62)
+				amount * float(row[4]) * breathe * edge * near * 0.38)
 
 
 func _mix3(row: Array, d: float, tw: float) -> float:
@@ -306,8 +311,8 @@ func _fall(open_air: bool, w: String) -> void:
 			p.emitting = on
 		p.visible = open_air and (on or (p == rain and wet > 0.05) or (p == snow and white > 0.05))
 		p.position = Vector3(at.x - 2.0, ground + float(row[2]), at.y - 1.0)
-	rain_mat.albedo_color.a = 0.5 * wet * (1.15 if storm > 0.5 else 1.0)
-	splash_mat.albedo_color.a = 0.42 * wet
+	rain_mat.albedo_color.a = 0.24 * wet * (1.15 if storm > 0.5 else 1.0)
+	splash_mat.albedo_color.a = 0.24 * wet
 
 
 func _lightning(dt: float, w: String) -> void:

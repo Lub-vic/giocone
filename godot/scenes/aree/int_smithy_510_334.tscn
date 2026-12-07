@@ -1,20 +1,31 @@
-[gd_scene format=4]
+[gd_scene format=3]
 
-[ext_resource type="TileSet" path="res://scenes/aree/pianta.tres" id="1_2u8rl"]
-[ext_resource type="Texture2D" path="res://assets/sprites/door_top.png" id="2_vlu7b"]
-[ext_resource type="Texture2D" path="res://assets/sprites/rack_top.png" id="3_ib7mr"]
-[ext_resource type="Texture2D" path="res://assets/sprites/w_sword.png" id="4_q4k2u"]
-[ext_resource type="Texture2D" path="res://assets/sprites/barrel_top.png" id="5_rkujd"]
-[ext_resource type="Texture2D" path="res://assets/sprites/sack_top.png" id="6_abiqt"]
-[ext_resource type="Texture2D" path="res://assets/sprites/lamp_top.png" id="7_gfvvp"]
-[ext_resource type="Texture2D" path="res://assets/sprites/bed_top.png" id="8_vfpne"]
-[ext_resource type="Texture2D" path="res://assets/sprites/wardrobe_top.png" id="9_s834r"]
-[ext_resource type="Texture2D" path="res://assets/sprites/rug_top_1.png" id="10_w2ln8"]
-[ext_resource type="Texture2D" path="res://assets/sprites/chest.png" id="11_osmfy"]
-[ext_resource type="Texture2D" path="res://assets/sprites/ooze.png" id="12_tq14u"]
-[ext_resource type="Texture2D" path="res://assets/sprites/berserker.png" id="13_pypeq"]
+[ext_resource type="MeshLibrary" path="res://scenes/aree/pianta3d.tres" id="1_incbb"]
+[ext_resource type="Script" path="res://scripts/vista_area.gd" id="vista_area_1"]
 
-[node name="Area" type="Node2D" unique_id=520231006]
+[node name="Area" type="Node3D" unique_id=742734209]
+script = ExtResource("vista_area_1")
+metadata/look_luce_ambiente = 0.16
+metadata/look_colore_ambiente = Color(0.36, 0.38, 0.52, 1)
+metadata/look_luce_eroe = 0.7
+metadata/look_colore_torce = Color(0.96, 0.72, 0.56, 1)
+metadata/look_energia_torce = 3.0
+metadata/look_colore_eroe = Color(0.95, 0.85, 0.74, 1)
+metadata/look_colore_pavimento = Color(0.16, 0.152, 0.16, 1)
+metadata/look_colore_muri_base = Color(0.19, 0.1805, 0.209, 1)
+metadata/look_temi_tinte = Array[Color]([Color(0.82, 0.95, 1.3, 1), Color(1.4, 1.1, 0.62, 1), Color(1.2, 0.86, 0.78, 1), Color(1.15, 0.8, 1.45, 1), Color(1.15, 0.98, 0.78, 1)])
+metadata/look_temi_luci = Array[Color]([Color(0.45, 0.6, 1, 1), Color(1, 0.72, 0.3, 1), Color(1, 0.35, 0.22, 1), Color(0.7, 0.4, 1, 1), Color(0.95, 0.7, 0.4, 1)])
+metadata/look_tetto_luci_2d = 4.2
+metadata/look_molt_luci_2d = 1
+metadata/look_colore_torce_2d = Color(0.96, 0.76, 0.62, 1)
+metadata/look_fog_densita = 0.012
+metadata/look_fog_colore = Color(0.05, 0.05, 0.08, 1)
+metadata/look_esposizione = 0.9
+metadata/look_mattoni = false
+metadata/look_filari = false
+metadata/look_macerie = true
+metadata/look_muschio = true
+metadata/look_ciottoli = false
 metadata/nota = "Pianta: celle dipinte = pavimento, vuote = muro. Oggetti: angolo in alto a sinistra = cella (16 px). Non cambiare le meta via e kind. Nemici: meta k, mult, elite, tint. Arredi3D: arredi del 3D (centro, rotazione = verso; meta k = dec:tipo). temi = tema 3D di ogni stanza (0 cripta, 1 tesoro, 2 prigione, 3 santuario, 4 magazzino)."
 metadata/mw = 46
 metadata/mh = 36
@@ -27,45 +38,51 @@ metadata/boss_tint = Color(1, 1, 1, 1)
 metadata/camp_locks = [Vector2(488, 306), Vector2(808, 306), Vector2(504, 162), Vector2(792, 162)]
 metadata/temi = [2, 4]
 
-[node name="Pianta" type="TileMapLayer" parent="." unique_id=2083084757]
-tile_map_data = PackedByteArray("AAATAAQAAAABAAAAAAAUAAQAAAABAAAAAAAVAAQAAAABAAAAAAAWAAQAAAABAAAAAAAXAAQAAAABAAAAAAAYAAQAAAABAAAAAAAZAAQAAAABAAAAAAAaAAQAAAABAAAAAAAbAAQAAAABAAAAAAATAAUAAAABAAAAAAAUAAUAAAABAAAAAAAVAAUAAAABAAAAAAAWAAUAAAABAAAAAAAXAAUAAAABAAAAAAAYAAUAAAABAAAAAAAZAAUAAAABAAAAAAAaAAUAAAABAAAAAAAbAAUAAAABAAAAAAATAAYAAAABAAAAAAAUAAYAAAABAAAAAAAVAAYAAAABAAAAAAAWAAYAAAABAAAAAAAXAAYAAAABAAAAAAAYAAYAAAABAAAAAAAZAAYAAAABAAAAAAAaAAYAAAABAAAAAAAbAAYAAAABAAAAAAAFAAcAAAABAAAAAAAGAAcAAAABAAAAAAAHAAcAAAABAAAAAAAIAAcAAAABAAAAAAAJAAcAAAABAAAAAAAKAAcAAAABAAAAAAALAAcAAAABAAAAAAAMAAcAAAABAAAAAAANAAcAAAABAAAAAAAOAAcAAAABAAAAAAAPAAcAAAABAAAAAAAQAAcAAAABAAAAAAARAAcAAAABAAAAAAASAAcAAAABAAAAAAATAAcAAAABAAAAAAAUAAcAAAABAAAAAAAVAAcAAAABAAAAAAAWAAcAAAABAAAAAAAXAAcAAAABAAAAAAAYAAcAAAABAAAAAAAZAAcAAAABAAAAAAAaAAcAAAABAAAAAAAbAAcAAAABAAAAAAAFAAgAAAABAAAAAAAGAAgAAAABAAAAAAAHAAgAAAABAAAAAAAIAAgAAAABAAAAAAAJAAgAAAABAAAAAAAKAAgAAAABAAAAAAALAAgAAAABAAAAAAAMAAgAAAABAAAAAAANAAgAAAABAAAAAAAOAAgAAAABAAAAAAAPAAgAAAABAAAAAAAQAAgAAAABAAAAAAARAAgAAAABAAAAAAASAAgAAAABAAAAAAATAAgAAAABAAAAAAAUAAgAAAABAAAAAAAVAAgAAAABAAAAAAAWAAgAAAABAAAAAAAXAAgAAAABAAAAAAAYAAgAAAABAAAAAAAZAAgAAAABAAAAAAAaAAgAAAABAAAAAAAbAAgAAAABAAAAAAAFAAkAAAABAAAAAAAGAAkAAAABAAAAAAAHAAkAAAABAAAAAAAIAAkAAAABAAAAAAAJAAkAAAABAAAAAAAKAAkAAAABAAAAAAALAAkAAAABAAAAAAATAAkAAAABAAAAAAAUAAkAAAABAAAAAAAVAAkAAAABAAAAAAAWAAkAAAABAAAAAAAXAAkAAAABAAAAAAAYAAkAAAABAAAAAAAZAAkAAAABAAAAAAAaAAkAAAABAAAAAAAbAAkAAAABAAAAAAAFAAoAAAABAAAAAAAGAAoAAAABAAAAAAAHAAoAAAABAAAAAAAIAAoAAAABAAAAAAAJAAoAAAABAAAAAAAKAAoAAAABAAAAAAALAAoAAAABAAAAAAAMAAoAAAABAAAAAAANAAoAAAABAAAAAAAOAAoAAAABAAAAAAAPAAoAAAABAAAAAAAQAAoAAAABAAAAAAARAAoAAAABAAAAAAASAAoAAAABAAAAAAATAAoAAAABAAAAAAAUAAoAAAABAAAAAAAVAAoAAAABAAAAAAAWAAoAAAABAAAAAAAXAAoAAAABAAAAAAAYAAoAAAABAAAAAAAFAAsAAAABAAAAAAAGAAsAAAABAAAAAAAHAAsAAAABAAAAAAAIAAsAAAABAAAAAAAJAAsAAAABAAAAAAAKAAsAAAABAAAAAAALAAsAAAABAAAAAAAMAAsAAAABAAAAAAANAAsAAAABAAAAAAAOAAsAAAABAAAAAAAPAAsAAAABAAAAAAAQAAsAAAABAAAAAAARAAsAAAABAAAAAAASAAsAAAABAAAAAAATAAsAAAABAAAAAAAUAAsAAAABAAAAAAAVAAsAAAABAAAAAAAWAAsAAAABAAAAAAAFAAwAAAABAAAAAAAGAAwAAAABAAAAAAAHAAwAAAABAAAAAAAIAAwAAAABAAAAAAAJAAwAAAABAAAAAAAKAAwAAAABAAAAAAALAAwAAAABAAAAAAAFAA0AAAABAAAAAAAGAA0AAAABAAAAAAAHAA0AAAABAAAAAAAIAA0AAAABAAAAAAAJAA0AAAABAAAAAAAKAA0AAAABAAAAAAALAA0AAAABAAAAAAA=")
-tile_set = ExtResource("1_2u8rl")
+[node name="Pianta" type="GridMap" parent="." unique_id=1256191472]
+mesh_library = ExtResource("1_incbb")
+cell_size = Vector3(1, 1, 1)
+cell_center_x = false
+cell_center_y = false
+cell_center_z = false
+data = {
+"cells": PackedInt32Array(19, 4, 0, 20, 4, 0, 21, 4, 0, 22, 4, 0, 23, 4, 0, 24, 4, 0, 25, 4, 0, 26, 4, 0, 27, 4, 0, 19, 5, 0, 20, 5, 0, 21, 5, 0, 22, 5, 0, 23, 5, 0, 24, 5, 0, 25, 5, 0, 26, 5, 0, 27, 5, 0, 19, 6, 0, 20, 6, 0, 21, 6, 0, 22, 6, 0, 23, 6, 0, 24, 6, 0, 25, 6, 0, 26, 6, 0, 27, 6, 0, 5, 7, 0, 6, 7, 0, 7, 7, 0, 8, 7, 0, 9, 7, 0, 10, 7, 0, 11, 7, 0, 12, 7, 0, 13, 7, 0, 14, 7, 0, 15, 7, 0, 16, 7, 0, 17, 7, 0, 18, 7, 0, 19, 7, 0, 20, 7, 0, 21, 7, 0, 22, 7, 0, 23, 7, 0, 24, 7, 0, 25, 7, 0, 26, 7, 0, 27, 7, 0, 5, 8, 0, 6, 8, 0, 7, 8, 0, 8, 8, 0, 9, 8, 0, 10, 8, 0, 11, 8, 0, 12, 8, 0, 13, 8, 0, 14, 8, 0, 15, 8, 0, 16, 8, 0, 17, 8, 0, 18, 8, 0, 19, 8, 0, 20, 8, 0, 21, 8, 0, 22, 8, 0, 23, 8, 0, 24, 8, 0, 25, 8, 0, 26, 8, 0, 27, 8, 0, 5, 9, 0, 6, 9, 0, 7, 9, 0, 8, 9, 0, 9, 9, 0, 10, 9, 0, 11, 9, 0, 19, 9, 0, 20, 9, 0, 21, 9, 0, 22, 9, 0, 23, 9, 0, 24, 9, 0, 25, 9, 0, 26, 9, 0, 27, 9, 0, 5, 10, 0, 6, 10, 0, 7, 10, 0, 8, 10, 0, 9, 10, 0, 10, 10, 0, 11, 10, 0, 12, 10, 0, 13, 10, 0, 14, 10, 0, 15, 10, 0, 16, 10, 0, 17, 10, 0, 18, 10, 0, 19, 10, 0, 20, 10, 0, 21, 10, 0, 22, 10, 0, 23, 10, 0, 24, 10, 0, 5, 11, 0, 6, 11, 0, 7, 11, 0, 8, 11, 0, 9, 11, 0, 10, 11, 0, 11, 11, 0, 12, 11, 0, 13, 11, 0, 14, 11, 0, 15, 11, 0, 16, 11, 0, 17, 11, 0, 18, 11, 0, 19, 11, 0, 20, 11, 0, 21, 11, 0, 22, 11, 0, 5, 12, 0, 6, 12, 0, 7, 12, 0, 8, 12, 0, 9, 12, 0, 10, 12, 0, 11, 12, 0, 5, 13, 0, 6, 13, 0, 7, 13, 0, 8, 13, 0, 9, 13, 0, 10, 13, 0, 11, 13, 0)
+}
 
-[node name="Torce" type="Node2D" parent="." unique_id=1025469837]
+[node name="Torce" type="Node3D" parent="." unique_id=2090331724]
 
-[node name="Torcia" type="Marker2D" parent="Torce" unique_id=1731633850]
-position = Vector2(312, 56)
+[node name="Torcia" type="Marker3D" parent="Torce" unique_id=317283276]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 19.5, 0, 3.5)
+gizmo_extents = 0.4
 
-[node name="Torcia2" type="Marker2D" parent="Torce" unique_id=1136646992]
-position = Vector2(392, 56)
+[node name="Torcia2" type="Marker3D" parent="Torce" unique_id=1696164109]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 24.5, 0, 3.5)
+gizmo_extents = 0.4
 
-[node name="Torcia3" type="Marker2D" parent="Torce" unique_id=824210043]
-position = Vector2(408, 56)
+[node name="Torcia3" type="Marker3D" parent="Torce" unique_id=1966293708]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 25.5, 0, 3.5)
+gizmo_extents = 0.4
 
-[node name="Torcia4" type="Marker2D" parent="Torce" unique_id=1924500623]
-position = Vector2(440, 56)
+[node name="Torcia4" type="Marker3D" parent="Torce" unique_id=680259821]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 27.5, 0, 3.5)
+gizmo_extents = 0.4
 
-[node name="Oggetti" type="Node2D" parent="." unique_id=565218759]
-y_sort_enabled = true
+[node name="Oggetti" type="Node3D" parent="." unique_id=696198220]
 
-[node name="exit" type="Sprite2D" parent="Oggetti" unique_id=1595853076]
-position = Vector2(128, 208)
-texture = ExtResource("2_vlu7b")
-centered = false
+[node name="exit" type="Marker3D" parent="Oggetti" unique_id=1961355489]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 8, 0, 13)
+gizmo_extents = 0.4
 metadata/via = "uscita"
 metadata/kind = "exit"
 
-[node name="rack_top" type="Sprite2D" parent="Oggetti" unique_id=1810596093]
-position = Vector2(96, 112)
-texture = ExtResource("3_ib7mr")
-centered = false
+[node name="rack_top" type="Marker3D" parent="Oggetti" unique_id=910755419]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 6, 0, 7)
+gizmo_extents = 0.4
 metadata/via = "try_place"
 metadata/kind = "rack_top"
 
-[node name="loot" type="Sprite2D" parent="Oggetti" unique_id=1271839467]
-position = Vector2(112, 160)
-texture = ExtResource("4_q4k2u")
-centered = false
+[node name="loot" type="Marker3D" parent="Oggetti" unique_id=1606394955]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 7, 0, 10)
+gizmo_extents = 0.4
 metadata/via = "loot"
 metadata/kind = "loot"
 metadata/item = {
@@ -77,469 +94,424 @@ metadata/item = {
 "r": 0
 }
 
-[node name="barrel_top" type="Sprite2D" parent="Oggetti" unique_id=1356327828]
-position = Vector2(176, 192)
-texture = ExtResource("5_rkujd")
-centered = false
+[node name="barrel_top" type="Marker3D" parent="Oggetti" unique_id=1576269288]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 11, 0, 12)
+gizmo_extents = 0.4
 metadata/via = "try_place"
 metadata/kind = "barrel_top"
 
-[node name="barrel_top2" type="Sprite2D" parent="Oggetti" unique_id=698691432]
-position = Vector2(176, 144)
-texture = ExtResource("5_rkujd")
-centered = false
+[node name="barrel_top2" type="Marker3D" parent="Oggetti" unique_id=1220257382]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 11, 0, 9)
+gizmo_extents = 0.4
 metadata/via = "try_place"
 metadata/kind = "barrel_top"
 
-[node name="sack_top" type="Sprite2D" parent="Oggetti" unique_id=796272748]
-position = Vector2(80, 192)
-texture = ExtResource("6_abiqt")
-centered = false
+[node name="sack_top" type="Marker3D" parent="Oggetti" unique_id=704089331]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 5, 0, 12)
+gizmo_extents = 0.4
 metadata/via = "try_place"
 metadata/kind = "sack_top"
 
-[node name="sack_top2" type="Sprite2D" parent="Oggetti" unique_id=1959577504]
-position = Vector2(80, 128)
-texture = ExtResource("6_abiqt")
-centered = false
+[node name="sack_top2" type="Marker3D" parent="Oggetti" unique_id=2099624601]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 5, 0, 8)
+gizmo_extents = 0.4
 metadata/via = "try_place"
 metadata/kind = "sack_top"
 
-[node name="lamp_top" type="Sprite2D" parent="Oggetti" unique_id=1476148292]
-position = Vector2(96, 128)
-texture = ExtResource("7_gfvvp")
-centered = false
+[node name="lamp_top" type="Marker3D" parent="Oggetti" unique_id=990254748]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 6, 0, 8)
+gizmo_extents = 0.4
 metadata/via = "try_place"
 metadata/kind = "lamp_top"
 metadata/fx = true
 
-[node name="bed_top" type="Sprite2D" parent="Oggetti" unique_id=1064270607]
-position = Vector2(320, 64)
-texture = ExtResource("8_vfpne")
-centered = false
+[node name="bed_top" type="Marker3D" parent="Oggetti" unique_id=559874584]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 20, 0, 4)
+gizmo_extents = 0.4
 metadata/via = "try_place"
 metadata/kind = "bed_top"
 
-[node name="bed_top2" type="Sprite2D" parent="Oggetti" unique_id=926852269]
-position = Vector2(352, 64)
-texture = ExtResource("8_vfpne")
-centered = false
+[node name="bed_top2" type="Marker3D" parent="Oggetti" unique_id=42854521]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 22, 0, 4)
+gizmo_extents = 0.4
 metadata/via = "try_place"
 metadata/kind = "bed_top"
 
-[node name="wardrobe_top" type="Sprite2D" parent="Oggetti" unique_id=1445153701]
-position = Vector2(384, 64)
-texture = ExtResource("9_s834r")
-centered = false
+[node name="wardrobe_top" type="Marker3D" parent="Oggetti" unique_id=1389721850]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 24, 0, 4)
+gizmo_extents = 0.4
 metadata/via = "try_place"
 metadata/kind = "wardrobe_top"
 
-[node name="rug_top_1" type="Sprite2D" parent="Oggetti" unique_id=106661939]
-position = Vector2(352, 112)
-texture = ExtResource("10_w2ln8")
-centered = false
+[node name="rug_top_1" type="Marker3D" parent="Oggetti" unique_id=1192860227]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 22, 0, 7)
+gizmo_extents = 0.4
 metadata/via = "decor"
 metadata/kind = "rug_top_1"
 
-[node name="chest" type="Sprite2D" parent="Oggetti" unique_id=1527220347]
-position = Vector2(416, 80)
-texture = ExtResource("11_osmfy")
-centered = false
+[node name="chest" type="Marker3D" parent="Oggetti" unique_id=70157475]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 26, 0, 5)
+gizmo_extents = 0.4
 metadata/via = "add_prop"
 metadata/kind = "chest"
 
-[node name="Nemici" type="Node2D" parent="." unique_id=1757630429]
+[node name="Nemici" type="Node3D" parent="." unique_id=108565716]
 
-[node name="ooze" type="Sprite2D" parent="Nemici" unique_id=1748982311]
-position = Vector2(344, 104)
-texture = ExtResource("12_tq14u")
+[node name="ooze" type="Marker3D" parent="Nemici" unique_id=1361754776]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 21.5, 0, 6.5)
+gizmo_extents = 0.4
 metadata/k = "ooze"
 metadata/mult = 1.3
 metadata/elite = false
 
-[node name="berserker" type="Sprite2D" parent="Nemici" unique_id=1267040654]
-position = Vector2(344, 136)
-texture = ExtResource("13_pypeq")
+[node name="berserker" type="Marker3D" parent="Nemici" unique_id=1803131162]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 21.5, 0, 8.5)
+gizmo_extents = 0.4
 metadata/k = "berserker"
 metadata/mult = 1.2
 metadata/elite = false
 
-[node name="Arredi3D" type="Node2D" parent="." unique_id=1278895219]
+[node name="Arredi3D" type="Node3D" parent="." unique_id=29112166]
 
-[node name="w_web" type="Marker2D" parent="Arredi3D" unique_id=55845842]
-position = Vector2(360, 64)
-rotation = 1.5707964
-gizmo_extents = 6.0
+[node name="w_web" type="Marker3D" parent="Arredi3D" unique_id=253689592]
+transform = Transform3D(-4.371139e-08, 0, -1, 0, 1, 0, 1, 0, -4.371139e-08, 22.5, 0, 4)
+gizmo_extents = 0.4
 metadata/k = "dec:w_web"
 metadata/st = "717"
 metadata/os = "0"
 
-[node name="w_banner" type="Marker2D" parent="Arredi3D" unique_id=1996314449]
-position = Vector2(408, 64)
-rotation = 1.5707964
-gizmo_extents = 6.0
+[node name="w_banner" type="Marker3D" parent="Arredi3D" unique_id=2057593333]
+transform = Transform3D(-4.371139e-08, 0, -1, 0, 1, 0, 1, 0, -4.371139e-08, 25.5, 0, 4)
+gizmo_extents = 0.4
 metadata/k = "dec:w_banner"
 metadata/st = "579"
 metadata/os = "0"
 
-[node name="w_pillar" type="Marker2D" parent="Arredi3D" unique_id=1099881814]
-position = Vector2(440, 64)
-rotation = 1.5707964
-gizmo_extents = 6.0
+[node name="w_pillar" type="Marker3D" parent="Arredi3D" unique_id=752133267]
+transform = Transform3D(-4.371139e-08, 0, -1, 0, 1, 0, 1, 0, -4.371139e-08, 27.5, 0, 4)
+gizmo_extents = 0.4
 metadata/k = "dec:w_pillar"
 metadata/st = "575"
 metadata/os = "0"
 
-[node name="w_pillar2" type="Marker2D" parent="Arredi3D" unique_id=47443420]
-position = Vector2(304, 88)
-gizmo_extents = 6.0
+[node name="w_pillar2" type="Marker3D" parent="Arredi3D" unique_id=2017353385]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 19, 0, 5.5)
+gizmo_extents = 0.4
 metadata/k = "dec:w_pillar"
 metadata/st = "566"
 metadata/os = "0"
 
-[node name="w_banner2" type="Marker2D" parent="Arredi3D" unique_id=2027906436]
-position = Vector2(88, 112)
-rotation = 1.5707964
-gizmo_extents = 6.0
+[node name="w_banner2" type="Marker3D" parent="Arredi3D" unique_id=693998500]
+transform = Transform3D(-4.371139e-08, 0, -1, 0, 1, 0, 1, 0, -4.371139e-08, 5.5, 0, 7)
+gizmo_extents = 0.4
 metadata/k = "dec:w_banner"
 metadata/st = "577"
 metadata/os = "0"
 
-[node name="w_pillar3" type="Marker2D" parent="Arredi3D" unique_id=1404386991]
-position = Vector2(104, 112)
-rotation = 1.5707964
-gizmo_extents = 6.0
+[node name="w_pillar3" type="Marker3D" parent="Arredi3D" unique_id=196337269]
+transform = Transform3D(-4.371139e-08, 0, -1, 0, 1, 0, 1, 0, -4.371139e-08, 6.5, 0, 7)
+gizmo_extents = 0.4
 metadata/k = "dec:w_pillar"
 metadata/st = "610"
 metadata/os = "0"
 
-[node name="w_skulls" type="Marker2D" parent="Arredi3D" unique_id=1427836416]
-position = Vector2(152, 112)
-rotation = 1.5707964
-gizmo_extents = 6.0
+[node name="w_skulls" type="Marker3D" parent="Arredi3D" unique_id=17023040]
+transform = Transform3D(-4.371139e-08, 0, -1, 0, 1, 0, 1, 0, -4.371139e-08, 9.5, 0, 7)
+gizmo_extents = 0.4
 metadata/k = "dec:w_skulls"
 metadata/st = "642"
 metadata/os = "0"
 
-[node name="w_banner3" type="Marker2D" parent="Arredi3D" unique_id=1863995131]
-position = Vector2(184, 112)
-rotation = 1.5707964
-gizmo_extents = 6.0
+[node name="w_banner3" type="Marker3D" parent="Arredi3D" unique_id=1622972627]
+transform = Transform3D(-4.371139e-08, 0, -1, 0, 1, 0, 1, 0, -4.371139e-08, 11.5, 0, 7)
+gizmo_extents = 0.4
 metadata/k = "dec:w_banner"
 metadata/st = "729"
 metadata/os = "0"
 
-[node name="w_niche" type="Marker2D" parent="Arredi3D" unique_id=378100155]
-position = Vector2(232, 112)
-rotation = 1.5707964
-gizmo_extents = 6.0
+[node name="w_niche" type="Marker3D" parent="Arredi3D" unique_id=53885005]
+transform = Transform3D(-4.371139e-08, 0, -1, 0, 1, 0, 1, 0, -4.371139e-08, 14.5, 0, 7)
+gizmo_extents = 0.4
 metadata/k = "dec:w_niche"
 metadata/st = "659"
 metadata/os = "0"
 
-[node name="w_skulls2" type="Marker2D" parent="Arredi3D" unique_id=1490849902]
-position = Vector2(264, 112)
-rotation = 1.5707964
-gizmo_extents = 6.0
+[node name="w_skulls2" type="Marker3D" parent="Arredi3D" unique_id=1653223314]
+transform = Transform3D(-4.371139e-08, 0, -1, 0, 1, 0, 1, 0, -4.371139e-08, 16.5, 0, 7)
+gizmo_extents = 0.4
 metadata/k = "dec:w_skulls"
 metadata/st = "623"
 metadata/os = "0"
 
-[node name="w_pillar4" type="Marker2D" parent="Arredi3D" unique_id=2142007216]
-position = Vector2(280, 112)
-rotation = 1.5707964
-gizmo_extents = 6.0
+[node name="w_pillar4" type="Marker3D" parent="Arredi3D" unique_id=9749063]
+transform = Transform3D(-4.371139e-08, 0, -1, 0, 1, 0, 1, 0, -4.371139e-08, 17.5, 0, 7)
+gizmo_extents = 0.4
 metadata/k = "dec:w_pillar"
 metadata/st = "737"
 metadata/os = "0"
 
-[node name="w_chains" type="Marker2D" parent="Arredi3D" unique_id=1872915692]
-position = Vector2(80, 120)
-gizmo_extents = 6.0
+[node name="w_chains" type="Marker3D" parent="Arredi3D" unique_id=1257772377]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 5, 0, 7.5)
+gizmo_extents = 0.4
 metadata/k = "dec:w_chains"
 metadata/st = "719"
 metadata/os = "0"
 
-[node name="w_chains2" type="Marker2D" parent="Arredi3D" unique_id=475054339]
-position = Vector2(448, 120)
-rotation = -3.1415927
-gizmo_extents = 6.0
+[node name="w_chains2" type="Marker3D" parent="Arredi3D" unique_id=1531892495]
+transform = Transform3D(-1, 0, -8.742278e-08, 0, 1, 0, 8.742278e-08, 0, -1, 28, 0, 7.5)
+gizmo_extents = 0.4
 metadata/k = "dec:w_chains"
 metadata/st = "623"
 metadata/os = "0"
 
-[node name="w_pillar5" type="Marker2D" parent="Arredi3D" unique_id=1030426524]
-position = Vector2(200, 160)
-rotation = 1.5707964
-gizmo_extents = 6.0
+[node name="w_pillar5" type="Marker3D" parent="Arredi3D" unique_id=694588819]
+transform = Transform3D(-4.371139e-08, 0, -1, 0, 1, 0, 1, 0, -4.371139e-08, 12.5, 0, 10)
+gizmo_extents = 0.4
 metadata/k = "dec:w_pillar"
 metadata/st = "725"
 metadata/os = "0"
 
-[node name="w_pillar6" type="Marker2D" parent="Arredi3D" unique_id=233308666]
-position = Vector2(216, 144)
-rotation = -1.5707964
-gizmo_extents = 6.0
+[node name="w_pillar6" type="Marker3D" parent="Arredi3D" unique_id=1255474429]
+transform = Transform3D(-4.371139e-08, 0, 1, 0, 1, 0, -1, 0, -4.371139e-08, 13.5, 0, 9)
+gizmo_extents = 0.4
 metadata/k = "dec:w_pillar"
 metadata/st = "727"
 metadata/os = "0"
 
-[node name="w_web2" type="Marker2D" parent="Arredi3D" unique_id=1538997658]
-position = Vector2(248, 144)
-rotation = -1.5707964
-gizmo_extents = 6.0
+[node name="w_web2" type="Marker3D" parent="Arredi3D" unique_id=1591448829]
+transform = Transform3D(-4.371139e-08, 0, 1, 0, 1, 0, -1, 0, -4.371139e-08, 15.5, 0, 9)
+gizmo_extents = 0.4
 metadata/k = "dec:w_web"
 metadata/st = "635"
 metadata/os = "0"
 
-[node name="w_web3" type="Marker2D" parent="Arredi3D" unique_id=1592473563]
-position = Vector2(280, 160)
-rotation = 1.5707964
-gizmo_extents = 6.0
+[node name="w_web3" type="Marker3D" parent="Arredi3D" unique_id=818065183]
+transform = Transform3D(-4.371139e-08, 0, -1, 0, 1, 0, 1, 0, -4.371139e-08, 17.5, 0, 10)
+gizmo_extents = 0.4
 metadata/k = "dec:w_web"
 metadata/st = "586"
 metadata/os = "0"
 
-[node name="w_pillar7" type="Marker2D" parent="Arredi3D" unique_id=572937038]
-position = Vector2(280, 144)
-rotation = -1.5707964
-gizmo_extents = 6.0
+[node name="w_pillar7" type="Marker3D" parent="Arredi3D" unique_id=2139534388]
+transform = Transform3D(-4.371139e-08, 0, 1, 0, 1, 0, -1, 0, -4.371139e-08, 17.5, 0, 9)
+gizmo_extents = 0.4
 metadata/k = "dec:w_pillar"
 metadata/st = "586"
 metadata/os = "0"
 
-[node name="w_pillar8" type="Marker2D" parent="Arredi3D" unique_id=1243685896]
-position = Vector2(80, 168)
-gizmo_extents = 6.0
+[node name="w_pillar8" type="Marker3D" parent="Arredi3D" unique_id=1889808048]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 5, 0, 10.5)
+gizmo_extents = 0.4
 metadata/k = "dec:w_pillar"
 metadata/st = "614"
 metadata/os = "0"
 
-[node name="w_pillar9" type="Marker2D" parent="Arredi3D" unique_id=1156239206]
-position = Vector2(400, 168)
-rotation = -3.1415927
-gizmo_extents = 6.0
+[node name="w_pillar9" type="Marker3D" parent="Arredi3D" unique_id=629692824]
+transform = Transform3D(-1, 0, -8.742278e-08, 0, 1, 0, 8.742278e-08, 0, -1, 25, 0, 10.5)
+gizmo_extents = 0.4
 metadata/k = "dec:w_pillar"
 metadata/st = "697"
 metadata/os = "0"
 
-[node name="w_skulls3" type="Marker2D" parent="Arredi3D" unique_id=1826290125]
-position = Vector2(424, 160)
-rotation = -1.5707964
-gizmo_extents = 6.0
+[node name="w_skulls3" type="Marker3D" parent="Arredi3D" unique_id=187103374]
+transform = Transform3D(-4.371139e-08, 0, 1, 0, 1, 0, -1, 0, -4.371139e-08, 26.5, 0, 10)
+gizmo_extents = 0.4
 metadata/k = "dec:w_skulls"
 metadata/st = "754"
 metadata/os = "0"
 
-[node name="w_niche2" type="Marker2D" parent="Arredi3D" unique_id=217887939]
-position = Vector2(440, 160)
-rotation = -1.5707964
-gizmo_extents = 6.0
+[node name="w_niche2" type="Marker3D" parent="Arredi3D" unique_id=1657017637]
+transform = Transform3D(-4.371139e-08, 0, 1, 0, 1, 0, -1, 0, -4.371139e-08, 27.5, 0, 10)
+gizmo_extents = 0.4
 metadata/k = "dec:w_niche"
 metadata/st = "648"
 metadata/os = "0"
 
-[node name="w_pillar10" type="Marker2D" parent="Arredi3D" unique_id=1224630431]
-position = Vector2(80, 184)
-gizmo_extents = 6.0
+[node name="w_pillar10" type="Marker3D" parent="Arredi3D" unique_id=1932782296]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 5, 0, 11.5)
+gizmo_extents = 0.4
 metadata/k = "dec:w_pillar"
 metadata/st = "726"
 metadata/os = "0"
 
-[node name="w_pillar11" type="Marker2D" parent="Arredi3D" unique_id=418053102]
-position = Vector2(368, 184)
-rotation = -3.1415927
-gizmo_extents = 6.0
+[node name="w_pillar11" type="Marker3D" parent="Arredi3D" unique_id=838689093]
+transform = Transform3D(-1, 0, -8.742278e-08, 0, 1, 0, 8.742278e-08, 0, -1, 23, 0, 11.5)
+gizmo_extents = 0.4
 metadata/k = "dec:w_pillar"
 metadata/st = "569"
 metadata/os = "0"
 
-[node name="w_skulls4" type="Marker2D" parent="Arredi3D" unique_id=940137318]
-position = Vector2(376, 176)
-rotation = -1.5707964
-gizmo_extents = 6.0
+[node name="w_skulls4" type="Marker3D" parent="Arredi3D" unique_id=378253293]
+transform = Transform3D(-4.371139e-08, 0, 1, 0, 1, 0, -1, 0, -4.371139e-08, 23.5, 0, 11)
+gizmo_extents = 0.4
 metadata/k = "dec:w_skulls"
 metadata/st = "569"
 metadata/os = "0"
 
-[node name="w_skulls5" type="Marker2D" parent="Arredi3D" unique_id=1192578444]
-position = Vector2(80, 200)
-gizmo_extents = 6.0
+[node name="w_skulls5" type="Marker3D" parent="Arredi3D" unique_id=1969370586]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 5, 0, 12.5)
+gizmo_extents = 0.4
 metadata/k = "dec:w_skulls"
 metadata/st = "602"
 metadata/os = "0"
 
-[node name="w_niche3" type="Marker2D" parent="Arredi3D" unique_id=1244667214]
-position = Vector2(192, 200)
-rotation = -3.1415927
-gizmo_extents = 6.0
+[node name="w_niche3" type="Marker3D" parent="Arredi3D" unique_id=907813972]
+transform = Transform3D(-1, 0, -8.742278e-08, 0, 1, 0, 8.742278e-08, 0, -1, 12, 0, 12.5)
+gizmo_extents = 0.4
 metadata/k = "dec:w_niche"
 metadata/st = "571"
 metadata/os = "0"
 
-[node name="w_pillar12" type="Marker2D" parent="Arredi3D" unique_id=1279667931]
-position = Vector2(232, 192)
-rotation = -1.5707964
-gizmo_extents = 6.0
+[node name="w_pillar12" type="Marker3D" parent="Arredi3D" unique_id=1815124205]
+transform = Transform3D(-4.371139e-08, 0, 1, 0, 1, 0, -1, 0, -4.371139e-08, 14.5, 0, 12)
+gizmo_extents = 0.4
 metadata/k = "dec:w_pillar"
 metadata/st = "588"
 metadata/os = "0"
 
-[node name="w_skulls6" type="Marker2D" parent="Arredi3D" unique_id=1508997202]
-position = Vector2(280, 192)
-rotation = -1.5707964
-gizmo_extents = 6.0
+[node name="w_skulls6" type="Marker3D" parent="Arredi3D" unique_id=97895028]
+transform = Transform3D(-4.371139e-08, 0, 1, 0, 1, 0, -1, 0, -4.371139e-08, 17.5, 0, 12)
+gizmo_extents = 0.4
 metadata/k = "dec:w_skulls"
 metadata/st = "575"
 metadata/os = "0"
 
-[node name="w_pillar13" type="Marker2D" parent="Arredi3D" unique_id=1263375714]
-position = Vector2(296, 192)
-rotation = -1.5707964
-gizmo_extents = 6.0
+[node name="w_pillar13" type="Marker3D" parent="Arredi3D" unique_id=1394462219]
+transform = Transform3D(-4.371139e-08, 0, 1, 0, 1, 0, -1, 0, -4.371139e-08, 18.5, 0, 12)
+gizmo_extents = 0.4
 metadata/k = "dec:w_pillar"
 metadata/st = "597"
 metadata/os = "0"
 
-[node name="w_web4" type="Marker2D" parent="Arredi3D" unique_id=1089615403]
-position = Vector2(328, 192)
-rotation = -1.5707964
-gizmo_extents = 6.0
+[node name="w_web4" type="Marker3D" parent="Arredi3D" unique_id=1246453911]
+transform = Transform3D(-4.371139e-08, 0, 1, 0, 1, 0, -1, 0, -4.371139e-08, 20.5, 0, 12)
+gizmo_extents = 0.4
 metadata/k = "dec:w_web"
 metadata/st = "662"
 metadata/os = "0"
 
-[node name="w_skulls7" type="Marker2D" parent="Arredi3D" unique_id=337751765]
-position = Vector2(344, 192)
-rotation = -1.5707964
-gizmo_extents = 6.0
+[node name="w_skulls7" type="Marker3D" parent="Arredi3D" unique_id=1455975211]
+transform = Transform3D(-4.371139e-08, 0, 1, 0, 1, 0, -1, 0, -4.371139e-08, 21.5, 0, 12)
+gizmo_extents = 0.4
 metadata/k = "dec:w_skulls"
 metadata/st = "734"
 metadata/os = "0"
 
-[node name="w_niche4" type="Marker2D" parent="Arredi3D" unique_id=1758061314]
-position = Vector2(80, 216)
-gizmo_extents = 6.0
+[node name="w_niche4" type="Marker3D" parent="Arredi3D" unique_id=2029859472]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 5, 0, 13.5)
+gizmo_extents = 0.4
 metadata/k = "dec:w_niche"
 metadata/st = "639"
 metadata/os = "0"
 
-[node name="w_niche5" type="Marker2D" parent="Arredi3D" unique_id=709466865]
-position = Vector2(88, 224)
-rotation = -1.5707964
-gizmo_extents = 6.0
+[node name="w_niche5" type="Marker3D" parent="Arredi3D" unique_id=563582792]
+transform = Transform3D(-4.371139e-08, 0, 1, 0, 1, 0, -1, 0, -4.371139e-08, 5.5, 0, 14)
+gizmo_extents = 0.4
 metadata/k = "dec:w_niche"
 metadata/st = "654"
 metadata/os = "0"
 
-[node name="w_pillar14" type="Marker2D" parent="Arredi3D" unique_id=2073282947]
-position = Vector2(104, 224)
-rotation = -1.5707964
-gizmo_extents = 6.0
+[node name="w_pillar14" type="Marker3D" parent="Arredi3D" unique_id=82628837]
+transform = Transform3D(-4.371139e-08, 0, 1, 0, 1, 0, -1, 0, -4.371139e-08, 6.5, 0, 14)
+gizmo_extents = 0.4
 metadata/k = "dec:w_pillar"
 metadata/st = "672"
 metadata/os = "0"
 
-[node name="w_niche6" type="Marker2D" parent="Arredi3D" unique_id=632933210]
-position = Vector2(120, 224)
-rotation = -1.5707964
-gizmo_extents = 6.0
+[node name="w_niche6" type="Marker3D" parent="Arredi3D" unique_id=152489928]
+transform = Transform3D(-4.371139e-08, 0, 1, 0, 1, 0, -1, 0, -4.371139e-08, 7.5, 0, 14)
+gizmo_extents = 0.4
 metadata/k = "dec:w_niche"
 metadata/st = "590"
 metadata/os = "0"
 
-[node name="w_chains3" type="Marker2D" parent="Arredi3D" unique_id=1479889197]
-position = Vector2(184, 224)
-rotation = -1.5707964
-gizmo_extents = 6.0
+[node name="w_chains3" type="Marker3D" parent="Arredi3D" unique_id=988588370]
+transform = Transform3D(-4.371139e-08, 0, 1, 0, 1, 0, -1, 0, -4.371139e-08, 11.5, 0, 14)
+gizmo_extents = 0.4
 metadata/k = "dec:w_chains"
 metadata/st = "747"
 metadata/os = "0"
 
-[node name="candles" type="Marker2D" parent="Arredi3D" unique_id=408056004]
-position = Vector2(344, 104)
-gizmo_extents = 6.0
+[node name="candles" type="Marker3D" parent="Arredi3D" unique_id=1687434078]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 21.5, 0, 6.5)
+gizmo_extents = 0.4
 metadata/k = "dec:candles"
 metadata/st = "0"
 metadata/os = "0"
 
-[node name="candles2" type="Marker2D" parent="Arredi3D" unique_id=1852753876]
-position = Vector2(440, 152)
-gizmo_extents = 6.0
+[node name="candles2" type="Marker3D" parent="Arredi3D" unique_id=1820050426]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 27.5, 0, 9.5)
+gizmo_extents = 0.4
 metadata/k = "dec:candles"
 metadata/st = "0"
 metadata/os = "0"
 
-[node name="candles3" type="Marker2D" parent="Arredi3D" unique_id=86987750]
-position = Vector2(360, 168)
-gizmo_extents = 6.0
+[node name="candles3" type="Marker3D" parent="Arredi3D" unique_id=769858047]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 22.5, 0, 10.5)
+gizmo_extents = 0.4
 metadata/k = "dec:candles"
 metadata/st = "0"
 metadata/os = "0"
 
-[node name="candles4" type="Marker2D" parent="Arredi3D" unique_id=120369517]
-position = Vector2(104, 184)
-gizmo_extents = 6.0
+[node name="candles4" type="Marker3D" parent="Arredi3D" unique_id=342266693]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 6.5, 0, 11.5)
+gizmo_extents = 0.4
 metadata/k = "dec:candles"
 metadata/st = "0"
 metadata/os = "0"
 
-[node name="candles5" type="Marker2D" parent="Arredi3D" unique_id=1452859184]
-position = Vector2(216, 184)
-gizmo_extents = 6.0
+[node name="candles5" type="Marker3D" parent="Arredi3D" unique_id=1221783200]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 13.5, 0, 11.5)
+gizmo_extents = 0.4
 metadata/k = "dec:candles"
 metadata/st = "0"
 metadata/os = "0"
 
-[node name="rack" type="Marker2D" parent="Arredi3D" unique_id=1046320070]
-position = Vector2(88, 168)
-rotation = -1.5707964
-gizmo_extents = 6.0
+[node name="rack" type="Marker3D" parent="Arredi3D" unique_id=334459163]
+transform = Transform3D(-4.371139e-08, 0, 1, 0, 1, 0, -1, 0, -4.371139e-08, 5.5, 0, 10.5)
+gizmo_extents = 0.4
 metadata/k = "dec:rack"
 metadata/st = "4801722116014598145"
 metadata/os = "0"
 
-[node name="barrels" type="Marker2D" parent="Arredi3D" unique_id=559304943]
-position = Vector2(176, 216)
-rotation = -3.1415927
-gizmo_extents = 6.0
+[node name="barrels" type="Marker3D" parent="Arredi3D" unique_id=1660112834]
+transform = Transform3D(-1, 0, -8.742278e-08, 0, 1, 0, 8.742278e-08, 0, -1, 11, 0, 13.5)
+gizmo_extents = 0.4
 metadata/k = "dec:barrels"
 metadata/st = "4801722116014598145"
 metadata/os = "0"
 
-[node name="cage" type="Marker2D" parent="Arredi3D" unique_id=1074753057]
-position = Vector2(113.6, 137.6)
-gizmo_extents = 6.0
+[node name="cage" type="Marker3D" parent="Arredi3D" unique_id=1495001768]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 7.1, 0, 8.6)
+gizmo_extents = 0.4
 metadata/k = "dec:cage"
 metadata/st = "6093814606695884617"
 metadata/os = "0"
 
-[node name="cage2" type="Marker2D" parent="Arredi3D" unique_id=1950025083]
-position = Vector2(158.4, 137.6)
-gizmo_extents = 6.0
+[node name="cage2" type="Marker3D" parent="Arredi3D" unique_id=1549972883]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 9.9, 0, 8.6)
+gizmo_extents = 0.4
 metadata/k = "dec:cage"
 metadata/st = "6093814606695884617"
 metadata/os = "0"
 
-[node name="barrels2" type="Marker2D" parent="Arredi3D" unique_id=697861264]
-position = Vector2(432, 152)
-rotation = -3.1415927
-gizmo_extents = 6.0
+[node name="barrels2" type="Marker3D" parent="Arredi3D" unique_id=1852928248]
+transform = Transform3D(-1, 0, -8.742278e-08, 0, 1, 0, 8.742278e-08, 0, -1, 27, 0, 9.5)
+gizmo_extents = 0.4
 metadata/k = "dec:barrels"
 metadata/st = "7041311693752863946"
 metadata/os = "0"
 
-[node name="chest" type="Marker2D" parent="Arredi3D" unique_id=99581387]
-position = Vector2(440, 112)
-rotation = 1.5707964
-gizmo_extents = 6.0
+[node name="chest" type="Marker3D" parent="Arredi3D" unique_id=2031261740]
+transform = Transform3D(-4.371139e-08, 0, -1, 0, 1, 0, 1, 0, -4.371139e-08, 27.5, 0, 7)
+gizmo_extents = 0.4
 metadata/k = "dec:chest"
 metadata/st = "-8372266096074094030"
 metadata/os = "0"
 
-[node name="barrels3" type="Marker2D" parent="Arredi3D" unique_id=1995994416]
-position = Vector2(432, 72)
-gizmo_extents = 6.0
+[node name="barrels3" type="Marker3D" parent="Arredi3D" unique_id=1189984708]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 27, 0, 4.5)
+gizmo_extents = 0.4
 metadata/k = "dec:barrels"
 metadata/st = "-1625740051786345786"
 metadata/os = "0"

@@ -1,0 +1,133 @@
+<!DOCTYPE html>
+<html lang="it"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Temporama — sequenze e logica della trama</title>
+<style>
+:root{--bg:#f4f5f8;--p:#fff;--fg:#171a26;--mu:#555b70;--ln:#d5d8e3;--ac:#6b3fd4;--have:#17754a;--todo:#a2560b;--col:#b3261e}
+@media(prefers-color-scheme:dark){:root{--bg:#0f111a;--p:#171a27;--fg:#e9eaf3;--mu:#a2a8c0;--ln:#2c3145;--ac:#b79cff;--have:#6fd6a4;--todo:#f0ac5c;--col:#ff8a80}}
+body{margin:0;background:var(--bg);color:var(--fg);font:15px/1.55 system-ui,Segoe UI,sans-serif}
+main{max-width:1000px;margin:0 auto;padding:28px 16px 64px}
+h1{font-size:2rem;margin:0 0 6px}h2{margin:40px 0 10px;border-top:2px solid var(--ac);padding-top:12px}
+.mu{color:var(--mu)}
+.atto{background:var(--p);border:1px solid var(--ln);border-left:5px solid var(--ac);border-radius:8px;padding:12px 16px;margin:0}
+.atto h3{margin:0 0 2px;color:var(--ac)}.atto .t{color:var(--mu);font-size:.85rem;margin-bottom:8px}
+.fl{display:flex;flex-wrap:wrap;gap:6px;align-items:stretch}
+.b{background:var(--bg);border:1px solid var(--ln);border-radius:6px;padding:6px 10px;font-size:.88rem;flex:1 1 150px}
+.b.have{border-color:var(--have)}.b.todo{border-color:var(--todo);border-style:dashed}
+.b.col{border:2px solid var(--col);font-weight:600}
+.b small{display:block;color:var(--mu);font-weight:400}
+.ar{text-align:center;color:var(--ac);font-size:1.2rem;line-height:1.2;margin:6px 0}
+table{border-collapse:collapse;width:100%;background:var(--p)}td,th{border:1px solid var(--ln);padding:6px 10px;text-align:left;font-size:.9rem}
+th{background:var(--bg)}
+.card{background:var(--p);border:1px solid var(--ln);border-radius:8px;padding:12px 16px;margin:10px 0}
+ul{margin:6px 0;padding-left:22px}
+.leg span{margin-right:14px}
+</style></head><body><main>
+<h1>Temporama — sequenze e logica della trama</h1>
+<p class="mu">06/12/2026 · riassunto di STORIA.md, MISSIONI.md e atti.json (dove non coincidono vale STORIA.md).</p>
+<p class="leg"><span><b>Bordo pieno</b>: c'è</span><span><b>tratteggiato</b>: da fare</span><span><b style="color:var(--col)">rosso</b>: boss colosso</span></p>
+
+<h2>1. Le sequenze, dall'inizio alla fine</h2>
+
+<div class="atto"><h3>Prologo · Le Celle</h3><div class="t">20 min</div>
+<div class="fl"><div class="b have">Risveglio, la voce</div><div class="b have">Boss: Carceriere</div></div></div>
+<div class="ar">▼</div>
+
+<div class="atto"><h3>Atto I · La notte delle luci</h3><div class="t">1 h 20 · tre missioni a orari fissi</div>
+<div class="fl">
+<div class="b have">Villaggio invaso, il fuggiasco</div>
+<div class="b have">UFO rapisce Kilgore<small>il CRONOTONE cade (~min 4)</small></div>
+<div class="b have">Singolarità: potere assoluto libera il villaggio<small>assaggio di ciò che sarà il Signore</small></div>
+<div class="b have">Anziano, diari, assalto al fienile<small>figura incappucciata col rampino</small></div>
+<div class="b todo">1° messaggio nel sonno</div>
+<div class="b have">RADURA (min 60+)<small>scontro con l'UFO, mira in prima persona</small></div>
+</div></div>
+<div class="ar">▼ Campana dei Condannati: «qualcosa si è svegliato»</div>
+
+<div class="atto"><h3>Atto II · Il Carro d'Argento</h3><div class="t">1 h 40</div>
+<div class="fl">
+<div class="b have">Anziano: recuperare il Carro (un'automobile)</div>
+<div class="b have">Rituale a 3 parole<small>Kilgore sbaglia la 3ª: i morti si alzano</small></div>
+<div class="b have">Difesa a ondate, cimitero</div>
+<div class="b have">Pezzi: fulmine, ruota, motore<small>arriva il RAMPINO</small></div>
+<div class="b todo">Guida auto, inseguimento con catapulte</div>
+<div class="b col have">GIGOWATT, campanile<small>colosso #1</small></div>
+</div></div>
+<div class="ar">▼</div>
+
+<div class="atto"><h3>Atto III · I tre sigilli</h3><div class="t">3 h · ordine libero</div>
+<div class="fl">
+<div class="b todo">Cimitero: FALCIATORE<small>furtività col visore</small></div>
+<div class="b todo">Cattedrale: GARGOYLE<small>scorrimento laterale, Casellante a metà</small></div>
+<div class="b col todo">Forge: IL DEBITO<small>prima persona stile Doom · colosso #2</small></div>
+</div></div>
+<div class="ar">▼</div>
+
+<div class="atto"><h3>Atto IV · Le terre sbagliate</h3><div class="t">2 h</div>
+<div class="fl">
+<div class="b todo">VETTA: scena del cane husky<small>prima persona</small></div>
+<div class="b todo">3 fratture, ordine libero</div></div>
+<div class="fl" style="margin-top:6px">
+<div class="b todo">Foresta: L'IMPICCATO<small>la notte si ripete</small></div>
+<div class="b col todo">Palude: LA COSA<small>il cane · colosso #3 · terza frattura</small></div>
+<div class="b col todo">Vetta: GIGANTE DI GHIACCIO<small>colosso #4 · scalata col rampino · forma da decidere</small></div></div>
+<div class="fl" style="margin-top:6px"><div class="b todo">Relitto dell'UFO riparato → volo in UFO</div></div></div>
+<div class="ar">▼</div>
+
+<div class="atto"><h3>Atto V · Il primo debito</h3><div class="t">1 h</div>
+<div class="fl">
+<div class="b todo">Sogno finale: Marty e la ripresa</div>
+<div class="b have">Cripta: il SIGNORE = Kurt<small>Kilgore gli rivela il nome e il Cronotone</small></div>
+<div class="b todo">Gigowatt detta le parole giuste<small>«Klaatu barada nikto»</small></div>
+</div></div>
+<div class="ar">▼</div>
+<div class="atto" style="border-left-color:var(--col)"><h3>Finale</h3>Il cerchio si chiude: il debito decide quale Vespra resta (intatta, due epoche insieme, 1985).</div>
+
+<h3 style="margin-top:28px">Boss e generi di gioco</h3>
+<table><tr><th>Atto</th><th>Boss</th><th>Sfida</th><th>Stato</th></tr>
+<tr><td>Prologo</td><td>Carceriere</td><td>dall'alto</td><td>c'è</td></tr>
+<tr><td>I</td><td>Capo invasori, Capobranco, UFO</td><td>dall'alto; radura in prima persona</td><td>c'è</td></tr>
+<tr><td>II</td><td><b>Gigowatt</b> (colosso)</td><td>duello sul campanile</td><td>c'è</td></tr>
+<tr><td>III</td><td>Falciatore</td><td>furtività</td><td>da fare</td></tr>
+<tr><td>III</td><td>Gargoyle</td><td>scorrimento laterale</td><td>da fare</td></tr>
+<tr><td>III</td><td><b>Il Debito</b> (colosso)</td><td>prima persona stile Doom</td><td>da fare</td></tr>
+<tr><td>IV</td><td>Impiccato</td><td>la notte si ripete</td><td>da fare</td></tr>
+<tr><td>IV</td><td><b>La Cosa</b> (colosso)</td><td>duello col colosso</td><td>da fare</td></tr>
+<tr><td>IV</td><td><b>Gigante di Ghiaccio</b> (colosso)</td><td>scalata col rampino</td><td>da fare</td></tr>
+<tr><td>V</td><td>Signore (Kurt)</td><td>usa gli oggetti più usati dal giocatore</td><td>c'è la cripta</td></tr></table>
+
+<h2>2. La logica: il tempo e il debito</h2>
+<div class="fl">
+<div class="b">Kilgore usa il Cronotone</div><div class="b">evoca cose dal futuro</div>
+<div class="b">il futuro SOSTITUISCE il presente<small>neon, mezzi, armi moderne</small></div>
+<div class="b">il DEBITO si accumula<small>decide fratture e finale</small></div>
+<div class="b">Kilgore crea il suo nemico: il Signore è Kurt</div>
+<div class="b">il cerchio si chiude<small>UFO riparato → rimanda il Cronotone → radura</small></div></div>
+<div class="card"><b>Pilastri</b><ul>
+<li><b>Cronotone sempre a caso:</b> mai scelta né equipaggiamento; gli enigmi chiedono una qualità, l'oggetto agisce da solo.</li>
+<li><b>Il futuro sostituisce il presente</b> a chiazze e per gradi (medievale → anni 80 → domani); ogni atto ha uno stadio minimo.</li>
+<li><b>Seconda legge del tempo:</b> è «successo» solo ciò che qualcuno ha visto. Eccezione: Marty con la videocamera. Se muore, il dopo è libero; nel finale la camera è in prima persona.</li>
+<li><b>Rituale sbagliato:</b> la terza parola storpiata sveglia Gigowatt; nell'Atto V è lui a dettare le parole giuste a Kurt.</li>
+<li><b>L'UFO non ha un inizio:</b> il relitto riparato rimanda indietro il Cronotone, che arriva intatto alla radura.</li></ul></div>
+
+<h2>3. I messaggi nel sonno</h2>
+<div class="fl"><div class="b">MARTY, Vespra 1985, con la videocamera</div><div class="b">trasmette messaggi nel sonno a Kilgore</div>
+<div class="b">la sagoma è il Signore che esce nel suo mondo</div><div class="b">ogni frattura disturba la trasmissione e ne rivela un frammento</div>
+<div class="b">Atto V: ripresa completa, Kurt = Signore</div></div>
+
+<h2>4. Il cane e la Cosa (deciso il 06/12)</h2>
+<div class="fl">
+<div class="b">Vetta innevata: uomo in pelliccia con occhiali a fessura spara a un husky</div>
+<div class="b">prima persona: Kilgore spara all'uomo</div>
+<div class="b">cane ALLEATO<small>uscito da una frattura temporale; assimila nemici</small></div>
+<div class="b">segnali: fissa il vuoto, ringhio, nemici lo evitano, messaggio nel sonno</div>
+<div class="b">DOPO LA 2ª FRATTURA si trasforma, inevitabile</div>
+<div class="b col">LA COSA<small>colosso con i nemici addosso · boss della 3ª frattura (palude) · sostituisce la Madre delle Melme</small></div></div>
+<p class="mu">Il cane non muore e non resta indietro: se è lontano o a zero vita, ricompare all'improvviso. Da confermare: la Cosa come boss della terza frattura.</p>
+
+<h2>5. Cosa resta aperto</h2>
+<ul><li><b>Campana dei Condannati:</b> significato non deciso (ipotesi: legata a Gigowatt).</li>
+<li><b>Gigante di Ghiaccio:</b> forma da scegliere; idea «Fermo Immagine», si muove solo quando non lo si guarda.</li>
+<li><b>Il Signore:</b> colosso o no (con cinque colossi si può togliere).</li>
+<li>Svolte dopo l'Atto II e a metà gioco; meccaniche speciali dell'Atto III da realizzare.</li>
+<li>Testi, disegno dell'uomo del cappotto e forma della Cosa devono essere nostri.</li></ul>
+</main></body></html>

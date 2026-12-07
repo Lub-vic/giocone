@@ -1208,11 +1208,12 @@ func _near_edge(p: Vector2, d: float) -> bool:
 
 
 func _ground_col(p: Vector2, rd: float, rw: float) -> Color:
-	if edge_fn.is_valid() and not bool(edge_fn.call(p)) and _near_edge(p, 1.3):
+	var flat := mat_ground == null      # col suolo per pixel acqua e riva le disegna lo shader (bordo curvo)
+	if flat and edge_fn.is_valid() and not bool(edge_fn.call(p)) and _near_edge(p, 1.3):
 		# riva: sabbia scura e ciottoli bagnati
 		var sn := n_soil.get_noise_2d(p.x * 3.0, p.y * 3.0) * 0.5 + 0.5
 		return Color(0.2, 0.18, 0.15).lerp(Color(0.12, 0.11, 0.1), sn)
-	if edge_fn.is_valid() and bool(edge_fn.call(p)):
+	if flat and edge_fn.is_valid() and bool(edge_fn.call(p)):
 		# oltre la costa dell'isola: acqua scura
 		var wn := n_soil.get_noise_2d(p.x * 2.0, p.y * 2.0) * 0.5 + 0.5
 		var wv := sin(p.x * 3.1 + p.y * 1.7) * sin(p.y * 2.3 - p.x * 1.1) * 0.5 + 0.5
@@ -1294,7 +1295,7 @@ func _ground_rows(j: Dictionary, r0: int, r1: int) -> void:
 				rrow[ii] = rrow[ii - 1]
 			var rdv: Vector2 = rrow[ii]
 			# il colore base non conosce i sentieri: li disegna lo shader per pixel (bordo netto e curvo)
-			var col: Color = _ground_col(p, 99.0, 2.0)
+			var col: Color = _ground_col(p, 99.0, 2.0) if mat_ground == null else Color.WHITE      # col suolo per pixel i colori li fa tutti lo shader
 			var h00: float = hs[jj * (n + 1) + ii]
 			var h10: float = hs[jj * (n + 1) + ii + 1]
 			var h11: float = hs[(jj + 1) * (n + 1) + ii + 1]
@@ -1310,7 +1311,7 @@ func _ground_rows(j: Dictionary, r0: int, r1: int) -> void:
 				g.tri(a, b, e, g.shade(col, 0.04))
 				g.tri(b, d, e, g.shade(col, 0.04))
 			# ciottoli della strada principale: un sasso piatto per cella
-			if rdv.x < rdv.y * 0.5 + 0.1 and rdv.y > 2.3 and (p.length() < 130.0 or grid_road_fn.is_valid()) and g.rn.randf() < 0.92 and not (edge_fn.is_valid() and bool(edge_fn.call(p))):
+			if mat_ground == null and rdv.x < rdv.y * 0.5 + 0.1 and rdv.y > 2.3 and (p.length() < 130.0 or grid_road_fn.is_valid()) and g.rn.randf() < 0.92 and not (edge_fn.is_valid() and bool(edge_fn.call(p))):
 				var sp := Vector3(p.x + g.rn.randf_range(-0.1, 0.1), _height(p, 3.0) + 0.03, p.y + g.rn.randf_range(-0.15, 0.15))
 				# ciottolo: un rombo piatto (2 triangoli) invece di un sasso intero
 				var cw := g.rn.randf_range(0.12, 0.2)
@@ -3825,19 +3826,6 @@ func ed_load() -> void:
 		return
 	ed_loaded = true
 	ed_areas.clear()
-	var paths: Array = ["res://data/w3d_edits.json"]
-	if not OS.has_feature("editor"):
-		paths.append("user://w3d_edits.json")
-	for path in paths:
-		if FileAccess.file_exists(path):
-			var d = JSON.parse_string(FileAccess.get_file_as_string(path))
-			if d is Dictionary:
-				if d.get("areas") is Dictionary:
-					for key in d["areas"]:
-						if d["areas"][key] is Dictionary:
-							ed_areas[key] = d["areas"][key]
-				elif d.has("add") or d.has("erase") or d.has("hide"):
-					ed_areas["world"] = d
 	_ed_load_piazzati()
 
 
@@ -3955,39 +3943,9 @@ func ed_set_area(area_key: String) -> void:
 	ed_hide_sync()
 
 
-## tutte le modifiche (anche delle altre aree) come testo JSON
-func ed_json() -> String:
-	if ed_area_key == "":
-		ed_area_key = "world"
-	ed_areas[ed_area_key] = {"add": ed_adds, "erase": ed_erase, "hide": ed_hide, "props": ed_props}
-	return JSON.stringify({"areas": _ed_areas_json()}, "	")
-
-
-## dal gioco lanciato dall'editor Godot scrive in godot/data (finisce nel progetto), dall'exe in user://
+## il vecchio editor in-game non scrive piu': si modifica solo in Godot
 func ed_save() -> String:
-	var path := "user://w3d_edits.json"
-	if OS.has_feature("editor"):
-		path = ProjectSettings.globalize_path("res://data/w3d_edits.json")
-	if ed_area_key == "":
-		ed_area_key = "world"
-	ed_areas[ed_area_key] = {"add": ed_adds, "erase": ed_erase, "hide": ed_hide, "props": ed_props}
-	var f := FileAccess.open(path, FileAccess.WRITE)
-	if f == null:
-		return ""
-	var txt := JSON.stringify({"areas": _ed_areas_json()}, "	")
-	f.store_string(txt)
-	f.close()
-	_ed_save_piazzati()
-	# dall'exe (build/CryptOfEmbers.exe) scrive anche nel progetto (godot/data), cosi' le prossime compilazioni includono le modifiche
-	if not OS.has_feature("editor"):
-		var pd := OS.get_executable_path().get_base_dir().path_join("../godot/data").simplify_path()
-		if DirAccess.dir_exists_absolute(pd):
-			var f2 := FileAccess.open(pd.path_join("w3d_edits.json"), FileAccess.WRITE)
-			if f2 != null:
-				f2.store_string(txt)
-				f2.close()
-				return pd.path_join("w3d_edits.json")
-	return path
+	return ""
 
 
 const ED_NATIVE_YAW := ["house", "chapel", "mausoleum", "woodpile", "cart", "bench", "sign", "field", "veg", "dec:sarc", "dec:coffin", "dec:altar", "dec:rack",

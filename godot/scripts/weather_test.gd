@@ -77,6 +77,10 @@ static func run(m) -> void:
 		check(sky.snow.emitting == (w == "snow"), "%s: neve %s" % [tag, "accesa" if w == "snow" else "spenta"])
 		if w == "fog":
 			check(sk.env.fog_density > 0.015, "nebbia: la foschia si infittisce (%.4f)" % sk.env.fog_density)
+		if w == "snow":
+			check(sky.cover > 0.05, "neve: comincia a posarsi (%.2f)" % sky.cover)
+			sky.cover = 1.0      # per lo scatto: coltre completa
+			await frames(m, 5, home)
 		await shot(m, tag + "_alto")
 		if w == "storm":
 			# il lampo deve schiarire davvero l'immagine: lo si tiene acceso per qualche fotogramma e si misura
@@ -113,6 +117,7 @@ static func run(m) -> void:
 	# LE ORE: la luce cambia, ma anche a mezzogiorno il mondo resta cupo
 	m.set_weather("")
 	m.weather_t = 9999.0
+	sky.cover = 0.0      # senza la coltre dello scatto con la neve
 	var light := {}
 	for hour: Array in [["notte", 0.0], ["alba", 0.255], ["giorno", 0.5], ["tramonto", 0.745]]:
 		for k1 in 150:

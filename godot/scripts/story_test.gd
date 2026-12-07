@@ -97,6 +97,12 @@ static func run(m) -> void:
 				for attempt in 12:
 					if m.journey_step() != step:
 						break
+					# la freccia della pagina nascosta compare solo da vicino: ci si accosta
+					if id == "page" and m.journey_target() == null:
+						for p in m.props:
+							if is_instance_valid(p) and p.kind == "page" and not m.in_barn(p.cell):
+								await go(m, p.position + Vector2(0, 40), 10)
+								break
 					var tg: Variant = m.journey_target()
 					check(tg != null, "tappa %d (%s): la freccia non ha bersaglio" % [step, id])
 					if tg == null:

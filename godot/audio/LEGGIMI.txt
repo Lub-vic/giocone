@@ -1,0 +1,69 @@
+AUDIO DI TEMPORAMA - come cambiare musiche ed effetti senza toccare il codice
+==============================================================================
+
+REGOLA: se esiste un file col nome giusto, il gioco usa quello. Se non esiste, usa il suono
+sintetizzato di sempre (effetti) o il silenzio (musica). Si puo' aggiungere un file alla volta.
+
+FORMATI: .ogg (consigliato per la musica), .wav (consigliato per gli effetti brevi), .mp3.
+Se ce ne sono piu' d'uno con lo stesso nome vince nell'ordine ogg, wav, mp3.
+
+COSA FARE DOPO AVER AGGIUNTO UN FILE
+ 1. Copialo nella cartella giusta (audio/sfx per gli effetti, audio/musica per i brani) col nome qui sotto.
+ 2. Apri il progetto in Godot (o lancia:  Godot --headless --path godot --import ) per importarlo.
+    Senza importazione il gioco non lo vede.
+ 3. Riavvia il gioco: i nomi si cercano una volta sola all'avvio della partita.
+ 4. Prima di compilare l'exe non serve altro: il preset include gia' audio/*.ogg, *.wav, *.mp3.
+ Il volume della musica segue il cursore AMBIENTE delle opzioni; quello degli effetti il cursore EFFETTI.
+ Consiglio: musica a volume medio, senza silenzio all'inizio, e (per i loop) senza dissolvenza finale:
+ il gioco ripete il brano da capo da solo.
+
+
+MUSICA  (cartella audio/musica/<nome>.ogg)
+------------------------------------------
+Il gioco sceglie il primo nome della lista che ha un file. Piu' in alto = piu' importante.
+
+ Menu e fine:      titolo, morte, vittoria, fine
+ Modalita':        volo_ufo, guida_auto, inseguimento, carico, scalata_campanile,
+                   modalita_<classe> (altre), modalita (qualunque modalita'), scorrimento (strada vista di lato)
+ Eventi:           boss_<nome> (es. boss_wraith, boss_jailer, boss_ooze...), boss, orda (assalto al granaio / ondate),
+                   arena (la campana), powerup_attesa (glitch prima del power up), powerup
+ Scontri:          combattimento (nemici svegli vicini)
+ Luoghi:           prigione (la cella iniziale, d0)
+                   mondo_notte, mondo_bioma_0 ... mondo_bioma_6, mondo (mondo aperto)
+                   dungeon_d1 ... dungeon_d7, dungeon_dF, dungeon (altri sotterranei)
+                   interno_house, interno_chapel, interno_mausoleum, interno_tower... , interno
+                   radura (radura temporale)
+
+Esempio minimo: metti prigione.ogg e mondo.ogg e hai gia' la musica della cella e del mondo aperto.
+Se non c'e' boss_wraith ma c'e' boss, nel combattimento col Falciatore suona boss.
+Se non c'e' nulla di piu' specifico, torna al brano del luogo (es. mondo).
+Un brano dura almeno 3 secondi prima di lasciare il posto a un altro; il cambio e' una dissolvenza.
+Dentro le cutscene con la propria musica (editor cutscene, evento "music") la nostra tace e poi torna.
+
+Dal codice, un evento qualunque puo' chiedere un brano per un po':
+    main.sfx_node.evento("missione_tempo", 90.0)      # cerca audio/musica/missione_tempo.ogg per 90 secondi
+
+
+EFFETTI  (cartella audio/sfx/<nome>.wav)
+----------------------------------------
+Generici (sostituiscono il suono sintetizzato con lo stesso nome):
+   swing  shot  cock  hit  slam  roll  hurt  kill  death  soul  level  bonfire  drink  roar  laser_charge  laser
+   page  buy  thunder  boom_big  zap  rumble  time_open  time_suck  rewind  searchlight  alarm
+
+Per ogni nemico (tipo = rat, kobold, goblin, goblin_archer, goblin_shaman, skeleton, skel_archer, zombie, ghoul,
+wraith, bat, crow, wolf, spider, cultist, toad, ooze, ooze_small, lizardman, harpy, orc, troll, ogre, gargoyle,
+imp, wisp, knight_fallen, reaper, summoner, abomination, frost_mage, berserker, plague_doc, vampire,
+boss_jailer, boss_wraith, boss_gargoyle, boss_hanged, boss_ooze, boss_yeti, boss_forge):
+   morte_<tipo>       al posto di "kill" quando muore quel nemico         es. morte_goblin.wav
+   colpo_<tipo>       al posto di "hit" quando quel nemico viene colpito  es. colpo_skeleton.wav
+
+Per ogni incantesimo dell'eroe (al posto del suono generico di prima):
+   incantesimo_dardo  incantesimo_nova  incantesimo_fulmine  incantesimo_gelo
+   incantesimo_cura   incantesimo_rigenera  incantesimo_scudo
+
+Eventi:
+   evento_anomalia   (comincia l'anomalia del giorno)
+   evento_eco        (un eco del Cronotone compare)
+   evento_powerup    (scatta il power up)
+
+Per un suono nuovo con un nome nuovo, nel codice basta:   main.snd2("nome_nuovo", "suono_di_riserva")

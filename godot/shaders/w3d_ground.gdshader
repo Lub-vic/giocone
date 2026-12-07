@@ -17,11 +17,13 @@ uniform float hero_glow = 1.0;
 uniform float floor_min = 0.62;
 uniform vec4 lamps[16];
 uniform vec3 lamp_col[16];
-uniform sampler2D gmap : filter_linear, repeat_disable;   // R = distanza con segno dal bordo (0.5 = bordo, scala 8 unita'); G = selciato: 0 terra, 0.6 a chiazze, 1 pieno
+uniform sampler2D gmap : filter_linear, repeat_disable;   // R = distanza con segno dal bordo (0.5 = bordo, scala 8 unita'); G = selciato: 0 terra, 0.6 a chiazze, 1 pieno; B = acqua (0.5 = riva, distanza in celle); A = quanto e' fiume
+uniform sampler2D nmap : filter_linear, repeat_disable, hint_default_black;   // R terra, G erba, B macchie (rumori -1..1), A bioma (indice / 255)
+uniform float neve = 0.0;                  // neve posata (0..1)
+uniform vec2 map_off = vec2(0.0);   // da coordinate del mondo a celle della mappa (nel gioco 0; la vista dell'editor sta spostata)
 uniform vec2 gmap_inv = vec2(0.0005, 0.0007);              // 1 / dimensioni della mappa (celle)
 
 varying vec3 wpos;
-varying vec4 vcol;
 
 float elev(vec2 p) {
 	if (w3d_elev_info.z <= 0.0) {
@@ -34,7 +36,6 @@ float elev(vec2 p) {
 void vertex() {
 	VERTEX.y += elev(VERTEX.xz);
 	wpos = VERTEX;
-	vcol = COLOR;
 	vec2 d = VERTEX.xz - w3d_player.xz;
 	float dist = length(d);
 	float f = smoothstep(fade_a, fade_b, dist);
@@ -116,6 +117,90 @@ vec3 stones(vec2 w, float scale, float density, float gap, float seed) {
 }
 
 
+// soglia netta (un pixel di sfumatura) su un campo continuo: macchie dal contorno curvo, mai a celle
+float cut(float v, float t) {
+	float aa = max(fwidth(v), 0.004);
+	return smoothstep(t - aa, t + aa, v);
+}
+
+int bio_cell(ivec2 c) {
+	ivec2 sz = textureSize(nmap, 0);
+	return int(texelFetch(nmap, clamp(c * 2 + 1, ivec2(0), sz - 1), 0).a * 255.0 + 0.5);
+}
+
+// bioma nel punto: vince quello che pesa di piu' fra le 4 celle vicine (confine in diagonale, non a scalini)
+int biome_at(vec2 p) {
+	vec2 g = p - 0.5;
+	ivec2 i = ivec2(floor(g));
+	vec2 f = fract(g);
+	ivec4 id = ivec4(bio_cell(i), bio_cell(i + ivec2(1, 0)), bio_cell(i + ivec2(0, 1)), bio_cell(i + ivec2(1, 1)));
+	vec4 k = vec4((1.0 - f.x) * (1.0 - f.y), f.x * (1.0 - f.y), (1.0 - f.x) * f.y, f.x * f.y);
+	int best = id.x;
+	float top = 0.0;
+	for (int n = 0; n < 4; n++) {
+		float s = dot(k, vec4(equal(id, ivec4(id[n]))));
+		if (s > top) {
+			top = s;
+			best = id[n];
+		}
+	}
+	return best;
+}
+
+vec3 ground_base(vec2 w) {
+	vec3 nz = texture(nmap, w * gmap_inv).rgb * 2.0 - 1.0;
+	float rag = (vnoise(w * 1.4 + 71.0) - 0.5) * 0.14 + (vnoise(w * 4.7 + 29.0) - 0.5) * 0.06;     // orli frastagliati
+	float a = nz.r + rag;
+	float v = nz.g + rag;
+	float s = nz.b + rag;
+	vec3 c = vec3(0.115, 0.1, 0.092);
+	c = mix(c, vec3(0.06, 0.05, 0.05), 0.3 * cut(-a, 0.18) + 0.3 * cut(-a, 0.42));
+	c = mix(c, vec3(0.16, 0.14, 0.12), 0.22 * cut(a, 0.3) + 0.18 * cut(a, 0.5));
+	c = mix(c, vec3(0.08, 0.105, 0.07), 0.35 * cut(v, 0.12) + 0.4 * cut(v, 0.4));
+	c = mix(c, vec3(0.11, 0.05, 0.045), 0.3 * cut(s, 0.62));
+	vec2 warp = (vec2(vnoise(w * 0.22 + 300.0), vnoise(w * 0.22 - 300.0)) - 0.5) * 3.0 + (vec2(vnoise(w * 1.1), vnoise(w * 1.1 + 53.0)) - 0.5) * 0.9;
+	int bio = biome_at(w + warp);
+	if (bio < 1 || bio > 6) {
+		return c;
+	}
+	vec3 o;
+	if (bio == 1) {          // cimitero: terra grigio-blu, muschio e licheni pallidi
+		c = mix(c, vec3(0.10, 0.12, 0.17), 0.55);
+		o = vec3(0.10, 0.115, 0.15);
+		o = mix(o, vec3(0.085, 0.15, 0.11), 0.7 * cut(v, 0.22));
+		o = mix(o, vec3(0.2, 0.22, 0.25), 0.6 * cut(a, 0.42));
+	} else if (bio == 2) {   // foresta: sottobosco, lettiera di aghi e muschio
+		c = mix(c, vec3(0.05, 0.12, 0.06), 0.6);
+		o = vec3(0.055, 0.1, 0.05);
+		o = mix(o, vec3(0.13, 0.09, 0.055), 0.8 * cut(-a, 0.1));
+		o = mix(o, vec3(0.035, 0.15, 0.06), 0.7 * cut(v, 0.3));
+	} else if (bio == 3) {   // palude: fango e pozze scure
+		c = mix(c, vec3(0.06, 0.14, 0.12), 0.65);
+		o = vec3(0.055, 0.1, 0.085);
+		o = mix(o, vec3(0.085, 0.065, 0.05), 0.8 * cut(-a, 0.15));
+		o = mix(o, vec3(0.03, 0.08, 0.1), max(cut(s, 0.45), cut(vnoise(w * 0.6 + 8.0) + rag, 0.76)));
+	} else if (bio == 4) {   // cattedrale: lastre di marmo consumate, erba che avanza
+		c = mix(c, vec3(0.20, 0.18, 0.25), 0.5);
+		vec2 q = w / 1.7 + (vec2(vnoise(w * 2.3), vnoise(w * 2.3 + 19.0)) - 0.5) * 0.07;
+		o = mod(floor(q.x) + floor(q.y), 2.0) < 0.5 ? vec3(0.2, 0.185, 0.23) : vec3(0.11, 0.1, 0.14);
+		vec2 j = min(fract(q), 1.0 - fract(q));
+		o = mix(vec3(0.04, 0.035, 0.05), o, cut(min(j.x, j.y), 0.025));
+		o = mix(o, vec3(0.07, 0.11, 0.06), 0.75 * cut(v, 0.28));
+	} else if (bio == 5) {   // vetta: neve, ombre azzurre e ghiaccio
+		c = mix(c, vec3(0.50, 0.58, 0.68), 0.75);
+		o = vec3(0.78, 0.84, 0.91);
+		o = mix(o, vec3(0.6, 0.7, 0.84), 0.7 * cut(-a, 0.2));
+		o = mix(o, vec3(0.5, 0.74, 0.9), 0.7 * cut(s, 0.42));
+	} else {                 // fonderie: cenere, lastroni e crepe di lava
+		c = mix(c, vec3(0.16, 0.06, 0.04), 0.6);
+		o = vec3(0.065, 0.055, 0.06);
+		o = mix(o, vec3(0.11, 0.09, 0.095), 0.8 * cut(a, 0.3));
+		float crack = abs(vnoise(w * 0.5 + 70.0) + (vnoise(w * 1.9) - 0.5) * 0.18 - 0.5);
+		o = mix(o, vec3(0.95, 0.32, 0.06), 1.0 - cut(crack, 0.016));
+	}
+	return mix(c, o, 0.92);
+}
+
 void fragment() {
 	vec3 fn = normalize(cross(dFdx(VERTEX), dFdy(VERTEX)));
 	if (dot(fn, VIEW) < 0.0) {
@@ -123,8 +208,8 @@ void fragment() {
 	}
 	NORMAL = fn;
 	vec3 wn = normalize((INV_VIEW_MATRIX * vec4(fn, 0.0)).xyz);
-	vec2 w = wpos.xz;
-	vec3 col = vcol.rgb;
+	vec2 w = wpos.xz + map_off;
+	vec3 col = ground_base(w) * 0.82;
 
 	// --- terra: grana a tre toni (pixel piccoli ma definiti)
 	float gr = hsh(floor(w / 0.15));
@@ -155,10 +240,10 @@ void fragment() {
 	// --- rilievo: le salite si vedono dall'alto (luce da nord-ovest) e i pendii ripidi diventano roccia
 	{
 		vec2 e2 = vec2(2.4);
-		float hl = elev(w - vec2(e2.x, 0.0));
-		float hr = elev(w + vec2(e2.x, 0.0));
-		float hu = elev(w - vec2(0.0, e2.y));
-		float hd = elev(w + vec2(0.0, e2.y));
+		float hl = elev(wpos.xz - vec2(e2.x, 0.0));
+		float hr = elev(wpos.xz + vec2(e2.x, 0.0));
+		float hu = elev(wpos.xz - vec2(0.0, e2.y));
+		float hd = elev(wpos.xz + vec2(0.0, e2.y));
 		vec2 gd = vec2(hr - hl, hd - hu) / (2.0 * e2.x);
 		float slope = length(gd);
 		float lit = 1.0 + 2.4 * dot(gd, vec2(0.6, 0.8));
@@ -168,7 +253,7 @@ void fragment() {
 	}
 
 	// --- strade: selciato (villaggio, e a chiazze sulle vie principali) oppure terra battuta dai bordi sfrangiati
-	vec2 road_data = texture(gmap, w * gmap_inv).rg;
+	vec4 road_data = texture(gmap, w * gmap_inv);
 	float sd = (road_data.r - 0.5) * 8.0;
 	float full = smoothstep(0.72, 0.9, road_data.g);
 	float patches = smoothstep(0.3, 0.5, road_data.g) * (1.0 - full)
@@ -202,6 +287,42 @@ void fragment() {
 		col = mix(col, mix(dirt, paving, cob), inside);
 	}
 	col *= 1.0 - rim * mix(0.14, 0.4, cob);
+
+	// --- costa e fiumi: bordo netto e irregolare come i sentieri, riva di ghiaia bagnata e filo di schiuma
+	if (road_data.b > 0.004) {
+		float wd = road_data.b - 0.5 + (vnoise(w * 1.3 + 61.0) - 0.5) * 0.22 + (vnoise(w * 4.5 + 13.0) - 0.5) * 0.12 + (vnoise(w * 12.0) - 0.5) * 0.05;
+		float wa = max(fwidth(wd), 0.02);
+		float flow = smoothstep(0.35, 0.65, road_data.a);
+		float shore = smoothstep(-0.42 - wa, -0.42 + wa, wd);
+		vec3 sand = mix(vec3(0.2, 0.18, 0.15), vec3(0.12, 0.11, 0.1), vnoise(w * 2.4 + 7.0));
+		sand *= 0.88 + 0.24 * hsh(floor(w / 0.11));
+		vec3 peb = stones(w + 5.9, 3.0, 0.4, 0.09, 47.0);
+		sand = mix(sand, sand * 0.5, peb.y);
+		sand = mix(sand, vec3(0.2, 0.19, 0.19) * (0.7 + 0.5 * peb.z), peb.x * 0.7);
+		sand *= 1.0 - 0.35 * smoothstep(-0.18, 0.0, wd);      // bagnato vicino all'acqua
+		col = mix(col, sand, shore);
+		float wn = vnoise(w * 0.9);
+		float wv = sin(w.x * 3.1 + w.y * 1.7) * sin(w.y * 2.3 - w.x * 1.1) * 0.5 + 0.5;
+		vec3 sea_c = mix(vec3(0.02, 0.05, 0.08), vec3(0.06, 0.12, 0.17), wn * 0.6 + wv * 0.4);
+		vec3 river_c = mix(vec3(0.06, 0.17, 0.27), vec3(0.22, 0.45, 0.58), smoothstep(0.35, 0.85, wn * 0.45 + wv * 0.55));
+		vec3 water = mix(sea_c, river_c, flow);
+		float foam = (1.0 - smoothstep(0.07 - wa, 0.07 + wa, wd)) * step(0.35, vnoise(w * 3.7 + 23.0));
+		water = mix(water, vec3(0.3, 0.42, 0.48), foam * mix(0.55, 0.85, flow));
+		col = mix(col, water, smoothstep(-wa, wa, wd));
+	}
+
+	// --- neve che si posa: chiazze dal bordo netto che si allargano; meno sui sentieri battuti, niente in acqua
+	if (neve > 0.01) {
+		float sn = vnoise(w * 0.35 + 83.0) * 0.55 + vnoise(w * 1.3 + 37.0) * 0.3 + vnoise(w * 4.6) * 0.15;
+		sn -= inside * 0.12;
+		float th = 0.9 - 0.36 * neve;
+		float sa = max(fwidth(sn), 0.006);
+		float lay = smoothstep(th - sa, th + sa, sn);
+		float dust = smoothstep(th - 0.12, th, sn) * step(0.72, hsh(floor(w / 0.11)));     // spolverata attorno
+		float dry = 1.0 - smoothstep(0.4, 0.5, road_data.b);
+		vec3 snow_c = vec3(0.34, 0.39, 0.5) * (0.92 + 0.16 * hsh(floor(w / 0.15))) * (0.9 + 0.1 * smoothstep(th, th + 0.1, sn));
+		col = mix(col, snow_c, max(lay, dust * 0.7) * dry * min(neve * 4.0, 1.0) * 0.82);
+	}
 
 	{
 		float ll = dot(col, vec3(0.3, 0.59, 0.11));

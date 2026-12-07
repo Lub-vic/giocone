@@ -16,6 +16,7 @@ const FLIGHT_CUT := 8.2
 const DEFAULT_RATE := 0.85       # velocita' di tutte le cutscene (1 = tempi della timeline); ognuna puo' avere la sua "velocita"
 const USER_FILE := "user://cutscenes.json"     # solo nel gioco esportato (vedi load_all)
 const BASE_SC := {"ufo": 0.8, "device": 1.5, "hero": 1.0}
+const WRECK_LIGHT := 0.4         # luminosita' minima dell'ufo
 const RIG_IN_SCENE := 0.65       # la figura in piedi e' molto piu' alta del vecchio modello schiacciato su cui sono nate le chiavi
 const RIG_BLEND := 1.5           # secondi per passare dalla taglia di gioco a quella di scena, e ritorno: niente scatti
 static var ufo_mesh_cache: ArrayMesh
@@ -69,7 +70,9 @@ var dream: W3DDream             # "scena": "sogno" o "rituale": scene girate in 
 static func load_all() -> Dictionary:
 	var out := {}
 	for cid: String in CineRegia.ids():
-		out[cid] = CineRegia.read(cid)
+		var cut := CineRegia.read(cid)
+		if not cut.is_empty():
+			out[cid] = cut
 	if FileAccess.file_exists(USER_FILE):
 		var d: Variant = JSON.parse_string(FileAccess.get_file_as_string(USER_FILE))
 		if d is Dictionary:
@@ -592,7 +595,12 @@ func _make_actor(kind: String) -> Node3D:
 	match kind:
 		"ufo":
 			mi.mesh = W3DCine.ufo_mesh()
-			mi.material_override = sk.mat_prop
+			# l'ufo e' rigido: non segue il terreno vertice per vertice (su un'altura si deformava); la quota
+			# del suolo sotto il suo centro gliela aggiunge _attach
+			var umat := sk.mat_prop.duplicate() as ShaderMaterial
+			umat.set_shader_parameter("ground_follow", 0.0)
+			mi.material_override = umat
+			n.set_meta("mat", umat)
 			mi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_ON
 			n.add_child(mi)
 			var sm := _emitter(Color(0.12, 0.12, 0.14, 0.85), Color(0.2, 0.2, 0.22, 0.0), 70, 2.6, 1.0, 3.0, 1.0, 2.8, false, 1.4)
@@ -930,12 +938,29 @@ func _track_value(track: String, key: String, T: float, dflt: float) -> float:
 	return v
 
 
+## la copia del materiale dell'ufo segue il mondo a ogni fotogramma: con la curvatura e le luci di quando e' nata
+## l'ufo veniva disegnato sotto terra (cutscene) o restava nero (relitto). Una luce minima: nella zona nera si vede.
+func sync_ufo_mat() -> void:
+	if not acts.has("ufo") or not is_instance_valid(acts["ufo"]) or not (acts["ufo"] as Node).has_meta("mat"):
+		return
+	var m: ShaderMaterial = (acts["ufo"] as Node).get_meta("mat")
+	for k in ["curve", "fade_a", "fade_b", "lamps", "lamp_col", "boost", "sat_k", "hero_glow", "lamp_cap"]:
+		m.set_shader_parameter(k, sk.mat_prop.get_shader_parameter(k))
+	m.set_shader_parameter("floor_min", maxf(float(sk.mat_prop.get_shader_parameter("floor_min")), WRECK_LIGHT))
+
+
 func _attach(_T: float) -> void:
+	if acts.has("ufo") and is_instance_valid(acts["ufo"]):
+		var uf: Node3D = acts["ufo"]
+		var lift: Vector3 = uf.basis.inverse() * Vector3(0.0, sk.elev_at(uf.position.x, uf.position.z), 0.0)
+		for ch in uf.get_children():
+			if ch is Node3D:
+				(ch as Node3D).position = lift
 	if acts.has("beam") and acts.has("ufo"):
 		var u: Node3D = acts["ufo"]
 		var b: Node3D = acts["beam"]
 		var g: float = sk.elev_at(u.position.x, u.position.z)
-		var h := maxf(u.position.y - 0.6 - g, 0.5)
+		var h := maxf(u.position.y - 0.6, 0.5)      # la quota dell'ufo e' sopra il terreno: il raggio parte dal suolo e arriva alla sua pancia
 		b.position = Vector3(u.position.x, g + h * 0.5, u.position.z)
 		var fl := 0.8 + 0.2 * sin(t * 40.0)
 		b.scale = Vector3(1.0 + 0.04 * sin(t * 25.0), h, 1.0 + 0.04 * sin(t * 25.0))
@@ -1043,6 +1068,8 @@ func _music_play(path: String, vol_pct: float, fade: float, from := 0.0) -> void
 	mus.stream = st
 	mus.volume_db = -60.0
 	gm.add_child(mus)
+	if gm.sfx_node != null:
+		gm.sfx_node.tieni(true)          # la cutscene ha la sua musica: quella del gioco (musica.gd) tace
 	mus.play(clampf(from, 0.0, maxf(st.get_length() - 0.1, 0.0)))
 	var target := linear_to_db(clampf(vol_pct / 100.0, 0.0, 1.0)) if vol_pct > 0.0 else -80.0
 	mus.create_tween().tween_property(mus, "volume_db", maxf(target, -80.0), maxf(fade, 0.05))
@@ -1106,6 +1133,8 @@ func explosion3d(p: Vector3, n: int, label: String = "CinematicExplosion", size_
 		e.emitting = true
 		sk.get_tree().create_timer(4.0).timeout.connect(e.queue_free)
 func _music_stop(fade: float) -> void:
+	if gm != null and gm.sfx_node != null:
+		gm.sfx_node.tieni(false)          # la musica del gioco (musica.gd) puo' tornare
 	if mus == null or not is_instance_valid(mus):
 		return
 	var m := mus

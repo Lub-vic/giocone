@@ -24,7 +24,55 @@ La mappa completa, con i diagrammi dei paradossi, è in `TRAMA_diagramma.html`.
   sigillo delle Forge in prima persona stile *Doom* (al posto del colpo al deposito); fine Atto IV guida UFO.
 - **Finali:** il cerchio si chiude sempre; il debito decide quale Vespra resta (intatta, due epoche insieme, 1985).
 
----
+## Deciso il 06/12/2026 — L'ospite della vetta (omaggio a *La Cosa*)
+Sostituisce la Madre delle Melme dell'Atto IV: la Cosa è il cane. Un solo omaggio al film, ma pesante.
+
+**La scena (easter egg con cutscene), alla vetta innevata:**
+- Cutscene: un uomo misterioso in cappotto di pelliccia, con occhiali da neve a fessura orizzontale, cerca di sparare a
+  un cane husky che fugge.
+- Il giocatore passa **in prima persona** e deve sparare all'uomo e ucciderlo (la mira in prima persona c'è già,
+  come nella radura).
+- Salvato, il cane diventa **alleato per un po'**.
+
+**Il cane:**
+- È uscito da una **frattura temporale**. Questo lo lega al Cronotone, al debito e alle tre fratture dell'Atto IV.
+- Da alleato può **assimilare qualche nemico** in combattimento.
+- Dopo ore di gioco attivo (non tempo reale: l'orologio si ferma in pausa) si trasforma all'improvviso **nella Cosa**.
+  Diventa il boss dell'Atto IV al posto della Madre delle Melme. Nella forma finale porta addosso i nemici assimilati.
+- **La trasformazione non si può evitare.** Il giocatore non ha modo di fermarla (niente fuoco o prova prima).
+
+**Segnali premonitori: CONFERMATI.** Prima della trasformazione: il cane che fissa il vuoto, un ringhio senza motivo,
+i nemici che lo evitano, un messaggio nel sonno che lo mostra. Così il giocatore, dopo, pensa «lo sapevo».
+
+**Il cane non può restare indietro né morire.** Se il giocatore se ne allontana o il cane non si vede più, ricompare
+all'improvviso da qualche parte, senza spiegazioni: aggiunge mistero. (Se in combattimento arriva a zero vita, non
+muore: sparisce e ricompare allo stesso modo.)
+
+**L'uomo del cappotto:** non importa chi sia. **Può non avere nessun ruolo nella storia**: è solo l'inizio della scena.
+
+**Il boss della Cosa è un COLOSSO**, come Gigowatt (vedi sotto). Porta addosso i nemici assimilati.
+
+**Quando si trasforma: DOPO LA SECONDA FRATTURA** chiusa (deciso il 6/12), non dopo un numero di ore.
+Le fratture si chiudono in ordine libero, quindi la Cosa è il boss della **terza**: il cane scappa verso la frattura da
+cui è uscito (la palude) e il duello è lì. *(Proposta mia, da confermare.)*
+
+**Ancora aperto:**
+- Testi, disegno dell'uomo e forma della Cosa devono essere nostri, non copiati dal film.
+
+## Boss colossali previsti (06/12/2026)
+Almeno 3-4 come Gigowatt: ora sono **5** con la Cosa.
+- Gigowatt (Atto II, campanile): **fatto**.
+- **Il Debito** (ex Colosso di Brace, Atto III, forge): **forma scelta il 6/12.** Un gigante fatto di tutto ciò che
+  Kilgore ha evocato dal futuro e che ha preso fuoco (frigoriferi, televisori, neon, pezzi di auto, insegne), fuso in
+  una sagoma umana bruciata e arrugginita. La cenere è tempo bruciato: il debito del Cronotone diventa un corpo. Gli
+  oggetti che porta addosso dipendono da quelli che il giocatore ha usato di più. Niente lava né roccia.
+- Gigante di Ghiaccio (Atto IV, vetta, da scalare col rampino): **presenza confermata, forma ancora da decidere**.
+  Idea in valutazione, non scelta: «il Fermo Immagine», un colosso di ghiaccio con scene di epoche diverse
+  congelate dentro, che si muove solo quando non lo si guarda (seconda legge del tempo). Rischio: somiglia agli
+  Angeli Piangenti di *Doctor Who*, va tenuto nostro.
+- **La Cosa (Atto IV): il cane che si trasforma, confermato colosso il 6/12.**
+- Il Signore (Atto V, cripta): da confermare come colosso.
+Con cinque colossi si può togliere il colosso al Signore, se serve variare i generi di sfida: da decidere.
 
 ## Il cuore della storia
 
@@ -231,7 +279,7 @@ I tre custodi **[ci sono come boss]**, ognuno raggiunto con un genere diverso. L
 |---|---|---|
 | Cimitero, il Falciatore | **Furtività** *(alla Metal Gear)* nel Sanatorio di Vetro **[edificio c'è]**: ronde, coni visivi, allarmi, una cassa di cartone in cui nascondersi. Dentro, le cartelle di chi ha già usato il Cronotone | **Riavvolgimento** |
 | Cattedrale sommersa, il Gargoyle | **Scorrimento laterale** *(alla Ghosts'n Goblins)* **[base c'è]**: armatura che salta via a pezzi, zombi dalla terra, un boss a metà strada | oggetto a scelta |
-| Forge profonde, Colosso di Brace | **Colpo al deposito:** con rampino e riavvolgimento si ruba il carburante del tempo | potenziamento del Cronotone |
+| Forge profonde, Il Debito (ex Colosso di Brace) | **Colpo al deposito:** con rampino e riavvolgimento si ruba il carburante del tempo | potenziamento del Cronotone |
 
 **Qui si rigioca la scena della figura incappucciata**, dall'altra parte.
 
@@ -243,7 +291,7 @@ omaggi:
 
 - **L'Impiccato**, nella foresta: la stessa notte si ripete *(Ricomincio da capo)*. Si esce usando ciò che si è
   imparato nei giri precedenti.
-- **La Madre delle Melme**, nella palude: una melma che copia i volti, e non si sa chi sia vero *(La Cosa)*.
+- ~~La Madre delle Melme~~ → **la Cosa**, nella palude: il cane husky della vetta trasformato in colosso, che porta addosso i nemici assimilati (deciso il 06/12, vedi sopra).
 - **Il Gigante di Ghiaccio**: un colosso da scalare con il rampino *(Shadow of the Colossus)*.
 
 **Gancio:** ogni frattura disturba le trasmissioni e ne rivela un frammento.

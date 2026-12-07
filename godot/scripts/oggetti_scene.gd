@@ -39,7 +39,11 @@ const TIPI := {
 	"capanna_del_cacciatore": ["Capanna del cacciatore", 3], "torre_di_vedetta": ["Torre di vedetta in legno", 3],
 	"palafitta": ["Palafitta della palude", 3], "rifugio_di_ghiaccio": ["Rifugio di ghiaccio", 3],
 	"fornace": ["Fornace con ciminiera", 3],
-	"cappella": ["Cappella con campanile", 3], "mausoleo": ["Mausoleo", 3],
+	# kit della prigione umida (PrigionePezzi)
+	"cella_sbarre": ["Cella con sbarre", 2], "muro_cella": ["Muro di cella", 2], "porta_cella": ["Porta di cella", 2], "ceppi_muro": ["Ceppi e catene al muro", 2],
+	"branda": ["Branda con paglia", 3], "secchio": ["Secchio", 2], "scheletro_incatenato": ["Scheletro incatenato", 2],
+	"grata_scolo": ["Grata di scolo", 2], "pozza_acqua": ["Pozza d'acqua", 3], "paglia_marcia": ["Paglia marcia", 3],
+	"cappella": ["Cappella con campanile", 3], "campo_di_grano": ["Campo di grano", 2], "mausoleo": ["Mausoleo", 3],
 	"lastra": ["Lastra del vialetto", 3],
 	# grandi strutture: stanno dove le mette il piano del mondo; il segnaposto "Tesoro" (Marker3D) e' dove va il forziere
 	"castello_in_rovina": ["Castello in rovina", 1], "monastero_in_rovina": ["Monastero in rovina", 3],
@@ -457,6 +461,7 @@ static func _genera(tipo: String, o: W3DBuilder, r: RandomNumberGenerator, cols:
 			w._assi_recinto_d(o, r)
 			cols.append(["b", Vector2.ZERO, Vector2(0.8, 0.15), 0.0])
 		"cappella": w._chapel_codice(o, p, 0.0, r, cols, lamps)
+		"campo_di_grano": w._wheat_field(o, p, 0.0, r, cols)
 		"mausoleo": w._mausoleum_codice(o, p, 0.0, r, cols, lamps)
 		"casa":
 			var info := w._house_corpo(o, p, 0.0, r, lamps, int(r.seed) + 977)
@@ -464,7 +469,9 @@ static func _genera(tipo: String, o: W3DBuilder, r: RandomNumberGenerator, cols:
 			o.meta["casa"] = info
 			cols.append(["b", Vector2.ZERO, Vector2(float(info["w"]) * 0.5 + 0.4, float(info["d"]) * 0.5 + 0.4), 0.0])
 		_:
-			if TOMBE.any(func(x: Array) -> bool: return x[1] == tipo):
+			if PrigionePezzi.TIPI.has(tipo):
+				ok = PrigionePezzi.build(tipo, o, r, cols, lamps)
+			elif TOMBE.any(func(x: Array) -> bool: return x[1] == tipo):
 				w._tomba_d(o, tipo, r, cols, lamps)
 			elif GRANDI.values().has(tipo):
 				var kk := str(GRANDI.find_key(tipo))

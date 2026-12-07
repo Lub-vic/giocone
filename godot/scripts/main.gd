@@ -68,7 +68,7 @@ var bio_w: Array = BIO_W.duplicate()
 var bio_ovr := PackedByteArray()
 # luoghi "firma": una sfida unica per regione (ondate di nemici; premio alla fine)
 const ARENAS := [
-	{"id": "a_vil", "n": "LA CAMPANA DEI CONDANNATI", "si": 0, "off": Vector2i(-2, -30), "mode": "bell", "r": 6.0, "ring": ["barrel_top", "crate_top", "skullpile"], "rn": 8,
+	{"id": "a_vil", "n": "LA CAMPANA DEI CONDANNATI", "si": 0, "off": Vector2i.ZERO, "cella": Vector2i(296, 500), "mode": "bell", "r": 6.0, "ring": ["barrel_top", "crate_top", "skullpile"], "rn": 8,
 		"waves": [[["skeleton", 5]], [["zombie", 3], ["skel_archer", 3]], [["berserker", 1], ["skeleton", 3]]], "rel": 1, "wpn": 2, "souls": 400},
 	{"id": "a_cim", "n": "IL VEGLIONE DEI MORTI", "si": 1, "off": Vector2i(-16, -22), "mode": "enter", "r": 7.0, "ring": ["tomb", "statue_top", "tomb"], "rn": 10,
 		"waves": [[["skeleton", 5]], [["ghoul", 3], ["skel_archer", 2]], [["wraith", 2], ["knight_fallen", 1]]], "rel": 1, "wpn": 3, "souls": 500},
@@ -266,7 +266,7 @@ var doors: Array = []
 var carved: Array = []
 var use_pad := false
 var show_fps := false
-var settings := {"full": false, "language": "it", "master": 8, "sfx": 8, "amb": 8, "shake": true, "bright": 2, "fps": false, "aim_manual": false, "aim_manual_pad": true, "auto_fire": false, "contorno": false, "gigowatt_lowpoly": true, "antialias": 0}
+var settings := {"full": false, "language": "it", "master": 8, "sfx": 8, "amb": 8, "shake": true, "bright": 2, "fps": false, "aim_manual": false, "aim_manual_pad": true, "auto_fire": false, "contorno": false, "gigowatt_lowpoly": true, "antialias": 0, "hud": 0}
 var opt_sel := 0
 var pause_sel := 0
 const DebugMenu := preload("res://scripts/debug_menu.gd")
@@ -297,6 +297,7 @@ const OPTIONS := [
 	{"k": "shake", "n": "SCUOTIMENTO SCHERMO", "t": "toggle"},
 	{"k": "bright", "n": "LUMINOSITA", "t": "slider", "max": 5},
 	{"k": "antialias", "n": "ANTIALIAS", "t": "slider", "max": 3},     # 0 spento, poi 2x, 4x, 8x (MSAA)
+	{"k": "hud", "n": "INTERFACCIA", "t": "list", "v": ["COMPATTA", "A COMPARSA", "MINIMA"]},
 	{"k": "fps", "n": "MOSTRA FPS", "t": "toggle"},
 	{"k": "aim_manual_pad", "n": "MIRA MANUALE (PAD)", "t": "toggle"},
 	{"k": "aim_manual", "n": "MIRA MANUALE (MOUSE)", "t": "toggle"},
@@ -569,6 +570,8 @@ void fragment(){
 
 # ------------------------------------------------------------------ salvataggio e nuovo ciclo
 func has_save() -> bool:
+	if is_demo():
+		return false       # la demo parte sempre da zero e non tocca la partita del gioco completo (stessa cartella dati)
 	if not FileAccess.file_exists(SAVE_PATH):
 		return false
 	var f := FileAccess.open(SAVE_PATH, FileAccess.READ)
@@ -590,7 +593,7 @@ func load_save() -> Dictionary:
 
 
 func save_game() -> void:
-	if run_mode or testing or mission_test_active or area == "" or player == null or last_fire.is_empty():
+	if run_mode or testing or mission_test_active or area == "" or player == null or last_fire.is_empty() or is_demo():
 		return
 	var lc: Vector2i = last_fire["cell"]
 	var d := {"v": 3, "seed": world_seed, "pop": pop_salt, "cycle": cycle, "guardians": guardians, "pages": pages_found, "elder": elder_i,
@@ -1076,7 +1079,11 @@ func start_game(ld: Dictionary, cls_id := "negromante") -> void:
 		player.flasks = player.max_flasks
 	var d0_start: bool = ld.is_empty() and (not testing or OS.get_cmdline_user_args().has("--startd0"))   # nuova partita: si parte nelle segrete
 	if d0_start:
-		build_area("d0")
+		var prova_area := "d0"
+		for ua in OS.get_cmdline_user_args():
+			if str(ua).begins_with("--area="):
+				prova_area = str(ua).substr(7)      # prova: parte da un'altra area (d1..d7, dF)
+		build_area(prova_area)
 		player.position = Vector2(center(rooms[0])) * Game.TS + Vector2(8, 36)
 		for pr in props:
 			if pr.kind == "bonfire":
@@ -1158,8 +1165,17 @@ func key(c: Vector2i) -> String:
 	return "%s:%d,%d" % [area, c.x, c.y]
 
 
+## i metadati extra di un segnaposto degli arredi (luci, pose): tutto cio' che non e' k, st, os
+func _par_meta(n: Node) -> Dictionary:
+	var d := {}
+	for mk in n.get_meta_list():
+		if not (str(mk) in ["k", "st", "os"]):
+			d[str(mk)] = n.get_meta(mk)
+	return d
+
+
 func has_carpet(c: Vector2i) -> bool:
-	if area == "world":
+	if area == "world" or bool(area_look.get("prigione", false)):      # niente tappeto rosso nella prigione
 		return false
 	if area.begins_with("int|") and str(dun.get("type", "")) != "chapel":
 		return false
@@ -2796,6 +2812,7 @@ func populate_world() -> void:
 	place_fauna()
 	prof("luoghi/abitanti/fauna")
 	place_npcs_and_pages()
+	Echoes.restore(self)        # gli echi del Cronotone tornano dove sono comparsi
 	world_ready = true
 	deferred_chunks.clear()
 	if defer_far_chunks():
@@ -3655,6 +3672,7 @@ const DEBUG_FUNCTION_ACTIONS := [
 	["rituale:prova", "RITUALE DELLE TRE PAROLE (SOLO PROVA)"],
 	["cine_ufo", "RIVEDI: UFO (F10)"],
 	["cine_liberazione", "RIVEDI: LIBERAZIONE (MAIUSC+F10)"],
+	["cine_campana", "RIVEDI: CAMPANA (FINE FASE 1)"],
 	["sogno:1", "SOGNO 1 (SOLO DISTURBO)"],
 	["sogno:2", "SOGNO 2"],
 	["sogno:3", "SOGNO 3"],
@@ -3684,7 +3702,7 @@ const DEBUG_FUNCTION_ACTIONS := [
 	["fps", "CONTATORE FPS: SI / NO (F3)"],
 	["fpv", "PRIMA PERSONA: SI / NO (F7)"],
 	["fullscreen", "SCHERMO INTERO (F11)"],
-	["mission_list", "ELENCO MISSIONI (F9)"],
+	["mission_list", "ELENCO MISSIONI"],
 ]
 
 
@@ -3703,6 +3721,20 @@ func journey_target() -> Variant:
 
 func journey_text() -> String:
 	return Missions.text(self)
+
+
+## la demo si compila con la preset "Windows Demo" (funzione "demo"): finisce alla fine della fase 1
+var demo_t0 := 0.0
+
+
+func is_demo() -> bool:
+	return OS.has_feature("demo") or OS.get_cmdline_user_args().has("--demo")
+
+
+func demo_end() -> void:
+	demo_t0 = Time.get_ticks_msec() / 1000.0
+	state = "demo_end"
+	snd("level")
 
 
 func journey_advance(msg: String, souls: int, relics: int, weapon: int) -> void:
@@ -4012,6 +4044,11 @@ func _debug_activate_function(action: String) -> void:
 		set_weather(action.substr(6))
 		weather_t = 600.0
 		weather_forced = true
+		return
+	if action == "cine_campana":
+		state = "play"
+		if area == "world" and skin is W3DSkin:
+			CampanaCine.play(self, Callable())
 		return
 	if action.begins_with("sogno:"):
 		_debug_dream(int(action.substr(6)))
@@ -5326,7 +5363,7 @@ func open_dialog(v) -> void:
 	var qs: String = quest_state(v.qid)
 	var text := ""
 	var opts: Array = ["CHIUDI"]
-	if day_light() < 0.4:
+	if day_light() < 0.4 and not v.echo:
 		text = Villager.NIGHT_LINES[randi() % Villager.NIGHT_LINES.size()]
 		qs = "night"
 	else:
@@ -5355,6 +5392,9 @@ func dialog_confirm() -> void:
 		quest_accept(dlg["qid"])
 	elif qs == "ready":
 		quest_claim(dlg["qid"])
+	elif qs == "enigma42":
+		if not Guida.answer(self, sel):
+			return          # risposta sbagliata: il computer risponde e si puo' riprovare
 	dialog_close()
 
 
@@ -5865,6 +5905,7 @@ func summon() -> void:
 		return
 	player.chrono -= Chrono.COST
 	var r := Chrono.roll(player.lv, player.pity)
+	r = Echoes.maybe(self, r)       # ogni tanto, al posto dell'oggetto, torna indietro un personaggio (echoes.gd)
 	PlayLog.note(self, "evocazione", "%s %s" % [r["cls"], r["id"]])
 	player.pity = player.pity + 1 if str(r["cls"]) == "junk" else 0
 	TemporalLocks.on_summon(self)
@@ -5875,7 +5916,7 @@ func summon() -> void:
 
 ## ricarica del Cronotone uccidendo
 func chrono_gain(n: float) -> void:
-	player.chrono = minf(Chrono.MAX_E, player.chrono + n)
+	player.chrono = minf(Chrono.MAX_E, player.chrono + n * Anomalie.chrono_mult())
 
 
 # ------------------------------------------------------------------ borsa ed equipaggiamento (il mondo non si ferma)
@@ -6444,7 +6485,7 @@ func place_villagers() -> void:
 func place_arenas() -> void:
 	arenas.clear()
 	for ad in ARENAS:
-		var c: Vector2i = SEEDS[int(ad["si"])] + ad["off"]
+		var c: Vector2i = ad["cella"] if ad.has("cella") else SEEDS[int(ad["si"])] + ad["off"]
 		if not inb(c) or water[idx(c)] == 1:
 			continue
 		var rr: int = int(ad["r"]) + 3
@@ -6462,6 +6503,8 @@ func place_arenas() -> void:
 			var ang := TAU * i / float(ad["rn"]) + 0.3
 			var rc := c + Vector2i(roundi(cos(ang) * ad["r"]), roundi(sin(ang) * ad["r"]))
 			var nm: String = ring[i % ring.size()]
+			if ad["mode"] == "bell" and (Vector2(rc - c) - CampanaCine.CENTRO).length() < 6.0:
+				continue      # li' c'e' la torre
 			if nm == "brazier":
 				add_prop("brazier", rc)
 			elif nm.begins_with("top_dead"):
@@ -7212,6 +7255,9 @@ const NPCS := {
 	"messaggero": {"n": "UN PAESANO", "spr": "villager_c", "tint": Color(0.9, 0.85, 0.7)},
 	"fuggiasco": {"n": "IL FUGGIASCO", "spr": "villager_a", "tint": Color(0.8, 0.65, 0.65)},
 	"contadino_assalto": {"n": "IL CONTADINO", "spr": "villager_a", "tint": Color(0.85, 0.75, 0.55)},
+	# citazioni dalla Guida galattica (guida.gd): la lastra "NON ANDARE NEL PANICO" e l'enigma del 42
+	"scritta": {"n": "LA SCRITTA", "spr": "grave_slab_0", "tint": Color(1.25, 1.2, 0.8)},
+	"pensiero": {"n": "PENSIERO PROFONDO", "spr": "grave_obelisk_0", "tint": Color(0.6, 0.9, 1.3)},
 }
 const PAGES := [
 	"DIARIO DEL CUSTODE: Il Signore non volle morire, e la cenere fu il suo debito.",
@@ -7296,6 +7342,12 @@ func talk(p: Prop) -> void:
 		return
 	if p.npc_id == "messaggero":
 		return
+	if p.npc_id == "scritta":
+		Guida.read_sign(self)
+		return
+	if p.npc_id == "pensiero":
+		Guida.open(self)
+		return
 	var d: Dictionary = NPCS[p.npc_id]
 	var st: Dictionary = persist.get("npc", {})
 	persist["npc"] = st
@@ -7352,12 +7404,22 @@ func place_npcs_and_pages() -> void:
 	add_npc("sacerdote", SEEDS[4] + Vector2i(0, 11))
 	add_npc("eremita_ghiaccio", SEEDS[5] + Vector2i(-4, 7))
 	add_npc("fabbro", SEEDS[6] + Vector2i(-3, 3))
+	# dalla Guida galattica (guida.gd): la scritta appena fuori dalla prigione e al primo falo', e il computer del 42 al cimitero
+	add_npc("scritta", ENTR["d0"] + Vector2i(4, 2))
+	add_npc("scritta", SEEDS[0] + Vector2i(-7, 5))
+	add_npc("pensiero", SEEDS[1] + Vector2i(-9, 5))
 	# pagine di diario: due per regione
 	var i := 0
 	for si in SEEDS.size():
 		for k in 2:
-			for att in 40:
+			var hidden := si == 0 and k == 0 and area == "world"      # la pagina della missione del villaggio: nascosta, non accanto al falo'
+			for att in (200 if hidden else 40):
 				var c: Vector2i = SEEDS[si] + Vector2i(randi_range(-14, 14), randi_range(-14, 14))
+				if hidden:
+					c = SEEDS[0] + Vector2i(randi_range(-30, 30), randi_range(-30, 30))
+					var dv := Vector2(c - SEEDS[0]).length()
+					if dv < 17.0 or dv > 30.0 or in_barn(c) or (att < 150 and not _page_hidden_ok(c)):
+						continue
 				if not is_floor(c) or reach[idx(c)] != 1 or block.has(c) or cobble[idx(c)] == 1 or road[idx(c)] == 1:
 					continue
 				if persist["opened"].has(key(c)):
@@ -7371,6 +7433,19 @@ func place_npcs_and_pages() -> void:
 				Game.make_light(pr, Vector2(6, -6), Color(1.0, 0.9, 0.6), 0.5, 0.5)
 				break
 			i += 1
+
+
+## luogo appartato per la pagina del villaggio: niente strada o selciato attorno, lontano da fuochi e fienile
+func _page_hidden_ok(c: Vector2i) -> bool:
+	for dy in range(-3, 4):
+		for dx in range(-3, 4):
+			var cc := c + Vector2i(dx, dy)
+			if not is_floor(cc) or road[idx(cc)] == 1 or cobble[idx(cc)] == 1:
+				return false
+	for g in props:
+		if g.kind == "bonfire" and Vector2(g.cell).distance_to(Vector2(c)) < 14.0:
+			return false
+	return true
 
 
 func collect_pages() -> void:
@@ -8022,14 +8097,13 @@ func _uscita_interno(c: Vector2i) -> void:
 # ------------------------------------------------------------------ AREE COME SCENE
 ## AREE (5 dic): interni e dungeon sono scene di Godot, scenes/aree/<area>.tscn (scritte da --cuociaree). Se la scena c'e',
 ## l'area si costruisce da li' e non si genera piu':
-##   Pianta (TileMapLayer): le celle dipinte sono pavimento, quelle vuote muro;
+##   Pianta (GridMap, nella vista 3D): le celle dipinte sono pavimento, quelle vuote muro;
 ##   Oggetti: un'immagine per oggetto (angolo in alto a sinistra = la sua cella), spostala, copiala o cancellala;
 ##     la meta "via" dice come si mette (add_prop, try_place, decor, uscita), "dest" dove porta un portale;
-##   Torce: Marker2D sulle celle di muro con la torcia;
+##   Torce: Marker3D sulle celle di muro con la torcia;
 ##   Nemici: uno per nemico (meta k, mult, elite, tint);
 ##   meta della radice: stanze (rooms), temi delle stanze (themes), boss, uscita.
 const AREE_DIR := "res://scenes/aree/"
-const PIANTA_TILESET := "res://scenes/aree/pianta.tres"
 
 
 func area_file(a: String) -> String:
@@ -8038,6 +8112,7 @@ func area_file(a: String) -> String:
 
 var aree_spente := false      # prove: costruisce come prima, senza scene
 var area_arredi_on := false    # l'area viene da una scena con il nodo Arredi3D: gli arredi 3D li decide la scena
+var area_look: Dictionary = {}    # aspetto dell'area, dai metadati "look_*" della radice della scena (luci, colori, stile prigione)
 var area_arredi: Array = []    # voci {k, x, z, yaw, st, os} (celle)
 var area_temi: Array = []      # tema 3D di ogni stanza (0 cripta, 1 tesoro, 2 prigione, 3 santuario, 4 magazzino); vuoto = dal codice
 
@@ -8067,6 +8142,7 @@ func area_da_scena(a: String) -> bool:
 	area_arredi_on = false
 	area_arredi = []
 	area_temi = []
+	area_look = {}
 	var path := area_file(a)
 	if aree_spente or not ResourceLoader.exists(path):
 		return false
@@ -8076,16 +8152,25 @@ func area_da_scena(a: String) -> bool:
 	var root := ps.instantiate()
 	carved.clear()
 	area_temi = (root.get_meta("temi", []) as Array).duplicate()
+	area_look = {}
+	for lk in root.get_meta_list():
+		if str(lk).begins_with("look_"):
+			area_look[str(lk).substr(5)] = root.get_meta(lk)
 	var arr := root.get_node_or_null("Arredi3D")
 	area_arredi_on = arr != null
 	area_arredi = []
 	if arr != null:
 		for n in arr.get_children():
-			if not (n is Node2D) or not (n as Node2D).visible or not n.has_meta("k"):
+			if not (n is Node3D) or not (n as Node3D).visible or not n.has_meta("k"):
 				continue
-			var q: Vector2 = (n as Node2D).position / Game.TS
-			area_arredi.append({"k": str(n.get_meta("k")), "x": q.x, "z": q.y, "yaw": -(n as Node2D).rotation,
-				"st": str(n.get_meta("st", "0")), "os": str(n.get_meta("os", "0"))})
+			var q := Vector2((n as Node3D).position.x, (n as Node3D).position.z)
+			area_arredi.append({"k": str(n.get_meta("k")), "x": q.x, "z": q.y, "yaw": (n as Node3D).rotation.y,
+				"st": str(n.get_meta("st", "0")), "os": str(n.get_meta("os", "0")), "par": _par_meta(n)})
+	if OS.get_cmdline_user_args().has("--prigionepezzi") and a == "d0":      # prova del kit della prigione: tutti i pezzi nella prima stanza
+		area_arredi_on = true
+		for e: Array in [["cella_sbarre", 11.5, 24.6, 0.0], ["porta_cella", 15.5, 24.5, 0.0], ["ceppi_muro", 19.0, 24.5, 0.0], ["scheletro_incatenato", 21.2, 24.5, 0.0],
+				["branda", 10.0, 29.5, 0.0], ["secchio", 12.0, 29.8, 0.0], ["grata_scolo", 14.5, 27.5, 0.0], ["pozza_acqua", 17.5, 28.0, 0.0], ["paglia_marcia", 20.0, 29.0, 0.0]]:
+			area_arredi.append({"k": "dec:" + str(e[0]), "x": e[1], "z": e[2], "yaw": e[3], "st": "12345", "os": "777"})
 	Game.MW = int(root.get_meta("mw", 80))
 	Game.MH = int(root.get_meta("mh", 60))
 	var n := Game.MW * Game.MH
@@ -8107,15 +8192,16 @@ func area_da_scena(a: String) -> bool:
 			for x in range(r.position.x, r.end.x):
 				if inb(Vector2i(x, y)):
 					room_of[idx(Vector2i(x, y))] = i
-	var tm := root.get_node_or_null("Pianta") as TileMapLayer
+	var tm := root.get_node_or_null("Pianta") as GridMap
 	if tm != null:
-		for c: Vector2i in tm.get_used_cells():
+		for c3: Vector3i in tm.get_used_cells():
+			var c := Vector2i(c3.x, c3.z)
 			if inb(c):
-				grid[idx(c)] = maxi(1, tm.get_cell_atlas_coords(c).x)
+				grid[idx(c)] = 1
 	var torce := root.get_node_or_null("Torce")
 	if torce != null:
 		for t in torce.get_children():
-			add_torch(Vector2i(((t as Node2D).position / Game.TS).floor()))
+			add_torch(Vector2i(floori((t as Node3D).position.x), floori((t as Node3D).position.z)))
 	exit_cell = root.get_meta("exit_cell", Vector2i.ZERO)
 	boss_kind = str(root.get_meta("boss_kind", ""))
 	boss_pos = root.get_meta("boss_pos", Vector2.ZERO)
@@ -8124,10 +8210,11 @@ func area_da_scena(a: String) -> bool:
 	var ogg := root.get_node_or_null("Oggetti")
 	if ogg != null:
 		for o in ogg.get_children():
-			if not (o is Node2D) or not (o as Node2D).visible:
+			if not (o is Node3D) or not (o as Node3D).visible:
 				continue
 			var k := str(o.get_meta("kind", ""))
-			var c := Vector2i(((o as Node2D).position / Game.TS).round())
+			var opx := Vector2((o as Node3D).position.x, (o as Node3D).position.z) * Game.TS      # in pixel, come prima
+			var c := Vector2i((opx / Game.TS).round())
 			var p: Prop = null
 			match str(o.get_meta("via", "add_prop")):
 				"uscita":
@@ -8136,7 +8223,7 @@ func area_da_scena(a: String) -> bool:
 				"decor":
 					decor(k, c)
 				"loot":
-					drop_loot((o as Node2D).position + Vector2(8, 8), o.get_meta("item", loot_tome()))
+					drop_loot(opx + Vector2(8, 8), o.get_meta("item", loot_tome()))
 				"try_place":
 					p = try_place(k, c, bool(o.get_meta("fx", false)))
 				_:
@@ -8156,9 +8243,9 @@ func area_da_scena(a: String) -> bool:
 	var nem := root.get_node_or_null("Nemici")
 	if nem != null and not dun.get("safe", false):
 		for e in nem.get_children():
-			if not (e is Node2D) or not (e as Node2D).visible:
+			if not (e is Node3D) or not (e as Node3D).visible:
 				continue
-			spawns.append({"k": str(e.get_meta("k", "rat")), "pos": (e as Node2D).position, "mult": float(e.get_meta("mult", 1.0)),
+			spawns.append({"k": str(e.get_meta("k", "rat")), "pos": Vector2((e as Node3D).position.x, (e as Node3D).position.z) * Game.TS, "mult": float(e.get_meta("mult", 1.0)),
 				"elite": bool(e.get_meta("elite", false)), "tint": e.get_meta("tint", Color.WHITE)})
 	root.free()
 	spawn_all()
@@ -8167,36 +8254,15 @@ func area_da_scena(a: String) -> bool:
 	return true
 
 
-## la tavolozza della pianta: 0 muro, 1 pavimento (un'immagine dentro la risorsa, non serve importarla)
-func _pianta_tileset() -> TileSet:
-	if ResourceLoader.exists(PIANTA_TILESET):
-		return ResourceLoader.load(PIANTA_TILESET) as TileSet
-	var img := Image.create(32, 16, false, Image.FORMAT_RGBA8)
-	img.fill_rect(Rect2i(0, 0, 16, 16), Color(0.18, 0.17, 0.2))
-	img.fill_rect(Rect2i(16, 0, 16, 16), Color(0.62, 0.52, 0.4))
-	img.fill_rect(Rect2i(16, 0, 16, 1), Color(0.5, 0.42, 0.32))
-	img.fill_rect(Rect2i(16, 0, 1, 16), Color(0.5, 0.42, 0.32))
-	var ts := TileSet.new()
-	ts.tile_size = Vector2i(16, 16)
-	var src := TileSetAtlasSource.new()
-	src.texture = ImageTexture.create_from_image(img)
-	src.texture_region_size = Vector2i(16, 16)
-	src.create_tile(Vector2i(0, 0))
-	src.create_tile(Vector2i(1, 0))
-	ts.add_source(src, 0)
-	DirAccess.make_dir_recursive_absolute(ProjectSettings.globalize_path(AREE_DIR))
-	ResourceSaver.save(ts, ProjectSettings.globalize_path(PIANTA_TILESET))
-	return ResourceLoader.load(PIANTA_TILESET, "", ResourceLoader.CACHE_MODE_REPLACE) as TileSet
-
-
 ## scrive la scena dell'area appena costruita (se manca). Va fatto con persist pulito (niente rotti, aperti, accesi)
 func area_scrivi(a: String, arredi: Array = [], temi: Array = []) -> bool:
 	var path := area_file(a)
 	if ResourceLoader.exists(path):
 		return false
-	var root := Node2D.new()
+	var root := Node3D.new()
 	root.name = "Area"
-	root.set_meta("nota", "Pianta: celle dipinte = pavimento, vuote = muro. Oggetti: angolo in alto a sinistra = cella (16 px). Non cambiare le meta via e kind. Nemici: meta k, mult, elite, tint. Arredi3D: arredi del 3D (centro, rotazione = verso; meta k = dec:tipo). temi = tema 3D di ogni stanza (0 cripta, 1 tesoro, 2 prigione, 3 santuario, 4 magazzino).")
+	root.set_script(load("res://scripts/vista_area.gd"))
+	root.set_meta("nota", "Area 3D: Pianta = GridMap (celle dipinte = pavimento, vuote = muro). Torce, Oggetti, Nemici, Arredi3D = Marker3D: x e z in celle, rotazione Y = verso. Oggetti: angolo in alto a sinistra = cella. Non cambiare le meta via e kind. Nemici: meta k, mult, elite, tint. Arredi3D: meta k = dec:tipo. temi = tema 3D di ogni stanza (0 cripta, 1 tesoro, 2 prigione, 3 santuario, 4 magazzino).")
 	root.set_meta("mw", Game.MW)
 	root.set_meta("mh", Game.MH)
 	root.set_meta("rooms", Array(rooms))
@@ -8207,29 +8273,34 @@ func area_scrivi(a: String, arredi: Array = [], temi: Array = []) -> bool:
 	root.set_meta("boss_tint", boss_tint)
 	root.set_meta("camp_locks", camp_locks.duplicate())
 	root.set_meta("temi", temi.duplicate())
-	var tm := TileMapLayer.new()
+	var tm := GridMap.new()
 	tm.name = "Pianta"
-	tm.tile_set = _pianta_tileset()
+	tm.mesh_library = load(AREE_DIR + "pianta3d.tres") as MeshLibrary
+	tm.cell_size = Vector3.ONE
+	tm.cell_center_x = false
+	tm.cell_center_y = false
+	tm.cell_center_z = false
+	root.add_child(tm)
+	tm.owner = root
 	for y in Game.MH:
 		for x in Game.MW:
 			if grid[idx(Vector2i(x, y))] >= 1:
-				tm.set_cell(Vector2i(x, y), 0, Vector2i(1, 0))
-	root.add_child(tm)
-	tm.owner = root
-	var torce := Node2D.new()
+				tm.set_cell_item(Vector3i(x, 0, y), 0)
+	var torce := Node3D.new()
 	torce.name = "Torce"
 	root.add_child(torce)
 	torce.owner = root
 	for nd in area_nodes:
 		if is_instance_valid(nd) and (nd as Node).has_meta("torcia") and not (nd as Node).is_queued_for_deletion():
-			var mk := Marker2D.new()
+			var mk := Marker3D.new()
 			mk.name = "Torcia"
-			mk.position = Vector2(nd.get_meta("torcia")) * Game.TS + Vector2(8, 8)
+			var tc: Vector2 = Vector2(nd.get_meta("torcia")) + Vector2(0.5, 0.5)
+			mk.position = Vector3(tc.x, 0, tc.y)
+			mk.gizmo_extents = 0.4
 			torce.add_child(mk, true)
 			mk.owner = root
-	var ogg := Node2D.new()
+	var ogg := Node3D.new()
 	ogg.name = "Oggetti"
-	ogg.y_sort_enabled = true
 	root.add_child(ogg)
 	ogg.owner = root
 	var senza := 0
@@ -8241,35 +8312,32 @@ func area_scrivi(a: String, arredi: Array = [], temi: Array = []) -> bool:
 			print("AREA ", a, ": senza etichetta ", (p as Prop).kind, " ", (p as Prop).cell)
 			continue
 		var pr := p as Prop
-		var sp := Sprite2D.new()
+		var sp := Marker3D.new()
 		sp.name = pr.kind
-		sp.texture = Game.tex("door_top" if pr.kind == "exit" else pr.kind)
-		sp.centered = false
-		sp.position = Vector2(pr.cell) * Game.TS
-		sp.flip_h = pr.spr != null and pr.spr.flip_h
+		sp.gizmo_extents = 0.4
+		var ppx := Vector2(pr.cell) * Game.TS
+		if pr.kind == "loot":
+			ppx = pr.position + Vector2(0, -16)      # drop_loot: (x - 8, y + 8) -> il punto e' posizione + (8, 8) - (8, -8)
+			sp.set_meta("item", pr.item)
+		sp.position = Vector3(ppx.x / Game.TS, 0, ppx.y / Game.TS)
 		sp.set_meta("via", pr.get_meta("via"))
 		sp.set_meta("kind", pr.kind)
-		if pr.kind == "loot":
-			sp.texture = pr.spr.texture
-			sp.position = pr.position + Vector2(0, -16)      # drop_loot: (x - 8, y + 8) -> il punto e' posizione + (8, 8) - (8, -8)
-			sp.set_meta("item", pr.item)
 		if pr.get_meta("via") == "try_place" and bool(pr.get_meta("fx", false)):
 			sp.set_meta("fx", true)
 		if pr.dest != "":
 			sp.set_meta("dest", pr.dest)
 		ogg.add_child(sp, true)
 		sp.owner = root
-	var nem := Node2D.new()
+	var nem := Node3D.new()
 	nem.name = "Nemici"
 	root.add_child(nem)
 	nem.owner = root
 	for e: Dictionary in spawns:
-		var t: Texture2D = Game.tex(str(e["k"])) if ResourceLoader.exists("res://assets/sprites/%s.png" % str(e["k"])) else null
-		var en: Node2D = Sprite2D.new() if t != null else Marker2D.new()
-		if t != null:
-			(en as Sprite2D).texture = t
+		var en := Marker3D.new()
+		en.gizmo_extents = 0.4
 		en.name = str(e["k"])
-		en.position = e["pos"]
+		var epx: Vector2 = e["pos"]
+		en.position = Vector3(epx.x / Game.TS, 0, epx.y / Game.TS)
 		en.set_meta("k", str(e["k"]))
 		en.set_meta("mult", float(e["mult"]))
 		en.set_meta("elite", bool(e["elite"]))
@@ -8277,17 +8345,16 @@ func area_scrivi(a: String, arredi: Array = [], temi: Array = []) -> bool:
 			en.set_meta("tint", e["tint"])
 		nem.add_child(en, true)
 		en.owner = root
-	# arredi 3D (sarcofagi, altari, travi, candele, decorazioni dei muri...): posizione = centro in celle x 16, rotazione = verso
-	var ar := Node2D.new()
+	var ar := Node3D.new()
 	ar.name = "Arredi3D"
 	root.add_child(ar)
 	ar.owner = root
 	for g: Array in arredi:
-		var mk := Marker2D.new()
+		var mk := Marker3D.new()
 		mk.name = str(g[0]).substr(4)
-		mk.position = (g[1] as Vector2) * Game.TS
-		mk.rotation = -float(g[2])
-		mk.gizmo_extents = 6.0
+		mk.position = Vector3((g[1] as Vector2).x, 0, (g[1] as Vector2).y)
+		mk.rotation.y = float(g[2])
+		mk.gizmo_extents = 0.4
 		mk.set_meta("k", str(g[0]))
 		mk.set_meta("st", str(g[3]))
 		mk.set_meta("os", str(g[4]))
@@ -8874,7 +8941,7 @@ func enemy_died(e: Enemy) -> void:
 			sp.set_process(true)
 	player.kills += 1
 	chrono_gain(60.0 if e.is_boss else (18.0 if e.champ else 8.0))
-	snd("kill")
+	snd2("morte_" + str(e.kind), "kill")        # audio/sfx/morte_<tipo>.ogg (es. morte_goblin) sostituisce il suono generico "kill"
 	burst(e.position, Color(0.9, 0.85, 0.75), 18 if not e.is_boss else 70, 70.0, 0.6)
 	burst(e.position, Color(0.7, 0.1, 0.2), 12, 50.0, 0.7)
 	shake(10.0 if e.is_boss else 3.0)
@@ -9635,6 +9702,13 @@ func snd(n: String) -> void:
 		sfx_node.play(n)
 
 
+## come snd, ma con un nome piu' specifico (per esempio "kill_goblin", "cast_fulmine"): se non c'e' un file con quel nome
+## si usa il suono generico `fallback`
+func snd2(n: String, fallback: String) -> void:
+	if sfx_node != null:
+		sfx_node.play(n, 0.0, fallback)
+
+
 func interact(p) -> void:
 	match p.kind:
 		"res_erba", "res_fungo", "res_legna", "res_minerale":
@@ -9841,6 +9915,8 @@ func opt_change(dir: int) -> void:
 		settings[k] = not bool(settings[k])
 	elif o["t"] == "slider":
 		settings[k] = clampi(int(settings[k]) + dir, 0, int(o["max"]))
+	elif o["t"] == "list":
+		settings[k] = posmod(int(settings[k]) + dir, (o["v"] as Array).size())
 	elif o["t"] == "choice":
 		var next := Loc.EN if Loc.language() == Loc.IT else Loc.IT
 		settings[k] = next
@@ -9926,10 +10002,6 @@ func _activate_pause_selection() -> void:
 			ctrl_from = "pause"
 			state = "controls"
 		5:
-			_debug_build_list()
-			debug_return_state = "pause"
-			state = "debug"
-		6:
 			save_game()
 			Engine.time_scale = 1.0
 			get_tree().reload_current_scene()
@@ -10037,14 +10109,14 @@ func _handle_menu_click(pos: Vector2) -> bool:
 			apply_settings()
 			save_settings()
 			snd("page")
-		elif option["t"] in ["toggle", "choice"]:
+		elif option["t"] in ["toggle", "choice", "list"]:
 			opt_change(1)
 		else:
 			opt_activate()
 		return true
 	if state == "pause":
 		var row := floori((pos.y - 106.0) / 14.0)
-		if pos.x < 130.0 or pos.x > 350.0 or row < 0 or row >= 8 or pos.y >= 122.0 + row * 14.0:
+		if pos.x < 130.0 or pos.x > 350.0 or row < 0 or row >= 7 or pos.y >= 122.0 + row * 14.0:
 			return false
 		pause_sel = row
 		_activate_pause_selection()
@@ -10167,17 +10239,6 @@ func launch_editor() -> void:
 
 
 func _unhandled_input(ev: InputEvent) -> void:
-	if ev is InputEventKey and ev.pressed and not ev.echo and ev.keycode == KEY_F9 and state in ["play", "pause", "mission_test"]:
-		if state == "mission_test":
-			state = mission_test_return_state
-		else:
-			if mission_test_active:
-				_mission_test_restore()
-			mission_test_return_state = state
-			_mission_test_build_entries()
-			mission_test_sel = 0
-			state = "mission_test"
-		return
 	if state == "mission_test":
 		if ev.is_action_pressed("ui_down"):
 			mission_test_sel = (mission_test_sel + 1) % mission_test_entries.size()
@@ -10191,7 +10252,8 @@ func _unhandled_input(ev: InputEvent) -> void:
 			return
 		if ev is InputEventKey or ev is InputEventJoypadButton:
 			return
-	if ev is InputEventKey and ev.pressed and not ev.echo and ev.keycode == KEY_F2 and state in ["play", "pause", "debug"]:
+	# il menu debug e' nascosto: si apre solo con Ctrl+Maiusc+Alt+F2 (non compare in nessun menu ne' nei controlli)
+	if ev is InputEventKey and ev.pressed and not ev.echo and ev.keycode == KEY_F2 and ev.ctrl_pressed and ev.shift_pressed and ev.alt_pressed and state in ["play", "pause", "debug"]:
 		if state == "debug":
 			state = debug_return_state
 		else:
@@ -10286,6 +10348,11 @@ func _unhandled_input(ev: InputEvent) -> void:
 		elif ev.is_action_pressed("ui_cancel"):
 			dialog_close()
 		return
+	if state == "demo_end":
+		if Time.get_ticks_msec() / 1000.0 - demo_t0 > 3.0 and ((ev is InputEventKey and ev.pressed and not ev.echo) or (ev is InputEventJoypadButton and ev.pressed)):
+			Engine.time_scale = 1.0
+			get_tree().reload_current_scene()
+		return
 	if state == "results":
 		if (ev is InputEventKey and ev.pressed and not ev.echo) or (ev is InputEventJoypadButton and ev.pressed):
 			Engine.time_scale = 1.0
@@ -10340,9 +10407,9 @@ func _unhandled_input(ev: InputEvent) -> void:
 		return
 	if state == "pause":
 		if ev.is_action_pressed("ui_down"):
-			pause_sel = (pause_sel + 1) % 8
+			pause_sel = (pause_sel + 1) % 7
 		elif ev.is_action_pressed("ui_up"):
-			pause_sel = (pause_sel + 7) % 8
+			pause_sel = (pause_sel + 6) % 7
 		elif ev.is_action_pressed("ui_cancel") or (ev is InputEventJoypadButton and ev.pressed and ev.button_index == JOY_BUTTON_START):
 			state = "play"
 		elif ev.is_action_pressed("ui_accept") and not (ev is InputEventMouseButton):
@@ -10508,25 +10575,19 @@ func _selftest() -> void:
 			var debug_key := InputEventKey.new()
 			debug_key.keycode = KEY_F2
 			debug_key.pressed = true
+			debug_key.ctrl_pressed = true
+			debug_key.shift_pressed = true
+			debug_key.alt_pressed = true
 			_unhandled_input(debug_key)
 			assert(state == "debug", "F2 non apre il menu debug")
 			_unhandled_input(debug_key)
 			assert(state == "play", "F2 non chiude il menu debug")
-			state = "pause"
-			pause_sel = 5
-			_activate_pause_selection()
-			assert(state == "debug", "Il menu pausa non apre il menu debug")
-			var close_debug := InputEventAction.new()
-			close_debug.action = "ui_cancel"
-			close_debug.pressed = true
-			_unhandled_input(close_debug)
-			assert(state == "pause", "Il menu debug non ritorna alla pausa")
 			state = "play"
 			var return_state := state
-			var open_menu := InputEventKey.new()
-			open_menu.keycode = KEY_F9
-			open_menu.pressed = true
-			_unhandled_input(open_menu)
+			mission_test_return_state = state
+			_mission_test_build_entries()
+			mission_test_sel = 0
+			state = "mission_test"
 			assert(state == "mission_test", "F9 non apre il menu test missioni")
 			var close_menu := InputEventAction.new()
 			close_menu.action = "ui_cancel"
@@ -13321,6 +13382,103 @@ func _process(_dt: float) -> void:
 			print("PARRY con parata: danno=", snappedf(hp0 - player.hp, 0.1), " recover=", e.recover_t, " stun=", e.stun, " tel=", e.tel, " lunge=", e.lunge)
 			player.parry_t = 0.0
 			get_tree().quit()
+	if OS.get_cmdline_user_args().has("--echotest"):
+		# echi del Cronotone: arrivo, registro, figure, battute, notte, ripristino
+		tgs += 1
+		if tgs == 3:
+			state = "play"
+			player.max_hp = 99999.0
+			player.hp = 99999.0
+			print("ECHO area=", area, " abitanti=", villagers.size())
+			persist["echoes"] = []
+			for id in Echoes.DEFS:
+				Echoes.arrive(self, str(id), player.position + Vector2(30, 0))
+			var ec := villagers.filter(func(x): return x.echo)
+			print("ECHO arrivati=", ec.size(), "/", Echoes.DEFS.size(), " registro=", Echoes.registry(self).size())
+			var seen_ln := {}
+			for v in ec:
+				for i in 12:
+					seen_ln[str(v.chat_line())] = true
+				print("ECHO ", v.role, " nome=", v.nm, " disegno=", Disegni.PAESANI.get(v.role, "?"), " scena=", ResourceLoader.exists("res://scenes/personaggi/%s.tscn" % Disegni.PAESANI.get(v.role, "?")))
+			print("ECHO battute diverse=", seen_ln.size())
+			var r0 := {"cls": "use", "id": "fumo"}
+			var got := 0
+			var reg_keep: Array = (persist["echoes"] as Array).duplicate(true)
+			for i in 2000:
+				persist["echoes"] = []
+				if str(Echoes.maybe(self, r0)["cls"]) == "echo":
+					got += 1
+			persist["echoes"] = reg_keep
+			print("ECHO su 2000 evocazioni (registro vuoto): ", got, " (attesi circa 120)")
+			player.position = (ec[0] as Villager).position + Vector2(8, 10)
+			day_t = 0.9
+		if tgs == 80:
+			var ec2 := villagers.filter(func(x): return x.echo)
+			print("ECHO notte: luce=", snappedf(day_light(), 0.01), " visibili=", ec2.filter(func(x): return x.visible).size(), "/", ec2.size(), " in giro=", ec2.filter(func(x): return x.state == "work").size())
+			interact(ec2[0])
+			print("ECHO dialogo di notte: ", dlg.get("head", ""), " | ", dlg.get("text", ""))
+			state = "play"
+			for v in ec2:
+				villagers.erase(v)
+				v.queue_free()
+			Echoes.restore(self)
+			print("ECHO dopo restore=", villagers.filter(func(x): return x.echo).size())
+			# dalla Guida galattica: lastre ed enigma del 42
+			var lastre := props.filter(func(x): return x.kind == "npc" and x.npc_id == "scritta")
+			var pens := props.filter(func(x): return x.kind == "npc" and x.npc_id == "pensiero")
+			print("GUIDA lastre=", lastre.size(), " pensiero=", pens.size())
+			interact(lastre[0])
+			print("GUIDA lastra: ", msg)
+			interact(lastre[0])
+			print("GUIDA lastra 2: ", msg)
+			interact(pens[0])
+			print("GUIDA domanda: stato=", state, " qs=", dlg.get("qs", ""), " opzioni=", dlg.get("opts", []))
+			var s0 := player.souls
+			var wrong_i := 0
+			for i in (dlg["opts"] as Array).size():
+				if str(dlg["opts"][i]) != "42":
+					wrong_i = i
+			dlg["sel"] = wrong_i
+			dialog_confirm()
+			print("GUIDA sbagliata: stato=", state, " risposta=", dlg.get("text", ""), " opzioni=", dlg.get("opts", []))
+			dlg["sel"] = (dlg["opts"] as Array).find("42")
+			dialog_confirm()
+			print("GUIDA giusta: stato=", state, " anime=+", player.souls - s0, " fatto=", persist["opened"].has(Guida.DONE_KEY), " msg=", msg)
+			interact(pens[0])
+			print("GUIDA seconda volta: stato=", state, " msg=", msg)
+			# anomalia del giorno: il primo giorno e' normale, poi una a ogni alba, mai la stessa due volte di fila
+			persist.erase("anom")
+			persist.erase("anom_day")
+			persist["day_n"] = 0
+			Anomalie.last_t = -1.0
+			day_t = 0.3
+			Anomalie.tick(self)
+			print("ANOM giorno 1: '", Anomalie.cur, "' (attesa vuota)")
+			var prevn := ""
+			var seen_an := {}
+			var rep := false
+			for d in 40:
+				day_t = 0.9
+				Anomalie.tick(self)
+				day_t = 0.05
+				Anomalie.tick(self)
+				day_t = 0.3
+				Anomalie.tick(self)
+				seen_an[Anomalie.cur] = int(seen_an.get(Anomalie.cur, 0)) + 1
+				if Anomalie.cur == prevn:
+					rep = true
+				prevn = Anomalie.cur
+			print("ANOM 40 giorni: ", seen_an, " ripetuta di fila=", rep, " day_n=", persist["day_n"])
+			persist["anom"] = "turbo"
+			Anomalie.cur = "turbo"
+			print("ANOM turbo: b_mv=", player.bv("b_mv"), " vel nemici x", Anomalie.enemy_speed(), " crono x", Anomalie.chrono_mult())
+			persist["anom"] = "diluvio"
+			Anomalie.cur = "diluvio"
+			player.chrono = 0.0
+			chrono_gain(10.0)
+			print("ANOM diluvio: carica con +10 = ", player.chrono, " (attesa 30)")
+			Anomalie.cur = ""
+			get_tree().quit()
 	if OS.get_cmdline_user_args().has("--lifetest"):
 		tgs += 1
 		if tgs == 3:
@@ -14691,6 +14849,7 @@ func _process(_dt: float) -> void:
 		fog_rect.visible = fog_d > 0.01 and not pf_nofog
 	if player != null and state == "play" and area == "world":
 		day_t = fposmod(day_t + real / DAY_LEN, 1.0)
+		Anomalie.tick(self)         # a ogni alba una regola cambia per il giorno (anomalie.gd)
 	update_weather(real)
 	var bk: float = BRIGHT[clampi(int(settings["bright"]), 0, 5)]
 	var tgt := Color(minf((amb_target.r * 1.32 + 0.035) * bk, 1.0), minf((amb_target.g * 1.34 + 0.04) * bk, 1.0), minf((amb_target.b * 1.45 + 0.05) * bk, 1.0))
@@ -14741,6 +14900,10 @@ func _process(_dt: float) -> void:
 					prompt = "E  DORMI NEL LETTO"
 				"elder", "npc":
 					prompt = "E  PARLA"
+					if near_obj.kind == "npc" and near_obj.npc_id == "scritta":
+						prompt = "E  LEGGI"
+					elif near_obj.kind == "npc" and near_obj.npc_id == "pensiero":
+						prompt = "E  INTERROGA"
 				"door":
 					prompt = "E  ENTRA"
 				"exit":

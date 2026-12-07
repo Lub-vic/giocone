@@ -194,6 +194,118 @@ func _fpv_weapon(p: Player) -> void:
 		draw_circle(flash, 2.0, Color(1.0, 0.98, 0.72, 0.95))
 
 
+# ---------------------------------------------------------------- stili dell'interfaccia (IMPOSTAZIONI)
+## 0 compatta: tutto sempre; 1 a comparsa: ogni pezzo solo quando serve (fermandosi un attimo torna tutto);
+## 2 minima: anello ai piedi dell'eroe e bussola
+var _show := {"bars": true, "obj": true, "map": true, "clock": true, "equip": true, "souls": true}
+var _fight_t := 0.0
+var _still_t := 0.0
+var _last_pos := Vector2.ZERO
+var _last_hp := 0.0
+var _souls_seen := -1
+var _souls_t := 0.0
+var _sky_sig := ""
+var _sky_t := 0.0
+
+
+func _hud_style() -> int:
+	return int(main.settings.get("hud", 0))
+
+
+func _hud_state(p: Player) -> void:
+	var dt := get_process_delta_time()
+	_still_t = _still_t + dt if p.position.distance_to(_last_pos) < 0.5 else 0.0
+	_last_pos = p.position
+	_fight_t = maxf(0.0, _fight_t - dt)
+	if p.hp < _last_hp - 0.5 or (main.boss != null and main.boss.awake):
+		_fight_t = 4.0
+	_last_hp = p.hp
+	for e in main.enemies:
+		if is_instance_valid(e) and not e.dying and e.position.distance_to(p.position) < 130.0:
+			_fight_t = 4.0
+			break
+	if p.souls != _souls_seen:
+		if _souls_seen >= 0:
+			_souls_t = 4.0
+		_souls_seen = p.souls
+	_souls_t = maxf(0.0, _souls_t - dt)
+	var sig: String = str(main.day_name()) + str(main.weather)
+	if sig != _sky_sig:
+		_sky_sig = sig
+		_sky_t = 5.0
+	_sky_t = maxf(0.0, _sky_t - dt)
+	var style := _hud_style()
+	var fight := _fight_t > 0.0
+	var idle := _still_t > 2.5 and not fight
+	var hurt: bool = p.hp < p.max_hp - 0.5 or p.st < p.max_st - 0.5 or p.mana < p.max_mana - 0.5
+	_show = {"bars": style == 0 or (style == 1 and (fight or hurt or idle)),
+		"obj": style == 0 or _obj_t > 7.0 or idle,
+		"map": style == 0 or (style == 1 and not fight),
+		"clock": style == 0 or (style == 1 and (idle or _sky_t > 0.0)),
+		"equip": style == 0 or (style == 1 and (fight or idle)) or _eq_t > 0.0,
+		"souls": style == 0 or _souls_t > 0.0 or idle}
+
+
+func _top_bars(p: Player) -> void:
+	# HUD COMPATTO: barre sottili, fiale e livello sulla riga della vita
+	var hw: float = min(78.0, 24.0 + p.max_hp * 0.25)
+	var sw: float = min(68.0, 20.0 + p.max_st * 0.25)
+	var msw: float = min(60.0, 18.0 + p.max_mana * 0.21)
+	_bar(Vector2(5, 5), hw, 4, p.hp / p.max_hp, Color(0.78, 0.1, 0.16), shown_hp / p.max_hp)
+	_bar(Vector2(5, 11), sw, 2, p.st / p.max_st, Color(0.3, 0.75, 0.38))
+	_bar(Vector2(5, 15), msw, 2, p.mana / p.max_mana, Color(0.3, 0.5, 0.98))
+	_bar(Vector2(5, 19), 36, 2, p.focus / 100.0, Color(0.72, 0.42, 0.98))
+	var cr_full: bool = p.chrono >= Chrono.COST
+	if Story.has_chrono(main):
+		_bar(Vector2(43, 19), 30, 2, p.chrono / Chrono.MAX_E, Color(0.4, 1.0, 1.0) if cr_full else Color(0.25, 0.55, 0.7))
+	var fx := 5.0 + hw + 5.0
+	draw_texture_rect(Game.tex("flask"), Rect2(fx, 2, 9, 9), false, Color(1, 1, 1, 0.95))
+	_txt("%d" % p.flasks, Vector2(fx + 11, 10), Color(1, 0.82, 0.4))
+	_txt("LV %d" % p.lv, Vector2(fx + 23, 10), Color(0.85, 0.82, 0.95))
+	var nx := fx + 56.0
+	if not p.veh.is_empty():
+		_bar(Vector2(77, 19), 30, 2, float(p.veh["hp"]) / float(p.veh["max"]), Color(1.0, 0.6, 0.25))
+		_txt("%s %ds" % [str(Chrono.JACKPOT[p.veh["id"]]["n"]), int(ceil(float(p.veh["t"])))], Vector2(111, 22), Color(1.0, 0.8, 0.5))
+	elif cr_full and Story.has_chrono(main) and main.state == "play":
+		_txt("%s: EVOCA" % _k(Keybinds.key_text("summon"), Keybinds.pad_text("summon")), Vector2(77, 22), Color(0.5, 1.0, 1.0))
+	if not main.run_mode and p.souls >= Upgrades.cost(p.lv) and main.state == "play" and main.area != "":
+		_txt("PRONTO AL FALO'", Vector2(nx, 10), Color(0.62, 1.0, 0.86))
+
+
+## interfaccia minima: archi di vita, fiato e mana ai piedi dell'eroe, bordi rossi se si sta male, bussola in alto
+func _minimal(p: Player) -> void:
+	var low := 1.0 - clampf(p.hp / (p.max_hp * 0.35), 0.0, 1.0)
+	if low > 0.0:
+		var beat := 0.8 + 0.2 * sin(Time.get_ticks_msec() / 200.0)
+		for i in 14:
+			draw_rect(Rect2(Vector2.ONE * i * 3.0, size - Vector2.ONE * i * 6.0), Color(0.55, 0.0, 0.0, 0.55 * low * beat * (1.0 - i / 14.0)), false, 3.0)
+	var at: Vector2 = get_viewport().get_canvas_transform() * p.position - position + Vector2(0, 2)
+	var rows := [[p.hp / p.max_hp, Color(0.85, 0.14, 0.18), 15.0, 3.0], [p.st / p.max_st, Color(0.3, 0.8, 0.4), 19.0, 1.5],
+		[p.mana / p.max_mana, Color(0.35, 0.55, 1.0), 22.0, 1.5]]
+	for row: Array in rows:
+		var k := clampf(float(row[0]), 0.0, 1.0)
+		if k > 0.995:
+			continue
+		var a0 := PI * 0.15
+		var a1 := PI * 0.85
+		draw_arc(at, float(row[2]), a0, a1, 24, Color(0, 0, 0, 0.65), float(row[3]) + 2.0)
+		if k > 0.0:
+			draw_arc(at, float(row[2]), a1 - (a1 - a0) * k, a1, 24, row[1], float(row[3]))
+	if p.hp < p.max_hp - 0.5:
+		_txt("%d" % p.flasks, at + Vector2(24, 12), Color(1, 0.82, 0.4))
+	if main.skin is W3DSkin and (main.skin as W3DSkin).fpv:
+		return      # in prima persona bastano le frecce sul bordo
+	var mid := size.x * 0.5
+	draw_line(Vector2(mid - 70, 13), Vector2(mid + 70, 13), Color(0.8, 0.75, 0.62, 0.55), 1.0)
+	for mark: Array in [["O", -35.0], ["N", 0.0], ["E", 35.0]]:
+		_txt(str(mark[0]), Vector2(mid + float(mark[1]) - 3.0, 9), Color(0.85, 0.85, 0.9, 0.8))
+	for tg in main.obj_targets().slice(0, 3):
+		var d: Vector2 = (tg["p"] as Vector2) - p.position
+		var x := mid + atan2(d.x, -d.y) / PI * 70.0
+		var dia := PackedVector2Array([Vector2(x, 9), Vector2(x + 4, 13), Vector2(x, 17), Vector2(x - 4, 13)])
+		draw_colored_polygon(dia, tg["c"] as Color)
+
+
 # ---------------------------------------------------------------- schermata principale
 const Tutorial = preload("res://scripts/tutorial.gd")
 
@@ -253,35 +365,18 @@ func _draw_base() -> void:
 			_controls()
 		return
 	var p: Player = main.player
-	var hw: float = min(100.0, 30.0 + p.max_hp * 0.33)
-	var sw: float = min(86.0, 26.0 + p.max_st * 0.33)
-	var msw: float = min(74.0, 22.0 + p.max_mana * 0.27)
-	_bar(Vector2(5, 5), hw, 5, p.hp / p.max_hp, Color(0.78, 0.1, 0.16), shown_hp / p.max_hp)
-	_bar(Vector2(5, 12), sw, 3, p.st / p.max_st, Color(0.3, 0.75, 0.38))
-	_bar(Vector2(5, 17), msw, 3, p.mana / p.max_mana, Color(0.3, 0.5, 0.98))
-	_bar(Vector2(5, 22), 46, 3, p.focus / 100.0, Color(0.72, 0.42, 0.98))
-	var cr_full: bool = p.chrono >= Chrono.COST
-	if Story.has_chrono(main):
-		_bar(Vector2(54, 22), 40, 3, p.chrono / Chrono.MAX_E, Color(0.4, 1.0, 1.0) if cr_full else Color(0.25, 0.55, 0.7))
-	if not p.veh.is_empty():
-		_bar(Vector2(54, 27), 40, 3, float(p.veh["hp"]) / float(p.veh["max"]), Color(1.0, 0.6, 0.25))
-		_txt("%s %ds" % [str(Chrono.JACKPOT[p.veh["id"]]["n"]), int(ceil(float(p.veh["t"])))], Vector2(98, 30), Color(1.0, 0.8, 0.5))
-	elif cr_full and Story.has_chrono(main) and main.state == "play":
-		_txt("%s: EVOCA" % _k(Keybinds.key_text("summon"), Keybinds.pad_text("summon")), Vector2(98, 25), Color(0.5, 1.0, 1.0))
-	draw_texture(Game.tex("flask"), Vector2(4, 26), Color(1, 1, 1, 0.95))
-	_txt("x%d" % p.flasks, Vector2(16, 34), Color(1, 0.82, 0.4))
-	_txt("LV %d" % p.lv, Vector2(36, 34), Color(0.85, 0.82, 0.95))
-	if not main.run_mode and p.souls >= Upgrades.cost(p.lv) and main.state == "play" and main.area != "":
-		_txt("PRONTO AL FALO'", Vector2(62, 34), Color(0.62, 1.0, 0.86))
+	_hud_state(p)
+	if _show["bars"]:
+		_top_bars(p)
 	if main.run_mode:
 		_bar(Vector2(7, 53), 100, 3, clampf(float(p.souls) / float(main.run_need(p.lv)), 0.0, 1.0), Color(0.55, 1.0, 0.85))
 		var tm := int(main.run_t)
 		_txt("%d:%02d" % [tm / 60, tm % 60], Vector2(0, 10), Color(0.95, 0.85, 0.6), 9, HORIZONTAL_ALIGNMENT_CENTER, size.x)
 	if main.cycle > 0:
-		_txt("CICLO %d" % (main.cycle + 1), Vector2(5, 44), Color(1, 0.62, 0.3))
+		_txt("CICLO %d" % (main.cycle + 1), Vector2(5, 31), Color(1, 0.62, 0.3))
 	if Chrono.era() > 0:
-		_txt("ERA: " + Chrono.era_name(), Vector2(5, 52 if main.cycle > 0 else 44), Color(0.95, 0.8, 0.5))
-	# obiettivo compatto: pieno per qualche secondo quando cambia, poi attenuato; una sola missione
+		_txt("ERA: " + Chrono.era_name(), Vector2(5, 40 if main.cycle > 0 else 31), Color(0.95, 0.8, 0.5))
+	# obiettivo: intero per qualche secondo quando cambia, poi una riga sola e attenuata
 	var obj: String = main.objective()
 	var obj_key := obj.substr(0, mini(obj.find("("), 28) if obj.find("(") > 0 else 28)
 	if obj_key != _obj_last:
@@ -289,21 +384,16 @@ func _draw_base() -> void:
 		_obj_t = 12.0
 	_obj_t = maxf(0.0, _obj_t - get_process_delta_time())
 	var oa := 1.0 if _obj_t > 0.0 else 0.5
-	var oy := 49.0 if main.cycle > 0 else 39.0
-	var olines: Array = _wrap(obj, 30)
+	var oy := (24.0 if _hud_style() == 0 else 20.0) + (9.0 if main.cycle > 0 else 0.0) + (9.0 if Chrono.era() > 0 else 0.0)
+	var olines: Array = _wrap(obj, 52)
 	if _obj_t <= 0.0 and olines.size() > 1:
 		olines = [str(olines[0]) + "..."]
-	for ln in olines:
-		_txt(ln, Vector2(5, oy + 7.0), Color(0.95, 0.8, 0.45, oa))
+	for ln in (olines if _show["obj"] else []):
+		if _hud_style() == 0:
+			_txt(ln, Vector2(5, oy + 7.0), Color(0.95, 0.8, 0.45, oa))
+		else:      # a comparsa e minima: in alto al centro (sotto la bussola)
+			_txt(ln, Vector2(0, oy + 7.0), Color(0.95, 0.8, 0.45), 9, HORIZONTAL_ALIGNMENT_CENTER, size.x)
 		oy += 9.0
-	var invaders_left: int = Story.invaders_counter(main)
-	if invaders_left > 0:
-		var label := "MOSTRI RIMASTI: %d" % invaders_left
-		var lw := font.get_string_size(label, HORIZONTAL_ALIGNMENT_LEFT, -1, _fs(10)).x
-		var lx := (size.x - lw) * 0.5
-		draw_rect(Rect2(lx - 6.0, 6.0, lw + 12.0, 15.0), Color(0.08, 0.02, 0.03, 0.78))
-		draw_rect(Rect2(lx - 6.0, 6.0, lw + 12.0, 15.0), Color(1.0, 0.32, 0.22, 0.9), false, 1.0)
-		_txt(label, Vector2(0, 17), Color(1.0, 0.86, 0.5), 10, HORIZONTAL_ALIGNMENT_CENTER, size.x)
 	if main.side_scroll_active and main.side_scroll_mode == "temporal_clearing":
 		var ufo_bar_x := size.x * 0.5 - 55.0
 		_txt("DANNI UFO  %d%%" % int(main.ufo_damage_frac() * 100.0), Vector2(ufo_bar_x, 69), Color(0.72, 0.9, 1.0), 8)
@@ -316,27 +406,32 @@ func _draw_base() -> void:
 		else:
 			_txt("CERCA UN'ARMA TEMPORALE", Vector2(0, size.y - 20), Color(0.88, 0.82, 0.62), 8, HORIZONTAL_ALIGNMENT_CENTER, size.x)
 	var ql: Array = main.quest_lines()
-	if ql.size() > 0 and _obj_t > 0.0:
-		var qs: Array = _wrap(str(ql[0]), 30)
+	if ql.size() > 0 and _obj_t > 0.0 and _hud_style() == 0:
+		var qs: Array = _wrap(str(ql[0]), 52)
 		_txt(str(qs[0]), Vector2(5, oy + 9.0), Color(0.7, 0.92, 0.85, oa * 0.9))
 		if ql.size() > 1 or qs.size() > 1:
-			_txt("...", Vector2(5 + 6.0 * minf(30.0, str(qs[0]).length()), oy + 9.0), Color(0.7, 0.92, 0.85, oa * 0.9))
+			_txt("...", Vector2(5 + 6.0 * minf(52.0, str(qs[0]).length()), oy + 9.0), Color(0.7, 0.92, 0.85, oa * 0.9))
 	if p.zmode > 0:
 		_txt("MODALITA ORDA" if p.zmode == 1 else "MODALITA TATTICA", Vector2(0, 20), Color(1.0, 0.6, 0.9) if p.zmode == 1 else Color(0.6, 0.9, 1.0), 9, HORIZONTAL_ALIGNMENT_CENTER, size.x)
-	var overlay: bool = main.inv_open or main.state in ["menu", "pick", "travel", "pause", "options", "controls", "remap", "dialog", "craft", "map", "bestiary", "debug", "mission_test"]
+	var overlay: bool = main.inv_open or main.state in ["menu", "pick", "travel", "pause", "options", "controls", "remap", "dialog", "craft", "map", "bestiary", "debug", "mission_test", "demo_end"]
 	if not overlay and main.side_road != null:
 		_side_extra(main.side_road.play)
 	var tower: ClimbTower = main.ufo as ClimbTower if main.ufo is ClimbTower else null
 	if not overlay and tower != null:
 		_climb_extra(tower)
 	if not overlay:
-		_equip_panel(p)
+		if _show["equip"]:
+			_equip_panel(p)
 		_item_line(p)
 		_relic_row(p)
 		_spirit_row(p)
 		_mat_row(p)
-		_minimap()
-		_clock()
+		if _show["map"]:
+			_minimap()
+		if _show["clock"]:
+			_clock()
+		if _hud_style() == 2 and main.state == "play" and tower == null:
+			_minimal(p)
 		if tower == null:
 			_edge_markers()
 		if tower != null:
@@ -353,8 +448,9 @@ func _draw_base() -> void:
 	if main.show_fps:
 		_txt("%d FPS" % Engine.get_frames_per_second(), Vector2(size.x - 60, size.y - 26), Color(0.7, 1, 0.7))
 	# anime
-	draw_texture(Game.tex("soul"), Vector2(size.x - 50, size.y - 15), Color(1, 1, 1, 0.9))
-	_txt("%d" % p.souls, Vector2(size.x - 38, size.y - 6), Color(0.62, 1.0, 0.86))
+	if _show["souls"]:
+		draw_texture(Game.tex("soul"), Vector2(size.x - 50, size.y - 15), Color(1, 1, 1, 0.9))
+		_txt("%d" % p.souls, Vector2(size.x - 38, size.y - 6), Color(0.62, 1.0, 0.86))
 	if main.msg_t > 0.0 and main.state == "play":
 		var ly := 96.0   # sotto l'obiettivo, sopra il personaggio
 		for ln in _wrap(main.msg, 54).slice(0, 2):
@@ -366,8 +462,8 @@ func _draw_base() -> void:
 			_txt(main.prompt2, Vector2(0, size.y - 58), Color(0.82, 0.8, 0.92), 9, HORIZONTAL_ALIGNMENT_CENTER, size.x)
 	if main.boss != null and main.boss.awake:
 		var bx := size.x / 2 - 100
-		_txt(main.boss.nm, Vector2(0, 21), Color(1, 0.82, 0.82), 9, HORIZONTAL_ALIGNMENT_CENTER, size.x)
-		_bar(Vector2(bx, 25), 200, 7, main.boss.hp / main.boss.max_hp, Color(0.7, 0.08, 0.14))
+		_txt(main.boss.nm, Vector2(0, 46), Color(1, 0.82, 0.82), 9, HORIZONTAL_ALIGNMENT_CENTER, size.x)
+		_bar(Vector2(bx, 50), 200, 7, main.boss.hp / main.boss.max_hp, Color(0.7, 0.08, 0.14))
 	if main.inv_open and main.state == "play":
 		_inv(p)
 	match main.state:
@@ -390,6 +486,11 @@ func _draw_base() -> void:
 			if main.over_t <= 0.0:
 				_txt("PREMI %s PER INIZIARE IL CICLO %d" % [_k("R", "A"), main.cycle + 2], Vector2(0, 168), Color(0.85, 0.8, 0.95), 9, HORIZONTAL_ALIGNMENT_CENTER, size.x)
 				_txt("Tieni livello e potenziamenti: mappa nuova, nemici piu' forti", Vector2(0, 182), Color(1, 0.7, 0.4), 9, HORIZONTAL_ALIGNMENT_CENTER, size.x)
+		"demo_end":
+			draw_rect(Rect2(Vector2.ZERO, size), Color(0, 0, 0, 1))
+			_txt("To be continued..." if Loc.language() == Loc.EN else "Continua...", Vector2(0, 142), Color(1, 0.82, 0.3), 26, HORIZONTAL_ALIGNMENT_CENTER, size.x)
+			if Time.get_ticks_msec() / 1000.0 - main.demo_t0 > 3.0:
+				_txt("PREMI UN TASTO", Vector2(0, 176), Color(0.7, 0.68, 0.8), 9, HORIZONTAL_ALIGNMENT_CENTER, size.x)
 		"pause":
 			_pause()
 		"debug":
@@ -469,7 +570,7 @@ func _mission_test() -> void:
 	var r := Rect2(18, 12, size.x - 36, size.y - 24)
 	_frame(r, true, 0.97)
 	_txt("TEST MISSIONI", Vector2(0, 28), GOLD_L, 11, HORIZONTAL_ALIGNMENT_CENTER, size.x)
-	_txt("%d DISPONIBILI  |  F9 / ESC CHIUDE" % main.mission_test_entries.size(), Vector2(0, 41), Color(0.72, 0.68, 0.82), 8, HORIZONTAL_ALIGNMENT_CENTER, size.x)
+	_txt("%d DISPONIBILI  |  ESC CHIUDE" % main.mission_test_entries.size(), Vector2(0, 41), Color(0.72, 0.68, 0.82), 8, HORIZONTAL_ALIGNMENT_CENTER, size.x)
 	var first: int = main.mission_test_first()
 	for i in range(first, mini(main.mission_test_entries.size(), first + 9)):
 		var row := i - first
@@ -652,10 +753,7 @@ func _clock() -> void:
 		return
 	var nm: String = main.day_name()
 	var col := Color(0.95, 0.85, 0.55) if nm == "GIORNO" else (Color(1.0, 0.7, 0.5) if nm == "TRAMONTO" or nm == "ALBA" else Color(0.6, 0.7, 1.0))
-	var weather_names := {"rain": "PIOGGIA", "storm": "TEMPORALE", "snow": "NEVE", "fog": "NEBBIA"}
-	var weather := Loc.t(str(weather_names.get(main.weather, "")))
-	var weather_label := "  " + weather if weather != "" else ""
-	_txt("%s  %s%s" % [main.day_clock(), Loc.t(nm), weather_label], Vector2(0, 70), col, 9, HORIZONTAL_ALIGNMENT_RIGHT, size.x - 6)
+	_txt(main.day_clock(), Vector2(0, 50), col, 9, HORIZONTAL_ALIGNMENT_RIGHT, size.x - 5)      # il colore dice giorno o notte
 
 
 var _obj_last := ""
@@ -674,9 +772,10 @@ func _minimap() -> void:
 	var pc := Vector2i(floori(main.player.position.x / Game.TS), floori(main.player.position.y / Game.TS))
 	var ox := clampi(pc.x - cw / 2, 0, W - cw)
 	var oy := clampi(pc.y - ch / 2, 0, H - ch)
-	var sc := 1.0
-	var dst := Rect2(int(size.x - cw * sc - 6), 6, int(cw * sc), int(ch * sc))
-	_frame(dst.grow(4), true, 0.9)
+	var sc := 0.7
+	var dst := Rect2(int(size.x - cw * sc - 5), 5, int(cw * sc), int(ch * sc))
+	draw_rect(dst.grow(2), OUTLINE)
+	draw_rect(dst.grow(1), Color(GOLD_D, 0.9))
 	if main.mm3d != null and main.area == "world":
 		draw_texture_rect(main.mm3d, dst, false)
 	else:
@@ -1256,7 +1355,7 @@ func _mat_row(p: Player) -> void:
 	for bk in p.buffs:
 		bt += "%s %d:%02d   " % [Forge.buff_name(str(bk)), int(p.buffs[bk]) / 60, int(p.buffs[bk]) % 60]
 	if bt != "":
-		_txt(bt.strip_edges(), Vector2(0, 81), Color(0.7, 1.0, 0.85), 8, HORIZONTAL_ALIGNMENT_RIGHT, size.x - 6)
+		_txt(bt.strip_edges(), Vector2(0, 60), Color(0.7, 1.0, 0.85), 8, HORIZONTAL_ALIGNMENT_RIGHT, size.x - 6)
 
 
 func _dialog() -> void:
@@ -1315,7 +1414,7 @@ func _item_line(p: Player) -> void:
 	var n: int = main.item_ids().size()
 	if n > 1:
 		txt += "  (+%d)" % (n - 1)
-	_txt(txt, Vector2(5, size.y - 39), Color(0.78, 0.95, 0.82, 0.8))
+	_txt(txt, Vector2(5, size.y - 25), Color(0.78, 0.95, 0.82, 0.8))
 
 
 ## scorrimento laterale: i comandi nei primi secondi e la vita del cavaliere che sbarra la strada
@@ -1381,38 +1480,37 @@ func _side_extra(s: SidePlay) -> void:
 		_bar(at, w, 5, clampf(float(boss["hp"]) / float(boss["max"]), 0.0, 1.0), Color(0.85, 0.16, 0.14))
 
 
+var _eq_sig := ""
+var _eq_t := 0.0
+
+
+## arma e incantesimi senza riquadro: icona e due caselle che si riempiono; i nomi solo quando cambiano
 func _equip_panel(p: Player) -> void:
 	var w: Dictionary = p.weapon()
-	var rc: Color = Rpg.RARITY[int(w["r"])]["c"]
-	var fs := _fs(8)
-	var nm: String = Rpg.wname(w).to_upper()
-	var labels: Array = []
-	var bw := 40.0
-	for i in 2:
-		var id0: String = p.spells[i]
-		var lb := "%d %s %d" % [i + 1, Loc.t(str(Rpg.SHORT[id0])), int(Rpg.SPELLS[id0]["cost"])]
-		labels.append(lb)
-		bw = maxf(bw, font.get_string_size(lb, HORIZONTAL_ALIGNMENT_LEFT, -1, fs).x + 6.0)
-	var pw := maxf(font.get_string_size(nm, HORIZONTAL_ALIGNMENT_LEFT, -1, fs).x + 28.0, bw * 2.0 + 9.0)
-	bw = (pw - 9.0) / 2.0
-	var r := Rect2(3, size.y - 35, pw + 4.0, 32)
-	_frame(r, true, 0.6)
-	draw_texture(Game.tex(Rpg.wicon(w)), Vector2(r.position.x + 5, r.position.y + 3), Color(1, 1, 1, 0.95))
-	_txt(nm, Vector2(r.position.x + 24, r.position.y + 12), rc)
+	var sig := Rpg.wname(w) + str(p.spells)
+	if sig != _eq_sig:
+		_eq_sig = sig
+		_eq_t = 3.0
+	_eq_t = maxf(0.0, _eq_t - get_process_delta_time())
+	var y := size.y - 17.0
+	draw_texture(Game.tex(Rpg.wicon(w)), Vector2(4, y - 1), Color(1, 1, 1, 0.95))
 	if p.wslots[1 - p.wcur] != null:
 		var w2: Dictionary = p.wslots[1 - p.wcur]
-		draw_texture(Game.tex(Rpg.wicon(w2)), Vector2(r.end.x - 17, r.position.y - 13), Color(1, 1, 1, 0.5))
+		draw_texture_rect(Game.tex(Rpg.wicon(w2)), Rect2(58, y + 3, 9, 9), false, Color(1, 1, 1, 0.45))
 	for i in 2:
-		var id: String = p.spells[i]
-		var sd: Dictionary = Rpg.SPELLS[id]
-		var bx := r.position.x + 4.0 + i * (bw + 3.0)
-		var by := r.end.y - 15.0
-		draw_rect(Rect2(bx - 1, by - 1, bw + 2, 12), OUTLINE)
-		draw_rect(Rect2(bx, by, bw, 10), Color(0.07, 0.05, 0.15, 0.8))
+		var sd: Dictionary = Rpg.SPELLS[p.spells[i]]
+		var bx := 22.0 + i * 17.0
 		var ready: bool = p.spell_cd[i] <= 0.0 and p.mana >= float(sd["cost"])
 		var frac: float = 1.0 - clampf(p.spell_cd[i] / float(sd["cd"]), 0.0, 1.0)
-		draw_rect(Rect2(bx, by + 8, int(bw * frac), 2), Color(0.45, 0.65, 1.0) if ready else Color(0.32, 0.32, 0.45))
-		_txt(str(labels[i]), Vector2(bx + 3, by + 7), Color(0.88, 0.92, 1.0) if ready else Color(0.5, 0.5, 0.62))
+		var fh := int(13.0 * frac)
+		draw_rect(Rect2(bx - 1, y - 1, 15, 15), OUTLINE)
+		draw_rect(Rect2(bx, y, 13, 13), Color(0.07, 0.05, 0.15, 0.7))
+		draw_rect(Rect2(bx, y + 13 - fh, 13, fh), Color(0.25, 0.42, 0.85, 0.75) if ready else Color(0.3, 0.28, 0.42, 0.7))
+		_txt("%d" % (i + 1), Vector2(bx + 4, y + 10), Color(0.92, 0.95, 1.0) if ready else Color(0.55, 0.55, 0.66))
+	if _eq_t > 0.0:
+		var a := clampf(_eq_t, 0.0, 1.0)
+		var names := "%s  1 %s  2 %s" % [Rpg.wname(w), Loc.t(str(Rpg.SHORT[p.spells[0]])), Loc.t(str(Rpg.SHORT[p.spells[1]]))]
+		_txt(names, Vector2(72, size.y - 7), Color(Rpg.RARITY[int(w["r"])]["c"], a))
 
 
 func _class_select() -> void:
@@ -1451,10 +1549,10 @@ func _class_select() -> void:
 
 func _pause() -> void:
 	draw_rect(Rect2(Vector2.ZERO, size), Color(0, 0, 0, 0.62))
-	var r := Rect2(size.x / 2 - 100, 58, 200, 178)
+	var r := Rect2(size.x / 2 - 100, 58, 200, 164)
 	_panel(r)
 	_txt("PAUSA", Vector2(r.position.x, r.position.y + 30), Color(1, 0.8, 0.4), 18, HORIZONTAL_ALIGNMENT_CENTER, r.size.x)
-	var items := ["RIPRENDI", "MAPPA", "BESTIARIO", "IMPOSTAZIONI", "CONTROLLI", "DEBUG / TEST MISSIONI", "TORNA AL TITOLO", "ESCI DAL GIOCO"]
+	var items := ["RIPRENDI", "MAPPA", "BESTIARIO", "IMPOSTAZIONI", "CONTROLLI", "TORNA AL TITOLO", "ESCI DAL GIOCO"]
 	for i in items.size():
 		var sel: bool = i == main.pause_sel
 		_txt(("> " if sel else "  ") + items[i], Vector2(r.position.x + 28, r.position.y + 54 + i * 14),
@@ -1490,6 +1588,8 @@ func _options() -> void:
 		_txt(("> " if sel else "  ") + str(o["n"]), Vector2(r.position.x + 12, y), col, 8)
 		if o["t"] == "toggle":
 			_txt("SI" if bool(main.settings[o["k"]]) else "NO", Vector2(r.position.x + r.size.x - 34, y), col, 8)
+		elif o["t"] == "list":
+			_txt(str(o["v"][int(main.settings[o["k"]])]), Vector2(r.position.x, y), col, 8, HORIZONTAL_ALIGNMENT_RIGHT, r.size.x - 20)
 		elif o["t"] == "choice":
 			_txt(Loc.language_name(), Vector2(r.position.x + r.size.x - 78, y), col, 8)
 		elif o["t"] == "slider":

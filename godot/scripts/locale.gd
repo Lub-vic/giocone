@@ -12,6 +12,8 @@ static var _loaded := false
 static var _translation: Translation
 static var _templates: Array = []
 static var _segments: Array = []
+static var _words: Array = []        # parole singole (direzioni, anime...) tradotte ovunque compaiano in un testo composto
+static var _inner: Array = []        # modelli con segnaposto cercati anche DENTRO un testo piu' lungo
 
 
 static func initialize() -> void:
@@ -42,6 +44,19 @@ static func initialize() -> void:
 	for source: String in templates.keys():
 		_templates.append({"source": source, "target": str(templates[source]), "regex": _template_regex(source)})
 	_segments.sort_custom(func(a: String, b: String): return a.length() > b.length())
+	var words: Dictionary = data.get("words", {})
+	for source: String in words.keys():
+		var rw := RegEx.new()
+		rw.compile("(?<![A-Za-zÀ-ÿ'])" + _regex_escape(source) + "(?![A-Za-zÀ-ÿ])")
+		_words.append({"regex": rw, "target": str(words[source])})
+	_words.sort_custom(func(a, b): return str(a["regex"].get_pattern()).length() > str(b["regex"].get_pattern()).length())
+	for row: Dictionary in _templates:
+		var lit := str(row["source"])
+		for ph in ["%s", "%d", "%f", "%i", "%x"]:
+			lit = lit.replace(ph, "")
+		if lit.strip_edges().length() >= 8:
+			row["inner"] = _template_regex(str(row["source"]), false)
+			_inner.append(row)
 
 
 static func set_language(lang: String) -> void:
@@ -83,11 +98,22 @@ static func _translate_segments(source: String) -> String:
 			var translated := TranslationServer.translate(segment)
 			if translated != segment:
 				out = out.replace(segment, translated)
+	for row: Dictionary in _inner:
+		var rr: RegEx = row["inner"]
+		var guard := 0
+		var f2 := rr.search(out)
+		while f2 != null and guard < 4:
+			guard += 1
+			var rep := _fill_placeholders(str(row["target"]), f2.get_strings().slice(1))
+			out = out.substr(0, f2.get_start()) + rep + out.substr(f2.get_end())
+			f2 = rr.search(out, f2.get_start() + rep.length())
+	for row: Dictionary in _words:
+		out = (row["regex"] as RegEx).sub(out, str(row["target"]), true)
 	return out
 
 
-static func _template_regex(source: String) -> RegEx:
-	var pattern := "^"
+static func _template_regex(source: String, anchored := true) -> RegEx:
+	var pattern := "^" if anchored else ""
 	var rest := source
 	var pos := 0
 	while pos < rest.length():
@@ -115,7 +141,8 @@ static func _template_regex(source: String) -> RegEx:
 		else:
 			pattern += "%"
 			pos = pct + 1
-	pattern += "$"
+	if anchored:
+		pattern += "$"
 	var regex := RegEx.new()
 	regex.compile(pattern)
 	return regex

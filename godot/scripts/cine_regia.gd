@@ -190,7 +190,10 @@ static func read_node(root: Node) -> Dictionary:
 	for key in root.get_meta_list():
 		if key != "gruppi":
 			cut[key] = root.get_meta(key)
-	var player := root.get_node(PLAYER) as AnimationPlayer
+	var player := root.get_node_or_null(PLAYER) as AnimationPlayer
+	# le scene con una regia propria (es. la campana) non sono di questo formato
+	if player == null or not player.has_animation(ANIM):
+		return {}
 	var anim := player.get_animation(ANIM)
 	cut["dur"] = cut.get("dur", anim.length)
 	var groups: Dictionary = root.get_meta("gruppi", {})

@@ -107,6 +107,8 @@ static func text(m) -> String:
 	var t := str(st["txt"])
 	if str(st["id"]) == "radura" and radura_waiting(m):
 		return "PREPARATI: LE LUCI NON SONO ANCORA TORNATE. ESPLORA E CRESCI" + StoryBeats.quest_hint(m)
+	if str(st["id"]) == "bell" and not Gancio.fatto(m):
+		t = Gancio.testo(m)
 	match str(st["id"]):
 		"level":
 			t = t % int(st["n"])
@@ -146,6 +148,12 @@ static func target(m) -> Variant:
 			for p in m.props:
 				if p.kind == "page" and (near_village or EARLY_BIOMES.has(m.biome_at(p.cell.x, p.cell.y))):
 					pages.append(p.position)
+			if near_village:      # niente freccia da lontano: la pagina e' nascosta, va cercata
+				var close: Array = []
+				for q in pages:
+					if (q as Vector2).distance_to(m.player.position) < 90.0:
+						close.append(q)
+				pages = close
 			return _nearest(m, pages)
 		"scout":
 			var seen := _seen_pois(m)
@@ -175,6 +183,8 @@ static func target(m) -> Variant:
 			if c.x >= 0 and not radura_waiting(m):
 				return m.cell_pos(c)
 		"bell":
+			if not Gancio.fatto(m):
+				return Gancio.bersaglio(m)
 			for a in m.arenas:
 				if a["def"]["id"] == "a_vil":
 					return a["pos"]
@@ -300,6 +310,25 @@ static func update(m) -> void:
 				if c.x >= 0 and m.state == "play" and not m.side_scroll_active and m.player.position.distance_to(m.cell_pos(c)) < RADURA_TRIGGER * 16.0:
 					m.start_story_clearing(m.cell_pos(c))
 		"bell":
+			Gancio.update(m)
+			if not Gancio.fatto(m):
+				return
 			var tg2: Variant = target(m)
 			if tg2 != null and (tg2 as Vector2).distance_to(m.player.position) < 110.0:
-				m.journey_advance("LA CAMPANA TACE. TORNA DALL'ANZIANO: QUALCOSA SI E' SVEGLIATO", 200, 1, 2)
+				# FINE DELLA FASE 1: la cutscene della campana (le prove automatiche la saltano)
+				if m.loading_enabled() and m.skin is W3DSkin:
+					CampanaCine.play(m, func(): bell_done(m))
+				else:
+					bell_done(m)
+
+
+## dopo la cutscene della campana: la demo finisce qui; nel gioco intero arriva il cartello della fase 2
+static func bell_done(m) -> void:
+	if m.is_demo():
+		m.demo_end()
+		return
+	m.journey_advance("LA CAMPANA TACE. TORNA DALL'ANZIANO: QUALCOSA SI E' SVEGLIATO", 200, 1, 2)
+	if m.loading_enabled():
+		m.persist[Campaign.PHASE_SHOWN] = true
+		m.save_game()
+		m.show_phase(1)

@@ -271,7 +271,7 @@ func _make_figures() -> void:
 		for c in climber.get_children():
 			(c as Node3D).visible = false
 		var fig := sk.disegno_figura(dn)
-		fig.scale = Vector3.ONE * W3DSkin.DISEGNO_SCALA
+		fig.scale = Vector3.ONE * W3DSkin.DISEGNO_SCALA * Vector3(1.0, fig.scale.y, 1.0)
 		climber.add_child(fig)
 		climber_ap = fig.find_child("Mosse", true, false) as AnimationPlayer
 	climber.visible = false

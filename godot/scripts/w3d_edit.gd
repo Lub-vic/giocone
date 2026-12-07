@@ -2,7 +2,7 @@ class_name W3DEdit
 extends Node
 ## Editor del mondo dentro il gioco 3D. F12 nel mondo aperto entra/esce (esce anche con Esc e salva da solo).
 ## Camera libera (WASD/frecce, rotella = zoom). Strumenti: 1 PIAZZA, 2 SELEZIONA/SPOSTA, 3 GOMMA, 4 NESSUNO.
-## Le modifiche stanno in w3d_edits.json (oggetti aggiunti + zone cancellate) e vengono applicate dal motore 3D a ogni blocco.
+## Disattivato: ogni modifica si fa in Godot.
 
 var sk                              # W3DSkin
 var on := false
@@ -60,6 +60,9 @@ func _input(ev: InputEvent) -> void:
 
 
 func toggle() -> void:
+	if not on:
+		sk.gm.say("L'EDITOR DEL GIOCO E' DISATTIVATO: SI MODIFICA SOLO IN GODOT")
+		return
 	if on:
 		_exit()
 	elif sk.active and str(sk.gm.area) != "" and str(sk.gm.state) == "play":
@@ -273,7 +276,7 @@ func _build_ui() -> void:
 	hb2.add_theme_constant_override("h_separation", 4)
 	hb2.add_theme_constant_override("v_separation", 4)
 	vb.add_child(hb2)
-	for nm in [["Salva", "_save"], ["Annulla", "do_undo"], ["Esporta", "_export"], ["Importa oggetto", "_import_model"], ["Esci", "_exit"]]:
+	for nm in [["Salva", "_save"], ["Annulla", "do_undo"], ["Importa oggetto", "_import_model"], ["Esci", "_exit"]]:
 		var b2 := Button.new()
 		b2.text = nm[0]
 		b2.focus_mode = Control.FOCUS_NONE
@@ -1001,34 +1004,6 @@ func _rebuild_chunk(k: Vector2i) -> void:
 			sk.gm.doors.remove_at(i)
 	if not sk.job_keys.has(k):
 		sk._enqueue(k)
-
-
-## Esporta: salva le modifiche in un file a scelta (da mettere in godot/data/w3d_edits.json per includerle nelle prossime compilazioni)
-func _export() -> void:
-	var txt: String = sk.ed_json()
-	var cb := func(ok: bool, paths: PackedStringArray, _flt: int) -> void:
-		if not ok or paths.is_empty():
-			return
-		var f := FileAccess.open(paths[0], FileAccess.WRITE)
-		if f == null:
-			msg = "ERRORE: esportazione non riuscita"
-		else:
-			f.store_string(txt)
-			f.close()
-			msg = "Esportato in " + paths[0]
-		msg_t = 6.0
-	var err := DisplayServer.file_dialog_show("Esporta le modifiche", OS.get_executable_path().get_base_dir(), "w3d_edits.json", false, DisplayServer.FILE_DIALOG_MODE_SAVE_FILE, PackedStringArray(["*.json ; File JSON"]), cb)
-	if err != OK:
-		# niente finestra di sistema: copia accanto all'exe
-		var alt := OS.get_executable_path().get_base_dir().path_join("w3d_edits_export.json")
-		var f2 := FileAccess.open(alt, FileAccess.WRITE)
-		if f2 != null:
-			f2.store_string(txt)
-			f2.close()
-			msg = "Esportato in " + alt
-		else:
-			msg = "ERRORE: esportazione non riuscita"
-		msg_t = 6.0
 
 
 func _save() -> void:

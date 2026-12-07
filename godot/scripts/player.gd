@@ -167,7 +167,7 @@ func arm(k: String) -> float:
 
 ## potenza di un effetto di pozione attivo (0 se non attivo)
 func bv(k: String) -> float:
-	return float(bval.get(k, 0.0)) if buffs.has(k) else 0.0
+	return (float(bval.get(k, 0.0)) if buffs.has(k) else 0.0) + Anomalie.bonus(k)
 
 
 func crit_now() -> float:
@@ -904,7 +904,7 @@ func cast(slot: int) -> void:
 	match id:
 		"dardo":
 			main.spawn_parrow(position + Vector2(0, -6), aim, 210.0, bd() * 2.0 * sp, 0.9, 3, Color(0.7, 0.4, 1.0), {}, 0.0, true, true)
-			main.snd("swing")
+			main.snd2("incantesimo_dardo", "swing")
 		"nova":
 			for e in main.enemies.duplicate():
 				if e.position.distance_to(position) < 58.0 + e.radius:
@@ -915,7 +915,7 @@ func cast(slot: int) -> void:
 			shock(position, 60, Color(1.0, 0.55, 0.2))
 			shock(position, 40, Color(1.0, 0.85, 0.4))
 			main.shake(3.0)
-			main.snd("slam")
+			main.snd2("incantesimo_nova", "slam")
 		"fulmine":
 			var list: Array = main.enemies.duplicate()
 			list.sort_custom(func(a, b): return a.position.distance_to(position) < b.position.distance_to(position))
@@ -930,7 +930,7 @@ func cast(slot: int) -> void:
 				n += 1
 				if n >= targets:
 					break
-			main.snd("roar" if n > 0 else "swing")
+			main.snd2("incantesimo_fulmine", "roar" if n > 0 else "swing")
 		"gelo":
 			for e in main.enemies.duplicate():
 				var v: Vector2 = e.position - position
@@ -940,24 +940,24 @@ func cast(slot: int) -> void:
 			main.light_break(position + aim * 36.0, 30.0, 3)
 			main.burst(position + aim * 36.0, Color(0.6, 0.9, 1.0), 30, 60.0, 0.5)
 			shock(position + aim * 36.0, 30, Color(0.6, 0.9, 1.0))
-			main.snd("swing")
+			main.snd2("incantesimo_gelo", "swing")
 		"cura":
 			for al in main.allies:
 				al.heal(0.3)
 			hp = min(max_hp, hp + max_hp * 0.24 * (0.8 + 0.2 * sp) * (1.0 + 0.03 * a("fed")))
 			main.burst(position, Color(0.4, 1.0, 0.5), 24, 40.0, 0.6)
 			main.popup(position + Vector2(0, -16), "+", Color(0.4, 1.0, 0.5))
-			main.snd("drink")
+			main.snd2("incantesimo_cura", "drink")
 		"rigenera":
 			regen_t = 8.0
 			regen_rate = max_hp * 0.2 * (0.8 + 0.2 * sp) * (1.0 + 0.03 * a("fed")) / 8.0
 			main.burst(position, Color(0.4, 1.0, 0.5), 16, 30.0, 0.5)
-			main.snd("drink")
+			main.snd2("incantesimo_rigenera", "drink")
 		"scudo":
 			shield = 30.0 * sp * (1.0 + 0.03 * a("fed")) + 2.0 * lv
 			shield_t = 10.0
 			main.burst(position, Color(0.7, 0.9, 1.0), 20, 40.0, 0.5)
-			main.snd("bonfire")
+			main.snd2("incantesimo_scudo", "bonfire")
 
 
 ## onda d'urto in pixel art degli incantesimi

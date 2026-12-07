@@ -2,6 +2,13 @@ class_name Disegni
 ## I personaggi "disegnati male" (scenes/personaggi/<scena>.tscn): quale scena usa ogni tipo del gioco, e il suo
 ## ritratto (assets/ritratti/<scena>.png, fatto da scripts/ritratti_costruisci.gd) per bestiario, inventario e classi.
 
+## altezza dei personaggi disegnati rispetto alle scene (6 dic: piu' compatti e buffi, -25%; 7 dic riportata a -15%; solo l'altezza, le altre proporzioni restano)
+const ALTEZZA := 0.85
+## scene che NON si abbassano: canidi (bestia = lupo, volpe), volatili (uccello, corvo, pipistrello, arpia), i colossi dei boss,
+## il libro, la sagoma del sogno e il fuoco fatuo
+const SENZA_ALTEZZA := ["bestia", "volpe", "uccello", "corvo", "pipistrello", "arpia", "gargoyle_colosso", "gigante_ghiaccio", "colosso_brace",
+		"madre_melme", "libro_rituale", "sagoma_sogno", "fuoco_fatuo"]
+
 ## nemici, campioni e custodi (Enemy.kind)
 const NEMICI := {
 	"rat": "ratto", "kobold": "coboldo", "goblin": "goblin", "goblin_archer": "goblin_arciere", "goblin_shaman": "goblin_sciamano",
@@ -18,6 +25,8 @@ const NEMICI := {
 const PAESANI := {
 	"contadino": "contadino", "contadina": "contadina", "anziano": "anziano", "fabbro": "fabbro", "guardia": "guardia",
 	"monaco": "monaco", "bambino": "bambino", "cacciatore": "cacciatore",
+	# echi del Cronotone (echoes.gd)
+	"eco_tron": "eco_tron", "eco_tron_r": "eco_tron_r", "eco_tron_g": "eco_tron_g", "eco_marvin": "eco_marvin", "eco_vogon": "eco_vogon",
 }
 ## animali (Critter.kind)
 const ANIMALI := {"deer": "cervo", "rabbit": "coniglio", "bird": "uccello", "frog": "rana", "fox": "volpe", "rat": "ratto"}

@@ -52,7 +52,7 @@ static func spawn(m, r: Dictionary, big: bool) -> ChronoBubble:
 	b.position = pick_pos(m)
 	b.z_index = 40
 	b.spr = Sprite2D.new()
-	b.spr.texture = Game.tex("ch_" + str(r["id"]))
+	b.spr.texture = Game.tex("ch_" + str(r.get("tex", r["id"])))      # gli echi (echoes.gd) mostrano un oggetto qualunque nella bolla
 	b.spr.visible = false
 	var mx := maxf(b.spr.texture.get_width(), b.spr.texture.get_height())
 	b.spr.set_meta("k", (30.0 if big else 22.0) / mx)
@@ -134,6 +134,8 @@ func _process(dt: float) -> void:
 			impact_t = 0.0
 			done = true
 			Chrono.throw_impact(main, position, col)
+			if str(res.get("cls", "")) == "echo":       # un eco lanciato non si perde: compare dove la bolla scoppia
+				Echoes.arrive(main, str(res["id"]), position)
 		elif int(throw_t * 40.0) % 2 == 0:
 			main.burst(throw_world_position, col, 1, 18.0, 0.18)
 		queue_redraw()

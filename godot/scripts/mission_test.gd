@@ -247,6 +247,14 @@ static func _stages_to_barn(m) -> void:
 	await frames(m, 3)
 	check(m.journey_step() == 1, "parlando con l'anziano si passa alla pagina")
 	# 2. la pagina: la freccia porta a una pagina fuori dal fienile
+	# la freccia compare solo da vicino (la pagina e' nascosta): ci si accosta alla pagina piu' vicina
+	var pagine: Array = []
+	for p in m.props:
+		if is_instance_valid(p) and p is Prop and p.kind == "page" and not m.in_barn(p.cell):
+			pagine.append(p.position)
+	pagine.sort_custom(func(x, y): return (x as Vector2).distance_to(m.player.position) < (y as Vector2).distance_to(m.player.position))
+	if not pagine.is_empty():
+		m.player.position = (pagine[0] as Vector2) + Vector2(0, 40)
 	tg = Missions.target(m)
 	check(tg != null and not m.in_barn(Vector2i(((tg as Vector2) / 16.0).floor())), "la freccia porta a una pagina raggiungibile")
 	m.pages_found = maxi(1, m.pages_found)
@@ -471,6 +479,24 @@ static func _clearing(m) -> void:
 	step(m)
 	at(m, 71.2)
 	check(step(m) == "UNA VOCE LONTANA" or Story.flags(m).has("campana_suonata"), "un minuto dopo suona la campana")
+
+	# il gancio: quadrante, anziano, relitto; solo dopo la freccia porta alla campana
+	m.persist["journey"] = Missions.BELL_STAGE
+	Story.flags(m).erase(Gancio.FLAG)
+	if not Story.flags(m).has("dev_x"):
+		Story.flags(m)["dev_x"] = float(m.SEEDS[0].x + 30)
+		Story.flags(m)["dev_y"] = float(m.SEEDS[0].y)
+	for n in Gancio.FATTO:
+		var tg: Variant = Missions.target(m)
+		check(Gancio.passo(m) == n and tg != null, "gancio, passo %d: la freccia ha un bersaglio" % n)
+		if tg == null:
+			break
+		m.player.position = (tg as Vector2) + Vector2(0, 18)
+		m.state = "play"
+		Missions.update(m)
+		check(Gancio.passo(m) == n + 1 and m.state == "dialog", "gancio, passo %d: arrivando si chiude e parla" % n)
+		m.state = "play"
+	check(Gancio.fatto(m) and m.journey_step() == Missions.BELL_STAGE, "finito il gancio resta la campana")
 
 
 ## il rapimento vero: lontano dal villaggio la sequenza parte al minuto 1, non prima

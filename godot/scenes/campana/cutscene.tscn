@@ -1,0 +1,3630 @@
+[gd_scene format=4]
+
+[ext_resource type="Script" path="res://scripts/campana_cine.gd" id="1_8jv1w"]
+[ext_resource type="ArrayMesh" path="res://scenes/campana/mesh/presente_1.res" id="2_iguw7"]
+[ext_resource type="ArrayMesh" path="res://scenes/campana/mesh/presente_2.res" id="3_mrpxh"]
+[ext_resource type="ArrayMesh" path="res://scenes/campana/mesh/presente_3.res" id="4_v3yli"]
+[ext_resource type="ArrayMesh" path="res://scenes/campana/mesh/presente_4.res" id="5_dgxy4"]
+[ext_resource type="ArrayMesh" path="res://scenes/campana/mesh/presente_5.res" id="6_ve7r2"]
+[ext_resource type="ArrayMesh" path="res://scenes/campana/mesh/citta_1.res" id="7_l1igd"]
+[ext_resource type="ArrayMesh" path="res://scenes/campana/mesh/citta_2.res" id="8_odnmc"]
+[ext_resource type="ArrayMesh" path="res://scenes/campana/mesh/citta_3.res" id="9_ireyq"]
+[ext_resource type="ArrayMesh" path="res://scenes/campana/mesh/citta.res" id="10_jh6gx"]
+[ext_resource type="ArrayMesh" path="res://scenes/campana/mesh/deserto_1.res" id="11_8p1jn"]
+[ext_resource type="ArrayMesh" path="res://scenes/campana/mesh/deserto_2.res" id="12_ovjyr"]
+[ext_resource type="ArrayMesh" path="res://scenes/campana/mesh/bosco_secco.res" id="13_bwtci"]
+[ext_resource type="PackedScene" path="res://scenes/campana/torre.tscn" id="14_w8hnk"]
+[ext_resource type="AudioStream" path="res://audio/sogno/campana.wav" id="15_qj2sp"]
+[ext_resource type="AudioStream" path="res://audio/meteo/tuono.wav" id="16_iqvqc"]
+
+[sub_resource type="StandardMaterial3D" id="StandardMaterial3D_bx740"]
+cull_mode = 2
+shading_mode = 0
+disable_fog = true
+vertex_color_use_as_albedo = true
+
+[sub_resource type="StandardMaterial3D" id="StandardMaterial3D_qnfc1"]
+cull_mode = 2
+shading_mode = 0
+disable_fog = true
+vertex_color_use_as_albedo = true
+
+[sub_resource type="StandardMaterial3D" id="StandardMaterial3D_m25ge"]
+cull_mode = 2
+shading_mode = 0
+disable_fog = true
+vertex_color_use_as_albedo = true
+
+[sub_resource type="StandardMaterial3D" id="StandardMaterial3D_pykd2"]
+cull_mode = 2
+shading_mode = 0
+disable_fog = true
+vertex_color_use_as_albedo = true
+albedo_color = Color(0.9, 0.93, 1, 1)
+
+[sub_resource type="SphereMesh" id="SphereMesh_p0uiv"]
+radius = 8.0
+height = 16.0
+
+[sub_resource type="StandardMaterial3D" id="StandardMaterial3D_4w3dg"]
+cull_mode = 2
+shading_mode = 0
+disable_fog = true
+vertex_color_use_as_albedo = true
+
+[sub_resource type="StandardMaterial3D" id="StandardMaterial3D_d1tl4"]
+cull_mode = 2
+shading_mode = 0
+disable_fog = true
+vertex_color_use_as_albedo = true
+
+[sub_resource type="StandardMaterial3D" id="StandardMaterial3D_mimxi"]
+cull_mode = 2
+shading_mode = 0
+disable_fog = true
+vertex_color_use_as_albedo = true
+albedo_color = Color(0.17, 0.16, 0.17, 1)
+
+[sub_resource type="BoxMesh" id="BoxMesh_yool3"]
+size = Vector3(2.2, 0.16, 1.1)
+
+[sub_resource type="StandardMaterial3D" id="StandardMaterial3D_de6j4"]
+cull_mode = 2
+shading_mode = 0
+disable_fog = true
+vertex_color_use_as_albedo = true
+albedo_color = Color(0.17, 0.16, 0.17, 1)
+
+[sub_resource type="BoxMesh" id="BoxMesh_qnbsf"]
+size = Vector3(2.2, 0.16, 1.1)
+
+[sub_resource type="StandardMaterial3D" id="StandardMaterial3D_hcu8o"]
+cull_mode = 2
+shading_mode = 0
+disable_fog = true
+vertex_color_use_as_albedo = true
+albedo_color = Color(0.17, 0.16, 0.17, 1)
+
+[sub_resource type="BoxMesh" id="BoxMesh_ym6yc"]
+size = Vector3(2.2, 0.16, 1.1)
+
+[sub_resource type="StandardMaterial3D" id="StandardMaterial3D_hhjqp"]
+cull_mode = 2
+shading_mode = 0
+disable_fog = true
+vertex_color_use_as_albedo = true
+albedo_color = Color(0.17, 0.16, 0.17, 1)
+
+[sub_resource type="BoxMesh" id="BoxMesh_p48j0"]
+size = Vector3(2.2, 0.16, 1.1)
+
+[sub_resource type="StandardMaterial3D" id="StandardMaterial3D_n6w3j"]
+cull_mode = 2
+shading_mode = 0
+disable_fog = true
+vertex_color_use_as_albedo = true
+albedo_color = Color(0.17, 0.16, 0.17, 1)
+
+[sub_resource type="BoxMesh" id="BoxMesh_wer42"]
+size = Vector3(2.2, 0.16, 1.1)
+
+[sub_resource type="StandardMaterial3D" id="StandardMaterial3D_wa4nq"]
+cull_mode = 2
+shading_mode = 0
+disable_fog = true
+vertex_color_use_as_albedo = true
+albedo_color = Color(0.17, 0.16, 0.17, 1)
+
+[sub_resource type="BoxMesh" id="BoxMesh_ysdkn"]
+size = Vector3(2.2, 0.16, 1.1)
+
+[sub_resource type="StandardMaterial3D" id="StandardMaterial3D_ur1qi"]
+cull_mode = 2
+shading_mode = 0
+disable_fog = true
+vertex_color_use_as_albedo = true
+albedo_color = Color(0.17, 0.16, 0.17, 1)
+
+[sub_resource type="BoxMesh" id="BoxMesh_63mve"]
+size = Vector3(2.2, 0.16, 1.1)
+
+[sub_resource type="StandardMaterial3D" id="StandardMaterial3D_rtydw"]
+cull_mode = 2
+shading_mode = 0
+disable_fog = true
+vertex_color_use_as_albedo = true
+albedo_color = Color(0.17, 0.16, 0.17, 1)
+
+[sub_resource type="BoxMesh" id="BoxMesh_le4qv"]
+size = Vector3(2.2, 0.16, 1.1)
+
+[sub_resource type="StandardMaterial3D" id="StandardMaterial3D_lh7b1"]
+cull_mode = 2
+shading_mode = 0
+disable_fog = true
+vertex_color_use_as_albedo = true
+albedo_color = Color(0.17, 0.16, 0.17, 1)
+
+[sub_resource type="BoxMesh" id="BoxMesh_6blos"]
+size = Vector3(2.2, 0.16, 1.1)
+
+[sub_resource type="StandardMaterial3D" id="StandardMaterial3D_4afgr"]
+cull_mode = 2
+shading_mode = 0
+disable_fog = true
+vertex_color_use_as_albedo = true
+albedo_color = Color(0.17, 0.16, 0.17, 1)
+
+[sub_resource type="BoxMesh" id="BoxMesh_2lifs"]
+size = Vector3(2.2, 0.16, 1.1)
+
+[sub_resource type="StandardMaterial3D" id="StandardMaterial3D_jishx"]
+cull_mode = 2
+shading_mode = 0
+disable_fog = true
+vertex_color_use_as_albedo = true
+albedo_color = Color(0.17, 0.16, 0.17, 1)
+
+[sub_resource type="BoxMesh" id="BoxMesh_oy2h2"]
+size = Vector3(2.2, 0.16, 1.1)
+
+[sub_resource type="StandardMaterial3D" id="StandardMaterial3D_n2p7f"]
+cull_mode = 2
+shading_mode = 0
+disable_fog = true
+vertex_color_use_as_albedo = true
+albedo_color = Color(0.17, 0.16, 0.17, 1)
+
+[sub_resource type="BoxMesh" id="BoxMesh_yri4y"]
+size = Vector3(2.2, 0.16, 1.1)
+
+[sub_resource type="StandardMaterial3D" id="StandardMaterial3D_wesaf"]
+cull_mode = 2
+shading_mode = 0
+disable_fog = true
+vertex_color_use_as_albedo = true
+albedo_color = Color(0.17, 0.16, 0.17, 1)
+
+[sub_resource type="BoxMesh" id="BoxMesh_m23th"]
+size = Vector3(2.2, 0.16, 1.1)
+
+[sub_resource type="StandardMaterial3D" id="StandardMaterial3D_umqrl"]
+cull_mode = 2
+shading_mode = 0
+disable_fog = true
+vertex_color_use_as_albedo = true
+albedo_color = Color(0.17, 0.16, 0.17, 1)
+
+[sub_resource type="BoxMesh" id="BoxMesh_uycfy"]
+size = Vector3(2.2, 0.16, 1.1)
+
+[sub_resource type="StandardMaterial3D" id="StandardMaterial3D_3odf5"]
+cull_mode = 2
+shading_mode = 0
+disable_fog = true
+vertex_color_use_as_albedo = true
+albedo_color = Color(0.17, 0.16, 0.17, 1)
+
+[sub_resource type="BoxMesh" id="BoxMesh_xjv1n"]
+size = Vector3(2.2, 0.16, 1.1)
+
+[sub_resource type="StandardMaterial3D" id="StandardMaterial3D_k1ar6"]
+cull_mode = 2
+shading_mode = 0
+disable_fog = true
+vertex_color_use_as_albedo = true
+albedo_color = Color(0.17, 0.16, 0.17, 1)
+
+[sub_resource type="BoxMesh" id="BoxMesh_u1q6a"]
+size = Vector3(2.2, 0.16, 1.1)
+
+[sub_resource type="StandardMaterial3D" id="StandardMaterial3D_cw8d1"]
+cull_mode = 2
+shading_mode = 0
+disable_fog = true
+vertex_color_use_as_albedo = true
+albedo_color = Color(0.17, 0.16, 0.17, 1)
+
+[sub_resource type="BoxMesh" id="BoxMesh_6v5hc"]
+size = Vector3(2.2, 0.16, 1.1)
+
+[sub_resource type="StandardMaterial3D" id="StandardMaterial3D_71ubm"]
+cull_mode = 2
+shading_mode = 0
+disable_fog = true
+vertex_color_use_as_albedo = true
+albedo_color = Color(0.17, 0.16, 0.17, 1)
+
+[sub_resource type="BoxMesh" id="BoxMesh_jd2h7"]
+size = Vector3(2.2, 0.16, 1.1)
+
+[sub_resource type="StandardMaterial3D" id="StandardMaterial3D_3ubdx"]
+cull_mode = 2
+shading_mode = 0
+disable_fog = true
+vertex_color_use_as_albedo = true
+albedo_color = Color(0.17, 0.16, 0.17, 1)
+
+[sub_resource type="BoxMesh" id="BoxMesh_ugxfj"]
+size = Vector3(2.2, 0.16, 1.1)
+
+[sub_resource type="StandardMaterial3D" id="StandardMaterial3D_1emww"]
+cull_mode = 2
+shading_mode = 0
+disable_fog = true
+vertex_color_use_as_albedo = true
+albedo_color = Color(0.17, 0.16, 0.17, 1)
+
+[sub_resource type="BoxMesh" id="BoxMesh_kmumj"]
+size = Vector3(2.2, 0.16, 1.1)
+
+[sub_resource type="StandardMaterial3D" id="StandardMaterial3D_002y1"]
+cull_mode = 2
+shading_mode = 0
+disable_fog = true
+vertex_color_use_as_albedo = true
+albedo_color = Color(0.17, 0.16, 0.17, 1)
+
+[sub_resource type="BoxMesh" id="BoxMesh_xwii8"]
+size = Vector3(2.2, 0.16, 1.1)
+
+[sub_resource type="StandardMaterial3D" id="StandardMaterial3D_oyxrq"]
+cull_mode = 2
+shading_mode = 0
+disable_fog = true
+vertex_color_use_as_albedo = true
+albedo_color = Color(0.17, 0.16, 0.17, 1)
+
+[sub_resource type="BoxMesh" id="BoxMesh_awfop"]
+size = Vector3(2.2, 0.16, 1.1)
+
+[sub_resource type="StandardMaterial3D" id="StandardMaterial3D_asbb1"]
+cull_mode = 2
+shading_mode = 0
+disable_fog = true
+vertex_color_use_as_albedo = true
+albedo_color = Color(0.17, 0.16, 0.17, 1)
+
+[sub_resource type="BoxMesh" id="BoxMesh_n2rvm"]
+size = Vector3(2.2, 0.16, 1.1)
+
+[sub_resource type="StandardMaterial3D" id="StandardMaterial3D_fwxf8"]
+cull_mode = 2
+shading_mode = 0
+disable_fog = true
+vertex_color_use_as_albedo = true
+albedo_color = Color(0.17, 0.16, 0.17, 1)
+
+[sub_resource type="BoxMesh" id="BoxMesh_c1sr8"]
+size = Vector3(2.2, 0.16, 1.1)
+
+[sub_resource type="StandardMaterial3D" id="StandardMaterial3D_tbdy7"]
+cull_mode = 2
+shading_mode = 0
+disable_fog = true
+vertex_color_use_as_albedo = true
+albedo_color = Color(0.17, 0.16, 0.17, 1)
+
+[sub_resource type="BoxMesh" id="BoxMesh_arix0"]
+size = Vector3(2.2, 0.16, 1.1)
+
+[sub_resource type="StandardMaterial3D" id="StandardMaterial3D_cso8b"]
+cull_mode = 2
+shading_mode = 0
+disable_fog = true
+vertex_color_use_as_albedo = true
+albedo_color = Color(0.17, 0.16, 0.17, 1)
+
+[sub_resource type="BoxMesh" id="BoxMesh_it7ld"]
+size = Vector3(2.2, 0.16, 1.1)
+
+[sub_resource type="StandardMaterial3D" id="StandardMaterial3D_ymryl"]
+cull_mode = 2
+shading_mode = 0
+disable_fog = true
+vertex_color_use_as_albedo = true
+albedo_color = Color(0.17, 0.16, 0.17, 1)
+
+[sub_resource type="BoxMesh" id="BoxMesh_r3uhg"]
+size = Vector3(2.2, 0.16, 1.1)
+
+[sub_resource type="StandardMaterial3D" id="StandardMaterial3D_b51p8"]
+cull_mode = 2
+shading_mode = 0
+disable_fog = true
+vertex_color_use_as_albedo = true
+albedo_color = Color(0.17, 0.16, 0.17, 1)
+
+[sub_resource type="BoxMesh" id="BoxMesh_x3csj"]
+size = Vector3(2.2, 0.16, 1.1)
+
+[sub_resource type="StandardMaterial3D" id="StandardMaterial3D_de774"]
+cull_mode = 2
+shading_mode = 0
+disable_fog = true
+vertex_color_use_as_albedo = true
+albedo_color = Color(0.17, 0.16, 0.17, 1)
+
+[sub_resource type="BoxMesh" id="BoxMesh_3x8tc"]
+size = Vector3(2.2, 0.16, 1.1)
+
+[sub_resource type="StandardMaterial3D" id="StandardMaterial3D_84nou"]
+cull_mode = 2
+shading_mode = 0
+disable_fog = true
+vertex_color_use_as_albedo = true
+albedo_color = Color(0.17, 0.16, 0.17, 1)
+
+[sub_resource type="BoxMesh" id="BoxMesh_kth8g"]
+size = Vector3(2.2, 0.16, 1.1)
+
+[sub_resource type="StandardMaterial3D" id="StandardMaterial3D_itkv2"]
+cull_mode = 2
+shading_mode = 0
+disable_fog = true
+vertex_color_use_as_albedo = true
+albedo_color = Color(0.09, 0.085, 0.11, 1)
+
+[sub_resource type="BoxMesh" id="BoxMesh_gkggb"]
+size = Vector3(1.8, 6, 1.8)
+
+[sub_resource type="StandardMaterial3D" id="StandardMaterial3D_hn2lc"]
+cull_mode = 2
+shading_mode = 0
+disable_fog = true
+vertex_color_use_as_albedo = true
+albedo_color = Color(0.19, 0.09, 0.07, 1)
+
+[sub_resource type="PrismMesh" id="PrismMesh_7v71s"]
+size = Vector3(2.1599998, 3.2, 1.9799999)
+
+[sub_resource type="StandardMaterial3D" id="StandardMaterial3D_irjfq"]
+cull_mode = 2
+shading_mode = 0
+disable_fog = true
+vertex_color_use_as_albedo = true
+albedo_color = Color(1, 0.72, 0.28, 1)
+
+[sub_resource type="BoxMesh" id="BoxMesh_djj7o"]
+size = Vector3(0.4, 0.55, 0.4)
+
+[sub_resource type="StandardMaterial3D" id="StandardMaterial3D_xdko7"]
+cull_mode = 2
+shading_mode = 0
+disable_fog = true
+vertex_color_use_as_albedo = true
+albedo_color = Color(1, 0.72, 0.28, 1)
+
+[sub_resource type="StandardMaterial3D" id="StandardMaterial3D_5e1xc"]
+cull_mode = 2
+shading_mode = 0
+disable_fog = true
+vertex_color_use_as_albedo = true
+albedo_color = Color(0.09, 0.085, 0.11, 1)
+
+[sub_resource type="BoxMesh" id="BoxMesh_a4kku"]
+size = Vector3(2.465653, 1.6803505, 1.7911524)
+
+[sub_resource type="StandardMaterial3D" id="StandardMaterial3D_rr64o"]
+cull_mode = 2
+shading_mode = 0
+disable_fog = true
+vertex_color_use_as_albedo = true
+albedo_color = Color(0.19, 0.09, 0.07, 1)
+
+[sub_resource type="PrismMesh" id="PrismMesh_e178o"]
+size = Vector3(2.9587836, 1.2, 1.9702677)
+
+[sub_resource type="StandardMaterial3D" id="StandardMaterial3D_hkab3"]
+cull_mode = 2
+shading_mode = 0
+disable_fog = true
+vertex_color_use_as_albedo = true
+albedo_color = Color(1, 0.72, 0.28, 1)
+
+[sub_resource type="BoxMesh" id="BoxMesh_bn6kq"]
+size = Vector3(0.4, 0.55, 0.4)
+
+[sub_resource type="StandardMaterial3D" id="StandardMaterial3D_ns004"]
+cull_mode = 2
+shading_mode = 0
+disable_fog = true
+vertex_color_use_as_albedo = true
+albedo_color = Color(1, 0.72, 0.28, 1)
+
+[sub_resource type="StandardMaterial3D" id="StandardMaterial3D_glqj3"]
+cull_mode = 2
+shading_mode = 0
+disable_fog = true
+vertex_color_use_as_albedo = true
+albedo_color = Color(0.09, 0.085, 0.11, 1)
+
+[sub_resource type="BoxMesh" id="BoxMesh_bo475"]
+size = Vector3(2.6757102, 1.2212003, 1.7223371)
+
+[sub_resource type="StandardMaterial3D" id="StandardMaterial3D_qgmgh"]
+cull_mode = 2
+shading_mode = 0
+disable_fog = true
+vertex_color_use_as_albedo = true
+albedo_color = Color(0.19, 0.09, 0.07, 1)
+
+[sub_resource type="PrismMesh" id="PrismMesh_lhuw8"]
+size = Vector3(3.2108521, 1.2, 1.8945708)
+
+[sub_resource type="StandardMaterial3D" id="StandardMaterial3D_w02qb"]
+cull_mode = 2
+shading_mode = 0
+disable_fog = true
+vertex_color_use_as_albedo = true
+albedo_color = Color(1, 0.72, 0.28, 1)
+
+[sub_resource type="BoxMesh" id="BoxMesh_eiioj"]
+size = Vector3(0.4, 0.55, 0.4)
+
+[sub_resource type="StandardMaterial3D" id="StandardMaterial3D_1w42r"]
+cull_mode = 2
+shading_mode = 0
+disable_fog = true
+vertex_color_use_as_albedo = true
+albedo_color = Color(1, 0.72, 0.28, 1)
+
+[sub_resource type="StandardMaterial3D" id="StandardMaterial3D_3ctnx"]
+cull_mode = 2
+shading_mode = 0
+disable_fog = true
+vertex_color_use_as_albedo = true
+albedo_color = Color(0.09, 0.085, 0.11, 1)
+
+[sub_resource type="BoxMesh" id="BoxMesh_3tsnv"]
+size = Vector3(2.009206, 2.0331533, 1.6426262)
+
+[sub_resource type="StandardMaterial3D" id="StandardMaterial3D_titwe"]
+cull_mode = 2
+shading_mode = 0
+disable_fog = true
+vertex_color_use_as_albedo = true
+albedo_color = Color(0.19, 0.09, 0.07, 1)
+
+[sub_resource type="PrismMesh" id="PrismMesh_tdgk1"]
+size = Vector3(2.4110472, 1.2, 1.8068888)
+
+[sub_resource type="StandardMaterial3D" id="StandardMaterial3D_pfvye"]
+cull_mode = 2
+shading_mode = 0
+disable_fog = true
+vertex_color_use_as_albedo = true
+albedo_color = Color(1, 0.72, 0.28, 1)
+
+[sub_resource type="BoxMesh" id="BoxMesh_lbqg4"]
+size = Vector3(0.4, 0.55, 0.4)
+
+[sub_resource type="StandardMaterial3D" id="StandardMaterial3D_h2l8u"]
+cull_mode = 2
+shading_mode = 0
+disable_fog = true
+vertex_color_use_as_albedo = true
+albedo_color = Color(1, 0.72, 0.28, 1)
+
+[sub_resource type="StandardMaterial3D" id="StandardMaterial3D_2fesx"]
+cull_mode = 2
+shading_mode = 0
+disable_fog = true
+vertex_color_use_as_albedo = true
+albedo_color = Color(0.09, 0.085, 0.11, 1)
+
+[sub_resource type="BoxMesh" id="BoxMesh_iyrdh"]
+size = Vector3(2.5899816, 1.9577441, 2.345103)
+
+[sub_resource type="StandardMaterial3D" id="StandardMaterial3D_x0lxv"]
+cull_mode = 2
+shading_mode = 0
+disable_fog = true
+vertex_color_use_as_albedo = true
+albedo_color = Color(0.19, 0.09, 0.07, 1)
+
+[sub_resource type="PrismMesh" id="PrismMesh_sk7oq"]
+size = Vector3(3.1079779, 1.2, 2.5796132)
+
+[sub_resource type="StandardMaterial3D" id="StandardMaterial3D_7u3en"]
+cull_mode = 2
+shading_mode = 0
+disable_fog = true
+vertex_color_use_as_albedo = true
+albedo_color = Color(1, 0.72, 0.28, 1)
+
+[sub_resource type="BoxMesh" id="BoxMesh_b4c1a"]
+size = Vector3(0.4, 0.55, 0.4)
+
+[sub_resource type="StandardMaterial3D" id="StandardMaterial3D_dd5l5"]
+cull_mode = 2
+shading_mode = 0
+disable_fog = true
+vertex_color_use_as_albedo = true
+albedo_color = Color(0.09, 0.085, 0.11, 1)
+
+[sub_resource type="BoxMesh" id="BoxMesh_iyiuo"]
+size = Vector3(1.7037313, 1.3755772, 1.9320244)
+
+[sub_resource type="StandardMaterial3D" id="StandardMaterial3D_n21do"]
+cull_mode = 2
+shading_mode = 0
+disable_fog = true
+vertex_color_use_as_albedo = true
+albedo_color = Color(0.19, 0.09, 0.07, 1)
+
+[sub_resource type="PrismMesh" id="PrismMesh_d5uj8"]
+size = Vector3(2.0444775, 1.2, 2.1252267)
+
+[sub_resource type="StandardMaterial3D" id="StandardMaterial3D_rpovs"]
+cull_mode = 2
+shading_mode = 0
+disable_fog = true
+vertex_color_use_as_albedo = true
+albedo_color = Color(1, 0.72, 0.28, 1)
+
+[sub_resource type="BoxMesh" id="BoxMesh_0wnaf"]
+size = Vector3(0.4, 0.55, 0.4)
+
+[sub_resource type="StandardMaterial3D" id="StandardMaterial3D_jgfwh"]
+cull_mode = 2
+shading_mode = 0
+disable_fog = true
+vertex_color_use_as_albedo = true
+albedo_color = Color(1, 0.72, 0.28, 1)
+
+[sub_resource type="StandardMaterial3D" id="StandardMaterial3D_nf0af"]
+cull_mode = 2
+shading_mode = 0
+disable_fog = true
+vertex_color_use_as_albedo = true
+albedo_color = Color(0.09, 0.085, 0.11, 1)
+
+[sub_resource type="BoxMesh" id="BoxMesh_5f4c5"]
+size = Vector3(2.369233, 1.9224706, 1.9871113)
+
+[sub_resource type="StandardMaterial3D" id="StandardMaterial3D_tvrli"]
+cull_mode = 2
+shading_mode = 0
+disable_fog = true
+vertex_color_use_as_albedo = true
+albedo_color = Color(0.19, 0.09, 0.07, 1)
+
+[sub_resource type="PrismMesh" id="PrismMesh_1qt5p"]
+size = Vector3(2.8430796, 1.2, 2.1858225)
+
+[sub_resource type="StandardMaterial3D" id="StandardMaterial3D_iwwpr"]
+cull_mode = 2
+shading_mode = 0
+disable_fog = true
+vertex_color_use_as_albedo = true
+albedo_color = Color(1, 0.72, 0.28, 1)
+
+[sub_resource type="BoxMesh" id="BoxMesh_vn3sk"]
+size = Vector3(0.4, 0.55, 0.4)
+
+[sub_resource type="StandardMaterial3D" id="StandardMaterial3D_yt0dm"]
+cull_mode = 2
+shading_mode = 0
+disable_fog = true
+vertex_color_use_as_albedo = true
+albedo_color = Color(0.09, 0.085, 0.11, 1)
+
+[sub_resource type="BoxMesh" id="BoxMesh_4c3rp"]
+size = Vector3(2.5999925, 1.227873, 2.1480446)
+
+[sub_resource type="StandardMaterial3D" id="StandardMaterial3D_0lv20"]
+cull_mode = 2
+shading_mode = 0
+disable_fog = true
+vertex_color_use_as_albedo = true
+albedo_color = Color(0.19, 0.09, 0.07, 1)
+
+[sub_resource type="PrismMesh" id="PrismMesh_86738"]
+size = Vector3(3.119991, 1.2, 2.362849)
+
+[sub_resource type="StandardMaterial3D" id="StandardMaterial3D_0yxux"]
+cull_mode = 2
+shading_mode = 0
+disable_fog = true
+vertex_color_use_as_albedo = true
+albedo_color = Color(1, 0.72, 0.28, 1)
+
+[sub_resource type="BoxMesh" id="BoxMesh_cgike"]
+size = Vector3(0.4, 0.55, 0.4)
+
+[sub_resource type="StandardMaterial3D" id="StandardMaterial3D_7wglv"]
+cull_mode = 2
+shading_mode = 0
+disable_fog = true
+vertex_color_use_as_albedo = true
+albedo_color = Color(1, 0.72, 0.28, 1)
+
+[sub_resource type="StandardMaterial3D" id="StandardMaterial3D_g4f1b"]
+cull_mode = 2
+shading_mode = 0
+disable_fog = true
+vertex_color_use_as_albedo = true
+albedo_color = Color(0.09, 0.085, 0.11, 1)
+
+[sub_resource type="BoxMesh" id="BoxMesh_4f21l"]
+size = Vector3(2.2728353, 1.4096227, 2.080741)
+
+[sub_resource type="StandardMaterial3D" id="StandardMaterial3D_ja0ia"]
+cull_mode = 2
+shading_mode = 0
+disable_fog = true
+vertex_color_use_as_albedo = true
+albedo_color = Color(0.19, 0.09, 0.07, 1)
+
+[sub_resource type="PrismMesh" id="PrismMesh_m7bq6"]
+size = Vector3(2.7274022, 1.2, 2.288815)
+
+[sub_resource type="StandardMaterial3D" id="StandardMaterial3D_a4j87"]
+cull_mode = 2
+shading_mode = 0
+disable_fog = true
+vertex_color_use_as_albedo = true
+albedo_color = Color(1, 0.72, 0.28, 1)
+
+[sub_resource type="BoxMesh" id="BoxMesh_ywjd2"]
+size = Vector3(0.4, 0.55, 0.4)
+
+[sub_resource type="StandardMaterial3D" id="StandardMaterial3D_325sq"]
+cull_mode = 2
+shading_mode = 0
+disable_fog = true
+vertex_color_use_as_albedo = true
+albedo_color = Color(0.09, 0.085, 0.11, 1)
+
+[sub_resource type="BoxMesh" id="BoxMesh_ahx7t"]
+size = Vector3(1.8968525, 1.966214, 2.1435122)
+
+[sub_resource type="StandardMaterial3D" id="StandardMaterial3D_2dibi"]
+cull_mode = 2
+shading_mode = 0
+disable_fog = true
+vertex_color_use_as_albedo = true
+albedo_color = Color(0.19, 0.09, 0.07, 1)
+
+[sub_resource type="PrismMesh" id="PrismMesh_7xmrk"]
+size = Vector3(2.276223, 1.2, 2.3578634)
+
+[sub_resource type="StandardMaterial3D" id="StandardMaterial3D_kb1rr"]
+cull_mode = 2
+shading_mode = 0
+disable_fog = true
+vertex_color_use_as_albedo = true
+albedo_color = Color(1, 0.72, 0.28, 1)
+
+[sub_resource type="BoxMesh" id="BoxMesh_4uu31"]
+size = Vector3(0.4, 0.55, 0.4)
+
+[sub_resource type="StandardMaterial3D" id="StandardMaterial3D_vxxrs"]
+cull_mode = 2
+shading_mode = 0
+disable_fog = true
+vertex_color_use_as_albedo = true
+albedo_color = Color(0.09, 0.085, 0.11, 1)
+
+[sub_resource type="BoxMesh" id="BoxMesh_m6brf"]
+size = Vector3(1.8426638, 2.167434, 1.7720392)
+
+[sub_resource type="StandardMaterial3D" id="StandardMaterial3D_od2e7"]
+cull_mode = 2
+shading_mode = 0
+disable_fog = true
+vertex_color_use_as_albedo = true
+albedo_color = Color(0.19, 0.09, 0.07, 1)
+
+[sub_resource type="PrismMesh" id="PrismMesh_kh6hd"]
+size = Vector3(2.2111964, 1.2, 1.9492431)
+
+[sub_resource type="StandardMaterial3D" id="StandardMaterial3D_ero2h"]
+cull_mode = 2
+shading_mode = 0
+disable_fog = true
+vertex_color_use_as_albedo = true
+albedo_color = Color(1, 0.72, 0.28, 1)
+
+[sub_resource type="BoxMesh" id="BoxMesh_volws"]
+size = Vector3(0.4, 0.55, 0.4)
+
+[sub_resource type="StandardMaterial3D" id="StandardMaterial3D_lypyi"]
+cull_mode = 2
+shading_mode = 0
+disable_fog = true
+vertex_color_use_as_albedo = true
+albedo_color = Color(1, 0.72, 0.28, 1)
+
+[sub_resource type="StandardMaterial3D" id="StandardMaterial3D_gtb6c"]
+cull_mode = 2
+shading_mode = 0
+disable_fog = true
+vertex_color_use_as_albedo = true
+albedo_color = Color(0.09, 0.085, 0.11, 1)
+
+[sub_resource type="BoxMesh" id="BoxMesh_wbiug"]
+size = Vector3(2.6593328, 2.071267, 2.3545198)
+
+[sub_resource type="StandardMaterial3D" id="StandardMaterial3D_501hv"]
+cull_mode = 2
+shading_mode = 0
+disable_fog = true
+vertex_color_use_as_albedo = true
+albedo_color = Color(0.19, 0.09, 0.07, 1)
+
+[sub_resource type="PrismMesh" id="PrismMesh_544cw"]
+size = Vector3(3.1911993, 1.2, 2.5899718)
+
+[sub_resource type="StandardMaterial3D" id="StandardMaterial3D_wo6ky"]
+cull_mode = 2
+shading_mode = 0
+disable_fog = true
+vertex_color_use_as_albedo = true
+albedo_color = Color(1, 0.72, 0.28, 1)
+
+[sub_resource type="BoxMesh" id="BoxMesh_e44h2"]
+size = Vector3(0.4, 0.55, 0.4)
+
+[sub_resource type="StandardMaterial3D" id="StandardMaterial3D_14twk"]
+cull_mode = 2
+shading_mode = 0
+disable_fog = true
+vertex_color_use_as_albedo = true
+albedo_color = Color(0.09, 0.085, 0.11, 1)
+
+[sub_resource type="BoxMesh" id="BoxMesh_6eesv"]
+size = Vector3(1.745296, 1.5164421, 2.059091)
+
+[sub_resource type="StandardMaterial3D" id="StandardMaterial3D_3jjji"]
+cull_mode = 2
+shading_mode = 0
+disable_fog = true
+vertex_color_use_as_albedo = true
+albedo_color = Color(0.19, 0.09, 0.07, 1)
+
+[sub_resource type="PrismMesh" id="PrismMesh_v0g3y"]
+size = Vector3(2.094355, 1.2, 2.265)
+
+[sub_resource type="StandardMaterial3D" id="StandardMaterial3D_sijvb"]
+cull_mode = 2
+shading_mode = 0
+disable_fog = true
+vertex_color_use_as_albedo = true
+albedo_color = Color(1, 0.72, 0.28, 1)
+
+[sub_resource type="BoxMesh" id="BoxMesh_ql7fu"]
+size = Vector3(0.4, 0.55, 0.4)
+
+[sub_resource type="StandardMaterial3D" id="StandardMaterial3D_bdpgl"]
+cull_mode = 2
+shading_mode = 0
+disable_fog = true
+vertex_color_use_as_albedo = true
+albedo_color = Color(1, 0.72, 0.28, 1)
+
+[sub_resource type="StandardMaterial3D" id="StandardMaterial3D_vwlc6"]
+cull_mode = 2
+shading_mode = 0
+disable_fog = true
+vertex_color_use_as_albedo = true
+albedo_color = Color(0.09, 0.085, 0.11, 1)
+
+[sub_resource type="BoxMesh" id="BoxMesh_k7wtf"]
+size = Vector3(2.138703, 1.2915471, 1.8725202)
+
+[sub_resource type="StandardMaterial3D" id="StandardMaterial3D_g081e"]
+cull_mode = 2
+shading_mode = 0
+disable_fog = true
+vertex_color_use_as_albedo = true
+albedo_color = Color(0.19, 0.09, 0.07, 1)
+
+[sub_resource type="PrismMesh" id="PrismMesh_o88yf"]
+size = Vector3(2.5664437, 1.2, 2.0597723)
+
+[sub_resource type="StandardMaterial3D" id="StandardMaterial3D_xckwa"]
+cull_mode = 2
+shading_mode = 0
+disable_fog = true
+vertex_color_use_as_albedo = true
+albedo_color = Color(1, 0.72, 0.28, 1)
+
+[sub_resource type="BoxMesh" id="BoxMesh_xdqso"]
+size = Vector3(0.4, 0.55, 0.4)
+
+[sub_resource type="StandardMaterial3D" id="StandardMaterial3D_3uk1l"]
+cull_mode = 2
+shading_mode = 0
+disable_fog = true
+vertex_color_use_as_albedo = true
+albedo_color = Color(1, 0.72, 0.28, 1)
+
+[sub_resource type="StandardMaterial3D" id="StandardMaterial3D_r4djx"]
+cull_mode = 2
+shading_mode = 0
+disable_fog = true
+vertex_color_use_as_albedo = true
+albedo_color = Color(0.09, 0.085, 0.11, 1)
+
+[sub_resource type="BoxMesh" id="BoxMesh_t4ytj"]
+size = Vector3(2.5016904, 1.3338923, 1.7653655)
+
+[sub_resource type="StandardMaterial3D" id="StandardMaterial3D_qumq7"]
+cull_mode = 2
+shading_mode = 0
+disable_fog = true
+vertex_color_use_as_albedo = true
+albedo_color = Color(0.19, 0.09, 0.07, 1)
+
+[sub_resource type="PrismMesh" id="PrismMesh_fsgi3"]
+size = Vector3(3.0020285, 1.2, 1.941902)
+
+[sub_resource type="StandardMaterial3D" id="StandardMaterial3D_8hot1"]
+cull_mode = 2
+shading_mode = 0
+disable_fog = true
+vertex_color_use_as_albedo = true
+albedo_color = Color(1, 0.72, 0.28, 1)
+
+[sub_resource type="BoxMesh" id="BoxMesh_3jles"]
+size = Vector3(0.4, 0.55, 0.4)
+
+[sub_resource type="StandardMaterial3D" id="StandardMaterial3D_dfrvt"]
+cull_mode = 2
+shading_mode = 0
+disable_fog = true
+vertex_color_use_as_albedo = true
+albedo_color = Color(0.09, 0.085, 0.11, 1)
+
+[sub_resource type="BoxMesh" id="BoxMesh_u8nbv"]
+size = Vector3(2.7426972, 1.3024017, 2.34055)
+
+[sub_resource type="StandardMaterial3D" id="StandardMaterial3D_2tuuf"]
+cull_mode = 2
+shading_mode = 0
+disable_fog = true
+vertex_color_use_as_albedo = true
+albedo_color = Color(0.19, 0.09, 0.07, 1)
+
+[sub_resource type="PrismMesh" id="PrismMesh_dtodl"]
+size = Vector3(3.2912366, 1.2, 2.574605)
+
+[sub_resource type="StandardMaterial3D" id="StandardMaterial3D_4hd3i"]
+cull_mode = 2
+shading_mode = 0
+disable_fog = true
+vertex_color_use_as_albedo = true
+albedo_color = Color(1, 0.72, 0.28, 1)
+
+[sub_resource type="BoxMesh" id="BoxMesh_rpno4"]
+size = Vector3(0.4, 0.55, 0.4)
+
+[sub_resource type="StandardMaterial3D" id="StandardMaterial3D_xfrer"]
+cull_mode = 2
+shading_mode = 0
+disable_fog = true
+vertex_color_use_as_albedo = true
+albedo_color = Color(1, 0.72, 0.28, 1)
+
+[sub_resource type="StandardMaterial3D" id="StandardMaterial3D_r6qa7"]
+cull_mode = 2
+shading_mode = 0
+disable_fog = true
+vertex_color_use_as_albedo = true
+albedo_color = Color(0.09, 0.085, 0.11, 1)
+
+[sub_resource type="BoxMesh" id="BoxMesh_6ro5l"]
+size = Vector3(2.139235, 2.1329846, 1.8572211)
+
+[sub_resource type="StandardMaterial3D" id="StandardMaterial3D_kiy6s"]
+cull_mode = 2
+shading_mode = 0
+disable_fog = true
+vertex_color_use_as_albedo = true
+albedo_color = Color(0.19, 0.09, 0.07, 1)
+
+[sub_resource type="PrismMesh" id="PrismMesh_lspw5"]
+size = Vector3(2.567082, 1.2, 2.0429432)
+
+[sub_resource type="StandardMaterial3D" id="StandardMaterial3D_aub1p"]
+cull_mode = 2
+shading_mode = 0
+disable_fog = true
+vertex_color_use_as_albedo = true
+albedo_color = Color(1, 0.72, 0.28, 1)
+
+[sub_resource type="BoxMesh" id="BoxMesh_j640o"]
+size = Vector3(0.4, 0.55, 0.4)
+
+[sub_resource type="StandardMaterial3D" id="StandardMaterial3D_cogbh"]
+cull_mode = 2
+shading_mode = 0
+disable_fog = true
+vertex_color_use_as_albedo = true
+albedo_color = Color(1, 0.72, 0.28, 1)
+
+[sub_resource type="StandardMaterial3D" id="StandardMaterial3D_nbru7"]
+cull_mode = 2
+shading_mode = 0
+disable_fog = true
+vertex_color_use_as_albedo = true
+albedo_color = Color(0.09, 0.085, 0.11, 1)
+
+[sub_resource type="BoxMesh" id="BoxMesh_3joiv"]
+size = Vector3(1.6120595, 2.1499698, 2.0910244)
+
+[sub_resource type="StandardMaterial3D" id="StandardMaterial3D_xt45n"]
+cull_mode = 2
+shading_mode = 0
+disable_fog = true
+vertex_color_use_as_albedo = true
+albedo_color = Color(0.19, 0.09, 0.07, 1)
+
+[sub_resource type="PrismMesh" id="PrismMesh_88kaf"]
+size = Vector3(1.9344714, 1.2, 2.3001268)
+
+[sub_resource type="StandardMaterial3D" id="StandardMaterial3D_e6de4"]
+cull_mode = 2
+shading_mode = 0
+disable_fog = true
+vertex_color_use_as_albedo = true
+albedo_color = Color(1, 0.72, 0.28, 1)
+
+[sub_resource type="BoxMesh" id="BoxMesh_k67bi"]
+size = Vector3(0.4, 0.55, 0.4)
+
+[sub_resource type="StandardMaterial3D" id="StandardMaterial3D_o5arn"]
+cull_mode = 2
+shading_mode = 0
+disable_fog = true
+vertex_color_use_as_albedo = true
+albedo_color = Color(1, 0.72, 0.28, 1)
+
+[sub_resource type="StandardMaterial3D" id="StandardMaterial3D_5k820"]
+cull_mode = 2
+shading_mode = 0
+disable_fog = true
+vertex_color_use_as_albedo = true
+albedo_color = Color(0.09, 0.085, 0.11, 1)
+
+[sub_resource type="BoxMesh" id="BoxMesh_0ip7f"]
+size = Vector3(2.2963731, 1.3502411, 2.0901792)
+
+[sub_resource type="StandardMaterial3D" id="StandardMaterial3D_4qpuh"]
+cull_mode = 2
+shading_mode = 0
+disable_fog = true
+vertex_color_use_as_albedo = true
+albedo_color = Color(0.19, 0.09, 0.07, 1)
+
+[sub_resource type="PrismMesh" id="PrismMesh_6bkbk"]
+size = Vector3(2.7556477, 1.2, 2.2991972)
+
+[sub_resource type="StandardMaterial3D" id="StandardMaterial3D_2t8kq"]
+cull_mode = 2
+shading_mode = 0
+disable_fog = true
+vertex_color_use_as_albedo = true
+albedo_color = Color(1, 0.72, 0.28, 1)
+
+[sub_resource type="BoxMesh" id="BoxMesh_lj154"]
+size = Vector3(0.4, 0.55, 0.4)
+
+[sub_resource type="StandardMaterial3D" id="StandardMaterial3D_tahbf"]
+cull_mode = 2
+shading_mode = 0
+disable_fog = true
+vertex_color_use_as_albedo = true
+albedo_color = Color(1, 0.72, 0.28, 1)
+
+[sub_resource type="StandardMaterial3D" id="StandardMaterial3D_ij7vl"]
+cull_mode = 2
+shading_mode = 0
+disable_fog = true
+vertex_color_use_as_albedo = true
+albedo_color = Color(0.09, 0.085, 0.11, 1)
+
+[sub_resource type="BoxMesh" id="BoxMesh_66c67"]
+size = Vector3(2.1247065, 2.0377715, 1.6276249)
+
+[sub_resource type="StandardMaterial3D" id="StandardMaterial3D_hc6md"]
+cull_mode = 2
+shading_mode = 0
+disable_fog = true
+vertex_color_use_as_albedo = true
+albedo_color = Color(0.19, 0.09, 0.07, 1)
+
+[sub_resource type="PrismMesh" id="PrismMesh_lhtbh"]
+size = Vector3(2.5496478, 1.2, 1.7903874)
+
+[sub_resource type="StandardMaterial3D" id="StandardMaterial3D_pturl"]
+cull_mode = 2
+shading_mode = 0
+disable_fog = true
+vertex_color_use_as_albedo = true
+albedo_color = Color(1, 0.72, 0.28, 1)
+
+[sub_resource type="BoxMesh" id="BoxMesh_dnjg4"]
+size = Vector3(0.4, 0.55, 0.4)
+
+[sub_resource type="StandardMaterial3D" id="StandardMaterial3D_m8t80"]
+cull_mode = 2
+shading_mode = 0
+disable_fog = true
+vertex_color_use_as_albedo = true
+albedo_color = Color(1, 0.72, 0.28, 1)
+
+[sub_resource type="StandardMaterial3D" id="StandardMaterial3D_aoiiu"]
+cull_mode = 2
+shading_mode = 0
+disable_fog = true
+vertex_color_use_as_albedo = true
+albedo_color = Color(0.09, 0.085, 0.11, 1)
+
+[sub_resource type="BoxMesh" id="BoxMesh_asvhl"]
+size = Vector3(2.1784568, 1.8514988, 2.117573)
+
+[sub_resource type="StandardMaterial3D" id="StandardMaterial3D_oud8i"]
+cull_mode = 2
+shading_mode = 0
+disable_fog = true
+vertex_color_use_as_albedo = true
+albedo_color = Color(0.19, 0.09, 0.07, 1)
+
+[sub_resource type="PrismMesh" id="PrismMesh_gj0oq"]
+size = Vector3(2.6141481, 1.2, 2.3293304)
+
+[sub_resource type="StandardMaterial3D" id="StandardMaterial3D_r1cuh"]
+cull_mode = 2
+shading_mode = 0
+disable_fog = true
+vertex_color_use_as_albedo = true
+albedo_color = Color(1, 0.72, 0.28, 1)
+
+[sub_resource type="BoxMesh" id="BoxMesh_e34od"]
+size = Vector3(0.4, 0.55, 0.4)
+
+[sub_resource type="StandardMaterial3D" id="StandardMaterial3D_aro7q"]
+cull_mode = 2
+shading_mode = 0
+disable_fog = true
+vertex_color_use_as_albedo = true
+albedo_color = Color(1, 0.72, 0.28, 1)
+
+[sub_resource type="StandardMaterial3D" id="StandardMaterial3D_ovefg"]
+cull_mode = 2
+shading_mode = 0
+disable_fog = true
+vertex_color_use_as_albedo = true
+albedo_color = Color(0.09, 0.085, 0.11, 1)
+
+[sub_resource type="BoxMesh" id="BoxMesh_1vij3"]
+size = Vector3(2.1455727, 1.9705971, 2.1993654)
+
+[sub_resource type="StandardMaterial3D" id="StandardMaterial3D_lsc8f"]
+cull_mode = 2
+shading_mode = 0
+disable_fog = true
+vertex_color_use_as_albedo = true
+albedo_color = Color(0.19, 0.09, 0.07, 1)
+
+[sub_resource type="PrismMesh" id="PrismMesh_5d2sp"]
+size = Vector3(2.5746872, 1.2, 2.419302)
+
+[sub_resource type="StandardMaterial3D" id="StandardMaterial3D_0w1g1"]
+cull_mode = 2
+shading_mode = 0
+disable_fog = true
+vertex_color_use_as_albedo = true
+albedo_color = Color(1, 0.72, 0.28, 1)
+
+[sub_resource type="BoxMesh" id="BoxMesh_rmlmp"]
+size = Vector3(0.4, 0.55, 0.4)
+
+[sub_resource type="StandardMaterial3D" id="StandardMaterial3D_0g11o"]
+cull_mode = 2
+shading_mode = 0
+disable_fog = true
+vertex_color_use_as_albedo = true
+albedo_color = Color(1, 0.72, 0.28, 1)
+
+[sub_resource type="StandardMaterial3D" id="StandardMaterial3D_bmodl"]
+cull_mode = 2
+shading_mode = 0
+disable_fog = true
+vertex_color_use_as_albedo = true
+albedo_color = Color(0.09, 0.085, 0.11, 1)
+
+[sub_resource type="BoxMesh" id="BoxMesh_1mp8v"]
+size = Vector3(1.9072336, 1.4428216, 2.2186816)
+
+[sub_resource type="StandardMaterial3D" id="StandardMaterial3D_phdyu"]
+cull_mode = 2
+shading_mode = 0
+disable_fog = true
+vertex_color_use_as_albedo = true
+albedo_color = Color(0.19, 0.09, 0.07, 1)
+
+[sub_resource type="PrismMesh" id="PrismMesh_qdrca"]
+size = Vector3(2.2886803, 1.2, 2.4405499)
+
+[sub_resource type="StandardMaterial3D" id="StandardMaterial3D_k1d00"]
+cull_mode = 2
+shading_mode = 0
+disable_fog = true
+vertex_color_use_as_albedo = true
+albedo_color = Color(1, 0.72, 0.28, 1)
+
+[sub_resource type="BoxMesh" id="BoxMesh_osorh"]
+size = Vector3(0.4, 0.55, 0.4)
+
+[sub_resource type="StandardMaterial3D" id="StandardMaterial3D_yclcc"]
+cull_mode = 2
+shading_mode = 0
+disable_fog = true
+vertex_color_use_as_albedo = true
+albedo_color = Color(0.09, 0.085, 0.11, 1)
+
+[sub_resource type="BoxMesh" id="BoxMesh_jdimd"]
+size = Vector3(2.517899, 1.4158351, 2.3843055)
+
+[sub_resource type="StandardMaterial3D" id="StandardMaterial3D_lmxe8"]
+cull_mode = 2
+shading_mode = 0
+disable_fog = true
+vertex_color_use_as_albedo = true
+albedo_color = Color(0.19, 0.09, 0.07, 1)
+
+[sub_resource type="PrismMesh" id="PrismMesh_o5hqn"]
+size = Vector3(3.021479, 1.2, 2.622736)
+
+[sub_resource type="StandardMaterial3D" id="StandardMaterial3D_rdgji"]
+cull_mode = 2
+shading_mode = 0
+disable_fog = true
+vertex_color_use_as_albedo = true
+albedo_color = Color(1, 0.72, 0.28, 1)
+
+[sub_resource type="BoxMesh" id="BoxMesh_fcvbd"]
+size = Vector3(0.4, 0.55, 0.4)
+
+[sub_resource type="StandardMaterial3D" id="StandardMaterial3D_5oo8w"]
+cull_mode = 2
+shading_mode = 0
+disable_fog = true
+vertex_color_use_as_albedo = true
+albedo_color = Color(1, 0.72, 0.28, 1)
+
+[sub_resource type="StandardMaterial3D" id="StandardMaterial3D_pckax"]
+cull_mode = 2
+shading_mode = 0
+disable_fog = true
+vertex_color_use_as_albedo = true
+albedo_color = Color(0.09, 0.085, 0.11, 1)
+
+[sub_resource type="BoxMesh" id="BoxMesh_ie6if"]
+size = Vector3(2.5670667, 2.1334763, 1.6992638)
+
+[sub_resource type="StandardMaterial3D" id="StandardMaterial3D_xu50s"]
+cull_mode = 2
+shading_mode = 0
+disable_fog = true
+vertex_color_use_as_albedo = true
+albedo_color = Color(0.19, 0.09, 0.07, 1)
+
+[sub_resource type="PrismMesh" id="PrismMesh_tl4ud"]
+size = Vector3(3.08048, 1.2, 1.8691902)
+
+[sub_resource type="StandardMaterial3D" id="StandardMaterial3D_5kobm"]
+cull_mode = 2
+shading_mode = 0
+disable_fog = true
+vertex_color_use_as_albedo = true
+albedo_color = Color(1, 0.72, 0.28, 1)
+
+[sub_resource type="BoxMesh" id="BoxMesh_ncgxt"]
+size = Vector3(0.4, 0.55, 0.4)
+
+[sub_resource type="StandardMaterial3D" id="StandardMaterial3D_awqos"]
+cull_mode = 2
+shading_mode = 0
+disable_fog = true
+vertex_color_use_as_albedo = true
+albedo_color = Color(0.09, 0.085, 0.11, 1)
+
+[sub_resource type="BoxMesh" id="BoxMesh_xo02w"]
+size = Vector3(2.5502253, 1.3998733, 1.9743567)
+
+[sub_resource type="StandardMaterial3D" id="StandardMaterial3D_7gmmk"]
+cull_mode = 2
+shading_mode = 0
+disable_fog = true
+vertex_color_use_as_albedo = true
+albedo_color = Color(0.19, 0.09, 0.07, 1)
+
+[sub_resource type="PrismMesh" id="PrismMesh_sj6lm"]
+size = Vector3(3.0602703, 1.2, 2.1717923)
+
+[sub_resource type="StandardMaterial3D" id="StandardMaterial3D_t5qef"]
+cull_mode = 2
+shading_mode = 0
+disable_fog = true
+vertex_color_use_as_albedo = true
+albedo_color = Color(1, 0.72, 0.28, 1)
+
+[sub_resource type="BoxMesh" id="BoxMesh_rr3di"]
+size = Vector3(0.4, 0.55, 0.4)
+
+[sub_resource type="StandardMaterial3D" id="StandardMaterial3D_ujklu"]
+cull_mode = 2
+shading_mode = 0
+disable_fog = true
+vertex_color_use_as_albedo = true
+albedo_color = Color(0.09, 0.085, 0.11, 1)
+
+[sub_resource type="BoxMesh" id="BoxMesh_xlkkf"]
+size = Vector3(1.880402, 1.7264985, 2.271173)
+
+[sub_resource type="StandardMaterial3D" id="StandardMaterial3D_xs262"]
+cull_mode = 2
+shading_mode = 0
+disable_fog = true
+vertex_color_use_as_albedo = true
+albedo_color = Color(0.19, 0.09, 0.07, 1)
+
+[sub_resource type="PrismMesh" id="PrismMesh_r2ght"]
+size = Vector3(2.2564824, 1.2, 2.4982903)
+
+[sub_resource type="StandardMaterial3D" id="StandardMaterial3D_0yksl"]
+cull_mode = 2
+shading_mode = 0
+disable_fog = true
+vertex_color_use_as_albedo = true
+albedo_color = Color(1, 0.72, 0.28, 1)
+
+[sub_resource type="BoxMesh" id="BoxMesh_u15a7"]
+size = Vector3(0.4, 0.55, 0.4)
+
+[sub_resource type="StandardMaterial3D" id="StandardMaterial3D_60kwt"]
+cull_mode = 2
+shading_mode = 0
+disable_fog = true
+vertex_color_use_as_albedo = true
+albedo_color = Color(1, 0.72, 0.28, 1)
+
+[sub_resource type="StandardMaterial3D" id="StandardMaterial3D_cnymy"]
+cull_mode = 2
+shading_mode = 0
+disable_fog = true
+vertex_color_use_as_albedo = true
+albedo_color = Color(0.09, 0.085, 0.11, 1)
+
+[sub_resource type="BoxMesh" id="BoxMesh_82ace"]
+size = Vector3(1.7286706, 1.2652304, 2.1776898)
+
+[sub_resource type="StandardMaterial3D" id="StandardMaterial3D_l0ip3"]
+cull_mode = 2
+shading_mode = 0
+disable_fog = true
+vertex_color_use_as_albedo = true
+albedo_color = Color(0.19, 0.09, 0.07, 1)
+
+[sub_resource type="PrismMesh" id="PrismMesh_cnfmo"]
+size = Vector3(2.0744047, 1.2, 2.3954587)
+
+[sub_resource type="StandardMaterial3D" id="StandardMaterial3D_3okly"]
+cull_mode = 2
+shading_mode = 0
+disable_fog = true
+vertex_color_use_as_albedo = true
+albedo_color = Color(1, 0.72, 0.28, 1)
+
+[sub_resource type="BoxMesh" id="BoxMesh_isq8c"]
+size = Vector3(0.4, 0.55, 0.4)
+
+[sub_resource type="StandardMaterial3D" id="StandardMaterial3D_nign0"]
+cull_mode = 2
+shading_mode = 0
+disable_fog = true
+vertex_color_use_as_albedo = true
+albedo_color = Color(1, 0.72, 0.28, 1)
+
+[sub_resource type="StandardMaterial3D" id="StandardMaterial3D_1naal"]
+cull_mode = 2
+shading_mode = 0
+disable_fog = true
+vertex_color_use_as_albedo = true
+albedo_color = Color(0.09, 0.085, 0.11, 1)
+
+[sub_resource type="BoxMesh" id="BoxMesh_6oo1r"]
+size = Vector3(1.9060777, 1.7212486, 2.172267)
+
+[sub_resource type="StandardMaterial3D" id="StandardMaterial3D_3vdhy"]
+cull_mode = 2
+shading_mode = 0
+disable_fog = true
+vertex_color_use_as_albedo = true
+albedo_color = Color(0.19, 0.09, 0.07, 1)
+
+[sub_resource type="PrismMesh" id="PrismMesh_dyfc2"]
+size = Vector3(2.2872932, 1.2, 2.3894937)
+
+[sub_resource type="StandardMaterial3D" id="StandardMaterial3D_to6h4"]
+cull_mode = 2
+shading_mode = 0
+disable_fog = true
+vertex_color_use_as_albedo = true
+albedo_color = Color(1, 0.72, 0.28, 1)
+
+[sub_resource type="BoxMesh" id="BoxMesh_mo1cw"]
+size = Vector3(0.4, 0.55, 0.4)
+
+[sub_resource type="StandardMaterial3D" id="StandardMaterial3D_udewv"]
+cull_mode = 2
+shading_mode = 0
+disable_fog = true
+vertex_color_use_as_albedo = true
+albedo_color = Color(0.09, 0.085, 0.11, 1)
+
+[sub_resource type="BoxMesh" id="BoxMesh_4k5dh"]
+size = Vector3(2.552328, 1.2634807, 1.8224894)
+
+[sub_resource type="StandardMaterial3D" id="StandardMaterial3D_o4if5"]
+cull_mode = 2
+shading_mode = 0
+disable_fog = true
+vertex_color_use_as_albedo = true
+albedo_color = Color(0.19, 0.09, 0.07, 1)
+
+[sub_resource type="PrismMesh" id="PrismMesh_wwsf1"]
+size = Vector3(3.0627937, 1.2, 2.0047383)
+
+[sub_resource type="StandardMaterial3D" id="StandardMaterial3D_jorg7"]
+cull_mode = 2
+shading_mode = 0
+disable_fog = true
+vertex_color_use_as_albedo = true
+albedo_color = Color(1, 0.72, 0.28, 1)
+
+[sub_resource type="BoxMesh" id="BoxMesh_ytmnb"]
+size = Vector3(0.4, 0.55, 0.4)
+
+[sub_resource type="StandardMaterial3D" id="StandardMaterial3D_r15qx"]
+cull_mode = 2
+shading_mode = 0
+disable_fog = true
+vertex_color_use_as_albedo = true
+albedo_color = Color(0.09, 0.085, 0.11, 1)
+
+[sub_resource type="BoxMesh" id="BoxMesh_vyehx"]
+size = Vector3(1.8847779, 1.9178221, 1.8215914)
+
+[sub_resource type="StandardMaterial3D" id="StandardMaterial3D_5s4ni"]
+cull_mode = 2
+shading_mode = 0
+disable_fog = true
+vertex_color_use_as_albedo = true
+albedo_color = Color(0.19, 0.09, 0.07, 1)
+
+[sub_resource type="PrismMesh" id="PrismMesh_dyp5c"]
+size = Vector3(2.2617335, 1.2, 2.0037506)
+
+[sub_resource type="StandardMaterial3D" id="StandardMaterial3D_22gas"]
+cull_mode = 2
+shading_mode = 0
+disable_fog = true
+vertex_color_use_as_albedo = true
+albedo_color = Color(1, 0.72, 0.28, 1)
+
+[sub_resource type="BoxMesh" id="BoxMesh_6q52i"]
+size = Vector3(0.4, 0.55, 0.4)
+
+[sub_resource type="StandardMaterial3D" id="StandardMaterial3D_g7dht"]
+cull_mode = 2
+shading_mode = 0
+disable_fog = true
+vertex_color_use_as_albedo = true
+albedo_color = Color(0.09, 0.085, 0.11, 1)
+
+[sub_resource type="BoxMesh" id="BoxMesh_1mvhp"]
+size = Vector3(2.1499205, 2.1436245, 2.3219385)
+
+[sub_resource type="StandardMaterial3D" id="StandardMaterial3D_58sdt"]
+cull_mode = 2
+shading_mode = 0
+disable_fog = true
+vertex_color_use_as_albedo = true
+albedo_color = Color(0.19, 0.09, 0.07, 1)
+
+[sub_resource type="PrismMesh" id="PrismMesh_qhn7t"]
+size = Vector3(2.5799046, 1.2, 2.5541325)
+
+[sub_resource type="StandardMaterial3D" id="StandardMaterial3D_jn7dx"]
+cull_mode = 2
+shading_mode = 0
+disable_fog = true
+vertex_color_use_as_albedo = true
+albedo_color = Color(1, 0.72, 0.28, 1)
+
+[sub_resource type="BoxMesh" id="BoxMesh_y14j2"]
+size = Vector3(0.4, 0.55, 0.4)
+
+[sub_resource type="StandardMaterial3D" id="StandardMaterial3D_e6lrw"]
+cull_mode = 2
+shading_mode = 0
+disable_fog = true
+vertex_color_use_as_albedo = true
+albedo_color = Color(0.09, 0.085, 0.11, 1)
+
+[sub_resource type="BoxMesh" id="BoxMesh_1rpwv"]
+size = Vector3(2.551477, 2.1807709, 2.120132)
+
+[sub_resource type="StandardMaterial3D" id="StandardMaterial3D_ba7cr"]
+cull_mode = 2
+shading_mode = 0
+disable_fog = true
+vertex_color_use_as_albedo = true
+albedo_color = Color(0.19, 0.09, 0.07, 1)
+
+[sub_resource type="PrismMesh" id="PrismMesh_ax3hj"]
+size = Vector3(3.0617723, 1.2, 2.3321452)
+
+[sub_resource type="StandardMaterial3D" id="StandardMaterial3D_x7nle"]
+cull_mode = 2
+shading_mode = 0
+disable_fog = true
+vertex_color_use_as_albedo = true
+albedo_color = Color(1, 0.72, 0.28, 1)
+
+[sub_resource type="BoxMesh" id="BoxMesh_25xja"]
+size = Vector3(0.4, 0.55, 0.4)
+
+[sub_resource type="StandardMaterial3D" id="StandardMaterial3D_ovbti"]
+cull_mode = 2
+shading_mode = 0
+disable_fog = true
+vertex_color_use_as_albedo = true
+albedo_color = Color(0.09, 0.085, 0.11, 1)
+
+[sub_resource type="BoxMesh" id="BoxMesh_12xyo"]
+size = Vector3(2.472546, 1.9818132, 1.6324753)
+
+[sub_resource type="StandardMaterial3D" id="StandardMaterial3D_i7bpq"]
+cull_mode = 2
+shading_mode = 0
+disable_fog = true
+vertex_color_use_as_albedo = true
+albedo_color = Color(0.19, 0.09, 0.07, 1)
+
+[sub_resource type="PrismMesh" id="PrismMesh_i1wc0"]
+size = Vector3(2.9670553, 1.2, 1.7957228)
+
+[sub_resource type="StandardMaterial3D" id="StandardMaterial3D_uk4kt"]
+cull_mode = 2
+shading_mode = 0
+disable_fog = true
+vertex_color_use_as_albedo = true
+albedo_color = Color(1, 0.72, 0.28, 1)
+
+[sub_resource type="BoxMesh" id="BoxMesh_2xxce"]
+size = Vector3(0.4, 0.55, 0.4)
+
+[sub_resource type="StandardMaterial3D" id="StandardMaterial3D_7rwkq"]
+cull_mode = 2
+shading_mode = 0
+disable_fog = true
+vertex_color_use_as_albedo = true
+
+[sub_resource type="StandardMaterial3D" id="StandardMaterial3D_2f43j"]
+cull_mode = 2
+shading_mode = 0
+disable_fog = true
+vertex_color_use_as_albedo = true
+
+[sub_resource type="StandardMaterial3D" id="StandardMaterial3D_c6flg"]
+cull_mode = 2
+shading_mode = 0
+disable_fog = true
+vertex_color_use_as_albedo = true
+
+[sub_resource type="StandardMaterial3D" id="StandardMaterial3D_cbpfm"]
+cull_mode = 2
+shading_mode = 0
+disable_fog = true
+vertex_color_use_as_albedo = true
+albedo_color = Color(0.9, 0.93, 1, 1)
+
+[sub_resource type="SphereMesh" id="SphereMesh_mygut"]
+radius = 8.0
+height = 16.0
+
+[sub_resource type="StandardMaterial3D" id="StandardMaterial3D_ssfiw"]
+cull_mode = 2
+shading_mode = 0
+disable_fog = true
+vertex_color_use_as_albedo = true
+
+[sub_resource type="StandardMaterial3D" id="StandardMaterial3D_3pim8"]
+transparency = 1
+blend_mode = 1
+cull_mode = 2
+shading_mode = 0
+disable_fog = true
+albedo_color = Color(0.4, 0.75, 1, 0.09)
+
+[sub_resource type="CylinderMesh" id="CylinderMesh_qvrhl"]
+top_radius = 11.0
+bottom_radius = 0.2
+height = 240.0
+cap_top = false
+cap_bottom = false
+
+[sub_resource type="StandardMaterial3D" id="StandardMaterial3D_q0c4w"]
+transparency = 1
+blend_mode = 1
+cull_mode = 2
+shading_mode = 0
+disable_fog = true
+albedo_color = Color(0.4, 0.75, 1, 0.09)
+
+[sub_resource type="CylinderMesh" id="CylinderMesh_7at2j"]
+top_radius = 11.0
+bottom_radius = 0.2
+height = 240.0
+cap_top = false
+cap_bottom = false
+
+[sub_resource type="StandardMaterial3D" id="StandardMaterial3D_wd75h"]
+transparency = 1
+blend_mode = 1
+cull_mode = 2
+shading_mode = 0
+disable_fog = true
+albedo_color = Color(0.4, 0.75, 1, 0.09)
+
+[sub_resource type="CylinderMesh" id="CylinderMesh_bpj5u"]
+top_radius = 11.0
+bottom_radius = 0.2
+height = 240.0
+cap_top = false
+cap_bottom = false
+
+[sub_resource type="StandardMaterial3D" id="StandardMaterial3D_w16ny"]
+cull_mode = 2
+shading_mode = 0
+disable_fog = true
+vertex_color_use_as_albedo = true
+
+[sub_resource type="Gradient" id="Gradient_o107n"]
+offsets = PackedFloat32Array(0, 0.3, 0.45, 0.52, 1)
+colors = PackedColorArray(0.25, 0.07, 0.09, 1, 0.72, 0.22, 0.08, 1, 1, 0.62, 0.22, 1, 1, 0.7, 0.3, 1, 0.5, 0.2, 0.08, 1)
+
+[sub_resource type="GradientTexture2D" id="GradientTexture2D_c6l5v"]
+gradient = SubResource("Gradient_o107n")
+width = 8
+height = 256
+fill_to = Vector2(0, 1)
+
+[sub_resource type="StandardMaterial3D" id="StandardMaterial3D_bqk1m"]
+cull_mode = 2
+shading_mode = 0
+disable_fog = true
+albedo_texture = SubResource("GradientTexture2D_c6l5v")
+
+[sub_resource type="SphereMesh" id="SphereMesh_lmw3w"]
+radius = 230.0
+height = 460.0
+
+[sub_resource type="StandardMaterial3D" id="StandardMaterial3D_s1nj2"]
+cull_mode = 2
+shading_mode = 0
+disable_fog = true
+vertex_color_use_as_albedo = true
+albedo_color = Color(1, 0.9, 0.6, 1)
+
+[sub_resource type="SphereMesh" id="SphereMesh_ae5s4"]
+radius = 34.0
+height = 68.0
+radial_segments = 48
+rings = 24
+
+[sub_resource type="StandardMaterial3D" id="StandardMaterial3D_5uh7j"]
+cull_mode = 2
+shading_mode = 0
+disable_fog = true
+vertex_color_use_as_albedo = true
+
+[sub_resource type="StandardMaterial3D" id="StandardMaterial3D_12usm"]
+cull_mode = 2
+shading_mode = 0
+disable_fog = true
+vertex_color_use_as_albedo = true
+albedo_color = Color(0.035, 0.055, 0.095, 1)
+
+[sub_resource type="BoxMesh" id="BoxMesh_0l1d4"]
+size = Vector3(3, 17, 3)
+
+[sub_resource type="StandardMaterial3D" id="StandardMaterial3D_whs1u"]
+cull_mode = 2
+shading_mode = 0
+disable_fog = true
+vertex_color_use_as_albedo = true
+albedo_color = Color(0.09, 0.13, 0.2, 1)
+
+[sub_resource type="BoxMesh" id="BoxMesh_g8l6q"]
+size = Vector3(0.4, 0.65, 0.4)
+
+[sub_resource type="StandardMaterial3D" id="StandardMaterial3D_3k1i4"]
+cull_mode = 2
+shading_mode = 0
+disable_fog = true
+vertex_color_use_as_albedo = true
+albedo_color = Color(0.09, 0.13, 0.2, 1)
+
+[sub_resource type="BoxMesh" id="BoxMesh_ogp1e"]
+size = Vector3(0.4, 0.65, 0.4)
+
+[sub_resource type="StandardMaterial3D" id="StandardMaterial3D_7lom6"]
+cull_mode = 2
+shading_mode = 0
+disable_fog = true
+vertex_color_use_as_albedo = true
+albedo_color = Color(0.09, 0.13, 0.2, 1)
+
+[sub_resource type="BoxMesh" id="BoxMesh_ayd1f"]
+size = Vector3(0.4, 0.65, 0.4)
+
+[sub_resource type="StandardMaterial3D" id="StandardMaterial3D_gr5yw"]
+cull_mode = 2
+shading_mode = 0
+disable_fog = true
+vertex_color_use_as_albedo = true
+albedo_color = Color(0.09, 0.13, 0.2, 1)
+
+[sub_resource type="BoxMesh" id="BoxMesh_0g6ts"]
+size = Vector3(0.4, 0.65, 0.4)
+
+[sub_resource type="StandardMaterial3D" id="StandardMaterial3D_xgwl2"]
+cull_mode = 2
+shading_mode = 0
+disable_fog = true
+vertex_color_use_as_albedo = true
+albedo_color = Color(0.09, 0.13, 0.2, 1)
+
+[sub_resource type="BoxMesh" id="BoxMesh_qs0a8"]
+size = Vector3(0.4, 0.65, 0.4)
+
+[sub_resource type="StandardMaterial3D" id="StandardMaterial3D_bhybs"]
+cull_mode = 2
+shading_mode = 0
+disable_fog = true
+vertex_color_use_as_albedo = true
+albedo_color = Color(0.09, 0.13, 0.2, 1)
+
+[sub_resource type="BoxMesh" id="BoxMesh_w508s"]
+size = Vector3(0.4, 0.65, 0.4)
+
+[sub_resource type="StandardMaterial3D" id="StandardMaterial3D_fsb0i"]
+cull_mode = 2
+shading_mode = 0
+disable_fog = true
+vertex_color_use_as_albedo = true
+albedo_color = Color(0.09, 0.13, 0.2, 1)
+
+[sub_resource type="BoxMesh" id="BoxMesh_ixql7"]
+size = Vector3(0.4, 0.65, 0.4)
+
+[sub_resource type="StandardMaterial3D" id="StandardMaterial3D_b6wft"]
+cull_mode = 2
+shading_mode = 0
+disable_fog = true
+vertex_color_use_as_albedo = true
+albedo_color = Color(0.09, 0.13, 0.2, 1)
+
+[sub_resource type="BoxMesh" id="BoxMesh_nvc5m"]
+size = Vector3(0.4, 0.65, 0.4)
+
+[sub_resource type="StandardMaterial3D" id="StandardMaterial3D_e5r7x"]
+cull_mode = 2
+shading_mode = 0
+disable_fog = true
+vertex_color_use_as_albedo = true
+albedo_color = Color(0.09, 0.13, 0.2, 1)
+
+[sub_resource type="BoxMesh" id="BoxMesh_ajsuw"]
+size = Vector3(0.4, 0.65, 0.4)
+
+[sub_resource type="StandardMaterial3D" id="StandardMaterial3D_12rmh"]
+cull_mode = 2
+shading_mode = 0
+disable_fog = true
+vertex_color_use_as_albedo = true
+albedo_color = Color(0.09, 0.13, 0.2, 1)
+
+[sub_resource type="BoxMesh" id="BoxMesh_int3r"]
+size = Vector3(0.4, 0.65, 0.4)
+
+[sub_resource type="StandardMaterial3D" id="StandardMaterial3D_giu50"]
+cull_mode = 2
+shading_mode = 0
+disable_fog = true
+vertex_color_use_as_albedo = true
+albedo_color = Color(0.09, 0.13, 0.2, 1)
+
+[sub_resource type="BoxMesh" id="BoxMesh_e20b0"]
+size = Vector3(0.4, 0.65, 0.4)
+
+[sub_resource type="StandardMaterial3D" id="StandardMaterial3D_04yrk"]
+cull_mode = 2
+shading_mode = 0
+disable_fog = true
+vertex_color_use_as_albedo = true
+albedo_color = Color(0.09, 0.13, 0.2, 1)
+
+[sub_resource type="BoxMesh" id="BoxMesh_p1sw5"]
+size = Vector3(0.4, 0.65, 0.4)
+
+[sub_resource type="StandardMaterial3D" id="StandardMaterial3D_wfj30"]
+cull_mode = 2
+shading_mode = 0
+disable_fog = true
+vertex_color_use_as_albedo = true
+albedo_color = Color(0.09, 0.13, 0.2, 1)
+
+[sub_resource type="BoxMesh" id="BoxMesh_3iafg"]
+size = Vector3(0.4, 0.65, 0.4)
+
+[sub_resource type="StandardMaterial3D" id="StandardMaterial3D_vas4c"]
+cull_mode = 2
+shading_mode = 0
+disable_fog = true
+vertex_color_use_as_albedo = true
+albedo_color = Color(0.09, 0.13, 0.2, 1)
+
+[sub_resource type="BoxMesh" id="BoxMesh_f7nys"]
+size = Vector3(0.4, 0.65, 0.4)
+
+[sub_resource type="StandardMaterial3D" id="StandardMaterial3D_58ic6"]
+cull_mode = 2
+shading_mode = 0
+disable_fog = true
+vertex_color_use_as_albedo = true
+albedo_color = Color(0.09, 0.13, 0.2, 1)
+
+[sub_resource type="BoxMesh" id="BoxMesh_hebyx"]
+size = Vector3(0.4, 0.65, 0.4)
+
+[sub_resource type="StandardMaterial3D" id="StandardMaterial3D_m1jfe"]
+cull_mode = 2
+shading_mode = 0
+disable_fog = true
+vertex_color_use_as_albedo = true
+albedo_color = Color(0.09, 0.13, 0.2, 1)
+
+[sub_resource type="BoxMesh" id="BoxMesh_qchie"]
+size = Vector3(0.4, 0.65, 0.4)
+
+[sub_resource type="StandardMaterial3D" id="StandardMaterial3D_8yp8a"]
+cull_mode = 2
+shading_mode = 0
+disable_fog = true
+vertex_color_use_as_albedo = true
+albedo_color = Color(0.09, 0.13, 0.2, 1)
+
+[sub_resource type="BoxMesh" id="BoxMesh_yf2t4"]
+size = Vector3(0.4, 0.65, 0.4)
+
+[sub_resource type="StandardMaterial3D" id="StandardMaterial3D_nnajm"]
+cull_mode = 2
+shading_mode = 0
+disable_fog = true
+vertex_color_use_as_albedo = true
+albedo_color = Color(0.09, 0.13, 0.2, 1)
+
+[sub_resource type="BoxMesh" id="BoxMesh_5xykm"]
+size = Vector3(0.4, 0.65, 0.4)
+
+[sub_resource type="StandardMaterial3D" id="StandardMaterial3D_p718i"]
+cull_mode = 2
+shading_mode = 0
+disable_fog = true
+vertex_color_use_as_albedo = true
+albedo_color = Color(0.09, 0.13, 0.2, 1)
+
+[sub_resource type="BoxMesh" id="BoxMesh_jxpkx"]
+size = Vector3(0.4, 0.65, 0.4)
+
+[sub_resource type="StandardMaterial3D" id="StandardMaterial3D_j3fou"]
+cull_mode = 2
+shading_mode = 0
+disable_fog = true
+vertex_color_use_as_albedo = true
+albedo_color = Color(0.09, 0.13, 0.2, 1)
+
+[sub_resource type="BoxMesh" id="BoxMesh_ndyfr"]
+size = Vector3(0.4, 0.65, 0.4)
+
+[sub_resource type="StandardMaterial3D" id="StandardMaterial3D_70y7k"]
+cull_mode = 2
+shading_mode = 0
+disable_fog = true
+vertex_color_use_as_albedo = true
+albedo_color = Color(0.09, 0.13, 0.2, 1)
+
+[sub_resource type="BoxMesh" id="BoxMesh_utk3y"]
+size = Vector3(0.4, 0.65, 0.4)
+
+[sub_resource type="StandardMaterial3D" id="StandardMaterial3D_hpm7f"]
+cull_mode = 2
+shading_mode = 0
+disable_fog = true
+vertex_color_use_as_albedo = true
+albedo_color = Color(0.09, 0.13, 0.2, 1)
+
+[sub_resource type="BoxMesh" id="BoxMesh_devop"]
+size = Vector3(0.4, 0.65, 0.4)
+
+[sub_resource type="StandardMaterial3D" id="StandardMaterial3D_y6hsm"]
+cull_mode = 2
+shading_mode = 0
+disable_fog = true
+vertex_color_use_as_albedo = true
+albedo_color = Color(0.09, 0.13, 0.2, 1)
+
+[sub_resource type="BoxMesh" id="BoxMesh_tlbft"]
+size = Vector3(0.4, 0.65, 0.4)
+
+[sub_resource type="StandardMaterial3D" id="StandardMaterial3D_iq08n"]
+cull_mode = 2
+shading_mode = 0
+disable_fog = true
+vertex_color_use_as_albedo = true
+albedo_color = Color(0.09, 0.13, 0.2, 1)
+
+[sub_resource type="BoxMesh" id="BoxMesh_x1en0"]
+size = Vector3(0.4, 0.65, 0.4)
+
+[sub_resource type="StandardMaterial3D" id="StandardMaterial3D_csvsy"]
+cull_mode = 2
+shading_mode = 0
+disable_fog = true
+vertex_color_use_as_albedo = true
+albedo_color = Color(0.09, 0.13, 0.2, 1)
+
+[sub_resource type="BoxMesh" id="BoxMesh_71g5y"]
+size = Vector3(0.4, 0.65, 0.4)
+
+[sub_resource type="StandardMaterial3D" id="StandardMaterial3D_yn8hm"]
+cull_mode = 2
+shading_mode = 0
+disable_fog = true
+vertex_color_use_as_albedo = true
+albedo_color = Color(0.09, 0.13, 0.2, 1)
+
+[sub_resource type="BoxMesh" id="BoxMesh_rmysp"]
+size = Vector3(0.4, 0.65, 0.4)
+
+[sub_resource type="StandardMaterial3D" id="StandardMaterial3D_jdrvs"]
+cull_mode = 2
+shading_mode = 0
+disable_fog = true
+vertex_color_use_as_albedo = true
+albedo_color = Color(0.09, 0.13, 0.2, 1)
+
+[sub_resource type="BoxMesh" id="BoxMesh_ui01b"]
+size = Vector3(0.4, 0.65, 0.4)
+
+[sub_resource type="StandardMaterial3D" id="StandardMaterial3D_s6ic5"]
+cull_mode = 2
+shading_mode = 0
+disable_fog = true
+vertex_color_use_as_albedo = true
+albedo_color = Color(0.05, 0.075, 0.12, 1)
+
+[sub_resource type="BoxMesh" id="BoxMesh_5ey4g"]
+size = Vector3(3.4, 0.35, 3.4)
+
+[sub_resource type="StandardMaterial3D" id="StandardMaterial3D_x8fvg"]
+cull_mode = 2
+shading_mode = 0
+disable_fog = true
+vertex_color_use_as_albedo = true
+albedo_color = Color(0.05, 0.075, 0.12, 1)
+
+[sub_resource type="BoxMesh" id="BoxMesh_cutut"]
+size = Vector3(2, 1.4, 2)
+
+[sub_resource type="StandardMaterial3D" id="StandardMaterial3D_10gii"]
+cull_mode = 2
+shading_mode = 0
+disable_fog = true
+vertex_color_use_as_albedo = true
+albedo_color = Color(0.05, 0.075, 0.12, 1)
+
+[sub_resource type="BoxMesh" id="BoxMesh_omfmh"]
+size = Vector3(0.18, 3.4, 0.18)
+
+[sub_resource type="StandardMaterial3D" id="StandardMaterial3D_hdafl"]
+cull_mode = 2
+shading_mode = 0
+disable_fog = true
+vertex_color_use_as_albedo = true
+albedo_color = Color(1, 0.8, 0.35, 1)
+
+[sub_resource type="BoxMesh" id="BoxMesh_3bd0r"]
+size = Vector3(0.7, 0.9, 0.7)
+
+[sub_resource type="StandardMaterial3D" id="StandardMaterial3D_8mrko"]
+cull_mode = 2
+shading_mode = 0
+disable_fog = true
+vertex_color_use_as_albedo = true
+
+[sub_resource type="ArrayMesh" id="ArrayMesh_du02x"]
+_surfaces = [{
+"aabb": AABB(-1.72, 0, -1.72, 3.44, 2.3, 3.44),
+"attribute_data": PackedByteArray("XDoO/1w6Dv9cOg7/XDoO/1w6Dv9cOg7/TDEM/0wxDP9MMQz/TDEM/0wxDP9MMQz/XDoO/1w6Dv9cOg7/XDoO/1w6Dv9cOg7/TDEM/0wxDP9MMQz/TDEM/0wxDP9MMQz/TDEM/0wxDP9MMQz/TDEM/0wxDP9MMQz/TDEM/0wxDP9MMQz/TDEM/0wxDP9MMQz/TDEM/0wxDP9MMQz/TDEM/0wxDP9MMQz/XDoO/1w6Dv9cOg7/XDoO/1w6Dv9cOg7/TDEM/0wxDP9MMQz/TDEM/0wxDP9MMQz/XDoO/1w6Dv9cOg7/XDoO/1w6Dv9cOg7/TDEM/0wxDP9MMQz/TDEM/0wxDP9MMQz/TDEM/0wxDP9MMQz/TDEM/0wxDP9MMQz/TDEM/0wxDP9MMQz/TDEM/0wxDP9MMQz/TDEM/0wxDP9MMQz/TDEM/0wxDP9MMQz/XDoO/3dME/93TBP/XDoO/3dME/9cOg7/TDEM/2M/EP9jPxD/TDEM/2M/EP9MMQz/XDoO/3dME/93TBP/XDoO/3dME/9cOg7/TDEM/2M/EP9jPxD/TDEM/2M/EP9MMQz/TDEM/2M/EP9jPxD/TDEM/2M/EP9MMQz/TDEM/2M/EP9jPxD/TDEM/2M/EP9MMQz/TDEM/2M/EP9jPxD/TDEM/2M/EP9MMQz/d0wT/6ZqG/+mahv/d0wT/6ZqG/93TBP/Yz8Q/4pYFv+KWBb/Yz8Q/4pYFv9jPxD/d0wT/6ZqG/+mahv/d0wT/6ZqG/93TBP/Yz8Q/4pYFv+KWBb/Yz8Q/4pYFv9jPxD/Yz8Q/4pYFv+KWBb/Yz8Q/4pYFv9jPxD/Yz8Q/4pYFv+KWBb/Yz8Q/4pYFv9jPxD/Yz8Q/4pYFv+KWBb/Yz8Q/4pYFv9jPxD/pmob/9aJIv/WiSL/pmob/9aJIv+mahv/ilgW/7JyHf+ych3/ilgW/7JyHf+KWBb/pmob/9aJIv/WiSL/pmob/9aJIv+mahv/ilgW/7JyHf+ych3/ilgW/7JyHf+KWBb/ilgW/7JyHf+ych3/ilgW/7JyHf+KWBb/ilgW/7JyHf+ych3/ilgW/7JyHf+KWBb/ilgW/7JyHf+ych3/ilgW/7JyHf+KWBb/1oki//+sK///rCv/1oki//+sK//WiSL/snId/+CPJP/gjyT/snId/+CPJP+ych3/1oki//+sK///rCv/1oki//+sK//WiSL/snId/+CPJP/gjyT/snId/+CPJP+ych3/snId/+CPJP/gjyT/snId/+CPJP+ych3/snId/+CPJP/gjyT/snId/+CPJP+ych3/snId/+CPJP/gjyT/snId/+CPJP+ych3//6wr///BMf//wTH//6wr///BMf//rCv/4I8k//ugKP/7oCj/4I8k//ugKP/gjyT//6wr///BMf//wTH//6wr///BMf//rCv/4I8k//ugKP/7oCj/4I8k//ugKP/gjyT/4I8k//ugKP/7oCj/4I8k//ugKP/gjyT/4I8k//ugKP/7oCj/4I8k//ugKP/gjyT/4I8k//ugKP/7oCj/4I8k//ugKP/gjyT//8Ex///DMf//wzH//8Ex///DMf//wTH/+6Ao//6iKf/+oin/+6Ao//6iKf/7oCj//8Ex///DMf//wzH//8Ex///DMf//wTH/+6Ao//6iKf/+oin/+6Ao//6iKf/7oCj/+6Ao//6iKf/+oin/+6Ao//6iKf/7oCj/+6Ao//6iKf/+oin/+6Ao//6iKf/7oCj/+6Ao//6iKf/+oin/+6Ao//6iKf/7oCj//8Mx//+zLf//sy3//8Mx//+zLf//wzH//qIp/+qVJv/qlSb//qIp/+qVJv/+oin//8Mx//+zLf//sy3//8Mx//+zLf//wzH//qIp/+qVJv/qlSb//qIp/+qVJv/+oin//qIp/+qVJv/qlSb//qIp/+qVJv/+oin//qIp/+qVJv/qlSb//qIp/+qVJv/+oin//qIp/+qVJv/qlSb//qIp/+qVJv/+oin//7Mt/+2XJv/tlyb//7Mt/+2XJv//sy3/6pUm/8V+IP/FfiD/6pUm/8V+IP/qlSb//7Mt/+2XJv/tlyb//7Mt/+2XJv//sy3/6pUm/8V+IP/FfiD/6pUm/8V+IP/qlSb/6pUm/8V+IP/FfiD/6pUm/8V+IP/qlSb/6pUm/8V+IP/FfiD/6pUm/8V+IP/qlSb/6pUm/8V+IP/FfiD/6pUm/8V+IP/qlSb/7Zcm/7p3Hv+6dx7/7Zcm/7p3Hv/tlyb/xX4g/5tjGf+bYxn/xX4g/5tjGf/FfiD/7Zcm/7p3Hv+6dx7/7Zcm/7p3Hv/tlyb/xX4g/5tjGf+bYxn/xX4g/5tjGf/FfiD/xX4g/5tjGf+bYxn/xX4g/5tjGf/FfiD/xX4g/5tjGf+bYxn/xX4g/5tjGf/FfiD/xX4g/5tjGf+bYxn/xX4g/5tjGf/FfiD/unce/5FdF/+RXRf/unce/5FdF/+6dx7/m2MZ/3lNE/95TRP/m2MZ/3lNE/+bYxn/unce/5FdF/+RXRf/unce/5FdF/+6dx7/m2MZ/3lNE/95TRP/m2MZ/3lNE/+bYxn/m2MZ/3lNE/95TRP/m2MZ/3lNE/+bYxn/m2MZ/3lNE/95TRP/m2MZ/3lNE/+bYxn/m2MZ/3lNE/95TRP/m2MZ/3lNE/+bYxn/kV0X/4JTFf+CUxX/kV0X/4JTFf+RXRf/eU0T/2xFEf9sRRH/eU0T/2xFEf95TRP/kV0X/4JTFf+CUxX/kV0X/4JTFf+RXRf/eU0T/2xFEf9sRRH/eU0T/2xFEf95TRP/eU0T/2xFEf9sRRH/eU0T/2xFEf95TRP/eU0T/2xFEf9sRRH/eU0T/2xFEf95TRP/eU0T/2xFEf9sRRH/eU0T/2xFEf95TRP/glMV/3BHEv9wRxL/glMV/3BHEv+CUxX/bEUR/107D/9dOw//bEUR/107D/9sRRH/glMV/3BHEv9wRxL/glMV/3BHEv+CUxX/bEUR/107D/9dOw//bEUR/107D/9sRRH/bEUR/107D/9dOw//bEUR/107D/9sRRH/bEUR/107D/9dOw//bEUR/107D/9sRRH/bEUR/107D/9dOw//bEUR/107D/9sRRH/cEcS/1w6Dv9cOg7/cEcS/1w6Dv9wRxL/XTsP/0wxDP9MMQz/XTsP/0wxDP9dOw//cEcS/1w6Dv9cOg7/cEcS/1w6Dv9wRxL/XTsP/0wxDP9MMQz/XTsP/0wxDP9dOw//XTsP/0wxDP9MMQz/XTsP/0wxDP9dOw//XTsP/0wxDP9MMQz/XTsP/0wxDP9dOw//XTsP/0wxDP9MMQz/XTsP/0wxDP9dOw//XDoO/1w6Dv9cOg7/XDoO/1w6Dv9cOg7/TDEM/0wxDP9MMQz/TDEM/0wxDP9MMQz/XDoO/1w6Dv9cOg7/XDoO/1w6Dv9cOg7/TDEM/0wxDP9MMQz/TDEM/0wxDP9MMQz/TDEM/0wxDP9MMQz/TDEM/0wxDP9MMQz/TDEM/0wxDP9MMQz/TDEM/0wxDP9MMQz/TDEM/0wxDP9MMQz/TDEM/0wxDP9MMQz/XDoO/1w6Dv9cOg7/XDoO/1w6Dv9cOg7/TDEM/0wxDP9MMQz/TDEM/0wxDP9MMQz/XDoO/1w6Dv9cOg7/XDoO/1w6Dv9cOg7/TDEM/0wxDP9MMQz/TDEM/0wxDP9MMQz/TDEM/0wxDP9MMQz/TDEM/0wxDP9MMQz/TDEM/0wxDP9MMQz/TDEM/0wxDP9MMQz/TDEM/0wxDP9MMQz/TDEM/0wxDP9MMQz/XDoO/1w6Dv9cOg7/XDoO/1w6Dv9cOg7/TDEM/0wxDP9MMQz/TDEM/0wxDP9MMQz/XDoO/1w6Dv9cOg7/XDoO/1w6Dv9cOg7/TDEM/0wxDP9MMQz/TDEM/0wxDP9MMQz/TDEM/0wxDP9MMQz/TDEM/0wxDP9MMQz/TDEM/0wxDP9MMQz/TDEM/0wxDP9MMQz/TDEM/0wxDP9MMQz/TDEM/0wxDP9MMQz/XDoO/1w6Dv9cOg7/XDoO/1w6Dv9cOg7/TDEM/0wxDP9MMQz/TDEM/0wxDP9MMQz/XDoO/1w6Dv9cOg7/XDoO/1w6Dv9cOg7/TDEM/0wxDP9MMQz/TDEM/0wxDP9MMQz/TDEM/0wxDP9MMQz/TDEM/0wxDP9MMQz/TDEM/0wxDP9MMQz/TDEM/0wxDP9MMQz/TDEM/0wxDP9MMQz/TDEM/0wxDP9MMQz/XDoO/1w6Dv9cOg7/XDoO/1w6Dv9cOg7/TDEM/0wxDP9MMQz/TDEM/0wxDP9MMQz/XDoO/1w6Dv9cOg7/XDoO/1w6Dv9cOg7/TDEM/0wxDP9MMQz/TDEM/0wxDP9MMQz/TDEM/0wxDP9MMQz/TDEM/0wxDP9MMQz/TDEM/0wxDP9MMQz/TDEM/0wxDP9MMQz/TDEM/0wxDP9MMQz/TDEM/0wxDP9MMQz/"),
+"format": 34359738377,
+"primitive": 3,
+"uv_scale": Vector4(0, 0, 0, 0),
+"vertex_count": 840,
+"vertex_data": PackedByteArray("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")
+}]
+
+[sub_resource type="StandardMaterial3D" id="StandardMaterial3D_n3slo"]
+cull_mode = 2
+shading_mode = 0
+disable_fog = true
+vertex_color_use_as_albedo = true
+albedo_color = Color(0.45, 0.27, 0.06, 1)
+
+[sub_resource type="TorusMesh" id="TorusMesh_c5uap"]
+inner_radius = 1.62
+outer_radius = 1.82
+
+[sub_resource type="Gradient" id="Gradient_snrvm"]
+offsets = PackedFloat32Array(0, 0.35, 1)
+colors = PackedColorArray(1, 0.65, 0.25, 0.2, 1, 0.55, 0.15, 0.07, 1, 0.5, 0.1, 0)
+
+[sub_resource type="GradientTexture2D" id="GradientTexture2D_swvfp"]
+gradient = SubResource("Gradient_snrvm")
+fill = 1
+fill_from = Vector2(0.5, 0.5)
+fill_to = Vector2(1, 0.5)
+
+[sub_resource type="StandardMaterial3D" id="StandardMaterial3D_okx5i"]
+transparency = 1
+blend_mode = 1
+cull_mode = 2
+shading_mode = 0
+disable_fog = true
+albedo_texture = SubResource("GradientTexture2D_swvfp")
+billboard_mode = 1
+
+[sub_resource type="QuadMesh" id="QuadMesh_cihdx"]
+size = Vector2(8, 8)
+
+[sub_resource type="StandardMaterial3D" id="StandardMaterial3D_7ne7u"]
+cull_mode = 2
+shading_mode = 0
+disable_fog = true
+vertex_color_use_as_albedo = true
+albedo_color = Color(1, 0.85, 0.45, 1)
+
+[sub_resource type="BoxMesh" id="BoxMesh_jt4sj"]
+size = Vector3(0.3, 0.45, 0.3)
+
+[sub_resource type="StandardMaterial3D" id="StandardMaterial3D_jlmsu"]
+cull_mode = 2
+shading_mode = 0
+disable_fog = true
+vertex_color_use_as_albedo = true
+albedo_color = Color(1, 0.85, 0.45, 1)
+
+[sub_resource type="BoxMesh" id="BoxMesh_aft6s"]
+size = Vector3(0.3, 0.45, 0.3)
+
+[sub_resource type="StandardMaterial3D" id="StandardMaterial3D_mbhnt"]
+cull_mode = 2
+vertex_color_use_as_albedo = true
+
+[sub_resource type="Shader" id="Shader_6chv3"]
+code = "shader_type canvas_item;
+uniform sampler2D schermo : hint_screen_texture, filter_linear;
+uniform float botta = 0.0;
+uniform float bianco = 0.0;
+float h(float x) { return fract(sin(x * 127.1) * 43758.5453); }
+void fragment() {
+	vec2 d = SCREEN_UV - 0.5;
+	float riga = floor(SCREEN_UV.y * 45.0);
+	float salto = step(1.0 - 0.25 * botta, h(riga + floor(TIME * 24.0))) * (h(riga * 3.1) - 0.5) * 0.1 * botta;
+	vec3 col = vec3(0.0);
+	for (int i = 0; i < 10; i++) {
+		vec2 q = 0.5 + d * (1.0 - float(i) * 0.016 * botta) + vec2(salto, 0.0);
+		float sp = 0.01 * botta;
+		col += vec3(texture(schermo, q + d * sp).r, texture(schermo, q).g, texture(schermo, q - d * sp).b);
+	}
+	col /= 10.0;
+	col += col * botta * 0.5;
+	COLOR = vec4(mix(col, vec3(1.0), bianco), 1.0);
+}
+"
+
+[sub_resource type="ShaderMaterial" id="ShaderMaterial_dga2x"]
+shader = SubResource("Shader_6chv3")
+shader_parameter/botta = 0.0
+shader_parameter/bianco = 0.0
+
+[sub_resource type="Animation" id="Animation_ck8xh"]
+length = 27.0
+tracks/0/type = "value"
+tracks/0/imported = false
+tracks/0/enabled = true
+tracks/0/path = NodePath("Quota/Presente:visible")
+tracks/0/interp = 1
+tracks/0/loop_wrap = true
+tracks/0/keys = {
+"times": PackedFloat32Array(0, 4, 4.9, 7.4, 8.9, 11.6, 12.9, 15.7, 16.3, 16.8, 17.23, 17.5998, 17.917828, 18.191332, 18.426546, 18.62883, 18.802794, 18.952402, 19.081066, 19.191717, 19.291718, 19.391716, 19.491716, 19.591717, 19.691717, 19.791718, 19.891716),
+"transitions": PackedFloat32Array(1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1),
+"update": 1,
+"values": [true, true, false, true, true, true, false, true, false, true, false, false, true, false, false, true, false, false, true, false, false, true, false, false, true, false, true]
+}
+tracks/1/type = "value"
+tracks/1/imported = false
+tracks/1/enabled = true
+tracks/1/path = NodePath("Quota/Citta:visible")
+tracks/1/interp = 1
+tracks/1/loop_wrap = true
+tracks/1/keys = {
+"times": PackedFloat32Array(0, 4, 4.9, 7.4, 8.9, 11.6, 12.9, 15.7, 16.3, 16.8, 17.23, 17.5998, 17.917828, 18.191332, 18.426546, 18.62883, 18.802794, 18.952402, 19.081066, 19.191717, 19.291718, 19.391716, 19.491716, 19.591717, 19.691717, 19.791718, 19.891716),
+"transitions": PackedFloat32Array(1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1),
+"update": 1,
+"values": [false, false, true, false, false, false, false, false, true, false, false, true, false, false, true, false, false, true, false, false, true, false, false, true, false, false, false]
+}
+tracks/2/type = "value"
+tracks/2/imported = false
+tracks/2/enabled = true
+tracks/2/path = NodePath("Quota/Capovolta:visible")
+tracks/2/interp = 1
+tracks/2/loop_wrap = true
+tracks/2/keys = {
+"times": PackedFloat32Array(0, 4, 4.9, 7.4, 8.9, 11.6, 12.9, 15.7, 16.3, 16.8, 17.23, 17.5998, 17.917828, 18.191332, 18.426546, 18.62883, 18.802794, 18.952402, 19.081066, 19.191717, 19.291718, 19.391716, 19.491716, 19.591717, 19.691717, 19.791718, 19.891716),
+"transitions": PackedFloat32Array(1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1),
+"update": 1,
+"values": [false, false, false, false, true, false, false, false, false, true, false, false, true, false, false, true, false, false, true, false, false, true, false, false, true, false, false]
+}
+tracks/3/type = "value"
+tracks/3/imported = false
+tracks/3/enabled = true
+tracks/3/path = NodePath("Quota/Deserto:visible")
+tracks/3/interp = 1
+tracks/3/loop_wrap = true
+tracks/3/keys = {
+"times": PackedFloat32Array(0, 4, 4.9, 7.4, 8.9, 11.6, 12.9, 15.7, 16.3, 16.8, 17.23, 17.5998, 17.917828, 18.191332, 18.426546, 18.62883, 18.802794, 18.952402, 19.081066, 19.191717, 19.291718, 19.391716, 19.491716, 19.591717, 19.691717, 19.791718, 19.891716),
+"transitions": PackedFloat32Array(1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1),
+"update": 1,
+"values": [false, false, false, false, false, false, true, false, false, false, true, false, false, true, false, false, true, false, false, true, false, false, true, false, false, true, false]
+}
+tracks/4/type = "value"
+tracks/4/imported = false
+tracks/4/enabled = true
+tracks/4/path = NodePath("Quota/Resto:visible")
+tracks/4/interp = 1
+tracks/4/loop_wrap = true
+tracks/4/keys = {
+"times": PackedFloat32Array(0, 4, 4.9, 7.4, 8.9, 11.6, 12.9, 15.7, 16.3, 16.8, 17.23, 17.5998, 17.917828, 18.191332, 18.426546, 18.62883, 18.802794, 18.952402, 19.081066, 19.191717, 19.291718, 19.391716, 19.491716, 19.591717, 19.691717, 19.791718, 19.891716),
+"transitions": PackedFloat32Array(1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1),
+"update": 1,
+"values": [false, false, false, false, false, false, false, false, false, false, false, false, false, false, false, false, false, false, false, false, false, false, false, false, false, false, true]
+}
+tracks/5/type = "value"
+tracks/5/imported = false
+tracks/5/enabled = true
+tracks/5/path = NodePath(".:terreno")
+tracks/5/interp = 1
+tracks/5/loop_wrap = true
+tracks/5/keys = {
+"times": PackedFloat32Array(0, 4, 4.9, 7.4, 8.9, 11.6, 12.9, 15.7, 16.3, 16.8, 17.23, 17.5998, 17.917828, 18.191332, 18.426546, 18.62883, 18.802794, 18.952402, 19.081066, 19.191717, 19.291718, 19.391716, 19.491716, 19.591717, 19.691717, 19.791718, 19.891716),
+"transitions": PackedFloat32Array(1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1),
+"update": 1,
+"values": [true, true, true, true, true, true, false, true, true, true, false, true, true, false, true, true, false, true, true, false, true, true, false, true, true, false, true]
+}
+tracks/6/type = "value"
+tracks/6/imported = false
+tracks/6/enabled = true
+tracks/6/path = NodePath("Quota/Camera:position")
+tracks/6/interp = 1
+tracks/6/loop_wrap = true
+tracks/6/keys = {
+"times": PackedFloat32Array(0, 1.3326666, 2.6653333, 3.998, 4, 4.898, 4.9, 7.398, 7.4, 8.898, 8.9, 11.598, 11.6, 12.898, 12.9, 15.698, 15.7, 16.298, 16.3, 16.798, 16.8, 17.228, 17.23, 17.5978, 17.5998, 17.915829, 17.917828, 18.189333, 18.191332, 18.424545, 18.426546, 18.62683, 18.62883, 18.800793, 18.802794, 18.950401, 18.952402, 19.079065, 19.081066, 19.189716, 19.191717, 19.289717, 19.291718, 19.389717, 19.391716, 19.489717, 19.491716, 19.589716, 19.591717, 19.689716, 19.691717, 19.789717, 19.791718, 19.889717, 19.891716, 22.260477, 24.629238, 26.998),
+"transitions": PackedFloat32Array(1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1),
+"update": 0,
+"values": [Vector3(30.873077, 10, -37.667694), Vector3(28.396149, 10.666666, -33.414795), Vector3(25.91922, 11.333334, -29.161896), Vector3(23.442291, 12, -24.908997), Vector3(21.89505, 1.6999998, -6.372406), Vector3(18.910248, 1.6999998, -4.544586), Vector3(24.956238, 13, -28.181305), Vector3(22.781189, 13, -22.158936), Vector3(21.89505, 1.6999998, -6.372406), Vector3(18.910248, 1.6999998, -4.544586), Vector3(21.89505, 1.6999998, -6.372406), Vector3(18.910248, 1.6999998, -4.544586), Vector3(24.956238, 13, -28.181305), Vector3(22.781189, 13, -22.158936), Vector3(24.956238, 13, -28.181305), Vector3(22.781189, 13, -22.158936), Vector3(21.89505, 1.6999998, -6.372406), Vector3(18.910248, 1.6999998, -4.544586), Vector3(21.89505, 1.6999998, -6.372406), Vector3(18.910248, 1.6999998, -4.544586), Vector3(21.89505, 1.6999998, -6.372406), Vector3(18.910248, 1.6999998, -4.544586), Vector3(24.956238, 13, -28.181305), Vector3(22.781189, 13, -22.158936), Vector3(24.956238, 13, -28.181305), Vector3(22.781189, 13, -22.158936), Vector3(21.89505, 1.6999998, -6.372406), Vector3(18.910248, 1.6999998, -4.544586), Vector3(21.89505, 1.6999998, -6.372406), Vector3(18.910248, 1.6999998, -4.544586), Vector3(24.956238, 13, -28.181305), Vector3(22.781189, 13, -22.158936), Vector3(24.956238, 13, -28.181305), Vector3(22.781189, 13, -22.158936), Vector3(21.89505, 1.6999998, -6.372406), Vector3(18.910248, 1.6999998, -4.544586), Vector3(21.89505, 1.6999998, -6.372406), Vector3(18.910248, 1.6999998, -4.544586), Vector3(24.956238, 13, -28.181305), Vector3(22.781189, 13, -22.158936), Vector3(24.956238, 13, -28.181305), Vector3(22.781189, 13, -22.158936), Vector3(21.89505, 1.6999998, -6.372406), Vector3(18.910248, 1.6999998, -4.544586), Vector3(21.89505, 1.6999998, -6.372406), Vector3(18.910248, 1.6999998, -4.544586), Vector3(24.956238, 13, -28.181305), Vector3(22.781189, 13, -22.158936), Vector3(24.956238, 13, -28.181305), Vector3(22.781189, 13, -22.158936), Vector3(21.89505, 1.6999998, -6.372406), Vector3(18.910248, 1.6999998, -4.544586), Vector3(21.89505, 1.6999998, -6.372406), Vector3(18.910248, 1.6999998, -4.544586), Vector3(18.3255, 13, -21.775574), Vector3(21.199738, 14.037037, -23.535706), Vector3(26.537659, 15.962963, -26.804535), Vector3(29.411896, 17, -28.564667)]
+}
+tracks/7/type = "value"
+tracks/7/imported = false
+tracks/7/enabled = true
+tracks/7/path = NodePath("Quota/Camera:rotation")
+tracks/7/interp = 1
+tracks/7/loop_wrap = true
+tracks/7/keys = {
+"times": PackedFloat32Array(0, 1.3326666, 2.6653333, 3.998, 4, 4.898, 4.9, 7.398, 7.4, 8.898, 8.9, 11.598, 11.6, 12.898, 12.9, 15.698, 15.7, 16.298, 16.3, 16.798, 16.8, 17.228, 17.23, 17.5978, 17.5998, 17.915829, 17.917828, 18.189333, 18.191332, 18.424545, 18.426546, 18.62683, 18.62883, 18.800793, 18.802794, 18.950401, 18.952402, 19.079065, 19.081066, 19.189716, 19.191717, 19.289717, 19.291718, 19.389717, 19.391716, 19.489717, 19.491716, 19.589716, 19.591717, 19.689716, 19.691717, 19.789717, 19.791718, 19.889717, 19.891716, 22.260477, 24.629238, 26.998),
+"transitions": PackedFloat32Array(1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1),
+"update": 0,
+"values": [Vector3(-0.020529645, 2.4550042, 0), Vector3(-0.0379894, 2.4372103, 0), Vector3(-0.05973391, 2.4149976, 0), Vector3(-0.08748198, 2.3865194, 0), Vector3(0.28980416, 1.8540157, 0), Vector3(0.3363526, 1.8066477, 0), Vector3(-0.105864026, 2.416813, 0), Vector3(-0.12520492, 2.342349, 0), Vector3(0.28980416, 1.8540157, 0), Vector3(0.3363526, 1.8066477, 0), Vector3(0.28980416, 1.8540157, 0), Vector3(0.3363526, 1.8066477, 0), Vector3(-0.105864026, 2.416813, 0), Vector3(-0.12520492, 2.342349, 0), Vector3(-0.105864026, 2.416813, 0), Vector3(-0.12520492, 2.342349, 0), Vector3(0.28980416, 1.8540157, 0), Vector3(0.3363526, 1.8066477, 0), Vector3(0.28980416, 1.8540157, 0), Vector3(0.3363526, 1.8066477, 0), Vector3(0.28980416, 1.8540157, 0), Vector3(0.3363526, 1.8066477, 0), Vector3(-0.105864026, 2.416813, 0), Vector3(-0.12520492, 2.342349, 0), Vector3(-0.105864026, 2.416813, 0), Vector3(-0.12520492, 2.342349, 0), Vector3(0.28980416, 1.8540157, 0), Vector3(0.3363526, 1.8066477, 0), Vector3(0.28980416, 1.8540157, 0), Vector3(0.3363526, 1.8066477, 0), Vector3(-0.105864026, 2.416813, 0), Vector3(-0.12520492, 2.342349, 0), Vector3(-0.105864026, 2.416813, 0), Vector3(-0.12520492, 2.342349, 0), Vector3(0.28980416, 1.8540157, 0), Vector3(0.3363526, 1.8066477, 0), Vector3(0.28980416, 1.8540157, 0), Vector3(0.3363526, 1.8066477, 0), Vector3(-0.105864026, 2.416813, 0), Vector3(-0.12520492, 2.342349, 0), Vector3(-0.105864026, 2.416813, 0), Vector3(-0.12520492, 2.342349, 0), Vector3(0.28980416, 1.8540157, 0), Vector3(0.3363526, 1.8066477, 0), Vector3(0.28980416, 1.8540157, 0), Vector3(0.3363526, 1.8066477, 0), Vector3(-0.105864026, 2.416813, 0), Vector3(-0.12520492, 2.342349, 0), Vector3(-0.105864026, 2.416813, 0), Vector3(-0.12520492, 2.342349, 0), Vector3(0.28980416, 1.8540157, 0), Vector3(0.3363526, 1.8066477, 0), Vector3(0.28980416, 1.8540157, 0), Vector3(0.3363526, 1.8066477, 0), Vector3(-0.12236311, 2.4420176, 0), Vector3(-0.12618975, 2.4083645, 0), Vector3(-0.13130797, 2.3611975, 0), Vector3(-0.13335027, 2.3415823, 0)]
+}
+tracks/8/type = "value"
+tracks/8/imported = false
+tracks/8/enabled = true
+tracks/8/path = NodePath("Quota/Camera:fov")
+tracks/8/interp = 1
+tracks/8/loop_wrap = true
+tracks/8/keys = {
+"times": PackedFloat32Array(0, 1.3326666, 2.6653333, 3.998, 4, 4.898, 4.9, 7.398, 7.4, 8.898, 8.9, 11.598, 11.6, 12.898, 12.9, 15.698, 15.7, 16.298, 16.3, 16.798, 16.8, 17.228, 17.23, 17.5978, 17.5998, 17.915829, 17.917828, 18.189333, 18.191332, 18.424545, 18.426546, 18.62683, 18.62883, 18.800793, 18.802794, 18.950401, 18.952402, 19.079065, 19.081066, 19.189716, 19.191717, 19.289717, 19.291718, 19.389717, 19.391716, 19.489717, 19.491716, 19.589716, 19.591717, 19.689716, 19.691717, 19.789717, 19.791718, 19.889717, 19.891716, 22.260477, 24.629238, 26.998),
+"transitions": PackedFloat32Array(1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1),
+"update": 0,
+"values": [54.0, 54.0, 54.0, 54.0, 70.0, 70.0, 58.0, 50.0, 70.0, 70.0, 70.0, 70.0, 58.0, 50.0, 58.0, 50.0, 70.0, 70.0, 70.0, 70.0, 70.0, 70.0, 58.0, 50.0, 58.0, 50.0, 70.0, 70.0, 70.0, 70.0, 58.0, 50.0, 58.0, 50.0, 70.0, 70.0, 70.0, 70.0, 58.0, 50.0, 58.0, 50.0, 70.0, 70.0, 70.0, 70.0, 58.0, 50.0, 58.0, 50.0, 70.0, 70.0, 70.0, 70.0, 54.0, 54.0, 54.0, 54.0]
+}
+tracks/9/type = "value"
+tracks/9/imported = false
+tracks/9/enabled = true
+tracks/9/path = NodePath("Quota/Campana:rotation")
+tracks/9/interp = 1
+tracks/9/loop_wrap = true
+tracks/9/keys = {
+"times": PackedFloat32Array(3.8, 3.95, 4.1, 4.25, 4.4, 4.55, 4.7, 4.85, 5, 5.15, 5.3, 5.45, 5.6, 5.75, 5.9, 6.05, 6.2, 6.35, 6.5, 6.65, 6.8, 6.95, 7.1, 7.25, 7.4, 7.55, 7.7, 7.85, 8, 8.15, 8.3, 8.45, 8.6, 8.75, 8.9, 9.05, 9.2, 9.35, 9.5, 9.65, 9.8, 9.95, 10.1, 10.25, 10.4, 10.55, 10.7, 10.85, 11, 11.15, 11.3, 11.45, 11.6, 11.75, 11.9, 12.05, 12.2, 12.35, 12.5, 12.65, 12.8, 12.95, 13.1, 13.25, 13.4, 13.55, 13.7, 13.85, 14, 14.15, 14.3, 14.45, 14.6, 14.75, 14.9, 15.05, 15.2, 15.35, 15.5, 15.65, 15.8, 15.95, 16.1, 16.25, 16.4, 16.55, 16.7, 16.85, 17, 17.15, 17.3, 17.45, 17.6, 17.75, 17.9, 18.05, 18.2, 18.35, 18.5, 18.65, 18.8, 18.95, 19.1, 19.25, 19.4, 19.55, 19.7, 19.85, 19.891716),
+"transitions": PackedFloat32Array(1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1),
+"update": 0,
+"values": [Vector3(0, 0, 0), Vector3(0, 0, -0.012842339), Vector3(0, 0, 0.08126806), Vector3(0, 0, 0.31632298), Vector3(0, 0, 0.5126215), Vector3(0, 0, 0.54827577), Vector3(0, 0, 0.47476515), Vector3(0, 0, 0.30672604), Vector3(0, 0, 0.077616006), Vector3(0, 0, -0.16694783), Vector3(0, 0, -0.3782714), Vector3(0, 0, -0.5142789), Vector3(0, 0, -0.54789054), Vector3(0, 0, -0.47241396), Vector3(0, 0, -0.30287704), Vector3(0, 0, -0.07303555), Vector3(0, 0, 0.17134775), Vector3(0, 0, 0.3816147), Vector3(0, 0, 0.5159), Vector3(0, 0, 0.5474666), Vector3(0, 0, 0.4700294), Vector3(0, 0, 0.29900664), Vector3(0, 0, 0.06844993), Vector3(0, 0, -0.17573556), Vector3(0, 0, -0.3849311), Vector3(0, 0, -0.5174846), Vector3(0, 0, -0.5470039), Vector3(0, 0, -0.4676116), Vector3(0, 0, -0.2951151), Vector3(0, 0, -0.06385948), Vector3(0, 0, 0.18011095), Vector3(0, 0, 0.38822022), Vector3(0, 0, 0.5190326), Vector3(0, 0, 0.5465026), Vector3(0, 0, 0.46516076), Vector3(0, 0, 0.2912027), Vector3(0, 0, 0.059264507), Vector3(0, 0, -0.18447359), Vector3(0, 0, -0.39148194), Vector3(0, 0, -0.52054393), Vector3(0, 0, -0.54596263), Vector3(0, 0, -0.46267703), Vector3(0, 0, -0.2872697), Vector3(0, 0, -0.05466535), Vector3(0, 0, 0.18882321), Vector3(0, 0, 0.39471596), Vector3(0, 0, 0.5220185), Vector3(0, 0, 0.5453841), Vector3(0, 0, 0.4601606), Vector3(0, 0, 0.28331643), Vector3(0, 0, 0.05006233), Vector3(0, 0, -0.19315948), Vector3(0, 0, -0.39792213), Vector3(0, 0, -0.52345616), Vector3(0, 0, -0.544767), Vector3(0, 0, -0.45761165), Vector3(0, 0, -0.27934313), Vector3(0, 0, -0.04545577), Vector3(0, 0, 0.1974821), Vector3(0, 0, 0.40110013), Vector3(0, 0, 0.5248568), Vector3(0, 0, 0.54411143), Vector3(0, 0, 0.45503035), Vector3(0, 0, 0.27535006), Vector3(0, 0, 0.040845994), Vector3(0, 0, -0.20179075), Vector3(0, 0, -0.4042498), Vector3(0, 0, -0.5262204), Vector3(0, 0, -0.5434174), Vector3(0, 0, -0.45241687), Vector3(0, 0, -0.27133754), Vector3(0, 0, -0.036233336), Vector3(0, 0, 0.20608515), Vector3(0, 0, 0.40737087), Vector3(0, 0, 0.5275467), Vector3(0, 0, 0.5426849), Vector3(0, 0, 0.44977143), Vector3(0, 0, 0.26730585), Vector3(0, 0, 0.031618115), Vector3(0, 0, -0.21036497), Vector3(0, 0, -0.41046318), Vector3(0, 0, -0.5288358), Vector3(0, 0, -0.5419141), Vector3(0, 0, -0.4470942), Vector3(0, 0, -0.26325527), Vector3(0, 0, -0.027000656), Vector3(0, 0, 0.21462993), Vector3(0, 0, 0.41352645), Vector3(0, 0, 0.5300875), Vector3(0, 0, 0.541105), Vector3(0, 0, 0.44438538), Vector3(0, 0, 0.25918606), Vector3(0, 0, 0.02238129), Vector3(0, 0, -0.21887971), Vector3(0, 0, -0.4165605), Vector3(0, 0, -0.5313017), Vector3(0, 0, -0.54025763), Vector3(0, 0, -0.44164512), Vector3(0, 0, -0.25509852), Vector3(0, 0, -0.017760344), Vector3(0, 0, 0.22311403), Vector3(0, 0, 0.4195651), Vector3(0, 0, 0.53247833), Vector3(0, 0, 0.539372), Vector3(0, 0, 0.43887368), Vector3(0, 0, 0.25099298), Vector3(0, 0, 0.013138142), Vector3(0, 0, -0.22733258), Vector3(0, 0, 0)]
+}
+tracks/10/type = "value"
+tracks/10/imported = false
+tracks/10/enabled = true
+tracks/10/path = NodePath("Schermo/Effetto:material:shader_parameter/botta")
+tracks/10/interp = 1
+tracks/10/loop_wrap = true
+tracks/10/keys = {
+"times": PackedFloat32Array(0, 4, 4.899, 4.9, 5.26, 7.4, 8.899, 8.9, 9.26, 11.6, 12.899, 12.9, 13.26, 15.7, 16.299, 16.3, 16.66, 16.799, 16.8, 17.16, 17.229, 17.23, 17.59, 17.5988, 17.5998, 17.915829, 17.916828, 17.917828, 18.189333, 18.190332, 18.191332, 18.424545, 18.425545, 18.426546, 18.62683, 18.627829, 18.62883, 18.800793, 18.801794, 18.802794, 18.950401, 18.951403, 18.952402, 19.079065, 19.080067, 19.081066, 19.189716, 19.190716, 19.191717, 19.289717, 19.290716, 19.291718, 19.389717, 19.390717, 19.391716, 19.489717, 19.490717, 19.491716, 19.589716, 19.590717, 19.591717, 19.689716, 19.690716, 19.691717, 19.789717, 19.790716, 19.791718, 19.889717, 19.891716),
+"transitions": PackedFloat32Array(1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1),
+"update": 0,
+"values": [0.0, 0.0, 0.0, 1.0, 0.0, 0.0, 0.0, 1.0, 0.0, 0.0, 0.0, 1.0, 0.0, 0.0, 0.0, 1.0, 0.0, 0.0, 1.0, 0.0, 0.0, 1.0, 0.0, 0.0, 1.0, 0.1095216000000051, 0.0, 1.0, 0.234188576000004, 0.0, 1.0, 0.34140217535999684, 0.0, 1.0, 0.4336058708096005, 0.0, 1.0, 0.5129010488962564, 0.0, 1.0, 0.581094902050785, 0.0, 1.0, 0.6397416157636698, 0.0, 1.0, 0.6901777895567562, 0.0, 1.0, 0.719999999999996, 0.0, 1.0, 0.719999999999996, 0.0, 1.0, 0.719999999999996, 0.0, 1.0, 0.719999999999996, 0.0, 1.0, 0.719999999999996, 0.0, 1.0, 0.719999999999996, 0.0, 1.0, 0.719999999999996, 0.0]
+}
+tracks/11/type = "value"
+tracks/11/imported = false
+tracks/11/enabled = true
+tracks/11/path = NodePath("Schermo/Effetto:material:shader_parameter/bianco")
+tracks/11/interp = 1
+tracks/11/loop_wrap = true
+tracks/11/keys = {
+"times": PackedFloat32Array(0, 4.899, 4.9, 5.08, 7.399, 7.4, 7.58, 8.899, 8.9, 9.08, 11.599, 11.6, 11.78, 12.899, 12.9, 13.08, 15.699, 15.7, 15.88, 16.299, 16.3, 16.48, 16.799, 16.8, 16.98, 17.229, 17.23, 17.41, 17.5988, 17.5998, 17.7798, 17.916828, 17.917828, 18.097828, 18.190332, 18.191332, 18.371332, 18.425545, 18.426546, 18.606546, 18.627829, 18.62883, 18.800793, 18.801794, 18.802794, 18.950401, 18.951403, 18.952402, 19.079065, 19.080067, 19.081066, 19.091717, 19.189716, 19.190716, 19.191717, 19.289717, 19.290716, 19.291718, 19.389717, 19.390717, 19.391716, 19.489717, 19.490717, 19.491716, 19.589716, 19.590717, 19.591717, 19.689716, 19.690716, 19.691717, 19.789717, 19.790716, 19.791718, 19.881716, 19.889717, 19.891716, 20.991716),
+"transitions": PackedFloat32Array(1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1),
+"update": 0,
+"values": [0.0, 0.0, 1.0, 0.0, 0.0, 1.0, 0.0, 0.0, 1.0, 0.0, 0.0, 1.0, 0.0, 0.0, 1.0, 0.0, 0.0, 1.0, 0.0, 0.0, 1.0, 0.0, 0.0, 1.0, 0.0, 0.0, 1.0, 0.0, 0.0, 1.0, 0.0, 0.0, 1.0, 0.0, 0.0, 1.0, 0.0, 0.0, 1.0, 0.0, 0.0, 1.0, 0.04319848890336075, 0.0, 1.0, 0.17715070045689885, 0.0, 1.0, 0.29234960239292285, 0.0, 1.0, 0.0, 0.3914206580579141, 0.0, 1.0, 0.4499999999999922, 0.0, 1.0, 0.4499999999999922, 0.0, 1.0, 0.4499999999999922, 0.0, 1.0, 0.4499999999999922, 0.0, 1.0, 0.4499999999999922, 0.0, 1.0, 0.4499999999999922, 0.0, 1.0, 1.0, 0.4499999999999922, 1.0, 0.0]
+}
+tracks/12/type = "value"
+tracks/12/imported = false
+tracks/12/enabled = true
+tracks/12/path = NodePath("Schermo/Nero:color")
+tracks/12/interp = 1
+tracks/12/loop_wrap = true
+tracks/12/keys = {
+"times": PackedFloat32Array(0, 1.2, 25.9, 26.7),
+"transitions": PackedFloat32Array(1, 1, 1, 1),
+"update": 0,
+"values": [Color(0, 0, 0, 1), Color(0, 0, 0, 0), Color(0, 0, 0, 0), Color(0, 0, 0, 1)]
+}
+tracks/13/type = "method"
+tracks/13/imported = false
+tracks/13/enabled = true
+tracks/13/path = NodePath(".")
+tracks/13/interp = 1
+tracks/13/loop_wrap = true
+tracks/13/keys = {
+"times": PackedFloat32Array(4.1, 4.9, 7.6, 8.9, 11.8, 12.9, 15.9, 16.3, 16.8, 17.23, 17.5998, 17.917828, 18.191332, 18.426546, 18.62883, 18.802794, 18.952402, 19.081066, 19.191717, 19.291718, 19.391716, 19.491716, 19.591717, 19.691717, 19.791718),
+"transitions": PackedFloat32Array(1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1),
+"values": [{
+"args": [1.0],
+"method": &"rintocco"
+}, {
+"args": [1.0],
+"method": &"tuono"
+}, {
+"args": [1.0],
+"method": &"rintocco"
+}, {
+"args": [1.0],
+"method": &"tuono"
+}, {
+"args": [1.0],
+"method": &"rintocco"
+}, {
+"args": [1.0],
+"method": &"tuono"
+}, {
+"args": [1.0],
+"method": &"rintocco"
+}, {
+"args": [1.5],
+"method": &"tuono"
+}, {
+"args": [1.5],
+"method": &"tuono"
+}, {
+"args": [1.5],
+"method": &"tuono"
+}, {
+"args": [1.5],
+"method": &"tuono"
+}, {
+"args": [1.5],
+"method": &"tuono"
+}, {
+"args": [1.5],
+"method": &"tuono"
+}, {
+"args": [1.5],
+"method": &"tuono"
+}, {
+"args": [1.5],
+"method": &"tuono"
+}, {
+"args": [1.5],
+"method": &"tuono"
+}, {
+"args": [1.5],
+"method": &"tuono"
+}, {
+"args": [1.5],
+"method": &"tuono"
+}, {
+"args": [1.5],
+"method": &"tuono"
+}, {
+"args": [1.5],
+"method": &"tuono"
+}, {
+"args": [1.5],
+"method": &"tuono"
+}, {
+"args": [1.5],
+"method": &"tuono"
+}, {
+"args": [1.5],
+"method": &"tuono"
+}, {
+"args": [1.5],
+"method": &"tuono"
+}, {
+"args": [1.5],
+"method": &"tuono"
+}]
+}
+
+[sub_resource type="AnimationLibrary" id="AnimationLibrary_m2pmn"]
+_data = {
+&"finale": SubResource("Animation_ck8xh")
+}
+
+[node name="CampanaCine" type="Node3D" unique_id=52590191]
+script = ExtResource("1_8jv1w")
+metadata/verso = Vector2(-0.85280085, 0.52223635)
+
+[node name="Quota" type="Node3D" parent="." unique_id=2102316801]
+
+[node name="Presente" type="Node3D" parent="Quota" unique_id=956945638]
+
+[node name="p0" type="MeshInstance3D" parent="Quota/Presente" unique_id=416322754]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, -9, 0)
+material_override = SubResource("StandardMaterial3D_bx740")
+extra_cull_margin = 400.0
+mesh = ExtResource("2_iguw7")
+
+[node name="p1" type="MeshInstance3D" parent="Quota/Presente" unique_id=109247364]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, -9, 0)
+material_override = SubResource("StandardMaterial3D_qnfc1")
+extra_cull_margin = 400.0
+mesh = ExtResource("3_mrpxh")
+
+[node name="p2" type="MeshInstance3D" parent="Quota/Presente" unique_id=1339470439]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, -9, 0)
+material_override = SubResource("StandardMaterial3D_m25ge")
+extra_cull_margin = 400.0
+mesh = ExtResource("4_v3yli")
+
+[node name="p3" type="MeshInstance3D" parent="Quota/Presente" unique_id=1925314809]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -119.65155, 58.999996, 160.26074)
+material_override = SubResource("StandardMaterial3D_pykd2")
+extra_cull_margin = 400.0
+mesh = SubResource("SphereMesh_p0uiv")
+
+[node name="p4" type="MeshInstance3D" parent="Quota/Presente" unique_id=461725572]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -296, -8.08643, -496)
+material_override = SubResource("StandardMaterial3D_4w3dg")
+extra_cull_margin = 400.0
+mesh = ExtResource("5_dgxy4")
+
+[node name="p5" type="MeshInstance3D" parent="Quota/Presente" unique_id=1033828516]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -296, -8.08643, -496)
+material_override = SubResource("StandardMaterial3D_d1tl4")
+extra_cull_margin = 400.0
+mesh = ExtResource("6_ve7r2")
+
+[node name="p6" type="MeshInstance3D" parent="Quota/Presente" unique_id=862333633]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -11.461426, -3.4499998, 88.51489)
+material_override = SubResource("StandardMaterial3D_mimxi")
+extra_cull_margin = 400.0
+mesh = SubResource("BoxMesh_yool3")
+
+[node name="p7" type="MeshInstance3D" parent="Quota/Presente" unique_id=1572541572]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -13.117859, -3.4499998, 87.30133)
+material_override = SubResource("StandardMaterial3D_de6j4")
+extra_cull_margin = 400.0
+mesh = SubResource("BoxMesh_qnbsf")
+
+[node name="p8" type="MeshInstance3D" parent="Quota/Presente" unique_id=1719299431]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -14.669434, -3.4499998, 86.02356)
+material_override = SubResource("StandardMaterial3D_hcu8o")
+extra_cull_margin = 400.0
+mesh = SubResource("BoxMesh_ym6yc")
+
+[node name="p9" type="MeshInstance3D" parent="Quota/Presente" unique_id=1555615239]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -16.027863, -3.4499998, 84.62744)
+material_override = SubResource("StandardMaterial3D_hhjqp")
+extra_cull_margin = 400.0
+mesh = SubResource("BoxMesh_p48j0")
+
+[node name="p10" type="MeshInstance3D" parent="Quota/Presente" unique_id=1685317767]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -17.135284, -3.4499998, 83.07764)
+material_override = SubResource("StandardMaterial3D_n6w3j")
+extra_cull_margin = 400.0
+mesh = SubResource("BoxMesh_wer42")
+
+[node name="p11" type="MeshInstance3D" parent="Quota/Presente" unique_id=704712076]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -17.973572, -3.4499998, 81.36304)
+material_override = SubResource("StandardMaterial3D_wa4nq")
+extra_cull_margin = 400.0
+mesh = SubResource("BoxMesh_ysdkn")
+
+[node name="p12" type="MeshInstance3D" parent="Quota/Presente" unique_id=803742190]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -18.566986, -3.4499998, 79.498474)
+material_override = SubResource("StandardMaterial3D_ur1qi")
+extra_cull_margin = 400.0
+mesh = SubResource("BoxMesh_63mve")
+
+[node name="p13" type="MeshInstance3D" parent="Quota/Presente" unique_id=1959860806]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -18.978516, -3.4499998, 77.52258)
+material_override = SubResource("StandardMaterial3D_rtydw")
+extra_cull_margin = 400.0
+mesh = SubResource("BoxMesh_le4qv")
+
+[node name="p14" type="MeshInstance3D" parent="Quota/Presente" unique_id=1299310865]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -19.299866, -3.4499998, 75.49133)
+material_override = SubResource("StandardMaterial3D_lh7b1")
+extra_cull_margin = 400.0
+mesh = SubResource("BoxMesh_6blos")
+
+[node name="p15" type="MeshInstance3D" parent="Quota/Presente" unique_id=444184302]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -19.636902, -3.4499998, 73.46979)
+material_override = SubResource("StandardMaterial3D_4afgr")
+extra_cull_margin = 400.0
+mesh = SubResource("BoxMesh_2lifs")
+
+[node name="p16" type="MeshInstance3D" parent="Quota/Presente" unique_id=1400612146]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -20.09311, -3.4499998, 71.52124)
+material_override = SubResource("StandardMaterial3D_jishx")
+extra_cull_margin = 400.0
+mesh = SubResource("BoxMesh_oy2h2")
+
+[node name="p17" type="MeshInstance3D" parent="Quota/Presente" unique_id=1133368256]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -20.753113, -3.4499998, 69.69745)
+material_override = SubResource("StandardMaterial3D_n2p7f")
+extra_cull_margin = 400.0
+mesh = SubResource("BoxMesh_yri4y")
+
+[node name="p18" type="MeshInstance3D" parent="Quota/Presente" unique_id=189365033]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -21.669342, -3.4499998, 68.03058)
+material_override = SubResource("StandardMaterial3D_wesaf")
+extra_cull_margin = 400.0
+mesh = SubResource("BoxMesh_m23th")
+
+[node name="p19" type="MeshInstance3D" parent="Quota/Presente" unique_id=1742123059]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -22.85382, -3.4499998, 66.528015)
+material_override = SubResource("StandardMaterial3D_umqrl")
+extra_cull_margin = 400.0
+mesh = SubResource("BoxMesh_uycfy")
+
+[node name="p20" type="MeshInstance3D" parent="Quota/Presente" unique_id=676659223]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -24.276215, -3.4499998, 65.17102)
+material_override = SubResource("StandardMaterial3D_3odf5")
+extra_cull_margin = 400.0
+mesh = SubResource("BoxMesh_xjv1n")
+
+[node name="p21" type="MeshInstance3D" parent="Quota/Presente" unique_id=32453456]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -25.868591, -3.4499998, 63.918213)
+material_override = SubResource("StandardMaterial3D_k1ar6")
+extra_cull_margin = 400.0
+mesh = SubResource("BoxMesh_u1q6a")
+
+[node name="p22" type="MeshInstance3D" parent="Quota/Presente" unique_id=1538783896]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -27.536194, -3.4499998, 62.711487)
+material_override = SubResource("StandardMaterial3D_cw8d1")
+extra_cull_margin = 400.0
+mesh = SubResource("BoxMesh_6v5hc")
+
+[node name="p23" type="MeshInstance3D" parent="Quota/Presente" unique_id=1191107980]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -29.172424, -3.4499998, 61.485535)
+material_override = SubResource("StandardMaterial3D_71ubm")
+extra_cull_margin = 400.0
+mesh = SubResource("BoxMesh_jd2h7")
+
+[node name="p24" type="MeshInstance3D" parent="Quota/Presente" unique_id=2115807738]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -30.675568, -3.4499998, 60.1781)
+material_override = SubResource("StandardMaterial3D_3ubdx")
+extra_cull_margin = 400.0
+mesh = SubResource("BoxMesh_ugxfj")
+
+[node name="p25" type="MeshInstance3D" parent="Quota/Presente" unique_id=1183801819]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -31.965027, -3.4499998, 58.739807)
+material_override = SubResource("StandardMaterial3D_1emww")
+extra_cull_margin = 400.0
+mesh = SubResource("BoxMesh_kmumj")
+
+[node name="p26" type="MeshInstance3D" parent="Quota/Presente" unique_id=438314122]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -32.993835, -3.4499998, 57.141846)
+material_override = SubResource("StandardMaterial3D_002y1")
+extra_cull_margin = 400.0
+mesh = SubResource("BoxMesh_xwii8")
+
+[node name="p27" type="MeshInstance3D" parent="Quota/Presente" unique_id=1494979635]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -33.756256, -3.4499998, 55.380737)
+material_override = SubResource("StandardMaterial3D_oyxrq")
+extra_cull_margin = 400.0
+mesh = SubResource("BoxMesh_awfop")
+
+[node name="p28" type="MeshInstance3D" parent="Quota/Presente" unique_id=810029233]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -34.288544, -3.4499998, 53.47876)
+material_override = SubResource("StandardMaterial3D_asbb1")
+extra_cull_margin = 400.0
+mesh = SubResource("BoxMesh_n2rvm")
+
+[node name="p29" type="MeshInstance3D" parent="Quota/Presente" unique_id=1757630778]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -34.6633, -3.4499998, 51.480286)
+material_override = SubResource("StandardMaterial3D_fwxf8")
+extra_cull_margin = 400.0
+mesh = SubResource("BoxMesh_c1sr8")
+
+[node name="p30" type="MeshInstance3D" parent="Quota/Presente" unique_id=70495908]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -34.978058, -3.4499998, 49.44513)
+material_override = SubResource("StandardMaterial3D_tbdy7")
+extra_cull_margin = 400.0
+mesh = SubResource("BoxMesh_arix0")
+
+[node name="p31" type="MeshInstance3D" parent="Quota/Presente" unique_id=1089875839]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -35.339752, -3.4499998, 47.4386)
+material_override = SubResource("StandardMaterial3D_cso8b")
+extra_cull_margin = 400.0
+mesh = SubResource("BoxMesh_it7ld")
+
+[node name="p32" type="MeshInstance3D" parent="Quota/Presente" unique_id=1611302451]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -35.84793, -3.4499998, 45.52191)
+material_override = SubResource("StandardMaterial3D_ymryl")
+extra_cull_margin = 400.0
+mesh = SubResource("BoxMesh_r3uhg")
+
+[node name="p33" type="MeshInstance3D" parent="Quota/Presente" unique_id=1929737682]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -36.57904, -3.4499998, 43.7417)
+material_override = SubResource("StandardMaterial3D_b51p8")
+extra_cull_margin = 400.0
+mesh = SubResource("BoxMesh_x3csj")
+
+[node name="p34" type="MeshInstance3D" parent="Quota/Presente" unique_id=1642053482]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -37.57431, -3.4499998, 42.12317)
+material_override = SubResource("StandardMaterial3D_de774")
+extra_cull_margin = 400.0
+mesh = SubResource("BoxMesh_3x8tc")
+
+[node name="p35" type="MeshInstance3D" parent="Quota/Presente" unique_id=1001319193]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -38.83322, -3.4499998, 40.666138)
+material_override = SubResource("StandardMaterial3D_84nou")
+extra_cull_margin = 400.0
+mesh = SubResource("BoxMesh_kth8g")
+
+[node name="p36" type="MeshInstance3D" parent="Quota/Presente" unique_id=891367760]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -23.581451, -0.4000001, 75.50122)
+material_override = SubResource("StandardMaterial3D_itkv2")
+extra_cull_margin = 400.0
+mesh = SubResource("BoxMesh_gkggb")
+
+[node name="p37" type="MeshInstance3D" parent="Quota/Presente" unique_id=1498201791]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -23.581451, 4.2, 75.50122)
+material_override = SubResource("StandardMaterial3D_hn2lc")
+extra_cull_margin = 400.0
+mesh = SubResource("PrismMesh_7v71s")
+
+[node name="p38" type="MeshInstance3D" parent="Quota/Presente" unique_id=1049583726]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -22.57434, -0.4000001, 75.353516)
+material_override = SubResource("StandardMaterial3D_irjfq")
+extra_cull_margin = 400.0
+mesh = SubResource("BoxMesh_djj7o")
+
+[node name="p39" type="MeshInstance3D" parent="Quota/Presente" unique_id=1898588664]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -22.992126, -0.4000001, 74.671265)
+material_override = SubResource("StandardMaterial3D_xdko7")
+extra_cull_margin = 400.0
+mesh = SubResource("BoxMesh_djj7o")
+
+[node name="p40" type="MeshInstance3D" parent="Quota/Presente" unique_id=346429908]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -19.785156, -2.559825, 61.47003)
+material_override = SubResource("StandardMaterial3D_5e1xc")
+extra_cull_margin = 400.0
+mesh = SubResource("BoxMesh_a4kku")
+
+[node name="p41" type="MeshInstance3D" parent="Quota/Presente" unique_id=302930291]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -19.785156, -1.1196494, 61.47003)
+material_override = SubResource("StandardMaterial3D_rr64o")
+extra_cull_margin = 400.0
+mesh = SubResource("PrismMesh_e178o")
+
+[node name="p42" type="MeshInstance3D" parent="Quota/Presente" unique_id=517904152]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -18.48285, -2.559825, 61.1416)
+material_override = SubResource("StandardMaterial3D_hkab3")
+extra_cull_margin = 400.0
+mesh = SubResource("BoxMesh_bn6kq")
+
+[node name="p43" type="MeshInstance3D" parent="Quota/Presente" unique_id=499694773]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -18.900635, -2.559825, 60.45935)
+material_override = SubResource("StandardMaterial3D_ns004")
+extra_cull_margin = 400.0
+mesh = SubResource("BoxMesh_bn6kq")
+
+[node name="p44" type="MeshInstance3D" parent="Quota/Presente" unique_id=30868188]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -31.636475, -2.7893996, 61.23169)
+material_override = SubResource("StandardMaterial3D_glqj3")
+extra_cull_margin = 400.0
+mesh = SubResource("BoxMesh_bo475")
+
+[node name="p45" type="MeshInstance3D" parent="Quota/Presente" unique_id=1474839720]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -31.636475, -1.5787997, 61.23169)
+material_override = SubResource("StandardMaterial3D_qgmgh")
+extra_cull_margin = 400.0
+mesh = SubResource("PrismMesh_lhuw8")
+
+[node name="p46" type="MeshInstance3D" parent="Quota/Presente" unique_id=739605143]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -30.241028, -2.7893996, 60.84619)
+material_override = SubResource("StandardMaterial3D_w02qb")
+extra_cull_margin = 400.0
+mesh = SubResource("BoxMesh_eiioj")
+
+[node name="p47" type="MeshInstance3D" parent="Quota/Presente" unique_id=1693428335]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -30.658813, -2.7893996, 60.16394)
+material_override = SubResource("StandardMaterial3D_1w42r")
+extra_cull_margin = 400.0
+mesh = SubResource("BoxMesh_eiioj")
+
+[node name="p48" type="MeshInstance3D" parent="Quota/Presente" unique_id=529381173]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -22.49533, -2.3834233, 65.78766)
+material_override = SubResource("StandardMaterial3D_3ctnx")
+extra_cull_margin = 400.0
+mesh = SubResource("BoxMesh_3tsnv")
+
+[node name="p49" type="MeshInstance3D" parent="Quota/Presente" unique_id=424523438]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -22.49533, -0.76684666, 65.78766)
+material_override = SubResource("StandardMaterial3D_titwe")
+extra_cull_margin = 400.0
+mesh = SubResource("PrismMesh_tdgk1")
+
+[node name="p50" type="MeshInstance3D" parent="Quota/Presente" unique_id=1143814731]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -21.395447, -2.3834233, 65.58313)
+material_override = SubResource("StandardMaterial3D_pfvye")
+extra_cull_margin = 400.0
+mesh = SubResource("BoxMesh_lbqg4")
+
+[node name="p51" type="MeshInstance3D" parent="Quota/Presente" unique_id=932590165]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -21.813232, -2.3834233, 64.90094)
+material_override = SubResource("StandardMaterial3D_h2l8u")
+extra_cull_margin = 400.0
+mesh = SubResource("BoxMesh_lbqg4")
+
+[node name="p52" type="MeshInstance3D" parent="Quota/Presente" unique_id=961704525]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -15.305359, -2.4211278, 60.9953)
+material_override = SubResource("StandardMaterial3D_2fesx")
+extra_cull_margin = 400.0
+mesh = SubResource("BoxMesh_iyrdh")
+
+[node name="p53" type="MeshInstance3D" parent="Quota/Presente" unique_id=1729849560]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -15.305359, -0.84225607, 60.9953)
+material_override = SubResource("StandardMaterial3D_x0lxv")
+extra_cull_margin = 400.0
+mesh = SubResource("PrismMesh_sk7oq")
+
+[node name="p54" type="MeshInstance3D" parent="Quota/Presente" unique_id=785248893]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -13.9479065, -2.4211278, 60.633057)
+material_override = SubResource("StandardMaterial3D_7u3en")
+extra_cull_margin = 400.0
+mesh = SubResource("BoxMesh_b4c1a")
+
+[node name="p55" type="MeshInstance3D" parent="Quota/Presente" unique_id=43010198]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -22.346039, -2.7122116, 61.78479)
+material_override = SubResource("StandardMaterial3D_dd5l5")
+extra_cull_margin = 400.0
+mesh = SubResource("BoxMesh_iyiuo")
+
+[node name="p56" type="MeshInstance3D" parent="Quota/Presente" unique_id=180540379]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -22.346039, -1.4244227, 61.78479)
+material_override = SubResource("StandardMaterial3D_n21do")
+extra_cull_margin = 400.0
+mesh = SubResource("PrismMesh_d5uj8")
+
+[node name="p57" type="MeshInstance3D" parent="Quota/Presente" unique_id=2010431944]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -21.381622, -2.7122116, 61.66327)
+material_override = SubResource("StandardMaterial3D_rpovs")
+extra_cull_margin = 400.0
+mesh = SubResource("BoxMesh_0wnaf")
+
+[node name="p58" type="MeshInstance3D" parent="Quota/Presente" unique_id=2045723402]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -21.799408, -2.7122116, 60.981018)
+material_override = SubResource("StandardMaterial3D_jgfwh")
+extra_cull_margin = 400.0
+mesh = SubResource("BoxMesh_0wnaf")
+
+[node name="p59" type="MeshInstance3D" parent="Quota/Presente" unique_id=1708185929]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -39.21515, -2.4387646, 62.37616)
+material_override = SubResource("StandardMaterial3D_nf0af")
+extra_cull_margin = 400.0
+mesh = SubResource("BoxMesh_5f4c5")
+
+[node name="p60" type="MeshInstance3D" parent="Quota/Presente" unique_id=1163037984]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -39.21515, -0.8775296, 62.37616)
+material_override = SubResource("StandardMaterial3D_tvrli")
+extra_cull_margin = 400.0
+mesh = SubResource("PrismMesh_1qt5p")
+
+[node name="p61" type="MeshInstance3D" parent="Quota/Presente" unique_id=705196291]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -37.955597, -2.4387646, 62.073914)
+material_override = SubResource("StandardMaterial3D_iwwpr")
+extra_cull_margin = 400.0
+mesh = SubResource("BoxMesh_vn3sk")
+
+[node name="p62" type="MeshInstance3D" parent="Quota/Presente" unique_id=1293774157]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -37.170776, -2.7860637, 71.37036)
+material_override = SubResource("StandardMaterial3D_yt0dm")
+extra_cull_margin = 400.0
+mesh = SubResource("BoxMesh_4c3rp")
+
+[node name="p63" type="MeshInstance3D" parent="Quota/Presente" unique_id=1601377322]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -37.170776, -1.5721269, 71.37036)
+material_override = SubResource("StandardMaterial3D_0lv20")
+extra_cull_margin = 400.0
+mesh = SubResource("PrismMesh_86738")
+
+[node name="p64" type="MeshInstance3D" parent="Quota/Presente" unique_id=1455969400]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -35.8089, -2.7860637, 71.00543)
+material_override = SubResource("StandardMaterial3D_0yxux")
+extra_cull_margin = 400.0
+mesh = SubResource("BoxMesh_cgike")
+
+[node name="p65" type="MeshInstance3D" parent="Quota/Presente" unique_id=10165116]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -36.226685, -2.7860637, 70.32318)
+material_override = SubResource("StandardMaterial3D_7wglv")
+extra_cull_margin = 400.0
+mesh = SubResource("BoxMesh_cgike")
+
+[node name="p66" type="MeshInstance3D" parent="Quota/Presente" unique_id=1268812482]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -34.026367, -2.6951885, 64.57544)
+material_override = SubResource("StandardMaterial3D_g4f1b")
+extra_cull_margin = 400.0
+mesh = SubResource("BoxMesh_4f21l")
+
+[node name="p67" type="MeshInstance3D" parent="Quota/Presente" unique_id=1909351799]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -34.026367, -1.3903775, 64.57544)
+material_override = SubResource("StandardMaterial3D_ja0ia")
+extra_cull_margin = 400.0
+mesh = SubResource("PrismMesh_m7bq6")
+
+[node name="p68" type="MeshInstance3D" parent="Quota/Presente" unique_id=610406405]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -32.80957, -2.6951885, 64.29932)
+material_override = SubResource("StandardMaterial3D_a4j87")
+extra_cull_margin = 400.0
+mesh = SubResource("BoxMesh_ywjd2")
+
+[node name="p69" type="MeshInstance3D" parent="Quota/Presente" unique_id=625305719]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -28.25653, -2.416893, 65.63953)
+material_override = SubResource("StandardMaterial3D_325sq")
+extra_cull_margin = 400.0
+mesh = SubResource("BoxMesh_ahx7t")
+
+[node name="p70" type="MeshInstance3D" parent="Quota/Presente" unique_id=627968918]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -28.25653, -0.833786, 65.63953)
+material_override = SubResource("StandardMaterial3D_2dibi")
+extra_cull_margin = 400.0
+mesh = SubResource("PrismMesh_7xmrk")
+
+[node name="p71" type="MeshInstance3D" parent="Quota/Presente" unique_id=1868838577]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -27.206451, -2.416893, 65.465515)
+material_override = SubResource("StandardMaterial3D_kb1rr")
+extra_cull_margin = 400.0
+mesh = SubResource("BoxMesh_4uu31")
+
+[node name="p72" type="MeshInstance3D" parent="Quota/Presente" unique_id=1075801758]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -21.855377, -2.3162832, 54.261536)
+material_override = SubResource("StandardMaterial3D_vxxrs")
+extra_cull_margin = 400.0
+mesh = SubResource("BoxMesh_m6brf")
+
+[node name="p73" type="MeshInstance3D" parent="Quota/Presente" unique_id=934192623]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -21.855377, -0.632566, 54.261536)
+material_override = SubResource("StandardMaterial3D_od2e7")
+extra_cull_margin = 400.0
+mesh = SubResource("PrismMesh_kh6hd")
+
+[node name="p74" type="MeshInstance3D" parent="Quota/Presente" unique_id=354380394]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -20.829346, -2.3162832, 54.102234)
+material_override = SubResource("StandardMaterial3D_ero2h")
+extra_cull_margin = 400.0
+mesh = SubResource("BoxMesh_volws")
+
+[node name="p75" type="MeshInstance3D" parent="Quota/Presente" unique_id=1949443073]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -21.247131, -2.3162832, 53.420044)
+material_override = SubResource("StandardMaterial3D_lypyi")
+extra_cull_margin = 400.0
+mesh = SubResource("BoxMesh_volws")
+
+[node name="p76" type="MeshInstance3D" parent="Quota/Presente" unique_id=642893531]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -19.697113, -2.3643665, 67.96588)
+material_override = SubResource("StandardMaterial3D_gtb6c")
+extra_cull_margin = 400.0
+mesh = SubResource("BoxMesh_wbiug")
+
+[node name="p77" type="MeshInstance3D" parent="Quota/Presente" unique_id=484666242]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -19.697113, -0.72873306, 67.96588)
+material_override = SubResource("StandardMaterial3D_501hv")
+extra_cull_margin = 400.0
+mesh = SubResource("PrismMesh_544cw")
+
+[node name="p78" type="MeshInstance3D" parent="Quota/Presente" unique_id=2092665126]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -18.30893, -2.3643665, 67.58484)
+material_override = SubResource("StandardMaterial3D_wo6ky")
+extra_cull_margin = 400.0
+mesh = SubResource("BoxMesh_e44h2")
+
+[node name="p79" type="MeshInstance3D" parent="Quota/Presente" unique_id=1413721740]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -28.292542, -2.641779, 57.32489)
+material_override = SubResource("StandardMaterial3D_14twk")
+extra_cull_margin = 400.0
+mesh = SubResource("BoxMesh_6eesv")
+
+[node name="p80" type="MeshInstance3D" parent="Quota/Presente" unique_id=561970371]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -28.292542, -1.2835579, 57.32489)
+material_override = SubResource("StandardMaterial3D_3jjji")
+extra_cull_margin = 400.0
+mesh = SubResource("PrismMesh_v0g3y")
+
+[node name="p81" type="MeshInstance3D" parent="Quota/Presente" unique_id=358259166]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -27.309692, -2.641779, 57.192078)
+material_override = SubResource("StandardMaterial3D_sijvb")
+extra_cull_margin = 400.0
+mesh = SubResource("BoxMesh_ql7fu")
+
+[node name="p82" type="MeshInstance3D" parent="Quota/Presente" unique_id=1229412259]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -27.727478, -2.641779, 56.509827)
+material_override = SubResource("StandardMaterial3D_bdpgl")
+extra_cull_margin = 400.0
+mesh = SubResource("BoxMesh_ql7fu")
+
+[node name="p83" type="MeshInstance3D" parent="Quota/Presente" unique_id=2035442554]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -16.899048, -2.7542267, 71.924194)
+material_override = SubResource("StandardMaterial3D_vwlc6")
+extra_cull_margin = 400.0
+mesh = SubResource("BoxMesh_k7wtf")
+
+[node name="p84" type="MeshInstance3D" parent="Quota/Presente" unique_id=1221426838]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -16.899048, -1.5084529, 71.924194)
+material_override = SubResource("StandardMaterial3D_g081e")
+extra_cull_margin = 400.0
+mesh = SubResource("PrismMesh_o88yf")
+
+[node name="p85" type="MeshInstance3D" parent="Quota/Presente" unique_id=1127257798]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -15.74173, -2.7542267, 71.68451)
+material_override = SubResource("StandardMaterial3D_xckwa")
+extra_cull_margin = 400.0
+mesh = SubResource("BoxMesh_xdqso")
+
+[node name="p86" type="MeshInstance3D" parent="Quota/Presente" unique_id=1713559070]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -16.159515, -2.7542267, 71.00226)
+material_override = SubResource("StandardMaterial3D_3uk1l")
+extra_cull_margin = 400.0
+mesh = SubResource("BoxMesh_xdqso")
+
+[node name="p87" type="MeshInstance3D" parent="Quota/Presente" unique_id=795138348]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -27.712067, -2.7330537, 67.76758)
+material_override = SubResource("StandardMaterial3D_r4djx")
+extra_cull_margin = 400.0
+mesh = SubResource("BoxMesh_t4ytj")
+
+[node name="p88" type="MeshInstance3D" parent="Quota/Presente" unique_id=829703317]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -27.712067, -1.4661078, 67.76758)
+material_override = SubResource("StandardMaterial3D_qumq7")
+extra_cull_margin = 400.0
+mesh = SubResource("PrismMesh_fsgi3")
+
+[node name="p89" type="MeshInstance3D" parent="Quota/Presente" unique_id=538217487]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -26.393768, -2.7330537, 67.42932)
+material_override = SubResource("StandardMaterial3D_8hot1")
+extra_cull_margin = 400.0
+mesh = SubResource("BoxMesh_3jles")
+
+[node name="p90" type="MeshInstance3D" parent="Quota/Presente" unique_id=379060116]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -33.389343, -2.7487993, 75.13617)
+material_override = SubResource("StandardMaterial3D_dfrvt")
+extra_cull_margin = 400.0
+mesh = SubResource("BoxMesh_u8nbv")
+
+[node name="p91" type="MeshInstance3D" parent="Quota/Presente" unique_id=1581216649]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -33.389343, -1.4975982, 75.13617)
+material_override = SubResource("StandardMaterial3D_2tuuf")
+extra_cull_margin = 400.0
+mesh = SubResource("PrismMesh_dtodl")
+
+[node name="p92" type="MeshInstance3D" parent="Quota/Presente" unique_id=671997586]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -31.964172, -2.7487993, 74.73248)
+material_override = SubResource("StandardMaterial3D_4hd3i")
+extra_cull_margin = 400.0
+mesh = SubResource("BoxMesh_rpno4")
+
+[node name="p93" type="MeshInstance3D" parent="Quota/Presente" unique_id=1091576380]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -32.381958, -2.7487993, 74.05023)
+material_override = SubResource("StandardMaterial3D_xfrer")
+extra_cull_margin = 400.0
+mesh = SubResource("BoxMesh_rpno4")
+
+[node name="p94" type="MeshInstance3D" parent="Quota/Presente" unique_id=654380284]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -22.00003, -2.3335075, 71.38257)
+material_override = SubResource("StandardMaterial3D_r6qa7")
+extra_cull_margin = 400.0
+mesh = SubResource("BoxMesh_6ro5l")
+
+[node name="p95" type="MeshInstance3D" parent="Quota/Presente" unique_id=1391668667]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -22.00003, -0.66701555, 71.38257)
+material_override = SubResource("StandardMaterial3D_kiy6s")
+extra_cull_margin = 400.0
+mesh = SubResource("PrismMesh_lspw5")
+
+[node name="p96" type="MeshInstance3D" parent="Quota/Presente" unique_id=1487917721]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -20.842468, -2.3335075, 71.14276)
+material_override = SubResource("StandardMaterial3D_aub1p")
+extra_cull_margin = 400.0
+mesh = SubResource("BoxMesh_j640o")
+
+[node name="p97" type="MeshInstance3D" parent="Quota/Presente" unique_id=1778354398]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -21.260254, -2.3335075, 70.46051)
+material_override = SubResource("StandardMaterial3D_cogbh")
+extra_cull_margin = 400.0
+mesh = SubResource("BoxMesh_j640o")
+
+[node name="p98" type="MeshInstance3D" parent="Quota/Presente" unique_id=2081046500]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -24.625061, -2.325015, 63.448303)
+material_override = SubResource("StandardMaterial3D_nbru7")
+extra_cull_margin = 400.0
+mesh = SubResource("BoxMesh_3joiv")
+
+[node name="p99" type="MeshInstance3D" parent="Quota/Presente" unique_id=1628374757]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -24.625061, -0.65003014, 63.448303)
+material_override = SubResource("StandardMaterial3D_xt45n")
+extra_cull_margin = 400.0
+mesh = SubResource("PrismMesh_88kaf")
+
+[node name="p100" type="MeshInstance3D" parent="Quota/Presente" unique_id=1618407960]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -23.701294, -2.325015, 63.351624)
+material_override = SubResource("StandardMaterial3D_e6de4")
+extra_cull_margin = 400.0
+mesh = SubResource("BoxMesh_k67bi")
+
+[node name="p101" type="MeshInstance3D" parent="Quota/Presente" unique_id=243111643]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -24.11908, -2.325015, 62.669434)
+material_override = SubResource("StandardMaterial3D_o5arn")
+extra_cull_margin = 400.0
+mesh = SubResource("BoxMesh_k67bi")
+
+[node name="p102" type="MeshInstance3D" parent="Quota/Presente" unique_id=229804726]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -29.428802, -2.7248793, 55.825317)
+material_override = SubResource("StandardMaterial3D_5k820")
+extra_cull_margin = 400.0
+mesh = SubResource("BoxMesh_0ip7f")
+
+[node name="p103" type="MeshInstance3D" parent="Quota/Presente" unique_id=1959009063]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -29.428802, -1.449759, 55.825317)
+material_override = SubResource("StandardMaterial3D_4qpuh")
+extra_cull_margin = 400.0
+mesh = SubResource("PrismMesh_6bkbk")
+
+[node name="p104" type="MeshInstance3D" parent="Quota/Presente" unique_id=191506415]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -28.201569, -2.7248793, 55.542847)
+material_override = SubResource("StandardMaterial3D_2t8kq")
+extra_cull_margin = 400.0
+mesh = SubResource("BoxMesh_lj154")
+
+[node name="p105" type="MeshInstance3D" parent="Quota/Presente" unique_id=910961350]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -28.619354, -2.7248793, 54.860596)
+material_override = SubResource("StandardMaterial3D_tahbf")
+extra_cull_margin = 400.0
+mesh = SubResource("BoxMesh_lj154")
+
+[node name="p106" type="MeshInstance3D" parent="Quota/Presente" unique_id=1648869888]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -24.254822, -2.3811145, 72.81494)
+material_override = SubResource("StandardMaterial3D_ij7vl")
+extra_cull_margin = 400.0
+mesh = SubResource("BoxMesh_66c67")
+
+[node name="p107" type="MeshInstance3D" parent="Quota/Presente" unique_id=1633672455]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -24.254822, -0.7622285, 72.81494)
+material_override = SubResource("StandardMaterial3D_hc6md")
+extra_cull_margin = 400.0
+mesh = SubResource("PrismMesh_lhtbh")
+
+[node name="p108" type="MeshInstance3D" parent="Quota/Presente" unique_id=939172425]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -23.103699, -2.3811145, 72.57904)
+material_override = SubResource("StandardMaterial3D_pturl")
+extra_cull_margin = 400.0
+mesh = SubResource("BoxMesh_dnjg4")
+
+[node name="p109" type="MeshInstance3D" parent="Quota/Presente" unique_id=353253555]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -23.521515, -2.3811145, 71.89685)
+material_override = SubResource("StandardMaterial3D_m8t80")
+extra_cull_margin = 400.0
+mesh = SubResource("BoxMesh_dnjg4")
+
+[node name="p110" type="MeshInstance3D" parent="Quota/Presente" unique_id=622905163]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -22.305054, -2.4742508, 57.03186)
+material_override = SubResource("StandardMaterial3D_aoiiu")
+extra_cull_margin = 400.0
+mesh = SubResource("BoxMesh_asvhl")
+
+[node name="p111" type="MeshInstance3D" parent="Quota/Presente" unique_id=63265076]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -22.305054, -0.9485011, 57.03186)
+material_override = SubResource("StandardMaterial3D_oud8i")
+extra_cull_margin = 400.0
+mesh = SubResource("PrismMesh_gj0oq")
+
+[node name="p112" type="MeshInstance3D" parent="Quota/Presente" unique_id=458288798]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -21.130096, -2.4742508, 56.781372)
+material_override = SubResource("StandardMaterial3D_r1cuh")
+extra_cull_margin = 400.0
+mesh = SubResource("BoxMesh_e34od")
+
+[node name="p113" type="MeshInstance3D" parent="Quota/Presente" unique_id=881616177]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -21.547913, -2.4742508, 56.099182)
+material_override = SubResource("StandardMaterial3D_aro7q")
+extra_cull_margin = 400.0
+mesh = SubResource("BoxMesh_e34od")
+
+[node name="p114" type="MeshInstance3D" parent="Quota/Presente" unique_id=369067499]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -33.947174, -2.4147015, 63.89685)
+material_override = SubResource("StandardMaterial3D_ovefg")
+extra_cull_margin = 400.0
+mesh = SubResource("BoxMesh_1vij3")
+
+[node name="p115" type="MeshInstance3D" parent="Quota/Presente" unique_id=1718021717]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -33.947174, -0.8294029, 63.89685)
+material_override = SubResource("StandardMaterial3D_lsc8f")
+extra_cull_margin = 400.0
+mesh = SubResource("PrismMesh_5d2sp")
+
+[node name="p116" type="MeshInstance3D" parent="Quota/Presente" unique_id=1951083152]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -32.786804, -2.4147015, 63.655334)
+material_override = SubResource("StandardMaterial3D_0w1g1")
+extra_cull_margin = 400.0
+mesh = SubResource("BoxMesh_rmlmp")
+
+[node name="p117" type="MeshInstance3D" parent="Quota/Presente" unique_id=774117962]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -33.20459, -2.4147015, 62.973083)
+material_override = SubResource("StandardMaterial3D_0g11o")
+extra_cull_margin = 400.0
+mesh = SubResource("BoxMesh_rmlmp")
+
+[node name="p118" type="MeshInstance3D" parent="Quota/Presente" unique_id=1968946717]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -30.262817, -2.6785893, 66.22626)
+material_override = SubResource("StandardMaterial3D_bmodl")
+extra_cull_margin = 400.0
+mesh = SubResource("BoxMesh_1mp8v")
+
+[node name="p119" type="MeshInstance3D" parent="Quota/Presente" unique_id=2094889195]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -30.262817, -1.3571782, 66.22626)
+material_override = SubResource("StandardMaterial3D_phdyu")
+extra_cull_margin = 400.0
+mesh = SubResource("PrismMesh_qdrca")
+
+[node name="p120" type="MeshInstance3D" parent="Quota/Presente" unique_id=1381921985]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -29.20816, -2.6785893, 66.04944)
+material_override = SubResource("StandardMaterial3D_k1d00")
+extra_cull_margin = 400.0
+mesh = SubResource("BoxMesh_osorh")
+
+[node name="p121" type="MeshInstance3D" parent="Quota/Presente" unique_id=199098508]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -23.663757, -2.6920824, 69.21991)
+material_override = SubResource("StandardMaterial3D_yclcc")
+extra_cull_margin = 400.0
+mesh = SubResource("BoxMesh_jdimd")
+
+[node name="p122" type="MeshInstance3D" parent="Quota/Presente" unique_id=889735728]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -23.663757, -1.3841648, 69.21991)
+material_override = SubResource("StandardMaterial3D_lmxe8")
+extra_cull_margin = 400.0
+mesh = SubResource("PrismMesh_o5hqn")
+
+[node name="p123" type="MeshInstance3D" parent="Quota/Presente" unique_id=1810236782]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -22.338287, -2.6920824, 68.87726)
+material_override = SubResource("StandardMaterial3D_rdgji")
+extra_cull_margin = 400.0
+mesh = SubResource("BoxMesh_fcvbd")
+
+[node name="p124" type="MeshInstance3D" parent="Quota/Presente" unique_id=1687532313]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -22.756073, -2.6920824, 68.19501)
+material_override = SubResource("StandardMaterial3D_5oo8w")
+extra_cull_margin = 400.0
+mesh = SubResource("BoxMesh_fcvbd")
+
+[node name="p125" type="MeshInstance3D" parent="Quota/Presente" unique_id=1420245812]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -24.443329, -2.333262, 62.785706)
+material_override = SubResource("StandardMaterial3D_pckax")
+extra_cull_margin = 400.0
+mesh = SubResource("BoxMesh_ie6if")
+
+[node name="p126" type="MeshInstance3D" parent="Quota/Presente" unique_id=1320033774]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -24.443329, -0.66652393, 62.785706)
+material_override = SubResource("StandardMaterial3D_xu50s")
+extra_cull_margin = 400.0
+mesh = SubResource("PrismMesh_tl4ud")
+
+[node name="p127" type="MeshInstance3D" parent="Quota/Presente" unique_id=1000518156]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -23.096039, -2.333262, 62.429688)
+material_override = SubResource("StandardMaterial3D_5kobm")
+extra_cull_margin = 400.0
+mesh = SubResource("BoxMesh_ncgxt")
+
+[node name="p128" type="MeshInstance3D" parent="Quota/Presente" unique_id=276180630]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -31.018402, -2.7000632, 52.385376)
+material_override = SubResource("StandardMaterial3D_awqos")
+extra_cull_margin = 400.0
+mesh = SubResource("BoxMesh_xo02w")
+
+[node name="p129" type="MeshInstance3D" parent="Quota/Presente" unique_id=1024868463]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -31.018402, -1.4001269, 52.385376)
+material_override = SubResource("StandardMaterial3D_7gmmk")
+extra_cull_margin = 400.0
+mesh = SubResource("PrismMesh_sj6lm")
+
+[node name="p130" type="MeshInstance3D" parent="Quota/Presente" unique_id=1382832500]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -29.678589, -2.7000632, 52.033936)
+material_override = SubResource("StandardMaterial3D_t5qef")
+extra_cull_margin = 400.0
+mesh = SubResource("BoxMesh_rr3di")
+
+[node name="p131" type="MeshInstance3D" parent="Quota/Presente" unique_id=2145133923]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -18.24173, -2.5367508, 63.757202)
+material_override = SubResource("StandardMaterial3D_ujklu")
+extra_cull_margin = 400.0
+mesh = SubResource("BoxMesh_xlkkf")
+
+[node name="p132" type="MeshInstance3D" parent="Quota/Presente" unique_id=169792465]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -18.24173, -1.0735016, 63.757202)
+material_override = SubResource("StandardMaterial3D_xs262")
+extra_cull_margin = 400.0
+mesh = SubResource("PrismMesh_r2ght")
+
+[node name="p133" type="MeshInstance3D" parent="Quota/Presente" unique_id=1287758119]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -17.198944, -2.5367508, 63.587646)
+material_override = SubResource("StandardMaterial3D_0yksl")
+extra_cull_margin = 400.0
+mesh = SubResource("BoxMesh_u15a7")
+
+[node name="p134" type="MeshInstance3D" parent="Quota/Presente" unique_id=1269116440]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -17.61676, -2.5367508, 62.905457)
+material_override = SubResource("StandardMaterial3D_60kwt")
+extra_cull_margin = 400.0
+mesh = SubResource("BoxMesh_u15a7")
+
+[node name="p135" type="MeshInstance3D" parent="Quota/Presente" unique_id=2047010548]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -30.152588, -2.767385, 65.28699)
+material_override = SubResource("StandardMaterial3D_cnymy")
+extra_cull_margin = 400.0
+mesh = SubResource("BoxMesh_82ace")
+
+[node name="p136" type="MeshInstance3D" parent="Quota/Presente" unique_id=1468817460]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -30.152588, -1.5347695, 65.28699)
+material_override = SubResource("StandardMaterial3D_l0ip3")
+extra_cull_margin = 400.0
+mesh = SubResource("PrismMesh_cnfmo")
+
+[node name="p137" type="MeshInstance3D" parent="Quota/Presente" unique_id=1971798437]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -29.177094, -2.767385, 65.15869)
+material_override = SubResource("StandardMaterial3D_3okly")
+extra_cull_margin = 400.0
+mesh = SubResource("BoxMesh_isq8c")
+
+[node name="p138" type="MeshInstance3D" parent="Quota/Presente" unique_id=377919018]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -29.59488, -2.767385, 64.47644)
+material_override = SubResource("StandardMaterial3D_nign0")
+extra_cull_margin = 400.0
+mesh = SubResource("BoxMesh_isq8c")
+
+[node name="p139" type="MeshInstance3D" parent="Quota/Presente" unique_id=979101651]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -29.837982, -2.5393758, 68.71643)
+material_override = SubResource("StandardMaterial3D_1naal")
+extra_cull_margin = 400.0
+mesh = SubResource("BoxMesh_6oo1r")
+
+[node name="p140" type="MeshInstance3D" parent="Quota/Presente" unique_id=556014491]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -29.837982, -1.0787516, 68.71643)
+material_override = SubResource("StandardMaterial3D_3vdhy")
+extra_cull_margin = 400.0
+mesh = SubResource("PrismMesh_dyfc2")
+
+[node name="p141" type="MeshInstance3D" parent="Quota/Presente" unique_id=347046333]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -28.783813, -2.5393758, 68.53992)
+material_override = SubResource("StandardMaterial3D_to6h4")
+extra_cull_margin = 400.0
+mesh = SubResource("BoxMesh_mo1cw")
+
+[node name="p142" type="MeshInstance3D" parent="Quota/Presente" unique_id=1334977119]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -23.866089, -2.7682595, 60.52533)
+material_override = SubResource("StandardMaterial3D_udewv")
+extra_cull_margin = 400.0
+mesh = SubResource("BoxMesh_4k5dh")
+
+[node name="p143" type="MeshInstance3D" parent="Quota/Presente" unique_id=1291996943]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -23.866089, -1.5365195, 60.52533)
+material_override = SubResource("StandardMaterial3D_o4if5")
+extra_cull_margin = 400.0
+mesh = SubResource("PrismMesh_wwsf1")
+
+[node name="p144" type="MeshInstance3D" parent="Quota/Presente" unique_id=133489502]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -22.52536, -2.7682595, 60.17334)
+material_override = SubResource("StandardMaterial3D_jorg7")
+extra_cull_margin = 400.0
+mesh = SubResource("BoxMesh_ytmnb")
+
+[node name="p145" type="MeshInstance3D" parent="Quota/Presente" unique_id=1954234536]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -28.161041, -2.4410892, 51.337524)
+material_override = SubResource("StandardMaterial3D_r15qx")
+extra_cull_margin = 400.0
+mesh = SubResource("BoxMesh_vyehx")
+
+[node name="p146" type="MeshInstance3D" parent="Quota/Presente" unique_id=2102174298]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -28.161041, -0.8821778, 51.337524)
+material_override = SubResource("StandardMaterial3D_5s4ni")
+extra_cull_margin = 400.0
+mesh = SubResource("PrismMesh_dyp5c")
+
+[node name="p147" type="MeshInstance3D" parent="Quota/Presente" unique_id=2080254426]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -27.116333, -2.4410892, 51.16681)
+material_override = SubResource("StandardMaterial3D_22gas")
+extra_cull_margin = 400.0
+mesh = SubResource("BoxMesh_6q52i")
+
+[node name="p148" type="MeshInstance3D" parent="Quota/Presente" unique_id=1759895647]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -24.078827, -2.328188, 61.77362)
+material_override = SubResource("StandardMaterial3D_g7dht")
+extra_cull_margin = 400.0
+mesh = SubResource("BoxMesh_1mvhp")
+
+[node name="p149" type="MeshInstance3D" parent="Quota/Presente" unique_id=1529910763]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -24.078827, -0.6563754, 61.77362)
+material_override = SubResource("StandardMaterial3D_58sdt")
+extra_cull_margin = 400.0
+mesh = SubResource("PrismMesh_qhn7t")
+
+[node name="p150" type="MeshInstance3D" parent="Quota/Presente" unique_id=744428196]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -22.916534, -2.328188, 61.530884)
+material_override = SubResource("StandardMaterial3D_jn7dx")
+extra_cull_margin = 400.0
+mesh = SubResource("BoxMesh_y14j2")
+
+[node name="p151" type="MeshInstance3D" parent="Quota/Presente" unique_id=1496307331]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -26.542297, -2.3096147, 60.751953)
+material_override = SubResource("StandardMaterial3D_e6lrw")
+extra_cull_margin = 400.0
+mesh = SubResource("BoxMesh_1rpwv")
+
+[node name="p152" type="MeshInstance3D" parent="Quota/Presente" unique_id=247711700]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -26.542297, -0.6192293, 60.751953)
+material_override = SubResource("StandardMaterial3D_ba7cr")
+extra_cull_margin = 400.0
+mesh = SubResource("PrismMesh_ax3hj")
+
+[node name="p153" type="MeshInstance3D" parent="Quota/Presente" unique_id=1622742701]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -25.201935, -2.3096147, 60.400208)
+material_override = SubResource("StandardMaterial3D_x7nle")
+extra_cull_margin = 400.0
+mesh = SubResource("BoxMesh_25xja")
+
+[node name="p154" type="MeshInstance3D" parent="Quota/Presente" unique_id=1799080430]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -22.344177, -2.4090934, 58.877563)
+material_override = SubResource("StandardMaterial3D_ovbti")
+extra_cull_margin = 400.0
+mesh = SubResource("BoxMesh_12xyo")
+
+[node name="p155" type="MeshInstance3D" parent="Quota/Presente" unique_id=1665645032]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -22.344177, -0.81818676, 58.877563)
+material_override = SubResource("StandardMaterial3D_i7bpq")
+extra_cull_margin = 400.0
+mesh = SubResource("PrismMesh_i1wc0")
+
+[node name="p156" type="MeshInstance3D" parent="Quota/Presente" unique_id=249183949]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -21.038818, -2.4090934, 58.54724)
+material_override = SubResource("StandardMaterial3D_uk4kt")
+extra_cull_margin = 400.0
+mesh = SubResource("BoxMesh_2xxce")
+
+[node name="Citta" type="Node3D" parent="Quota" unique_id=660341592]
+visible = false
+
+[node name="p0" type="MeshInstance3D" parent="Quota/Citta" unique_id=1505356340]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, -9, 0)
+material_override = SubResource("StandardMaterial3D_7rwkq")
+extra_cull_margin = 400.0
+mesh = ExtResource("7_l1igd")
+
+[node name="p1" type="MeshInstance3D" parent="Quota/Citta" unique_id=990408450]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, -9, 0)
+material_override = SubResource("StandardMaterial3D_2f43j")
+extra_cull_margin = 400.0
+mesh = ExtResource("8_odnmc")
+
+[node name="p2" type="MeshInstance3D" parent="Quota/Citta" unique_id=1699334289]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, -9, 0)
+material_override = SubResource("StandardMaterial3D_c6flg")
+extra_cull_margin = 400.0
+mesh = ExtResource("9_ireyq")
+
+[node name="p3" type="MeshInstance3D" parent="Quota/Citta" unique_id=1863736586]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -119.65155, 58.999996, 160.26074)
+material_override = SubResource("StandardMaterial3D_cbpfm")
+extra_cull_margin = 400.0
+mesh = SubResource("SphereMesh_mygut")
+
+[node name="p4" type="MeshInstance3D" parent="Quota/Citta" unique_id=123704496]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -296, -8.08643, -496)
+material_override = SubResource("StandardMaterial3D_ssfiw")
+extra_cull_margin = 400.0
+mesh = ExtResource("10_jh6gx")
+
+[node name="p5" type="MeshInstance3D" parent="Quota/Citta" unique_id=550273940]
+transform = Transform3D(0.9585446, -0.2847091, -0.011532273, 0.2847091, 0.9553365, 0.07920185, -0.011532273, -0.07920185, 0.9967919, -48.90555, 113.64038, 43.483704)
+material_override = SubResource("StandardMaterial3D_3pim8")
+extra_cull_margin = 400.0
+mesh = SubResource("CylinderMesh_qvrhl")
+
+[node name="p6" type="MeshInstance3D" parent="Quota/Citta" unique_id=1995917903]
+transform = Transform3D(0.99980694, 0.01925717, -0.0038988465, -0.01925717, 0.921061, -0.3889419, -0.0038988465, 0.3889419, 0.92125404, -52.62184, 109.52733, 49.392822)
+material_override = SubResource("StandardMaterial3D_q0c4w")
+extra_cull_margin = 400.0
+mesh = SubResource("CylinderMesh_7at2j")
+
+[node name="p7" type="MeshInstance3D" parent="Quota/Citta" unique_id=2012203234]
+transform = Transform3D(0.99622047, 0.086508885, 0.007813732, -0.086508885, 0.9800666, 0.17884551, 0.007813732, -0.17884551, 0.9838461, -39.13086, 116.608, -45.410736)
+material_override = SubResource("StandardMaterial3D_wd75h")
+extra_cull_margin = 400.0
+mesh = SubResource("CylinderMesh_bpj5u")
+
+[node name="Capovolta" type="Node3D" parent="Quota" unique_id=1723453664]
+visible = false
+
+[node name="p0" type="MeshInstance3D" parent="Quota/Capovolta" unique_id=2110988848]
+transform = Transform3D(1, 0, 0, 0, -1, 0, 0, 0, 1, -296, 36.08643, -496)
+material_override = SubResource("StandardMaterial3D_ssfiw")
+extra_cull_margin = 400.0
+mesh = ExtResource("10_jh6gx")
+
+[node name="Deserto" type="Node3D" parent="Quota" unique_id=1164884129]
+visible = false
+
+[node name="p0" type="MeshInstance3D" parent="Quota/Deserto" unique_id=10996454]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -296, -8.08643, -496)
+material_override = SubResource("StandardMaterial3D_w16ny")
+extra_cull_margin = 400.0
+mesh = ExtResource("11_8p1jn")
+
+[node name="p1" type="MeshInstance3D" parent="Quota/Deserto" unique_id=1585770005]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, -1, 0)
+material_override = SubResource("StandardMaterial3D_bqk1m")
+extra_cull_margin = 400.0
+mesh = SubResource("SphereMesh_lmw3w")
+
+[node name="p2" type="MeshInstance3D" parent="Quota/Deserto" unique_id=1456247434]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -124.33873, 27, 130.15332)
+material_override = SubResource("StandardMaterial3D_s1nj2")
+extra_cull_margin = 400.0
+mesh = SubResource("SphereMesh_ae5s4")
+
+[node name="p3" type="MeshInstance3D" parent="Quota/Deserto" unique_id=816717775]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -296, -8.08643, -496)
+material_override = SubResource("StandardMaterial3D_5uh7j")
+extra_cull_margin = 400.0
+mesh = ExtResource("12_ovjyr")
+
+[node name="Resto" type="Node3D" parent="Quota" unique_id=884725778]
+visible = false
+
+[node name="p0" type="MeshInstance3D" parent="Quota/Resto" unique_id=1701820502]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -49.151337, -3, 7.8196716)
+material_override = SubResource("StandardMaterial3D_12usm")
+extra_cull_margin = 400.0
+mesh = SubResource("BoxMesh_0l1d4")
+
+[node name="p1" type="MeshInstance3D" parent="Quota/Resto" unique_id=1700365963]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -47.556686, -7, 7.78125)
+material_override = SubResource("StandardMaterial3D_whs1u")
+extra_cull_margin = 400.0
+mesh = SubResource("BoxMesh_g8l6q")
+
+[node name="p2" type="MeshInstance3D" parent="Quota/Resto" unique_id=207327658]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -47.974472, -7, 7.098999)
+material_override = SubResource("StandardMaterial3D_3k1i4")
+extra_cull_margin = 400.0
+mesh = SubResource("BoxMesh_ogp1e")
+
+[node name="p3" type="MeshInstance3D" parent="Quota/Resto" unique_id=1635602172]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -48.392258, -7, 6.416748)
+material_override = SubResource("StandardMaterial3D_7lom6")
+extra_cull_margin = 400.0
+mesh = SubResource("BoxMesh_ayd1f")
+
+[node name="p4" type="MeshInstance3D" parent="Quota/Resto" unique_id=1932709139]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -47.556686, -5.65, 7.78125)
+material_override = SubResource("StandardMaterial3D_gr5yw")
+extra_cull_margin = 400.0
+mesh = SubResource("BoxMesh_0g6ts")
+
+[node name="p5" type="MeshInstance3D" parent="Quota/Resto" unique_id=1570826782]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -47.974472, -5.65, 7.098999)
+material_override = SubResource("StandardMaterial3D_xgwl2")
+extra_cull_margin = 400.0
+mesh = SubResource("BoxMesh_qs0a8")
+
+[node name="p6" type="MeshInstance3D" parent="Quota/Resto" unique_id=779485384]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -48.392258, -5.65, 6.416748)
+material_override = SubResource("StandardMaterial3D_bhybs")
+extra_cull_margin = 400.0
+mesh = SubResource("BoxMesh_w508s")
+
+[node name="p7" type="MeshInstance3D" parent="Quota/Resto" unique_id=1358051848]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -47.556686, -4.3, 7.78125)
+material_override = SubResource("StandardMaterial3D_fsb0i")
+extra_cull_margin = 400.0
+mesh = SubResource("BoxMesh_ixql7")
+
+[node name="p8" type="MeshInstance3D" parent="Quota/Resto" unique_id=1680829396]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -47.974472, -4.3, 7.098999)
+material_override = SubResource("StandardMaterial3D_b6wft")
+extra_cull_margin = 400.0
+mesh = SubResource("BoxMesh_nvc5m")
+
+[node name="p9" type="MeshInstance3D" parent="Quota/Resto" unique_id=1605770096]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -48.392258, -4.3, 6.416748)
+material_override = SubResource("StandardMaterial3D_e5r7x")
+extra_cull_margin = 400.0
+mesh = SubResource("BoxMesh_ajsuw")
+
+[node name="p10" type="MeshInstance3D" parent="Quota/Resto" unique_id=484808951]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -47.556686, -2.9499998, 7.78125)
+material_override = SubResource("StandardMaterial3D_12rmh")
+extra_cull_margin = 400.0
+mesh = SubResource("BoxMesh_int3r")
+
+[node name="p11" type="MeshInstance3D" parent="Quota/Resto" unique_id=1079305781]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -47.974472, -2.9499998, 7.098999)
+material_override = SubResource("StandardMaterial3D_giu50")
+extra_cull_margin = 400.0
+mesh = SubResource("BoxMesh_e20b0")
+
+[node name="p12" type="MeshInstance3D" parent="Quota/Resto" unique_id=1923607534]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -48.392258, -2.9499998, 6.416748)
+material_override = SubResource("StandardMaterial3D_04yrk")
+extra_cull_margin = 400.0
+mesh = SubResource("BoxMesh_p1sw5")
+
+[node name="p13" type="MeshInstance3D" parent="Quota/Resto" unique_id=647889177]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -47.556686, -1.5999999, 7.78125)
+material_override = SubResource("StandardMaterial3D_wfj30")
+extra_cull_margin = 400.0
+mesh = SubResource("BoxMesh_3iafg")
+
+[node name="p14" type="MeshInstance3D" parent="Quota/Resto" unique_id=1624984839]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -47.974472, -1.5999999, 7.098999)
+material_override = SubResource("StandardMaterial3D_vas4c")
+extra_cull_margin = 400.0
+mesh = SubResource("BoxMesh_f7nys")
+
+[node name="p15" type="MeshInstance3D" parent="Quota/Resto" unique_id=1310305225]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -48.392258, -1.5999999, 6.416748)
+material_override = SubResource("StandardMaterial3D_58ic6")
+extra_cull_margin = 400.0
+mesh = SubResource("BoxMesh_hebyx")
+
+[node name="p16" type="MeshInstance3D" parent="Quota/Resto" unique_id=688016211]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -47.556686, -0.25, 7.78125)
+material_override = SubResource("StandardMaterial3D_m1jfe")
+extra_cull_margin = 400.0
+mesh = SubResource("BoxMesh_qchie")
+
+[node name="p17" type="MeshInstance3D" parent="Quota/Resto" unique_id=2063754415]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -47.974472, -0.25, 7.098999)
+material_override = SubResource("StandardMaterial3D_8yp8a")
+extra_cull_margin = 400.0
+mesh = SubResource("BoxMesh_yf2t4")
+
+[node name="p18" type="MeshInstance3D" parent="Quota/Resto" unique_id=436296433]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -48.392258, -0.25, 6.416748)
+material_override = SubResource("StandardMaterial3D_nnajm")
+extra_cull_margin = 400.0
+mesh = SubResource("BoxMesh_5xykm")
+
+[node name="p19" type="MeshInstance3D" parent="Quota/Resto" unique_id=2067759822]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -47.556686, 1.1000004, 7.78125)
+material_override = SubResource("StandardMaterial3D_p718i")
+extra_cull_margin = 400.0
+mesh = SubResource("BoxMesh_jxpkx")
+
+[node name="p20" type="MeshInstance3D" parent="Quota/Resto" unique_id=1872037235]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -47.974472, 1.1000004, 7.098999)
+material_override = SubResource("StandardMaterial3D_j3fou")
+extra_cull_margin = 400.0
+mesh = SubResource("BoxMesh_ndyfr")
+
+[node name="p21" type="MeshInstance3D" parent="Quota/Resto" unique_id=168392522]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -48.392258, 1.1000004, 6.416748)
+material_override = SubResource("StandardMaterial3D_70y7k")
+extra_cull_margin = 400.0
+mesh = SubResource("BoxMesh_utk3y")
+
+[node name="p22" type="MeshInstance3D" parent="Quota/Resto" unique_id=1614841019]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -47.556686, 2.4499998, 7.78125)
+material_override = SubResource("StandardMaterial3D_hpm7f")
+extra_cull_margin = 400.0
+mesh = SubResource("BoxMesh_devop")
+
+[node name="p23" type="MeshInstance3D" parent="Quota/Resto" unique_id=192624493]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -47.974472, 2.4499998, 7.098999)
+material_override = SubResource("StandardMaterial3D_y6hsm")
+extra_cull_margin = 400.0
+mesh = SubResource("BoxMesh_tlbft")
+
+[node name="p24" type="MeshInstance3D" parent="Quota/Resto" unique_id=1524247601]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -48.392258, 2.4499998, 6.416748)
+material_override = SubResource("StandardMaterial3D_iq08n")
+extra_cull_margin = 400.0
+mesh = SubResource("BoxMesh_x1en0")
+
+[node name="p25" type="MeshInstance3D" parent="Quota/Resto" unique_id=1965701221]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -47.556686, 3.8000002, 7.78125)
+material_override = SubResource("StandardMaterial3D_csvsy")
+extra_cull_margin = 400.0
+mesh = SubResource("BoxMesh_71g5y")
+
+[node name="p26" type="MeshInstance3D" parent="Quota/Resto" unique_id=4475426]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -47.974472, 3.8000002, 7.098999)
+material_override = SubResource("StandardMaterial3D_yn8hm")
+extra_cull_margin = 400.0
+mesh = SubResource("BoxMesh_rmysp")
+
+[node name="p27" type="MeshInstance3D" parent="Quota/Resto" unique_id=2110214971]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -48.392258, 3.8000002, 6.416748)
+material_override = SubResource("StandardMaterial3D_jdrvs")
+extra_cull_margin = 400.0
+mesh = SubResource("BoxMesh_ui01b")
+
+[node name="p28" type="MeshInstance3D" parent="Quota/Resto" unique_id=993028420]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -49.151337, 5.6000004, 7.8196716)
+material_override = SubResource("StandardMaterial3D_s6ic5")
+extra_cull_margin = 400.0
+mesh = SubResource("BoxMesh_5ey4g")
+
+[node name="p29" type="MeshInstance3D" parent="Quota/Resto" unique_id=1431770013]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -49.151337, 6.3999996, 7.8196716)
+material_override = SubResource("StandardMaterial3D_x8fvg")
+extra_cull_margin = 400.0
+mesh = SubResource("BoxMesh_cutut")
+
+[node name="p30" type="MeshInstance3D" parent="Quota/Resto" unique_id=1562168047]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -49.151337, 8.6, 7.8196716)
+material_override = SubResource("StandardMaterial3D_10gii")
+extra_cull_margin = 400.0
+mesh = SubResource("BoxMesh_omfmh")
+
+[node name="p31" type="MeshInstance3D" parent="Quota/Resto" unique_id=1883484147]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -47.957413, 3.5, 7.0885315)
+material_override = SubResource("StandardMaterial3D_hdafl")
+extra_cull_margin = 400.0
+mesh = SubResource("BoxMesh_3bd0r")
+
+[node name="Campana" type="Node3D" parent="Quota" unique_id=1136787889]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 12.799999, 0)
+
+[node name="bronzo0" type="MeshInstance3D" parent="Quota/Campana" unique_id=1341927409]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, -2.3999996, 0)
+material_override = SubResource("StandardMaterial3D_8mrko")
+extra_cull_margin = 400.0
+mesh = SubResource("ArrayMesh_du02x")
+
+[node name="bronzo1" type="MeshInstance3D" parent="Quota/Campana" unique_id=815936307]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, -2.3999996, 0)
+material_override = SubResource("StandardMaterial3D_n3slo")
+extra_cull_margin = 400.0
+mesh = SubResource("TorusMesh_c5uap")
+
+[node name="Lumi" type="Node3D" parent="Quota" unique_id=1149404287]
+
+[node name="l0" type="MeshInstance3D" parent="Quota/Lumi" unique_id=1015771631]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 11.299999, 0)
+material_override = SubResource("StandardMaterial3D_okx5i")
+extra_cull_margin = 400.0
+mesh = SubResource("QuadMesh_cihdx")
+
+[node name="l1" type="MeshInstance3D" parent="Quota/Lumi" unique_id=1710234760]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -2.100006, 10.9, -0.6000061)
+material_override = SubResource("StandardMaterial3D_7ne7u")
+extra_cull_margin = 400.0
+mesh = SubResource("BoxMesh_jt4sj")
+
+[node name="l2" type="MeshInstance3D" parent="Quota/Lumi" unique_id=67239667]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 2.100006, 10.9, 0.6000061)
+material_override = SubResource("StandardMaterial3D_jlmsu")
+extra_cull_margin = 400.0
+mesh = SubResource("BoxMesh_aft6s")
+
+[node name="Camera" type="Camera3D" parent="Quota" unique_id=572674654]
+transform = Transform3D(-0.7734131, -0.013012875, 0.63376874, 0, 0.9997893, 0.020528203, -0.6339023, 0.015876781, -0.77325016, 30.873077, 10, -37.667694)
+fov = 54.0
+far = 500.0
+
+[node name="Secco" type="MeshInstance3D" parent="." unique_id=1335427545]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -296, 0, -496)
+visible = false
+material_override = SubResource("StandardMaterial3D_mbhnt")
+extra_cull_margin = 80.0
+mesh = ExtResource("13_bwtci")
+
+[node name="Torre" parent="." unique_id=1059911088 instance=ExtResource("14_w8hnk")]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0.5, 0, 4.5)
+
+[node name="Schermo" type="CanvasLayer" parent="." unique_id=1476568705]
+layer = 30
+
+[node name="Effetto" type="ColorRect" parent="Schermo" unique_id=1702938303]
+material = SubResource("ShaderMaterial_dga2x")
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+mouse_filter = 2
+
+[node name="Barra0" type="ColorRect" parent="Schermo" unique_id=1705627377]
+anchors_preset = -1
+anchor_right = 1.0
+anchor_bottom = 0.1
+color = Color(0, 0, 0, 1)
+
+[node name="Barra1" type="ColorRect" parent="Schermo" unique_id=208452193]
+anchors_preset = -1
+anchor_top = 0.9
+anchor_right = 1.0
+anchor_bottom = 1.0
+color = Color(0, 0, 0, 1)
+
+[node name="Nero" type="ColorRect" parent="Schermo" unique_id=789022568]
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+color = Color(0, 0, 0, 1)
+
+[node name="Rintocco" type="AudioStreamPlayer" parent="." unique_id=487796885]
+stream = ExtResource("15_qj2sp")
+max_polyphony = 5
+
+[node name="Tuono" type="AudioStreamPlayer" parent="." unique_id=1172503716]
+stream = ExtResource("16_iqvqc")
+max_polyphony = 5
+
+[node name="Regia" type="AnimationPlayer" parent="." unique_id=495687503]
+libraries/ = SubResource("AnimationLibrary_m2pmn")

@@ -24,6 +24,42 @@ const ROLES := {
 		"HO VISTO UN CERVO VERO! TU L'HAI VISTO?", "I MOSTRI NELLE CASE SONO TUTTI NELLE VECCHIE CASE VUOTE, NON IN QUELLE DOVE ABITIAMO!", "MI HANNO DETTO DI NON ANDARE AL CIMITERO. CI VADO LO STESSO."]},
 	"cacciatore": {"spr": "hunter", "g": "m", "sc": 0.95, "t": "CACCIATORE", "lines": [
 		"I CERVI FUGGONO. USA L'ARCO, O COLPISCILI ALLE SPALLE.", "DI NOTTE LE VOLPI ESCONO. SONO FURBE.", "UN CORVO CHE SI ALZA IN VOLO SEGNALA UN PERICOLO."]},
+	# ECHI DEL CRONOTONE (echoes.gd): restano nel mondo, non rientrano mai a casa, parlano con la Guida galattica in tasca
+	"eco_tron": {"spr": "villager_a", "g": "m", "sc": 1.0, "t": "ECO DEL CRONOTONE", "lines": [
+		"IO COMBATTO PER GLI UTENTI. TU PER CHI COMBATTI? PER LE ANIME? CHE ANTICO.",
+		"UN MOMENTO FA ERO UNA RIGA DI CODICE. ORA HO I PIEDI. NON MI PIACE.",
+		"IL TEMPO E' UN'ILLUSIONE. L'ORA DI PRANZO ANCORA DI PIU'.",
+		"NON ANDARE NEL PANICO. E' SOLO UNA SIMULAZIONE. PROBABILMENTE.",
+		"LA RISPOSTA E' 42. LA DOMANDA E' ANCORA IN ELABORAZIONE.",
+		"HAI UN ASCIUGAMANO? NEL MIO MONDO SERVE PIU' DEL DISCO."]},
+	"eco_tron_r": {"spr": "villager_a", "g": "m", "sc": 1.0, "t": "ECO DEL CRONOTONE", "lines": [
+		"NON FIDARTI DEL PROGRAMMA CELESTE. HA UN SORRISO TROPPO LINEARE.",
+		"HO FATTO UN GIRO IN MOTO DI LUCE: ERO IN ANTICIPO DI SEI SECOLI.",
+		"SE VEDI UNA MUCCA CHE SI LAMENTA, E' UN VOGON. NON AIUTARLA.",
+		"IL MIO CIRCUITO FA UN PO' MALE. MARVIN DICE CHE E' NORMALE.",
+		"LA VITA, L'UNIVERSO E TUTTO: NON ANDARE NEL PANICO, PIUTTOSTO FUGGI."]},
+	"eco_tron_g": {"spr": "villager_a", "g": "m", "sc": 1.0, "t": "ECO DEL CRONOTONE", "lines": [
+		"HO PERSO IL DISCO. SE LO TROVI E' SOLO UN PIATTO, ORMAI.",
+		"QUI IL CIELO E' PROPRIO COME QUELLO SENZA PIXEL. PERO' NON CI SONO LE GRIGLIE.",
+		"SONO STATO CANCELLATO PIU' VOLTE. LA PRIMA E' STATA LA PIU' PULITA.",
+		"UN ECO E' UN POSTO IN CUI IL TEMPO SI E' DIMENTICATO DI SE' STESSO.",
+		"QUANTI ECHI CI SONO? NON SO. CHIEDI AL CRONOTONE. NON RISPONDERA'."]},
+	"eco_marvin": {"spr": "villager_c", "g": "m", "sc": 0.9, "t": "ECO DEL CRONOTONE", "lines": [
+		"HO UN CERVELLO GRANDE COME UN PIANETA E MI CHIEDONO DI STARE IN UN PRATO.",
+		"NON FATE CASO A ME. NESSUNO LO FA.",
+		"HO UN DOLORE ATROCE A TUTTI I DIODI DEL LATO SINISTRO.",
+		"LA VITA? NON PARLIAMONE. NON FINGETE DI ESSERE ENTUSIASTI.",
+		"SO COSA STATE PER CHIEDERMI: E' ASSURDAMENTE FACILE. DEPRIMENTE.",
+		"HO PARLATO CON UNA PORTA, UNA VOLTA. ERA PIU' FELICE DI ME. CHE VERGOGNA.",
+		"VI DIREI CHE E' UN PIACERE. MA NON MENTO COSI' BENE."]},
+	"eco_vogon": {"spr": "guard", "g": "m", "sc": 1.2, "t": "ECO DEL CRONOTONE", "lines": [
+		"RESISTERE E' INUTILE. COMPILATE IL MODULO 27B/6, IN TRIPLICE COPIA.",
+		"VI LEGGO UNA POESIA: 'O ORRENDO GROPPO DI GELATINA VERDE...' CONTINUA, MA PEGGIORA.",
+		"IL PIANO DI DEMOLIZIONE ERA ESPOSTO DA CINQUANT'ANNI. DOVE? IN UNA CANTINA, SENZA LUCE.",
+		"NON CAPITE LA POESIA? E' PERCHE' E' BELLISSIMA. CIOE' ORRIBILE.",
+		"QUESTO E' UN ARRESTO. CIOE' UNA CONVERSAZIONE. CIOE' UNA PRATICA.",
+		"IL PESCE BABELE? SI INFILA NELL'ORECCHIO. NON FATELO, E' UN CONSIGLIO.",
+		"LE BUROCRAZIE SONO LA PIU' ANTICA ARTE DELL'UNIVERSO. DOPO LA POESIA."]},
 }
 
 const LINES := {
@@ -72,6 +108,8 @@ var t := randf() * 10.0
 var said := 0
 var qid := ""
 var last_qs := ""
+var echo := false            # eco del Cronotone (echoes.gd): sempre in giro, mai a casa, battute a caso
+var last_line := ""
 
 
 func setup(m, role_id: String, pos: Vector2, door: Vector2, points: Array, reg: int) -> void:
@@ -123,7 +161,7 @@ func _process(dt: float) -> void:
 	match state:
 		"work":
 			visible = true
-			if light < 0.3:
+			if light < 0.3 and not echo:
 				state = "home"
 				goal = home_door
 				stuck_t = 0.0
@@ -177,6 +215,14 @@ func _walk(dt: float) -> void:
 func chat_line() -> String:
 	var rd: Dictionary = ROLES[role]
 	var own: Array = rd["lines"]
+	if echo:
+		var pick := str(own[randi() % own.size()])
+		for i in 4:
+			if pick != last_line:
+				break
+			pick = str(own[randi() % own.size()])
+		last_line = pick
+		return pick
 	var pool: Array = LINES.get(region, LINES[0])
 	var ln: String
 	if main.day_light() < 0.4:

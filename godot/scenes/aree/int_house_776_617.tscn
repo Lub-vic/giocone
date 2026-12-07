@@ -1,23 +1,31 @@
-[gd_scene format=4]
+[gd_scene format=3]
 
-[ext_resource type="TileSet" path="res://scenes/aree/pianta.tres" id="1_m52p1"]
-[ext_resource type="Texture2D" path="res://assets/sprites/door_top.png" id="2_l4iom"]
-[ext_resource type="Texture2D" path="res://assets/sprites/hearth_top.png" id="3_65m6j"]
-[ext_resource type="Texture2D" path="res://assets/sprites/chair_top.png" id="4_b8u8m"]
-[ext_resource type="Texture2D" path="res://assets/sprites/shelf_top.png" id="5_hr4k2"]
-[ext_resource type="Texture2D" path="res://assets/sprites/cauldron_top.png" id="6_2aeak"]
-[ext_resource type="Texture2D" path="res://assets/sprites/rug_top_2.png" id="7_dxlea"]
-[ext_resource type="Texture2D" path="res://assets/sprites/barrel_top.png" id="8_ic8ox"]
-[ext_resource type="Texture2D" path="res://assets/sprites/crate_top.png" id="9_cbaw4"]
-[ext_resource type="Texture2D" path="res://assets/sprites/sack_top.png" id="10_xywyg"]
-[ext_resource type="Texture2D" path="res://assets/sprites/bed_top.png" id="11_fmq1h"]
-[ext_resource type="Texture2D" path="res://assets/sprites/rug_top_1.png" id="12_e5t0f"]
-[ext_resource type="Texture2D" path="res://assets/sprites/wardrobe_top.png" id="13_7wlse"]
-[ext_resource type="Texture2D" path="res://assets/sprites/chest.png" id="14_p3slg"]
-[ext_resource type="Texture2D" path="res://assets/sprites/skeleton.png" id="15_1nq58"]
-[ext_resource type="Texture2D" path="res://assets/sprites/summoner.png" id="16_bje82"]
+[ext_resource type="MeshLibrary" path="res://scenes/aree/pianta3d.tres" id="1_hfyvk"]
+[ext_resource type="Script" path="res://scripts/vista_area.gd" id="vista_area_1"]
 
-[node name="Area" type="Node2D" unique_id=1823753209]
+[node name="Area" type="Node3D" unique_id=2016639586]
+script = ExtResource("vista_area_1")
+metadata/look_luce_ambiente = 0.16
+metadata/look_colore_ambiente = Color(0.36, 0.38, 0.52, 1)
+metadata/look_luce_eroe = 0.7
+metadata/look_colore_torce = Color(0.96, 0.72, 0.56, 1)
+metadata/look_energia_torce = 3.0
+metadata/look_colore_eroe = Color(0.95, 0.85, 0.74, 1)
+metadata/look_colore_pavimento = Color(0.16, 0.152, 0.16, 1)
+metadata/look_colore_muri_base = Color(0.19, 0.1805, 0.209, 1)
+metadata/look_temi_tinte = Array[Color]([Color(0.82, 0.95, 1.3, 1), Color(1.4, 1.1, 0.62, 1), Color(1.2, 0.86, 0.78, 1), Color(1.15, 0.8, 1.45, 1), Color(1.15, 0.98, 0.78, 1)])
+metadata/look_temi_luci = Array[Color]([Color(0.45, 0.6, 1, 1), Color(1, 0.72, 0.3, 1), Color(1, 0.35, 0.22, 1), Color(0.7, 0.4, 1, 1), Color(0.95, 0.7, 0.4, 1)])
+metadata/look_tetto_luci_2d = 4.2
+metadata/look_molt_luci_2d = 1
+metadata/look_colore_torce_2d = Color(0.96, 0.76, 0.62, 1)
+metadata/look_fog_densita = 0.012
+metadata/look_fog_colore = Color(0.05, 0.05, 0.08, 1)
+metadata/look_esposizione = 0.9
+metadata/look_mattoni = false
+metadata/look_filari = false
+metadata/look_macerie = true
+metadata/look_muschio = true
+metadata/look_ciottoli = false
 metadata/nota = "Pianta: celle dipinte = pavimento, vuote = muro. Oggetti: angolo in alto a sinistra = cella (16 px). Non cambiare le meta via e kind. Nemici: meta k, mult, elite, tint. Arredi3D: arredi del 3D (centro, rotazione = verso; meta k = dec:tipo). temi = tema 3D di ogni stanza (0 cripta, 1 tesoro, 2 prigione, 3 santuario, 4 magazzino)."
 metadata/mw = 46
 metadata/mh = 36
@@ -30,182 +38,171 @@ metadata/boss_tint = Color(1, 1, 1, 1)
 metadata/camp_locks = [Vector2(488, 306), Vector2(808, 306), Vector2(504, 162), Vector2(792, 162)]
 metadata/temi = [1, 4]
 
-[node name="Pianta" type="TileMapLayer" parent="." unique_id=938291770]
-tile_map_data = PackedByteArray("AAAQAA4AAAABAAAAAAARAA4AAAABAAAAAAASAA4AAAABAAAAAAATAA4AAAABAAAAAAAUAA4AAAABAAAAAAAVAA4AAAABAAAAAAAWAA4AAAABAAAAAAAXAA4AAAABAAAAAAAQAA8AAAABAAAAAAARAA8AAAABAAAAAAASAA8AAAABAAAAAAATAA8AAAABAAAAAAAUAA8AAAABAAAAAAAVAA8AAAABAAAAAAAWAA8AAAABAAAAAAAXAA8AAAABAAAAAAAQABAAAAABAAAAAAARABAAAAABAAAAAAASABAAAAABAAAAAAATABAAAAABAAAAAAAUABAAAAABAAAAAAAVABAAAAABAAAAAAAWABAAAAABAAAAAAAXABAAAAABAAAAAAAZABAAAAABAAAAAAAaABAAAAABAAAAAAAbABAAAAABAAAAAAAcABAAAAABAAAAAAAdABAAAAABAAAAAAAeABAAAAABAAAAAAAQABEAAAABAAAAAAARABEAAAABAAAAAAASABEAAAABAAAAAAATABEAAAABAAAAAAAUABEAAAABAAAAAAAVABEAAAABAAAAAAAWABEAAAABAAAAAAAXABEAAAABAAAAAAAYABEAAAABAAAAAAAZABEAAAABAAAAAAAaABEAAAABAAAAAAAbABEAAAABAAAAAAAcABEAAAABAAAAAAAdABEAAAABAAAAAAAeABEAAAABAAAAAAAQABIAAAABAAAAAAARABIAAAABAAAAAAASABIAAAABAAAAAAATABIAAAABAAAAAAAUABIAAAABAAAAAAAVABIAAAABAAAAAAAWABIAAAABAAAAAAAXABIAAAABAAAAAAAYABIAAAABAAAAAAAZABIAAAABAAAAAAAaABIAAAABAAAAAAAbABIAAAABAAAAAAAcABIAAAABAAAAAAAdABIAAAABAAAAAAAeABIAAAABAAAAAAAQABMAAAABAAAAAAARABMAAAABAAAAAAASABMAAAABAAAAAAATABMAAAABAAAAAAAUABMAAAABAAAAAAAVABMAAAABAAAAAAAWABMAAAABAAAAAAAXABMAAAABAAAAAAAZABMAAAABAAAAAAAaABMAAAABAAAAAAAbABMAAAABAAAAAAAcABMAAAABAAAAAAAdABMAAAABAAAAAAAeABMAAAABAAAAAAAQABQAAAABAAAAAAARABQAAAABAAAAAAASABQAAAABAAAAAAATABQAAAABAAAAAAAUABQAAAABAAAAAAAVABQAAAABAAAAAAAWABQAAAABAAAAAAAXABQAAAABAAAAAAAZABQAAAABAAAAAAAaABQAAAABAAAAAAAbABQAAAABAAAAAAAcABQAAAABAAAAAAAdABQAAAABAAAAAAAeABQAAAABAAAAAAAQABUAAAABAAAAAAARABUAAAABAAAAAAASABUAAAABAAAAAAATABUAAAABAAAAAAAUABUAAAABAAAAAAAVABUAAAABAAAAAAAWABUAAAABAAAAAAAXABUAAAABAAAAAAA=")
-tile_set = ExtResource("1_m52p1")
+[node name="Pianta" type="GridMap" parent="." unique_id=934604505]
+mesh_library = ExtResource("1_hfyvk")
+cell_size = Vector3(1, 1, 1)
+cell_center_x = false
+cell_center_y = false
+cell_center_z = false
+data = {
+"cells": PackedInt32Array(16, 14, 0, 17, 14, 0, 18, 14, 0, 19, 14, 0, 20, 14, 0, 21, 14, 0, 22, 14, 0, 23, 14, 0, 16, 15, 0, 17, 15, 0, 18, 15, 0, 19, 15, 0, 20, 15, 0, 21, 15, 0, 22, 15, 0, 23, 15, 0, 16, 16, 0, 17, 16, 0, 18, 16, 0, 19, 16, 0, 20, 16, 0, 21, 16, 0, 22, 16, 0, 23, 16, 0, 25, 16, 0, 26, 16, 0, 27, 16, 0, 28, 16, 0, 29, 16, 0, 30, 16, 0, 16, 17, 0, 17, 17, 0, 18, 17, 0, 19, 17, 0, 20, 17, 0, 21, 17, 0, 22, 17, 0, 23, 17, 0, 24, 17, 0, 25, 17, 0, 26, 17, 0, 27, 17, 0, 28, 17, 0, 29, 17, 0, 30, 17, 0, 16, 18, 0, 17, 18, 0, 18, 18, 0, 19, 18, 0, 20, 18, 0, 21, 18, 0, 22, 18, 0, 23, 18, 0, 24, 18, 0, 25, 18, 0, 26, 18, 0, 27, 18, 0, 28, 18, 0, 29, 18, 0, 30, 18, 0, 16, 19, 0, 17, 19, 0, 18, 19, 0, 19, 19, 0, 20, 19, 0, 21, 19, 0, 22, 19, 0, 23, 19, 0, 25, 19, 0, 26, 19, 0, 27, 19, 0, 28, 19, 0, 29, 19, 0, 30, 19, 0, 16, 20, 0, 17, 20, 0, 18, 20, 0, 19, 20, 0, 20, 20, 0, 21, 20, 0, 22, 20, 0, 23, 20, 0, 25, 20, 0, 26, 20, 0, 27, 20, 0, 28, 20, 0, 29, 20, 0, 30, 20, 0, 16, 21, 0, 17, 21, 0, 18, 21, 0, 19, 21, 0, 20, 21, 0, 21, 21, 0, 22, 21, 0, 23, 21, 0)
+}
 
-[node name="Torce" type="Node2D" parent="." unique_id=500494213]
+[node name="Torce" type="Node3D" parent="." unique_id=682273057]
 
-[node name="Torcia" type="Marker2D" parent="Torce" unique_id=2033984358]
-position = Vector2(344, 216)
+[node name="Torcia" type="Marker3D" parent="Torce" unique_id=1699945617]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 21.5, 0, 13.5)
+gizmo_extents = 0.4
 
-[node name="Torcia2" type="Marker2D" parent="Torce" unique_id=1324461616]
-position = Vector2(456, 248)
+[node name="Torcia2" type="Marker3D" parent="Torce" unique_id=342076742]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 28.5, 0, 15.5)
+gizmo_extents = 0.4
 
-[node name="Oggetti" type="Node2D" parent="." unique_id=2033553208]
-y_sort_enabled = true
+[node name="Oggetti" type="Node3D" parent="." unique_id=667003588]
 
-[node name="exit" type="Sprite2D" parent="Oggetti" unique_id=430191845]
-position = Vector2(320, 336)
-texture = ExtResource("2_l4iom")
-centered = false
+[node name="exit" type="Marker3D" parent="Oggetti" unique_id=213594065]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 20, 0, 21)
+gizmo_extents = 0.4
 metadata/via = "uscita"
 metadata/kind = "exit"
 
-[node name="hearth_top" type="Sprite2D" parent="Oggetti" unique_id=1312570722]
-position = Vector2(304, 224)
-texture = ExtResource("3_65m6j")
-centered = false
+[node name="hearth_top" type="Marker3D" parent="Oggetti" unique_id=1300887587]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 19, 0, 14)
+gizmo_extents = 0.4
 metadata/via = "try_place"
 metadata/kind = "hearth_top"
 
-[node name="chair_top" type="Sprite2D" parent="Oggetti" unique_id=91582565]
-position = Vector2(320, 240)
-texture = ExtResource("4_b8u8m")
-centered = false
+[node name="chair_top" type="Marker3D" parent="Oggetti" unique_id=2030063704]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 20, 0, 15)
+gizmo_extents = 0.4
 metadata/via = "try_place"
 metadata/kind = "chair_top"
 
-[node name="chair_top2" type="Sprite2D" parent="Oggetti" unique_id=1928665228]
-position = Vector2(288, 240)
-texture = ExtResource("4_b8u8m")
-centered = false
+[node name="chair_top2" type="Marker3D" parent="Oggetti" unique_id=694053450]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 18, 0, 15)
+gizmo_extents = 0.4
 metadata/via = "try_place"
 metadata/kind = "chair_top"
 
-[node name="shelf_top" type="Sprite2D" parent="Oggetti" unique_id=1977364442]
-position = Vector2(272, 224)
-texture = ExtResource("5_hr4k2")
-centered = false
+[node name="shelf_top" type="Marker3D" parent="Oggetti" unique_id=1067929576]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 17, 0, 14)
+gizmo_extents = 0.4
 metadata/via = "try_place"
 metadata/kind = "shelf_top"
 
-[node name="cauldron_top" type="Sprite2D" parent="Oggetti" unique_id=1566649144]
-position = Vector2(272, 240)
-texture = ExtResource("6_2aeak")
-centered = false
+[node name="cauldron_top" type="Marker3D" parent="Oggetti" unique_id=848852902]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 17, 0, 15)
+gizmo_extents = 0.4
 metadata/via = "try_place"
 metadata/kind = "cauldron_top"
 
-[node name="chair_top3" type="Sprite2D" parent="Oggetti" unique_id=990568302]
-position = Vector2(304, 272)
-texture = ExtResource("4_b8u8m")
-centered = false
+[node name="chair_top3" type="Marker3D" parent="Oggetti" unique_id=1879206759]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 19, 0, 17)
+gizmo_extents = 0.4
 metadata/via = "try_place"
 metadata/kind = "chair_top"
 
-[node name="chair_top4" type="Sprite2D" parent="Oggetti" unique_id=1090285059]
-position = Vector2(288, 288)
-texture = ExtResource("4_b8u8m")
-centered = false
+[node name="chair_top4" type="Marker3D" parent="Oggetti" unique_id=1889360083]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 18, 0, 18)
+gizmo_extents = 0.4
 metadata/via = "try_place"
 metadata/kind = "chair_top"
 
-[node name="rug_top_2" type="Sprite2D" parent="Oggetti" unique_id=1183685593]
-position = Vector2(288, 272)
-texture = ExtResource("7_dxlea")
-centered = false
+[node name="rug_top_2" type="Marker3D" parent="Oggetti" unique_id=456460777]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 18, 0, 17)
+gizmo_extents = 0.4
 metadata/via = "decor"
 metadata/kind = "rug_top_2"
 
-[node name="barrel_top" type="Sprite2D" parent="Oggetti" unique_id=815486589]
-position = Vector2(288, 336)
-texture = ExtResource("8_ic8ox")
-centered = false
+[node name="barrel_top" type="Marker3D" parent="Oggetti" unique_id=36466865]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 18, 0, 21)
+gizmo_extents = 0.4
 metadata/via = "try_place"
 metadata/kind = "barrel_top"
 
-[node name="barrel_top2" type="Sprite2D" parent="Oggetti" unique_id=630271754]
-position = Vector2(352, 336)
-texture = ExtResource("8_ic8ox")
-centered = false
+[node name="barrel_top2" type="Marker3D" parent="Oggetti" unique_id=607324135]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 22, 0, 21)
+gizmo_extents = 0.4
 metadata/via = "try_place"
 metadata/kind = "barrel_top"
 
-[node name="crate_top" type="Sprite2D" parent="Oggetti" unique_id=805713764]
-position = Vector2(352, 320)
-texture = ExtResource("9_cbaw4")
-centered = false
+[node name="crate_top" type="Marker3D" parent="Oggetti" unique_id=823392234]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 22, 0, 20)
+gizmo_extents = 0.4
 metadata/via = "try_place"
 metadata/kind = "crate_top"
 
-[node name="sack_top" type="Sprite2D" parent="Oggetti" unique_id=683449331]
-position = Vector2(256, 288)
-texture = ExtResource("10_xywyg")
-centered = false
+[node name="sack_top" type="Marker3D" parent="Oggetti" unique_id=917153402]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 16, 0, 18)
+gizmo_extents = 0.4
 metadata/via = "try_place"
 metadata/kind = "sack_top"
 
-[node name="sack_top2" type="Sprite2D" parent="Oggetti" unique_id=1830154002]
-position = Vector2(256, 320)
-texture = ExtResource("10_xywyg")
-centered = false
+[node name="sack_top2" type="Marker3D" parent="Oggetti" unique_id=1154694356]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 16, 0, 20)
+gizmo_extents = 0.4
 metadata/via = "try_place"
 metadata/kind = "sack_top"
 
-[node name="bed_top" type="Sprite2D" parent="Oggetti" unique_id=1058429786]
-position = Vector2(432, 256)
-texture = ExtResource("11_fmq1h")
-centered = false
+[node name="bed_top" type="Marker3D" parent="Oggetti" unique_id=2110506816]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 27, 0, 16)
+gizmo_extents = 0.4
 metadata/via = "try_place"
 metadata/kind = "bed_top"
 
-[node name="rug_top_1" type="Sprite2D" parent="Oggetti" unique_id=1190326285]
-position = Vector2(416, 288)
-texture = ExtResource("12_e5t0f")
-centered = false
+[node name="rug_top_1" type="Marker3D" parent="Oggetti" unique_id=1039211676]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 26, 0, 18)
+gizmo_extents = 0.4
 metadata/via = "decor"
 metadata/kind = "rug_top_1"
 
-[node name="wardrobe_top" type="Sprite2D" parent="Oggetti" unique_id=17214185]
-position = Vector2(448, 272)
-texture = ExtResource("13_7wlse")
-centered = false
+[node name="wardrobe_top" type="Marker3D" parent="Oggetti" unique_id=1880934167]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 28, 0, 17)
+gizmo_extents = 0.4
 metadata/via = "try_place"
 metadata/kind = "wardrobe_top"
 
-[node name="chest" type="Sprite2D" parent="Oggetti" unique_id=1751197024]
-position = Vector2(464, 304)
-texture = ExtResource("14_p3slg")
-centered = false
+[node name="chest" type="Marker3D" parent="Oggetti" unique_id=1179209641]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 29, 0, 19)
+gizmo_extents = 0.4
 metadata/via = "add_prop"
 metadata/kind = "chest"
 
-[node name="Nemici" type="Node2D" parent="." unique_id=838298287]
+[node name="Nemici" type="Node3D" parent="." unique_id=1251659315]
 
-[node name="skeleton" type="Sprite2D" parent="Nemici" unique_id=1579962177]
-position = Vector2(424, 312)
-texture = ExtResource("15_1nq58")
+[node name="skeleton" type="Marker3D" parent="Nemici" unique_id=1523569615]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 26.5, 0, 19.5)
+gizmo_extents = 0.4
 metadata/k = "skeleton"
 metadata/mult = 1.3
 metadata/elite = false
 
-[node name="summoner" type="Sprite2D" parent="Nemici" unique_id=55885148]
-position = Vector2(424, 280)
-texture = ExtResource("16_bje82")
+[node name="summoner" type="Marker3D" parent="Nemici" unique_id=440368107]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 26.5, 0, 17.5)
+gizmo_extents = 0.4
 metadata/k = "summoner"
 metadata/mult = 1.2
 metadata/elite = false
 
-[node name="Arredi3D" type="Node2D" parent="." unique_id=2086447501]
+[node name="Arredi3D" type="Node3D" parent="." unique_id=1442533958]
 
-[node name="candles" type="Marker2D" parent="Arredi3D" unique_id=1734320187]
-position = Vector2(408, 264)
-gizmo_extents = 6.0
+[node name="candles" type="Marker3D" parent="Arredi3D" unique_id=1512089799]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 25.5, 0, 16.5)
+gizmo_extents = 0.4
 metadata/k = "dec:candles"
 metadata/st = "0"
 metadata/os = "0"
 
-[node name="hlamp" type="Marker2D" parent="Arredi3D" unique_id=332366625]
-position = Vector2(320, 288)
-gizmo_extents = 6.0
+[node name="hlamp" type="Marker3D" parent="Arredi3D" unique_id=1675029862]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 20, 0, 18)
+gizmo_extents = 0.4
 metadata/k = "dec:hlamp"
 metadata/st = "0"
 metadata/os = "0"
 
-[node name="hlamp2" type="Marker2D" parent="Arredi3D" unique_id=750468048]
-position = Vector2(448, 296)
-gizmo_extents = 6.0
+[node name="hlamp2" type="Marker3D" parent="Arredi3D" unique_id=1010879918]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 28, 0, 18.5)
+gizmo_extents = 0.4
 metadata/k = "dec:hlamp"
 metadata/st = "0"
 metadata/os = "0"

@@ -195,6 +195,8 @@ func _show_2d(on: bool) -> void:
 # ------------------------------------------------------------------ temi di stanza: ognuna con aspetto, luce e arredo suoi
 ## 0 cripta (fredda, azzurra) - 1 tesoro (oro caldo) - 2 prigione (ruggine e sangue) - 3 santuario (viola, runico) - 4 magazzino (legno)
 const TH_TINT := [Vector3(0.82, 0.95, 1.3), Vector3(1.4, 1.1, 0.62), Vector3(1.2, 0.86, 0.78), Vector3(1.15, 0.8, 1.45), Vector3(1.15, 0.98, 0.78)]
+const TH_PRIGIONE := Vector3(1.0, 0.97, 0.93)      # le Celle del Risveglio: pietra scura e bagnata, fredda
+const TH_PRIGIONE_LUCE := Color(0.5, 0.68, 0.72)
 const TH_LIGHT := [Color(0.45, 0.6, 1.0), Color(1.0, 0.72, 0.3), Color(1.0, 0.35, 0.22), Color(0.7, 0.4, 1.0), Color(0.95, 0.7, 0.4)]
 var room_theme: Dictionary = {}
 
@@ -244,8 +246,8 @@ func _rebuild_static() -> void:
 	for ri2 in gm.rooms.size():
 		room_theme[ri2] = _theme_of(gm.rooms[ri2])
 	var bio := clampi(int(gm.dun.get("bio", 0)) if gm.dun is Dictionary else 0, 0, 6)
-	var fc: Color = FLOOR_COL[bio] * (0.8 if fwd else 1.0)
-	var wc: Color = WALL_COL[bio] * (0.95 if fwd else 1.0)
+	var fc: Color = gm.area_look.get("colore_pavimento", FLOOR_COL[bio] * (0.8 if fwd else 1.0)) as Color
+	var wc: Color = gm.area_look.get("colore_muri_base", WALL_COL[bio] * (0.95 if fwd else 1.0)) as Color
 	fc.a = 1.0
 	wc.a = 1.0
 	var fb := W3DBuilder.new()
@@ -260,6 +262,13 @@ func _rebuild_static() -> void:
 	ob.con = 1.2
 	var mw: int = Game.MW
 	var mh: int = Game.MH
+	var celle: bool = bool(gm.area_look.get("prigione", false))
+	# interruttori per area (metadati look_* della scena): il valore di partenza e' quello dello stile dell'area
+	var l_mattoni: bool = bool(gm.area_look.get("mattoni", celle))
+	var l_filari: bool = bool(gm.area_look.get("filari", celle))
+	var l_ciottoli: bool = bool(gm.area_look.get("ciottoli", celle))
+	var l_macerie: bool = bool(gm.area_look.get("macerie", not celle))
+	var l_muschio: bool = bool(gm.area_look.get("muschio", not celle))
 	var dark := _k(fc, 0.42)
 	var dirs := [Vector2i(1, 0), Vector2i(-1, 0), Vector2i(0, 1), Vector2i(0, -1)]
 	var wood: bool = str(gm.dun.get("type", "")) == "house" if gm.dun is Dictionary else false
@@ -296,10 +305,12 @@ func _rebuild_static() -> void:
 				continue
 			if gm.is_floor(c):
 				# fondo scuro (le fughe) e lastra leggermente rialzata, con tono diverso per ogni lastra
-				fb.quad(Vector3(x, 0, y), Vector3(x + 1, 0, y), Vector3(x + 1, 0, y + 1), Vector3(x, 0, y + 1), dark)
+				fb.quad(Vector3(x, 0, y), Vector3(x + 1, 0, y), Vector3(x + 1, 0, y + 1), Vector3(x, 0, y + 1), _k(fc, float(gm.area_look.get("fuga_scurezza", 0.3))) if celle else dark)
 				var ci: int = gm.room_of[gm.idx(c)]
 				var th: int = room_theme.get(ci, -1)
-				var fbase: Color = fc if th < 0 else _tint(fc, TH_TINT[th])
+				var fbase: Color = fc if th < 0 else _tint(fc, _look_v3("tinta_pavimento", TH_PRIGIONE) if celle else _tema_tinta(th))
+				if celle:
+					fbase = fbase * float(gm.area_look.get("luminosita_pavimento", 0.92))
 				var col := fbase.lerp(_k(fbase, 1.55), hv * 0.65)
 				if hv2 < 0.12:
 					col = col.lerp(Color(0.12, 0.2, 0.12), 0.45)      # lastra muschiosa
@@ -307,15 +318,32 @@ func _rebuild_static() -> void:
 					col = Color(0.36, 0.09, 0.11).lerp(col, 0.18 + hv * 0.15)
 				var e := 0.03
 				var yy := 0.012 + hv2 * 0.02
-				fb.quad(Vector3(x + e, yy, y + e), Vector3(x + 1 - e, yy, y + e), Vector3(x + 1 - e, yy, y + 1 - e), Vector3(x + e, yy, y + 1 - e), fb.shade(col, 0.07))
+				if l_mattoni:
+					# mattoni di pietra scura a corsi sfalsati, fughe sottili e scure: si legge ogni riga come nelle piante di prigione
+					e = float(gm.area_look.get("mattoni_fuga", 0.02))
+					var corsi := maxi(1, int(gm.area_look.get("mattoni_corsi", 2)))
+					var sa := 0.3 + _hash2(x, y, 61) * 0.4
+					var t_min := float(gm.area_look.get("mattoni_tono_min", 0.78))
+					var t_var := float(gm.area_look.get("mattoni_tono_var", 0.5))
+					for row in corsi:
+						var z0 := float(row) / float(corsi)
+						var sp := clampf(fposmod(sa + 0.5 * row, 1.0), 0.2, 0.8)
+						for blk in 2:
+							var xa := 0.0 if blk == 0 else sp
+							var xb := sp if blk == 0 else 1.0
+							var tone := t_min + _hash2(x * 4 + row * 2 + blk, y, 63) * t_var
+							var bc := _k(col, tone)
+							fb.quad(Vector3(x + xa + e, yy, y + z0 + e), Vector3(x + xb - e, yy, y + z0 + e), Vector3(x + xb - e, yy, y + z0 + 1.0 / corsi - e), Vector3(x + xa + e, yy, y + z0 + 1.0 / corsi - e), fb.shade(bc, 0.08))
+				else:
+					fb.quad(Vector3(x + e, yy, y + e), Vector3(x + 1 - e, yy, y + e), Vector3(x + 1 - e, yy, y + 1 - e), Vector3(x + e, yy, y + 1 - e), fb.shade(col, 0.07))
 				# crepe
 				if hv < 0.1:
 					var a := hv2 * TAU
 					ob.box(Transform3D(Basis(Vector3.UP, a), Vector3(x + 0.5, 0.03, y + 0.5)), Vector3(0.9, 0.012, 0.045), Color(0.03, 0.025, 0.03), 0.0, 8)
 					ob.box(Transform3D(Basis(Vector3.UP, a + 0.9), Vector3(x + 0.5 + cos(a) * 0.3, 0.03, y + 0.5 + sin(a) * 0.3)), Vector3(0.5, 0.012, 0.04), Color(0.03, 0.025, 0.03), 0.0, 8)
 				# pozze d'acqua scura
-				elif hv > 0.965:
-					fb.quad(Vector3(x + 0.12, 0.03, y + 0.2), Vector3(x + 0.85, 0.03, y + 0.1), Vector3(x + 0.9, 0.03, y + 0.8), Vector3(x + 0.1, 0.03, y + 0.75), Color(0.12, 0.2, 0.3, 0.86))
+				elif hv > (0.9 if celle else 0.965):
+					fb.quad(Vector3(x + 0.12, 0.03, y + 0.2), Vector3(x + 0.85, 0.03, y + 0.1), Vector3(x + 0.9, 0.03, y + 0.8), Vector3(x + 0.1, 0.03, y + 0.75), Color(0.03, 0.045, 0.05, 0.9) if celle else Color(0.12, 0.2, 0.3, 0.86))
 				# ossa, macerie, teschi sparsi
 				elif hv > 0.92:
 					ob.box(Transform3D(Basis(Vector3.UP, hv2 * TAU), Vector3(x + 0.3 + hv2 * 0.4, 0.05, y + 0.4)), Vector3(0.5, 0.08, 0.09), Color(0.68, 0.65, 0.55), 0.1, 8)
@@ -329,9 +357,17 @@ func _rebuild_static() -> void:
 				for d in dirs:
 					if not gm.is_floor(c + d) and gm.inb(c + d):
 						nw += 1
-				if nw > 0 and hv2 > 0.62:
+				if l_ciottoli and nw > 0:
+					for d in dirs:
+						if not gm.is_floor(c + d) and gm.inb(c + d):
+							var pe := Vector2(d.y, d.x)
+							for q in 3:
+								var t := (float(q) + 0.5) / 3.0 - 0.5
+								var cc := Vector2(x + 0.5, y + 0.5) + Vector2(d) * 0.4 + pe * t * 0.95
+								ob.rock(Vector3(cc.x, 0.07, cc.y), gm.area_look.get("ciottoli_dim", Vector3(0.36, 0.14, 0.3)) as Vector3, _k(gm.area_look.get("ciottoli_colore", Color(0.40, 0.39, 0.36)) as Color, 0.8 + _hash2(x * 3 + q, y, 70) * 0.5), 0.16, 0.3, _hash2(x, y * 3 + q, 71) * TAU)
+				if nw > 0 and hv2 > 0.62 and l_macerie:
 					ob.rock(Vector3(x + 0.5, 0.18, y + 0.5), Vector3(0.7, 0.34, 0.6), Color(0.28, 0.27, 0.29), 0.14, 0.4, hv * 7.0)
-				if nw > 0 and hv2 < 0.18:
+				if nw > 0 and hv2 < 0.18 and l_muschio:
 					ob.rock(Vector3(x + 0.5, 0.1, y + 0.5), Vector3(0.6, 0.18, 0.5), Color(0.12, 0.2, 0.1), 0.18, 0.35, hv * 5.0)   # muschio
 			else:
 				var near := false
@@ -342,7 +378,11 @@ func _rebuild_static() -> void:
 				if not near:
 					continue
 				var h := 2.8 + hv * 1.0
-				wb.box(Transform3D(Basis.IDENTITY, Vector3(x + 0.5, h * 0.5, y + 0.5)), Vector3(1.0, h, 1.0), _k(wc, 0.7), 0.1, 8)
+				var wcc := _k(gm.area_look.get("colore_muri", Color(0.30, 0.29, 0.28)) as Color, 0.9 + hv2 * 0.3) if celle else _k(wc, 0.7)
+				wb.box(Transform3D(Basis.IDENTITY, Vector3(x + 0.5, h * 0.5, y + 0.5)), Vector3(1.0, h, 1.0), wcc, 0.1, 8)
+				if l_filari:
+					for hy: float in (gm.area_look.get("muro_filari", PackedFloat32Array([0.5, 1.0, 1.5, 2.0, 2.5])) as PackedFloat32Array):      # filari di pietra: giunti di malta scuri lungo le facce
+						wb.box(Transform3D(Basis.IDENTITY, Vector3(x + 0.5, hy + _hash2(x, y, 80) * 0.1, y + 0.5)), Vector3(1.035, float(gm.area_look.get("filare_spessore", 0.05)), 1.035), _k(wcc, float(gm.area_look.get("filare_scurezza", 0.5))), 0.0, 8)
 				_wall_faces(wb, ob, x, y, h, wc, c)
 				# merlatura rotta sulla cima
 				for q in 3:
@@ -353,7 +393,8 @@ func _rebuild_static() -> void:
 		for ri4 in gm.rooms.size():
 			var r4: Rect2i = gm.rooms[ri4]
 			var rc: Vector2 = Vector2(r4.position) + Vector2(r4.size) * 0.5
-			room_lamps.append([rc, TH_LIGHT[int(room_theme.get(ri4, 4))]])
+			if not bool(gm.area_look.get("prigione", false)):
+					room_lamps.append([rc, _tema_luce(int(room_theme.get(ri4, 4)))])
 	_extras(fb, ob, wb, mw, mh)
 	decor_lights.clear()
 	_reg_props()
@@ -692,7 +733,7 @@ func _extras(fb: W3DBuilder, ob: W3DBuilder, wb: W3DBuilder, mw: int, mh: int) -
 	if gm.rooms is Array:
 		for ri3 in gm.rooms.size():
 			var r: Rect2i = gm.rooms[ri3]
-			if r.size.x < 9 or r.size.y < 7 or int(room_theme.get(ri3, 4)) != 3:
+			if r.size.x < 9 or r.size.y < 7 or int(room_theme.get(ri3, 4)) != 3 or bool(gm.area_look.get("prigione", false)):
 				continue
 			var cc := Vector2(r.position) + Vector2(r.size) * 0.5
 			var rad := minf(3.0, minf(r.size.x, r.size.y) * 0.33)
@@ -710,7 +751,7 @@ func _extras(fb: W3DBuilder, ob: W3DBuilder, wb: W3DBuilder, mw: int, mh: int) -
 	# candele sparse sul pavimento vicino ai muri
 	for y in range(1, mh - 1):
 		for x in range(1, mw - 1):
-			if gm.is_floor(Vector2i(x, y)) and _hash2(x, y, 55) > 0.985:
+			if gm.is_floor(Vector2i(x, y)) and _hash2(x, y, 55) > 0.985 and not bool(gm.area_look.get("prigione", false)):
 				if not _dec_nascosto(Vector2i(roundi((x + 0.5) * 100.0), roundi((y + 0.5) * 100.0))):
 					reg_static.append(["dec:candles", Vector2(x + 0.5, y + 0.5), 0.0, 0, 0])
 					_candles_make(ob, Vector2(x + 0.5, y + 0.5))
@@ -947,12 +988,110 @@ func _dec_nascosto(k: Vector2i) -> bool:
 
 
 ## gli arredi 3D della scena dell'area: fatti come li faceva il codice (stessi numeri casuali, stessi costruttori)
+## prigionieri incatenati: personaggi disegnati (laboratorio), seduti contro il muro con le braccia legate in alto
+var fig_fisse: Array = []
+var decor_light_par: Dictionary = {}      # luci delle torce con intensita' e colore propri (metadati "en" e "col" del segnaposto in Godot)
+
+
+var world_look: Dictionary = {}
+var world_look_ok := false
+
+
+## aspetto del mondo aperto: i metadati look_* della radice di scenes/mondo/mondo.tscn (si modificano in Godot)
+func _world_look_load() -> void:
+	world_look_ok = true
+	var ps := load("res://scenes/mondo/mondo.tscn") as PackedScene
+	if ps == null:
+		return
+	var st := ps.get_state()
+	for i in st.get_node_property_count(0):
+		var pn := str(st.get_node_property_name(0, i))
+		if pn.begins_with("metadata/look_"):
+			world_look[pn.substr(14)] = st.get_node_property_value(0, i)
+
+
+## un parametro d'aspetto: dalla scena dell'area, o dal mondo aperto quando si e' fuori; il valore del codice e' solo l'ultima rete
+func _L(key: String, def: Variant) -> Variant:
+	if world_on:
+		if not world_look_ok:
+			_world_look_load()
+		return world_look.get(key, def)
+	return gm.area_look.get(key, def)
+
+
+func _tema_tinta(th: int) -> Vector3:
+	var a = gm.area_look.get("temi_tinte", null)
+	if a is Array and th >= 0 and th < (a as Array).size():
+		var c: Color = a[th]
+		return Vector3(c.r, c.g, c.b)
+	return TH_TINT[th]
+
+
+func _tema_luce(th: int) -> Color:
+	var a = gm.area_look.get("temi_luci", null)
+	if a is Array and th >= 0 and th < (a as Array).size():
+		return a[th]
+	return TH_LIGHT[th]
+
+
+func _look_v3(k: String, d: Vector3) -> Vector3:
+	var c = gm.area_look.get(k, null)
+	if c is Color:
+		return Vector3(c.r, c.g, c.b)
+	return d
+
+
+func _prigioniero(vivo: bool, p: Vector2, yaw: float, seme: int, par: Dictionary = {}) -> void:
+	var nm := "contadino" if vivo else "scheletro"
+	if not ResourceLoader.exists("res://scenes/personaggi/%s.tscn" % nm):
+		return
+	var holder := Node3D.new()
+	holder.position = Vector3(p.x, 0.0, p.y)
+	holder.rotation.y = yaw + PI
+	var fig := disegno_figura(nm)
+	fig.rotation.y = 0.0
+	holder.add_child(fig)
+	var mosse := fig.get_node_or_null("Mosse")
+	if mosse != null:
+		mosse.queue_free()       # posa fissa: niente animazione che la sovrascrive
+	var verso := fig.get_node_or_null("Verso") as Node3D
+	if verso != null:
+		var gs := fig.find_children("Gamba_*", "Node3D", true, false)
+		var py := 0.5
+		for g in gs:
+			(g as Node3D).rotation = Vector3(float(par.get("gambe", 1.4)) + (seme % 3) * 0.08, 0.0, ((seme % 5) - 2) * 0.07 * (1.0 if g.name.ends_with("sx") else -1.0))
+			py = (g as Node3D).position.y
+		verso.position.y = -(py - 0.14)
+		var corpo := verso.get_node_or_null("Corpo") as Node3D
+		if corpo != null:
+			corpo.rotation.x = 0.1 if vivo else 0.28
+			var testa := corpo.get_node_or_null("Testa") as Node3D
+			if testa != null:
+				testa.rotation = Vector3(float(par.get("testa", 0.45 if vivo else 0.6)), 0.0, ((seme % 4) - 1.5) * 0.14)
+			var bs := corpo.get_node_or_null("Braccio_sx") as Node3D
+			var bd := corpo.get_node_or_null("Braccio_dx") as Node3D
+			if bs != null:
+				bs.rotation.z = -(PI - float(par.get("braccia", 0.45)) - (seme % 3) * 0.1)
+			if bd != null:
+				bd.rotation.z = PI - float(par.get("braccia", 0.45)) + 0.05 - (seme % 4) * 0.08
+	vp.add_child(holder)
+	fig_fisse.append(holder)
+
+
 func _arredi_scena(wb: W3DBuilder, ob: W3DBuilder, pb: W3DBuilder, lamps: Array) -> void:
+	for f in fig_fisse:
+		if is_instance_valid(f):
+			(f as Node).queue_free()
+	fig_fisse.clear()
+	decor_light_par.clear()
 	for a: Dictionary in gm.area_arredi:
 		var pv := Vector2(float(a["x"]), float(a["z"]))
 		if ed_hide_keys.has(Vector2i(roundi(pv.x * 100.0), roundi(pv.y * 100.0))):
 			continue
 		var kk := str(a["k"])
+		if kk == "dec:prigioniero" or kk == "dec:prigioniero_morto":
+			_prigioniero(kk == "dec:prigioniero", pv, float(a["yaw"]), int(str(a["st"])), a.get("par", {}))
+			continue
 		var item := kk.substr(4)
 		var r := RandomNumberGenerator.new()
 		r.state = int(str(a["st"]))
@@ -963,14 +1102,35 @@ func _arredi_scena(wb: W3DBuilder, ob: W3DBuilder, pb: W3DBuilder, lamps: Array)
 			tb = ob
 		var os0 := tb.rn.state
 		tb.rn.state = int(str(a["os"]))
+		if item == "torch" and (a.get("par", {}) as Dictionary).has("en"):
+			decor_light_par[Vector2i(roundi(pv.x * 100.0), roundi(pv.y * 100.0))] = [float(a["par"]["en"]), a["par"].get("col", Color(1.0, 0.56, 0.26))]
 		_ed_decor(item, tb, pv, float(a["yaw"]), r, 1.0, lamps)
 		tb.rn.state = os0
 		reg_static.append([kk, pv, float(a["yaw"]), int(str(a["st"])), int(str(a["os"]))])
 
 
+## pezzi sottili (celle della prigione): occupano una fila di celle lunga come il pezzo, lungo il suo asse X
+const PEZZI_BLOCCA := {"cella_sbarre": 3, "muro_cella": 3}
+
+
 func _arredi_blocca() -> void:
 	for a: Dictionary in gm.area_arredi:
 		var item := str(a["k"]).substr(4)
+		if PEZZI_BLOCCA.has(item):
+			var pp := Vector2(float(a["x"]), float(a["z"]))
+			if ed_hide_keys.has(Vector2i(roundi(pp.x * 100.0), roundi(pp.y * 100.0))):
+				continue
+			var len_c := int(PEZZI_BLOCCA[item])
+			var vert := absf(sin(float(a["yaw"]))) > 0.7
+			var a0 := (pp.y if vert else pp.x) - len_c * 0.5
+			var fila := floori(pp.x if vert else pp.y)
+			for i in len_c:
+				if item == "cella_sbarre" and i == 1:
+					continue      # la porta e' aperta: la cella di mezzo si attraversa
+				var cc := Vector2i(fila, floori(a0 + 0.01) + i) if vert else Vector2i(floori(a0 + 0.01) + i, fila)
+				gm.block[cc] = true
+				decor_cells.append(cc)
+			continue
 		if not DEC_HALF.has(item):
 			continue
 		var pv := Vector2(float(a["x"]), float(a["z"]))
@@ -1031,6 +1191,10 @@ func _decor_make(item: String, b: W3DBuilder, p: Vector3, yaw: float, lamps: Arr
 			_m_rack(b, p, yaw)
 		"cage":
 			_m_cage(b, p, lamps)
+		_:
+			if OggettiScene.ha(item):      # pezzi del kit (scenes/oggetti): la stessa forma del mondo, dentro la stanza
+				var cc: Array = []
+				OggettiScene.metti(b, item, Transform3D(Basis(Vector3.UP, yaw), p), Vector2(p.x, p.z), r, cc, lamps, false)
 	dscale = 1.0
 	b.sz = old_sz
 
@@ -1038,8 +1202,9 @@ func _decor_make(item: String, b: W3DBuilder, p: Vector3, yaw: float, lamps: Arr
 func _torch_make(ob: W3DBuilder, gp: Vector2) -> void:
 	ob.box(Transform3D(Basis.IDENTITY, Vector3(gp.x, 1.2, gp.y)), Vector3(0.1, 0.9, 0.1), Color(0.18, 0.15, 0.13), 0.1, 8)
 	ob.cyl(Transform3D(Basis.IDENTITY, Vector3(gp.x, 1.62, gp.y)), 0.13, 0.17, 0.2, 6, Color(0.2, 0.17, 0.15), 0.1)
-	ob.shard(Vector3(gp.x, 1.7, gp.y), Vector3(gp.x, 2.45, gp.y), 0.17, 0.15, Color(1.0, 0.55, 0.18, 0.08), 0.35, 0.0, 0.1)
-	ob.shard(Vector3(gp.x, 1.75, gp.y), Vector3(gp.x + 0.02, 2.2, gp.y), 0.09, 0.08, Color(1.0, 0.9, 0.55, 0.0), 0.4, 0.0, 0.1)
+	var piccola: bool = bool(gm.area_look.get("prigione", false))      # nelle celle la fiamma e' piccola: dall'alto non deve sembrare un braciere
+	ob.shard(Vector3(gp.x, 1.7, gp.y), Vector3(gp.x, 2.2 if piccola else 2.45, gp.y), 0.08 if piccola else 0.17, 0.07 if piccola else 0.15, Color(1.0, 0.55, 0.18, 0.08), 0.35, 0.0, 0.1)
+	ob.shard(Vector3(gp.x, 1.75, gp.y), Vector3(gp.x + 0.02, 2.05 if piccola else 2.2, gp.y), 0.04 if piccola else 0.09, 0.04 if piccola else 0.08, Color(1.0, 0.9, 0.55, 0.0), 0.4, 0.0, 0.1)
 
 
 func _beam_make(wb: W3DBuilder, ob: W3DBuilder, p: Vector2, yaw: float, lantern: bool) -> void:
@@ -1069,7 +1234,7 @@ func _hlamp_make(ob: W3DBuilder, c: Vector2, lamps: Array) -> void:
 
 func _wall_col() -> Color:
 	var bio := clampi(int(gm.dun.get("bio", 0)) if gm.dun is Dictionary else 0, 0, 6)
-	return WALL_COL[bio] * (0.95 if fwd else 1.0)
+	return gm.area_look.get("colore_muri_base", WALL_COL[bio] * (0.95 if fwd else 1.0)) as Color
 
 
 ## hook dell'editor: arredo dell'interno piazzato o spostato
@@ -1385,10 +1550,16 @@ func _real_lights(dt: float) -> void:
 		var gp: Vector2 = (l as Node2D).global_position / 16.0
 		if not world_on and ed_hide_keys.has(Vector2i(roundi(gp.x * 100.0), roundi(gp.y * 100.0))):
 			continue
-		cand.append([gp.distance_squared_to(pos), Vector3(gp.x, 1.9, gp.y), minf(4.2, float(f[1]) * 3.4) * (0.55 if world_on else 1.0), Color(0.96, 0.76, 0.62)])
+		cand.append([gp.distance_squared_to(pos), Vector3(gp.x, 1.9, gp.y), minf(float(gm.area_look.get("tetto_luci_2d", 4.2)), float(f[1]) * 3.4 * float(gm.area_look.get("molt_luci_2d", 1.0))) * (0.55 if world_on else 1.0), gm.area_look.get("colore_torce_2d", Color(0.96, 0.76, 0.62)) as Color])
 	for dl in decor_lights:
 		var dv: Vector3 = dl
-		cand.append([Vector2(dv.x, dv.z).distance_squared_to(pos), dv, 3.0, Color(0.96, 0.72, 0.56)])
+		var dpar: Array = decor_light_par.get(Vector2i(roundi(dv.x * 100.0), roundi(dv.z * 100.0)), [])
+		var d_en := float(gm.area_look.get("energia_torce", 3.0))
+		var d_col: Color = gm.area_look.get("colore_torce", Color(0.96, 0.72, 0.56)) as Color
+		if dpar.size() == 2:
+			d_en = float(dpar[0])
+			d_col = dpar[1]
+		cand.append([Vector2(dv.x, dv.z).distance_squared_to(pos), dv, d_en, d_col])
 	for rl in room_lamps:
 		var rp: Vector2 = rl[0]
 		cand.append([rp.distance_squared_to(pos) * 1.6, Vector3(rp.x, 3.6, rp.y), 0.55, rl[1]])
@@ -1419,10 +1590,10 @@ func _real_lights(dt: float) -> void:
 		ol.visible = ce > 0.02
 	hero_light.position = Vector3(pos.x, 3.0 + elev_y, pos.y)
 	# nel mondo aperto: luce piu' fredda e desaturata, lampade piu' piccole (niente dominante arancione)
-	hero_light.light_color = Color(0.78, 0.84, 1.0) if world_on else Color(0.95, 0.85, 0.74)
-	hero_light.light_energy = 0.55 if world_on else 0.7
-	env.ambient_light_energy = 0.30 if world_on else 0.16
-	env.ambient_light_color = Color(0.40, 0.44, 0.58) if world_on else Color(0.36, 0.38, 0.52)
+	hero_light.light_color = _L("colore_eroe", Color(0.78, 0.84, 1.0) if world_on else Color(0.95, 0.85, 0.74)) as Color
+	hero_light.light_energy = float(_L("luce_eroe", 0.55 if world_on else 0.7))
+	env.ambient_light_energy = float(_L("luce_ambiente", 0.30 if world_on else 0.16))
+	env.ambient_light_color = _L("colore_ambiente", Color(0.40, 0.44, 0.58) if world_on else Color(0.36, 0.38, 0.52)) as Color
 
 
 # ------------------------------------------------------------------ bolla spazio-temporale (Cronotone) in 3D
@@ -1929,6 +2100,15 @@ func _sprite_center(n: Node2D, spr: Sprite2D) -> Vector2:
 
 func _make_generic(n: Node2D, spr: Sprite2D, is_player := false) -> Node3D:
 	var pk := str(n.get("kind")) if n.get("kind") != null else ""
+	if pk == "bell" and not is_player and world_on:      # la Campana dei Condannati: la torre grande, da scenes/campana/
+		var torre: Node3D = (load(CampanaCine.TORRE) as PackedScene).instantiate()
+		for tm: MeshInstance3D in torre.find_children("*", "MeshInstance3D"):
+			tm.material_override = mat
+			tm.extra_cull_margin = 60.0
+		torre.add_to_group("torre_campana")
+		_ingombri_torre(torre, n.position / 16.0)
+		vp.add_child(torre)
+		return torre
 	if pk != "" and not is_player and not (n is Enemy or n is Villager or n is Ally or n is Critter) and W3DProps.ok(pk):
 		var tw := float(spr.texture.get_width()) / 16.0
 		var th := float(spr.texture.get_height()) / 16.0
@@ -3113,13 +3293,13 @@ func _firma_3d(a: String) -> String:
 ## Solo un riferimento: si riscrive ogni volta con --scrivifiumi, il gioco non lo legge
 func _scrivi_terreno_vista() -> void:
 	var t0 := Time.get_ticks_msec()
-	# colori del suolo 3D (gli stessi dei blocchi del gioco), 2 punti per cella; le strade le disegna lo shader dalla mappa sotto
-	var img := Image.create(Game.MW * GRES, Game.MH * GRES, false, Image.FORMAT_RGB8)
-	for y in Game.MH * GRES:
-		for x in Game.MW * GRES:
-			var p := Vector2((x + 0.5) / GRES - world_off.x, (y + 0.5) / GRES - world_off.y)
-			img.set_pixel(x, y, _ground_col(p, 99.0, 2.0))
-	img.save_png(ProjectSettings.globalize_path("res://scenes/mondo/terreno_colori.png"))
+	# prima la logica completa ogni zona, o biomi e costa restano a rettangoli dove l'eroe non e' passato
+	for cy in ceili(float(Game.MH) / gm.CH) + 1:
+		for cx in ceili(float(Game.MW) / gm.CH) + 1:
+			gm.gen_chunk(cx, cy)
+	for cy in ceili(float(Game.MH) / gm.CH):
+		for cx in ceili(float(Game.MW) / gm.CH):
+			gm.finalize_chunk(Vector2i(cx, cy))
 	# strade e selciato di tutto il mondo, come nel gioco (la mappa che il suolo 3D legge per pixel)
 	if gmap_img == null:
 		_gmap_init()
@@ -3136,6 +3316,7 @@ func _scrivi_terreno_vista() -> void:
 				sub.append([a, b - a, segs_w[i]])
 			_gmap_fill({"x0": x0, "z0": z0, "sub": sub})
 	ResourceSaver.save(gmap_img.duplicate(), ProjectSettings.globalize_path("res://scenes/mondo/terreno_strade.res"))
+	ResourceSaver.save(nmap_img.duplicate(), ProjectSettings.globalize_path("res://scenes/mondo/terreno_suolo.res"))
 	if elev_tw > 0:
 		var q := Image.create_from_data(elev_tw, elev_th, false, Image.FORMAT_RF, elev.to_byte_array())
 		ResourceSaver.save(q, ProjectSettings.globalize_path("res://scenes/mondo/terreno_quote.res"))
@@ -3683,6 +3864,8 @@ func _bg_apply(j: Dictionary) -> void:
 	if j.has("gm_tile") and gmap_img != null:
 		var tile: Image = j["gm_tile"]
 		gmap_img.blit_rect(tile, Rect2i(Vector2i.ZERO, tile.get_size()), j["gm_at"])
+		nmap_img.blit_rect(j["nm_tile"], Rect2i(Vector2i.ZERO, tile.get_size()), j["gm_at"])
+		j.erase("nm_tile")
 		j.erase("gm_tile")
 		gmap_dirty = true
 
@@ -4234,18 +4417,24 @@ var gmap_tex: ImageTexture
 var gmap_w := 0
 var gmap_h := 0
 var gmap_dirty := false
+var nmap_img: Image          # rumori del suolo e bioma, stessa griglia di gmap: i colori li compone lo shader per pixel
+var nmap_tex: ImageTexture
 
 
 func _gmap_init() -> void:
 	gmap_w = Game.MW * GRES
 	gmap_h = Game.MH * GRES
-	gmap_img = Image.create(gmap_w, gmap_h, false, Image.FORMAT_RG8)
-	gmap_img.fill(Color(1, 0, 0, 1))
+	gmap_img = Image.create(gmap_w, gmap_h, false, Image.FORMAT_RGBA8)
+	gmap_img.fill(Color(1, 0, 0, 0))
 	gmap_tex = ImageTexture.create_from_image(gmap_img)
+	nmap_img = Image.create(gmap_w, gmap_h, false, Image.FORMAT_RGBA8)
+	nmap_img.fill(Color(0.5, 0.5, 0.5, 0.0))
+	nmap_tex = ImageTexture.create_from_image(nmap_img)
 	if mat_ground == null:
 		mat_ground = ShaderMaterial.new()
 		mat_ground.shader = load("res://shaders/w3d_ground.gdshader")
 	mat_ground.set_shader_parameter("gmap", gmap_tex)
+	mat_ground.set_shader_parameter("nmap", nmap_tex)
 	mat_ground.set_shader_parameter("gmap_inv", Vector2(1.0 / Game.MW, 1.0 / Game.MH))
 	mat_ground.set_shader_parameter("boost", 0.27)
 	mat_ground.set_shader_parameter("sat_k", 1.25)
@@ -4263,6 +4452,7 @@ func _gmap_fill(j: Dictionary) -> void:
 	var tz1 := ceili((z0 + CHS + world_off.y) * GRES - 0.5)
 	var in_bg: bool = bg_tid != -1 and OS.get_thread_caller_id() == bg_tid
 	var img: Image = gmap_img
+	var nimg: Image = nmap_img
 	var shift := Vector2i.ZERO
 	if in_bg:
 		var lo := Vector2i(clampi(tx0, 0, gmap_w), clampi(tz0, 0, gmap_h))
@@ -4278,8 +4468,23 @@ func _gmap_fill(j: Dictionary) -> void:
 		tz1 = hi.y
 		j.erase("gm_row")
 		j["gm_tile"] = img
+		nimg = Image.create(hi.x - lo.x, hi.y - lo.y, false, nmap_img.get_format())
+		j["nm_tile"] = nimg
 		j["gm_at"] = lo
 	var sliced: bool = j.get("gm_sliced", false) and not in_bg
+	# celle d'acqua del blocco (con una cella di margine), lette una volta sola: servono a smussare la riva
+	var cx0 := floori(float(tx0) / GRES) - 1
+	var cz0 := floori(float(tz0) / GRES) - 1
+	var cw := floori(float(tx1) / GRES) + 2 - cx0
+	var ch := floori(float(tz1) / GRES) + 2 - cz0
+	var wet := PackedByteArray()      # 0 terra, 1 mare, 2 fiume
+	wet.resize(cw * ch)
+	if edge_fn.is_valid():
+		for cz in ch:
+			for cx in cw:
+				var cp := Vector2(cx0 + cx + 0.5, cz0 + cz + 0.5) - world_off
+				if bool(edge_fn.call(cp)):
+					wet[cz * cw + cx] = 2 if river_fn.is_valid() and bool(river_fn.call(cp)) else 1
 	var t_in := Time.get_ticks_usec()
 	for tz in range(maxi(tz0, int(j.get("gm_row", tz0))), tz1):
 		if sliced and Time.get_ticks_usec() - t_in > 3000:
@@ -4292,8 +4497,29 @@ func _gmap_fill(j: Dictionary) -> void:
 			if tx < 0 or tx >= gmap_w:
 				continue
 			var pe := Vector2((tx + 0.5) / GRES - world_off.x, (tz + 0.5) / GRES - world_off.y)
+			nimg.set_pixel(tx - shift.x, tz - shift.y, Color(0.5 + 0.5 * n_soil.get_noise_2d(pe.x, pe.y), 0.5 + 0.5 * n_veg.get_noise_2d(pe.x, pe.y),
+				0.5 + 0.5 * n_stain.get_noise_2d(pe.x + 400.0, pe.y - 300.0), clampi(_bio_at(pe), 0, 6) / 255.0))
+			# acqua e fiume sfumati fra le celle (peso quadratico 3x3): la soglia 0.5 nello shader da' una riva curva, non a scalini
+			var gx := (tx + 0.5) / GRES
+			var gz := (tz + 0.5) / GRES
+			var ix := floori(gx)
+			var iz := floori(gz)
+			var fx := gx - ix
+			var fz := gz - iz
+			var wx: Array[float] = [0.5 * (1.0 - fx) * (1.0 - fx), 0.5 + fx * (1.0 - fx), 0.5 * fx * fx]
+			var wz: Array[float] = [0.5 * (1.0 - fz) * (1.0 - fz), 0.5 + fz * (1.0 - fz), 0.5 * fz * fz]
+			var sea := 0.0
+			var river := 0.0
+			for oz in 3:
+				for ox in 3:
+					var kind := wet[(iz - 1 + oz - cz0) * cw + ix - 1 + ox - cx0]
+					if kind != 0:
+						sea += wx[ox] * wz[oz]
+						if kind == 2:
+							river += wx[ox] * wz[oz]
+			var flow := river / sea if sea > 0.001 else 0.0
 			if edge_fn.is_valid() and bool(edge_fn.call(pe)):
-				img.set_pixel(tx - shift.x, tz - shift.y, Color(1.0, 0, 0, 1))      # fuori dall'isola (il vuoto scuro): niente sentiero
+				img.set_pixel(tx - shift.x, tz - shift.y, Color(1.0, 0, sea, flow))      # in acqua: niente sentiero
 				continue
 			var rdv := _road_dist_sub(pe, sub)
 			var sd: float = rdv.x - rdv.y * 0.5
@@ -4301,7 +4527,7 @@ func _gmap_fill(j: Dictionary) -> void:
 			var ti := tz * gmap_w + tx
 			if not game_road_sd.is_empty() and game_road_sd[ti] <= sd + 0.001:
 				paved = game_road_paved[ti] / 255.0
-			img.set_pixel(tx - shift.x, tz - shift.y, Color(clampf(sd / 8.0 + 0.5, 0.0, 1.0), paved, 0, 1))
+			img.set_pixel(tx - shift.x, tz - shift.y, Color(clampf(sd / 8.0 + 0.5, 0.0, 1.0), paved, sea, flow))
 	j["gm_end"] = true
 	if not in_bg:
 		gmap_dirty = true
@@ -4512,6 +4738,7 @@ func _world_update() -> void:
 	_landmarks_update()
 	if gmap_dirty and gmap_tex != null:
 		gmap_tex.update(gmap_img)
+		nmap_tex.update(nmap_img)
 		gmap_dirty = false
 	_sync_doors()
 	var sp := pos
@@ -5378,6 +5605,18 @@ func world_free(p: Vector2, r: float) -> bool:
 var gcols: Dictionary = {}
 
 
+## la torre e il suo bosco non si attraversano: gli ingombri sono scritti nella scena (meta "cols")
+func _ingombri_torre(torre: Node3D, porta: Vector2) -> void:
+	for e: Array in torre.get_meta("cols", []):
+		var dove: Vector2 = porta + (e[0] as Vector2)
+		var k := Vector2i(floori(dove.x / 8.0), floori(dove.y / 8.0))
+		if not gcols.has(k):
+			gcols[k] = []
+		var voce := [dove, e[1]]
+		if not (gcols[k] as Array).has(voce):
+			(gcols[k] as Array).append(voce)
+
+
 func _bio_game(p: Vector2) -> int:
 	var c := Vector2i(floori(p.x + world_off.x), floori(p.y + world_off.y))
 	if not gm.inb(c):
@@ -5519,11 +5758,20 @@ func _process(dt: float) -> void:
 	skin_us += Time.get_ticks_usec() - tt
 
 
+var skinpos_done := false
+
+
 func _process_inner(dt: float) -> void:
 	if gm == null or gm.player == null:
 		return
 	if want_shot and str(gm.state) == "story":
 		gm.state = "play"
+	if want_shot and not skinpos_done:
+		for ua in OS.get_cmdline_user_args():
+			if str(ua).begins_with("--skinpos="):
+				var sp := str(ua).substr(10).split("/")
+				gm.player.position = Vector2(float(sp[0]), float(sp[1])) * 16.0
+		skinpos_done = true
 	if OS.get_cmdline_user_args().has("--skinitems") and lamp_t > 1.0 and not test_done:
 		test_done = true
 		var ids: Array = W3DChrono.MODELS.keys()
@@ -5602,6 +5850,9 @@ func _process_inner(dt: float) -> void:
 		test_done = true
 		var ke := InputEventKey.new()
 		ke.keycode = KEY_F2
+		ke.ctrl_pressed = true
+		ke.shift_pressed = true
+		ke.alt_pressed = true
 		ke.pressed = true
 		Input.parse_input_event(ke)
 		bub_shot_t = lamp_t + 0.8
@@ -5965,20 +6216,20 @@ func _process_inner(dt: float) -> void:
 		# nel mondo aperto: luce del motore originale (sole freddo con ombre + ambiente), niente tonemapping cinematografico
 		sun.visible = world_on
 		env.tonemap_mode = Environment.TONE_MAPPER_LINEAR if world_on else Environment.TONE_MAPPER_FILMIC
-		env.tonemap_exposure = (1.45 if gm.side_road != null else 1.0) if world_on else 0.9
+		env.tonemap_exposure = (float(_L("esposizione_scorrimento", 1.45)) if gm.side_road != null else float(_L("esposizione", 1.0))) if world_on else float(_L("esposizione", 0.9))
 		env.fog_enabled = true
-		env.fog_density = 0.0035 if world_on else 0.012
-		env.fog_light_color = Color(0.10, 0.11, 0.14) if world_on else Color(0.05, 0.05, 0.08)
+		env.fog_density = float(_L("fog_densita", 0.0035 if world_on else 0.012))
+		env.fog_light_color = _L("fog_colore", Color(0.10, 0.11, 0.14) if world_on else Color(0.05, 0.05, 0.08)) as Color
 	if world_on:
 		# mondo aperto: stesse luci finte del motore originale (pozze calde sotto lampioni e falo')
 		hero_light.visible = false
 		var tl0 := Time.get_ticks_usec()
 		_world_lamps()
 		lamp_us += Time.get_ticks_usec() - tl0
-		_mp("hero_glow", 0.34)
-		env.ambient_light_energy = 0.07
-		sun.light_energy = 0.14
-		env.ambient_light_color = Color(0.42, 0.44, 0.6) * Chrono.world_tint()
+		_mp("hero_glow", float(_L("bagliore_eroe", 0.34)))
+		env.ambient_light_energy = float(_L("luce_ambiente_fwd", 0.07))
+		sun.light_energy = float(_L("sole_energia", 0.14))
+		env.ambient_light_color = (_L("colore_ambiente_fwd", Color(0.42, 0.44, 0.6)) as Color) * Chrono.world_tint()
 	elif fwd:
 		hero_light.visible = true
 		_real_lights(dt)
@@ -6400,6 +6651,8 @@ func disegno_figura(nm: String) -> Node3D:
 		disegno_scene[nm] = load("res://scenes/personaggi/%s.tscn" % nm)
 	var fig: Node3D = (disegno_scene[nm] as PackedScene).instantiate()
 	fig.rotation.y = PI       # le scene guardano verso +Z, i modelli del gioco verso -Z
+	if not (nm in Disegni.SENZA_ALTEZZA):
+		fig.scale.y = Disegni.ALTEZZA      # piu' bassi del 15%, larghezza e profondita' invariate
 	_disegno_epoca(fig)
 	_disegno_luce(fig)
 	return fig
@@ -6820,6 +7073,9 @@ func start_cine(cid := "ufo", editing := false) -> bool:
 
 
 func _cine_tick(dt: float) -> void:
+	for c: W3DCine in [cine, wreck_cine]:
+		if c != null:
+			c.sync_ufo_mat()
 	if (cine == null or not cine.active) and str(gm.state) == "cine":
 		gm.state = "play"      # rete di sicurezza: mai restare bloccati nello stato della sequenza
 	if (cine == null or not cine.active) and world_on and Story.is_done(gm, W3DCine.FLAG) and (wreck_cine == null or not wreck_cine.wreck_alive()):
