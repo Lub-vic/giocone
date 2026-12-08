@@ -126,6 +126,8 @@ static func run(m) -> void:
 	var hp_before: float = pl.hp
 	var flasks_before: int = pl.flasks
 	var weapon_before: String = str(pl.weapon()["f"])
+	# lo stormo si gioca una volta sola: qui si prova la via come la si trova dopo averlo battuto
+	m.persist["stormo"] = true
 	check(m.side_run_start(), "la modalita' parte")
 	if m.side_road == null:
 		_end(m)
@@ -138,7 +140,7 @@ static func run(m) -> void:
 	var fam: Dictionary = Rpg.FAM[weapon_before]
 	print("LATO   percorso: %d celle, falo' %d, ostacoli %d, urne %d, incontri %d; classe %s, arma %s, magie %s" % [int(p.length), p.fires.size(), p.blocks.size(), p.urns.size(), p.meetings.size(), pl.cls, weapon_before, str(pl.spells)])
 	check(p.length > 800.0, "il tragitto e' lungo (%d celle, prima 354)" % int(p.length))
-	check(p.fires.size() >= 6, "ci sono falo' lungo la via (%d)" % p.fires.size())
+	check(p.fires.size() == 3, "partenza e due falo' lungo la via (%d)" % p.fires.size())
 	check(p.meetings.filter(func(mm): return mm.has("knight")).size() == 2, "due cavalieri caduti sbarrano la strada")
 	check(pl.hp == pl.max_hp and pl.flasks == pl.max_flasks, "si parte riposati")
 	var flying: Array = p.meetings.filter(func(mm): return (mm["group"] as Array).any(func(k): return SidePlay.FLYERS.has(k)))
@@ -320,7 +322,12 @@ static func run(m) -> void:
 	check(m.side_road != null and p.over == "dead", "un colpo mortale del mondo non esce dalla modalita'")
 
 	# --- falo' lungo la via
-	var fire: Dictionary = p.fires[1]
+	var save: Dictionary = p.fires[1]
+	await put(m, float(save["x"]) - 3.0)
+	pl.flasks = 0
+	steps(p, 60, {"dir": 1.0})
+	check(save["lit"] and p.checkpoint == save["x"] and pl.flasks == 0, "il primo falo' salva ma non ridà le fiale")
+	var fire: Dictionary = p.fires[2]
 	await put(m, float(fire["x"]) - 3.0)
 	pl.hp = 5.0
 	pl.flasks = 0

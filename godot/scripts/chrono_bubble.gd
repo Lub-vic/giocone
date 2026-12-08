@@ -4,6 +4,7 @@ extends Node2D
 ## poi si richiude e l'oggetto vola al giocatore, dove fa effetto.
 ## Passato = oro, le lancette girano all'indietro. Futuro = azzurro, girano in avanti.
 
+const Tutorial = preload("res://scripts/tutorial.gd")
 const T_OPEN := 0.7
 const T_HOLD := 0.6
 const T_FLY := 0.5
@@ -113,6 +114,8 @@ func _process(dt: float) -> void:
 		return
 	t += dt
 	var pl: Player = main.player
+	if not thrown and t >= T_OPEN + 0.15 and t < T_OPEN + T_HOLD:
+		Tutorial.teach_throw(main, self)      # solo la prima volta
 	if thrown:
 		if is_instance_valid(throw_enemy) and not throw_enemy.dying:
 			throw_target = pl.position + (throw_enemy.position - pl.position).limit_length(THROW_MAX_RANGE)

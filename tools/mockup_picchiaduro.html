@@ -1,0 +1,460 @@
+<!doctype html>
+<html lang="it">
+<head>
+<meta charset="utf-8">
+<title>Mockup picchiaduro: Kilgore contro Pioggia</title>
+<style>
+  html, body { margin: 0; background: #08080b; color: #b9b2a4; font: 15px/1.5 Consolas, monospace; text-align: center; }
+  canvas { width: min(100vw, 1280px, 150vh); aspect-ratio: 16 / 9; display: block; margin: 0 auto; }
+  b { color: #e8d49a; }
+</style>
+</head>
+<body>
+<canvas id="c" width="1280" height="720"></canvas>
+<p><b>A D</b> muoversi · <b>W</b> salto · <b>S</b> abbassarsi · <b>J</b> pugno · <b>K</b> calcio · <b>L</b> parata · <b>I</b> Cronotone (barra piena) · <b>R</b> ricomincia
+<br>Pad: levetta o croce · <b>A</b> salto · <b>X</b> pugno · <b>B</b> calcio · <b>RB</b> parata · <b>Y</b> Cronotone · <b>START</b> ricomincia</p>
+<script>
+const cv = document.getElementById('c'), g = cv.getContext('2d');
+const SUOLO = 610, G = 2300, PASSO = 1 / 60;
+const tasti = {}, appena = {};
+addEventListener('keydown', e => { if (!tasti[e.code]) appena[e.code] = true; tasti[e.code] = true; audio(); });
+addEventListener('keyup', e => tasti[e.code] = false);
+
+// ------------------------------------------------------------ suoni
+let ac = null;
+function audio() { if (!ac && window.AudioContext) ac = new AudioContext(); }
+function suono(f, d = .1, tipo = 'square', v = .06, fine = f * .4) {
+  if (!ac) return;
+  const o = ac.createOscillator(), a = ac.createGain(), t = ac.currentTime;
+  o.type = tipo; o.frequency.setValueAtTime(f, t); o.frequency.exponentialRampToValueAtTime(Math.max(fine, 20), t + d);
+  a.gain.setValueAtTime(v, t); a.gain.exponentialRampToValueAtTime(.001, t + d);
+  o.connect(a).connect(ac.destination); o.start(t); o.stop(t + d);
+}
+
+// ------------------------------------------------------------ mosse: carica, colpo e ritorno in secondi
+const MOSSE = {
+  pugno:  { carica: .08, attivo: .07, ritorno: .14, danno: 6,  portata: 118, alto: 150, spinta: 130 },
+  calcio: { carica: .17, attivo: .09, ritorno: .26, danno: 11, portata: 146, alto: 105, spinta: 260 },
+  basso:  { carica: .13, attivo: .08, ritorno: .22, danno: 8,  portata: 138, alto: 28,  spinta: 120 },
+  volo:   { carica: .08, attivo: .30, ritorno: .05, danno: 10, portata: 118, alto: 70,  spinta: 240 },
+  lame:   { carica: .55, attivo: .10, ritorno: .55, danno: 0,  portata: 0,   alto: 0,   spinta: 0 },
+  crono:  { carica: .35, attivo: .10, ritorno: .30, danno: 0,  portata: 0,   alto: 0,   spinta: 0 },
+};
+
+function lottatore(nome, x, verso) {
+  return { nome, x, y: SUOLO, vx: 0, vy: 0, verso, vita: 100, mostrata: 100, energia: 0, mossa: null, t: 0, preso: false,
+    colpito: 0, atterrato: 0, parata: false, basso: false, passo: 0, lento: 0, posa: null, vinti: 0 };
+}
+
+let eroe, lei, lame, pezzi, oggetto, fase, tFase, round_, fermo, scossa, scritta, lampo, tempo = 0, ia;
+
+function nuovaSfida() {
+  eroe = lottatore('KILGORE', 380, 1); lei = lottatore('PIOGGIA', 900, -1);
+  round_ = 1; nuovoRound();
+}
+function nuovoRound() {
+  const a = eroe.vinti, b = lei.vinti, en = [eroe.energia, lei.energia];
+  eroe = Object.assign(lottatore('KILGORE', 380, 1), { vinti: a, energia: en[0] });
+  lei = Object.assign(lottatore('PIOGGIA', 900, -1), { vinti: b, energia: en[1] });
+  lame = []; pezzi = []; oggetto = null; fase = 'via'; tFase = 0; fermo = 0; scossa = 0; scritta = ['', 0]; lampo = 0;
+  ia = { t: 0, vai: 0, para: 0, giu: 0, attesaLame: 4 };
+}
+function grida(s, d = 1.2) { scritta = [s, d]; }
+
+function inizia(f, m) {
+  if (f.mossa || f.colpito > 0 || f.atterrato > 0) return;
+  f.mossa = m; f.t = 0; f.preso = false;
+  if (m === 'lame') { grida('PIOGGIA DI LAME', .9); suono(900, .5, 'sawtooth', .04, 200); }
+  else if (m !== 'crono') suono(m === 'pugno' ? 340 : 240, .09, 'triangle', .05);
+}
+
+function schizzi(x, y, col, n, forza = 380) {
+  for (let i = 0; i < n; i++) pezzi.push({ x, y, vx: (Math.random() - .5) * forza * 2, vy: -Math.random() * forza, t: .35 + Math.random() * .35, col, r: 3 + Math.random() * 5 });
+}
+
+function ferisci(chi, danno, spinta, daX, lama) {
+  if (fase !== 'lotta' || chi.atterrato > 0) return;
+  const dir = Math.sign(chi.x - daX) || 1;
+  const parato = chi.parata && chi.verso === -dir;
+  if (parato) {
+    chi.vita -= danno * .12; chi.vx = dir * spinta * .6; fermo = .04;
+    schizzi(chi.x - dir * 40, chi.y - 130, '#cfd6e6', 5, 200); suono(1200, .06, 'square', .03, 900);
+  } else {
+    chi.vita -= danno; chi.colpito = .25; chi.mossa = null; chi.vx = dir * spinta; fermo = .07; scossa = lama ? 5 : 9;
+    schizzi(chi.x, chi.y - 130, lama ? '#bfe0ff' : '#ffd27a', 12);
+    suono(150, .16, 'sawtooth', .09, 50);
+    if (spinta > 230 && danno >= 11) { chi.vy = -380; chi.y -= 1; chi.atterrato = .9; }
+    chi.energia = Math.min(100, chi.energia + danno * 1.1);
+  }
+  const altro = chi === eroe ? lei : eroe;
+  altro.energia = Math.min(100, altro.energia + danno * 1.6);
+  if (chi.vita <= 0) {
+    chi.vita = 0; chi.atterrato = 99; chi.vy = -520; chi.y -= 1; chi.vx = dir * 340; fermo = .25; scossa = 16;
+    altro.vinti++; fase = 'ko'; tFase = 0; grida('K.O.', 2.2); suono(90, .9, 'sawtooth', .12, 30);
+  }
+}
+
+// ------------------------------------------------------------ il Cronotone: esce una cosa a caso
+function cronotone() {
+  const quale = Math.floor(Math.random() * 3);
+  lampo = .35; suono(200, .5, 'sine', .1, 1600);
+  if (quale === 0) { oggetto = { x: lei.x, y: -120, vy: 200 }; grida('TELEVISORE A TUBO'); }
+  else if (quale === 1) { lei.lento = 5; grida('VIDEOCASSETTA AL RALLENTATORE'); }
+  else { eroe.vita = Math.min(100, eroe.vita + 25); grida('BIBITA IN LATTINA'); schizzi(eroe.x, eroe.y - 120, '#8dffb0', 18, 240); }
+}
+
+// ------------------------------------------------------------ comandi
+let padPrima = [];
+function comandi() {
+  const c = { dx: (tasti.KeyD || tasti.ArrowRight ? 1 : 0) - (tasti.KeyA || tasti.ArrowLeft ? 1 : 0),
+    su: appena.KeyW || appena.ArrowUp, giu: tasti.KeyS || tasti.ArrowDown, para: tasti.KeyL,
+    pugno: appena.KeyJ, calcio: appena.KeyK, crono: appena.KeyI, ancora: appena.KeyR };
+  const p = navigator.getGamepads && [...navigator.getGamepads()].find(x => x);
+  if (p) {
+    const b = p.buttons.map(x => x.pressed), ora = i => b[i] && !padPrima[i];
+    if (Math.abs(p.axes[0]) > .35) c.dx = Math.sign(p.axes[0]);
+    if (b[14]) c.dx = -1;
+    if (b[15]) c.dx = 1;
+    c.giu = c.giu || b[13] || p.axes[1] > .6; c.su = c.su || ora(0) || ora(12); c.para = c.para || b[5] || b[4];
+    c.pugno = c.pugno || ora(2); c.calcio = c.calcio || ora(1); c.crono = c.crono || ora(3); c.ancora = c.ancora || ora(9);
+    padPrima = b;
+  }
+  return c;
+}
+
+function guidaEroe(c) {
+  const f = eroe;
+  const aTerra = f.y >= SUOLO;
+  f.parata = false; f.basso = false;
+  if (f.colpito > 0 || f.atterrato > 0) return;
+  if (f.mossa) return;
+  if (aTerra) {
+    f.basso = c.giu; f.parata = c.para;
+    f.vx = (f.basso || f.parata) ? 0 : c.dx * (c.dx === f.verso ? 330 : 260);
+    if (c.su && !f.parata) { f.vy = -900; f.y -= 1; f.vx = c.dx * 330; suono(220, .12, 'sine', .04, 440); }
+  }
+  if (c.crono && f.energia >= 100) { f.energia = 0; f.vx = 0; inizia(f, 'crono'); }
+  else if (c.pugno) inizia(f, f.y < SUOLO ? 'volo' : 'pugno');
+  else if (c.calcio) inizia(f, f.y < SUOLO ? 'volo' : f.basso ? 'basso' : 'calcio');
+}
+
+// l'avversaria: si avvicina, picchia, a volte para, da lontano chiama la pioggia
+function guidaLei(dt) {
+  const f = lei, d = Math.abs(eroe.x - f.x);
+  f.parata = false; f.basso = false;
+  ia.attesaLame -= dt;
+  if (f.colpito > 0 || f.atterrato > 0 || f.mossa) return;
+  ia.t -= dt; ia.para -= dt; ia.giu -= dt;
+  const cattiva = 1 + (lei.vinti < eroe.vinti ? .4 : 0);
+  if (eroe.mossa && eroe.t < .1 && d < 170 && ia.para <= 0 && Math.random() < .09 * cattiva) ia.para = .35;
+  if (ia.para > 0 && f.y >= SUOLO) { f.parata = true; f.vx = 0; return; }
+  if (ia.t <= 0) {
+    ia.t = (.16 + Math.random() * .3) / cattiva;
+    if (d > 380 && ia.attesaLame <= 0) { ia.attesaLame = 5 + Math.random() * 3; f.vx = 0; inizia(f, 'lame'); return; }
+    if (d < 150) {
+      const r = Math.random();
+      if (r < .34) inizia(f, 'pugno');
+      else if (r < .56) inizia(f, 'calcio');
+      else if (r < .70) { ia.giu = .4; inizia(f, 'basso'); }
+      else if (r < .85) ia.vai = -1;
+      else ia.vai = 0;
+    } else {
+      ia.vai = Math.random() < .78 ? 1 : 0;
+      if (d < 300 && Math.random() < .14 && f.y >= SUOLO) { f.vy = -860; f.y -= 1; f.vx = f.verso * 380; return; }
+    }
+  }
+  if (f.y < SUOLO) { if (d < 160 && f.vy > -200) inizia(f, 'volo'); }
+  else f.vx = f.mossa ? 0 : ia.vai * f.verso * 235;
+}
+
+function muovi(f, altro, dt) {
+  const k = f.lento > 0 ? .45 : 1;
+  f.lento = Math.max(0, f.lento - dt);
+  const d = dt * k;
+  f.colpito = Math.max(0, f.colpito - d);
+  if (f.atterrato > 0 && f.atterrato < 90 && f.y >= SUOLO) f.atterrato = Math.max(0, f.atterrato - d);
+  if (f.y < SUOLO) { f.vy += G * d; }
+  f.x += f.vx * d; f.y += f.vy * d;
+  if (f.y >= SUOLO) {
+    if (f.vy > 300 && f.atterrato > 0) { schizzi(f.x, SUOLO, '#5b7a6a', 14, 240); scossa = Math.max(scossa, 6); }
+    f.y = SUOLO; f.vy = 0;
+    if (f.mossa === 'volo') f.mossa = null;
+    if (f.colpito > 0 || f.atterrato > 0 || f.mossa) f.vx *= Math.pow(.0005, d);
+  }
+  f.x = Math.max(125, Math.min(1155, f.x));
+  if (!f.mossa && f.colpito <= 0 && f.atterrato <= 0 && f.y >= SUOLO) f.verso = altro.x >= f.x ? 1 : -1;
+  f.passo += Math.abs(f.vx) * d * .035;
+  if (!f.mossa) return;
+  const m = MOSSE[f.mossa];
+  f.t += d;
+  if (f.t >= m.carica && !f.preso) {
+    if (f.mossa === 'lame') {
+      f.preso = true;
+      for (let i = 0; i < 7; i++) lame.push({ x: altro.x + (i - 3) * 95 + (Math.random() - .5) * 30, y: -60 - Math.random() * 320, t: 0 });
+    } else if (f.mossa === 'crono') { f.preso = true; cronotone(); }
+    else if (f.t <= m.carica + m.attivo) {
+      const avanti = (altro.x - f.x) * f.verso;
+      const altezza = f.y - m.alto, cima = altro.y - (altro.basso ? 115 : 195);
+      if (avanti > -20 && avanti < m.portata && altezza > cima && altezza < altro.y + 5) { f.preso = true; ferisci(altro, m.danno, m.spinta, f.x, false); }
+    }
+  }
+  if (f.mossa && f.t >= m.carica + m.attivo + m.ritorno) f.mossa = null;
+}
+
+function passo(dt) {
+  const c = comandi();
+  for (const k in appena) delete appena[k];
+  if (c.ancora) { nuovaSfida(); return; }
+  tempo += dt; tFase += dt;
+  scritta[1] -= dt; lampo -= dt; scossa *= Math.pow(.002, dt);
+  for (const f of [eroe, lei]) f.mostrata += (f.vita - f.mostrata) * Math.min(1, dt * 4);
+  if (fermo > 0) { fermo -= dt; return; }
+  if (fase === 'via') {
+    if (tFase < 1.3) { if (scritta[1] <= 0) grida('ROUND ' + round_, 1.3); }
+    else { fase = 'lotta'; grida('COMBATTI!', .8); suono(500, .3, 'square', .06, 900); }
+  }
+  if (fase === 'lotta') { guidaEroe(c); guidaLei(dt * (lei.lento > 0 ? .45 : 1)); }
+  muovi(eroe, lei, dt); muovi(lei, eroe, dt);
+  // i due non si attraversano
+  const d = lei.x - eroe.x;
+  if (Math.abs(d) < 78 && Math.abs(eroe.y - lei.y) < 120 && eroe.atterrato <= 0 && lei.atterrato <= 0) {
+    const s = (78 - Math.abs(d)) / 2 * (Math.sign(d) || 1);
+    eroe.x -= s; lei.x += s;
+  }
+  for (const l of lame) {
+    l.t += dt; l.y += 760 * dt;
+    if (Math.abs(l.x - eroe.x) < 38 && l.y > eroe.y - (eroe.basso ? 125 : 200) && l.y < eroe.y) {
+      // dall'alto la parata vale sempre
+      ferisci(eroe, eroe.parata ? 5 : 7, 60, eroe.x + eroe.verso, true); l.y = 9999;
+    } else if (l.y > SUOLO && l.y < 9999) { schizzi(l.x, SUOLO, '#8aa8c8', 4, 160); l.y = 9999; }
+  }
+  lame = lame.filter(l => l.y < 9999);
+  if (oggetto) {
+    oggetto.vy += G * dt; oggetto.y += oggetto.vy * dt;
+    if (oggetto.y > lei.y - 190) {
+      if (Math.abs(oggetto.x - lei.x) < 70) { const p = lei.parata; lei.parata = false; ferisci(lei, 22, 300, eroe.x, false); lei.parata = p; schizzi(oggetto.x, oggetto.y, '#9be8ff', 30); oggetto = null; }
+      else if (oggetto.y > SUOLO - 40) { schizzi(oggetto.x, SUOLO, '#9be8ff', 24); suono(100, .3, 'sawtooth', .09); oggetto = null; }
+    }
+  }
+  for (const p of pezzi) { p.t -= dt; p.vy += 1400 * dt; p.x += p.vx * dt; p.y += p.vy * dt; }
+  pezzi = pezzi.filter(p => p.t > 0);
+  if (fase === 'ko' && tFase > 3) {
+    if (eroe.vinti === 2 || lei.vinti === 2) { fase = 'fine'; tFase = 0; }
+    else { round_++; nuovoRound(); }
+  }
+  if (fase === 'fine') grida(eroe.vinti === 2 ? 'HAI VINTO' : 'HA VINTO PIOGGIA', .2);
+}
+
+// ------------------------------------------------------------ disegno: figure piatte in due toni, a scatti
+function trema(i) { const s = Math.sin(i * 91.7 + Math.floor(tempo * 7) * 13.3) * 43758.5; return (s - Math.floor(s) - .5) * 2.2; }
+function forma(punti, col, seme = 1) {
+  g.fillStyle = col; g.beginPath();
+  punti.forEach((p, i) => g[i ? 'lineTo' : 'moveTo'](p[0] + trema(seme + i), p[1] + trema(seme + i + 40)));
+  g.closePath(); g.fill();
+}
+function arto(a, b, piega, l1, l2, s1, s2, col, seme) {
+  let dx = b[0] - a[0], dy = b[1] - a[1], d = Math.hypot(dx, dy) || 1;
+  const dd = Math.min(d, l1 + l2 - .5);
+  b = [a[0] + dx / d * dd, a[1] + dy / d * dd];
+  const ang = Math.atan2(dy, dx) + piega * Math.acos(Math.max(-1, Math.min(1, (l1 * l1 + dd * dd - l2 * l2) / (2 * l1 * dd))));
+  const m = [a[0] + Math.cos(ang) * l1, a[1] + Math.sin(ang) * l1];
+  const tratto = (p, q, w1, w2) => {
+    const n = Math.atan2(q[1] - p[1], q[0] - p[0]) + Math.PI / 2, c = Math.cos(n), s = Math.sin(n);
+    forma([[p[0] + c * w1, p[1] + s * w1], [q[0] + c * w2, q[1] + s * w2], [q[0] - c * w2, q[1] - s * w2], [p[0] - c * w1, p[1] - s * w1]], col, seme++);
+  };
+  tratto(a, m, s1, (s1 + s2) / 2); tratto(m, b, (s1 + s2) / 2, s2);
+  return b;
+}
+
+// posa: anca, spalle, testa, mani e piedi (x in avanti, y verso l'alto dai piedi)
+const P = (anca, petto, testa, md, ms, pd, ps) => ({ anca, petto, testa, md, ms, pd, ps });
+const GUARDIA = P([0, 80], [4, 135], [8, 170], [52, 132], [30, 118], [30, 0], [-32, 0]);
+const POSE = {
+  basso_:   P([-6, 44], [8, 90], [16, 122], [50, 90], [30, 76], [36, 0], [-36, 0]),
+  parata:   P([-6, 76], [-6, 130], [-8, 165], [30, 168], [36, 132], [26, 0], [-36, 0]),
+  parataG:  P([-8, 44], [0, 88], [2, 120], [28, 128], [34, 92], [34, 0], [-36, 0]),
+  salto:    P([0, 100], [6, 152], [10, 186], [48, 150], [-20, 150], [28, 52], [-18, 40]),
+  colpito:  P([-8, 76], [-30, 126], [-46, 156], [-6, 104], [-52, 110], [26, 0], [-34, 0]),
+  terra:    P([0, 20], [-52, 22], [-88, 24], [-60, 6], [-20, 4], [62, 12], [40, 4]),
+  pugnoC:   P([-6, 78], [-10, 134], [-6, 169], [-14, 130], [36, 128], [30, 0], [-32, 0]),
+  pugno:    P([10, 78], [28, 132], [36, 165], [112, 148], [8, 118], [46, 0], [-34, 0]),
+  calcioC:  P([-8, 84], [-14, 138], [-12, 172], [34, 140], [-44, 126], [26, 54], [-22, 0]),
+  calcio:   P([0, 86], [-34, 130], [-46, 162], [4, 124], [-72, 118], [134, 106], [-14, 0]),
+  spazzataC:P([-12, 40], [-2, 86], [6, 118], [44, 84], [-30, 60], [10, 8], [-40, 0]),
+  spazzata: P([-8, 30], [-26, 74], [-30, 108], [10, 60], [-60, 8], [132, 14], [-34, 0]),
+  volo:     P([0, 100], [-20, 148], [-24, 182], [20, 150], [-56, 146], [112, 62], [-24, 84]),
+  alza:     P([0, 80], [-4, 136], [-2, 171], [30, 230], [-28, 228], [30, 0], [-30, 0]),
+  scaglia:  P([8, 76], [22, 128], [30, 160], [96, 120], [80, 108], [40, 0], [-36, 0]),
+  vince:    P([0, 82], [0, 138], [2, 173], [20, 232], [-30, 96], [24, 0], [-24, 0]),
+};
+
+function posaDi(f) {
+  if (f.atterrato > 0) return [f.y < SUOLO ? POSE.colpito : POSE.terra, 14];
+  if (f.colpito > 0) return [POSE.colpito, 30];
+  if (f.mossa) {
+    const m = MOSSE[f.mossa], carica = f.t < m.carica;
+    const coppia = { pugno: ['pugnoC', 'pugno'], calcio: ['calcioC', 'calcio'], basso: ['spazzataC', 'spazzata'], volo: ['salto', 'volo'], lame: ['alza', 'scaglia'], crono: ['alza', 'alza'] }[f.mossa];
+    const dopo = f.t > m.carica + m.attivo + m.ritorno * .55;
+    return [dopo ? GUARDIA : POSE[coppia[carica ? 0 : 1]], 34];
+  }
+  if (fase === 'fine' || (fase === 'ko' && tFase > 1.4)) return [POSE.vince, 8];
+  if (f.y < SUOLO) return [POSE.salto, 20];
+  if (f.parata) return [f.basso ? POSE.parataG : POSE.parata, 30];
+  if (f.basso) return [POSE.basso_, 24];
+  const r = Math.sin(tempo * 4 + f.x * 0) * 2.5, p = JSON.parse(JSON.stringify(GUARDIA));
+  p.petto[1] += r; p.testa[1] += r; p.md[1] += r * 1.5; p.ms[1] += r;
+  if (Math.abs(f.vx) > 20) {
+    const s = Math.sin(f.passo), c = Math.cos(f.passo);
+    p.pd = [s * 38, Math.max(0, c) * 20]; p.ps = [-s * 38, Math.max(0, -c) * 20];
+  }
+  return [p, 18];
+}
+
+function figura(f, dt) {
+  const [meta, fretta] = posaDi(f);
+  if (!f.posa) f.posa = JSON.parse(JSON.stringify(meta));
+  const k = 1 - Math.exp(-fretta * dt * (f.lento > 0 ? .45 : 1));
+  for (const n in meta) for (let i = 0; i < 2; i++) f.posa[n][i] += (meta[n][i] - f.posa[n][i]) * k;
+  const q = {};
+  for (const n in f.posa) q[n] = [f.x + f.posa[n][0] * f.verso, f.y - f.posa[n][1]];
+  const pioggia = f === lei, v = f.verso;
+  const col = pioggia ? { veste: '#7d8794', ombra: '#565f6b', fascia: '#6b4a34', pelle: '#d9a47e', pelleS: '#a97657', scarpe: '#2a2420', mantello: '#4a3426' }
+    : { veste: '#4b2f6e', ombra: '#33204d', fascia: '#b0893c', pelle: '#e0ab84', pelleS: '#ac7c5c', scarpe: '#241c18', mantello: '#26183a' };
+  const [ax, ay] = q.anca, [px, py] = q.petto, [tx, ty] = q.testa;
+  g.fillStyle = 'rgba(0,0,0,.45)'; g.beginPath(); g.ellipse(f.x, SUOLO + 6, 62 - (SUOLO - f.y) * .08, 12, 0, 0, 7); g.fill();
+  forma([[px - v * 14, py - 6], [px - v * 40 - f.vx * .08, py + 20], [ax - v * 54 - f.vx * .14, ay + 36], [ax - v * 12, ay + 10]], col.mantello, 3);
+  // braccio e gamba dietro
+  const piede = (p, c) => forma([[p[0] - v * 10, p[1]], [p[0] + v * 22, p[1]], [p[0] + v * 20, p[1] - 11], [p[0] - v * 8, p[1] - 14]], c, 7);
+  piede(arto([ax - v * 8, ay], q.ps, -v, 44, 44, 13, 8, col.ombra, 11), col.scarpe);
+  const ms = arto([px - v * 10, py], q.ms, v, 36, 36, 11, 7, col.ombra, 15);
+  forma([[ms[0] - 8, ms[1] - 7], [ms[0] + 8, ms[1] - 6], [ms[0] + 6, ms[1] + 8], [ms[0] - 7, ms[1] + 7]], col.pelleS, 19);
+  // busto e gamba davanti
+  forma([[px - 25, py - 10], [px + 25, py - 10], [ax + 21, ay + 6], [ax - 21, ay + 6]], col.veste, 21);
+  forma([[px - v * 25, py - 10], [px - v * 6, py - 8], [ax - v * 4, ay + 6], [ax - v * 21, ay + 6]], col.ombra, 25);
+  piede(arto([ax + v * 8, ay], q.pd, -v, 44, 44, 15, 9, col.veste, 29), col.scarpe);
+  // la gonna segue le ginocchia
+  forma([[ax - 22, ay - 4], [ax + 22, ay - 4], [ax + v * 8 + (q.pd[0] - ax) * .4 + v * 18, ay + 38], [ax - v * 8 + (q.ps[0] - ax) * .4 - v * 18, ay + 40]], col.veste, 33);
+  forma([[ax - 23, ay - 8], [ax + 23, ay - 8], [ax + 22, ay + 4], [ax - 22, ay + 4]], col.fascia, 37);
+  // testa
+  forma([[tx - 17, ty - 18], [tx + 17, ty - 18], [tx + v * 20, ty + 4], [tx + v * 9, ty + 20], [tx - v * 14, ty + 15]], col.pelle, 41);
+  forma([[tx - v * 17, ty - 18], [tx - v * 3, ty - 16], [tx - v * 6, ty + 17], [tx - v * 14, ty + 15]], col.pelleS, 45);
+  g.fillStyle = pioggia && f.mossa === 'lame' ? '#cfefff' : '#140f0c';
+  g.fillRect(tx + v * 8 - 3, ty - 7, 6, 6);
+  g.fillRect(tx + v * 8 - 6, ty + 7, 13, 3);
+  if (pioggia) {
+    forma([[tx - 56, ty - 12], [tx - 22, ty - 28], [tx, ty - 42], [tx + 22, ty - 28], [tx + 56, ty - 12], [tx + 20, ty - 17], [tx - 20, ty - 17]], '#cbb26a', 49);
+    forma([[tx - 56, ty - 12], [tx - 20, ty - 17], [tx + 20, ty - 17], [tx + 56, ty - 12], [tx + 30, ty - 8], [tx - 30, ty - 8]], '#94803f', 57);
+    g.strokeStyle = '#2a1e14'; g.lineWidth = 3; g.beginPath(); g.moveTo(tx - v * 6, ty - 14); g.lineTo(tx + v * 8, ty + 19); g.stroke();
+  } else {
+    forma([[tx - 26, ty - 14], [tx - v * 8, ty - 52], [tx - v * 34, ty - 60], [tx + 6, ty - 34], [tx + 26, ty - 14]], col.ombra, 49);
+    forma([[tx - 36, ty - 12], [tx + 36, ty - 12], [tx + 26, ty - 20], [tx - 26, ty - 20]], col.fascia, 57);
+    forma([[tx + v * 2, ty + 12], [tx + v * 20, ty + 8], [tx + v * 8, ty + 46]], '#cfc8bc', 61);
+  }
+  // braccio davanti, con la lama per Pioggia
+  const md = arto([px + v * 10, py], q.md, v, 36, 36, 12, 8, col.veste, 65);
+  forma([[md[0] - 9, md[1] - 8], [md[0] + 9, md[1] - 7], [md[0] + 7, md[1] + 9], [md[0] - 8, md[1] + 8]], col.pelle, 69);
+  if (pioggia) {
+    forma([[md[0], md[1] - 6], [md[0] + v * 26, md[1] - 30], [md[0] + v * 58, md[1] - 38], [md[0] + v * 38, md[1] - 18], [md[0] + v * 10, md[1] - 2]], '#dfe4ea', 73);
+  }
+}
+
+const casuale = (i) => { const s = Math.sin(i * 127.1) * 43758.5453; return s - Math.floor(s); };
+function sfondo() {
+  const c = g.createLinearGradient(0, 0, 0, SUOLO);
+  c.addColorStop(0, '#0d1018'); c.addColorStop(1, '#2c3a37');
+  g.fillStyle = c; g.fillRect(-20, -20, 1320, 760);
+  g.fillStyle = '#d9dccb'; g.beginPath(); g.arc(1010, 150, 34, 0, 7); g.fill();
+  for (let strato = 0; strato < 2; strato++) {
+    for (let i = 0; i < 11; i++) {
+      const x = (casuale(i + strato * 31) * 1380) - 40, h = 150 + casuale(i * 3 + strato) * 220, w = 8 + strato * 8;
+      g.strokeStyle = strato ? '#121a19' : '#1c2827'; g.lineWidth = w; g.lineCap = 'round';
+      g.beginPath(); g.moveTo(x, SUOLO - 40 + strato * 20); g.lineTo(x + (casuale(i) - .5) * 40, SUOLO - h);
+      g.moveTo(x, SUOLO - h * .6); g.lineTo(x + 50 * (casuale(i + 5) - .5) * 2, SUOLO - h * .85); g.stroke();
+    }
+  }
+  g.fillStyle = '#15211f'; g.fillRect(-20, SUOLO - 20, 1320, 160);
+  g.fillStyle = '#4a3b2a';          // la passerella
+  g.fillRect(-20, SUOLO, 1320, 26);
+  g.fillStyle = '#2c2318';
+  for (let x = 0; x < 1300; x += 74) { g.fillRect(x, SUOLO, 4, 26); if (x % 222 === 0) g.fillRect(x + 20, SUOLO + 26, 18, 90); }
+  g.strokeStyle = 'rgba(150,190,180,.18)'; g.lineWidth = 2;
+  for (let i = 0; i < 26; i++) {
+    const x = (casuale(i + 90) * 1300 + tempo * 12) % 1300, y = SUOLO + 40 + casuale(i + 7) * 70;
+    g.beginPath(); g.moveTo(x, y); g.lineTo(x + 30 + casuale(i) * 40, y); g.stroke();
+  }
+}
+function pioggia() {
+  g.strokeStyle = 'rgba(170,200,230,.28)'; g.lineWidth = 2; g.beginPath();
+  for (let i = 0; i < 150; i++) {
+    const x = (casuale(i) * 1400 - tempo * 90) % 1400, y = (casuale(i + 300) * 800 + tempo * 900) % 800 - 40;
+    g.moveTo((x + 1400) % 1400, y); g.lineTo((x + 1400) % 1400 - 3, y + 26);
+  }
+  g.stroke();
+}
+
+function testo(s, x, y, dim, col, allinea = 'center') {
+  g.font = `bold ${dim}px Consolas, monospace`; g.textAlign = allinea; g.textBaseline = 'middle';
+  g.fillStyle = '#000'; g.fillText(s, x + 3, y + 3); g.fillStyle = col; g.fillText(s, x, y);
+}
+function barra(f, x, destra) {
+  const W = 500;
+  const pezzo = (frazione, y, h, col) => { g.fillStyle = col; g.fillRect(destra ? x + W * (1 - frazione) : x, y, W * frazione, h); };
+  g.fillStyle = '#000'; g.fillRect(x - 4, 36, W + 8, 36);
+  pezzo(1, 40, 28, '#3a1214'); pezzo(f.mostrata / 100, 40, 28, '#e8e0c8'); pezzo(f.vita / 100, 40, 28, f.vita > 30 ? '#c9a23a' : '#c8402c');
+  g.fillStyle = '#000'; g.fillRect(x - 4, 76, W + 8, 14);
+  if (f === eroe) pezzo(f.energia / 100, 79, 8, f.energia >= 100 && Math.floor(tempo * 6) % 2 ? '#e6ffff' : '#38b8c8');
+  testo(f.nome, destra ? x + W : x, 110, 24, '#e8e0c8', destra ? 'right' : 'left');
+  for (let i = 0; i < 2; i++) {
+    g.fillStyle = i < f.vinti ? '#e8d49a' : '#2a2a30'; g.beginPath();
+    g.arc(destra ? x + 20 + i * 28 : x + W - 20 - i * 28, 110, 9, 0, 7); g.fill();
+  }
+}
+
+const vista = { x: 640, z: 1.2 };
+function disegna(dt) {
+  g.save();
+  g.translate((Math.random() - .5) * scossa, (Math.random() - .5) * scossa);
+  // la camera si stringe quando sono vicini, come nei picchiaduro
+  const zm = Math.max(1.1, Math.min(1.6, 760 / (Math.abs(lei.x - eroe.x) + 260)));
+  vista.z += (zm - vista.z) * Math.min(1, dt * 3);
+  const mezzo = Math.max(640 / vista.z, Math.min(1280 - 640 / vista.z, (lei.x + eroe.x) / 2));
+  vista.x += (mezzo - vista.x) * Math.min(1, dt * 5);
+  const cx = Math.max(640 / vista.z, Math.min(1280 - 640 / vista.z, vista.x));
+  g.translate(640, SUOLO); g.scale(vista.z, vista.z); g.translate(-cx, -SUOLO);
+  sfondo();
+  figura(lei, dt); figura(eroe, dt);
+  for (const l of lame) forma([[l.x - 7, l.y - 52], [l.x + 9, l.y - 26], [l.x, l.y], [l.x - 4, l.y - 22]], '#dfeaf6', 90);
+  if (oggetto) {
+    const { x, y } = oggetto;
+    forma([[x - 56, y - 44], [x + 56, y - 44], [x + 56, y + 40], [x - 56, y + 40]], '#6b4a30', 95);
+    forma([[x - 44, y - 33], [x + 22, y - 33], [x + 22, y + 28], [x - 44, y + 28]], Math.floor(tempo * 20) % 2 ? '#bfe8ff' : '#e8f6ff', 99);
+  }
+  for (const p of pezzi) { g.fillStyle = p.col; g.fillRect(p.x - p.r / 2, p.y - p.r / 2, p.r, p.r); }
+  pioggia();
+  g.restore();
+  if (lampo > 0) { g.fillStyle = `rgba(190,240,255,${lampo * 1.6})`; g.fillRect(0, 0, 1280, 720); }
+  barra(eroe, 60, false); barra(lei, 720, true);
+  testo('ROUND ' + round_, 640, 54, 22, '#b9b2a4');
+  if (scritta[1] > 0) testo(scritta[0], 640, 230, scritta[0].length > 12 ? 44 : 84, '#e8d49a');
+  if (fase === 'fine') testo('R o START per ricominciare', 640, 300, 24, '#e8e0c8');
+}
+
+nuovaSfida();
+let prima = performance.now(), resto = 0;
+function giro(ora) {
+  resto += Math.min(.1, (ora - prima) / 1000); prima = ora;
+  while (resto >= PASSO) { passo(PASSO); disegna(PASSO); resto -= PASSO; }
+  requestAnimationFrame(giro);
+}
+// per gli scatti di prova: ?scatto=secondi gioca da solo fino a li' e si ferma
+const scatto = +new URLSearchParams(location.search).get('scatto');
+if (scatto) {
+  for (let i = 0; i < scatto * 60; i++) {
+    if (Math.abs(lei.x - eroe.x) < 140 && i % 24 === 0) appena[i % 48 ? 'KeyJ' : 'KeyK'] = true;
+    tasti.KeyD = lei.x - eroe.x > 130;
+    passo(PASSO); disegna(PASSO);
+  }
+} else requestAnimationFrame(giro);
+</script>
+</body>
+</html>

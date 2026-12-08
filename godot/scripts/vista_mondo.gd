@@ -50,6 +50,7 @@ func _ready() -> void:
 		set_process(false)
 		return
 	top_level = true
+	global_transform = Transform3D.IDENTITY      # il mondo sta dove sta, anche se chi la contiene e' spostato
 	# solo nella scena aperta: se la scena che la contiene sta dentro un'altra (mondo.tscn), basta la vista di quella
 	if get_parent() != null and get_parent().owner != null:
 		set_process(false)

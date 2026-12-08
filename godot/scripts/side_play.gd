@@ -14,7 +14,7 @@ const CROUCH_H := 1.15
 const ROLL_SPEED := 11.5
 const PX := 16.0                    # pixel del gioco per cella
 const SIGHT := 19.0                 # celle: gli incontri compaiono appena fuori dall'inquadratura
-const FIRE_EVERY := 125.0           # celle fra un falo' e l'altro
+const FIRE_EVERY := 125.0           # celle fra un falo' e l'altro (tratti brevi)
 const MAX_ALIVE := 9
 const DEATH_TIME := 2.6             # come nel resto del gioco
 
@@ -33,7 +33,12 @@ const FOES := {
 	"harpy": {"half": 0.7, "low": 0.1, "high": 1.9, "col": Color(0.25, 0.2, 0.23)},
 	"gargoyle": {"half": 0.8, "low": 0.0, "high": 2.0, "col": Color(0.24, 0.24, 0.26)},
 	"knight_fallen": {"half": 0.75, "low": 0.0, "high": 2.4, "col": Color(0.25, 0.1, 0.12)},
+	"occhio": {"half": 0.6, "low": 0.2, "high": 1.7, "col": Color(0.75, 0.72, 0.66)},
+	"occhio_grosso": {"half": 0.95, "low": 0.0, "high": 2.1, "col": Color(0.75, 0.72, 0.66)},
+	"teschio": {"half": 0.7, "low": 0.0, "high": 1.9, "col": Color(0.7, 0.66, 0.52)},
 }
+## le creature dello stormo prendono vita e danni da quelle del gioco: [quale, vita per, danni per]
+const LIKE := {"occhio": ["bat", 1.0, 1.0], "occhio_grosso": ["harpy", 0.8, 1.0], "teschio": ["harpy", 3.5, 1.3]}
 const FLYERS := ["bat", "crow", "harpy", "gargoyle"]
 
 ## cosa si incontra nei tre tratti della strada: gli incontri di terra...
@@ -85,6 +90,8 @@ var fires: Array = []              # i falo' lungo la strada: {x, node, lit}
 var flashes: Array = []            # fendenti, fulmini, esplosioni: durano un attimo
 var debris: Array = []
 var meetings: Array = []           # incontri fissi lungo la strada: sempre negli stessi posti, si imparano
+var stormo: Stormo = null          # lo stormo a meta' della Via (stormo.gd): una volta sola
+var duello: Duello = null          # il picchiaduro in fondo alla pista della ruota (duello.gd)
 var knights_down := {}
 var looks_made := {}                # per alternare le due figure approvate di lupo e scheletro
 var quiet := false                 # nelle prove: nessun incontro
@@ -110,8 +117,15 @@ func setup(r: SideRoad) -> void:
 	_lay_blocks()
 	_lay_urns()
 	_plan_meetings()
+	if not road.spec.has("tratte") and not bool(main.persist.get("stormo", false)):
+		stormo = Stormo.new()
+		stormo.setup(self)
+		stormo.clear_ground()
 	if str(road.spec.get("premio", "")) == "ruota":
 		_lay_wheel(length - 1.2)
+		if not bool(main.persist.get("duello_pioggia", false)):
+			duello = Duello.new()
+			duello.setup(self)
 	reticle = _cube_node(Vector3(0.14, 0.14, 0.14), Color(1.0, 0.95, 0.6, 0.15))
 
 
@@ -211,6 +225,10 @@ func _free(n: Node3D) -> void:
 
 
 func shutdown() -> void:
+	if duello != null:
+		duello.shutdown()
+	if stormo != null:
+		stormo.shutdown()
 	# uscendo a meta' le anime rimaste in terra tornano in tasca
 	if not stain.is_empty():
 		main.player.souls += int(stain["souls"])
@@ -305,17 +323,28 @@ func _fire_node(at: float, lit: bool) -> Node3D:
 	return node
 
 
+## sulla Via della Cenere due soli falo' (8 dic): il primo salva soltanto, il secondo salva e ristora
 func _lay_fires() -> void:
-	fires.append({"x": start_x, "node": _fire_node(start_x + 1.5, true), "lit": true})
+	fires.append({"x": start_x, "node": _fire_node(start_x + 1.5, true), "lit": true, "rest": true})
+	if not road.spec.has("tratte"):
+		var run := length - start_x
+		_add_fire(start_x + run * 0.25, false)
+		_add_fire(start_x + run * 0.73, true)
+		return
 	var at := start_x + FIRE_EVERY
 	while at < length - 50.0:
-		var spot := at
-		# in piano: si cerca un poco piu' avanti
-		while not (_straight(spot) and flat(spot, 1.0)) and spot < minf(at + 60.0, length - 12.0):
-			spot += 1.0
-		if flat(spot, 1.0):
-			fires.append({"x": spot, "node": _fire_node(spot, false), "lit": false})
-		at = maxf(at, spot - 14.0) + FIRE_EVERY
+		at = maxf(at, _add_fire(at, true) - 14.0) + FIRE_EVERY
+
+
+## un falo' spento vicino a "at"; restituisce dove e' finito
+func _add_fire(at: float, rest: bool) -> float:
+	var spot := at
+	# in piano: si cerca un poco piu' avanti
+	while not (_straight(spot) and flat(spot, 1.0)) and spot < minf(at + 60.0, length - 12.0):
+		spot += 1.0
+	if flat(spot, 1.0):
+		fires.append({"x": spot, "node": _fire_node(spot, false), "lit": false, "rest": rest})
+	return spot
 
 
 func near_fire(at: float, margin: float) -> bool:
@@ -329,12 +358,15 @@ func _update_fires() -> void:
 			_free(f["node"])
 			f["node"] = _fire_node(f["x"], true)
 			checkpoint = f["x"]
-			_rest()
-			main.say("FALO' ACCESO")
+			if f["rest"]:
+				_rest()
+				main.say("FALO' ACCESO")
+			else:
+				main.say("FALO' ACCESO: SALVA, MA NON RISTORA")
 			main.snd("bonfire")
 
 
-## al falo', come nel resto del gioco: energia e fiale tornano piene
+## al falo' che ristora, come nel resto del gioco: energia e fiale tornano piene
 func _rest() -> void:
 	var p: Player = main.player
 	p.hp = p.max_hp
@@ -441,7 +473,7 @@ func _plan_meetings() -> void:
 		meetings.append({"x": at, "group": group, "done": false, "id": meetings.size()})
 		# piu' ci si avvicina alla cattedrale, piu' fitti
 		at += rng.randf_range(11.0, 17.0) * lerpf(1.1, 0.85, part)
-	for part in [0.5, 0.975]:
+	for part in [0.31, 0.975]:
 		var spot: float = start_x + (length - start_x) * float(part)
 		meetings = meetings.filter(func(m): return absf(float(m["x"]) - spot) > 14.0 or m.has("knight"))
 		meetings.append({"x": spot, "group": ["knight_fallen"], "done": false, "id": 900 + int(part * 10), "knight": true, "last": part > 0.9})
@@ -465,9 +497,10 @@ func add_foe(kind: String, at: float, up := 0.0) -> Dictionary:
 		dmg = float(c["dmg"]) * 1.2 * mult
 		souls = int(c["souls"])
 	else:
-		var d: Array = Enemy.DEFS[kind]
-		hp = float(d[1]) * mult * 1.2
-		dmg = float(d[6]) * 1.3 * mult
+		var like: Array = LIKE.get(kind, [kind, 1.0, 1.0])
+		var d: Array = Enemy.DEFS[like[0]]
+		hp = float(d[1]) * mult * 1.2 * float(like[1])
+		dmg = float(d[6]) * 1.3 * mult * float(like[2])
 		souls = int(d[5])
 	var f := {"kind": kind, "x": at, "h": up, "vx": 0.0, "vh": 0.0, "hp": hp, "max": hp, "dmg": dmg, "souls": souls, "t": 0.0,
 			"life": 0.0, "state": "idle", "face": -1.0, "flash": 0.0, "slow": 0.0, "node": node, "home": up, "cd": rng.randf_range(0.3, 1.0), "hit_once": false}
@@ -531,7 +564,7 @@ func _meet(m: Dictionary) -> void:
 
 
 func _spawn() -> void:
-	if quiet:
+	if quiet or (stormo != null and stormo.active()):
 		return
 	for m: Dictionary in meetings:
 		if not m["done"] and x + SIGHT >= float(m["x"]) and x < float(m["x"]) + 6.0:
@@ -614,6 +647,21 @@ func aim_from(inp: Dictionary) -> Vector2:
 	return out
 
 
+func _duel_input() -> Dictionary:
+	if use_auto:
+		var out := {"dir": 0.0, "down": 0.0, "jump": false, "punch": false, "kick": false, "block": false, "chrono": false}
+		out.merge(auto, true)
+		for k in ["jump", "punch", "kick", "chrono"]:
+			auto[k] = false
+		return out
+	var p: Player = main.player
+	# la barra spaziatrice qui salta: non deve anche colpire
+	var punch := p.act("attack") and (Input.is_mouse_button_pressed(MOUSE_BUTTON_LEFT) or not Input.is_physical_key_pressed(KEY_SPACE))
+	return {"dir": Input.get_axis("move_left", "move_right"), "down": Input.get_action_strength("move_down"),
+			"jump": _jump_pressed(), "punch": punch, "kick": p.act("heavy"),
+			"block": Input.is_action_pressed("parry") or Input.is_action_pressed("dash"), "chrono": p.act("summon")}
+
+
 # ------------------------------------------------------------------ il passo
 func step(dt: float) -> void:
 	clock += dt
@@ -632,6 +680,14 @@ func step(dt: float) -> void:
 		_place_hero()
 		return
 	p.tick_vitals(dt)
+	# durante il duello valgono solo le sue regole
+	if duello != null and duello.state != "done":
+		if duello.active():
+			duello.step(dt, _duel_input())
+			_update_flashes(dt)
+			_update_debris(dt)
+			return
+		duello.step(dt, {})
 	var inp := _input_now(dt)
 	if use_auto and p.drink_t <= 0.0:
 		if inp.get("flask", false) and p.flasks > 0 and p.hp < p.max_hp and p.idle():
@@ -642,6 +698,8 @@ func step(dt: float) -> void:
 	_fight(inp, dt)
 	_update_shots(dt)
 	_spawn()
+	if stormo != null:
+		stormo.step(dt)
 	_update_foes(dt)
 	if over == "":
 		_update_bolts(dt)
@@ -746,7 +804,12 @@ func _move(inp: Dictionary, dt: float) -> void:
 			burst(x, h + 0.1, Color(0.5, 0.55, 0.65, 0.7), 6, 0.35, 0.08)
 			main.snd("swing")
 	var before := h
-	x = clampf(_blocked_x(x, x + vx * dt, h), start_x, _limit())
+	var back := start_x
+	var far := _limit()
+	if stormo != null and stormo.penned():
+		back = stormo.center - Stormo.HALF
+		far = stormo.center + Stormo.HALF
+	x = clampf(_blocked_x(x, x + vx * dt, h), back, far)
 	if grounded:
 		var under := floor_under(x, h + 0.3)
 		if under > -0.5 and h - under < 0.4:
@@ -1164,6 +1227,8 @@ func _clear_enemies() -> void:
 ## si riparte da un falo': gli incontri piu' avanti tornano al loro posto
 func _restart_at(at: float) -> void:
 	_clear_enemies()
+	if stormo != null:
+		stormo.reset()
 	over = ""
 	x = at
 	h = 0.0
@@ -1190,6 +1255,23 @@ func _restart_at(at: float) -> void:
 	sk.pos = road.point(x * Game.TS) / Game.TS - sk.world_off
 	sk._stream_near()
 	sk.pos = seen
+
+
+## il salto dopo lo stormo: si riprende piu' avanti, con quello che si ha addosso
+func jump_to(at: float) -> void:
+	_clear_enemies()
+	x = at
+	checkpoint = at
+	h = 0.0
+	vx = 0.0
+	vh = 0.0
+	grounded = true
+	road.cam_ready = false
+	var seen := sk.pos
+	sk.pos = road.point(x * Game.TS) / Game.TS - sk.world_off
+	sk._stream_near()
+	sk.pos = seen
+	_place_hero()
 
 
 func _back_to_checkpoint() -> void:
@@ -1242,7 +1324,7 @@ func _update_foes(dt: float) -> void:
 			continue
 		var f: Dictionary = foes[i]
 		var dx := x - float(f["x"])
-		if absf(dx) > 34.0 and not f.has("meeting"):
+		if absf(dx) > 34.0 and not f.has("meeting") and not f.has("stormo"):
 			_free(f["node"])
 			foes.remove_at(i)
 			continue
@@ -1253,6 +1335,11 @@ func _update_foes(dt: float) -> void:
 		f["cd"] = maxf(0.0, float(f["cd"]) - sdt)
 		f["flash"] = maxf(0.0, float(f["flash"]) - dt)
 		var keep := true
+		if f.has("stormo"):
+			stormo.drive(f, sdt)
+			if over != "":
+				return
+			continue
 		match str(f["kind"]):
 			"zombie":
 				_brawler(f, dx, sdt, 1.35, 1.25, 0.65, 1.7, 1.6)
@@ -1664,6 +1751,12 @@ func _shoot(kind: String, p: Vector2, v: Vector2, g: float, dmg: float) -> void:
 				var a := TAU * k / 6.0
 				o.box(Transform3D(Basis.IDENTITY, Vector3(cos(a) * 0.26, sin(a) * 0.26, 0)), Vector3(0.15, 0.15, 0.15), Color(0.4, 0.75, 0.3, 0.2), 0.08, 8)
 			o.box(Transform3D.IDENTITY, Vector3(0.22, 0.22, 0.22), Color(0.65, 0.9, 0.5, 0.1), 0.05, 8)
+		"sguardo":
+			o.box(Transform3D.IDENTITY, Vector3(0.3, 0.3, 0.3), Color(0.86, 0.82, 0.74, 0.3), 0.1, 8)
+			o.box(Transform3D(Basis.IDENTITY, Vector3(0, 0, -0.18)), Vector3(0.15, 0.15, 0.1), Color(0.8, 0.15, 0.1, 0.1), 0.05, 8)
+		"lacrima":
+			o.box(Transform3D.IDENTITY, Vector3(0.24, 0.28, 0.24), Color(0.45, 0.85, 0.8, 0.2), 0.1, 8)
+			o.box(Transform3D(Basis.IDENTITY, Vector3(0, 0.22, 0)), Vector3(0.12, 0.18, 0.12), Color(0.45, 0.85, 0.8, 0.3), 0.05, 8)
 		"wave":
 			for k in 5:
 				o.shard(Vector3(-0.4 + k * 0.2, -0.35, 0), Vector3(-0.55 + k * 0.2, 0.35 - 0.04 * k, 0), 0.22, 0.02, Color(0.8, 0.25, 0.15, 0.25), 0.3, 0.1, 0.05)
@@ -1703,7 +1796,15 @@ func _update_bolts(dt: float) -> void:
 			return
 		var wall := block_at(p.x)
 		var solid: float = 0.0 if wall.is_empty() or wall["kind"] == "pit" else float(wall["top"])
-		if landed or float(b["t"]) <= 0.0 or (b["kind"] != "wave" and p.y < solid):
+		# i ripari dello stormo si sbriciolano sotto i colpi
+		if not landed and wall.has("hp") and p.y < solid and float(b["t"]) > 0.0:
+			wall["hp"] = int(wall["hp"]) - 1
+			burst(p.x, maxf(p.y, 0.2), Color(0.5, 0.5, 0.55), 6, 0.5, 0.12)
+			if int(wall["hp"]) <= 0:
+				burst(p.x, 0.6, Color(0.4, 0.4, 0.45), 20, 0.8, 0.2)
+				_free(wall["node"])
+				blocks.erase(wall)
+		if landed or float(b["t"]) <= 0.0 or (b["kind"] != "wave" and (p.y < solid or p.y < -0.5)):
 			_free(b["node"])
 			bolts.remove_at(i)
 

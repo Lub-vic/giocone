@@ -42,6 +42,8 @@ static func run(m) -> void:
 	m.persist[Campaign.PHASE_SHOWN] = true
 	m.persist.erase(Campaign.GRAPPLE)
 	Campaign.reset_runtime()
+	# il duello si prova a parte: qui si percorre la pista come dopo averlo vinto
+	m.persist["duello_pioggia"] = true
 	var step := Campaign.list().find(Campaign.find("a2_ruota"))
 	m.persist[Campaign.STEP] = step
 	m.spawns.clear()

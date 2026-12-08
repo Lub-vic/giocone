@@ -31,6 +31,11 @@ uniform float lamp_cap = 0.0;
 uniform vec4 lamps[16];
 uniform vec3 lamp_col[16];
 
+// chiaroscuro da cinema (solo nelle cutscene che lo accendono): luce dura da un lato e un filo colorato dall'altro
+uniform float dramma = 0.0;
+uniform vec3 chiave = vec3(1.0, 0.3, 0.3);             // verso la luce, nel mondo
+uniform vec3 filo = vec3(0.0);                         // colore del controluce
+
 vec3 h3(vec3 p) { p = fract(p * vec3(.1031, .1030, .0973)); p += dot(p, p.yxz + 33.33); return fract((p.xxy + p.yxx) * p.zyx); }
 float h1(vec2 p) { return fract(sin(dot(p, vec2(127.1, 311.7))) * 43758.5453); }
 float vn(vec2 p) { vec2 i = floor(p); vec2 f = fract(p); f = f * f * (3.0 - 2.0 * f);
@@ -80,7 +85,13 @@ void fragment() {
 		base *= 1.0 - grain + grain * 2.0 * vn(FRAGCOORD.xy * 0.7 / k);
 	}
 	ROUGHNESS = 1.0;
-	if (mondo < 0.5 || luce) {
+	if (dramma > 0.0 && !luce) {
+		vec3 k_dir = normalize(chiave);
+		float c = smoothstep(-0.45, 0.7, dot(wn, k_dir));
+		float contro = smoothstep(0.35, 0.75, dot(wn, normalize(vec3(-k_dir.x, 0.25, -k_dir.z))));
+		ALBEDO = vec3(0.0);
+		EMISSION = mix(col_s.rgb * 0.55, col.rgb * vec3(1.0, 0.93, 0.82) * dramma, c) + filo * contro * 0.12;
+	} else if (mondo < 0.5 || luce) {
 		// a colori pieni: nessuna luce li cambia
 		ALBEDO = vec3(0.0);
 		EMISSION = base;

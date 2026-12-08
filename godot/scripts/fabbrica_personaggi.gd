@@ -10,7 +10,7 @@ extends RefCounted
 
 const DIR := "res://scenes/personaggi/"
 const RICETTE_FILE := "res://data/personaggi.json"
-const MODELLI := ["umano", "quadrupede", "uccello", "ragno", "rospo", "fuoco", "libro", "eroe", "bestia", "scheletro", "troll", "melma", "pipistrello", "mano"]
+const MODELLI := ["umano", "quadrupede", "uccello", "ragno", "rospo", "fuoco", "libro", "eroe", "bestia", "scheletro", "troll", "melma", "pipistrello", "mano", "occhio", "balena", "petunie", "falcon"]
 
 const C := {
 	"viola": "3a2f52", "viola_s": "1c1628", "rosso": "7a2a36", "rosso_s": "3a1218", "oro": "b09040", "occhi": "ffd84a",
@@ -788,19 +788,135 @@ func _mosse_pipistrello(lib: AnimationLibrary, _p: Dictionary = {}) -> void:
 	])
 
 
+# ------------------------------------------------------------------ lo stormo: occhi alati, la balena, le petunie
+## un bulbo alato (con "teschio" un cranio); col "cilindro" porta anche il frac, in omaggio ai Residents
+func _occhio(p: Dictionary = {}) -> void:
+	var s := float(p.get("s", 1.0))
+	var y := 0.9 * s
+	var r := 0.34 * s
+	grp("Corpo", "", Vector3(0, y, 0))
+	if p.has("teschio"):
+		P_(ball(r, 7, 5), "osso", Vector3(0, y, 0), Vector3.ZERO, Vector3(1, 0.95, 0.9))
+		P_(box(Vector3(r * 1.1, r * 0.55, r * 0.9)), "osso", Vector3(0, y - r * 0.85, r * 0.15))
+		for e in [-1.0, 1.0]:
+			P_(ball(r * 0.27, 5, 3), "nero", Vector3(r * 0.38 * e, y, r * 0.78))
+			P_(ball(r * 0.08, 4, 2), "occhi_m", Vector3(r * 0.38 * e, y, r * 1.03))
+		for i in 4:
+			P_(box(Vector3(r * 0.06, r * 0.32, r * 0.05)), "nero", Vector3(r * (-0.33 + 0.22 * i), y - r * 0.85, r * 0.61))
+	else:
+		P_(ball(r, 8, 6), "bianco", Vector3(0, y, 0))
+		P_(ball(r * 0.52, 7, 4), str(p.get("iride", "azzurro")), Vector3(0, y, r * 0.72), Vector3.ZERO, Vector3(1, 1, 0.55))
+		P_(ball(r * 0.25, 6, 3), "nero", Vector3(0, y, r * 0.98), Vector3.ZERO, Vector3(1, 1, 0.5))
+		for v in [[-0.8, 0.25, 0.5], [0.75, -0.3, -0.4], [0.2, 0.8, 1.4]]:
+			P_(box(Vector3(r * 0.5, r * 0.05, r * 0.05)), "rosso", Vector3(r * v[0], y + r * v[1], r * 0.62), Vector3(0, 0, v[2]))
+	if p.has("cilindro"):
+		P_(lo([Vector3(0, 0, 0), Vector3(0, 0.04, 0)], [r * 1.15, r * 1.1], 9), "gomma", Vector3(0, y + r * 0.82, 0))
+		P_(lo([Vector3(0, 0, 0), Vector3(0, r * 1.3, 0)], [r * 0.72, r * 0.76], 9), "gomma", Vector3(0, y + r * 0.86, 0))
+		P_(lo([Vector3(0, 0, 0), Vector3(0, r * 0.2, 0)], [r * 0.75, r * 0.75], 9, Vector2.ONE, [], false), "rosso", Vector3(0, y + r * 0.9, 0))
+		P_(lo([Vector3(0, 0, 0), Vector3(0, -r * 1.0, 0)], [r * 0.5, r * 0.85], 6, Vector2(1, 0.6)), "gomma", Vector3(0, y - r * 0.85, -0.02))
+		P_(lo([Vector3(0, 0, 0), Vector3(0, -r * 0.7, 0)], [r * 0.28, 0.0], 4, Vector2(1, 0.3)), "bianco", Vector3(0, y - r * 0.95, r * 0.45))
+		for e in [-1.0, 1.0]:
+			P_(lo([Vector3(0, 0, 0), Vector3(r * 0.38 * e, 0, 0)], [r * 0.03, r * 0.17], 4, Vector2(1, 0.5)), "rosso", Vector3(0, y - r * 0.98, r * 0.58))
+	for e in [-1.0, 1.0]:
+		grp("Ala_" + ("sx" if e < 0 else "dx"), "Corpo", Vector3(r * 0.85 * e, y + r * 0.1, -r * 0.3))
+		for j in 3:
+			var ln := r * (2.3 - 0.5 * j)
+			P_(lo([Vector3(0, 0, 0), Vector3(ln * 0.55 * e, r * (0.7 - 0.25 * j), 0), Vector3(ln * e, r * (0.1 - 0.5 * j), 0)], [r * 0.22, r * 0.16, 0.0], 3, Vector2(1, 0.16)),
+					"pipi" if j != 1 else "pipi_s", Vector3(r * 0.85 * e, y + r * 0.1, -r * 0.3 - 0.012 * j))
+
+
+func _mosse_occhio(lib: AnimationLibrary, p: Dictionary = {}) -> void:
+	var co := at("Corpo")
+	var T := 0.42 * float(p.get("s", 1.0))
+	for nm in ["fermo", "cammina", "attacco"]:
+		anim(lib, nm, T, nm != "attacco", [
+			["Corpo/Ala_sx:rotation", [[0.0, Vector3(0, 0, -0.55)], [T * 0.5, Vector3(0, 0, 0.6)], [T, Vector3(0, 0, -0.55)]]],
+			["Corpo/Ala_dx:rotation", [[0.0, Vector3(0, 0, 0.55)], [T * 0.5, Vector3(0, 0, -0.6)], [T, Vector3(0, 0, 0.55)]]],
+			["Corpo:position", [[0.0, co + Vector3(0, -0.05, 0)], [T * 0.5, co + Vector3(0, 0.06, 0)], [T, co + Vector3(0, -0.05, 0)]]],
+		])
+
+
+## il Millennium Falcon: muso (le due ganasce) verso +Z. Nel gioco si vede di fianco, un po' da sotto
+func _falcon(_p: Dictionary = {}) -> void:
+	grp("Corpo", "", Vector3(0, 0.5, 0))
+	P_(lo([Vector3(0, -0.34, 0), Vector3(0, -0.12, 0), Vector3(0, 0.12, 0), Vector3(0, 0.34, 0)], [0.55, 1.5, 1.5, 0.55], 14), "grigio", Vector3(0, 0.5, 0))
+	P_(lo([Vector3(0, -0.07, 0), Vector3(0, 0.07, 0)], [1.54, 1.54], 14, Vector2.ONE, [], false), "metallo", Vector3(0, 0.5, 0))
+	for e in [-1.0, 1.0]:
+		# le ganasce, rastremate in punta
+		P_(lo([Vector3(0, 0, 0), Vector3(0, 0, 0.8), Vector3(0, 0, 1.45)], [0.34, 0.28, 0.14], 4, Vector2(1, 0.55)), "grigio", Vector3(0.45 * e, 0.5, 1.15))
+	P_(box(Vector3(0.5, 0.16, 0.5)), "metallo", Vector3(0, 0.5, 1.45))
+	# la cabina di lato, col vetro in punta
+	P_(box(Vector3(0.7, 0.24, 0.35)), "metallo", Vector3(1.4, 0.5, 0.35))
+	P_(lo([Vector3(0, 0, 0), Vector3(0, 0, 1.0), Vector3(0, 0, 1.4)], [0.25, 0.25, 0.1], 8), "grigio", Vector3(1.72, 0.5, 0.25))
+	P_(ball(0.13, 6, 3), "nero", Vector3(1.72, 0.5, 1.65))
+	# cannoni, parabola e la banda azzurra dei motori
+	for y in [-1.0, 1.0]:
+		P_(ball(0.34, 8, 3), "metallo", Vector3(0, 0.5 + 0.33 * y, 0), Vector3.ZERO, Vector3(1, 0.5, 1))
+		for e in [-1.0, 1.0]:
+			P_(box(Vector3(0.05, 0.05, 0.55)), "nero", Vector3(0.09 * e, 0.5 + 0.45 * y, 0.28))
+	P_(box(Vector3(0.06, 0.34, 0.06)), "metallo", Vector3(-0.6, 0.95, 0.4))
+	P_(ball(0.32, 8, 3), "bianco", Vector3(-0.6, 1.15, 0.42), Vector3(1.1, 0, 0), Vector3(1, 0.3, 1))
+	for i in 9:
+		var a := PI + (i - 4) * 0.19
+		P_(box(Vector3(0.3, 0.13, 0.08)), "tron_luce", Vector3(sin(a) * 1.53, 0.5, cos(a) * 1.53), Vector3(0, a, 0))
+	# pannelli e portelli sulla pancia
+	for v in [[-0.7, 0.4, 0.4], [0.55, -0.6, 0.3], [-0.2, -0.9, 0.5], [0.7, 0.55, 0.25]]:
+		P_(box(Vector3(v[2], 0.04, v[2] * 0.7)), "metallo", Vector3(v[0], 0.24, v[1]))
+
+
+func _mosse_falcon(lib: AnimationLibrary, _p: Dictionary = {}) -> void:
+	var co := at("Corpo")
+	anim(lib, "fermo", 1.0, true, [["Corpo:position", [[0.0, co], [0.5, co + Vector3(0, 0.08, 0)], [1.0, co]]]])
+
+
+## la balena di "Guida galattica": muso verso +Z, coda in fondo
+func _balena(_p: Dictionary = {}) -> void:
+	grp("Corpo", "", Vector3(0, 1.4, 0))
+	P_(lo([Vector3(0, 0, 3.0), Vector3(0, 0.05, 2.2), Vector3(0, 0, 0.4), Vector3(0, 0.05, -1.8), Vector3(0, 0.3, -3.2), Vector3(0, 0.55, -4.0)],
+			[0.5, 1.25, 1.5, 0.95, 0.35, 0.18], 10), "troll", Vector3(0, 1.4, 0))
+	P_(ball(1.15, 9, 5), "grigio", Vector3(0, 0.75, 0.7), Vector3.ZERO, Vector3(0.95, 0.62, 1.9))
+	for e in [-1.0, 1.0]:
+		P_(ball(0.14, 5, 3), "nero", Vector3(1.12 * e, 1.5, 2.05))
+		P_(ball(0.05, 4, 2), "bianco", Vector3(1.24 * e, 1.55, 2.1))
+		P_(lo([Vector3(0, 0, 0), Vector3(0.7 * e, -0.35, -0.3), Vector3(1.4 * e, -0.5, -0.9)], [0.35, 0.28, 0.0], 4, Vector2(1, 0.25)), "troll", Vector3(1.2 * e, 0.9, 1.0))
+		P_(lo([Vector3(0, 0, 0), Vector3(0.7 * e, 0.25, -0.35), Vector3(1.35 * e, 0.45, -0.95)], [0.25, 0.3, 0.0], 4, Vector2(1, 0.22)), "troll", Vector3(0, 1.95, -4.0))
+
+
+func _mosse_balena(lib: AnimationLibrary, _p: Dictionary = {}) -> void:
+	var co := at("Corpo")
+	anim(lib, "fermo", 1.2, true, [["Corpo:position", [[0.0, co], [0.6, co + Vector3(0, 0.1, 0)], [1.2, co]]]])
+
+
+func _petunie(_p: Dictionary = {}) -> void:
+	grp("Corpo", "", Vector3(0, 0.4, 0))
+	P_(lo([Vector3(0, 0, 0), Vector3(0, 0.55, 0)], [0.26, 0.4], 8), "ruggine", Vector3.ZERO)
+	P_(lo([Vector3(0, 0, 0), Vector3(0, 0.12, 0)], [0.45, 0.45], 8), "ruggine", Vector3(0, 0.5, 0))
+	for i in 5:
+		var x := -0.4 + 0.2 * i
+		var top := 1.15 - 0.09 * absi(i - 2)
+		P_(lo([Vector3(0, 0, 0), Vector3(x * 0.6, top - 0.55, 0)], [0.025, 0.02], 4), "pelle", Vector3(x * 0.4, 0.58, 0.05 * (i % 2)))
+		P_(ball(0.14, 6, 3), "viola" if i % 2 == 0 else "rosso", Vector3(x, top, 0.05 * (i % 2)), Vector3.ZERO, Vector3(1, 0.75, 1))
+		P_(ball(0.05, 4, 2), "oro", Vector3(x, top, 0.05 * (i % 2) + 0.13))
+
+
+func _mosse_petunie(lib: AnimationLibrary, _p: Dictionary = {}) -> void:
+	var co := at("Corpo")
+	anim(lib, "fermo", 1.0, true, [["Corpo:position", [[0.0, co], [1.0, co]]]])
+
+
 # ================================================================== tutti gli altri: modelli base + ricette
 ## I parametri di ogni modello, per il laboratorio: [nome, tipo, ...]. Tipi: "num" min max passo predefinito;
 ## "col" un colore della tavolozza; "col?" un colore o niente; "scelta" le voci ("" = niente); "si" vero/falso.
 ## Un parametro vuoto o falso si toglie dalla ricetta (cosi' "ha la coda" vuol dire che c'e' la chiave "coda").
 const OGGETTI := ["", "spada", "spadone", "pugnale", "ascia", "mannaia", "martello", "clava", "clava_gelo", "mazza", "lancia", "forcone", "scopa",
-	"zappa", "pala", "falce", "bastone", "bastone_vecchio", "bastone_gelo", "arco", "torcia", "pistola", "fucile", "motosega", "laser"]
+	"zappa", "pala", "falce", "bastone", "bastone_vecchio", "bastone_gelo", "arco", "torcia", "pistola", "fucile", "motosega", "laser", "kukri"]
 const SCHEMA_COMUNE := [["seme", "num", 0, 99, 1, 0]]
 const SCHEMA := {
 	"umano": [["h", "num", 0.4, 1.4, 0.02, 1.0], ["w", "num", 0.6, 2.0, 0.05, 1.0], ["curvo", "num", 0.0, 0.8, 0.05, 0.0], ["pancia", "num", 0.7, 1.6, 0.05, 1.0],
 		["passo", "num", 0.3, 1.2, 0.05, 0.7], ["slancio", "num", 0.3, 1.6, 0.05, 1.0],
 		["col", "col"], ["pelle", "col"], ["gambe", "col"], ["piedi", "col"], ["veste", "col?"], ["occhi", "col"],
 		["testa", "scelta", ["tonda", "cappuccio", "teschio", "elmo", "becco", "muso", "sacco"]], ["testa_col", "col?"],
-		["cappello", "scelta", ["", "larga", "punta", "berretto", "cuffia", "elmo", "elmo_corna"]], ["cappello_col", "col?"], ["cappello_mod", "scelta", ["", "cappellino"]],
+		["cappello", "scelta", ["", "larga", "punta", "berretto", "cuffia", "elmo", "elmo_corna", "furia_punta", "furia_gocce", "furia_piatta"]], ["cappello_col", "col?"], ["cappello_mod", "scelta", ["", "cappellino"]],
 		["capelli", "col?"], ["barba", "col?"], ["corna", "col?"], ["orecchie", "scelta", ["", "punta"]], ["zanne", "si"], ["corona", "si"],
 		["braccia", "scelta", ["", "avanti"]], ["arma", "scelta", OGGETTI], ["arma_mod", "scelta", OGGETTI],
 		["sx", "scelta", ["", "libro", "lanterna", "scudo", "cesto", "torcia", "palla"]], ["armi", "si"],
@@ -818,7 +934,8 @@ const SCHEMA := {
 	"libro": [["s", "num", 0.3, 3.0, 0.05, 1.0], ["spessore", "num", 0.4, 2.0, 0.05, 1.0], ["col", "col"], ["carta", "col"], ["sigillo", "col"]],
 	"scheletro": [["arco", "si"]],
 	"melma": [["madre", "si"]],
-	"eroe": [], "bestia": [], "troll": [], "pipistrello": [], "mano": [],
+	"eroe": [], "bestia": [], "troll": [], "pipistrello": [], "mano": [], "balena": [], "petunie": [], "falcon": [],
+	"occhio": [["s", "num", 0.6, 2.2, 0.05, 1.0], ["cilindro", "si"], ["teschio", "si"], ["iride", "col"]],
 }
 
 
@@ -841,6 +958,8 @@ const COLORI_PIU := {
 	"brace": "3e2e2a", "brace_s": "120c0a", "spettro": "5e6e80", "spettro_s": "1e2632", "azzurro": "4a7ab4", "azzurro_s": "1a2e4e", "carta": "c8b48a", "carta_s": "6e5e44", "controluce": "16243c", "controluce_s": "04070e", "biondo": "bc9c4c", "biondo_s": "5a4418",
 	"piume": "6a5a6e", "piume_s": "28202c", "orco": "5e7a3e", "orco_s": "222e14", "ogre": "a08a6a", "ogre_s": "4a3a28", "paglia": "c8b060", "paglia_s": "6a5420",
 	"pelo": "6a5440", "pelo_s": "2a2018", "vetro": "c8e0b0",
+	# le tre Furie (Atto II): Lampo, Pioggia, Tuono
+	"lampo": "34304a", "lampo_s": "15121f", "pioggia": "6c7280", "pioggia_s": "2e323c", "tuono": "8a7050", "tuono_s": "43341f", "stoppia": "a8925c", "stoppia_s": "52461f",
 	# echi del Cronotone: tute nere con linee di luce (le "luce" sono in LUCE: brillano, senza contorno)
 	"tron_nero": "0b1018", "tron_nero_s": "03050a", "tron_luce": "3ad8ff", "tron_luce_r": "ff7a1a", "tron_luce_g": "ffe14a",
 }
@@ -908,6 +1027,10 @@ func _oggetto(tipo: String, o: Vector3, rot: Vector3, s: float) -> void:
 		"mazza":
 			W_(b, o, lo([Vector3(0, -0.15, 0), Vector3(0, 0.3, 0), Vector3(0.01, 0.75, 0)], [0.025, 0.04, 0.065], 6, Vector2.ONE, [], true), "paglia", z)
 			W_(b, o, lo([Vector3(0, -0.15, 0), Vector3(0, 0.05, 0)], [0.03, 0.03], 6), "nero", z)
+		"kukri":      # la lama curva delle Furie: si allarga verso la punta e piega in avanti
+			W_(b, o, lo([Vector3(0, -0.12, 0), Vector3(0, 0.05, 0)], [0.025, 0.025], 5), "nero", z)
+			W_(b, o, box(Vector3(0.09, 0.03, 0.05)), "oro", Vector3(0, 0.06, 0))
+			W_(b, o, lo([Vector3(0, 0.06, 0), Vector3(-0.02, 0.24, 0), Vector3(0.06, 0.46, 0), Vector3(0.2, 0.6, 0)], [0.04, 0.05, 0.09, 0.0], 4, Vector2(1, 0.22), [], false), "acciaio", z)
 		"lancia":
 			W_(b, o, lo([Vector3(0, -0.5, 0), Vector3(j(0.02), 0.9, 0)], [0.022, 0.022], 4), "legno", z)
 			W_(b, o, lo([z, Vector3(0, 0.22, 0)], [0.05, 0.0], 3, Vector2(1, 0.35), [], true), "acciaio", Vector3(0, 0.9, 0))
@@ -1004,6 +1127,21 @@ func _cappello(tipo: String, hc: Vector3, hr: float, k: String) -> void:
 			P_(lo([Vector3(0, 0, 0), Vector3(0.02, hr * 1.4, -0.03), Vector3(hr * 0.6, hr * 2.4, -0.06), Vector3(hr * 1.2, hr * 2.4, -0.02)], [hr * 0.95, hr * 0.55, hr * 0.2, 0.0], 5), k, top)
 		"berretto":
 			P_(ball(hr * 1.05, 6, 3), k, top + Vector3(0, -hr * 0.25, -hr * 0.1), Vector3(-0.3, 0, j(0.2)), Vector3(1.05, 0.55, 1.1))
+		"furia_punta", "furia_gocce", "furia_piatta":      # le Furie: cappellone di paglia con cupola, frangia e ciuffo
+			var tesa := hr * 2.9
+			var giro := Vector3(-0.14, 0, j(0.06))
+			P_(lo([Vector3(0, 0, 0), Vector3(0, 0.03, 0)], [tesa, tesa * 0.92], 11, Vector2.ONE, [], true, 0.2), k, top + Vector3(0, -0.03, 0), giro)
+			P_(lo([Vector3(0, 0, 0), Vector3(0, hr * 0.9, 0), Vector3(0, hr * 1.2, 0)], [hr * 1.45, hr * 1.0, hr * 0.35], 9), k, top, giro)
+			P_(lo([Vector3(0, 0, 0), Vector3(0, hr * 0.14, 0)], [hr * 1.32, hr * 1.24], 9), "marrone", top + Vector3(0, hr * 0.3, 0), giro)
+			for s in [-1.0, 1.0]:      # il sottogola
+				P_(lo([hc + Vector3(hr * 0.95 * s, hr * 0.7, hr * 0.35), hc + Vector3(hr * 0.75 * s, -hr * 0.4, hr * 0.7), hc + Vector3(0, -hr * 0.85, hr * 0.85)], [0.013, 0.013, 0.013], 3), "nero")
+			var rb := Basis.from_euler(giro)
+			for i in 22:
+				var a := TAU * i / 22.0
+				var orlo := rb * Vector3(cos(a) * tesa * 0.97, 0, sin(a) * tesa * 0.97)
+				P_(lo([Vector3(0, 0, 0), Vector3(cos(a) * hr * 0.2, -hr * (0.3 + rng.randf() * 0.25), sin(a) * hr * 0.2)], [hr * 0.13, 0.0], 3), k, top + Vector3(0, -0.02, 0) + orlo)
+			for i in 5:
+				P_(lo([Vector3(0, 0, 0), Vector3(j(0.07), hr * 0.8, j(0.07))], [hr * 0.1, 0.0], 3), k, top + Vector3(0, hr * 1.15, 0), giro)
 		"cappellino":
 			P_(ball(hr * 1.03, 6, 3), "cartello", top + Vector3(0, -hr * 0.25, 0), Vector3.ZERO, Vector3(1.0, 0.6, 1.0))
 			P_(box(Vector3(hr * 1.4, 0.02, hr * 1.2)), "cartello", top + Vector3(0, -hr * 0.3, hr * 0.95), Vector3(0.15, 0, 0))

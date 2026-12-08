@@ -2,236 +2,299 @@
 
 [ext_resource type="Script" path="res://scripts/rampino_cine.gd" id="1_hguqe"]
 [ext_resource type="PackedScene" path="res://scenes/personaggi/zombi.tscn" id="2_xa305"]
-[ext_resource type="PackedScene" path="res://scenes/personaggi/scheletro.tscn" id="3_5r3n7"]
-[ext_resource type="PackedScene" path="res://scenes/personaggi/bestia.tscn" id="4_rtq1p"]
+[ext_resource type="PackedScene" path="res://scenes/personaggi/ghoul.tscn" id="3_5r3n7"]
+[ext_resource type="PackedScene" path="res://scenes/personaggi/scheletro.tscn" id="4_rtq1p"]
 [ext_resource type="PackedScene" path="res://scenes/personaggi/goblin.tscn" id="5_jsxjd"]
-[ext_resource type="PackedScene" path="res://scenes/personaggi/ghoul.tscn" id="6_vxnp1"]
-[ext_resource type="PackedScene" path="res://scenes/personaggi/eroe.tscn" id="7_4qfgf"]
-[ext_resource type="PackedScene" path="res://scenes/personaggi/monaco.tscn" id="8_2gvao"]
+[ext_resource type="PackedScene" path="res://scenes/personaggi/eroe.tscn" id="6_vxnp1"]
+[ext_resource type="PackedScene" path="res://scenes/personaggi/monaco.tscn" id="7_4qfgf"]
+[ext_resource type="PackedScene" path="res://scenes/oggetti/granaio/granaio_1.tscn" id="8_2gvao"]
 
 [sub_resource type="StandardMaterial3D" id="StandardMaterial3D_anc5c"]
-shading_mode = 0
-albedo_color = Color(0.75, 0.66, 0.45, 1)
+albedo_color = Color(0.2, 0.23, 0.3, 1)
+metallic = 0.6
+emission_enabled = true
+emission = Color(0.008, 0.009, 0.012, 1)
 
 [sub_resource type="CylinderMesh" id="CylinderMesh_3mjhv"]
 top_radius = 0.035
 bottom_radius = 0.035
-height = 1.0
+height = 0.35000002
+radial_segments = 6
 
-[sub_resource type="Animation" id="Animation_gilhg"]
-length = 12.0
+[sub_resource type="CylinderMesh" id="CylinderMesh_gilhg"]
+top_radius = 0.028
+bottom_radius = 0.028
+height = 0.2
+radial_segments = 6
+
+[sub_resource type="CylinderMesh" id="CylinderMesh_qo5ac"]
+top_radius = 0.02
+bottom_radius = 0.02
+height = 0.1746425
+radial_segments = 6
+
+[sub_resource type="CylinderMesh" id="CylinderMesh_0m64j"]
+top_radius = 0.028
+bottom_radius = 0.028
+height = 0.2
+radial_segments = 6
+
+[sub_resource type="CylinderMesh" id="CylinderMesh_vrb27"]
+top_radius = 0.02
+bottom_radius = 0.02
+height = 0.17464249
+radial_segments = 6
+
+[sub_resource type="CylinderMesh" id="CylinderMesh_wswul"]
+top_radius = 0.028
+bottom_radius = 0.028
+height = 0.2
+radial_segments = 6
+
+[sub_resource type="CylinderMesh" id="CylinderMesh_g6vsk"]
+top_radius = 0.02
+bottom_radius = 0.02
+height = 0.17464249
+radial_segments = 6
+
+[sub_resource type="StandardMaterial3D" id="StandardMaterial3D_x7u8u"]
+shading_mode = 0
+disable_fog = true
+albedo_color = Color(0.72, 0.78, 0.9, 1)
+
+[sub_resource type="SphereMesh" id="SphereMesh_lrh0v"]
+radius = 3.4
+height = 6.8
+
+[sub_resource type="StandardMaterial3D" id="StandardMaterial3D_3gia4"]
+shading_mode = 0
+disable_fog = true
+albedo_color = Color(0.72, 0.78, 0.9, 1)
+
+[sub_resource type="SphereMesh" id="SphereMesh_70h6g"]
+radius = 2.6
+height = 5.2
+
+[sub_resource type="StandardMaterial3D" id="StandardMaterial3D_1i6w1"]
+albedo_color = Color(0.09, 0.09, 0.11, 1)
+
+[sub_resource type="PlaneMesh" id="PlaneMesh_au3gf"]
+size = Vector2(60, 60)
+
+[sub_resource type="Animation" id="Animation_tt672"]
+length = 13.6
 tracks/0/type = "value"
 tracks/0/imported = false
 tracks/0/enabled = true
-tracks/0/path = NodePath("Schermo/Nero:modulate:a")
+tracks/0/path = NodePath("Orda/Nemico0:position")
 tracks/0/interp = 1
 tracks/0/loop_wrap = true
 tracks/0/keys = {
-"times": PackedFloat32Array(0, 0.6, 6.1, 10.9, 11.7),
-"transitions": PackedFloat32Array(1, 1, 1, 1, 1),
+"times": PackedFloat32Array(0, 2.6, 8.2),
+"transitions": PackedFloat32Array(1, 1, 1),
 "update": 0,
-"values": [1.0, 0.0, 0.0, 0.0, 1.0]
+"values": [Vector3(-2.025, 0, 8.295), Vector3(-1.425, 0, 7.615), Vector3(-1.23, 0, 7.394)]
 }
 tracks/1/type = "value"
 tracks/1/imported = false
 tracks/1/enabled = true
-tracks/1/path = NodePath("Camera:position")
+tracks/1/path = NodePath("Orda/Nemico1:position")
 tracks/1/interp = 1
 tracks/1/loop_wrap = true
 tracks/1/keys = {
-"times": PackedFloat32Array(0, 2.99, 3, 4.4, 6.09, 6.1, 12),
-"transitions": PackedFloat32Array(1, 1, 1, 1, 1, 1, 1),
+"times": PackedFloat32Array(0, 2.6, 8.2),
+"transitions": PackedFloat32Array(1, 1, 1),
 "update": 0,
-"values": [Vector3(3.4, 3.4, 15), Vector3(2.3, 2.5, 13), Vector3(5, 5.2, 18), Vector3(5, 5.2, 18), Vector3(5, 5, 17), Vector3(3.4, 3.4, 11.5), Vector3(2.7, 3.4, 10.6)]
+"values": [Vector3(2.295, 0, 8.025), Vector3(1.615, 0, 7.425), Vector3(1.394, 0, 7.23)]
 }
 tracks/2/type = "value"
 tracks/2/imported = false
 tracks/2/enabled = true
-tracks/2/path = NodePath("Camera:rotation")
+tracks/2/path = NodePath("Orda/Nemico2:position")
 tracks/2/interp = 1
 tracks/2/loop_wrap = true
 tracks/2/keys = {
-"times": PackedFloat32Array(0, 2.99, 3, 4.4, 6.09, 6.1, 12),
-"transitions": PackedFloat32Array(1, 1, 1, 1, 1, 1, 1),
+"times": PackedFloat32Array(0, 2.6, 8.2),
+"transitions": PackedFloat32Array(1, 1, 1),
 "update": 0,
-"values": [Vector3(-0.3605314, 0.515549, 0), Vector3(-0.37194967, 0.52183425, 0), Vector3(-0.19607347, 0.4266275, 0), Vector3(-0.16403392, 0.4266275, 0), Vector3(-0.030759534, 0.39479113, 0), Vector3(0.28169212, 0.30480307, 0), Vector3(0.32547057, 0.26836622, 0)]
+"values": [Vector3(-2.565, 0, 4.785), Vector3(-1.805, 0, 5.145), Vector3(-1.558, 0, 5.262)]
 }
 tracks/3/type = "value"
 tracks/3/imported = false
 tracks/3/enabled = true
-tracks/3/path = NodePath("Camera:fov")
+tracks/3/path = NodePath("Orda/Nemico3:position")
 tracks/3/interp = 1
 tracks/3/loop_wrap = true
 tracks/3/keys = {
-"times": PackedFloat32Array(0, 2.99, 3, 4.4, 6.09, 6.1, 12),
-"transitions": PackedFloat32Array(1, 1, 1, 1, 1, 1, 1),
+"times": PackedFloat32Array(0, 2.6, 8.2),
+"transitions": PackedFloat32Array(1, 1, 1),
 "update": 0,
-"values": [40.0, 38.0, 46.0, 46.0, 46.0, 36.0, 33.0]
+"values": [Vector3(2.025, 0, 4.1099997), Vector3(1.425, 0, 4.67), Vector3(1.23, 0, 4.8519998)]
 }
 tracks/4/type = "value"
 tracks/4/imported = false
 tracks/4/enabled = true
-tracks/4/path = NodePath("Orda/Nemico0:position")
+tracks/4/path = NodePath("Orda/Nemico4:position")
 tracks/4/interp = 1
 tracks/4/loop_wrap = true
 tracks/4/keys = {
-"times": PackedFloat32Array(0, 3, 4.4, 6),
-"transitions": PackedFloat32Array(1, 1, 1, 1),
+"times": PackedFloat32Array(0, 2.6, 8.2),
+"transitions": PackedFloat32Array(1, 1, 1),
 "update": 0,
-"values": [Vector3(2.7784886, 0, 9.563228), Vector3(2.0581398, 0, 9.417206), Vector3(1.8111631, 0, 9.367141), Vector3(0.92616284, 0, 9.187742)]
+"values": [Vector3(0.27, 0, 2.895), Vector3(0.19, 0, 3.815), Vector3(0.164, 0, 4.114)]
 }
 tracks/5/type = "value"
 tracks/5/imported = false
 tracks/5/enabled = true
-tracks/5/path = NodePath("Orda/Nemico3:position")
+tracks/5/path = NodePath("Orda/Nemico5:position")
 tracks/5/interp = 1
 tracks/5/loop_wrap = true
 tracks/5/keys = {
-"times": PackedFloat32Array(0, 3, 4.4, 6),
-"transitions": PackedFloat32Array(1, 1, 1, 1),
+"times": PackedFloat32Array(0, 2.6, 8.2),
+"transitions": PackedFloat32Array(1, 1, 1),
 "update": 0,
-"values": [Vector3(-0.9529149, 0, 11.670053), Vector3(-0.7058629, 0, 10.977817), Vector3(-0.6211593, 0, 10.7404785), Vector3(-0.31763828, 0, 9.8900175)]
+"values": [Vector3(-1.2149999, 0, 3.5699997), Vector3(-0.85499996, 0, 4.29), Vector3(-0.738, 0, 4.5239997)]
 }
 tracks/6/type = "value"
 tracks/6/imported = false
 tracks/6/enabled = true
-tracks/6/path = NodePath("Orda/Nemico4:position")
+tracks/6/path = NodePath("Sopra/Nemico0:position")
 tracks/6/interp = 1
 tracks/6/loop_wrap = true
 tracks/6/keys = {
-"times": PackedFloat32Array(0, 3, 4.4, 6),
-"transitions": PackedFloat32Array(1, 1, 1, 1),
+"times": PackedFloat32Array(2.6, 4.6),
+"transitions": PackedFloat32Array(1, 1),
 "update": 0,
-"values": [Vector3(-2.918737, 0, 11.250308), Vector3(-2.1620274, 0, 10.666895), Vector3(-1.9025841, 0, 10.466867), Vector3(-0.9729123, 0, 9.750103)]
+"values": [Vector3(-1.3175001, 0, 4.45), Vector3(-0.748, 0, 5.12)]
 }
 tracks/7/type = "value"
 tracks/7/imported = false
 tracks/7/enabled = true
-tracks/7/path = NodePath("Orda/Nemico5:position")
+tracks/7/path = NodePath("Sopra/Nemico1:position")
 tracks/7/interp = 1
 tracks/7/loop_wrap = true
 tracks/7/keys = {
-"times": PackedFloat32Array(0, 3, 4.4, 6),
-"transitions": PackedFloat32Array(1, 1, 1, 1),
+"times": PackedFloat32Array(2.6, 4.6),
+"transitions": PackedFloat32Array(1, 1),
 "update": 0,
-"values": [Vector3(-4.519392, 0, 9.387805), Vector3(-3.3476977, 0, 9.287263), Vector3(-2.945974, 0, 9.252791), Vector3(-1.5064639, 0, 9.129269)]
+"values": [Vector3(1.24, 0, 4.605), Vector3(0.704, 0, 5.2079997)]
 }
 tracks/8/type = "value"
 tracks/8/imported = false
 tracks/8/enabled = true
-tracks/8/path = NodePath("Orda/Nemico6:position")
+tracks/8/path = NodePath("Sopra/Nemico2:position")
 tracks/8/interp = 1
 tracks/8/loop_wrap = true
 tracks/8/keys = {
-"times": PackedFloat32Array(0, 3, 4.4, 6),
-"transitions": PackedFloat32Array(1, 1, 1, 1),
+"times": PackedFloat32Array(2.6, 4.6),
+"transitions": PackedFloat32Array(1, 1),
 "update": 0,
-"values": [Vector3(-2.5072608, 0, 7.676796), Vector3(-1.8572303, 0, 8.019849), Vector3(-1.6343627, 0, 8.137467), Vector3(-0.83575356, 0, 8.558932)]
+"values": [Vector3(0.0775, 0, 3.3650002), Vector3(0.044, 0, 4.504)]
 }
 tracks/9/type = "value"
 tracks/9/imported = false
 tracks/9/enabled = true
-tracks/9/path = NodePath("Orda/Nemico7:position")
+tracks/9/path = NodePath("Sopra/Nemico3:position")
 tracks/9/interp = 1
 tracks/9/loop_wrap = true
 tracks/9/keys = {
-"times": PackedFloat32Array(0, 3, 4.4, 6),
-"transitions": PackedFloat32Array(1, 1, 1, 1),
+"times": PackedFloat32Array(2.6, 4.6),
+"transitions": PackedFloat32Array(1, 1),
 "update": 0,
-"values": [Vector3(-1.8120235, 0, 5.7907195), Vector3(-1.3422396, 0, 6.622755), Vector3(-1.1811708, 0, 6.9080243), Vector3(-0.60400784, 0, 7.9302397)]
+"values": [Vector3(-2.325, 0, 3.2099996), Vector3(-1.32, 0, 4.416)]
 }
 tracks/10/type = "value"
 tracks/10/imported = false
 tracks/10/enabled = true
-tracks/10/path = NodePath("Orda/Nemico8:position")
+tracks/10/path = NodePath("Sopra/Nemico4:position")
 tracks/10/interp = 1
 tracks/10/loop_wrap = true
 tracks/10/keys = {
-"times": PackedFloat32Array(0, 3, 4.4, 6),
-"transitions": PackedFloat32Array(1, 1, 1, 1),
+"times": PackedFloat32Array(2.6, 4.6),
+"transitions": PackedFloat32Array(1, 1),
 "update": 0,
-"values": [Vector3(0.25931925, 0, 4.471419), Vector3(0.19208834, 0, 5.6454954), Vector3(0.16903773, 0, 6.048036), Vector3(0.08643975, 0, 7.490473)]
+"values": [Vector3(2.48, 0, 3.0549998), Vector3(1.408, 0, 4.328)]
 }
 tracks/11/type = "value"
 tracks/11/imported = false
 tracks/11/enabled = true
-tracks/11/path = NodePath("Orda/Nemico9:position")
+tracks/11/path = NodePath("Camera:position")
 tracks/11/interp = 1
 tracks/11/loop_wrap = true
 tracks/11/keys = {
-"times": PackedFloat32Array(0, 3, 4.4, 6),
-"transitions": PackedFloat32Array(1, 1, 1, 1),
+"times": PackedFloat32Array(0, 2.59, 2.6, 4.59, 4.6, 6.39, 6.4, 8.19, 8.2, 9.99, 10, 13.59),
+"transitions": PackedFloat32Array(1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1),
 "update": 0,
-"values": [Vector3(1.6665558, 0, 6.706571), Vector3(1.2344857, 0, 7.3011637), Vector3(1.0863475, 0, 7.505024), Vector3(0.55551857, 0, 8.235523)]
+"values": [Vector3(0.85, 2.25, 8.85), Vector3(0.6, 1.85, 8.2), Vector3(0.05, 1.05, 6.7), Vector3(-0.05, 0.8, 6.75), Vector3(-1.7, 3.4499998, 9), Vector3(-1.564, 3.61, 8.552), Vector3(-0.15, 1.15, 6.55), Vector3(-0.2, 1.15, 6.65), Vector3(1.7, 6.2, 8.6), Vector3(1.5, 6.7999997, 8.7), Vector3(5.8, 6, 2.8500001), Vector3(4.872, 6.072, 2.8292)]
 }
 tracks/12/type = "value"
 tracks/12/imported = false
 tracks/12/enabled = true
-tracks/12/path = NodePath("Orda/Nemico10:position")
+tracks/12/path = NodePath("Camera:rotation")
 tracks/12/interp = 1
 tracks/12/loop_wrap = true
 tracks/12/keys = {
-"times": PackedFloat32Array(0, 3, 4.4, 6),
-"transitions": PackedFloat32Array(1, 1, 1, 1),
+"times": PackedFloat32Array(0, 2.59, 2.6, 4.59, 4.6, 6.39, 6.4, 8.19, 8.2, 9.99, 10, 13.59),
+"transitions": PackedFloat32Array(1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1),
 "update": 0,
-"values": [Vector3(3.4344926, 0, 7.663149), Vector3(2.5440686, 0, 8.00974), Vector3(2.2387803, 0, 8.1285715), Vector3(1.1448308, 0, 8.554383)]
+"values": [Vector3(-0.50116175, 0.30195114, 0.09000001), Vector3(-0.49513334, 0.28379416, 0.089999996), Vector3(0.1881695, 0.023805028, -0.12), Vector3(0.2935141, -0.023251623, -0.11999999), Vector3(0.49377376, -0.29473013, -0.08), Vector3(0.506928, -0.2947301, -0.08), Vector3(0.42849818, -0.16910121, 0.1), Vector3(0.40981078, -0.18394344, 0.10000001), Vector3(-0.71577835, 0.6055446, 0.2), Vector3(-0.8179874, 0.53495514, 0.2), Vector3(0.08597281, 1.5483862, 0), Vector3(0.087602094, 1.5483863, 0)]
 }
 tracks/13/type = "value"
 tracks/13/imported = false
 tracks/13/enabled = true
-tracks/13/path = NodePath("Eroe:position")
+tracks/13/path = NodePath("Camera:fov")
 tracks/13/interp = 1
 tracks/13/loop_wrap = true
 tracks/13/keys = {
-"times": PackedFloat32Array(0, 4.4, 4.8, 5.3, 5.7, 6.09),
-"transitions": PackedFloat32Array(1, 1, 1, 1, 1, 1),
+"times": PackedFloat32Array(0, 2.59, 2.6, 4.59, 4.6, 6.39, 6.4, 8.19, 8.2, 9.99, 10, 13.59),
+"transitions": PackedFloat32Array(1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1),
 "update": 0,
-"values": [Vector3(0, 0, 9), Vector3(0, 0, 9), Vector3(0, 1.9, 8.4), Vector3(0.1, 4.4, 6.6), Vector3(0.6, 6, 4.3), Vector3(1.3000001, 4.75, 2.75)]
+"values": [46.0, 41.0, 68.0, 62.0, 36.0, 31.0, 54.0, 47.0, 66.0, 70.0, 37.0, 33.0]
 }
 tracks/14/type = "value"
 tracks/14/imported = false
 tracks/14/enabled = true
-tracks/14/path = NodePath("Eroe:scale")
+tracks/14/path = NodePath("Camera:h_offset")
 tracks/14/interp = 1
 tracks/14/loop_wrap = true
 tracks/14/keys = {
-"times": PackedFloat32Array(0, 1.4, 2.2, 4.3, 4.7, 6.1),
-"transitions": PackedFloat32Array(1, 1, 1, 1, 1, 1),
+"times": PackedFloat32Array(0, 0.22, 0.44, 0.66, 0.88, 1.1, 1.32, 1.54, 1.76, 1.98, 2.2, 2.42, 2.64, 2.86, 3.08, 3.3, 3.52, 3.74, 3.96, 4.18, 4.4, 4.6, 8.19, 8.22, 8.3, 8.38, 8.48, 8.6),
+"transitions": PackedFloat32Array(1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1),
 "update": 0,
-"values": [Vector3(0.85, 0.85, 0.85), Vector3(0.85, 0.85, 0.85), Vector3(0.85, 0.58, 0.85), Vector3(0.85, 0.58, 0.85), Vector3(0.85, 0.9, 0.85), Vector3(0.85, 0.6, 0.85)]
+"values": [-0.0016438328, 0.0049696807, 0.009609668, 0.004093783, 0.0072076693, 0.0061364006, -0.010847187, -0.007284739, 0.008709734, -0.0028313017, -0.011021656, -0.003160092, -0.0014901618, 0.0019010669, 0.0006479947, 0.007956656, 0.000100320205, 0.010989241, 0.0028173653, 0.001013835, -0.0023975577, 0.0, 0.0, 0.09, -0.07, 0.045, -0.02, 0.0]
 }
 tracks/15/type = "value"
 tracks/15/imported = false
 tracks/15/enabled = true
-tracks/15/path = NodePath("Eroe:rotation")
+tracks/15/path = NodePath("Camera:v_offset")
 tracks/15/interp = 1
 tracks/15/loop_wrap = true
 tracks/15/keys = {
-"times": PackedFloat32Array(0, 1.4, 2.2, 4.3, 4.8, 5.7, 6.1),
-"transitions": PackedFloat32Array(1, 1, 1, 1, 1, 1, 1),
+"times": PackedFloat32Array(0, 0.22, 0.44, 0.66, 0.88, 1.1, 1.32, 1.54, 1.76, 1.98, 2.2, 2.42, 2.64, 2.86, 3.08, 3.3, 3.52, 3.74, 3.96, 4.18, 4.4, 4.6, 8.19, 8.22, 8.3, 8.38, 8.48, 8.6),
+"transitions": PackedFloat32Array(1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1),
 "update": 0,
-"values": [Vector3(0, 0.55, 0), Vector3(0, 0.55, 0), Vector3(0.22, 0.55, 0), Vector3(0.22, 0.55, 0), Vector3(-0.45, 0.4, 0.3), Vector3(-0.25, 0.2, -0.15), Vector3(0.25, -0.9, 0)]
+"values": [0.0011506829410791396, -0.0034787764772772787, -0.006726767309010028, -0.002865648083388805, -0.005045368522405624, -0.0042954804, 0.0075930306687951084, 0.0050993173383176325, -0.006096814014017581, 0.0019819111563265323, 0.007715159188956022, 0.002212064433842897, 0.001043113227933645, -0.0013307468, -0.0004535962827503681, -0.005569658987224102, -7.022414356470107e-05, -0.007692468911409378, -0.0019721557386219502, -0.0007096844725310802, 0.0016782904043793677, 0.0, 0.0, -0.063, 0.049, -0.0315, 0.013999999999999999, 0.0]
 }
 tracks/16/type = "value"
 tracks/16/imported = false
 tracks/16/enabled = true
-tracks/16/path = NodePath("LuceEroe:position")
+tracks/16/path = NodePath("Orda:visible")
 tracks/16/interp = 1
 tracks/16/loop_wrap = true
 tracks/16/keys = {
-"times": PackedFloat32Array(0, 4.4, 5.7),
-"transitions": PackedFloat32Array(1, 1, 1),
-"update": 0,
-"values": [Vector3(0.4, 2.2, 9.8), Vector3(0.4, 2.2, 9.8), Vector3(1, 7, 4.8)]
+"times": PackedFloat32Array(0, 2.6, 6.4, 8.2),
+"transitions": PackedFloat32Array(1, 1, 1, 1),
+"update": 1,
+"values": [true, false, true, false]
 }
 tracks/17/type = "value"
 tracks/17/imported = false
 tracks/17/enabled = true
-tracks/17/path = NodePath("Figura:visible")
+tracks/17/path = NodePath("Sopra:visible")
 tracks/17/interp = 1
 tracks/17/loop_wrap = true
 tracks/17/keys = {
-"times": PackedFloat32Array(0, 3, 9.4),
+"times": PackedFloat32Array(0, 2.6, 4.6),
 "transitions": PackedFloat32Array(1, 1, 1),
 "update": 1,
 "values": [false, true, false]
@@ -239,53 +302,212 @@ tracks/17/keys = {
 tracks/18/type = "value"
 tracks/18/imported = false
 tracks/18/enabled = true
-tracks/18/path = NodePath("Figura:rotation")
+tracks/18/path = NodePath("Mani:visible")
 tracks/18/interp = 1
 tracks/18/loop_wrap = true
 tracks/18/keys = {
-"times": PackedFloat32Array(0, 6.1, 7.6, 8.6),
-"transitions": PackedFloat32Array(1, 1, 1, 1),
-"update": 0,
-"values": [Vector3(0, -0.031239834, 0), Vector3(0, -0.031239834, 0), Vector3(0, -0.031239834, 0), Vector3(0, 0.5, 0)]
-}
-tracks/19/type = "value"
-tracks/19/imported = false
-tracks/19/enabled = true
-tracks/19/path = NodePath("Punta:position")
-tracks/19/interp = 1
-tracks/19/loop_wrap = true
-tracks/19/keys = {
-"times": PackedFloat32Array(0, 3.45, 3.9, 4.4, 4.8, 5.3, 5.7),
-"transitions": PackedFloat32Array(1, 1, 1, 1, 1, 1, 1),
-"update": 0,
-"values": [Vector3(0.45, 6.5, 2.9499998), Vector3(0.45, 6.5, 2.9499998), Vector3(0, 0.8, 9), Vector3(0, 0.8, 9), Vector3(0, 2.8, 8.4), Vector3(0.1, 5.2, 6.6), Vector3(0.6, 6.6, 4.3)]
-}
-tracks/20/type = "value"
-tracks/20/imported = false
-tracks/20/enabled = true
-tracks/20/path = NodePath("Corda:visible")
-tracks/20/interp = 1
-tracks/20/loop_wrap = true
-tracks/20/keys = {
-"times": PackedFloat32Array(0, 3.45, 6.1),
+"times": PackedFloat32Array(0, 8.2, 10),
 "transitions": PackedFloat32Array(1, 1, 1),
 "update": 1,
 "values": [false, true, false]
 }
-tracks/21/type = "method"
+tracks/19/type = "value"
+tracks/19/imported = false
+tracks/19/enabled = true
+tracks/19/path = NodePath("Eroe:visible")
+tracks/19/interp = 1
+tracks/19/loop_wrap = true
+tracks/19/keys = {
+"times": PackedFloat32Array(0, 2.6, 4.6),
+"transitions": PackedFloat32Array(1, 1, 1),
+"update": 1,
+"values": [true, false, true]
+}
+tracks/20/type = "value"
+tracks/20/imported = false
+tracks/20/enabled = true
+tracks/20/path = NodePath("LuceVolo:visible")
+tracks/20/interp = 1
+tracks/20/loop_wrap = true
+tracks/20/keys = {
+"times": PackedFloat32Array(0, 8.2, 10),
+"transitions": PackedFloat32Array(1, 1, 1),
+"update": 1,
+"values": [false, true, false]
+}
+tracks/21/type = "value"
 tracks/21/imported = false
 tracks/21/enabled = true
-tracks/21/path = NodePath(".")
+tracks/21/path = NodePath("Luna3:visible")
 tracks/21/interp = 1
 tracks/21/loop_wrap = true
 tracks/21/keys = {
-"times": PackedFloat32Array(1.5, 3.45, 3.9, 4.4, 9.4),
+"times": PackedFloat32Array(0, 4.6, 6.4),
+"transitions": PackedFloat32Array(1, 1, 1),
+"update": 1,
+"values": [false, true, false]
+}
+tracks/22/type = "value"
+tracks/22/imported = false
+tracks/22/enabled = true
+tracks/22/path = NodePath("Luna6:visible")
+tracks/22/interp = 1
+tracks/22/loop_wrap = true
+tracks/22/keys = {
+"times": PackedFloat32Array(0, 10),
+"transitions": PackedFloat32Array(1, 1),
+"update": 1,
+"values": [false, true]
+}
+tracks/23/type = "value"
+tracks/23/imported = false
+tracks/23/enabled = true
+tracks/23/path = NodePath("Eroe:position")
+tracks/23/interp = 1
+tracks/23/loop_wrap = true
+tracks/23/keys = {
+"times": PackedFloat32Array(0, 8.2, 8.45, 9, 9.99, 10),
+"transitions": PackedFloat32Array(1, 1, 1, 1, 1, 1),
+"update": 0,
+"values": [Vector3(0, 0, 6), Vector3(0, 0, 6), Vector3(0, 1.7, 6.15), Vector3(0, 2.6, 6.2), Vector3(0, 3.5, 5.5), Vector3(0.05, 5.33, 2.0500002)]
+}
+tracks/24/type = "value"
+tracks/24/imported = false
+tracks/24/enabled = true
+tracks/24/path = NodePath("Eroe:scale")
+tracks/24/interp = 1
+tracks/24/loop_wrap = true
+tracks/24/keys = {
+"times": PackedFloat32Array(0, 0.9, 1.8, 8.19, 8.4, 9.99, 10),
+"transitions": PackedFloat32Array(1, 1, 1, 1, 1, 1, 1),
+"update": 0,
+"values": [Vector3(0.85, 0.85, 0.85), Vector3(0.85, 0.85, 0.85), Vector3(0.85, 0.62, 0.85), Vector3(0.85, 0.62, 0.85), Vector3(0.95, 1.05, 0.95), Vector3(0.95, 0.95, 0.95), Vector3(0.95, 0.72, 0.95)]
+}
+tracks/25/type = "value"
+tracks/25/imported = false
+tracks/25/enabled = true
+tracks/25/path = NodePath("Eroe:rotation")
+tracks/25/interp = 1
+tracks/25/loop_wrap = true
+tracks/25/keys = {
+"times": PackedFloat32Array(0, 0.9, 1.8, 8.19, 8.5, 9.99, 10),
+"transitions": PackedFloat32Array(1, 1, 1, 1, 1, 1, 1),
+"update": 0,
+"values": [Vector3(0, 0.17, 0), Vector3(0, 0.17, 0), Vector3(0.28, 0.17, 0), Vector3(0.28, 0.17, 0), Vector3(-0.7, 0.4, 0.2), Vector3(-0.45, 0.6, 0.35), Vector3(0.18, 0, 0)]
+}
+tracks/26/type = "value"
+tracks/26/imported = false
+tracks/26/enabled = true
+tracks/26/path = NodePath("Figura:visible")
+tracks/26/interp = 1
+tracks/26/loop_wrap = true
+tracks/26/keys = {
+"times": PackedFloat32Array(0, 4.6, 12.35),
+"transitions": PackedFloat32Array(1, 1, 1),
+"update": 1,
+"values": [false, true, false]
+}
+tracks/27/type = "value"
+tracks/27/imported = false
+tracks/27/enabled = true
+tracks/27/path = NodePath("Figura:rotation")
+tracks/27/interp = 1
+tracks/27/loop_wrap = true
+tracks/27/keys = {
+"times": PackedFloat32Array(0, 9.99, 10, 11.5, 12.2),
 "transitions": PackedFloat32Array(1, 1, 1, 1, 1),
+"update": 0,
+"values": [Vector3(0, 0.32175055, 0), Vector3(0, 0.32175055, 0), Vector3(0.1, 3.1415927, 0), Vector3(0.1, 3.1415927, 0), Vector3(0, 2.2, 0)]
+}
+tracks/28/type = "value"
+tracks/28/imported = false
+tracks/28/enabled = true
+tracks/28/path = NodePath(".:lancio")
+tracks/28/interp = 1
+tracks/28/loop_wrap = true
+tracks/28/keys = {
+"times": PackedFloat32Array(0, 5.7, 6.39, 6.4, 7.9, 8.2),
+"transitions": PackedFloat32Array(1, 1, 1, 1, 1, 1),
+"update": 0,
+"values": [0.0, 0.0, 0.45, 0.7, 0.98, 1.0]
+}
+tracks/29/type = "value"
+tracks/29/imported = false
+tracks/29/enabled = true
+tracks/29/path = NodePath(".:aggancio")
+tracks/29/interp = 1
+tracks/29/loop_wrap = true
+tracks/29/keys = {
+"times": PackedFloat32Array(0, 8.05, 8.2),
+"transitions": PackedFloat32Array(1, 1, 1),
+"update": 0,
+"values": [0.0, 0.0, 1.0]
+}
+tracks/30/type = "value"
+tracks/30/imported = false
+tracks/30/enabled = true
+tracks/30/path = NodePath("Corda:visible")
+tracks/30/interp = 1
+tracks/30/loop_wrap = true
+tracks/30/keys = {
+"times": PackedFloat32Array(0, 5.7, 10),
+"transitions": PackedFloat32Array(1, 1, 1),
+"update": 1,
+"values": [false, true, false]
+}
+tracks/31/type = "value"
+tracks/31/imported = false
+tracks/31/enabled = true
+tracks/31/path = NodePath("Uncino:visible")
+tracks/31/interp = 1
+tracks/31/loop_wrap = true
+tracks/31/keys = {
+"times": PackedFloat32Array(0, 5.7, 10),
+"transitions": PackedFloat32Array(1, 1, 1),
+"update": 1,
+"values": [false, true, false]
+}
+tracks/32/type = "value"
+tracks/32/imported = false
+tracks/32/enabled = true
+tracks/32/path = NodePath("Schermo/Nero:modulate:a")
+tracks/32/interp = 1
+tracks/32/loop_wrap = true
+tracks/32/keys = {
+"times": PackedFloat32Array(0, 0.7, 12.7, 13.5),
+"transitions": PackedFloat32Array(1, 1, 1, 1),
+"update": 0,
+"values": [1.0, 0.0, 0.0, 1.0]
+}
+tracks/33/type = "value"
+tracks/33/imported = false
+tracks/33/enabled = true
+tracks/33/path = NodePath("Schermo/Lampo:modulate:a")
+tracks/33/interp = 1
+tracks/33/loop_wrap = true
+tracks/33/keys = {
+"times": PackedFloat32Array(0, 8.19, 8.22, 8.45, 12.25, 12.35, 12.8),
+"transitions": PackedFloat32Array(1, 1, 1, 1, 1, 1, 1),
+"update": 0,
+"values": [0.0, 0.0, 0.6, 0.0, 0.0, 1.0, 0.0]
+}
+tracks/34/type = "method"
+tracks/34/imported = false
+tracks/34/enabled = true
+tracks/34/path = NodePath(".")
+tracks/34/interp = 1
+tracks/34/loop_wrap = true
+tracks/34/keys = {
+"times": PackedFloat32Array(1.6, 2.8, 5.7, 8.2, 8.25, 10.05, 12.3),
+"transitions": PackedFloat32Array(1, 1, 1, 1, 1, 1, 1),
 "values": [{
 "args": ["hurt"],
 "method": &"suono"
 }, {
-"args": ["shot"],
+"args": ["roar"],
+"method": &"suono"
+}, {
+"args": ["swing"],
 "method": &"suono"
 }, {
 "args": ["hit"],
@@ -294,110 +516,235 @@ tracks/21/keys = {
 "args": ["roll"],
 "method": &"suono"
 }, {
-"args": ["page"],
+"args": ["slam"],
+"method": &"suono"
+}, {
+"args": ["zap"],
 "method": &"suono"
 }]
 }
 
-[sub_resource type="AnimationLibrary" id="AnimationLibrary_qo5ac"]
+[sub_resource type="AnimationLibrary" id="AnimationLibrary_qa47o"]
 _data = {
-&"salvataggio": SubResource("Animation_gilhg")
+&"salvataggio": SubResource("Animation_tt672")
 }
 
-[node name="Rampino" type="Node3D" unique_id=1574588356]
+[node name="Rampino" type="Node3D" unique_id=1651117499]
 script = ExtResource("1_hguqe")
 metadata/yaw = -1.52134
 
-[node name="Orda" type="Node3D" parent="." unique_id=106020569]
+[node name="Orda" type="Node3D" parent="." unique_id=1509653646]
 
 [node name="Nemico0" type="Node3D" parent="Orda" unique_id=683884866 instance=ExtResource("2_xa305")]
-transform = Transform3D(-0.168869, 0, -0.83305657, 0, 0.85, 0, 0.83305657, 0, -0.168869, 2.0581398, 0, 9.417206)
+transform = Transform3D(-0.7498378, 0, 0.6616217, 0, 1, 0, -0.6616217, 0, -0.7498378, -1.5, 0, 7.7)
 
-[node name="Nemico3" type="Node3D" parent="Orda" unique_id=1935657195 instance=ExtResource("3_5r3n7")]
-transform = Transform3D(-0.80054474, 0, 0.28570634, 0, 0.85, 0, -0.28570634, 0, -0.80054474, -0.7058629, 0, 10.977817)
+[node name="Nemico1" type="Node3D" parent="Orda" unique_id=1165605168 instance=ExtResource("3_5r3n7")]
+transform = Transform3D(-0.6616216, 0, -0.74983793, 0, 1, 0, 0.74983793, 0, -0.6616216, 1.7, 0, 7.5)
 
-[node name="Nemico4" type="Node3D" parent="Orda" unique_id=900865374 instance=ExtResource("2_xa305")]
-transform = Transform3D(-0.5189966, 0, 0.67315865, 0, 0.85, 0, -0.67315865, 0, -0.5189966, -2.1620274, 0, 10.666895)
+[node name="Nemico2" type="Node3D" parent="Orda" unique_id=1935657195 instance=ExtResource("4_rtq1p")]
+transform = Transform3D(0.42808643, 0, 0.9037378, 0, 1, 0, -0.9037378, 0, 0.42808643, -1.9, 0, 5.1)
 
-[node name="Nemico5" type="Node3D" parent="Orda" unique_id=1475473230 instance=ExtResource("4_rtq1p")]
-transform = Transform3D(-0.07267073, 0, 0.8468878, 0, 0.85, 0, -0.8468878, 0, -0.07267073, -3.3476977, 0, 9.287263)
+[node name="Nemico3" type="Node3D" parent="Orda" unique_id=2048238748 instance=ExtResource("2_xa305")]
+transform = Transform3D(0.6823183, 0, -0.73105526, 0, 1, 0, 0.73105526, 0, 0.6823183, 1.5, 0, 4.6)
 
-[node name="Nemico6" type="Node3D" parent="Orda" unique_id=2003394712 instance=ExtResource("5_jsxjd")]
-transform = Transform3D(0.39672783, 0, 0.75173604, 0, 0.85, 0, -0.75173604, 0, 0.39672783, -1.8572303, 0, 8.019849)
+[node name="Nemico4" type="Node3D" parent="Orda" unique_id=438369671 instance=ExtResource("2_xa305")]
+transform = Transform3D(0.9962406, 0, -0.08662962, 0, 1, 0, 0.08662962, 0, 0.9962406, 0.2, 0, 3.7)
 
-[node name="Nemico7" type="Node3D" parent="Orda" unique_id=1265105096 instance=ExtResource("3_5r3n7")]
-transform = Transform3D(0.7401678, 0, 0.41791344, 0, 0.85, 0, -0.41791344, 0, 0.7401678, -1.3422396, 0, 6.622755)
+[node name="Nemico5" type="Node3D" parent="Orda" unique_id=2003394712 instance=ExtResource("5_jsxjd")]
+transform = Transform3D(0.89442724, 0, 0.44721353, 0, 1, 0, -0.44721353, 0, 0.89442724, -0.9, 0, 4.2)
 
-[node name="Nemico8" type="Node3D" parent="Orda" unique_id=860195808 instance=ExtResource("2_xa305")]
-transform = Transform3D(0.84860986, 0, -0.04859378, 0, 0.85, 0, 0.04859378, 0, 0.84860986, 0.19208834, 0, 5.6454954)
+[node name="Sopra" type="Node3D" parent="." unique_id=941494582]
+visible = false
 
-[node name="Nemico9" type="Node3D" parent="Orda" unique_id=1165605168 instance=ExtResource("6_vxnp1")]
-transform = Transform3D(0.6876242, 0, -0.49967286, 0, 0.85, 0, 0.49967286, 0, 0.6876242, 1.2344857, 0, 7.3011637)
+[node name="Nemico0" type="Node3D" parent="Sopra" unique_id=200248903 instance=ExtResource("2_xa305")]
+transform = Transform3D(0.87623024, 0.16253647, 0.72684413, 0, 1.122282, -0.25096405, -0.7447956, 0.19121939, 0.8551109, -0.85, 0, 5)
 
-[node name="Nemico10" type="Node3D" parent="Orda" unique_id=548615724 instance=ExtResource("2_xa305")]
-transform = Transform3D(0.3083228, 0, -0.79210925, 0, 0.85, 0, 0.79210925, 0, 0.3083228, 2.5440686, 0, 8.00974)
+[node name="Nemico1" type="Node3D" parent="Sopra" unique_id=5479796 instance=ExtResource("3_5r3n7")]
+transform = Transform3D(0.85952073, -0.16673143, -0.74560356, 0, 1.122282, -0.25096405, 0.76401836, 0.18757288, 0.83880407, 0.8, 0, 5.1)
 
-[node name="Eroe" type="Node3D" parent="." unique_id=1082327422]
+[node name="Nemico2" type="Node3D" parent="Sopra" unique_id=1544581355 instance=ExtResource("4_rtq1p")]
+transform = Transform3D(1.1495029, -0.007378106, -0.03299403, 0, 1.122282, -0.25096405, 0.033808913, 0.2508556, 1.121797, 0.05, 0, 4.3)
 
-[node name="Corpo" type="Node3D" parent="Eroe" unique_id=1723467867 instance=ExtResource("7_4qfgf")]
+[node name="Nemico3" type="Node3D" parent="Sopra" unique_id=1987814166 instance=ExtResource("2_xa305")]
+transform = Transform3D(0.8834545, 0.16066326, 0.71846735, 0, 1.122282, -0.25096405, -0.73621196, 0.19279593, 0.862161, -1.5, 0, 4.2)
 
-[node name="Figura" type="Node3D" parent="." unique_id=75317270 instance=ExtResource("8_2gvao")]
-transform = Transform3D(0.9995121, 0, -0.031234752, 0, 1, 0, 0.031234752, 0, 0.9995121, 0.2, 5.5, 2.6)
+[node name="Nemico4" type="Node3D" parent="Sopra" unique_id=2021694816 instance=ExtResource("2_xa305")]
+transform = Transform3D(0.87964785, -0.16165493, -0.722902, 0, 1.122282, -0.25096405, 0.7407561, 0.19196522, 0.85844606, 1.6, 0, 4.1)
 
-[node name="Capo" type="Marker3D" parent="." unique_id=1039490968]
-transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0.45, 6.5, 2.9499998)
+[node name="Mani" type="Node3D" parent="." unique_id=343584658]
+visible = false
 
-[node name="Punta" type="Marker3D" parent="." unique_id=1473158301]
+[node name="Nemico0" type="Node3D" parent="Mani" unique_id=157487464 instance=ExtResource("2_xa305")]
+transform = Transform3D(-3.715468e-08, 0.25119218, -0.81203604, 0, 0.81203604, 0.25119218, 0.85, 1.0979959e-08, -3.5495226e-08, 1.1, 0, 6)
 
-[node name="Corda" type="MeshInstance3D" parent="." unique_id=2128911482]
+[node name="Nemico1" type="Node3D" parent="Mani" unique_id=1753619388 instance=ExtResource("3_5r3n7")]
+transform = Transform3D(-0.5463695, 0.19242437, -0.6220557, 0, 0.81203604, 0.25119218, 0.65113777, 0.16146323, -0.52196676, 0.84264886, 0, 6.7070665)
+
+[node name="Nemico2" type="Node3D" parent="Mani" unique_id=1917249677 instance=ExtResource("4_rtq1p")]
+transform = Transform3D(-0.8370866, 0.043619037, -0.14100848, 0, 0.81203604, 0.25119218, 0.14760086, 0.24737602, -0.7996994, 0.191013, 0, 7.0832887)
+
+[node name="Nemico3" type="Node3D" parent="Mani" unique_id=1731352012 instance=ExtResource("2_xa305")]
+transform = Transform3D(-0.7361217, -0.12559605, 0.40601787, 0, 0.81203604, 0.25119218, -0.42499986, 0.21753883, -0.7032439, -0.55, 0, 6.952628)
+
+[node name="Nemico4" type="Node3D" parent="Mani" unique_id=11158599 instance=ExtResource("3_5r3n7")]
+transform = Transform3D(-0.29071712, -0.23604344, 0.76306427, 0, 0.81203604, 0.25119218, -0.7987387, 0.08591279, -0.27773267, -1.0336618, 0, 6.376222)
+
+[node name="Nemico5" type="Node3D" parent="Mani" unique_id=1920344766 instance=ExtResource("4_rtq1p")]
+transform = Transform3D(0.29071712, -0.23604344, 0.76306427, 0, 0.81203604, 0.25119218, -0.7987387, -0.085912794, 0.2777327, -1.0336618, 0, 5.623778)
+
+[node name="Nemico6" type="Node3D" parent="Mani" unique_id=355986663 instance=ExtResource("2_xa305")]
+transform = Transform3D(0.73612165, -0.12559608, 0.40601796, 0, 0.81203604, 0.25119218, -0.42499992, -0.21753883, 0.7032439, -0.55, 0, 5.047372)
+
+[node name="Nemico7" type="Node3D" parent="Mani" unique_id=874363630 instance=ExtResource("3_5r3n7")]
+transform = Transform3D(0.8370866, 0.043619063, -0.14100857, 0, 0.81203604, 0.25119218, 0.14760095, -0.24737601, 0.79969937, 0.191013, 0, 4.9167113)
+
+[node name="Nemico8" type="Node3D" parent="Mani" unique_id=701187079 instance=ExtResource("4_rtq1p")]
+transform = Transform3D(0.54636955, 0.19242437, -0.62205565, 0, 0.81203604, 0.25119218, 0.65113777, -0.16146325, 0.5219668, 0.84264886, 0, 5.2929335)
+
+[node name="Eroe" type="Node3D" parent="." unique_id=1460889530]
+transform = Transform3D(0.85, 0, 0, 0, 0.85, 0, 0, 0, 0.85, 0, 0, 6)
+
+[node name="Corpo" type="Node3D" parent="Eroe" unique_id=1723467867 instance=ExtResource("6_vxnp1")]
+
+[node name="Figura" type="Node3D" parent="." unique_id=75317270 instance=ExtResource("7_4qfgf")]
+transform = Transform3D(1.0909858, 0, 0.36366192, 0, 1.15, 0, -0.36366192, 0, 1.0909858, 0, 5.45, 3.4)
+
+[node name="Capo" type="Marker3D" parent="." unique_id=1572991772]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0.3, 6.45, 3.8000002)
+
+[node name="Mira" type="Marker3D" parent="." unique_id=380113342]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0.25, 1.75, 5.1)
+
+[node name="Punta" type="Marker3D" parent="." unique_id=1101779334]
+
+[node name="Corda" type="Node3D" parent="." unique_id=140272036]
+
+[node name="Uncino" type="Node3D" parent="." unique_id=1036638068]
+
+[node name="Fusto" type="MeshInstance3D" parent="Uncino" unique_id=1574123568]
+transform = Transform3D(-1, 0, 0, 0, 1, 0, 0, 0, -1, 0, 0.125, 0)
 material_override = SubResource("StandardMaterial3D_anc5c")
 mesh = SubResource("CylinderMesh_3mjhv")
 
-[node name="LuceCalda" type="OmniLight3D" parent="." unique_id=1749900899]
-transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 1.5, 3, 11)
-light_color = Color(1, 0.62, 0.3, 1)
-light_energy = 0.7
+[node name="Braccio0" type="MeshInstance3D" parent="Uncino" unique_id=1868890066]
+transform = Transform3D(0, 1, 0, 1, 0, 0, 0, 0, -1, 0.1, 0.3, 0)
+material_override = SubResource("StandardMaterial3D_anc5c")
+mesh = SubResource("CylinderMesh_gilhg")
+
+[node name="Dente0" type="MeshInstance3D" parent="Uncino" unique_id=159033566]
+transform = Transform3D(0.97341716, 0.22903936, 0, 0.22903937, -0.9734171, 0, 0, 0, -1, 0.22, 0.215, 0)
+material_override = SubResource("StandardMaterial3D_anc5c")
+mesh = SubResource("CylinderMesh_qo5ac")
+
+[node name="Braccio1" type="MeshInstance3D" parent="Uncino" unique_id=146665060]
+transform = Transform3D(0, -0.50000006, 0.8660254, -1, 0, 0, 0, -0.8660254, -0.50000006, -0.05000001, 0.3, -0.08660254)
+material_override = SubResource("StandardMaterial3D_anc5c")
+mesh = SubResource("CylinderMesh_0m64j")
+
+[node name="Dente1" type="MeshInstance3D" parent="Uncino" unique_id=16839966]
+transform = Transform3D(0.9931506, -0.114519686, 0.023175916, -0.11684126, -0.9734172, 0.19699526, 0, -0.19835387, -0.98013055, -0.110000014, 0.215, -0.19052559)
+material_override = SubResource("StandardMaterial3D_anc5c")
+mesh = SubResource("CylinderMesh_vrb27")
+
+[node name="Braccio2" type="MeshInstance3D" parent="Uncino" unique_id=1746823096]
+transform = Transform3D(0, -0.49999994, -0.86602545, -1, 0, 0, 0, 0.86602545, -0.49999994, -0.049999993, 0.3, 0.086602546)
+material_override = SubResource("StandardMaterial3D_anc5c")
+mesh = SubResource("CylinderMesh_wswul")
+
+[node name="Dente2" type="MeshInstance3D" parent="Uncino" unique_id=735699522]
+transform = Transform3D(0.9931506, -0.11451965, -0.023175908, -0.11684122, -0.9734172, -0.19699526, 0, 0.19835387, -0.9801305, -0.109999985, 0.215, 0.19052559)
+material_override = SubResource("StandardMaterial3D_anc5c")
+mesh = SubResource("CylinderMesh_g6vsk")
+
+[node name="LuciGiu" type="Node3D" parent="." unique_id=1365671480]
+
+[node name="Calda" type="OmniLight3D" parent="LuciGiu" unique_id=277689308]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0.3, 1.6, 6.7)
+light_color = Color(1, 0.55, 0.25, 1)
+light_energy = 2.4
+omni_range = 3.4
+
+[node name="Fredda" type="OmniLight3D" parent="LuciGiu" unique_id=844359893]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -1, 3, 3.5)
+light_color = Color(0.4, 0.6, 1, 1)
+light_energy = 4.0
 omni_range = 6.0
 
-[node name="LuceLuna" type="OmniLight3D" parent="." unique_id=628322704]
-transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -3, 8, 2)
-light_color = Color(0.55, 0.7, 1, 1)
+[node name="Radente" type="OmniLight3D" parent="LuciGiu" unique_id=966955326]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0.4, 5.6)
+light_color = Color(1, 0.5, 0.25, 1)
+light_energy = 1.6
+omni_range = 3.0
+
+[node name="LuceVolo" type="OmniLight3D" parent="." unique_id=445098495]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0.6, 3.8, 6.6)
+visible = false
+light_color = Color(0.6, 0.75, 1, 1)
 light_energy = 3.0
-omni_range = 9.0
+omni_range = 3.0
 
-[node name="LuceEroe" type="OmniLight3D" parent="." unique_id=551131981]
-transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0.4, 2.2, 9.8)
-light_color = Color(0.6, 0.72, 1, 1)
-light_energy = 2.6
-omni_range = 3.2
+[node name="Luna3" type="MeshInstance3D" parent="." unique_id=628823231]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 5.750018, 19.071007, -17.916193)
+visible = false
+material_override = SubResource("StandardMaterial3D_x7u8u")
+mesh = SubResource("SphereMesh_lrh0v")
 
-[node name="Camera" type="Camera3D" parent="." unique_id=64217547]
-transform = Transform3D(0.8700222, -0.1739208, 0.46131653, 0, 0.9357095, 0.35277152, -0.49301258, -0.30691904, 0.814088, 3.4, 3.4, 15)
+[node name="Luna6" type="MeshInstance3D" parent="." unique_id=1493182092]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -26.11945, 8.20134, 2.299664)
+visible = false
+material_override = SubResource("StandardMaterial3D_3gia4")
+mesh = SubResource("SphereMesh_70h6g")
+
+[node name="Camera" type="Camera3D" parent="." unique_id=1277966045]
+transform = Transform3D(0.93805236, -0.22811043, 0.26081288, 0.07882574, 0.87347543, 0.48044476, -0.3374081, -0.43012357, 0.8373467, 0.85, 2.25, 8.85)
 current = true
-fov = 40.0
+fov = 46.0
 
-[node name="Schermo" type="CanvasLayer" parent="." unique_id=487813979]
+[node name="Schermo" type="CanvasLayer" parent="." unique_id=1375707838]
 layer = 90
 
-[node name="Barra0" type="ColorRect" parent="Schermo" unique_id=902358675]
+[node name="Barra0" type="ColorRect" parent="Schermo" unique_id=730142090]
 anchors_preset = 10
 anchor_right = 1.0
-offset_bottom = 64.0
+offset_bottom = 70.0
 color = Color(0, 0, 0, 1)
 
-[node name="Barra1" type="ColorRect" parent="Schermo" unique_id=407074879]
+[node name="Barra1" type="ColorRect" parent="Schermo" unique_id=612246723]
 anchors_preset = 12
 anchor_top = 1.0
 anchor_right = 1.0
 anchor_bottom = 1.0
-offset_top = -64.0
+offset_top = -70.0
 color = Color(0, 0, 0, 1)
 
-[node name="Nero" type="ColorRect" parent="Schermo" unique_id=1022722298]
+[node name="Lampo" type="ColorRect" parent="Schermo" unique_id=1180898217]
+modulate = Color(1, 1, 1, 0)
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+color = Color(0.85, 0.9, 1, 1)
+
+[node name="Nero" type="ColorRect" parent="Schermo" unique_id=1042131381]
+modulate = Color(1, 1, 1, 0)
 anchors_preset = 15
 anchor_right = 1.0
 anchor_bottom = 1.0
 color = Color(0, 0, 0, 1)
 
-[node name="Regia" type="AnimationPlayer" parent="." unique_id=1493236501]
-libraries/ = SubResource("AnimationLibrary_qo5ac")
+[node name="Anteprima" type="Node3D" parent="." unique_id=1215045689]
+
+[node name="Fienile" type="Node3D" parent="Anteprima" unique_id=467399004 instance=ExtResource("8_2gvao")]
+transform = Transform3D(0.049436156, 0, -0.9987773, 0, 1, 0, 0.9987773, 0, 0.049436156, 0, 0, 0)
+metadata/cols = [["b", Vector2(0, 0), Vector2(3.7, 2.6), 0.0]]
+metadata/lamps = []
+
+[node name="Terra" type="MeshInstance3D" parent="Anteprima" unique_id=2057323687]
+material_override = SubResource("StandardMaterial3D_1i6w1")
+mesh = SubResource("PlaneMesh_au3gf")
+
+[node name="Luce" type="DirectionalLight3D" parent="Anteprima" unique_id=1022533024]
+transform = Transform3D(0.87758255, -0.34391883, 0.334019, 0, 0.6967067, 0.7173561, -0.47942555, -0.6295392, 0.61141765, 0, 0, 0)
+light_energy = 0.5
+
+[node name="Regia" type="AnimationPlayer" parent="." unique_id=628865083]
+libraries/ = SubResource("AnimationLibrary_qa47o")

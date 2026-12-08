@@ -111,7 +111,7 @@ const QUADS := {
 
 static func has_kind(name_: String) -> bool:
 	return FOLK.has(name_) or ROBED.has(name_) or QUADS.has(name_) or name_ in ["skeleton", "skel_archer", "zombie", "ghoul", "knight_fallen",
-			"wolf", "spider", "bat", "crow", "harpy", "gargoyle", "ooze", "toad", "wisp", "campanaro"]
+			"wolf", "spider", "bat", "crow", "harpy", "gargoyle", "ooze", "toad", "wisp", "campanaro", "occhio", "occhio_grosso", "teschio"]
 
 
 ## I PERSONAGGI DISEGNATI (scenes/personaggi) al posto delle figure a cubi, dove ce n'e' uno (5 dic): scorrimento

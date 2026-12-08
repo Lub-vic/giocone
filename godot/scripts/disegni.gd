@@ -16,6 +16,7 @@ const NEMICI := {
 	"bat": "pipistrello", "crow": "corvo", "wolf": "bestia", "spider": "ragno", "cultist": "adepto", "toad": "rospo",
 	"ooze": "melma", "ooze_small": "melma", "lizardman": "lucertoloide", "harpy": "arpia", "orc": "orco", "troll": "troll",
 	"ogre": "ogre", "gargoyle": "gargoyle", "imp": "diavoletto", "wisp": "fuoco_fatuo",
+	"occhio": "occhio_alato", "occhio_grosso": "occhio_grosso", "teschio": "teschio_alato",
 	"knight_fallen": "cavaliere_caduto", "reaper": "mietitore", "summoner": "evocatore", "abomination": "abominio",
 	"frost_mage": "mago_gelo", "berserker": "berserker", "plague_doc": "medico_peste",
 	"boss_jailer": "carceriere", "boss_wraith": "falciatore", "boss_gargoyle": "gargoyle_colosso", "boss_hanged": "impiccato",

@@ -1,3 +1,4 @@
+@tool
 class_name RampinoCine
 extends Node3D
 ## IL SALVATAGGIO COL RAMPINO, durante l'assalto al fienile (STORIA.md: nell'Atto III si rigioca identica dall'altra
@@ -6,8 +7,14 @@ extends Node3D
 
 const SCENA := "res://scenes/rampino/cutscene.tscn"
 const FLAG := "rampino_visto"
+const TRATTI := 14           # pezzi della corda
 const QUANDO := 0.7         # a che punto dell'assalto: terza ondata, prima del capobranco
 const VICINO := 28.0        # celle dal fienile: la scena parte solo se si e' li' a difenderlo
+
+## quanto e' arrivato il rampino: 0 in mano alla figura, 1 agganciato a Kilgore (traccia della regia)
+@export_range(0.0, 1.0) var lancio := 0.0
+## 0: l'uncino punta al nodo "Mira" (davanti alla camera); 1: e' sul busto di Kilgore
+@export_range(0.0, 1.0) var aggancio := 0.0
 
 var gm                      # Main (nullo nell'editor)
 var _prima := {}
@@ -42,6 +49,10 @@ static func play(m) -> RampinoCine:
 
 
 func _ready() -> void:
+	if Engine.is_editor_hint():
+		return             # nell'editor si aggiorna solo la corda
+	if gm != null:
+		$Anteprima.free()      # fienile e terra finti servono solo nell'editor
 	# l'eroe della scena e' quello della classe scelta
 	if gm != null:
 		var scena := "res://scenes/personaggi/%s.tscn" % str(Disegni.CLASSI.get(str(gm.player.cls), "eroe"))
@@ -50,17 +61,17 @@ func _ready() -> void:
 			var corpo: Node = (load(scena) as PackedScene).instantiate()
 			corpo.name = "Corpo"
 			$Eroe.add_child(corpo)
-	# l'orda resta in ombra: l'occhio va su chi viene salvato
-	var velo := StandardMaterial3D.new()
-	velo.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
-	velo.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
-	velo.albedo_color = Color(0.02, 0.03, 0.07, 0.5)
-	for g: GeometryInstance3D in $Orda.find_children("*", "GeometryInstance3D", true, false):
-		g.material_overlay = velo
-	for n in $Orda.get_children():
-		var mosse := n.get_node_or_null("Mosse") as AnimationPlayer
-		if mosse != null:
-			mosse.play("cammina")
+	# i nemici hanno la luce del mondo, come in gioco, e continuano ad allungare le mani
+	for gruppo: Node in [$Orda, $Sopra, $Mani, $Figura]:
+		if gm != null:
+			gm.skin._disegno_luce(gruppo)
+	for gruppo: Node in [$Orda, $Sopra, $Mani]:
+		for n in gruppo.get_children():
+			var mosse := n.get_node_or_null("Mosse") as AnimationPlayer
+			if mosse != null:
+				mosse.speed_scale = 0.6
+				mosse.play("attacco")
+				mosse.animation_finished.connect(func(_n): mosse.play("attacco"))
 	process_priority = 1000      # dopo il motore del mondo, che riaccenderebbe eroe e nemici
 	var regia: AnimationPlayer = $Regia
 	regia.animation_finished.connect(func(_n): _chiudi())
@@ -71,7 +82,7 @@ func _ready() -> void:
 
 func _process(dt: float) -> void:
 	_corda()
-	if gm == null or is_queued_for_deletion():      # chiusa in questo stesso fotogramma: non si tocca piu' lo stato
+	if Engine.is_editor_hint() or gm == null or is_queued_for_deletion():      # chiusa in questo stesso fotogramma: non si tocca piu' lo stato
 		return
 	gm.state = "fade"
 	gm.skin.curve = 0.0
@@ -82,15 +93,65 @@ func _process(dt: float) -> void:
 		_chiudi()
 
 
-## la corda va dalla mano della figura (Capo) alla Punta, che la regia sposta
+## il busto di Kilgore, dovunque sia e comunque sia girato: il centro del suo pezzo piu' grosso (la veste, non l'arma)
+func _busto() -> Vector3:
+	var eroe: Node3D = $Eroe
+	var meglio := Vector3(0.0, 1.0, 0.0)
+	var grande := 0.0
+	for mi: MeshInstance3D in eroe.find_children("*", "MeshInstance3D", true, false):
+		var t := Transform3D.IDENTITY
+		var n: Node3D = mi
+		while n != eroe:
+			t = n.transform * t
+			n = n.get_parent()
+		var box: AABB = t * mi.get_aabb()
+		if box.get_volume() > grande:
+			grande = box.get_volume()
+			meglio = box.get_center()
+	return eroe.transform * meglio
+
+
+## la corda parte dalla mano della figura (Capo), fa pancia e finisce con l'uncino
 func _corda() -> void:
-	var a: Vector3 = ($Capo as Node3D).position
-	var b: Vector3 = ($Punta as Node3D).position
+	var da: Vector3 = ($Capo as Node3D).position
+	var meta: Vector3 = ($Mira as Node3D).position.lerp(_busto(), aggancio)
+	var a := da.lerp(meta, lancio)
+	($Punta as Node3D).position = a
+	var corda: Node3D = $Corda
+	while corda.get_child_count() < TRATTI:
+		var c := CylinderMesh.new()
+		c.top_radius = 0.022
+		c.bottom_radius = 0.022
+		c.height = 1.0
+		c.radial_segments = 6
+		var mt := StandardMaterial3D.new()
+		mt.albedo_color = Color(0.62, 0.5, 0.32)
+		mt.emission_enabled = true
+		mt.emission = Color(0.03, 0.025, 0.016)
+		var mi := MeshInstance3D.new()
+		mi.mesh = c
+		mi.material_override = mt
+		corda.add_child(mi)      # senza proprietario: non finisce nel file della scena
+	var pancia := 0.35 * (1.0 - aggancio)      # agganciata, si tende
+	var prima := da
+	for i in TRATTI:
+		var k := float(i + 1) / TRATTI
+		var p := da.lerp(a, k) + Vector3(0.0, -sin(k * PI) * pancia, 0.0)
+		(corda.get_child(i) as Node3D).transform = _lungo(prima, p)
+		prima = p
+	var u: Node3D = $Uncino
+	var verso := (a - da).normalized() if a.distance_to(da) > 0.01 else Vector3.DOWN
+	var lato := verso.cross(Vector3.FORWARD).normalized()
+	u.transform = Transform3D(Basis(lato, verso, lato.cross(verso)), a)
+
+
+## un cilindro alto 1 steso da un punto all'altro
+func _lungo(a: Vector3, b: Vector3) -> Transform3D:
 	var y := b - a
-	if y.length() < 0.01:
-		y = Vector3.UP * 0.01
+	if y.length() < 0.001:
+		y = Vector3.UP * 0.001
 	var x := y.normalized().cross(Vector3.FORWARD).normalized()
-	($Corda as Node3D).transform = Transform3D(Basis(x, y, x.cross(y.normalized())), (a + b) * 0.5)
+	return Transform3D(Basis(x, y, x.cross(y.normalized())), (a + b) * 0.5)
 
 
 ## personaggi e nemici veri non si vedono durante la scena

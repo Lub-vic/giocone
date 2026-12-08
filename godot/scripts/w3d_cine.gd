@@ -16,6 +16,7 @@ const FLIGHT_CUT := 8.2
 const DEFAULT_RATE := 0.85       # velocita' di tutte le cutscene (1 = tempi della timeline); ognuna puo' avere la sua "velocita"
 const USER_FILE := "user://cutscenes.json"     # solo nel gioco esportato (vedi load_all)
 const BASE_SC := {"ufo": 0.8, "device": 1.5, "hero": 1.0}
+const SEGNI := "res://scenes/ufo/segni_relitto.tscn"
 const WRECK_LIGHT := 0.4         # luminosita' minima dell'ufo
 const RIG_IN_SCENE := 0.65       # la figura in piedi e' molto piu' alta del vecchio modello schiacciato su cui sono nate le chiavi
 const RIG_BLEND := 1.5           # secondi per passare dalla taglia di gioco a quella di scena, e ritorno: niente scatti
@@ -947,6 +948,27 @@ func sync_ufo_mat() -> void:
 	for k in ["curve", "fade_a", "fade_b", "lamps", "lamp_col", "boost", "sat_k", "hero_glow", "lamp_cap"]:
 		m.set_shader_parameter(k, sk.mat_prop.get_shader_parameter(k))
 	m.set_shader_parameter("floor_min", maxf(float(sk.mat_prop.get_shader_parameter("floor_min")), WRECK_LIGHT))
+	_segni_armi(m)
+
+
+## dopo la radura sul relitto ci sono i colpi di Kilgore (STORIA.md: e' lo stesso ufo). scenes/ufo/segni_relitto.tscn
+func _segni_armi(m: ShaderMaterial) -> void:
+	if not Story.is_done(gm, "radura_done") or id != "ufo":
+		return
+	for scafo in (acts["ufo"] as Node).get_children():
+		if scafo is MeshInstance3D:
+			if not scafo.has_node("SegniArmi"):
+				var segni: Node = (load(SEGNI) as PackedScene).instantiate()
+				for pezzo: MeshInstance3D in segni.find_children("*", "MeshInstance3D"):
+					pezzo.material_override = m
+				scafo.add_child(segni)
+				# dagli sfondamenti esce ancora fumo, con qualche scintilla
+				for punto: Node in segni.find_children("Fumo*", "Marker3D", false, false):
+					punto.add_child(_emitter(Color(0.03, 0.028, 0.028, 0.5), Color(0.09, 0.09, 0.1, 0.0), 16, 1.8, 0.6, 1.2, 0.1, 0.42, false, 1.3))
+					punto.add_child(_emitter(Color(1.0, 0.7, 0.25, 1.0), Color(1.0, 0.2, 0.0, 0.0), 10, 0.55, 1.5, 3.5, 0.09, 0.03, true, -6.0))
+					for getto: CPUParticles3D in punto.get_children():
+						getto.emitting = true
+			return
 
 
 func _attach(_T: float) -> void:

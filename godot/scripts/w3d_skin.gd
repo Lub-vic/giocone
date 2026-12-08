@@ -6410,7 +6410,7 @@ func fpv_set(on: bool) -> void:
 		curve = fpv_curve_saved
 		char_mode = fpv_char_saved
 		exact_chars = char_mode < 2
-		Input.mouse_mode = Input.MOUSE_MODE_VISIBLE
+		Input.mouse_mode = Input.MOUSE_MODE_HIDDEN if gm.use_pad else Input.MOUSE_MODE_VISIBLE
 		cam.fov = 38.6
 		cam.near = 2.0
 		cam.far = 120.0
@@ -6565,7 +6565,7 @@ func _unhandled_input(ev: InputEvent) -> void:
 	if ev is InputEventKey and ev.pressed and not ev.echo and ev.keycode == KEY_F10 and world_on and str(gm.state) == "play":
 		start_cine("liberazione" if ev.shift_pressed else "ufo")      # scorciatoia per rivedere la sequenza dell'ufo (Shift = la liberazione) da qualunque partita (non serve rigiocare dall'inizio)
 		return
-	if ev is InputEventKey and ev.pressed and not ev.echo and ev.keycode == KEY_F7:
+	if ev is InputEventKey and ev.pressed and not ev.echo and ev.keycode == KEY_F7 and (fpv or gm.fpv_choice()):
 		fpv_set(not fpv)
 		return
 	if fpv and ev is InputEventMouseMotion:

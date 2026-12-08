@@ -1001,11 +1001,7 @@ func _title() -> void:
 	draw_rect(Rect2(Vector2.ZERO, size), Color(0.02, 0.0, 0.04, 1.0))
 	_logo(56.0)
 	_txt("...a proposito di un ufo e uno stregone", Vector2(0, 122), Color(0.7, 0.68, 0.8), 9, HORIZONTAL_ALIGNMENT_CENTER, size.x)      # sottotitolo provvisorio
-	var opts := ["CONTINUA", "NUOVA PARTITA", "IMPOSTAZIONI"]
-	if main.run_mode:
-		opts = ["NUOVA PARTITA", "IMPOSTAZIONI", "ESCI"]
-	if not main.run_mode:
-		opts.append("EDITOR (SVILUPPO)")
+	var opts: Array = main.title_options()
 	for i in opts.size():
 		var sel: bool = i == main.title_sel
 		_txt(("> " if sel else "  ") + opts[i], Vector2(0, 144 + i * 16), Color(1, 0.92, 0.5) if sel else Color(0.72, 0.7, 0.82), 9, HORIZONTAL_ALIGNMENT_CENTER, size.x)
@@ -1624,7 +1620,7 @@ func _controls() -> void:
 		["COLPO PESANTE", "L / CLICK DESTRO", "RT"],
 		["ROTOLATA", "SHIFT / K", "B"],
 		["PARATA (TEMPISMO)", "C", "LT"],
-		["PRIMA PERSONA", "V / F7", "L3 (STICK SX)"],
+		["PRIMA PERSONA (SCONTRI)", "V / F7", "L3 (STICK SX)"],
 		["FIALA", "Q / F", "X"],
 		["OGGETTO: CAMBIA / USA", "Z / X", "CROCE SX / DX"], ["BORSA ED EQUIPAGGIAMENTO", "I", "SELECT (TIENI)"],
 		["MAGIA 1 / 2", "1 / 2  (R / G)", "LB / CROCE SU"],

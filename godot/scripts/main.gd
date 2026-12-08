@@ -338,6 +338,7 @@ const RUN_BOSS_T := [420.0, 900.0, 1500.0, 2160.0]
 var title_sel := 0
 var title_save: Dictionary = {}
 const SAVE_PATH := "user://crypt_save.json"
+const MIN_PLAYED := 30.0
 const CHAMP_POOL := [[], ["reaper", "knight_fallen", "plague_doc"], ["plague_doc", "summoner", "knight_fallen"],
 	["plague_doc", "abomination", "summoner"], ["reaper", "summoner", "abomination"],
 	["frost_mage", "knight_fallen", "abomination"], ["berserker", "abomination", "knight_fallen"]]
@@ -544,8 +545,8 @@ void fragment(){
 	if OS.get_cmdline_user_args().has("--cls"):
 		state = "class"
 		return
-	if has_save() and not testing:
-		title_save = load_save()
+	if not testing and not is_demo():
+		title_save = load_save() if has_save() else {}
 		state = "title"
 		return
 	if not testing:
@@ -581,7 +582,22 @@ func has_save() -> bool:
 		# il mondo e' stato ridisegnato: il vecchio salvataggio non e' piu' compatibile, lo conserviamo
 		DirAccess.rename_absolute(SAVE_PATH, SAVE_PATH.replace(".json", "_v1.json"))
 		return false
-	return true
+	return not (d is Dictionary) or _started(int(d.get("cycle", 0)), d.get("persist", {}))
+
+
+## una partita conta come iniziata dopo mezzo minuto di gioco: aprire e richiudere non lascia un "CONTINUA"
+func _started(giro: int, dati: Dictionary) -> bool:
+	return giro > 0 or float(dati.get("play_t", MIN_PLAYED)) >= MIN_PLAYED
+
+
+## voci della schermata principale, nell'ordine in cui si vedono
+func title_options() -> Array:
+	if run_mode:
+		return ["NUOVA PARTITA", "IMPOSTAZIONI", "ESCI"]
+	var voci := ["NUOVA PARTITA", "IMPOSTAZIONI"]
+	if not title_save.is_empty():
+		voci.push_front("CONTINUA")
+	return voci
 
 
 func load_save() -> Dictionary:
@@ -593,7 +609,7 @@ func load_save() -> Dictionary:
 
 
 func save_game() -> void:
-	if run_mode or testing or mission_test_active or area == "" or player == null or last_fire.is_empty() or is_demo():
+	if run_mode or testing or mission_test_active or area == "" or player == null or last_fire.is_empty() or is_demo() or not _started(cycle, persist):
 		return
 	var lc: Vector2i = last_fire["cell"]
 	var d := {"v": 3, "seed": world_seed, "pop": pop_salt, "cycle": cycle, "guardians": guardians, "pages": pages_found, "elder": elder_i,
@@ -3673,6 +3689,7 @@ const DEBUG_FUNCTION_ACTIONS := [
 	["cine_ufo", "RIVEDI: UFO (F10)"],
 	["cine_liberazione", "RIVEDI: LIBERAZIONE (MAIUSC+F10)"],
 	["cine_campana", "RIVEDI: CAMPANA (FINE FASE 1)"],
+	["cine_bufere", "RIVEDI: LE TRE BUFERE (ATTO II)"],
 	["sogno:1", "SOGNO 1 (SOLO DISTURBO)"],
 	["sogno:2", "SOGNO 2"],
 	["sogno:3", "SOGNO 3"],
@@ -3893,6 +3910,8 @@ func _mission_test_build_entries() -> void:
 		"id": "side_scroll",
 		"label": "MODALITA - SCORRIMENTO LATERALE: LA VIA DELLA CENERE",
 	})
+	mission_test_entries.append({"kind": "mode", "id": "stormo", "label": "MODALITA - LO STORMO SULLA VIA DELLA CENERE"})
+	mission_test_entries.append({"kind": "mode", "id": "duello", "label": "MODALITA - PICCHIADURO CONTRO PIOGGIA"})
 	mission_test_entries.append({"kind": "mode", "id": "car_drive", "label": "MODALITA - GUIDA IN AUTO: BOMBARDA IL MONDO"})
 	mission_test_entries.append({"kind": "mode", "id": "car_drive_time", "label": "MODALITA - GUIDA IN AUTO CON L'APPARECCHIO (RIAVVOLGIMENTO)"})
 	mission_test_entries.append({"kind": "mode", "id": "ufo_flight", "label": "MODALITA - VOLO IN UFO: BOMBARDA IL MONDO"})
@@ -3921,6 +3940,8 @@ func _debug_build_list() -> void:
 	debug_list = [
 		["world", "MONDO APERTO"],
 		["debug_mode:side_scroll", "AVVIA TEST - SCORRIMENTO LATERALE"],
+		["debug_mode:stormo", "AVVIA TEST - LO STORMO (VIA DELLA CENERE)"],
+		["debug_mode:duello", "AVVIA TEST - PICCHIADURO CONTRO PIOGGIA"],
 		["debug_mode:car_drive", "AVVIA TEST - GUIDA IN AUTO"],
 		["debug_mode:car_drive_time", "AVVIA TEST - GUIDA IN AUTO CON APPARECCHIO"],
 		["debug_mode:ufo_flight", "AVVIA TEST - VOLO IN UFO"],
@@ -4044,6 +4065,11 @@ func _debug_activate_function(action: String) -> void:
 		set_weather(action.substr(6))
 		weather_t = 600.0
 		weather_forced = true
+		return
+	if action == "cine_bufere":
+		state = "play"
+		if area == "world" and skin is W3DSkin:
+			BufereCine.play(self)
 		return
 	if action == "cine_campana":
 		state = "play"
@@ -4324,6 +4350,21 @@ func _mission_test_begin_pending() -> void:
 	if str(entry["kind"]) == "story":
 		_mission_test_start_story(str(entry["id"]))
 		say("TEST MISSIONE: " + str(entry["label"]))
+	elif str(entry["kind"]) == "mode" and str(entry["id"]) == "stormo":
+		# si parte a pochi passi dall'arena, anche se lo si e' gia' battuto (all'uscita tutto torna com'era)
+		persist.erase("stormo")
+		if side_run_start():
+			var run: SidePlay = side_road.play
+			run._restart_at(run.stormo.start_x() - 8.0)
+			run.checkpoint = run.x
+		return
+	elif str(entry["kind"]) == "mode" and str(entry["id"]) == "duello":
+		persist.erase("duello_pioggia")
+		if side_run_start(0.0, Campaign.find("a2_ruota")):
+			var track: SidePlay = side_road.play
+			track._restart_at(track.duello.start_x() - 4.0)
+			track.checkpoint = track.x
+		return
 	elif str(entry["kind"]) == "mode" and str(entry["id"]) == "side_scroll":
 		side_run_start()
 		return
@@ -4618,15 +4659,20 @@ func _side_scroll_drop_weapon() -> void:
 	side_scroll_shots_left = 0
 
 
-## prima persona e ritorno con un tasto solo, in qualsiasi momento del gioco: V sulla tastiera, L3 sul pad
-## (rimappabili; F7 resta valido). Dove la prima persona non c'e' ancora lo si dice.
+## la prima persona per ora non e' libera: la comandano cutscene, scontri come quello con l'ufo e missioni apposite
+func fpv_choice() -> bool:
+	return side_scroll_active and side_scroll_mode == "temporal_clearing"
+
+
+## prima persona e ritorno con un tasto solo, dove e' concessa: V sulla tastiera, L3 sul pad (rimappabili; F7 resta
+## valido). Altrove il tasto non fa nulla; da una prima persona gia' attiva si esce sempre.
 func _view_input(ev: InputEvent) -> bool:
 	if state != "play" or inv_open or ufo != null or not ev.is_action_pressed("view"):
 		return false
 	var sk4 := skin as W3DSkin
-	if sk4 == null or not sk4.world_on:
-		say("PRIMA PERSONA: PER ORA SOLO ALL'APERTO")
-	elif not sk4.ufo_show_active() and not (sk4.cine != null and sk4.cine.active):
+	if sk4 == null or not sk4.world_on or not (sk4.fpv or fpv_choice()):
+		return false
+	if not sk4.ufo_show_active() and not (sk4.cine != null and sk4.cine.active):
 		sk4.fpv_set(not sk4.fpv)
 	return true
 
@@ -9982,6 +10028,12 @@ func _input(ev: InputEvent) -> void:
 		use_pad = true
 	elif ev is InputEventKey or ev is InputEventMouseButton or (ev is InputEventMouseMotion and ev.relative.length() > 2.0):
 		use_pad = false      # catturare il mouse (prima persona) genera un movimento nullo: non conta
+	# col pad il cursore sparisce (a schermo intero restava in mezzo); torna appena si muove il mouse
+	if Input.mouse_mode != Input.MOUSE_MODE_CAPTURED:
+		Input.mouse_mode = Input.MOUSE_MODE_HIDDEN if use_pad else Input.MOUSE_MODE_VISIBLE
+	if Tutorial.frozen != null and Tutorial.throw_input(self, ev):
+		get_viewport().set_input_as_handled()
+		return
 
 
 func _activate_pause_selection() -> void:
@@ -10011,30 +10063,22 @@ func _activate_pause_selection() -> void:
 
 
 func _activate_title_selection() -> void:
-	if run_mode:
-		match title_sel:
-			0:
+	var voci := title_options()
+	match str(voci[clampi(title_sel, 0, voci.size() - 1)]):
+		"CONTINUA":
+			start_game(title_save)
+		"NUOVA PARTITA":
+			if run_mode:
 				state = "class"
-			1:
-				opt_from = "title"
-				opt_sel = 0
-				in_title_menu = true
-				state = "options"
-			_:
-				get_tree().quit()
-	else:
-		match title_sel:
-			0:
-				start_game(title_save)
-			1:
+			else:
 				start_game({}, "negromante")
-			3:
-				launch_editor()
-			_:
-				opt_from = "title"
-				opt_sel = 0
-				in_title_menu = true
-				state = "options"
+		"ESCI":
+			get_tree().quit()
+		_:
+			opt_from = "title"
+			opt_sel = 0
+			in_title_menu = true
+			state = "options"
 
 
 ## ---- rimappatura tasti
@@ -10122,7 +10166,7 @@ func _handle_menu_click(pos: Vector2) -> bool:
 		_activate_pause_selection()
 		return true
 	if state == "title":
-		var count := 3 if run_mode else 4
+		var count := title_options().size()
 		var row := floori((pos.y - 135.0) / 16.0)
 		if pos.x < 90.0 or pos.x > 390.0 or row < 0 or row >= count or pos.y >= 151.0 + row * 16.0:
 			return false
@@ -10440,11 +10484,9 @@ func _unhandled_input(ev: InputEvent) -> void:
 		return
 	if state == "title":
 		if ev.is_action_pressed("ui_down"):
-			title_sel = (title_sel + 1) % (3 if run_mode else 4)
+			title_sel = (title_sel + 1) % title_options().size()
 		elif ev.is_action_pressed("ui_up"):
-			title_sel = (title_sel + (2 if run_mode else 3)) % (3 if run_mode else 4)
-		elif ev.is_action_pressed("ui_accept") and not (ev is InputEventMouseButton) and run_mode:
-			_activate_title_selection()
+			title_sel = (title_sel + title_options().size() - 1) % title_options().size()
 		elif ev.is_action_pressed("ui_accept") and not (ev is InputEventMouseButton):
 			_activate_title_selection()
 		return
@@ -10700,6 +10742,7 @@ func _selftest3() -> void:
 			player.lv = 7
 			player.rk = {"vigor": 2, "forza": 1}
 			player.souls = 123
+			persist["play_t"] = 100.0
 			testing = false
 			save_game()
 			var d := load_save()
@@ -11379,7 +11422,7 @@ func _tutorial_shot(tag: String) -> void:
 
 
 ## prova (--tutotest): i suggerimenti compaiono senza fermare il gioco, seguono il dispositivo, spariscono
-## quando si fa l'azione; prima persona solo all'aperto (user://tuto_*.png)
+## quando si fa l'azione; L3 inerte; lancio del Cronotone a tempo fermo (user://tuto_*.png)
 func _tutorial_test() -> void:
 	tuto_f += 1
 	if player != null:
@@ -11395,7 +11438,7 @@ func _tutorial_test() -> void:
 		200:
 			var covered := {"move": ["move_up", "move_down", "move_left", "move_right"], "spell": ["spell1", "spell2"],
 				"item": ["item_next", "item_use"], "camera": ["camera_zoom"]}
-			var have := {"summon": true}
+			var have := {"summon": true, "view": true}
 			for id in Tutorial.BASE + Tutorial.OUT:
 				for act_name in covered.get(id, [id]):
 					have[act_name] = true
@@ -11433,12 +11476,25 @@ func _tutorial_test() -> void:
 			Input.parse_input_event(l3)
 		730:
 			_tutorial_shot("fuori_fatto")
-			print("TUTO prima persona fatta=", persist["tuto"].has("view"))
-			(skin as W3DSkin).fpv_set(false)
+			print("TUTO L3 non cambia visuale=", not (skin as W3DSkin).fpv, " cursore nascosto=", Input.mouse_mode == Input.MOUSE_MODE_HIDDEN)
 			use_pad = true
 			Story.flags(self)[Story.SING] = 1
 		790:
 			_tutorial_shot("powerup_pad")
+			Story.power_up(self)
+		800:
+			player.chrono = Chrono.MAX_E
+			run_mode = true      # l apparecchio in mano
+			summon()
+		1500:
+			_tutorial_shot("lancio")
+			print("TUTO tempo fermo=", Engine.time_scale < 0.01 and is_instance_valid(active_chrono_bubble))
+			var y := InputEventJoypadButton.new()
+			y.button_index = JOY_BUTTON_Y
+			y.pressed = true
+			Input.parse_input_event(y)
+		1504:
+			print("TUTO lanciato=", is_instance_valid(active_chrono_bubble) and active_chrono_bubble.thrown, " tempo=", Engine.time_scale)
 			get_tree().quit()
 
 
@@ -14266,7 +14322,7 @@ func _process(_dt: float) -> void:
 		if tgs == 5:
 			persist["journey"] = 0
 			persist["bosses"]["boss_jailer"] = true
-			Story.flags(self)[Story.INV] = true
+			run_mode = true      # l apparecchio in mano
 			for k in JOURNEY_N + 1:
 				print("JOURNEY tappa ", journey_step(), " | ", objective(), " | souls=", player.souls)
 				match journey_step():
@@ -14790,8 +14846,14 @@ func _process(_dt: float) -> void:
 	var now := Time.get_ticks_msec()
 	var real := (now - last_ms) / 1000.0
 	last_ms = now
+	if Tutorial.frozen != null and (not is_instance_valid(Tutorial.frozen) or state != "play"):
+		Tutorial.unfreeze()
+	if Tutorial.frozen != null:
+		real = 0.0      # tempo fermo: nemmeno orologi e orde avanzano
 	t += real
-	if hitstop_t > 0.0:
+	if Tutorial.frozen != null:
+		Engine.time_scale = Tutorial.STOP
+	elif hitstop_t > 0.0:
 		hitstop_t -= real
 		Engine.time_scale = 0.2
 	else:

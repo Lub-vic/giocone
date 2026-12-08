@@ -1,8 +1,8 @@
 extends RefCounted
 ## Tutorial mentre si gioca: un suggerimento alla volta in basso, senza fermare il gioco. Compare quando serve e
 ## sparisce appena si fa l'azione (o dopo un po'). Chi l'azione la fa prima non lo vede. In cella solo le basi; i
-## comandi che servono all'aperto (prima persona, zoom, mappa) arrivano solo una volta usciti. Il Cronotone non c'e':
-## lo presenta "POWER UP!". I tasti sono quelli del dispositivo in uso, anche se rimappati.
+## comandi che servono all'aperto (zoom, mappa) arrivano solo una volta usciti. Unica eccezione che ferma il tempo:
+## alla prima evocazione del Cronotone si insegna a scagliare l'oggetto. I tasti sono quelli del dispositivo in uso, anche se rimappati.
 
 const SHOW_MAX := 12.0     # dopo tanto il suggerimento se ne va da solo
 const DONE_HOLD := 0.8     # azione fatta: resta ancora un attimo, in verde
@@ -11,7 +11,7 @@ const NEAR := 150.0        # "c'e' un nemico vicino"
 
 # in ordine di precedenza
 const BASE := ["move", "aim", "attack", "dash", "parry", "heavy", "spell", "lock", "flask", "interact", "swap", "item", "bag", "pause"]
-const OUT := ["view", "camera", "map"]
+const OUT := ["camera", "map"]
 
 static var cur := ""
 static var cur_t := 0.0
@@ -19,6 +19,10 @@ static var done_t := -1.0
 static var gap_t := 1.5
 static var moved_t := 0.0
 static var out_t := 0.0
+static var frozen: ChronoBubble = null     # bolla su cui il tempo e' fermo per insegnare il lancio
+
+const STOP := 0.0001       # tempo "fermo" (zero esatto darebbe divisioni per zero)
+const THROW_FLAG := "tuto_lancio"
 
 
 ## l'eroe sta facendo l'azione del suggerimento?
@@ -60,8 +64,6 @@ static func _did(m, id: String, dt: float) -> bool:
 			return Input.is_action_just_pressed("camera_zoom")
 		"rally":
 			return m.player.zmode == 2 and Input.is_action_just_pressed("attack")
-		"view":
-			return m.skin is W3DSkin and m.skin.fpv
 		"zoom":
 			return m.player.zmode > 0
 		"map":
@@ -99,12 +101,10 @@ static func _wanted(m, id: String, near: int) -> bool:
 			return p.wslots[1 - p.wcur] != null
 		"bag":
 			return near == 0 and p.kills >= 3
-		"view":
-			return near == 0 and out_t > 3.0
 		"zoom":
 			return near >= 4
 		"map":
-			return near == 0 and m.persist["tuto"].has("view")
+			return near == 0 and out_t > 8.0
 		"item":
 			return not m.item_ids().is_empty()
 		"pause":
@@ -171,15 +171,49 @@ static func tick(m, dt: float) -> void:
 	if gap_t > 0.0 or m.state != "play":
 		return
 	var near := _enemies_near(m)
-	# appena usciti, la prima persona ha la precedenza: gli altri suggerimenti aspettano
-	if pool.has("view") and not seen.has("view") and near == 0 and out_t <= 3.0:
-		return
 	for id in pool:
 		if not seen.has(id) and _wanted(m, id, near):
 			cur = id
 			cur_t = 0.0
 			done_t = -1.0
 			return
+
+
+## la bolla si e' aperta: la prima volta il tempo si ferma finche' non si lancia l'oggetto
+static func teach_throw(m, b: ChronoBubble) -> void:
+	if frozen != null or m.persist.has(THROW_FLAG) or (m.testing and not OS.get_cmdline_user_args().has("--tutotest")):
+		return
+	m.persist[THROW_FLAG] = true
+	frozen = b
+	m.msg_t = 0.0      # l avviso in alto direbbe la stessa cosa
+	Engine.time_scale = STOP
+
+
+static func unfreeze() -> void:
+	frozen = null
+	Engine.time_scale = 1.0
+
+
+## a tempo fermo contano solo il tasto del Cronotone (lancia) e la pausa; vero se l'evento va consumato
+static func throw_input(m, ev: InputEvent) -> bool:
+	if not is_instance_valid(frozen) or m.state != "play":
+		unfreeze()
+		return false
+	if ev.is_action_pressed("summon"):
+		var b := frozen
+		unfreeze()
+		if b.try_throw() and b.throw_enemy == null:
+			# nessun bersaglio agganciato: va sul nemico piu' vicino a tiro
+			var best: float = ChronoBubble.THROW_MAX_RANGE
+			for e in m.enemies:
+				if is_instance_valid(e) and not e.dying and e.position.distance_to(m.player.position) < best:
+					best = e.position.distance_to(m.player.position)
+					b.throw_enemy = e
+		return true
+	if (ev is InputEventKey and ev.keycode == KEY_ESCAPE) or (ev is InputEventJoypadButton and ev.button_index == JOY_BUTTON_START):
+		unfreeze()
+		return false
+	return ev is InputEventKey or ev is InputEventJoypadButton or ev is InputEventMouseButton
 
 
 ## tasto di un'azione per il dispositivo in uso
@@ -225,8 +259,6 @@ static func tip(m, id: String) -> Array:
 			return [[_key(m, "camera_zoom")], "ZOOM DELLA CAMERA"]
 		"rally":
 			return [[_key(m, "attack"), _key(m, "heavy")], "ORDINI: MANDA / RICHIAMA"]
-		"view":
-			return [[_key(m, "view")], "PRIMA PERSONA (E RITORNO)"]
 		"zoom":
 			return [[_key(m, "zoom")], "ZOOM ORDA / TATTICA"]
 		"map":
@@ -248,9 +280,10 @@ static func _badge(hud, x: float, cy: float, w: float, edge: Color, a: float) ->
 
 static func draw(hud) -> void:
 	var m = hud.main
-	if cur == "" or m.state != "play" or m.inv_open or m.side_scroll_active or m.ufo != null:
+	var stopped := is_instance_valid(frozen)
+	if (cur == "" and not stopped) or m.state != "play" or m.inv_open or m.side_scroll_active or m.ufo != null:
 		return
-	var t := tip(m, cur)
+	var t := [[_key(m, "summon")], "PREMI ANCORA: SCAGLIA L'OGGETTO CONTRO I NEMICI"] if stopped else tip(m, cur)
 	var keys: Array = t[0]
 	var font: Font = hud.font
 	var widths: Array = []
@@ -262,11 +295,14 @@ static func draw(hud) -> void:
 		total += bw + 4.0
 	total += 3.0 + font.get_string_size(str(t[1]), HORIZONTAL_ALIGNMENT_LEFT, -1, 9).x
 	var size: Vector2 = hud.size
-	var a := clampf(cur_t * 4.0, 0.0, 1.0)
+	var a := 1.0 if stopped else clampf(cur_t * 4.0, 0.0, 1.0)
+	var beat := Time.get_ticks_msec() / 1000.0 if stopped else cur_t       # a tempo fermo il cerchio pulsa lo stesso
 	var x := roundf((size.x - total) / 2.0)
 	var cy := roundf(size.y * 0.82 + (1.0 - a) * 6.0)
-	var done := done_t >= 0.0
-	var edge := Color(0.45, 1.0, 0.55) if done else Color(1.0, 0.82, 0.35).lerp(Color.WHITE, 0.35 + 0.35 * sin(cur_t * 6.0))
+	if stopped:
+		hud.draw_rect(Rect2(0, cy - 17.0, size.x, 34.0), Color(0, 0, 0, 0.7))
+	var done := done_t >= 0.0 and not stopped
+	var edge := Color(0.45, 1.0, 0.55) if done else Color(1.0, 0.82, 0.35).lerp(Color.WHITE, 0.35 + 0.35 * sin(beat * 6.0))
 	for i in keys.size():
 		var bw: float = widths[i]
 		_badge(hud, x, cy, bw, edge, a)

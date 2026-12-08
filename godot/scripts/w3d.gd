@@ -2901,26 +2901,33 @@ func _lamp_post(o: W3DBuilder, p: Vector2, lamps: Array, cols: Array) -> void:
 
 
 func _lamp_post_d(o: W3DBuilder, p: Vector2, lamps: Array, cols: Array) -> void:
-	# lampione disegnato (5 dic): palo storto su un piede di pietra, braccio piegato, lanterna accesa appesa
+	# torcia su palo (7 dic): palo di legno, cesto di ferro e fiamma in cima. Niente braccio: dall'alto sembrava
+	# un lampione stradale
 	var rl := RandomNumberGenerator.new()
 	rl.seed = hash(Vector2i(roundi(p.x * 10.0), roundi(p.y * 10.0))) ^ o.rn.randi()
 	var b := Vector3(p.x, 0, p.y)
-	var lean := Vector3(rl.randf_range(-0.12, 0.12), 0, rl.randf_range(-0.12, 0.12))
+	var lean := Vector3(rl.randf_range(-0.08, 0.08), 0, rl.randf_range(-0.08, 0.08))
+	var legno := Color(0.3, 0.19, 0.11)
 	var ferro := Color(0.12, 0.1, 0.08)
 	o.parte("piede")
-	o.tubo([b, b + Vector3(0, 0.38, 0)], [0.26, 0.19], 6, Color(0.24, 0.23, 0.24), 0.1)
+	o.tubo([b, b + Vector3(0, 0.3, 0)], [0.32, 0.22], 6, Color(0.27, 0.25, 0.24), 0.1)
 	o.parte("palo")
-	o.tubo([b, b + Vector3(0, 1.4, 0) + lean * 0.5, b + Vector3(0, 2.9, 0) + lean], [0.11, 0.09, 0.07], 5, ferro, 0.1)
-	var top := b + Vector3(0, 2.85, 0) + lean
-	var dir := Vector3(1, 0, 0).rotated(Vector3.UP, rl.randf() * TAU)
-	var lan := top + dir * 0.7 + Vector3(0, -0.45, 0)
-	o.parte("braccio")
-	o.tubo([top, top + dir * 0.4 + Vector3(0, 0.18, 0), top + dir * 0.7 + Vector3(0, 0.02, 0)], [0.05, 0.045, 0.04], 4, ferro, 0.1)
-	o.parte("lanterna")
-	o.box(Transform3D(Basis(Vector3.UP, rl.randf() * 0.5), lan), Vector3(0.3, 0.38, 0.3), Color(0.95, 0.8, 0.55, 0.15), 0.0, 8)
-	o.tubo([lan + Vector3(0, 0.19, 0), lan + Vector3(0, 0.42, 0)], [0.27, 0.0], 4, ferro, 0.08)
-	o.tubo([lan + Vector3(0, -0.19, 0), lan + Vector3(0, -0.25, 0)], [0.2, 0.16], 4, ferro, 0.05)
-	lamps.append(Vector4(lan.x, lan.y, lan.z, 1.5))
+	var top := b + Vector3(0, 2.0, 0) + lean
+	o.tubo([b, b + Vector3(0, 1.0, 0) + lean * 0.4, top], [0.15, 0.13, 0.11], 5, legno, 0.14)
+	o.parte("cesto")
+	o.tubo([top, top + Vector3(0, 0.28, 0)], [0.12, 0.27], 6, ferro, 0.08)
+	var giro := rl.randf() * TAU
+	for k in 4:
+		var d := Vector3(1, 0, 0).rotated(Vector3.UP, giro + TAU * k / 4.0)
+		o.tubo([top + Vector3(0, 0.22, 0) + d * 0.25, top + Vector3(0, 0.56, 0) + d * 0.33], [0.04, 0.015], 4, ferro, 0.06)
+	o.parte("fiamma")
+	var f0 := top + Vector3(0, 0.28, 0)
+	o.tubo([f0, f0 + Vector3(0, 0.18, 0), f0 + Vector3(rl.randf_range(-0.08, 0.08), 0.62, rl.randf_range(-0.08, 0.08))], [0.2, 0.17, 0.0], 5, Color(1.0, 0.45, 0.08, 0.15), 0.12)
+	for k in 3:
+		var d2 := Vector3(1, 0, 0).rotated(Vector3.UP, giro + 0.6 + TAU * k / 3.0)
+		o.tubo([f0 + d2 * 0.13, f0 + d2 * 0.22 + Vector3(0, rl.randf_range(0.3, 0.45), 0)], [0.09, 0.0], 4, Color(0.95, 0.28, 0.05, 0.15), 0.1)
+	o.tubo([f0 + Vector3(0, 0.1, 0), f0 + Vector3(0, 0.5, 0)], [0.1, 0.0], 4, Color(1.0, 0.85, 0.35, 0.15), 0.0)
+	lamps.append(Vector4(top.x, top.y + 0.5, top.z, 1.5))
 	cols.append(["c", p, 0.3])
 
 

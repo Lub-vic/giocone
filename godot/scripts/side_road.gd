@@ -150,6 +150,20 @@ func camera(sk: W3DSkin, dt: float) -> void:
 	var jolt := play.shake * 0.35 if play != null else 0.0
 	var lift := maxf(0.0, play.h) * 0.35 if play != null else 0.0
 	var want_y: float = sk.elev_at(point(s).x / Game.TS, point(s).y / Game.TS)
+	# durante lo stormo la camera sta ferma sull'arena e guarda piu' in alto
+	if play != null and play.stormo != null and play.stormo.penned():
+		var mid: float = play.stormo.center * Game.TS
+		want_dir = heading(mid, TURN_SPAN)
+		want_at = point(mid) / Game.TS
+		want_y = sk.elev_at(want_at.x, want_at.y)
+		lift = 2.2
+	# nel duello la camera e' quella di sempre, solo ferma sul ring: da vicino le figure perdono (8 dic)
+	if play != null and play.duello != null and play.duello.active():
+		var ring: float = play.duello.center * Game.TS
+		want_dir = heading(ring, TURN_SPAN)
+		want_at = point(ring) / Game.TS
+		want_y = sk.elev_at(want_at.x, want_at.y)
+		lift = 0.0
 	if not cam_ready:
 		cam_dir = want_dir
 		cam_at = want_at
