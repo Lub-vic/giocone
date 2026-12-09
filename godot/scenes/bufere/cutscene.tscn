@@ -1,16 +1,16 @@
-[gd_scene format=4]
+[gd_scene format=4 uid="uid://b310nrvcv4rio"]
 
-[ext_resource type="Script" path="res://scripts/bufere_cine.gd" id="1_r71df"]
-[ext_resource type="Script" path="res://scripts/vista_mondo.gd" id="2_sh0iy"]
-[ext_resource type="Shader" path="res://shaders/fumo_banco.gdshader" id="3_6t4o3"]
+[ext_resource type="Script" uid="uid://yk0iiefarov6" path="res://scripts/bufere_cine.gd" id="1_r71df"]
+[ext_resource type="Script" uid="uid://v5h28e038ccl" path="res://scripts/vista_mondo.gd" id="2_sh0iy"]
+[ext_resource type="Shader" uid="uid://1fotxax330d3" path="res://shaders/fumo_banco.gdshader" id="3_6t4o3"]
 [ext_resource type="PackedScene" path="res://scenes/personaggi/contadino.tscn" id="4_6ew37"]
 [ext_resource type="PackedScene" path="res://scenes/personaggi/fabbro.tscn" id="5_6huvm"]
 [ext_resource type="PackedScene" path="res://scenes/personaggi/furia_tuono.tscn" id="6_u5o2c"]
 [ext_resource type="PackedScene" path="res://scenes/personaggi/furia_pioggia.tscn" id="7_bfnwe"]
 [ext_resource type="PackedScene" path="res://scenes/personaggi/furia_lampo.tscn" id="8_04701"]
-[ext_resource type="Shader" path="res://shaders/disegno_linea.gdshader" id="9_gg5tp"]
-[ext_resource type="Shader" path="res://shaders/disegno.gdshader" id="10_23323"]
-[ext_resource type="Shader" path="res://shaders/pellicola_sporca.gdshader" id="11_77sya"]
+[ext_resource type="Shader" uid="uid://dowvxi5xiymf2" path="res://shaders/disegno_linea.gdshader" id="9_gg5tp"]
+[ext_resource type="Shader" uid="uid://ccv1lta7vqhs5" path="res://shaders/disegno.gdshader" id="10_23323"]
+[ext_resource type="Shader" uid="uid://c8jv0np4w8nli" path="res://shaders/pellicola_sporca.gdshader" id="11_77sya"]
 
 [sub_resource type="Environment" id="Environment_u754q"]
 background_mode = 1
@@ -851,7 +851,7 @@ shader_parameter/scala = Vector2(2.4, 1.2)
 shader_parameter/vento = Vector2(0.12, 0.01)
 shader_parameter/seme = 0.0
 shader_parameter/morbido = 0.8
-shader_parameter/tempo = null
+shader_parameter/tempo = 0.0
 
 [sub_resource type="QuadMesh" id="QuadMesh_cbwkf"]
 size = Vector2(11, 2.6)
@@ -866,7 +866,7 @@ shader_parameter/scala = Vector2(2.4, 1.2)
 shader_parameter/vento = Vector2(0.12, 0.01)
 shader_parameter/seme = 7.3
 shader_parameter/morbido = 0.8
-shader_parameter/tempo = null
+shader_parameter/tempo = 0.0
 
 [sub_resource type="QuadMesh" id="QuadMesh_bj0ed"]
 size = Vector2(11, 2.6)
@@ -881,7 +881,7 @@ shader_parameter/scala = Vector2(2.4, 1.2)
 shader_parameter/vento = Vector2(0.12, 0.01)
 shader_parameter/seme = 14.6
 shader_parameter/morbido = 0.8
-shader_parameter/tempo = null
+shader_parameter/tempo = 0.0
 
 [sub_resource type="QuadMesh" id="QuadMesh_6xsnm"]
 size = Vector2(11, 2.6)
@@ -896,7 +896,7 @@ shader_parameter/scala = Vector2(2.4, 1.2)
 shader_parameter/vento = Vector2(0.12, 0.01)
 shader_parameter/seme = 21.9
 shader_parameter/morbido = 0.8
-shader_parameter/tempo = null
+shader_parameter/tempo = 0.0
 
 [sub_resource type="QuadMesh" id="QuadMesh_mqn66"]
 size = Vector2(11, 2.6)
@@ -4224,11 +4224,11 @@ shader_parameter/fade_a = 54.0
 shader_parameter/fade_b = 72.0
 shader_parameter/hero_glow = 1.0
 shader_parameter/lamp_cap = 0.0
-shader_parameter/lamps = null
-shader_parameter/lamp_col = null
-shader_parameter/dramma = null
-shader_parameter/chiave = null
-shader_parameter/filo = null
+shader_parameter/lamps = PackedVector4Array(0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0)
+shader_parameter/lamp_col = PackedVector3Array(0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0)
+shader_parameter/dramma = 0.0
+shader_parameter/chiave = Vector3(1, 0.3, 0.3)
+shader_parameter/filo = Vector3(0, 0, 0)
 
 [sub_resource type="ArrayMesh" id="ArrayMesh_4gm3d"]
 _surfaces = [{
@@ -4260,11 +4260,11 @@ shader_parameter/fade_a = 54.0
 shader_parameter/fade_b = 72.0
 shader_parameter/hero_glow = 1.0
 shader_parameter/lamp_cap = 0.0
-shader_parameter/lamps = null
-shader_parameter/lamp_col = null
-shader_parameter/dramma = null
-shader_parameter/chiave = null
-shader_parameter/filo = null
+shader_parameter/lamps = PackedVector4Array(0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0)
+shader_parameter/lamp_col = PackedVector3Array(0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0)
+shader_parameter/dramma = 0.0
+shader_parameter/chiave = Vector3(1, 0.3, 0.3)
+shader_parameter/filo = Vector3(0, 0, 0)
 
 [sub_resource type="ArrayMesh" id="ArrayMesh_pyjto"]
 _surfaces = [{
@@ -4296,11 +4296,11 @@ shader_parameter/fade_a = 54.0
 shader_parameter/fade_b = 72.0
 shader_parameter/hero_glow = 1.0
 shader_parameter/lamp_cap = 0.0
-shader_parameter/lamps = null
-shader_parameter/lamp_col = null
-shader_parameter/dramma = null
-shader_parameter/chiave = null
-shader_parameter/filo = null
+shader_parameter/lamps = PackedVector4Array(0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0)
+shader_parameter/lamp_col = PackedVector3Array(0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0)
+shader_parameter/dramma = 0.0
+shader_parameter/chiave = Vector3(1, 0.3, 0.3)
+shader_parameter/filo = Vector3(0, 0, 0)
 
 [sub_resource type="ArrayMesh" id="ArrayMesh_r2lwp"]
 _surfaces = [{
@@ -4351,11 +4351,11 @@ shader_parameter/fade_a = 54.0
 shader_parameter/fade_b = 72.0
 shader_parameter/hero_glow = 1.0
 shader_parameter/lamp_cap = 0.0
-shader_parameter/lamps = null
-shader_parameter/lamp_col = null
-shader_parameter/dramma = null
-shader_parameter/chiave = null
-shader_parameter/filo = null
+shader_parameter/lamps = PackedVector4Array(0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0)
+shader_parameter/lamp_col = PackedVector3Array(0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0)
+shader_parameter/dramma = 0.0
+shader_parameter/chiave = Vector3(1, 0.3, 0.3)
+shader_parameter/filo = Vector3(0, 0, 0)
 
 [sub_resource type="ArrayMesh" id="ArrayMesh_avtg0"]
 _surfaces = [{
@@ -4387,11 +4387,11 @@ shader_parameter/fade_a = 54.0
 shader_parameter/fade_b = 72.0
 shader_parameter/hero_glow = 1.0
 shader_parameter/lamp_cap = 0.0
-shader_parameter/lamps = null
-shader_parameter/lamp_col = null
-shader_parameter/dramma = null
-shader_parameter/chiave = null
-shader_parameter/filo = null
+shader_parameter/lamps = PackedVector4Array(0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0)
+shader_parameter/lamp_col = PackedVector3Array(0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0)
+shader_parameter/dramma = 0.0
+shader_parameter/chiave = Vector3(1, 0.3, 0.3)
+shader_parameter/filo = Vector3(0, 0, 0)
 
 [sub_resource type="ArrayMesh" id="ArrayMesh_s6vjc"]
 _surfaces = [{
@@ -4423,11 +4423,11 @@ shader_parameter/fade_a = 54.0
 shader_parameter/fade_b = 72.0
 shader_parameter/hero_glow = 1.0
 shader_parameter/lamp_cap = 0.0
-shader_parameter/lamps = null
-shader_parameter/lamp_col = null
-shader_parameter/dramma = null
-shader_parameter/chiave = null
-shader_parameter/filo = null
+shader_parameter/lamps = PackedVector4Array(0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0)
+shader_parameter/lamp_col = PackedVector3Array(0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0)
+shader_parameter/dramma = 0.0
+shader_parameter/chiave = Vector3(1, 0.3, 0.3)
+shader_parameter/filo = Vector3(0, 0, 0)
 
 [sub_resource type="ArrayMesh" id="ArrayMesh_ywd47"]
 _surfaces = [{
@@ -4478,11 +4478,11 @@ shader_parameter/fade_a = 54.0
 shader_parameter/fade_b = 72.0
 shader_parameter/hero_glow = 1.0
 shader_parameter/lamp_cap = 0.0
-shader_parameter/lamps = null
-shader_parameter/lamp_col = null
-shader_parameter/dramma = null
-shader_parameter/chiave = null
-shader_parameter/filo = null
+shader_parameter/lamps = PackedVector4Array(0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0)
+shader_parameter/lamp_col = PackedVector3Array(0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0)
+shader_parameter/dramma = 0.0
+shader_parameter/chiave = Vector3(1, 0.3, 0.3)
+shader_parameter/filo = Vector3(0, 0, 0)
 
 [sub_resource type="ArrayMesh" id="ArrayMesh_cbysm"]
 _surfaces = [{
@@ -4514,11 +4514,11 @@ shader_parameter/fade_a = 54.0
 shader_parameter/fade_b = 72.0
 shader_parameter/hero_glow = 1.0
 shader_parameter/lamp_cap = 0.0
-shader_parameter/lamps = null
-shader_parameter/lamp_col = null
-shader_parameter/dramma = null
-shader_parameter/chiave = null
-shader_parameter/filo = null
+shader_parameter/lamps = PackedVector4Array(0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0)
+shader_parameter/lamp_col = PackedVector3Array(0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0)
+shader_parameter/dramma = 0.0
+shader_parameter/chiave = Vector3(1, 0.3, 0.3)
+shader_parameter/filo = Vector3(0, 0, 0)
 
 [sub_resource type="ArrayMesh" id="ArrayMesh_r3xgc"]
 _surfaces = [{
@@ -4550,11 +4550,11 @@ shader_parameter/fade_a = 54.0
 shader_parameter/fade_b = 72.0
 shader_parameter/hero_glow = 1.0
 shader_parameter/lamp_cap = 0.0
-shader_parameter/lamps = null
-shader_parameter/lamp_col = null
-shader_parameter/dramma = null
-shader_parameter/chiave = null
-shader_parameter/filo = null
+shader_parameter/lamps = PackedVector4Array(0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0)
+shader_parameter/lamp_col = PackedVector3Array(0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0)
+shader_parameter/dramma = 0.0
+shader_parameter/chiave = Vector3(1, 0.3, 0.3)
+shader_parameter/filo = Vector3(0, 0, 0)
 
 [sub_resource type="ArrayMesh" id="ArrayMesh_1o0ot"]
 _surfaces = [{
@@ -4570,9 +4570,24 @@ _surfaces = [{
 
 [sub_resource type="ShaderMaterial" id="ShaderMaterial_rapj6"]
 shader = ExtResource("11_77sya")
-shader_parameter/vignetta = null
-shader_parameter/colore = null
-shader_parameter/alone = null
+shader_parameter/vignetta = 0.75
+shader_parameter/colore = 0.72
+shader_parameter/alone = 0.55
+
+[sub_resource type="Animation" id="Animation_r71df"]
+length = 0.001
+tracks/0/type = "value"
+tracks/0/imported = false
+tracks/0/enabled = true
+tracks/0/path = NodePath("FumoVerde/Bagliore:light_energy")
+tracks/0/interp = 1
+tracks/0/loop_wrap = true
+tracks/0/keys = {
+"times": PackedFloat32Array(0),
+"transitions": PackedFloat32Array(1),
+"update": 0,
+"values": [5.0]
+}
 
 [sub_resource type="Animation" id="Animation_o7tmy"]
 length = 19.4
@@ -5051,7 +5066,7 @@ tracks/39/path = NodePath("FumoVerde:visible")
 tracks/39/interp = 1
 tracks/39/loop_wrap = true
 tracks/39/keys = {
-"times": PackedFloat32Array(0, 1, 2.6258066),
+"times": PackedFloat32Array(0, 1, 3.8666666),
 "transitions": PackedFloat32Array(1, 1, 1),
 "update": 1,
 "values": [false, true, false]
@@ -5075,7 +5090,7 @@ tracks/41/path = NodePath("FumoVerde:scale")
 tracks/41/interp = 1
 tracks/41/loop_wrap = true
 tracks/41/keys = {
-"times": PackedFloat32Array(1, 1.15, 2.6258066),
+"times": PackedFloat32Array(1, 1.15, 3.8666666),
 "transitions": PackedFloat32Array(1, 1, 1),
 "update": 0,
 "values": [Vector3(0.15, 0.15, 0.15), Vector3(1.15, 1.15, 1.15), Vector3(0.7, 0.3, 0.7)]
@@ -9986,7 +10001,7 @@ tracks/450/keys = {
 "times": PackedFloat32Array(0.9916667, 1.018, 1.06, 1.108, 1.1767857, 1.8946428, 1.9290322, 1.9967742, 2.0741935, 2.1903226, 4.8942857, 4.927, 4.99, 5.062, 5.17, 7.817619, 7.842381, 7.885714, 7.935238, 8.009523, 8.99381, 9.03, 9.1, 9.18, 9.3, 13.236363, 13.272727, 13.336364, 13.409091, 13.518182),
 "transitions": PackedFloat32Array(1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1),
 "update": 0,
-"values": [0.0, 0.09, -0.063, 0.036, 0.0, 0.0, 0.07, -0.049, 0.028000000000000004, 0.0, 0.0, 0.14, -0.098, 0.05600000000000001, 0.0, 0.0, 0.08, -0.055999999999999994, 0.032, 0.0, 0.0, 0.07, -0.049, 0.028000000000000004, 0.0, 0.0, 0.025, -0.017499999999999998, 0.010000000000000002, 0.0]
+"values": [0.0, 0.09, -0.063, 0.036, 0.0, 0.0, 0.07, -0.049, 0.028, 0.0, 0.0, 0.14, -0.098, 0.05600000000000001, 0.0, 0.0, 0.08, -0.05599999999999999, 0.032, 0.0, 0.0, 0.07, -0.049, 0.028, 0.0, 0.0, 0.025, -0.01749999999999999, 0.01, 0.0]
 }
 tracks/451/type = "value"
 tracks/451/imported = false
@@ -10056,9 +10071,22 @@ tracks/453/keys = {
 "method": &"suono"
 }]
 }
+tracks/454/type = "value"
+tracks/454/imported = false
+tracks/454/enabled = true
+tracks/454/path = NodePath("FumoVerde/Bagliore:light_energy")
+tracks/454/interp = 1
+tracks/454/loop_wrap = true
+tracks/454/keys = {
+"times": PackedFloat32Array(0.99, 3.41),
+"transitions": PackedFloat32Array(1, 1),
+"update": 0,
+"values": [5.0, 0.0]
+}
 
 [sub_resource type="AnimationLibrary" id="AnimationLibrary_iiech"]
 _data = {
+&"RESET": SubResource("Animation_r71df"),
 &"entrata": SubResource("Animation_o7tmy")
 }
 
@@ -10099,6 +10127,7 @@ light_energy = 1.4
 omni_range = 5.5
 
 [node name="Anteprima" type="Node3D" parent="." unique_id=1530389657]
+top_level = true
 script = ExtResource("2_sh0iy")
 raggio_blocchi = 2
 nomi = false
@@ -11883,74 +11912,73 @@ mesh = SubResource("QuadMesh_mqn66")
 
 [node name="Rissa" type="Node3D" parent="." unique_id=854576433]
 
-[node name="Discepolo0" type="Node3D" parent="Rissa" unique_id=582814981 instance=ExtResource("4_6ew37")]
-transform = Transform3D(-4.371139e-08, 0, 1, 0, 1, 0, -1, 0, -4.371139e-08, -1.85, 0, -7)
+[node name="Discepolo0" parent="Rissa" unique_id=582814981 instance=ExtResource("4_6ew37")]
+transform = Transform3D(0.76482505, 0, 0.644238, 0, 1, 0, -0.644238, 0, 0.76482505, -1.6735355, 0, -7)
 
-[node name="Discepolo1" type="Node3D" parent="Rissa" unique_id=847124275 instance=ExtResource("5_6huvm")]
-transform = Transform3D(-4.371139e-08, 0, -1, 0, 1, 0, 1, 0, -4.371139e-08, -1.15, 0, -7)
+[node name="Discepolo1" parent="Rissa" unique_id=847124275 instance=ExtResource("5_6huvm")]
+transform = Transform3D(0.82562864, 0, -0.5642139, 0, 1, 0, 0.5642139, 0, 0.82562864, -1.15, 0, -7)
 
-[node name="Discepolo2" type="Node3D" parent="Rissa" unique_id=502324712 instance=ExtResource("4_6ew37")]
-transform = Transform3D(-4.371139e-08, 0, 1, 0, 1, 0, -1, 0, -4.371139e-08, -0.35, 0, -7.55)
+[node name="Discepolo2" parent="Rissa" unique_id=502324712 instance=ExtResource("4_6ew37")]
+transform = Transform3D(0.73584837, 0, 0.6771464, 0, 1, 0, -0.6771464, 0, 0.73584837, -0.1740478, 0, -7.55)
 
-[node name="Discepolo3" type="Node3D" parent="Rissa" unique_id=1804836957 instance=ExtResource("5_6huvm")]
-transform = Transform3D(-4.371139e-08, 0, -1, 0, 1, 0, 1, 0, -4.371139e-08, 0.35, 0, -7.55)
+[node name="Discepolo3" parent="Rissa" unique_id=1804836957 instance=ExtResource("5_6huvm")]
+transform = Transform3D(0.6685915, 0, -0.74362993, 0, 1, 0, 0.74362993, 0, 0.6685915, 0.17321874, 0, -7.55)
 
-[node name="Discepolo4" type="Node3D" parent="Rissa" unique_id=1809701116 instance=ExtResource("4_6ew37")]
-transform = Transform3D(-4.371139e-08, 0, 1, 0, 1, 0, -1, 0, -4.371139e-08, 1.15, 0, -8.1)
+[node name="Discepolo4" parent="Rissa" unique_id=1809701116 instance=ExtResource("4_6ew37")]
+transform = Transform3D(0.7574474, 0, 0.65289617, 0, 1, 0, -0.65289617, 0, 0.7574474, 1.15, 0, -8.1)
 
-[node name="Discepolo5" type="Node3D" parent="Rissa" unique_id=1920052183 instance=ExtResource("5_6huvm")]
-transform = Transform3D(-4.371139e-08, 0, -1, 0, 1, 0, 1, 0, -4.371139e-08, 1.85, 0, -8.1)
+[node name="Discepolo5" parent="Rissa" unique_id=1920052183 instance=ExtResource("5_6huvm")]
+transform = Transform3D(0.81754565, 0, -0.5758638, 0, 1, 0, 0.5758638, 0, 0.81754565, 1.6738408, 0, -8.1)
 
-[node name="Discepolo6" type="Node3D" parent="Rissa" unique_id=610754861 instance=ExtResource("4_6ew37")]
-transform = Transform3D(-4.371139e-08, 0, 1, 0, 1, 0, -1, 0, -4.371139e-08, -1.85, 0, -8.65)
+[node name="Discepolo6" parent="Rissa" unique_id=610754861 instance=ExtResource("4_6ew37")]
+transform = Transform3D(0.7688358, 0, 0.6394463, 0, 1, 0, -0.6394463, 0, 0.7688358, -1.85, 0, -8.65)
 
-[node name="Discepolo7" type="Node3D" parent="Rissa" unique_id=1838997081 instance=ExtResource("5_6huvm")]
-transform = Transform3D(-4.371139e-08, 0, -1, 0, 1, 0, 1, 0, -4.371139e-08, -1.15, 0, -8.65)
+[node name="Discepolo7" parent="Rissa" unique_id=1838997081 instance=ExtResource("5_6huvm")]
+transform = Transform3D(0.7071823, 0, -0.70703125, 0, 1, 0, 0.70703125, 0, 0.7071823, -1.3253728, 0, -8.65)
 
-[node name="Discepolo8" type="Node3D" parent="Rissa" unique_id=1954986236 instance=ExtResource("4_6ew37")]
-transform = Transform3D(-4.371139e-08, 0, 1, 0, 1, 0, -1, 0, -4.371139e-08, -0.35, 0, -9.2)
+[node name="Discepolo8" parent="Rissa" unique_id=1954986236 instance=ExtResource("4_6ew37")]
+transform = Transform3D(0.6909942, 0, 0.7228603, 0, 1, 0, -0.7228603, 0, 0.6909942, -0.174341, 0, -9.2)
 
-[node name="Discepolo9" type="Node3D" parent="Rissa" unique_id=684403641 instance=ExtResource("5_6huvm")]
-transform = Transform3D(-4.371139e-08, 0, -1, 0, 1, 0, 1, 0, -4.371139e-08, 0.35, 0, -9.2)
+[node name="Discepolo9" parent="Rissa" unique_id=684403641 instance=ExtResource("5_6huvm")]
+transform = Transform3D(0.7077515, 0, -0.7064615, 0, 1, 0, 0.7064615, 0, 0.7077515, 0.35, 0, -9.2)
 
-[node name="Discepolo10" type="Node3D" parent="Rissa" unique_id=971973772 instance=ExtResource("4_6ew37")]
-transform = Transform3D(-4.371139e-08, 0, 1, 0, 1, 0, -1, 0, -4.371139e-08, 1.15, 0, -9.75)
+[node name="Discepolo10" parent="Rissa" unique_id=971973772 instance=ExtResource("4_6ew37")]
+transform = Transform3D(0.85926515, 0, 0.5115305, 0, 1, 0, -0.5115305, 0, 0.85926515, 1.3268713, 0, -9.75)
 
-[node name="Discepolo11" type="Node3D" parent="Rissa" unique_id=95248373 instance=ExtResource("5_6huvm")]
-transform = Transform3D(-4.371139e-08, 0, -1, 0, 1, 0, 1, 0, -4.371139e-08, 1.85, 0, -9.75)
+[node name="Discepolo11" parent="Rissa" unique_id=95248373 instance=ExtResource("5_6huvm")]
+transform = Transform3D(0.6942677, 0, -0.7197169, 0, 1, 0, 0.7197169, 0, 0.6942677, 1.85, 0, -9.75)
 
 [node name="Tuono" type="Node3D" parent="." unique_id=2054644687]
-visible = false
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 1.110667, 0.7946665)
 
 [node name="Giro" type="Node3D" parent="Tuono" unique_id=1659607820]
-transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0.65, 0)
+transform = Transform3D(1, 0, 0, 0, -0.079812944, 0.99680984, 0, -0.99680984, -0.079812944, 0, 0.65, 0)
 
-[node name="Figura" type="Node3D" parent="Tuono/Giro" unique_id=71032138 instance=ExtResource("6_u5o2c")]
+[node name="Figura" parent="Tuono/Giro" unique_id=71032138 instance=ExtResource("6_u5o2c")]
 transform = Transform3D(-1, 0, -8.742278e-08, 0, 1, 0, 8.742278e-08, 0, -1, 0, -0.65, 0)
 
 [node name="Pioggia" type="Node3D" parent="." unique_id=1970978988]
-transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0.85, 0, 0)
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 1.5, 7, 0)
 visible = false
 
 [node name="Giro" type="Node3D" parent="Pioggia" unique_id=182115263]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0.65, 0)
 
-[node name="Figura" type="Node3D" parent="Pioggia/Giro" unique_id=1240421811 instance=ExtResource("7_bfnwe")]
+[node name="Figura" parent="Pioggia/Giro" unique_id=1240421811 instance=ExtResource("7_bfnwe")]
 transform = Transform3D(-1, 0, -8.742278e-08, 0, 1, 0, 8.742278e-08, 0, -1, 0, -0.65, 0)
 
 [node name="Lampo" type="Node3D" parent="." unique_id=1510326247]
-transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -0.85, 0, 0)
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -1.5, 4.2, 0)
 visible = false
 
 [node name="Giro" type="Node3D" parent="Lampo" unique_id=232903618]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0.65, 0)
 
-[node name="Figura" type="Node3D" parent="Lampo/Giro" unique_id=1967727744 instance=ExtResource("8_04701")]
+[node name="Figura" parent="Lampo/Giro" unique_id=1967727744 instance=ExtResource("8_04701")]
 transform = Transform3D(-1, 0, -8.742278e-08, 0, 1, 0, 8.742278e-08, 0, -1, 0, -0.65, 0)
 
 [node name="FumoVerde" type="Node3D" parent="." unique_id=461643263]
-transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0, 1.1)
-visible = false
+transform = Transform3D(1.1185275, 0, 0, 0, 1.0905521, 0, 0, 0, 1.1185275, 0, 0, 1.1)
 
 [node name="Sbuffo" type="MeshInstance3D" parent="FumoVerde" unique_id=1082994528]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0.17405331, 0.47742632, -0.26953563)
@@ -12259,8 +12287,7 @@ light_energy = 5.0
 omni_range = 7.0
 
 [node name="FumoGrigio" type="Node3D" parent="." unique_id=1719559243]
-transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0.7, 1.1)
-visible = false
+transform = Transform3D(1.0006061, 0, 0, 0, 1.0006061, 0, 0, 0, 1.0006061, 0, 0.6354431, 1.1)
 
 [node name="Sbuffo" type="MeshInstance3D" parent="FumoGrigio" unique_id=714648514]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0.531266, 0.3701235, -0.10185373)
@@ -12443,7 +12470,7 @@ material_override = SubResource("StandardMaterial3D_wlk08")
 mesh = SubResource("SphereMesh_sld1n")
 
 [node name="Crepa" type="Node3D" parent="." unique_id=1433614550]
-transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 1.5, 0, 0)
+transform = Transform3D(0.3, 0, 0, 0, 2.5, 0, 0, 0, 0.3, 1.5, 0, 0)
 visible = false
 
 [node name="Lastra" type="MeshInstance3D" parent="Crepa" unique_id=123332597]
@@ -12557,7 +12584,7 @@ material_override = SubResource("StandardMaterial3D_wt6u8")
 mesh = SubResource("BoxMesh_s37pg")
 
 [node name="Polvere" type="Node3D" parent="." unique_id=854594071]
-transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 1.5, 0, 0)
+transform = Transform3D(0.4, 0, 0, 0, 0.4, 0, 0, 0, 0.4, 1.5, 0, 0)
 visible = false
 
 [node name="Sbuffo" type="MeshInstance3D" parent="Polvere" unique_id=1709992051]
@@ -15933,165 +15960,204 @@ omni_range = 3.0
 
 [node name="ScheggeScoppio" type="Node3D" parent="." unique_id=12909427]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0, 1.1)
-visible = false
 
 [node name="Scheggia" type="MeshInstance3D" parent="ScheggeScoppio" unique_id=215122764]
+transform = Transform3D(0.99124694, -0.10976272, -0.0733597, 0, 0.5556676, -0.83140457, 0.13202083, 0.82412726, 0.5508038, -0.78548336, 0.85501707, 0.15147723)
 material_override = SubResource("StandardMaterial3D_lbl8p")
 mesh = SubResource("BoxMesh_1d0ab")
 
 [node name="Scheggia2" type="MeshInstance3D" parent="ScheggeScoppio" unique_id=173271678]
+transform = Transform3D(0.06053941, 0.76693887, 0.6388582, 0, 0.6400322, -0.76834816, -0.9981658, 0.046515346, 0.03874717, -0.21404874, 0.9265194, -1.1153152)
 material_override = SubResource("StandardMaterial3D_lbl8p")
 mesh = SubResource("BoxMesh_ibduv")
 
 [node name="Scheggia3" type="MeshInstance3D" parent="ScheggeScoppio" unique_id=404788983]
+transform = Transform3D(-0.46961725, -0.03577887, -0.88214487, 0, -0.9991785, 0.04052563, -0.88287014, 0.019031534, 0.46923146, 0.015264306, 1.1257035, -1.4857452)
 material_override = SubResource("StandardMaterial3D_lbl8p")
 mesh = SubResource("BoxMesh_u6gbi")
 
 [node name="Scheggia4" type="MeshInstance3D" parent="ScheggeScoppio" unique_id=205304047]
+transform = Transform3D(-0.36458856, 0.13203306, 0.92176056, 0, -0.98989636, 0.14179285, 0.93116874, 0.05169605, 0.36090487, -0.7379695, 0.5141201, 0.08728047)
 material_override = SubResource("StandardMaterial3D_lbl8p")
 mesh = SubResource("BoxMesh_aivv8")
 
 [node name="Scheggia5" type="MeshInstance3D" parent="ScheggeScoppio" unique_id=863585996]
+transform = Transform3D(-0.6271909, -0.75707394, 0.18294987, 0, -0.23489274, -0.9720213, 0.7788656, -0.60964286, 0.14732258, 0.9559556, 0.87696326, -0.78048116)
 material_override = SubResource("StandardMaterial3D_lbl8p")
 mesh = SubResource("BoxMesh_j112i")
 
 [node name="Scheggia6" type="MeshInstance3D" parent="ScheggeScoppio" unique_id=445906611]
+transform = Transform3D(0.0949334, 0.9366698, -0.33710146, 0, 0.33863083, 0.94091934, 0.99548364, -0.08932467, 0.032147374, 0.65543854, 0.9759495, 0.07015614)
 material_override = SubResource("StandardMaterial3D_lbl8p")
 mesh = SubResource("BoxMesh_07fjx")
 
 [node name="Scheggia7" type="MeshInstance3D" parent="ScheggeScoppio" unique_id=377054620]
+transform = Transform3D(0.71924305, -0.4862889, 0.4961981, 0, 0.7142022, 0.6999394, -0.69475853, -0.50342655, 0.513685, 1.1978844, 0.41049147, 0.9726994)
 material_override = SubResource("StandardMaterial3D_lbl8p")
 mesh = SubResource("BoxMesh_khtxb")
 
 [node name="Scheggia8" type="MeshInstance3D" parent="ScheggeScoppio" unique_id=29693437]
+transform = Transform3D(0.59129554, -0.7749308, -0.22327536, 0, -0.2768603, 0.9609102, -0.80645496, -0.56818193, -0.16370626, -0.4281202, 0.6015343, 0.7941022)
 material_override = SubResource("StandardMaterial3D_lbl8p")
 mesh = SubResource("BoxMesh_xgtnr")
 
 [node name="Scheggia9" type="MeshInstance3D" parent="ScheggeScoppio" unique_id=1785593096]
+transform = Transform3D(0.99583507, -0.04661544, -0.07835517, 0, 0.8594112, -0.51128507, 0.09117309, 0.5091556, 0.8558318, -0.57717144, 1.1224146, 0.79489505)
 material_override = SubResource("StandardMaterial3D_lbl8p")
 mesh = SubResource("BoxMesh_vbi63")
 
 [node name="Scheggia10" type="MeshInstance3D" parent="ScheggeScoppio" unique_id=1835782835]
+transform = Transform3D(0.080322444, 0.34837332, 0.93390816, 0, 0.9369354, -0.3495026, -0.99676895, 0.028072903, 0.07525694, -0.13939466, 0.41904116, 1.0918883)
 material_override = SubResource("StandardMaterial3D_lbl8p")
 mesh = SubResource("BoxMesh_vpbmp")
 
 [node name="Scheggia11" type="MeshInstance3D" parent="ScheggeScoppio" unique_id=477510405]
+transform = Transform3D(-0.824945, 0.5244356, 0.2107916, 0, -0.37294188, 0.9278547, 0.565213, 0.7654291, 0.30765653, -0.5781892, 1.0331566, -0.23560813)
 material_override = SubResource("StandardMaterial3D_lbl8p")
 mesh = SubResource("BoxMesh_ynww5")
 
 [node name="Scheggia12" type="MeshInstance3D" parent="ScheggeScoppio" unique_id=840068223]
+transform = Transform3D(-0.50388604, -0.10450907, -0.85742444, 0, -0.9926535, 0.12099177, -0.8637701, 0.060966063, 0.50018424, 0.68350184, 1.2116125, -0.063210614)
 material_override = SubResource("StandardMaterial3D_lbl8p")
 mesh = SubResource("BoxMesh_47o4g")
 
 [node name="Scheggia13" type="MeshInstance3D" parent="ScheggeScoppio" unique_id=1974634157]
+transform = Transform3D(-0.3532613, 0.92422485, 0.14496516, 0, 0.154956, -0.98792136, -0.9355247, -0.34899437, -0.054739956, 0.6914877, 0.6074778, -0.82847476)
 material_override = SubResource("StandardMaterial3D_lbl8p")
 mesh = SubResource("BoxMesh_yigv2")
 
 [node name="Scheggia14" type="MeshInstance3D" parent="ScheggeScoppio" unique_id=1247247358]
+transform = Transform3D(-0.77211374, 0.57137764, 0.27815095, 0, 0.43769914, -0.8991215, -0.63548434, -0.69422406, -0.3379535, 0.44699526, 0.47300273, -0.461245)
 material_override = SubResource("StandardMaterial3D_lbl8p")
 mesh = SubResource("BoxMesh_ee637")
 
 [node name="Scheggia15" type="MeshInstance3D" parent="ScheggeScoppio" unique_id=732356186]
+transform = Transform3D(0.5868019, -0.49618313, 0.63989514, 0, -0.7902569, -0.6127756, 0.8097305, 0.3595779, -0.46372426, -1.4096693, 0.5758506, 1.0603553)
 material_override = SubResource("StandardMaterial3D_lbl8p")
 mesh = SubResource("BoxMesh_w6xq2")
 
 [node name="Scheggia16" type="MeshInstance3D" parent="ScheggeScoppio" unique_id=940034761]
+transform = Transform3D(0.052652806, -0.09173463, 0.9943905, 0, -0.99577177, -0.09186206, 0.9986129, 0.0048367954, -0.05243018, -0.65693843, 1.0439713, -0.40050095)
 material_override = SubResource("StandardMaterial3D_lbl8p")
 mesh = SubResource("BoxMesh_pl70c")
 
 [node name="Scheggia17" type="MeshInstance3D" parent="ScheggeScoppio" unique_id=1049362242]
+transform = Transform3D(-0.2619858, -0.62168264, -0.7381559, 0, -0.76487154, 0.6441828, -0.96507174, 0.16876675, 0.20038548, -1.3006412, 1.2698158, -0.28073126)
 material_override = SubResource("StandardMaterial3D_lbl8p")
 mesh = SubResource("BoxMesh_wcl13")
 
 [node name="Scheggia18" type="MeshInstance3D" parent="ScheggeScoppio" unique_id=512639313]
+transform = Transform3D(-0.7309609, 0.5335845, 0.42542183, 0, -0.6234024, 0.7819012, 0.6824193, 0.5715392, 0.45568278, -0.629982, 1.328668, 0.046368968)
 material_override = SubResource("StandardMaterial3D_lbl8p")
 mesh = SubResource("BoxMesh_gmnws")
 
 [node name="Scheggia19" type="MeshInstance3D" parent="ScheggeScoppio" unique_id=539781449]
+transform = Transform3D(0.9454648, -0.31633472, -0.07764432, 0, 0.23837437, -0.97117335, 0.32572427, 0.9182102, 0.22537456, -1.2094277, 0.56629443, 0.8141737)
 material_override = SubResource("StandardMaterial3D_lbl8p")
 mesh = SubResource("BoxMesh_0gwqj")
 
 [node name="Scheggia20" type="MeshInstance3D" parent="ScheggeScoppio" unique_id=1351806217]
+transform = Transform3D(-0.80482864, 0.5592302, 0.19877745, 0, 0.33492, -0.94224656, -0.5935073, -0.75834703, -0.2695532, 0.8907581, 0.5949914, -0.91933227)
 material_override = SubResource("StandardMaterial3D_lbl8p")
 mesh = SubResource("BoxMesh_k18ao")
 
 [node name="Scheggia21" type="MeshInstance3D" parent="ScheggeScoppio" unique_id=273787168]
+transform = Transform3D(0.46820933, -0.53510004, 0.70316994, 0, -0.79578537, -0.6055788, 0.8836176, 0.28353763, -0.37259412, -0.1366879, 0.40187794, 1.6507709)
 material_override = SubResource("StandardMaterial3D_lbl8p")
 mesh = SubResource("BoxMesh_mmtuk")
 
 [node name="Scheggia22" type="MeshInstance3D" parent="ScheggeScoppio" unique_id=1705973009]
+transform = Transform3D(0.8644123, 0.23014934, 0.44701517, 0, -0.88908076, 0.45775035, 0.50278354, -0.39568505, -0.76853234, -1.7596612, 0.9871017, -0.29030353)
 material_override = SubResource("StandardMaterial3D_lbl8p")
 mesh = SubResource("BoxMesh_spa8y")
 
 [node name="Scheggia23" type="MeshInstance3D" parent="ScheggeScoppio" unique_id=1374925022]
+transform = Transform3D(-0.2202755, -0.46823838, -0.8557053, 0, -0.87725264, 0.480029, -0.9754377, 0.105738625, 0.19323727, -0.6979351, 0.73281556, 0.88002324)
 material_override = SubResource("StandardMaterial3D_lbl8p")
 mesh = SubResource("BoxMesh_wl8bh")
 
 [node name="Scheggia24" type="MeshInstance3D" parent="ScheggeScoppio" unique_id=229426662]
+transform = Transform3D(-0.9335173, -0.16669498, 0.3174244, 0, -0.88534373, -0.46493706, 0.35853237, -0.43402678, 0.82648367, -0.19089279, 0.59874874, -1.0313566)
 material_override = SubResource("StandardMaterial3D_lbl8p")
 mesh = SubResource("BoxMesh_0nx0f")
 
 [node name="Scheggia25" type="MeshInstance3D" parent="ScheggeScoppio" unique_id=2060295563]
+transform = Transform3D(-0.25551638, 0.61120033, -0.74909645, 0, 0.7748167, 0.63218594, 0.96680474, 0.16153386, -0.19797836, 0.025096472, 0.69100463, -0.6321074)
 material_override = SubResource("StandardMaterial3D_lbl8p")
 mesh = SubResource("BoxMesh_fyrxw")
 
 [node name="Scheggia26" type="MeshInstance3D" parent="ScheggeScoppio" unique_id=182110081]
+transform = Transform3D(0.07423767, -0.28324208, 0.9561709, 0, -0.95881665, -0.28402582, 0.9972406, 0.021085415, -0.071180314, -1.0628507, 1.0833055, -1.0193014)
 material_override = SubResource("StandardMaterial3D_lbl8p")
 mesh = SubResource("BoxMesh_k1yp0")
 
 [node name="Scheggia27" type="MeshInstance3D" parent="ScheggeScoppio" unique_id=1554049341]
+transform = Transform3D(-0.7984052, -0.5068593, -0.32502753, 0, 0.5398047, -0.8417903, 0.6021206, -0.67208976, -0.43098286, -0.89210796, 0.4523089, 0.98459315)
 material_override = SubResource("StandardMaterial3D_lbl8p")
 mesh = SubResource("BoxMesh_xqsmv")
 
 [node name="Scheggia28" type="MeshInstance3D" parent="ScheggeScoppio" unique_id=448937951]
+transform = Transform3D(-0.3005083, 0.95320797, -0.03300529, 0, 0.034604747, 0.9994011, 0.9537792, 0.3003283, -0.010399014, 0.14774051, 0.37790847, 0.6093441)
 material_override = SubResource("StandardMaterial3D_lbl8p")
 mesh = SubResource("BoxMesh_svto1")
 
 [node name="Scheggia29" type="MeshInstance3D" parent="ScheggeScoppio" unique_id=1223859653]
+transform = Transform3D(0.2966595, 0.04057496, -0.95412093, 0, -0.999097, -0.042487614, -0.9549833, 0.012604354, -0.2963916, -1.1929071, 1.2507979, -0.15017486)
 material_override = SubResource("StandardMaterial3D_lbl8p")
 mesh = SubResource("BoxMesh_4rj8k")
 
 [node name="Scheggia30" type="MeshInstance3D" parent="ScheggeScoppio" unique_id=1570854087]
+transform = Transform3D(-0.74557257, 0.344878, 0.57024616, 0, 0.85568017, -0.51750505, -0.6664244, -0.38583755, -0.63797164, 0.16462907, 0.92732227, -1.2274225)
 material_override = SubResource("StandardMaterial3D_lbl8p")
 mesh = SubResource("BoxMesh_khmf2")
 
 [node name="Scheggia31" type="MeshInstance3D" parent="ScheggeScoppio" unique_id=1057905188]
+transform = Transform3D(-0.84843194, 0.073688745, -0.52415, 0, 0.99026173, 0.13921806, 0.5293045, 0.11811705, -0.84016967, -0.9557477, 0.6556475, -0.45479438)
 material_override = SubResource("StandardMaterial3D_lbl8p")
 mesh = SubResource("BoxMesh_m31jy")
 
 [node name="Scheggia32" type="MeshInstance3D" parent="ScheggeScoppio" unique_id=1243854092]
+transform = Transform3D(0.9869989, 0.05060227, 0.15255356, 0, -0.94914687, 0.3148336, 0.16072702, -0.31074044, -0.9368069, 1.004112, 1.2252601, 0.12829362)
 material_override = SubResource("StandardMaterial3D_lbl8p")
 mesh = SubResource("BoxMesh_w0125")
 
 [node name="Scheggia33" type="MeshInstance3D" parent="ScheggeScoppio" unique_id=567035357]
+transform = Transform3D(-0.99986017, -0.016718172, 0.00044881183, 0, -0.026836079, -0.99963987, 0.016724195, -0.9995001, 0.026832325, 0.06651837, 0.7816702, -0.76615036)
 material_override = SubResource("StandardMaterial3D_lbl8p")
 mesh = SubResource("BoxMesh_4rglu")
 
 [node name="Scheggia34" type="MeshInstance3D" parent="ScheggeScoppio" unique_id=621575754]
+transform = Transform3D(-0.9877798, 0.0059774537, 0.15574111, 0, -0.9992643, 0.038352467, 0.15585577, 0.037883792, 0.9870531, 0.46267915, 1.2729073, 1.4839483)
 material_override = SubResource("StandardMaterial3D_lbl8p")
 mesh = SubResource("BoxMesh_gvv6p")
 
 [node name="Scheggia35" type="MeshInstance3D" parent="ScheggeScoppio" unique_id=964936637]
+transform = Transform3D(0.8297459, 0.5580632, -0.009336916, 0, 0.016728586, 0.99986005, 0.55814135, -0.8296298, 0.013880475, -1.1752803, 0.37098265, 0.29756072)
 material_override = SubResource("StandardMaterial3D_lbl8p")
 mesh = SubResource("BoxMesh_bha72")
 
 [node name="Scheggia36" type="MeshInstance3D" parent="ScheggeScoppio" unique_id=1233586428]
+transform = Transform3D(0.9361937, 0.20806675, -0.2832835, 0, -0.8059631, -0.59196573, -0.35148445, 0.55419457, -0.7545376, -1.2142689, 1.2652427, 0.8598942)
 material_override = SubResource("StandardMaterial3D_lbl8p")
 mesh = SubResource("BoxMesh_lujpp")
 
 [node name="Scheggia37" type="MeshInstance3D" parent="ScheggeScoppio" unique_id=1300865533]
+transform = Transform3D(-0.9959013, -0.02447051, -0.08707342, 0, -0.9627054, 0.27055204, -0.09044659, 0.26944312, 0.95875955, 0.54355687, 1.139791, 0.4231689)
 material_override = SubResource("StandardMaterial3D_lbl8p")
 mesh = SubResource("BoxMesh_qgh34")
 
 [node name="Scheggia38" type="MeshInstance3D" parent="ScheggeScoppio" unique_id=1758335215]
+transform = Transform3D(-0.95127994, 0.30428782, 0.049753107, 0, -0.16136397, 0.98689497, 0.30832848, 0.9388134, 0.15350232, -0.22486019, 0.4036241, -1.4745176)
 material_override = SubResource("StandardMaterial3D_lbl8p")
 mesh = SubResource("BoxMesh_wanm8")
 
 [node name="Scheggia39" type="MeshInstance3D" parent="ScheggeScoppio" unique_id=869599632]
+transform = Transform3D(0.7137515, 0.28118262, 0.64147884, 0, -0.91587627, 0.40146062, 0.70039904, -0.28654313, -0.65370804, -0.24557143, 1.2121744, -1.6095142)
 material_override = SubResource("StandardMaterial3D_lbl8p")
 mesh = SubResource("BoxMesh_nkg1p")
 
 [node name="Scheggia40" type="MeshInstance3D" parent="ScheggeScoppio" unique_id=285028427]
+transform = Transform3D(-0.14079499, -0.23874946, 0.9608202, 0, 0.9704875, 0.24115163, -0.99003875, 0.03395294, -0.13663977, 0.6577435, 0.5734341, 0.6608114)
 material_override = SubResource("StandardMaterial3D_lbl8p")
 mesh = SubResource("BoxMesh_q2ljn")
 
@@ -16099,98 +16165,122 @@ mesh = SubResource("BoxMesh_q2ljn")
 visible = false
 
 [node name="Scheggia" type="MeshInstance3D" parent="ScheggeTuono" unique_id=1966742317]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0.1, 0)
 material_override = SubResource("StandardMaterial3D_jr7iv")
 mesh = SubResource("BoxMesh_x0ore")
 
 [node name="Scheggia2" type="MeshInstance3D" parent="ScheggeTuono" unique_id=1598367231]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0.1, 0)
 material_override = SubResource("StandardMaterial3D_jr7iv")
 mesh = SubResource("BoxMesh_soy6t")
 
 [node name="Scheggia3" type="MeshInstance3D" parent="ScheggeTuono" unique_id=1920701190]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0.1, 0)
 material_override = SubResource("StandardMaterial3D_jr7iv")
 mesh = SubResource("BoxMesh_kdm8r")
 
 [node name="Scheggia4" type="MeshInstance3D" parent="ScheggeTuono" unique_id=891900901]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0.1, 0)
 material_override = SubResource("StandardMaterial3D_jr7iv")
 mesh = SubResource("BoxMesh_wcirr")
 
 [node name="Scheggia5" type="MeshInstance3D" parent="ScheggeTuono" unique_id=947943339]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0.1, 0)
 material_override = SubResource("StandardMaterial3D_jr7iv")
 mesh = SubResource("BoxMesh_0eu81")
 
 [node name="Scheggia6" type="MeshInstance3D" parent="ScheggeTuono" unique_id=307663272]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0.1, 0)
 material_override = SubResource("StandardMaterial3D_jr7iv")
 mesh = SubResource("BoxMesh_bq4oh")
 
 [node name="Scheggia7" type="MeshInstance3D" parent="ScheggeTuono" unique_id=707231414]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0.1, 0)
 material_override = SubResource("StandardMaterial3D_jr7iv")
 mesh = SubResource("BoxMesh_ywbp0")
 
 [node name="Scheggia8" type="MeshInstance3D" parent="ScheggeTuono" unique_id=980427231]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0.1, 0)
 material_override = SubResource("StandardMaterial3D_jr7iv")
 mesh = SubResource("BoxMesh_88wsf")
 
 [node name="Scheggia9" type="MeshInstance3D" parent="ScheggeTuono" unique_id=1728263953]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0.1, 0)
 material_override = SubResource("StandardMaterial3D_jr7iv")
 mesh = SubResource("BoxMesh_ryqn1")
 
 [node name="Scheggia10" type="MeshInstance3D" parent="ScheggeTuono" unique_id=655042269]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0.1, 0)
 material_override = SubResource("StandardMaterial3D_jr7iv")
 mesh = SubResource("BoxMesh_8anjt")
 
 [node name="Scheggia11" type="MeshInstance3D" parent="ScheggeTuono" unique_id=1865554797]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0.1, 0)
 material_override = SubResource("StandardMaterial3D_jr7iv")
 mesh = SubResource("BoxMesh_oxxcv")
 
 [node name="Scheggia12" type="MeshInstance3D" parent="ScheggeTuono" unique_id=661103062]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0.1, 0)
 material_override = SubResource("StandardMaterial3D_jr7iv")
 mesh = SubResource("BoxMesh_ju5qi")
 
 [node name="Scheggia13" type="MeshInstance3D" parent="ScheggeTuono" unique_id=136667165]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0.1, 0)
 material_override = SubResource("StandardMaterial3D_jr7iv")
 mesh = SubResource("BoxMesh_fpayi")
 
 [node name="Scheggia14" type="MeshInstance3D" parent="ScheggeTuono" unique_id=371659983]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0.1, 0)
 material_override = SubResource("StandardMaterial3D_jr7iv")
 mesh = SubResource("BoxMesh_7x8qh")
 
 [node name="Scheggia15" type="MeshInstance3D" parent="ScheggeTuono" unique_id=612900380]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0.1, 0)
 material_override = SubResource("StandardMaterial3D_jr7iv")
 mesh = SubResource("BoxMesh_2dcq2")
 
 [node name="Scheggia16" type="MeshInstance3D" parent="ScheggeTuono" unique_id=1393380734]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0.1, 0)
 material_override = SubResource("StandardMaterial3D_jr7iv")
 mesh = SubResource("BoxMesh_42mpx")
 
 [node name="Scheggia17" type="MeshInstance3D" parent="ScheggeTuono" unique_id=709046427]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0.1, 0)
 material_override = SubResource("StandardMaterial3D_jr7iv")
 mesh = SubResource("BoxMesh_evhcy")
 
 [node name="Scheggia18" type="MeshInstance3D" parent="ScheggeTuono" unique_id=778880402]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0.1, 0)
 material_override = SubResource("StandardMaterial3D_jr7iv")
 mesh = SubResource("BoxMesh_aod6v")
 
 [node name="Scheggia19" type="MeshInstance3D" parent="ScheggeTuono" unique_id=1320075731]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0.1, 0)
 material_override = SubResource("StandardMaterial3D_jr7iv")
 mesh = SubResource("BoxMesh_x848b")
 
 [node name="Scheggia20" type="MeshInstance3D" parent="ScheggeTuono" unique_id=192619341]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0.1, 0)
 material_override = SubResource("StandardMaterial3D_jr7iv")
 mesh = SubResource("BoxMesh_vp0kd")
 
 [node name="Scheggia21" type="MeshInstance3D" parent="ScheggeTuono" unique_id=455547777]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0.1, 0)
 material_override = SubResource("StandardMaterial3D_jr7iv")
 mesh = SubResource("BoxMesh_stpsx")
 
 [node name="Scheggia22" type="MeshInstance3D" parent="ScheggeTuono" unique_id=226706160]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0.1, 0)
 material_override = SubResource("StandardMaterial3D_jr7iv")
 mesh = SubResource("BoxMesh_6eeiu")
 
 [node name="Scheggia23" type="MeshInstance3D" parent="ScheggeTuono" unique_id=773833851]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0.1, 0)
 material_override = SubResource("StandardMaterial3D_jr7iv")
 mesh = SubResource("BoxMesh_niw0x")
 
 [node name="Scheggia24" type="MeshInstance3D" parent="ScheggeTuono" unique_id=188673348]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0.1, 0)
 material_override = SubResource("StandardMaterial3D_jr7iv")
 mesh = SubResource("BoxMesh_mvcwb")
 
@@ -16199,186 +16289,232 @@ transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 1.5, 0, 0)
 visible = false
 
 [node name="Scheggia" type="MeshInstance3D" parent="ScheggePioggia" unique_id=449362039]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0.1, 0)
 material_override = SubResource("StandardMaterial3D_elrgg")
 mesh = SubResource("BoxMesh_gwh51")
 
 [node name="Scheggia2" type="MeshInstance3D" parent="ScheggePioggia" unique_id=859663782]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0.1, 0)
 material_override = SubResource("StandardMaterial3D_elrgg")
 mesh = SubResource("BoxMesh_8x14r")
 
 [node name="Scheggia3" type="MeshInstance3D" parent="ScheggePioggia" unique_id=1253549435]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0.1, 0)
 material_override = SubResource("StandardMaterial3D_elrgg")
 mesh = SubResource("BoxMesh_yy4wh")
 
 [node name="Scheggia4" type="MeshInstance3D" parent="ScheggePioggia" unique_id=2056551352]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0.1, 0)
 material_override = SubResource("StandardMaterial3D_elrgg")
 mesh = SubResource("BoxMesh_1a3am")
 
 [node name="Scheggia5" type="MeshInstance3D" parent="ScheggePioggia" unique_id=1868124512]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0.1, 0)
 material_override = SubResource("StandardMaterial3D_elrgg")
 mesh = SubResource("BoxMesh_s64wt")
 
 [node name="Scheggia6" type="MeshInstance3D" parent="ScheggePioggia" unique_id=62646253]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0.1, 0)
 material_override = SubResource("StandardMaterial3D_elrgg")
 mesh = SubResource("BoxMesh_ac6yi")
 
 [node name="Scheggia7" type="MeshInstance3D" parent="ScheggePioggia" unique_id=1029177841]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0.1, 0)
 material_override = SubResource("StandardMaterial3D_elrgg")
 mesh = SubResource("BoxMesh_m7nrv")
 
 [node name="Scheggia8" type="MeshInstance3D" parent="ScheggePioggia" unique_id=1791634513]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0.1, 0)
 material_override = SubResource("StandardMaterial3D_elrgg")
 mesh = SubResource("BoxMesh_rmr0m")
 
 [node name="Scheggia9" type="MeshInstance3D" parent="ScheggePioggia" unique_id=1132491864]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0.1, 0)
 material_override = SubResource("StandardMaterial3D_elrgg")
 mesh = SubResource("BoxMesh_oyphv")
 
 [node name="Scheggia10" type="MeshInstance3D" parent="ScheggePioggia" unique_id=1973851393]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0.1, 0)
 material_override = SubResource("StandardMaterial3D_elrgg")
 mesh = SubResource("BoxMesh_0ujvy")
 
 [node name="Scheggia11" type="MeshInstance3D" parent="ScheggePioggia" unique_id=274631342]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0.1, 0)
 material_override = SubResource("StandardMaterial3D_elrgg")
 mesh = SubResource("BoxMesh_h5gyx")
 
 [node name="Scheggia12" type="MeshInstance3D" parent="ScheggePioggia" unique_id=685487796]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0.1, 0)
 material_override = SubResource("StandardMaterial3D_elrgg")
 mesh = SubResource("BoxMesh_fxit8")
 
 [node name="Scheggia13" type="MeshInstance3D" parent="ScheggePioggia" unique_id=1227411771]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0.1, 0)
 material_override = SubResource("StandardMaterial3D_elrgg")
 mesh = SubResource("BoxMesh_l38rx")
 
 [node name="Scheggia14" type="MeshInstance3D" parent="ScheggePioggia" unique_id=783786713]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0.1, 0)
 material_override = SubResource("StandardMaterial3D_elrgg")
 mesh = SubResource("BoxMesh_kq7lt")
 
 [node name="Scheggia15" type="MeshInstance3D" parent="ScheggePioggia" unique_id=1351737059]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0.1, 0)
 material_override = SubResource("StandardMaterial3D_elrgg")
 mesh = SubResource("BoxMesh_jauvl")
 
 [node name="Scheggia16" type="MeshInstance3D" parent="ScheggePioggia" unique_id=354215719]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0.1, 0)
 material_override = SubResource("StandardMaterial3D_elrgg")
 mesh = SubResource("BoxMesh_u7mpx")
 
 [node name="Scheggia17" type="MeshInstance3D" parent="ScheggePioggia" unique_id=703663178]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0.1, 0)
 material_override = SubResource("StandardMaterial3D_elrgg")
 mesh = SubResource("BoxMesh_p1ih8")
 
 [node name="Scheggia18" type="MeshInstance3D" parent="ScheggePioggia" unique_id=281227721]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0.1, 0)
 material_override = SubResource("StandardMaterial3D_elrgg")
 mesh = SubResource("BoxMesh_c6hmh")
 
 [node name="Scheggia19" type="MeshInstance3D" parent="ScheggePioggia" unique_id=865440755]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0.1, 0)
 material_override = SubResource("StandardMaterial3D_elrgg")
 mesh = SubResource("BoxMesh_702us")
 
 [node name="Scheggia20" type="MeshInstance3D" parent="ScheggePioggia" unique_id=1622587650]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0.1, 0)
 material_override = SubResource("StandardMaterial3D_elrgg")
 mesh = SubResource("BoxMesh_ts2cg")
 
 [node name="Scheggia21" type="MeshInstance3D" parent="ScheggePioggia" unique_id=1519206224]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0.1, 0)
 material_override = SubResource("StandardMaterial3D_elrgg")
 mesh = SubResource("BoxMesh_gkn8y")
 
 [node name="Scheggia22" type="MeshInstance3D" parent="ScheggePioggia" unique_id=180166035]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0.1, 0)
 material_override = SubResource("StandardMaterial3D_elrgg")
 mesh = SubResource("BoxMesh_25lp8")
 
 [node name="Scheggia23" type="MeshInstance3D" parent="ScheggePioggia" unique_id=19420088]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0.1, 0)
 material_override = SubResource("StandardMaterial3D_elrgg")
 mesh = SubResource("BoxMesh_hgpa3")
 
 [node name="Scheggia24" type="MeshInstance3D" parent="ScheggePioggia" unique_id=593085894]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0.1, 0)
 material_override = SubResource("StandardMaterial3D_elrgg")
 mesh = SubResource("BoxMesh_4yidl")
 
 [node name="Scheggia25" type="MeshInstance3D" parent="ScheggePioggia" unique_id=415625151]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0.1, 0)
 material_override = SubResource("StandardMaterial3D_elrgg")
 mesh = SubResource("BoxMesh_a8ltd")
 
 [node name="Scheggia26" type="MeshInstance3D" parent="ScheggePioggia" unique_id=1603901156]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0.1, 0)
 material_override = SubResource("StandardMaterial3D_elrgg")
 mesh = SubResource("BoxMesh_4ij3j")
 
 [node name="Scheggia27" type="MeshInstance3D" parent="ScheggePioggia" unique_id=1442155990]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0.1, 0)
 material_override = SubResource("StandardMaterial3D_elrgg")
 mesh = SubResource("BoxMesh_fyyic")
 
 [node name="Scheggia28" type="MeshInstance3D" parent="ScheggePioggia" unique_id=982347053]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0.1, 0)
 material_override = SubResource("StandardMaterial3D_elrgg")
 mesh = SubResource("BoxMesh_2i0ki")
 
 [node name="Scheggia29" type="MeshInstance3D" parent="ScheggePioggia" unique_id=202357492]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0.1, 0)
 material_override = SubResource("StandardMaterial3D_elrgg")
 mesh = SubResource("BoxMesh_oewl8")
 
 [node name="Scheggia30" type="MeshInstance3D" parent="ScheggePioggia" unique_id=61653181]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0.1, 0)
 material_override = SubResource("StandardMaterial3D_elrgg")
 mesh = SubResource("BoxMesh_4hd6n")
 
 [node name="Scheggia31" type="MeshInstance3D" parent="ScheggePioggia" unique_id=593189764]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0.1, 0)
 material_override = SubResource("StandardMaterial3D_elrgg")
 mesh = SubResource("BoxMesh_p6y78")
 
 [node name="Scheggia32" type="MeshInstance3D" parent="ScheggePioggia" unique_id=1214394155]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0.1, 0)
 material_override = SubResource("StandardMaterial3D_elrgg")
 mesh = SubResource("BoxMesh_efng0")
 
 [node name="Scheggia33" type="MeshInstance3D" parent="ScheggePioggia" unique_id=189132181]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0.1, 0)
 material_override = SubResource("StandardMaterial3D_elrgg")
 mesh = SubResource("BoxMesh_vw56m")
 
 [node name="Scheggia34" type="MeshInstance3D" parent="ScheggePioggia" unique_id=1265706126]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0.1, 0)
 material_override = SubResource("StandardMaterial3D_elrgg")
 mesh = SubResource("BoxMesh_f62h5")
 
 [node name="Scheggia35" type="MeshInstance3D" parent="ScheggePioggia" unique_id=711363890]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0.1, 0)
 material_override = SubResource("StandardMaterial3D_elrgg")
 mesh = SubResource("BoxMesh_tkrhl")
 
 [node name="Scheggia36" type="MeshInstance3D" parent="ScheggePioggia" unique_id=1257243181]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0.1, 0)
 material_override = SubResource("StandardMaterial3D_elrgg")
 mesh = SubResource("BoxMesh_tlg6p")
 
 [node name="Scheggia37" type="MeshInstance3D" parent="ScheggePioggia" unique_id=832716]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0.1, 0)
 material_override = SubResource("StandardMaterial3D_elrgg")
 mesh = SubResource("BoxMesh_f67x8")
 
 [node name="Scheggia38" type="MeshInstance3D" parent="ScheggePioggia" unique_id=270675541]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0.1, 0)
 material_override = SubResource("StandardMaterial3D_elrgg")
 mesh = SubResource("BoxMesh_ci1es")
 
 [node name="Scheggia39" type="MeshInstance3D" parent="ScheggePioggia" unique_id=901783347]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0.1, 0)
 material_override = SubResource("StandardMaterial3D_elrgg")
 mesh = SubResource("BoxMesh_o4nyy")
 
 [node name="Scheggia40" type="MeshInstance3D" parent="ScheggePioggia" unique_id=473083262]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0.1, 0)
 material_override = SubResource("StandardMaterial3D_elrgg")
 mesh = SubResource("BoxMesh_eiadp")
 
 [node name="Scheggia41" type="MeshInstance3D" parent="ScheggePioggia" unique_id=1617962461]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0.1, 0)
 material_override = SubResource("StandardMaterial3D_elrgg")
 mesh = SubResource("BoxMesh_25arh")
 
 [node name="Scheggia42" type="MeshInstance3D" parent="ScheggePioggia" unique_id=639619155]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0.1, 0)
 material_override = SubResource("StandardMaterial3D_elrgg")
 mesh = SubResource("BoxMesh_26yew")
 
 [node name="Scheggia43" type="MeshInstance3D" parent="ScheggePioggia" unique_id=1625254512]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0.1, 0)
 material_override = SubResource("StandardMaterial3D_elrgg")
 mesh = SubResource("BoxMesh_okqxx")
 
 [node name="Scheggia44" type="MeshInstance3D" parent="ScheggePioggia" unique_id=443117619]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0.1, 0)
 material_override = SubResource("StandardMaterial3D_elrgg")
 mesh = SubResource("BoxMesh_s2tpx")
 
 [node name="Scheggia45" type="MeshInstance3D" parent="ScheggePioggia" unique_id=1808073848]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0.1, 0)
 material_override = SubResource("StandardMaterial3D_elrgg")
 mesh = SubResource("BoxMesh_e8p4h")
 
 [node name="Scheggia46" type="MeshInstance3D" parent="ScheggePioggia" unique_id=722309796]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0.1, 0)
 material_override = SubResource("StandardMaterial3D_elrgg")
 mesh = SubResource("BoxMesh_8sm1c")
 
@@ -16387,130 +16523,162 @@ transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -1.5, 0, 0)
 visible = false
 
 [node name="Scheggia" type="MeshInstance3D" parent="ScheggeLampo" unique_id=1460233469]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0.1, 0)
 material_override = SubResource("StandardMaterial3D_he3oe")
 mesh = SubResource("BoxMesh_5ngfb")
 
 [node name="Scheggia2" type="MeshInstance3D" parent="ScheggeLampo" unique_id=1888283548]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0.1, 0)
 material_override = SubResource("StandardMaterial3D_he3oe")
 mesh = SubResource("BoxMesh_gqgc0")
 
 [node name="Scheggia3" type="MeshInstance3D" parent="ScheggeLampo" unique_id=2124480067]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0.1, 0)
 material_override = SubResource("StandardMaterial3D_he3oe")
 mesh = SubResource("BoxMesh_7v3vb")
 
 [node name="Scheggia4" type="MeshInstance3D" parent="ScheggeLampo" unique_id=1396282985]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0.1, 0)
 material_override = SubResource("StandardMaterial3D_he3oe")
 mesh = SubResource("BoxMesh_wi46a")
 
 [node name="Scheggia5" type="MeshInstance3D" parent="ScheggeLampo" unique_id=1721037812]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0.1, 0)
 material_override = SubResource("StandardMaterial3D_he3oe")
 mesh = SubResource("BoxMesh_4s1ta")
 
 [node name="Scheggia6" type="MeshInstance3D" parent="ScheggeLampo" unique_id=119446926]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0.1, 0)
 material_override = SubResource("StandardMaterial3D_he3oe")
 mesh = SubResource("BoxMesh_iqiy1")
 
 [node name="Scheggia7" type="MeshInstance3D" parent="ScheggeLampo" unique_id=1723773088]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0.1, 0)
 material_override = SubResource("StandardMaterial3D_he3oe")
 mesh = SubResource("BoxMesh_7bwfq")
 
 [node name="Scheggia8" type="MeshInstance3D" parent="ScheggeLampo" unique_id=2126368862]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0.1, 0)
 material_override = SubResource("StandardMaterial3D_he3oe")
 mesh = SubResource("BoxMesh_fraor")
 
 [node name="Scheggia9" type="MeshInstance3D" parent="ScheggeLampo" unique_id=2096333283]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0.1, 0)
 material_override = SubResource("StandardMaterial3D_he3oe")
 mesh = SubResource("BoxMesh_v3lb7")
 
 [node name="Scheggia10" type="MeshInstance3D" parent="ScheggeLampo" unique_id=793267157]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0.1, 0)
 material_override = SubResource("StandardMaterial3D_he3oe")
 mesh = SubResource("BoxMesh_6w33r")
 
 [node name="Scheggia11" type="MeshInstance3D" parent="ScheggeLampo" unique_id=1757910236]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0.1, 0)
 material_override = SubResource("StandardMaterial3D_he3oe")
 mesh = SubResource("BoxMesh_4s55x")
 
 [node name="Scheggia12" type="MeshInstance3D" parent="ScheggeLampo" unique_id=1469074210]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0.1, 0)
 material_override = SubResource("StandardMaterial3D_he3oe")
 mesh = SubResource("BoxMesh_vymrq")
 
 [node name="Scheggia13" type="MeshInstance3D" parent="ScheggeLampo" unique_id=926192702]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0.1, 0)
 material_override = SubResource("StandardMaterial3D_he3oe")
 mesh = SubResource("BoxMesh_sqhag")
 
 [node name="Scheggia14" type="MeshInstance3D" parent="ScheggeLampo" unique_id=712384733]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0.1, 0)
 material_override = SubResource("StandardMaterial3D_he3oe")
 mesh = SubResource("BoxMesh_rgaet")
 
 [node name="Scheggia15" type="MeshInstance3D" parent="ScheggeLampo" unique_id=1038917193]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0.1, 0)
 material_override = SubResource("StandardMaterial3D_he3oe")
 mesh = SubResource("BoxMesh_fl8ee")
 
 [node name="Scheggia16" type="MeshInstance3D" parent="ScheggeLampo" unique_id=963694878]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0.1, 0)
 material_override = SubResource("StandardMaterial3D_he3oe")
 mesh = SubResource("BoxMesh_uqnq0")
 
 [node name="Scheggia17" type="MeshInstance3D" parent="ScheggeLampo" unique_id=1333884863]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0.1, 0)
 material_override = SubResource("StandardMaterial3D_he3oe")
 mesh = SubResource("BoxMesh_py6hn")
 
 [node name="Scheggia18" type="MeshInstance3D" parent="ScheggeLampo" unique_id=1798197048]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0.1, 0)
 material_override = SubResource("StandardMaterial3D_he3oe")
 mesh = SubResource("BoxMesh_voq6u")
 
 [node name="Scheggia19" type="MeshInstance3D" parent="ScheggeLampo" unique_id=57108587]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0.1, 0)
 material_override = SubResource("StandardMaterial3D_he3oe")
 mesh = SubResource("BoxMesh_baqcg")
 
 [node name="Scheggia20" type="MeshInstance3D" parent="ScheggeLampo" unique_id=2094088282]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0.1, 0)
 material_override = SubResource("StandardMaterial3D_he3oe")
 mesh = SubResource("BoxMesh_j8x27")
 
 [node name="Scheggia21" type="MeshInstance3D" parent="ScheggeLampo" unique_id=1355393180]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0.1, 0)
 material_override = SubResource("StandardMaterial3D_he3oe")
 mesh = SubResource("BoxMesh_34nil")
 
 [node name="Scheggia22" type="MeshInstance3D" parent="ScheggeLampo" unique_id=854044483]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0.1, 0)
 material_override = SubResource("StandardMaterial3D_he3oe")
 mesh = SubResource("BoxMesh_hsioc")
 
 [node name="Scheggia23" type="MeshInstance3D" parent="ScheggeLampo" unique_id=948757697]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0.1, 0)
 material_override = SubResource("StandardMaterial3D_he3oe")
 mesh = SubResource("BoxMesh_i5tjs")
 
 [node name="Scheggia24" type="MeshInstance3D" parent="ScheggeLampo" unique_id=1017862605]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0.1, 0)
 material_override = SubResource("StandardMaterial3D_he3oe")
 mesh = SubResource("BoxMesh_x62gv")
 
 [node name="Scheggia25" type="MeshInstance3D" parent="ScheggeLampo" unique_id=288757881]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0.1, 0)
 material_override = SubResource("StandardMaterial3D_he3oe")
 mesh = SubResource("BoxMesh_uh8c6")
 
 [node name="Scheggia26" type="MeshInstance3D" parent="ScheggeLampo" unique_id=1323627439]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0.1, 0)
 material_override = SubResource("StandardMaterial3D_he3oe")
 mesh = SubResource("BoxMesh_14s85")
 
 [node name="Scheggia27" type="MeshInstance3D" parent="ScheggeLampo" unique_id=830622781]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0.1, 0)
 material_override = SubResource("StandardMaterial3D_he3oe")
 mesh = SubResource("BoxMesh_a66qv")
 
 [node name="Scheggia28" type="MeshInstance3D" parent="ScheggeLampo" unique_id=1321079935]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0.1, 0)
 material_override = SubResource("StandardMaterial3D_he3oe")
 mesh = SubResource("BoxMesh_mt21r")
 
 [node name="Scheggia29" type="MeshInstance3D" parent="ScheggeLampo" unique_id=954113271]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0.1, 0)
 material_override = SubResource("StandardMaterial3D_he3oe")
 mesh = SubResource("BoxMesh_eee02")
 
 [node name="Scheggia30" type="MeshInstance3D" parent="ScheggeLampo" unique_id=1920289571]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0.1, 0)
 material_override = SubResource("StandardMaterial3D_he3oe")
 mesh = SubResource("BoxMesh_1a4ta")
 
 [node name="Scheggia31" type="MeshInstance3D" parent="ScheggeLampo" unique_id=1309598976]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0.1, 0)
 material_override = SubResource("StandardMaterial3D_he3oe")
 mesh = SubResource("BoxMesh_158nm")
 
 [node name="Scheggia32" type="MeshInstance3D" parent="ScheggeLampo" unique_id=1216753263]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0.1, 0)
 material_override = SubResource("StandardMaterial3D_he3oe")
 mesh = SubResource("BoxMesh_p8n1m")
 
@@ -16519,146 +16687,182 @@ transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0, -1.8)
 visible = false
 
 [node name="Scheggia" type="MeshInstance3D" parent="ScheggeSalto" unique_id=1437670669]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0.1, 0)
 material_override = SubResource("StandardMaterial3D_dsrow")
 mesh = SubResource("BoxMesh_0jals")
 
 [node name="Scheggia2" type="MeshInstance3D" parent="ScheggeSalto" unique_id=1876755506]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0.1, 0)
 material_override = SubResource("StandardMaterial3D_dsrow")
 mesh = SubResource("BoxMesh_2x15w")
 
 [node name="Scheggia3" type="MeshInstance3D" parent="ScheggeSalto" unique_id=1549203096]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0.1, 0)
 material_override = SubResource("StandardMaterial3D_dsrow")
 mesh = SubResource("BoxMesh_a1hj6")
 
 [node name="Scheggia4" type="MeshInstance3D" parent="ScheggeSalto" unique_id=1009474651]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0.1, 0)
 material_override = SubResource("StandardMaterial3D_dsrow")
 mesh = SubResource("BoxMesh_lhpga")
 
 [node name="Scheggia5" type="MeshInstance3D" parent="ScheggeSalto" unique_id=2074797732]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0.1, 0)
 material_override = SubResource("StandardMaterial3D_dsrow")
 mesh = SubResource("BoxMesh_sbysq")
 
 [node name="Scheggia6" type="MeshInstance3D" parent="ScheggeSalto" unique_id=606055541]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0.1, 0)
 material_override = SubResource("StandardMaterial3D_dsrow")
 mesh = SubResource("BoxMesh_02n8m")
 
 [node name="Scheggia7" type="MeshInstance3D" parent="ScheggeSalto" unique_id=1121491003]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0.1, 0)
 material_override = SubResource("StandardMaterial3D_dsrow")
 mesh = SubResource("BoxMesh_pp11c")
 
 [node name="Scheggia8" type="MeshInstance3D" parent="ScheggeSalto" unique_id=1603313853]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0.1, 0)
 material_override = SubResource("StandardMaterial3D_dsrow")
 mesh = SubResource("BoxMesh_yukxw")
 
 [node name="Scheggia9" type="MeshInstance3D" parent="ScheggeSalto" unique_id=137294534]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0.1, 0)
 material_override = SubResource("StandardMaterial3D_dsrow")
 mesh = SubResource("BoxMesh_qnm1t")
 
 [node name="Scheggia10" type="MeshInstance3D" parent="ScheggeSalto" unique_id=1953600600]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0.1, 0)
 material_override = SubResource("StandardMaterial3D_dsrow")
 mesh = SubResource("BoxMesh_d1gto")
 
 [node name="Scheggia11" type="MeshInstance3D" parent="ScheggeSalto" unique_id=153353200]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0.1, 0)
 material_override = SubResource("StandardMaterial3D_dsrow")
 mesh = SubResource("BoxMesh_yqomt")
 
 [node name="Scheggia12" type="MeshInstance3D" parent="ScheggeSalto" unique_id=1179494099]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0.1, 0)
 material_override = SubResource("StandardMaterial3D_dsrow")
 mesh = SubResource("BoxMesh_b3dq0")
 
 [node name="Scheggia13" type="MeshInstance3D" parent="ScheggeSalto" unique_id=1272122942]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0.1, 0)
 material_override = SubResource("StandardMaterial3D_dsrow")
 mesh = SubResource("BoxMesh_4xwxi")
 
 [node name="Scheggia14" type="MeshInstance3D" parent="ScheggeSalto" unique_id=1131068916]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0.1, 0)
 material_override = SubResource("StandardMaterial3D_dsrow")
 mesh = SubResource("BoxMesh_khjsn")
 
 [node name="Scheggia15" type="MeshInstance3D" parent="ScheggeSalto" unique_id=10945422]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0.1, 0)
 material_override = SubResource("StandardMaterial3D_dsrow")
 mesh = SubResource("BoxMesh_kh6rj")
 
 [node name="Scheggia16" type="MeshInstance3D" parent="ScheggeSalto" unique_id=442447141]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0.1, 0)
 material_override = SubResource("StandardMaterial3D_dsrow")
 mesh = SubResource("BoxMesh_rbhtk")
 
 [node name="Scheggia17" type="MeshInstance3D" parent="ScheggeSalto" unique_id=1789083619]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0.1, 0)
 material_override = SubResource("StandardMaterial3D_dsrow")
 mesh = SubResource("BoxMesh_c0bax")
 
 [node name="Scheggia18" type="MeshInstance3D" parent="ScheggeSalto" unique_id=1496245037]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0.1, 0)
 material_override = SubResource("StandardMaterial3D_dsrow")
 mesh = SubResource("BoxMesh_h2mm1")
 
 [node name="Scheggia19" type="MeshInstance3D" parent="ScheggeSalto" unique_id=1103426614]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0.1, 0)
 material_override = SubResource("StandardMaterial3D_dsrow")
 mesh = SubResource("BoxMesh_1qn23")
 
 [node name="Scheggia20" type="MeshInstance3D" parent="ScheggeSalto" unique_id=1511401939]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0.1, 0)
 material_override = SubResource("StandardMaterial3D_dsrow")
 mesh = SubResource("BoxMesh_y1r05")
 
 [node name="Scheggia21" type="MeshInstance3D" parent="ScheggeSalto" unique_id=1425585036]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0.1, 0)
 material_override = SubResource("StandardMaterial3D_dsrow")
 mesh = SubResource("BoxMesh_8ujob")
 
 [node name="Scheggia22" type="MeshInstance3D" parent="ScheggeSalto" unique_id=2123505621]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0.1, 0)
 material_override = SubResource("StandardMaterial3D_dsrow")
 mesh = SubResource("BoxMesh_8ichm")
 
 [node name="Scheggia23" type="MeshInstance3D" parent="ScheggeSalto" unique_id=486949717]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0.1, 0)
 material_override = SubResource("StandardMaterial3D_dsrow")
 mesh = SubResource("BoxMesh_ex4c5")
 
 [node name="Scheggia24" type="MeshInstance3D" parent="ScheggeSalto" unique_id=1950202889]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0.1, 0)
 material_override = SubResource("StandardMaterial3D_dsrow")
 mesh = SubResource("BoxMesh_5cy1k")
 
 [node name="Scheggia25" type="MeshInstance3D" parent="ScheggeSalto" unique_id=521376749]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0.1, 0)
 material_override = SubResource("StandardMaterial3D_dsrow")
 mesh = SubResource("BoxMesh_u3tr7")
 
 [node name="Scheggia26" type="MeshInstance3D" parent="ScheggeSalto" unique_id=201274631]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0.1, 0)
 material_override = SubResource("StandardMaterial3D_dsrow")
 mesh = SubResource("BoxMesh_ihy6j")
 
 [node name="Scheggia27" type="MeshInstance3D" parent="ScheggeSalto" unique_id=1238273640]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0.1, 0)
 material_override = SubResource("StandardMaterial3D_dsrow")
 mesh = SubResource("BoxMesh_35upg")
 
 [node name="Scheggia28" type="MeshInstance3D" parent="ScheggeSalto" unique_id=964091018]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0.1, 0)
 material_override = SubResource("StandardMaterial3D_dsrow")
 mesh = SubResource("BoxMesh_q8twm")
 
 [node name="Scheggia29" type="MeshInstance3D" parent="ScheggeSalto" unique_id=1300751296]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0.1, 0)
 material_override = SubResource("StandardMaterial3D_dsrow")
 mesh = SubResource("BoxMesh_8fauf")
 
 [node name="Scheggia30" type="MeshInstance3D" parent="ScheggeSalto" unique_id=1559058137]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0.1, 0)
 material_override = SubResource("StandardMaterial3D_dsrow")
 mesh = SubResource("BoxMesh_clfgl")
 
 [node name="Scheggia31" type="MeshInstance3D" parent="ScheggeSalto" unique_id=450880384]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0.1, 0)
 material_override = SubResource("StandardMaterial3D_dsrow")
 mesh = SubResource("BoxMesh_8vj12")
 
 [node name="Scheggia32" type="MeshInstance3D" parent="ScheggeSalto" unique_id=1296326109]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0.1, 0)
 material_override = SubResource("StandardMaterial3D_dsrow")
 mesh = SubResource("BoxMesh_ermr2")
 
 [node name="Scheggia33" type="MeshInstance3D" parent="ScheggeSalto" unique_id=1219823511]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0.1, 0)
 material_override = SubResource("StandardMaterial3D_dsrow")
 mesh = SubResource("BoxMesh_jwgq0")
 
 [node name="Scheggia34" type="MeshInstance3D" parent="ScheggeSalto" unique_id=848723767]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0.1, 0)
 material_override = SubResource("StandardMaterial3D_dsrow")
 mesh = SubResource("BoxMesh_djawi")
 
 [node name="Scheggia35" type="MeshInstance3D" parent="ScheggeSalto" unique_id=1663597758]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0.1, 0)
 material_override = SubResource("StandardMaterial3D_dsrow")
 mesh = SubResource("BoxMesh_pxfj0")
 
 [node name="Scheggia36" type="MeshInstance3D" parent="ScheggeSalto" unique_id=1109218867]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0.1, 0)
 material_override = SubResource("StandardMaterial3D_dsrow")
 mesh = SubResource("BoxMesh_f70wv")
 
@@ -16674,7 +16878,7 @@ light_energy = 1.4
 [node name="Lame" type="Node3D" parent="." unique_id=1564072939]
 
 [node name="Lama0" type="Node3D" parent="Lame" unique_id=1454783446]
-transform = Transform3D(-0.42471448, -0.61815506, 0.49749553, -0.40520498, 0.65411824, 0.4668385, -0.68222165, -0.0036828874, -0.58699226, 0.8904822, 0.99182993, -0.7545575)
+transform = Transform3D(-0.4247145, -0.61815506, 0.4974956, 0.48902813, 0.24045737, 0.7162623, -0.6248751, 0.6083293, 0.22241056, 0.8904822, 0.54182994, -0.4045575)
 visible = false
 
 [node name="Nero_1" type="MeshInstance3D" parent="Lame/Lama0" unique_id=1768317655]
@@ -16693,7 +16897,7 @@ material_override = SubResource("ShaderMaterial_g40f3")
 mesh = SubResource("ArrayMesh_r2lwp")
 
 [node name="Lama1" type="Node3D" parent="Lame" unique_id=908092307]
-transform = Transform3D(-0.42471448, -0.61815506, 0.49749553, -0.40520498, 0.65411824, 0.4668385, -0.68222165, -0.0036828874, -0.58699226, -0.024332881, 1.0269215, -0.6884581)
+transform = Transform3D(-0.4247145, -0.61815506, 0.4974956, 0.48902813, 0.24045737, 0.7162623, -0.6248751, 0.6083293, 0.22241056, -0.024332881, 0.5769215, -0.3384581)
 visible = false
 
 [node name="Nero_1" type="MeshInstance3D" parent="Lame/Lama1" unique_id=694724522]
@@ -16712,7 +16916,7 @@ material_override = SubResource("ShaderMaterial_u5c3g")
 mesh = SubResource("ArrayMesh_ywd47")
 
 [node name="Lama2" type="Node3D" parent="Lame" unique_id=940619300]
-transform = Transform3D(-0.42471448, -0.61815506, 0.49749553, -0.40520498, 0.65411824, 0.4668385, -0.68222165, -0.0036828874, -0.58699226, -0.7333305, 1.0217861, -0.6646595)
+transform = Transform3D(-0.4247145, -0.61815506, 0.4974956, 0.48902813, 0.24045737, 0.7162623, -0.6248751, 0.6083293, 0.22241056, -0.7333305, 0.5717861, -0.3146595)
 visible = false
 
 [node name="Nero_1" type="MeshInstance3D" parent="Lame/Lama2" unique_id=1758849415]
@@ -16731,8 +16935,10 @@ material_override = SubResource("ShaderMaterial_xsjuo")
 mesh = SubResource("ArrayMesh_1o0ot")
 
 [node name="Camera" type="Camera3D" parent="." unique_id=1840159250]
-transform = Transform3D(0.9962406, 0.012076051, -0.085783795, 0, 0.99023634, 0.13939865, 0.086629614, -0.13887459, 0.9865137, -0.5, 2.3, 5.2)
+transform = Transform3D(0.9957327, 0.010986292, -0.0916275, 0, 0.9928884, 0.119049, 0.092283785, -0.11854098, 0.98865145, -0.43088186, 2.0235274, 4.5779366)
+h_offset = 0.015321032
 current = true
+fov = 55.926456
 
 [node name="Schermo" type="CanvasLayer" parent="." unique_id=1004554041]
 
