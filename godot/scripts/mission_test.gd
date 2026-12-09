@@ -272,10 +272,10 @@ static func _stages_to_barn(m) -> void:
 		await frames(m, 2)
 	check(m.journey_step() == 3, "seguendo la freccia si scoprono quattro luoghi (%s)" % [Missions.progress(m)])
 	# 4. il livello
-	m.player.lv = maxi(m.player.lv, 3)
+	m.player.lv = maxi(m.player.lv, 4)
 	Missions.update(m)
 	await frames(m, 3)
-	check(m.journey_step() == 4, "a livello 3 si raccolgono provviste")
+	check(m.journey_step() == 4, "a livello 4 si raccolgono provviste")
 	# 5. le provviste
 	tg = Missions.target(m)
 	check(tg != null and not m.in_barn(Vector2i(((tg as Vector2) / 16.0).floor())), "la freccia porta a una risorsa raggiungibile")
@@ -327,7 +327,7 @@ static func _barn(m) -> void:
 	await go(m, m.barn_pos * 16.0 + Vector2(0, 5 * 16), 20)
 	m.state = "play"
 	Story._barn_update(m, 0.1)
-	check(Story.barn_status(m) == "active" and Story.barn_t <= 480.01 and Story.barn_t > 470.0, "al minuto 30 comincia, 8 minuti: " + str(Story.barn_t))
+	check(Story.barn_status(m) == "active" and Story.barn_t <= 300.01 and Story.barn_t > 290.0, "al minuto 30 comincia, 5 minuti: " + str(Story.barn_t))
 	check(BarnMission.wave(m) == 1, "prima ondata")
 	m.horde_t = 0.0
 	m.horde_update(0.1)
@@ -343,10 +343,10 @@ static func _barn(m) -> void:
 	check(BarnMission.stores(m) <= full - 9 and absf(Story.barn_t - left) < 0.5, "lontano: tempo fermo e scorte in calo (%d -> %d)" % [full, BarnMission.stores(m)])
 	m.player.position = m.barn_pos * 16.0 + Vector2(0, 5 * 16)
 	m.clear_horde()
-	Story.barn_t = 480.0 - 130.0
+	Story.barn_t = 300.0 - 80.0
 	Story._barn_update(m, 0.1)
-	check(BarnMission.wave(m) == 2, "seconda ondata a 2 minuti")
-	Story.barn_t = 480.0 - 271.0
+	check(BarnMission.wave(m) == 2, "seconda ondata a 75 secondi")
+	Story.barn_t = 300.0 - 166.0
 	var before_pause := BarnMission.stores(m)
 	Story._barn_update(m, 0.1)
 	m.state = "play"
@@ -355,13 +355,16 @@ static func _barn(m) -> void:
 	m.horde_t = 0.0
 	m.horde_update(0.1)
 	check(m.enemies.filter(func(e): return e.horde).size() == count, "nella pausa non arriva nessuno")
-	Story.barn_t = 480.0 - 301.0
+	Story.barn_t = 300.0 - 191.0
 	Story._barn_update(m, 0.1)
 	m.state = "play"
 	check(int(f.get(BarnMission.FIRE, 0)) == 1, "terza ondata: il fienile prende fuoco")
 	await frames(m, 3)
 	var sk: W3DSkin = m.skin
 	check(sk.story_marks != null and shown(sk, "fuoco"), "il fuoco si vede in 3D")
+	await go(m, (BarnMission.fire_pos(m) + Vector2(2.5, 6.0)) * 16.0, 240)
+	m.get_viewport().get_texture().get_image().save_png("user://missione_fuoco.png")
+	m.state = "play"
 	m.player.position = BarnMission.fire_pos(m) * 16.0
 	m.enemies = m.enemies.filter(func(e): return is_instance_valid(e) and not e.horde)
 	for i in 8:
@@ -369,7 +372,7 @@ static func _barn(m) -> void:
 		Story._barn_update(m, 1.0)
 	check(int(f.get(BarnMission.FIRE, 0)) == 2, "stando sul fuoco lo si spegne")
 	m.player.position = m.barn_pos * 16.0 + Vector2(0, 5 * 16)
-	Story.barn_t = 480.0 - 421.0
+	Story.barn_t = 300.0 - 261.0
 	m.state = "play"
 	Story._barn_update(m, 0.1)
 	check(BarnMission.boss != null and is_instance_valid(BarnMission.boss), "al minuto 37 il capobranco")
@@ -390,8 +393,8 @@ static func _barn(m) -> void:
 	check(BarnMission.stores(m) == kept, "alla ripetizione le scorte aspettano il ritorno")
 	m.player.position = m.barn_pos * 16.0 + Vector2(0, 5 * 16)
 	Story._barn_update(m, 0.1)
-	check(Story.barn_status(m) == "active" and absf(Story.barn_t - 480.0) < 1.0, "tornando al fienile ricomincia")
-	Story.barn_t = 480.0 - 425.0
+	check(Story.barn_status(m) == "active" and absf(Story.barn_t - 300.0) < 1.0, "tornando al fienile ricomincia")
+	Story.barn_t = 300.0 - 262.0
 	m.state = "play"
 	Story._barn_update(m, 0.1)
 	var chief = BarnMission.boss

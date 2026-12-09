@@ -7,10 +7,14 @@ extends Node3D
 
 const SCENA := "res://scenes/rampino/cutscene.tscn"
 const FLAG := "rampino_visto"
-const TRATTI := 14           # pezzi della corda
-const QUANDO := 0.7         # a che punto dell'assalto: terza ondata, prima del capobranco
+const TRATTI := 28           # pezzi della corda
+const QUANDO := 0.4         # da che punto dell'assalto puo' succedere: quando Kilgore sta per essere sopraffatto
+const TARDI := 0.8          # se non e' mai stato in pericolo, basta che abbia dei nemici addosso
 const VICINO := 28.0        # celle dal fienile: la scena parte solo se si e' li' a difenderlo
 
+## quanta corda fa roteare (0: non rotea) e a che angolo e' l'uncino
+@export_range(0.0, 1.0) var roteo := 0.0
+@export var giro := 0.0
 ## quanto e' arrivato il rampino: 0 in mano alla figura, 1 agganciato a Kilgore (traccia della regia)
 @export_range(0.0, 1.0) var lancio := 0.0
 ## 0: l'uncino punta al nodo "Mira" (davanti alla camera); 1: e' sul busto di Kilgore
@@ -26,6 +30,15 @@ static func forse(m) -> void:
 	if Story.flags(m).has(FLAG) or m.state != "play" or m.area != "world" or not m.loading_enabled() or not (m.skin is W3DSkin):
 		return
 	if BarnMission.elapsed(m) < BarnMission.duration(m) * QUANDO or (m.player.position / 16.0).distance_to(m.barn_pos) > VICINO:
+		return
+	# un salvataggio ha senso solo se c'e' da salvarsi
+	var addosso := 0
+	for e in m.enemies:
+		if is_instance_valid(e) and e.horde and e.position.distance_to(m.player.position) < 4.5 * 16.0:
+			addosso += 1
+	var in_pericolo: bool = addosso >= 6 or (addosso >= 1 and m.player.hp < m.player.max_hp * 0.35)
+	var tardi := BarnMission.elapsed(m) >= BarnMission.duration(m) * TARDI and addosso >= 3
+	if not in_pericolo and not tardi:
 		return
 	Story.flags(m)[FLAG] = true
 	play(m)
@@ -72,6 +85,9 @@ func _ready() -> void:
 				mosse.speed_scale = 0.6
 				mosse.play("attacco")
 				mosse.animation_finished.connect(func(_n): mosse.play("attacco"))
+	var riposo := $Figura/Mosse as AnimationPlayer      # le pose del lancio le da' la regia
+	riposo.stop()
+	riposo.active = false
 	process_priority = 1000      # dopo il motore del mondo, che riaccenderebbe eroe e nemici
 	var regia: AnimationPlayer = $Regia
 	regia.animation_finished.connect(func(_n): _chiudi())
@@ -111,38 +127,61 @@ func _busto() -> Vector3:
 	return eroe.transform * meglio
 
 
-## la corda parte dalla mano della figura (Capo), fa pancia e finisce con l'uncino
+## la corda parte dalla mano della figura: prima rotea tesa di fianco, poi parte secca verso Kilgore
 func _corda() -> void:
-	var da: Vector3 = ($Capo as Node3D).position
-	var meta: Vector3 = ($Mira as Node3D).position.lerp(_busto(), aggancio)
-	var a := da.lerp(meta, lancio)
-	($Punta as Node3D).position = a
+	var braccio: Node3D = $Figura/Verso/Corpo/Braccio_dx
+	var da: Vector3 = global_transform.affine_inverse() * (braccio.global_transform * Vector3(0.165, -0.38, 0.12))
+	var punti: Array[Vector3] = [da]
+	var verso := Vector3.DOWN
+	var grande := 1.0
+	if roteo > 0.001:
+		# il peso dell'uncino tiene la corda dritta: giro verticale di fianco, in avanti quando passa in alto
+		var piano := Vector3(0.6, 0.0, 0.8)
+		verso = piano * cos(giro) + Vector3.UP * sin(giro)
+		for i in TRATTI:
+			punti.append(da + verso * 0.95 * roteo * float(i + 1) / TRATTI)
+		grande = 1.3
+	else:
+		var meta: Vector3 = ($Mira as Node3D).position.lerp(_busto(), aggancio)
+		var testa := _volo(da, meta, lancio)
+		verso = (testa - _volo(da, meta, maxf(0.0, lancio - 0.04))).normalized()
+		grande = lerpf(1.8, 1.0, smoothstep(0.55, 0.95, lancio))
+		for i in TRATTI:
+			var k := float(i + 1) / TRATTI
+			var p := da.lerp(testa, k)      # la tira l'uncino: resta quasi dritta, vibra appena
+			p.y += sin(k * 11.0 - lancio * 30.0) * 0.07 * sin(k * PI) * (1.0 - aggancio)
+			punti.append(p)
+		punti[-1] = testa
 	var corda: Node3D = $Corda
 	while corda.get_child_count() < TRATTI:
 		var c := CylinderMesh.new()
-		c.top_radius = 0.022
-		c.bottom_radius = 0.022
+		c.top_radius = 0.026
+		c.bottom_radius = 0.026
 		c.height = 1.0
 		c.radial_segments = 6
 		var mt := StandardMaterial3D.new()
 		mt.albedo_color = Color(0.62, 0.5, 0.32)
 		mt.emission_enabled = true
-		mt.emission = Color(0.03, 0.025, 0.016)
+		mt.emission = Color(0.05, 0.04, 0.026)
 		var mi := MeshInstance3D.new()
 		mi.mesh = c
 		mi.material_override = mt
 		corda.add_child(mi)      # senza proprietario: non finisce nel file della scena
-	var pancia := 0.35 * (1.0 - aggancio)      # agganciata, si tende
-	var prima := da
 	for i in TRATTI:
-		var k := float(i + 1) / TRATTI
-		var p := da.lerp(a, k) + Vector3(0.0, -sin(k * PI) * pancia, 0.0)
-		(corda.get_child(i) as Node3D).transform = _lungo(prima, p)
-		prima = p
-	var u: Node3D = $Uncino
-	var verso := (a - da).normalized() if a.distance_to(da) > 0.01 else Vector3.DOWN
-	var lato := verso.cross(Vector3.FORWARD).normalized()
-	u.transform = Transform3D(Basis(lato, verso, lato.cross(verso)), a)
+		(corda.get_child(i) as Node3D).transform = _lungo(punti[i], punti[i + 1])
+	if verso.length() < 0.5:
+		verso = Vector3.DOWN
+	var lato := verso.cross(Vector3.RIGHT).normalized()
+	var base := Basis(lato, verso, lato.cross(verso))
+	if aggancio < 0.5 and roteo <= 0.001:
+		base = Basis(verso, lancio * 17.0) * base      # in volo gira su se stesso
+	($Uncino as Node3D).transform = Transform3D(base.scaled_local(Vector3.ONE * grande), punti[-1])
+	($Punta as Node3D).position = punti[-1]
+
+
+## il punto del lancio a "k" (0 mano, 1 arrivo): scagliato con forza, la curva si vede appena
+func _volo(da: Vector3, meta: Vector3, k: float) -> Vector3:
+	return da.lerp(meta, k) + Vector3(0.0, 0.3, 0.0) * sin(k * PI)
 
 
 ## un cilindro alto 1 steso da un punto all'altro
@@ -178,6 +217,10 @@ func _chiudi() -> void:
 	var cella: Vector2i = gm.free_near(Vector2i(floori(fuori.x), floori(fuori.z)))
 	gm.player.position = gm.cell_pos(cella)
 	gm.player.inv = 3.0
+	for e in gm.enemies.duplicate():      # dove si atterra non c'e' la mischia
+		if e.horde and e.position.distance_to(gm.player.position) < 10.0 * 16.0:
+			gm.enemies.erase(e)
+			e.queue_free()
 	gm.player.hp = maxf(gm.player.hp, gm.player.max_hp * 0.6)
 	sk.curve = _prima["curve"]
 	sk.cam.make_current()
@@ -185,4 +228,5 @@ func _chiudi() -> void:
 	gm.fade.color.a = 1.0
 	gm.state = "play"
 	gm.create_tween().tween_property(gm.fade, "color:a", 0.0, 0.6)
+	Story.say_line(gm, "KILGORE", "UN RAMPINO... QUALCUNO MI HA TIRATO FUORI DALLA MISCHIA, E NON HO VISTO CHI. CI PENSERO' DOPO: IL FIENILE!")
 	queue_free()

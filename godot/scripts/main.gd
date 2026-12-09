@@ -3625,7 +3625,7 @@ func event_treasure(pc: Vector2i) -> void:
 
 
 func world_event_update(dt: float) -> void:
-	if side_scroll_active:
+	if side_scroll_active or Story.urgent(self):      # una missione di combattimento alla volta
 		return
 	if ev_chest != null and (not is_instance_valid(ev_chest) or ev_chest.opened or ev_chest.position.distance_to(player.position) > 1100.0):
 		ev_chest = null
@@ -3652,7 +3652,7 @@ const MISSION_TEST_STORY := [
 	{"id": "journey:0", "label": "STORIA - PARLA CON L'ANZIANO"},
 	{"id": "journey:1", "label": "STORIA - CERCA UNA PAGINA"},
 	{"id": "story:barn", "label": "STORIA - ASSALTO AL FIENILE"},
-	{"id": "journey:3", "label": "STORIA - RAGGIUNGI IL LIVELLO 3"},
+	{"id": "journey:3", "label": "STORIA - RAGGIUNGI IL LIVELLO 4"},
 	{"id": "journey:9", "label": "STORIA - LA RADURA DELL'UFO"},
 	{"id": "journey:10", "label": "STORIA - RAGGIUNGI LA CAMPANA"},
 ]
@@ -5407,6 +5407,8 @@ func open_dialog(v) -> void:
 	var rd: Dictionary = Villager.ROLES[v.role]
 	var head := "%s  (%s)" % [v.nm, rd["t"]]
 	var qs: String = quest_state(v.qid)
+	if qs == "new" and Story.urgent(self):
+		qs = "busy"      # durante un combattimento della storia nessuno propone incarichi
 	var text := ""
 	var opts: Array = ["CHIUDI"]
 	if day_light() < 0.4 and not v.echo:
@@ -7341,6 +7343,17 @@ func in_barn(c: Vector2i) -> bool:
 	return area == "world" and barn_pos.x >= 0.0 and (Vector2(c) + Vector2(0.5, 0.5)).distance_to(barn_pos) < BARN_KEEP
 
 
+## verso il villaggio dal fienile: l'asse lungo del granaio (il portone sta sul fianco, vedi W3DStructs._barn)
+func barn_side() -> Vector2:
+	return (Vector2(SEEDS[0]) - barn_pos).normalized()
+
+
+## davanti al portone, in celle: dove puntano le frecce (il centro e' dentro i muri)
+func barn_front() -> Vector2:
+	var side := barn_side()
+	return barn_pos + Vector2(-side.y, side.x) * 5.0
+
+
 ## appena il fienile ha il suo posto: gli oggetti di gioco rimasti nella sua area escono fuori, dal lato del villaggio
 func clear_barn() -> void:
 	if barn_pos.x < 0.0:
@@ -7541,7 +7554,10 @@ func obj_targets() -> Array:
 	if area == "world":
 		var jt: Variant = journey_target()
 		if barn_pos.x >= 0.0 and Story.barn_status(self) in ["march", "active", "final"]:
-			out.append({"p": barn_pos * 16.0, "c": Color(1.0, 0.8, 0.4), "n": "FIENILE"})
+			if Story.barn_status(self) == "active" and int(Story.flags(self).get(BarnMission.FIRE, 0)) == 1:
+				out.append({"p": BarnMission.fire_pos(self) * 16.0, "c": Color(1.0, 0.45, 0.1), "n": "FUOCO"})
+			else:
+				out.append({"p": barn_front() * 16.0, "c": Color(1.0, 0.8, 0.4), "n": "FIENILE"})
 		var dvc: Variant = Story.device_cell(self)
 		if journey_step() == Missions.BARN_STAGE and Story.barn_status(self) == "approach":
 			for p in props:

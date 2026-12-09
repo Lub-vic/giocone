@@ -35,7 +35,7 @@ Da controllare in partita: un salvataggio esistente, soprattutto se ti trovavi o
 
 Le tappe sono in un'unica tabella, `godot/scripts/missions.gd`:
 
-1. anziano · 2. pagina nel villaggio · 3. scoprire 4 luoghi · 4. livello 3 · 5. 18 provviste · **6. fienile** ·
+1. anziano · 2. pagina nel villaggio · 3. scoprire 4 luoghi · 4. livello 4 · 5. 18 provviste · **6. fienile** ·
 7. scoprire 6 luoghi · 8. 5 pagine · 9. livello 6 · **10. radura dell'ufo** · 11. campana.
 
 Le tre missioni principali sono: liberare il villaggio, fienile, radura.

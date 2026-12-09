@@ -80,7 +80,24 @@ func update(m, dt: float) -> void:
 			ship.position.y = 4.2 + sin(t * 1.4) * 0.3
 			ship.rotation.y = t * 0.8
 		elif kind == "fuoco":
-			n.scale = Vector3(1.0, 1.0 + 0.18 * sin(t * 11.0) + 0.1 * sin(t * 23.0), 1.0)
+			_burn(m, n, cell)
+
+
+## le lingue guizzano ognuna per conto suo, la luce trema, e tutto si abbassa mentre lo si soffoca
+func _burn(m, n: Node3D, cell: Vector2) -> void:
+	var d := BarnMission.fire_dir(m)
+	n.rotation.y = atan2(d.x, d.y)      # la parete resta alle spalle (-Z) delle fiamme
+	var left := 1.0 - 0.75 * BarnMission.doused()
+	var i := 0
+	for c in n.get_children():
+		if str(c.name).begins_with("lingua"):
+			var k := 1.0 + 0.22 * sin(t * (7.0 + i * 1.7) + i * 2.1) + 0.12 * sin(t * (17.0 + i) + i)
+			(c as Node3D).scale = Vector3(1.8, k * left * 1.25, 1.8)      # dall'alto serve mole
+			(c as Node3D).rotation.z = 0.07 * sin(t * (3.0 + i * 0.6) + i)
+			i += 1
+	var light := n.get_node("luce") as OmniLight3D
+	light.position.y = sk.elev_at(cell.x, cell.y) + 1.8
+	light.light_energy = (2.6 + 0.6 * sin(t * 13.0) + 0.3 * sin(t * 29.0)) * left
 
 
 func _mesh(parent: Node3D, mesh: Mesh, material: Material) -> MeshInstance3D:
@@ -112,12 +129,34 @@ func _make(kind: String) -> Node3D:
 				o.box(Transform3D(Basis(Vector3.UP, 0.6), Vector3(1.4, 0.36, -0.9)), Vector3(3.6, 0.1, 0.3), Color(0.6, 0.9, 1.0, 0.25), 0.05, 8)
 				o.box(Transform3D(Basis(Vector3.UP, 2.4), Vector3(-0.8, 0.36, -0.7)), Vector3(2.3, 0.1, 0.34), Color(0.6, 0.9, 1.0, 0.25), 0.05, 8)
 		"fuoco":
-			for i in 34:
-				var q := Vector3(r.randf_range(-1.6, 1.6), 0.0, r.randf_range(-1.1, 1.1))
-				var tip := q + Vector3(r.randf_range(-0.2, 0.2), r.randf_range(0.7, 2.0), r.randf_range(-0.2, 0.2))
-				o.shard(q, tip, r.randf_range(0.25, 0.5), 0.02, Color(1.0, 0.42, 0.06, 0.1).lerp(Color(1.0, 0.8, 0.2, 0.1), r.randf()), 0.3, 0.1, 0.05)
-			var smoke := sk._make_smoke(Vector3(0, 1.6, 0))
-			n.add_child(smoke)
+			# terra annerita e assi crollate ai piedi della parete
+			o.cyl(Transform3D(Basis.IDENTITY, Vector3(0, 0.2, 0)), 2.0, 2.0, 0.03, 14, Color(0.03, 0.02, 0.02), 0.2)
+			for i in 7:
+				var at := Vector3(r.randf_range(-1.7, 1.7), 0.35, r.randf_range(-0.7, 0.5))
+				o.box(Transform3D(Basis(Vector3.UP, r.randf() * TAU) * Basis(Vector3.FORWARD, r.randf_range(-0.4, 0.4)), at), Vector3(1.3, 0.16, 0.2), Color(0.07, 0.04, 0.03), 0.15)
+				o.box(Transform3D(Basis(Vector3.UP, r.randf() * TAU), at + Vector3(0, 0.1, 0)), Vector3(0.18, 0.1, 0.14), Color(1.0, 0.35, 0.05, 0.12), 0.1)
+			# lingue appuntite sparse, di altezze molto diverse, piegate di lato: rosso scuro fuori, arancio dentro
+			for i in 9:
+				var f := W3DBuilder.new()
+				var x := -1.8 + i * 0.45 + r.randf_range(-0.2, 0.2)
+				var h := r.randf_range(1.0, 2.0) + (1.6 if i % 3 == 1 else 0.0)
+				var lean := Vector3(r.randf_range(-0.7, 0.7), 0.0, r.randf_range(-0.3, 0.2))
+				var mid := lean * 0.15 + Vector3(0, h * 0.45, 0)
+				f.shard(Vector3.ZERO, mid, 0.3, 0.2, Color(0.66, 0.09, 0.01, 0.7), 0.15, 0.1, 0.05)
+				f.shard(mid, lean + Vector3(0, h, 0), 0.2, 0.01, Color(0.8, 0.13, 0.01, 0.65), 0.2, 0.1, 0.05)
+				f.shard(Vector3(0.04, 0, 0.2), lean * 0.5 + Vector3(0.04, h * 0.62, 0.22), 0.2, 0.01, Color(1.0, 0.4, 0.02, 0.45), 0.2, 0.1, 0.05)
+				if i % 2 == 0:
+					f.shard(Vector3(-0.03, 0, 0.32), Vector3(-0.03, h * 0.28, 0.34), 0.12, 0.01, Color(1.0, 0.75, 0.2, 0.25), 0.1, 0.1, 0.05)
+				var tongue := _mesh(n, f.mesh(), far_mat)
+				tongue.name = "lingua%d" % i
+				tongue.position = Vector3(x, 0.2, r.randf_range(-0.7, 0.55))
+			var light := OmniLight3D.new()
+			light.name = "luce"
+			light.light_color = Color(1.0, 0.5, 0.15)
+			light.omni_range = 9.0
+			light.position = Vector3(0, 1.8, 0.8)
+			n.add_child(light)
+			n.add_child(sk._make_smoke(Vector3(0, 2.4, -0.3)))
 		"ufo":
 			var ship := Node3D.new()
 			ship.name = "nave"

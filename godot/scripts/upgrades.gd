@@ -23,7 +23,7 @@ const LIST := [
 
 
 ## come in un souls: le anime valgono sempre per intero, ma ogni livello costa molto piu' del precedente.
-## Il primo costa poco; con esponente 2.1 il livello 3 chiede circa 690 anime in tutto, il 6 circa 8.200.
+## Il primo costa poco; con esponente 2.1 il livello 4 chiede circa 2.000 anime in tutto, il 6 circa 8.200.
 const COST_BASE := 130.0
 const COST_CURVE := 2.1
 

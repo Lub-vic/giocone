@@ -11,7 +11,7 @@ const STAGES := [
 	{"id": "elder", "txt": "PARLA CON L'ANZIANO DEL VILLAGGIO"},
 	{"id": "page", "txt": "CERCA UNA PAGINA DI DIARIO NEL VILLAGGIO", "n": 1},
 	{"id": "scout", "txt": "ESPLORA I DINTORNI: SCOPRI NUOVI LUOGHI", "n": 4},
-	{"id": "level", "txt": "SALI A LIVELLO %d RIPOSANDO AL FALO'", "n": 3},
+	{"id": "level", "txt": "SALI A LIVELLO %d RIPOSANDO AL FALO'", "n": 4},
 	{"id": "supplies", "txt": "RACCOGLI PROVVISTE PER L'INVERNO", "n": 18},
 	{"id": "barn", "txt": "DIFENDI LE RISERVE DI CIBO AL FIENILE"},
 	{"id": "scout", "txt": "STRANE LUCI DI NOTTE: BATTI LE TERRE LONTANE", "n": 6},
@@ -177,7 +177,7 @@ static func target(m) -> Variant:
 			return _nearest(m, fires)
 		"barn":
 			if m.barn_pos.x >= 0.0:
-				return (m.barn_pos as Vector2) * 16.0
+				return m.barn_front() * 16.0
 		"radura":
 			var c := radura_cell(m)
 			if c.x >= 0 and not radura_waiting(m):

@@ -154,6 +154,8 @@ func _process(dt: float) -> void:
 	t += dt
 	if qid != "":
 		var qs: String = main.quest_state(qid)
+		if qs == "new" and Story.urgent(main):
+			qs = ""      # niente segno di incarico mentre si combatte
 		if qs != last_qs or qs == "new" or qs == "ready":
 			last_qs = qs
 			queue_redraw()

@@ -72,10 +72,10 @@ func _luna(nome: String, occhio: Vector3, dietro: Vector3, raggio: float) -> voi
 func _uncino() -> void:
 	var n := _gruppo("Uncino")
 	var mt := StandardMaterial3D.new()
-	mt.albedo_color = Color(0.2, 0.23, 0.3)
+	mt.albedo_color = Color(0.62, 0.68, 0.82)
 	mt.metallic = 0.6
 	mt.emission_enabled = true
-	mt.emission = Color(0.008, 0.009, 0.012)
+	mt.emission = Color(0.09, 0.11, 0.16)
 	var asta := func(nome: String, a: Vector3, b: Vector3, r: float):
 		var c := CylinderMesh.new()
 		c.top_radius = r
@@ -132,8 +132,6 @@ func _run() -> void:
 	_figura("eroe", eroe, "Corpo", Vector3.ZERO, Vector3(0, 0, 1), 1.0)
 	_figura("monaco", radice, "Figura", TETTO, TETTO + Vector3(1, 0, 3), 1.15)
 
-	var capo: Marker3D = _metti(Marker3D.new(), radice, "Capo")
-	capo.position = TETTO + Vector3(0.3, 1.0, 0.4)
 	var mira: Marker3D = _metti(Marker3D.new(), radice, "Mira")
 	mira.position = PUNTA
 	_metti(Marker3D.new(), radice, "Punta")
@@ -170,16 +168,62 @@ func _run() -> void:
 		r.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
 		r.modulate.a = 0.0
 
-	# ---------------- la regia: sei scatti in 13,6 secondi
-	anim.length = 13.6
+	# la sparizione: una bolla di tempo si chiude attorno alla figura e implode sul posto
+	var guscio := Shader.new()
+	guscio.code = """shader_type spatial;
+render_mode unshaded, blend_add, cull_disabled, depth_draw_never;
+void fragment() {
+	float orlo = pow(1.0 - abs(dot(normalize(NORMAL), normalize(VIEW))), 2.2);
+	float onde = pow(0.5 + 0.5 * sin(UV.y * 55.0 - TIME * 9.0 + sin(UV.x * 25.0 + TIME * 3.0) * 2.0), 6.0);
+	ALBEDO = mix(vec3(0.25, 0.6, 1.0), vec3(0.75, 0.45, 1.0), UV.y);
+	ALPHA = clamp(0.07 + orlo * 0.95 + onde * 0.22, 0.0, 1.0);
+}
+"""
+	var bolla := MeshInstance3D.new()
+	var sfera := SphereMesh.new()
+	sfera.radius = 1.25
+	sfera.height = 2.5
+	bolla.mesh = sfera
+	var pelle := ShaderMaterial.new()
+	pelle.shader = guscio
+	bolla.material_override = pelle
+	_metti(bolla, radice, "Bolla")
+	bolla.position = TETTO + Vector3(0, 0.95, 0)
+	bolla.visible = false
+	var chiaro := StandardMaterial3D.new()
+	chiaro.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
+	chiaro.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
+	chiaro.blend_mode = BaseMaterial3D.BLEND_MODE_ADD
+	chiaro.albedo_color = Color(0.55, 0.8, 1.0, 0.8)
+	var cerchio := TorusMesh.new()      # i due giri che le ruotano attorno, come un orologio a sfera
+	cerchio.inner_radius = 1.33
+	cerchio.outer_radius = 1.37
+	for giro_n in 2:
+		var g := MeshInstance3D.new()
+		g.mesh = cerchio
+		g.material_override = chiaro
+		_metti(g, bolla, "Giro%d" % giro_n)
+	var onda := MeshInstance3D.new()      # lo scatto dell'aria quando si chiude
+	onda.mesh = cerchio
+	onda.material_override = chiaro.duplicate()
+	_metti(onda, radice, "Onda")
+	onda.position = bolla.position
+	onda.rotation.x = PI * 0.5
+	onda.visible = false
+	_luce(radice, "LuceSvanire", bolla.position + Vector3(0.6, 0.3, 0), Color(0.55, 0.6, 1.0), 0.0, 5.0)
+
+	# ---------------- la regia: otto scatti in 13,6 secondi
+	anim.length = 15.4
 	# [inizio, fine, occhio, mira, campo, rollio, occhio a fine scatto, campo a fine scatto]
 	var scatti := [
 		[0.0, 2.6, GIU + Vector3(0.85, 2.25, 2.85), GIU + Vector3(-0.1, 0.5, -0.2), 46.0, 0.09, GIU + Vector3(0.6, 1.85, 2.2), 41.0],
 		[2.6, 4.6, GIU + Vector3(0.05, 1.05, 0.7), GIU + Vector3(0, 1.45, -1.4), 68.0, -0.12, GIU + Vector3(-0.05, 0.8, 0.75), 62.0],
-		[4.6, 6.4, occhio3, TETTO + Vector3(0, 1.15, 0), 36.0, -0.08, occhio3.lerp(TETTO, 0.08), 31.0],
-		[6.4, 8.2, GIU + Vector3(-0.15, 1.15, 0.55), PUNTA + Vector3(-0.05, 0.35, -0.6), 54.0, 0.1, GIU + Vector3(-0.2, 1.15, 0.65), 47.0],
-		[8.2, 10.0, ARIA + Vector3(1.7, 3.6, 2.4), ARIA + Vector3(-0.1, 0.85, -0.2), 66.0, 0.2, ARIA + Vector3(1.5, 4.2, 2.5), 70.0],
-		[10.0, 13.6, occhio6, TETTO + Vector3(0, 1.05, -0.68), 37.0, 0.0, occhio6.lerp(TETTO + Vector3(0, 1.0, -0.68), 0.16), 33.0],
+		[4.6, 7.0, occhio3, TETTO + Vector3(0, 1.35, 0), 42.0, -0.08, occhio3.lerp(TETTO, 0.06), 38.0],
+		[7.0, 7.6, TETTO + Vector3(3.9, 1.7, -0.5), Vector3(0.0, 3.3, 5.0), 60.0, 0.0, TETTO + Vector3(3.7, 1.6, -0.3), 55.0],
+		[7.6, 8.2, GIU + Vector3(-0.15, 1.15, 0.55), PUNTA + Vector3(-0.05, 0.35, -0.6), 54.0, 0.1, GIU + Vector3(-0.2, 1.15, 0.65), 47.0],
+		[8.2, 9.1, Vector3(9.4, 3.6, 7.0), Vector3(0, 3.6, 5.0), 48.0, 0.0, Vector3(9.4, 3.9, 6.8), 44.0],
+		[9.1, 10.0, ARIA + Vector3(1.7, 3.6, 2.4), ARIA + Vector3(-0.1, 0.85, -0.2), 66.0, 0.2, ARIA + Vector3(1.5, 4.2, 2.5), 70.0],
+		[10.0, 15.4, occhio6, TETTO + Vector3(0, 1.05, -0.68), 37.0, 0.0, occhio6.lerp(TETTO + Vector3(0, 1.0, -0.68), 0.16), 33.0],
 	]
 	var dove: Array = []
 	var gira: Array = []
@@ -211,12 +255,12 @@ func _run() -> void:
 	_traccia("Camera:v_offset", scosse.map(func(k): return [k[0], -k[1] * 0.7]))
 
 	# cosa si vede in ogni scatto
-	_traccia("Orda:visible", [[0.0, true], [2.6, false], [6.4, true], [8.2, false]], true)
+	_traccia("Orda:visible", [[0.0, true], [2.6, false], [7.0, true], [8.2, false]], true)
 	_traccia("Sopra:visible", [[0.0, false], [2.6, true], [4.6, false]], true)
-	_traccia("Mani:visible", [[0.0, false], [8.2, true], [10.0, false]], true)
+	_traccia("Mani:visible", [[0.0, false], [9.1, true], [10.0, false]], true)
 	_traccia("Eroe:visible", [[0.0, true], [2.6, false], [4.6, true]], true)
-	_traccia("LuceVolo:visible", [[0.0, false], [8.2, true], [10.0, false]], true)
-	_traccia("Luna3:visible", [[0.0, false], [4.6, true], [6.4, false]], true)
+	_traccia("LuceVolo:visible", [[0.0, false], [9.1, true], [10.0, false]], true)
+	_traccia("Luna3:visible", [[0.0, false], [4.6, true], [7.0, false]], true)
 	_traccia("Luna6:visible", [[0.0, false], [10.0, true]], true)
 
 	# Kilgore: in ginocchio, strappato via, sul colmo davanti alla figura
@@ -229,21 +273,47 @@ func _run() -> void:
 
 	# la figura: lancia, poi guarda Kilgore, poi non c'e' piu'
 	var lancia := atan2(1.0, 3.0)
-	_traccia("Figura:visible", [[0.0, false], [4.6, true], [12.35, false]], true)
+	# se ne va sotto gli occhi: la bolla la chiude, pulsa, e si risucchia con lei dentro fino a un punto
+	var centro := TETTO + Vector3(0, 0.95, 0)
+	_traccia("Figura:visible", [[0.0, false], [4.6, true], [13.6, false]], true)
+	_traccia("Figura:scale", [[0.0, Vector3.ONE * 1.15], [13.2, Vector3.ONE * 1.15], [13.4, Vector3(1.3, 1.0, 1.3)], [13.6, Vector3.ONE * 0.04]])
+	_traccia("Figura:position", [[0.0, TETTO], [13.3, TETTO], [13.6, centro]])
+	_traccia("Bolla:visible", [[0.0, false], [12.15, true], [13.62, false]], true)
+	_traccia("Bolla:scale", [[12.15, Vector3.ONE * 0.05], [12.55, Vector3.ONE * 1.08], [12.7, Vector3.ONE * 0.95], [12.9, Vector3(1.06, 0.96, 1.06)],
+		[13.1, Vector3(0.96, 1.07, 0.96)], [13.3, Vector3.ONE * 1.18], [13.62, Vector3.ONE * 0.03]])
+	_traccia("Bolla/Giro0:rotation", [[12.15, Vector3(0.4, 0, 0)], [13.0, Vector3(0.4 + TAU, 0.8, 0)], [13.62, Vector3(0.4 + TAU * 3.0, 1.6, 0)]])
+	_traccia("Bolla/Giro1:rotation", [[12.15, Vector3(0, 0, 1.2)], [13.0, Vector3(1.0, 0, 1.2 - TAU)], [13.62, Vector3(2.0, 0, 1.2 - TAU * 3.0)]])
+	_traccia("Onda:visible", [[0.0, false], [13.6, true], [14.3, false]], true)
+	_traccia("Onda:scale", [[13.6, Vector3.ONE * 0.1], [14.3, Vector3.ONE * 2.4]])
+	_traccia("Onda:material_override:albedo_color:a", [[13.6, 0.9], [14.3, 0.0]])
+	_traccia("LuceSvanire:light_energy", [[0.0, 0.0], [12.15, 0.0], [12.6, 3.0], [13.3, 4.0], [13.6, 8.0], [14.2, 0.0]])
 	_traccia("Figura:rotation", [[0.0, Vector3(0, lancia, 0)], [9.99, Vector3(0, lancia, 0)], [10.0, Vector3(0.1, PI, 0)], [11.5, Vector3(0.1, PI, 0)], [12.2, Vector3(0.0, 2.2, 0)]])
 
-	# il rampino: parte, rallenta davanti agli occhi, aggancia di colpo
-	_traccia(".:lancio", [[0.0, 0.0], [5.7, 0.0], [6.39, 0.45], [6.4, 0.7], [7.9, 0.98], [8.2, 1.0]])
-	_traccia(".:aggancio", [[0.0, 0.0], [8.05, 0.0], [8.2, 1.0]])
-	_traccia("Corda:visible", [[0.0, false], [5.7, true], [10.0, false]], true)
-	_traccia("Uncino:visible", [[0.0, false], [5.7, true], [10.0, false]], true)
+	# la figura: rotea, scaglia con tutto il corpo, strappa buttandosi indietro
+	var arti := "Figura/Verso/"
+	_traccia(arti + "Corpo/Braccio_dx:rotation", [[0.0, Vector3.ZERO], [4.6, Vector3(-1.1, 0, 0.9)], [6.9, Vector3(-1.1, 0, 0.9)],
+		[7.1, Vector3(-2.7, 0, 0.35)], [7.22, Vector3(-1.35, 0, 0.05)], [8.0, Vector3(-1.35, 0, 0.05)], [8.25, Vector3(-1.9, 0, 0.1)], [9.99, Vector3(-1.9, 0, 0.1)], [10.0, Vector3.ZERO]])
+	_traccia(arti + "Corpo/Braccio_sx:rotation", [[0.0, Vector3.ZERO], [4.6, Vector3(-0.9, 0, -0.5)], [7.05, Vector3(-1.2, 0, -0.5)],
+		[7.22, Vector3(0.7, 0, -0.4)], [8.0, Vector3(0.7, 0, -0.4)], [8.25, Vector3(-1.9, 0, -0.1)], [9.99, Vector3(-1.9, 0, -0.1)], [10.0, Vector3.ZERO]])
+	_traccia(arti + "Corpo:rotation", [[0.0, Vector3.ZERO], [4.6, Vector3(-0.15, 0, 0)], [7.05, Vector3(-0.35, 0, 0)],
+		[7.22, Vector3(0.55, 0, 0)], [8.0, Vector3(0.45, 0, 0)], [8.25, Vector3(-0.6, 0, 0)], [9.99, Vector3(-0.5, 0, 0)], [10.0, Vector3.ZERO]])
+	for lato: Array in [["Gamba_sx", -1.0], ["Gamba_dx", 1.0]]:
+		_traccia(arti + "%s:rotation" % lato[0], [[0.0, Vector3.ZERO], [4.6, Vector3(0.3 * lato[1], 0, 0)], [8.25, Vector3(0.6 * lato[1], 0, 0)], [10.0, Vector3.ZERO]])
 
-	_traccia("Schermo/Nero:modulate:a", [[0.0, 1.0], [0.7, 0.0], [12.7, 0.0], [13.5, 1.0]])
-	_traccia("Schermo/Lampo:modulate:a", [[0.0, 0.0], [8.19, 0.0], [8.22, 0.6], [8.45, 0.0], [12.25, 0.0], [12.35, 1.0], [12.8, 0.0]])
+	# il rampino: rotea sempre piu' veloce, vola oltre, ripiomba senza rallentare, aggancia di colpo
+	_traccia(".:roteo", [[0.0, 0.0], [4.6, 0.7], [5.1, 1.0], [7.14, 1.0], [7.15, 0.0]])
+	_traccia(".:giro", [[0.0, 0.0], [4.6, 0.0], [5.1, -TAU * 0.8], [5.5, -TAU * 1.9], [6.2, -TAU * 3.9], [7.15, -TAU * 6.75]])
+	_traccia(".:lancio", [[0.0, 0.0], [7.15, 0.0], [7.55, 0.85], [7.59, 0.9], [7.6, 0.65], [8.2, 1.0]])
+	_traccia(".:aggancio", [[0.0, 0.0], [8.05, 0.0], [8.2, 1.0]])
+	_traccia("Corda:visible", [[0.0, false], [4.6, true], [10.0, false]], true)
+	_traccia("Uncino:visible", [[0.0, false], [4.6, true], [10.0, false]], true)
+
+	_traccia("Schermo/Nero:modulate:a", [[0.0, 1.0], [0.7, 0.0], [14.8, 0.0], [15.38, 1.0]])
+	_traccia("Schermo/Lampo:modulate:a", [[0.0, 0.0], [8.19, 0.0], [8.22, 0.6], [8.45, 0.0], [13.55, 0.0], [13.62, 0.35], [13.95, 0.0]])
 
 	var met := anim.add_track(Animation.TYPE_METHOD)
 	anim.track_set_path(met, NodePath("."))
-	for s: Array in [[1.6, "hurt"], [2.8, "roar"], [5.7, "swing"], [8.2, "hit"], [8.25, "roll"], [10.05, "slam"], [12.3, "zap"]]:
+	for s: Array in [[1.6, "hurt"], [2.8, "roar"], [4.8, "swing"], [5.3, "swing"], [5.65, "swing"], [6.1, "swing"], [6.5, "swing"], [6.85, "swing"], [7.15, "roll"], [8.2, "hit"], [8.25, "roll"], [10.05, "slam"], [12.2, "level"], [13.6, "zap"]]:
 		anim.track_insert_key(met, s[0], {"method": &"suono", "args": [s[1]]})
 
 	# solo per l'editor e per F6 (in gioco si toglie): il fienile vero, la terra e un po' di luce

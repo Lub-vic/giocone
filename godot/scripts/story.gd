@@ -787,7 +787,7 @@ static func objective(m) -> String:
 				if StoryClock.on(m) and BarnMission.wave(m) == 3:
 					return "PAUSA: CURATI E RIPRENDI FIATO" + extra
 				if StoryClock.on(m) and int(flags(m).get(BarnMission.FIRE, 0)) == 1:
-					return "SPEGNI IL FUOCO SUL LATO DEL FIENILE" + extra
+					return "SPEGNI IL FUOCO, RESTA ACCANTO ALLE FIAMME: %d%%%s" % [roundi(BarnMission.doused() * 100.0), extra]
 				return "DIFENDI IL FIENILE: %d S%s" % [maxi(1, ceili(barn_t)), extra]
 			"final":
 				return "SCONFIGGI IL CAPOBRANCO AL FIENILE"

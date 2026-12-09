@@ -1,6 +1,6 @@
 class_name BarnMission
 extends RefCounted
-## MISSIONE 2, L'ASSALTO AL FIENILE (MISSIONI.md): comincia al suo minuto, dura 8 minuti. Due ondate, una pausa per
+## MISSIONE 2, L'ASSALTO AL FIENILE (MISSIONI.md): comincia al suo minuto, dura 5 minuti. Due ondate, una pausa per
 ## riparare, la terza con un lato in fiamme e il capobranco. Le SCORTE calano se si e' lontani, se il fienile e'
 ## assediato o brucia: a zero l'assalto si ripete; quante ne restano decide il premio. Numeri in data/missioni.json.
 ## Con l'orologio spento (prove vecchie) resta l'assalto breve di prima.
@@ -80,8 +80,26 @@ static func march(m, dt: float) -> void:
 	_lose(m, dt / v("secondi_per_scorta_persa_da_assente"))
 
 
+## il fuoco e' addossato alla parete del fienile piu' rivolta verso la camera (sud), cosi' si vede sempre
+static func fire_dir(m) -> Vector2:
+	var side: Vector2 = m.barn_side()
+	var front := Vector2(-side.y, side.x)
+	var best := side
+	for d: Vector2 in [-side, front, -front]:
+		if d.y > best.y:
+			best = d
+	return best
+
+
 static func fire_pos(m) -> Vector2:
-	return (m.barn_pos as Vector2) + Vector2(5.5, 4.0)
+	var d := fire_dir(m)
+	var wall := 3.7 if absf(d.dot(m.barn_side())) > 0.5 else 2.6      # mezza misura del granaio in quella direzione
+	return (m.barn_pos as Vector2) + d * (wall + 0.9)
+
+
+## quanto del fuoco e' gia' soffocato (0..1)
+static func doused() -> float:
+	return clampf(dousing / maxf(0.1, v("secondi_per_spegnere")), 0.0, 1.0)
 
 
 ## durante l'assalto; "near" = il giocatore e' abbastanza vicino da far scorrere il tempo
@@ -109,7 +127,7 @@ static func active(m, dt: float, near: bool) -> void:
 		Story.say_line(m, "IL CONTADINO", "SI SONO FERMATI! BEVI QUALCOSA, IO INCHIODO LE ASSI. TORNERANNO PIU' GROSSI.")
 	if now_wave >= 4 and int(f.get(FIRE, 0)) == 0:
 		f[FIRE] = 1
-		Story.say_line(m, "IL CONTADINO", "IL FUOCO! SUL LATO DEL FIENILE! STAGLI ADDOSSO E SOFFOCALO!")
+		Story.say_line(m, "IL CONTADINO", "IL FUOCO! SUL LATO DEL FIENILE! CORRI ALLE FIAMME E RESTACI ACCANTO FINCHE' NON SI SPENGONO!")
 	if int(f.get(FIRE, 0)) == 1:
 		if (m.player.position / 16.0).distance_to(fire_pos(m)) < 3.5:
 			dousing += dt
@@ -118,7 +136,7 @@ static func active(m, dt: float, near: bool) -> void:
 				m.popup(m.player.position + Vector2(0, -30), "FUOCO SPENTO", Color(0.7, 0.9, 1.0))
 				m.snd("level")
 		else:
-			dousing = 0.0
+			dousing = maxf(0.0, dousing - dt * 0.5)      # allontanandosi il fuoco riprende piano, non da capo
 			_lose(m, dt / v("secondi_per_scorta_persa_fuoco"))
 	if now_wave == 5 and not f.has(BOSS_DEAD):
 		# se sparisce senza essere stato ucciso (morte dell'eroe, uscita dalla zona) torna

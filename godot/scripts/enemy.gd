@@ -280,6 +280,10 @@ func setup(m, k: String, hp_mult := 1.0, is_elite := false, tint := Color.WHITE)
 	souls_mult *= 1.0 + 0.02 * lvf
 	hp *= 1.12      # difficolta' un po' piu' alta (+12% vita, +10% danno)
 	dmg *= 1.10
+	# i primi livelli un poco piu' morbidi: -10% vita e -15% danno al primo, niente dal livello 8
+	var green := 1.0 - clampf(lvf / 7.0, 0.0, 1.0)
+	hp *= 1.0 - 0.10 * green
+	dmg *= 1.0 - 0.15 * green
 	spr = Sprite2D.new()
 	spr.texture = Game.tex(sprite_name)
 	if k == "ooze_small":
