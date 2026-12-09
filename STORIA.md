@@ -145,7 +145,7 @@ Agganci:
 - dopo il rapimento il relitto resta ai margini del villaggio **[c'è]**: si può vedere a terra l'ufo che si andrà a
   combattere. Dopo la radura, esaminandolo si trovano i segni **delle proprie armi** **[nuovo]**;
 - perché il pubblico possa capirlo a posteriori: nel rapimento l'ufo dovrebbe uscire dal vortice **già
-  danneggiato** (fumo e bruciature, oggi non ci sono) **[nuovo, da editor]**;
+  danneggiato** (fumo e bruciature) **[c'è]**;
 - perché il rapimento? L'ufo riconosce Kilgore: **per lui** è quello che lo ha appena sconfitto.
 
 ### La figura incappucciata (da tenere)

@@ -287,6 +287,7 @@ static func _stages_to_barn(m) -> void:
 
 
 static func _moments_before_barn(m) -> void:
+	_forget_farmer(m)
 	m.persist["journey"] = Missions.BARN_STAGE - 1
 	await go(m, m.cell_pos(m.SEEDS[0] + Vector2i(0, 6)), 10)
 	at(m, 16.01)
@@ -308,8 +309,17 @@ static func _moments_before_barn(m) -> void:
 	check(StoryBeats.prep(m, "paesano"), "salvato: sara' al fienile")
 
 
+static func _forget_farmer(m) -> void:
+	Story.flags(m).erase(Story.BARN_ASSAULT)
+	if is_instance_valid(Story.barn_runner):
+		m.props.erase(Story.barn_runner)
+		Story.barn_runner.queue_free()
+	Story.barn_runner = null
+
+
 static func _barn(m) -> void:
 	var f := Story.flags(m)
+	_forget_farmer(m)
 	await go(m, m.cell_pos(m.SEEDS[0] + Vector2i(0, 6)), 10)
 	m.persist["journey"] = Missions.BARN_STAGE
 	Story.barn_runtime = false
@@ -322,7 +332,7 @@ static func _barn(m) -> void:
 	m.player.position = m.barn_pos * 16.0 + Vector2(0, 5 * 16)
 	at(m, 29.5)
 	Story._barn_update(m, 0.1)
-	check(Story.barn_status(m) == "march", "chi e' in anticipo aspetta il minuto 30")
+	check(Story.barn_status(m) == "active", "arrivando al fienile l'assalto comincia subito")
 	at(m, 30.01)
 	await go(m, m.barn_pos * 16.0 + Vector2(0, 5 * 16), 20)
 	m.state = "play"

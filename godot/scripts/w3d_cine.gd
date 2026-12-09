@@ -951,9 +951,9 @@ func sync_ufo_mat() -> void:
 	_segni_armi(m)
 
 
-## dopo la radura sul relitto ci sono i colpi di Kilgore (STORIA.md: e' lo stesso ufo). scenes/ufo/segni_relitto.tscn
+## l'ufo arriva gia' colpito dalle armi che Kilgore usera' nella radura (STORIA.md: e' lo stesso ufo, preso dopo). scenes/ufo/segni_relitto.tscn
 func _segni_armi(m: ShaderMaterial) -> void:
-	if not Story.is_done(gm, "radura_done") or id != "ufo":
+	if id != "ufo":
 		return
 	for scafo in (acts["ufo"] as Node).get_children():
 		if scafo is MeshInstance3D:

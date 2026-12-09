@@ -100,10 +100,43 @@ static func progress(m) -> Vector2i:
 	return Vector2i(clampi(done, 0, need), need)
 
 
+## le cinque tappe prima del fienile dicono cosa fare, come e a che punto si e'
+static func guided(m) -> bool:
+	return not m.run_mode and m.journey_step() < BARN_STAGE
+
+
+static func _guide(m) -> String:
+	var p := progress(m)
+	var key: String = Keybinds.pad_text("interact") if m.use_pad else Keybinds.key_text("interact")
+	var t := ""
+	match str(stage(m)["id"]):
+		"elder":
+			t = "PARLA CON L'ANZIANO: AVVICINATI NEL VILLAGGIO"
+		"page":
+			t = "SEGUI LA FRECCIA E RACCOGLI LA PAGINA DI DIARIO"
+		"scout":
+			t = "SCOPRI 4 LUOGHI SEGUENDO LA FRECCIA (%d/%d)" % [p.x, p.y]
+		"level":
+			var cost := Upgrades.cost(m.player.lv)
+			if m.player.souls < cost:
+				t = "LIVELLO %d DI %d. SCONFIGGI MOSTRI PER LE ANIME: %d/%d" % [m.player.lv, p.y, m.player.souls, cost]
+			else:
+				t = "LIVELLO %d DI %d. HAI LE ANIME: RIPOSA AL FALO' (%s) E SALI" % [m.player.lv, p.y, key]
+		"supplies":
+			t = "RACCOGLI ERBE, FUNGHI, LEGNA E MINERALI (%s): %d/%d" % [key, p.x, p.y]
+	return "PREPARATIVI %d/5: " % (m.journey_step() + 1) + t
+
+
 static func text(m) -> String:
 	var st := stage(m)
 	if st.is_empty():
 		return ""
+	if guided(m):
+		var g := _guide(m)
+		var at: Variant = target(m)
+		if at != null:
+			g += " (%s, %d M)" % [m.dir_hint(at), int((at as Vector2).distance_to(m.player.position) / 16.0)]
+		return g
 	var t := str(st["txt"])
 	if str(st["id"]) == "radura" and radura_waiting(m):
 		return "PREPARATI: LE LUCI NON SONO ANCORA TORNATE. ESPLORA E CRESCI" + StoryBeats.quest_hint(m)
@@ -148,12 +181,8 @@ static func target(m) -> Variant:
 			for p in m.props:
 				if p.kind == "page" and (near_village or EARLY_BIOMES.has(m.biome_at(p.cell.x, p.cell.y))):
 					pages.append(p.position)
-			if near_village:      # niente freccia da lontano: la pagina e' nascosta, va cercata
-				var close: Array = []
-				for q in pages:
-					if (q as Vector2).distance_to(m.player.position) < 90.0:
-						close.append(q)
-				pages = close
+			if near_village and pages.is_empty():      # quella del villaggio non e' ancora caricata: si va in paese
+				return m.cell_pos(m.SEEDS[0])
 			return _nearest(m, pages)
 		"scout":
 			var seen := _seen_pois(m)
@@ -170,6 +199,16 @@ static func target(m) -> Variant:
 					res.append(p.position)
 			return _nearest(m, res)
 		"level":
+			if guided(m) and m.player.souls < Upgrades.cost(m.player.lv):      # senza anime il falo' non serve: ai mostri
+				var foes: Array = []
+				for e in m.enemies:
+					if is_instance_valid(e) and not e.dying:
+						foes.append(e.position)
+				if foes.is_empty():
+					for s in m.spawns:
+						if s.get("alive", false):
+							foes.append(s["pos"])
+				return _nearest(m, foes)
 			var fires: Array = []
 			for p in m.props:
 				if p.kind == "bonfire":

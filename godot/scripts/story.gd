@@ -299,8 +299,8 @@ static func barn_horde_enemy_kind() -> String:
 
 static func _spawn_barn_farmer(m) -> void:
 	var pc := Vector2i(floori(m.player.position.x / 16.0), floori(m.player.position.y / 16.0))
-	var dirs := [Vector2i(1, 0), Vector2i(-1, 0), Vector2i(0, 1), Vector2i(0, -1)]
-	var sc: Vector2i = m.free_near(pc + dirs[randi_range(0, dirs.size() - 1)])
+	var from := Vector2(m.barn_pos) - Vector2(pc) if m.barn_pos.x >= 0.0 else Vector2.RIGHT      # arriva dal fienile
+	var sc: Vector2i = m.free_near(pc + Vector2i(from.normalized() * 9.0))
 	barn_runner = m.add_npc("contadino_assalto", sc)
 	if barn_runner != null:
 		m.block.erase(barn_runner.cell)
@@ -347,9 +347,7 @@ static func _start_barn_assault(m, p) -> void:
 	f[BARN_ASSAULT] = "march"
 	BarnMission.prepare(m)
 	if p != null and is_instance_valid(p):
-		m.block.erase(p.cell)
-		m.props.erase(p)
-		p.queue_free()
+		StoryBeats.leaving = p      # resta in vista finche' si parla
 	barn_runner = null
 	m.dlg = {"head": "IL CONTADINO", "text": "AIUTO! I MOSTRI VANNO VERSO IL FIENILE, APPENA FUORI DAL VILLAGGIO. SE DISTRUGGONO LE SCORTE NON AVREMO CIBO PER L'INVERNO. SEGUI LA FRECCIA!", "opts": ["..."], "sel": 0, "qs": "story", "qid": ""}
 	m.state = "dialog"
@@ -389,14 +387,21 @@ static func _run_to_hero_barn(m, dt: float) -> void:
 		return
 	var p: Prop = barn_runner
 	var to: Vector2 = m.player.position - p.position
+	if to.length() > 18.0 * 16.0:      # lasciato indietro: ricompare appena fuori vista
+		m.block.erase(p.cell)
+		m.props.erase(p)
+		p.queue_free()
+		barn_runner = null
+		return
 	if to.length() > 30.0:
-		m.move_body(p, to.normalized() * 62.0 * dt, 4.0)
+		var before := p.position
+		m.move_body(p, to.normalized() * 70.0 * dt, 4.0)
+		if p.position.distance_to(before) < 20.0 * dt:      # incastrato: salta l'ostacolo
+			p.position += to.normalized() * 40.0 * dt
 		p.spr.flip_h = to.x < 0.0
 		p.spr.offset.y = -6.0 - absf(sin(Time.get_ticks_msec() / 90.0)) * 1.2
 		return
 	p.spr.offset.y = -6.0
-	p.cell = Vector2i(floori(p.position.x / 16.0), floori(p.position.y / 16.0))
-	m.block[p.cell] = true
 	_start_barn_assault(m, p)
 
 
@@ -426,11 +431,10 @@ static func _barn_update(m, dt: float) -> void:
 	if status == "":
 		if m.area != "world":
 			return
-		StoryClock.warn(m, "fienile")
 		if m.state == "play":
 			barn_wait += dt
-		if StoryClock.on(m):      # il contadino arriva al suo minuto, poco prima dell'assalto
-			if not StoryClock.ready(m, "fienile", StoryClock.due_at(m, "fienile") - StoryClock.cfg("fienile", "contadino_prima_minuti") * 60.0):
+		if StoryClock.on(m):      # finiti i preparativi il contadino arriva subito (solo, non nel mezzo di un guaio)
+			if not StoryClock.ready(m, "fienile", 0.0):
 				return
 		elif barn_wait < BARN_DELAY:
 			return
@@ -792,8 +796,6 @@ static func objective(m) -> String:
 			"final":
 				return "SCONFIGGI IL CAPOBRANCO AL FIENILE"
 			_:
-				if StoryClock.on(m) and StoryClock.now(m) < StoryClock.due_at(m, "fienile") - StoryClock.cfg("fienile", "contadino_prima_minuti") * 60.0:
-					return "PREPARATI: L'INVERNO SI AVVICINA. ESPLORA, CRESCI E RACCOGLI" + StoryBeats.quest_hint(m)
 				return "ATTENDI IL CONTADINO"
 	var dc: Variant = device_cell(m)
 	if dc != null:

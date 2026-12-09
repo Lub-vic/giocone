@@ -313,7 +313,7 @@ static func waiting(m) -> bool:
 		return false
 	if Missions.stage(m).get("id", "") == "radura":
 		return Missions.radura_waiting(m)
-	return m.journey_step() == Missions.BARN_STAGE and Story.barn_status(m) == "" and StoryClock.now(m) < StoryClock.due_at(m, "fienile") - StoryClock.cfg("fienile", "contadino_prima_minuti") * 60.0
+	return false
 
 
 ## mentre si aspetta, il gioco ricorda che gli abitanti hanno lavoro

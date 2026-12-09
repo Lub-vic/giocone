@@ -68,9 +68,9 @@ static func prepare(m) -> void:
 	boss = null
 
 
-## l'assalto puo' cominciare? Non prima del suo minuto, anche se si e' gia' al fienile
-static func time_to_start(m) -> bool:
-	return not StoryClock.on(m) or StoryClock.now(m) >= StoryClock.due_at(m, "fienile")
+## l'assalto comincia appena si arriva al fienile
+static func time_to_start(_m) -> bool:
+	return true
 
 
 ## dall'ora dell'assalto chi non e' al fienile vede calare le scorte
@@ -155,6 +155,7 @@ static func _spawn_boss(m) -> void:
 	var pc := Vector2i((m.player.position / 16.0).floor())
 	var c: Vector2i = m.free_near(pc + Vector2i(Vector2.from_angle(randf() * TAU) * 9.0))
 	boss = m.spawn_enemy("goblin_boss", m.cell_pos(c), 1.5, true, Color(1.0, 0.85, 0.7))
+	boss.scl = 2.2      # nella vista 3D conta questo: il doppio degli altri, si riconosce nella mischia
 	boss.awake = true
 	boss.set_process(true)
 	m.say("IL CAPOBRANCO!")

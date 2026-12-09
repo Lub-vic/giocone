@@ -386,7 +386,7 @@ func _draw_base() -> void:
 	var oa := 1.0 if _obj_t > 0.0 else 0.5
 	var oy := (24.0 if _hud_style() == 0 else 20.0) + (9.0 if main.cycle > 0 else 0.0) + (9.0 if Chrono.era() > 0 else 0.0)
 	var olines: Array = _wrap(obj, 52)
-	if _obj_t <= 0.0 and olines.size() > 1:
+	if _obj_t <= 0.0 and olines.size() > 1 and not Missions.guided(main):      # le tappe guidate restano intere
 		olines = [str(olines[0]) + "..."]
 	for ln in (olines if _show["obj"] else []):
 		if _hud_style() == 0:

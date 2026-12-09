@@ -1101,10 +1101,8 @@ func start_game(ld: Dictionary, cls_id := "negromante") -> void:
 				prova_area = str(ua).substr(7)      # prova: parte da un'altra area (d1..d7, dF)
 		build_area(prova_area)
 		player.position = Vector2(center(rooms[0])) * Game.TS + Vector2(8, 36)
-		for pr in props:
-			if pr.kind == "bonfire":
-				last_fire = {"area": "d0", "cell": pr.cell}
-				break
+		if prova_area == "d0":
+			last_fire = prison_start()
 	else:
 		build_area("world")
 	if d0_start:
@@ -3893,8 +3891,16 @@ func quest_progress_text(qid: String) -> String:
 	return t
 
 
+## gli avvisi degli incarichi non coprono la missione in corso
+func quest_say(text: String) -> void:
+	if not Story.urgent(self):
+		say(text)
+
+
 func quest_lines() -> Array:
 	var out: Array = []
+	if Story.urgent(self):
+		return out
 	var q: Dictionary = qp()
 	for qid in q:
 		if q[qid]["st"] == "active" and quest_defs.has(qid):
@@ -5323,7 +5329,7 @@ func quest_event(typ: String, kind: String, champ: bool) -> void:
 		if hit and int(q[qid]["p"]) < int(d["n"]):
 			q[qid]["p"] = int(q[qid]["p"]) + 1
 			if quest_complete(qid):
-				say("MISSIONE COMPLETATA: TORNA DA %s" % d["giver"])
+				quest_say("MISSIONE COMPLETATA: TORNA DA %s" % d["giver"])
 				snd("level")
 			else:
 				popup(player.position + Vector2(0, -26), "%d/%d" % [int(q[qid]["p"]), int(d["n"])], Color(0.7, 1.0, 0.85))
@@ -5348,12 +5354,12 @@ func quest_update() -> void:
 			for a in arenas:
 				if a["def"]["id"] == d["target"] and (a["pos"] as Vector2).distance_to(player.position) < 110.0:
 					q[qid]["p"] = 1
-					say("MISSIONE COMPLETATA: TORNA DA %s" % d["giver"])
+					quest_say("MISSIONE COMPLETATA: TORNA DA %s" % d["giver"])
 					snd("level")
 		elif d["type"] == "poi_find":
 			if persist["opened"].has("poi:%d" % int(d["poi_id"])):
 				q[qid]["p"] = 1
-				say("MISSIONE COMPLETATA: TORNA DA %s" % d["giver"])
+				quest_say("MISSIONE COMPLETATA: TORNA DA %s" % d["giver"])
 				snd("level")
 		elif d["type"] == "poi_clear" and area == "world":
 			var po2: Dictionary = pois[int(d["poi_id"])]
@@ -5364,11 +5370,11 @@ func quest_update() -> void:
 						left += 1
 				if left == 0:
 					q[qid]["p"] = 1
-					say("LUOGO LIBERATO! TORNA DA %s" % d["giver"])
+					quest_say("LUOGO LIBERATO! TORNA DA %s" % d["giver"])
 					snd("level")
 		elif d["type"] == "clear" and area == d["dest"] and enemies.is_empty() and state == "play":
 			q[qid]["p"] = 1
-			say("EDIFICIO LIBERATO! TORNA DA %s" % d["giver"])
+			quest_say("EDIFICIO LIBERATO! TORNA DA %s" % d["giver"])
 			snd("level")
 
 
@@ -7558,6 +7564,8 @@ func obj_targets() -> Array:
 				out.append({"p": BarnMission.fire_pos(self) * 16.0, "c": Color(1.0, 0.45, 0.1), "n": "FUOCO"})
 			else:
 				out.append({"p": barn_front() * 16.0, "c": Color(1.0, 0.8, 0.4), "n": "FIENILE"})
+		if is_instance_valid(BarnMission.boss) and Story.barn_status(self) == "active":
+			out.append({"p": BarnMission.boss.position, "c": Color(1.0, 0.25, 0.2), "n": "CAPOBRANCO"})
 		var dvc: Variant = Story.device_cell(self)
 		if journey_step() == Missions.BARN_STAGE and Story.barn_status(self) == "approach":
 			for p in props:
@@ -9157,7 +9165,9 @@ func respawn() -> void:
 	if not run_mode and death_area != "d0" and persist["bosses"].has("boss_jailer") and not Story.village_free(self):
 		_respawn_in_the_field()
 		return
-	var lf_area: String = last_fire["area"]
+	# le celle non hanno falo': chi muore li' si risveglia dove la partita e' cominciata
+	var in_cells := not run_mode and death_area == "d0"
+	var lf_area: String = "d0" if in_cells else str(last_fire["area"])
 	if lf_area != area:
 		build_area(lf_area)
 	state = "play"
@@ -9172,12 +9182,23 @@ func respawn() -> void:
 	player.dash_t = 0.0
 	player.drink_t = 0.0
 	player.spr.visible = true
+	if in_cells:
+		last_fire = prison_start()
 	ensure_area(cell_pos(last_fire["cell"]), 2)
 	player.position = safe_spot(cell_pos(last_fire["cell"]) + Vector2(0, 18))
 	respawn_fix = 2.0
 	player.cam.reset_smoothing()
 	spawn_all()
+	if in_cells:
+		say("TI RISVEGLI NELLA TUA CELLA")
+		return
 	say("TI SVEGLI ALL'ACCAMPAMENTO" if stain_data.get("relics", {}).size() == 0 else "TI SVEGLI ALL'ACCAMPAMENTO: LE RELIQUIE SONO NELLA MACCHIA")
+
+
+## il punto in cui comincia la partita, nelle celle (serve la prigione caricata)
+func prison_start() -> Dictionary:
+	var at := Vector2(center(rooms[0])) * Game.TS + Vector2(8, 36)
+	return {"area": "d0", "cell": Vector2i(((at - Vector2(0, 18)) / Game.TS).floor())}
 
 
 const BACK_MIN := 10                 # celle fra la macchia e il punto in cui ci si rialza
