@@ -810,7 +810,7 @@ func _events() -> void:
 					shake = maxf(shake, 0.35)
 			"recupero":
 				p.add_souls(value)
-				_float_text("+%d ANIME RIPRESE" % value, u, y + 20.0)
+				_float_text("+%d ISTANTI RIPRESI" % value, u, y + 20.0)
 				main.snd("level")
 			"male", "vuoto":
 				p.hp -= p.max_hp * value / 100.0
@@ -985,7 +985,7 @@ func _rise_again() -> void:
 	rules.reached = rules.checkpoint
 	summit.node.visible = false
 	cam_set = false
-	say("RIPARTI DALL'INIZIO DEL TRATTO" + ("" if rules.stain.is_empty() else ": LE ANIME SONO DOVE SEI CADUTO"))
+	say("RIPARTI DALL'INIZIO DEL TRATTO" + ("" if rules.stain.is_empty() else ": GLI ISTANTI SONO DOVE SEI CADUTO"))
 
 
 ## si scende senza essere arrivati in cima

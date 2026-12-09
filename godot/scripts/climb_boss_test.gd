@@ -218,7 +218,7 @@ func _run() -> void:
 	b._hit(b.shackle_pos(3))
 	check(b.state == "collapse" and has_event(r, "boss_manetta", 3) and has_event(r, "boss_corto"), "rotto l'ultimo isolatore lo regge solo la corrente")
 	run_for(r, ClimbBoss.COLLAPSE_TIME + 0.1)
-	check(b.state == "dead" and has_event(r, "boss_morto", ClimbBoss.SOULS) and not r.at_goal(), "precipita, lascia le anime e il fulmine va ancora preso")
+	check(b.state == "dead" and has_event(r, "boss_morto", ClimbBoss.SOULS) and not r.at_goal(), "precipita, lascia le istanti e il fulmine va ancora preso")
 	b.p["x"] = ClimbBoss.JAR.x
 	b.p["z"] = ClimbBoss.JAR.y
 	run_for(r, 2.3)

@@ -13,7 +13,7 @@ const LIST := [
 	{"id": "fiale", "n": "FIALA EXTRA", "d": "+1 carica di fiala", "max": 4},
 	{"id": "elisir", "n": "ELISIR", "d": "+10 cura per sorso", "max": 6},
 	{"id": "crit", "n": "OCCHIO DI FALCO", "d": "+4% colpi critici", "max": 8},
-	{"id": "fortuna", "n": "AVIDITA", "d": "+10% anime dai nemici", "max": 6},
+	{"id": "fortuna", "n": "AVIDITA", "d": "+10% istanti dai nemici", "max": 6},
 	{"id": "sangue", "n": "SETE DI SANGUE", "d": "+3 vita per uccisione", "max": 6},
 	{"id": "agile", "n": "PASSO FANTASMA", "d": "+0.03s invulnerabilita' rotolata", "max": 4},
 	{"id": "lama", "n": "LAMA LUNGA", "d": "+3 portata dell'arma", "max": 4},
@@ -23,9 +23,9 @@ const LIST := [
 
 
 ## come in un souls: le anime valgono sempre per intero, ma ogni livello costa molto piu' del precedente.
-## Il primo costa poco; con esponente 2.1 il livello 4 chiede circa 2.000 anime in tutto, il 6 circa 8.200.
-const COST_BASE := 130.0
-const COST_CURVE := 2.1
+## Il primo costa poco; con esponente 1.85 il livello 4 chiede circa 1.500 istanti in tutto, il 6 circa 5.400.
+const COST_BASE := 120.0
+const COST_CURVE := 1.85
 
 
 static func cost(lv: int) -> int:

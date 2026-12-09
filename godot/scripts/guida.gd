@@ -69,8 +69,8 @@ static func answer(m, sel: int) -> bool:
 		m.drop_relic(m.player.position + Vector2(0, 14))
 		m.snd("level")
 		m.burst(m.player.position, Color(0.5, 0.85, 1.0), 40, 90.0, 0.8)
-		m.popup(m.player.position + Vector2(0, -26), "+420 ANIME", Color(0.6, 1.0, 0.85))
-		m.say("PENSIERO PROFONDO: ESATTO. ORA BASTA SOLO CAPIRE LA DOMANDA. (PREMIO: 420 ANIME E UN OGGETTO RARO)")
+		m.popup(m.player.position + Vector2(0, -26), "+420 ISTANTI", Color(0.6, 1.0, 0.85))
+		m.say("PENSIERO PROFONDO: ESATTO. ORA BASTA SOLO CAPIRE LA DOMANDA. (PREMIO: 420 ISTANTI E UN OGGETTO RARO)")
 		m.save_game()
 		return true
 	if tries >= MAX_TRIES:

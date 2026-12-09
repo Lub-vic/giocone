@@ -735,7 +735,7 @@ static func complete_invasion(m) -> void:
 			m.light_bonfire(p)
 			m.burst(p.position, Color(1.0, 0.8, 0.4), 30, 70.0, 0.8)
 	m.player.add_souls(150)
-	m.popup(m.player.position + Vector2(0, -22), "+150 ANIME", Color(0.6, 1.0, 0.85))
+	m.popup(m.player.position + Vector2(0, -22), "+150 ISTANTI", Color(0.6, 1.0, 0.85))
 	m.drop_relic(m.player.position + Vector2(0, 14))
 	m.say("VILLAGGIO LIBERATO! IL FALO' BRUCIA DI NUOVO")
 	lib_t = 2.5      # un momento ancora dall'alto, poi la vista in prima persona (vedi _lib_update)

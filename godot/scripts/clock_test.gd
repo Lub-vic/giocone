@@ -99,15 +99,13 @@ static func run(m) -> void:
 	_barn_reset(m, Missions.BARN_STAGE)
 	at(m, 15.0)
 	Story._barn_update(m, Story.BARN_DELAY + 1.0)
-	check(Story.barn_status(m) == "", "fienile: chi corre aspetta il suo minuto")
-	check(Story.objective(m).begins_with("PREPARATI"), "mentre si aspetta si e' liberi di prepararsi: " + Story.objective(m))
+	check(Story.barn_status(m) == "approach", "fienile: finiti i preparativi il contadino arriva subito")
+	_barn_reset(m, Missions.BARN_STAGE)
+	at(m, 15.0)
 	check(not StoryClock.warn(m, "fienile"), "nessun preavviso al minuto 15")
 	at(m, 27.2)
 	check(StoryClock.warn(m, "fienile"), "preavviso al minuto 27")
 	check(not StoryClock.warn(m, "fienile"), "il preavviso suona una volta sola")
-	at(m, 29.01)
-	Story._barn_update(m, 1.0)
-	check(Story.barn_status(m) == "approach", "fienile: il contadino arriva al minuto 29")
 	_barn_reset(m, Missions.BARN_STAGE)
 	at(m, 41.0)
 	Story._barn_update(m, Story.BARN_DELAY + 1.0)
@@ -126,28 +124,20 @@ static func run(m) -> void:
 	check(absf(StoryClock.due_at(m, "radura") - 67.0 * 60.0) < 1.0, "fienile finito al 45: la radura passa al 67")
 	m.persist[StoryClock.BARN_END] = 31.0 * 60.0
 
-	# radura: chi e' salito in fretta non la anticipa
-	m.persist["journey"] = Missions.RADURA_STAGE
+	# radura: niente attese a orario, ma servono i requisiti
+	m.persist["journey"] = Missions.RADURA_STAGE - 1
 	m.persist["journey_v"] = Missions.VERSION
 	f.erase("radura_done")
 	var spot := Missions.radura_cell(m)
 	check(spot.x >= 0, "c'e' un posto per la radura")
 	at(m, 40.0)
-	check(Missions.target(m) == null, "prima dell'ora nessuna freccia verso la radura")
-	check(Missions.text(m).begins_with("PREPARATI"), "obiettivo di attesa: " + Missions.text(m))
 	m.player.position = m.cell_pos(spot)
 	Missions.update(m)
-	check(not m.side_scroll_active, "al minuto 40 la radura non si apre")
-	at(m, 60.01)
-	check(Missions.target(m) != null, "al minuto 60 la freccia indica la radura")
-	# in ritardo con i requisiti: appena soddisfatti si parte
-	m.persist["journey"] = Missions.RADURA_STAGE - 1
-	at(m, 75.0)
-	Missions.update(m)
-	check(not m.side_scroll_active, "senza il livello richiesto la radura non si apre, anche tardi")
+	check(not m.side_scroll_active, "senza il livello richiesto la radura non si apre")
 	m.persist["journey"] = Missions.RADURA_STAGE
+	check(Missions.target(m) != null, "con i requisiti la freccia indica subito la radura")
 	Missions.update(m)
-	check(m.side_scroll_active, "con i requisiti, passato il minuto, si apre arrivando")
+	check(m.side_scroll_active, "con i requisiti si apre arrivando, senza aspettare l'ora")
 
 	print("OROLOGIO ESITO=", "OK" if errors.is_empty() else "FALLITO (%d errori)" % errors.size())
 	m.get_tree().quit(0 if errors.is_empty() else 1)

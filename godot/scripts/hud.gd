@@ -345,7 +345,7 @@ func _draw_base() -> void:
 		_txt("LA VALLE E' LIBERA" if rr["win"] else "GAME OVER", Vector2(0, 60), Color(0.95, 0.72, 0.3) if rr["win"] else Color(0.85, 0.15, 0.2), 22, HORIZONTAL_ALIGNMENT_CENTER, size.x)
 		var tt := int(rr["t"])
 		var ys := 96.0
-		for ln in ["TEMPO  %d:%02d" % [tt / 60, tt % 60], "LIVELLO  %d" % int(rr["lv"]), "NEMICI UCCISI  %d" % int(rr["kills"]), "CUSTODI SCONFITTI  %d" % int(rr["stage"]), "ANIME RACCOLTE  %d" % int(rr["souls"])]:
+		for ln in ["TEMPO  %d:%02d" % [tt / 60, tt % 60], "LIVELLO  %d" % int(rr["lv"]), "NEMICI UCCISI  %d" % int(rr["kills"]), "CUSTODI SCONFITTI  %d" % int(rr["stage"]), "ISTANTI RACCOLTI  %d" % int(rr["souls"])]:
 			_txt(ln, Vector2(0, ys), Color(0.88, 0.84, 0.95), 9, HORIZONTAL_ALIGNMENT_CENTER, size.x)
 			ys += 14.0
 		_txt("CENERI GUADAGNATE  +%d" % int(rr["ceneri"]), Vector2(0, ys + 8), Color(1, 0.8, 0.4), 12, HORIZONTAL_ALIGNMENT_CENTER, size.x)
@@ -443,7 +443,7 @@ func _draw_base() -> void:
 		elif main.manual_aim() and main.state == "play":
 			_crosshair(p)
 	if main.chain >= 2:
-		_txt("SERIE x%d   ANIME x%.1f" % [main.chain, main.chain_mult()], Vector2(0, 78), Color(1, 0.78, 0.3), 9, HORIZONTAL_ALIGNMENT_CENTER, size.x)
+		_txt("SERIE x%d   ISTANTI x%.1f" % [main.chain, main.chain_mult()], Vector2(0, 78), Color(1, 0.78, 0.3), 9, HORIZONTAL_ALIGNMENT_CENTER, size.x)
 		_bar(Vector2(size.x / 2 - 40, 82), 80, 3, clampf(main.chain_t / 4.5, 0.0, 1.0), Color(1, 0.62, 0.2))
 	if main.show_fps:
 		_txt("%d FPS" % Engine.get_frames_per_second(), Vector2(size.x - 60, size.y - 26), Color(0.7, 1, 0.7))
@@ -598,8 +598,8 @@ func _menu(p: Player) -> void:
 	_txt("I nemici sono tornati.", Vector2(r.position.x, y + 50), Color(0.72, 0.68, 0.84), 9, HORIZONTAL_ALIGNMENT_CENTER, r.size.x)
 	var c := Upgrades.cost(p.lv)
 	var ok: bool = p.souls >= c
-	_txt("Anime: %d" % p.souls, Vector2(x, y + 68), Color(0.62, 1, 0.86))
-	_txt("Livello %d: %d anime" % [p.lv + 1, c], Vector2(x, y + 80), Color(1, 0.92, 0.5) if ok else Color(0.78, 0.4, 0.4))
+	_txt("Istanti: %d" % p.souls, Vector2(x, y + 68), Color(0.62, 1, 0.86))
+	_txt("Livello %d: %d istanti" % [p.lv + 1, c], Vector2(x, y + 80), Color(1, 0.92, 0.5) if ok else Color(0.78, 0.4, 0.4))
 	_txt(_k("INVIO", "A") + "  Sali di livello", Vector2(x, y + 96), Color(1, 1, 1) if ok else Color(0.5, 0.5, 0.58))
 	_txt(_k("ESC / E", "B") + "  Lascia il campo      " + _k("C", "X") + "  Artigianato", Vector2(x, y + 107), Color(0.88, 0.88, 0.98))
 	_txt(_k("T", "Y") + "  Viaggio rapido", Vector2(x, y + 118), Color(0.88, 0.88, 0.98))
@@ -639,7 +639,7 @@ func _sheet(p: Player) -> Array:
 func _attr_pick(p: Player) -> void:
 	draw_rect(Rect2(Vector2.ZERO, size), Color(0, 0, 0, 0.78))
 	var c := Upgrades.cost(p.lv)
-	_txt("LIVELLO %d  >  %d      COSTO %d ANIME      ANIME %d" % [p.lv, p.lv + 1, c, p.souls], Vector2(0, 30), Color(1, 0.82, 0.3), 9, HORIZONTAL_ALIGNMENT_CENTER, size.x)
+	_txt("LIVELLO %d  >  %d      COSTO %d ISTANTI      ISTANTI %d" % [p.lv, p.lv + 1, c, p.souls], Vector2(0, 30), Color(1, 0.82, 0.3), 9, HORIZONTAL_ALIGNMENT_CENTER, size.x)
 	for i in main.picks.size():
 		var u: Dictionary = main.picks[i]
 		var r := Rect2(20, 46 + i * 20, 280, 18)
@@ -862,7 +862,7 @@ func _bestiary() -> void:
 	y += 12.0
 	var lines := [
 		["VITA", "%d" % int(st2["hp"])], ["DANNO", "%d" % int(st2["dmg"])], ["VELOCITA'", Bestiary.speed_txt(float(st2["spd"]))],
-		["STILE", str(Bestiary.AI_TXT.get(str(st2["ai"]), ""))], ["ANIME", "%d" % int(st2["souls"])], ["UCCISI", "%d" % int(book[en[0]])]]
+		["STILE", str(Bestiary.AI_TXT.get(str(st2["ai"]), ""))], ["ISTANTI", "%d" % int(st2["souls"])], ["UCCISI", "%d" % int(book[en[0]])]]
 	for ln2 in lines:
 		_txt(str(ln2[0]), Vector2(r.position.x + 8, y), Color(0.75, 0.7, 0.85))
 		_txt(str(ln2[1]), Vector2(r.position.x + 8, y), Color(0.95, 0.92, 0.8), 9, HORIZONTAL_ALIGNMENT_RIGHT, r.size.x - 16)
@@ -1406,7 +1406,7 @@ func _item_line(p: Player) -> void:
 	var id: String = main.item_current()
 	if id == "":
 		return
-	var txt := "Z/X  NESSUN OGGETTO" if id == "" else "Z/X  %s  x%d" % [main.item_name(id), int(p.items.get(id, 0))]
+	var txt := "%s: CAMBIA  %s: %s  %s  x%d" % [main.cmd("item_next"), main.cmd("item_use"), "EVOCA" if id.begins_with("anima:") else "USA", main.item_name(id), 1 if id.begins_with("anima:") else int(p.items.get(id, 0))]
 	var n: int = main.item_ids().size()
 	if n > 1:
 		txt += "  (+%d)" % (n - 1)

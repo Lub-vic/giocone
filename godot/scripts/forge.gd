@@ -158,9 +158,12 @@ static func _add(cost: Dictionary, mat: String, n: int) -> void:
 
 
 ## calcola costo, descrizione e risultato di una combinazione. roll=true aggiunge la piccola variazione casuale.
-## qualita' massima forgiabile in base al livello del giocatore: la qualita' 5 si sblocca verso il livello 13
+## qualita' massima forgiabile in base al livello del giocatore: la qualita' 5 si sblocca al livello 21
 static func max_quality(lv: int) -> int:
-	return clampi(1 + (lv - 1) / 3, 1, 5)
+	return clampi(1 + (lv - 1) / 5, 1, 5)
+
+
+const ESSENCE_LV := 5      # prima di questo livello la forgia non lega essenze
 
 
 static func make(tab: int, v: Array, p, roll := false) -> Dictionary:
@@ -169,10 +172,12 @@ static func make(tab: int, v: Array, p, roll := false) -> Dictionary:
 		var q: int = int(v[4]) if tab == 0 else int(v[3])
 		var mq := max_quality(int(p.lv))
 		if q > mq:
-			res["err"] = "QUALITA' %d: SERVE IL LIVELLO %d (ORA MAX %d)" % [q, 1 + (q - 1) * 3, mq]
+			res["err"] = "QUALITA' %d: SERVE IL LIVELLO %d (ORA MAX %d)" % [q, 1 + (q - 1) * 5, mq]
 	if p != null and res.get("item") is Dictionary and not (res["item"] as Dictionary).is_empty() and str(res.get("err", "")) == "":
 		var lv := int(p.lv)
-		if tab == 1:
+		if lv < ESSENCE_LV and ((tab == 0 and str(v[3]) != "") or (tab == 1 and str(v[0]) == "infondi")):
+			res["err"] = "LE ESSENZE RICHIEDONO IL LIVELLO %d" % ESSENCE_LV
+		elif tab == 1:
 			var it: Dictionary = res["item"]
 			if str(v[0]) != "purifica" and int(it.get("u", 0)) > 1 + lv / 2:
 				res["err"] = "TROPPE MODIFICHE PER IL TUO LIVELLO (MAX %d)" % (1 + lv / 2)

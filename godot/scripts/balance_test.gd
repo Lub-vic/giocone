@@ -33,7 +33,7 @@ static func run(m) -> void:
 	for lv in range(1, 10):
 		total += Upgrades.cost(lv)
 		if lv + 1 in [3, 6, 10]:
-			line += " livello %d=%d anime in totale;" % [lv + 1, total]
+			line += " livello %d=%d istanti in totale;" % [lv + 1, total]
 	print("BILANCIO costi:", line)
 	await _locks(m, errors)
 	await _throw(m, errors)

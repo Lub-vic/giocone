@@ -375,7 +375,7 @@ static func run(m) -> void:
 	p.souls = 750
 	var fell_at: float = tower.rules.h["u"]
 	tower.die()
-	check(p.souls == 0 and int(tower.rules.stain.get("souls", 0)) == 750, "morendo le anime restano a terra")
+	check(p.souls == 0 and int(tower.rules.stain.get("souls", 0)) == 750, "morendo le istanti restano a terra")
 	await frames(m, 20)
 	await shot(m, "caduto")
 	var t0 := Time.get_ticks_msec()
@@ -387,7 +387,7 @@ static func run(m) -> void:
 	tower.rules.h["u"] = fell_at
 	tower.rules.h["y"] = tower.rules.floor_y(2, fell_at)
 	await frames(m, 5)
-	check(p.souls >= 750 and tower.rules.stain.is_empty(), "tornando sul posto le anime si riprendono (%d)" % p.souls)
+	check(p.souls >= 750 and tower.rules.stain.is_empty(), "tornando sul posto le istanti si riprendono (%d)" % p.souls)
 	# gli scatti: spigolo, nemici con un colpo in volo, un corvo, la cima
 	tower.rules.no_foes = false
 	tower.rules.no_bells = false
@@ -457,7 +457,7 @@ static func run(m) -> void:
 	tower.leave()
 	await frames(m, 20)
 	check(m.ufo == null and p.visible and p.is_processing(), "scendendo si torna in gioco")
-	check(p.souls == 500 and absf(p.hp - 40.0) < 1.0 and p.flasks == 1 and p.position.distance_to(began) < 24.0, "la prova non cambia la partita (anime %d, vita %d, fiale %d, spostato di %.0f)" % [p.souls, int(p.hp), p.flasks, p.position.distance_to(began)])
+	check(p.souls == 500 and absf(p.hp - 40.0) < 1.0 and p.flasks == 1 and p.position.distance_to(began) < 24.0, "la prova non cambia la partita (istanti %d, vita %d, fiale %d, spostato di %.0f)" % [p.souls, int(p.hp), p.flasks, p.position.distance_to(began)])
 	check(sk_ok(m), "la camera del gioco e' tornata")
 	print("SCALATA ESITO=", "OK" if errors.is_empty() else "FALLITO (%d errori)" % errors.size())
 	for e in errors:

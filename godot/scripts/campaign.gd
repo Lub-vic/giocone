@@ -310,7 +310,7 @@ static func complete(m) -> void:
 	var souls := int(s.get("anime", 0))
 	if souls > 0:
 		m.player.add_souls(souls)
-		m.popup(m.player.position + Vector2(0, -22), "+%d ANIME" % souls, Color(0.6, 1.0, 0.85))
+		m.popup(m.player.position + Vector2(0, -22), "+%d ISTANTI" % souls, Color(0.6, 1.0, 0.85))
 	for i in int(s.get("reliquie", 0)):
 		m.drop_relic(m.player.position + Vector2(randf_range(-8, 8), 14))
 	if int(s.get("arma", 0)) > 0:

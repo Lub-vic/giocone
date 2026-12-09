@@ -437,7 +437,7 @@ func _break_urn(u: Dictionary) -> void:
 		var got := 30 + rng.randi() % 40
 		earned += got
 		p.add_souls(got)
-		main.say("%d ANIME" % got)
+		main.say("%d ISTANTI" % got)
 
 
 # ------------------------------------------------------------------ gli incontri
@@ -1211,7 +1211,7 @@ func _update_stain() -> void:
 		var got := int(stain["souls"])
 		main.player.souls += got
 		burst(stain["x"], 1.0, Color(0.25, 1.0, 0.65, 0.2), 20, 0.7, 0.1)
-		main.say("ANIME RIPRESE: %d" % got)
+		main.say("ISTANTI RIPRESI: %d" % got)
 		main.snd("level")
 		_free(node)
 		stain = {}

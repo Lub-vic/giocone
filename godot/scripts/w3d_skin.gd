@@ -2555,6 +2555,38 @@ func _make_char(kind: String) -> Node3D:
 	return nd
 
 
+var macchia: Node3D = null
+
+
+## le anime (e le reliquie) lasciate dove si e' caduti: una fiamma verde che galleggia
+func _sync_macchia() -> void:
+	if gm.stain == null or not is_instance_valid(gm.stain):
+		if macchia != null:
+			macchia.queue_free()
+			macchia = null
+		return
+	if macchia == null:
+		macchia = Node3D.new()
+		var mat := StandardMaterial3D.new()
+		mat.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
+		mat.albedo_color = Color(0.45, 1.0, 0.7)
+		var palla := SphereMesh.new()
+		palla.radius = 0.28
+		palla.height = 0.56
+		palla.material = mat
+		var mi := MeshInstance3D.new()
+		mi.mesh = palla
+		macchia.add_child(mi)
+		var luce := OmniLight3D.new()
+		luce.light_color = Color(0.35, 1.0, 0.65)
+		luce.light_energy = 2.5
+		luce.omni_range = 4.5
+		macchia.add_child(luce)
+		vp.add_child(macchia)
+	var p: Vector2 = gm.stain.position / 16.0
+	macchia.position = Vector3(p.x, _disegno_y(p.x, p.y) + 0.7 + 0.15 * sin(Time.get_ticks_msec() * 0.004), p.y)
+
+
 func _sync_node2d(n: Node, is_player := false) -> void:
 	if not (n is Node2D) or not is_instance_valid(n) or not (n as Node2D).visible:
 		return
@@ -2582,7 +2614,7 @@ func _sync_node2d(n: Node, is_player := false) -> void:
 		return
 	# pagine, bottino e cancelli sono creati come arredo (setup_top) ma servono al gioco: vanno disegnati
 	var func_prop: bool = n is Prop and _is_game_prop(n as Prop)
-	if world_on and not (is_player or func_prop or n is Enemy or n is Villager or n is Ally or n is Critter or n is Pickup):
+	if world_on and not (is_player or func_prop or n is Enemy or n is Villager or n is Ally or n is Spirit or n is Critter or n is Pickup):
 		if dyn.has(id):
 			_drop_dyn(id)
 		return
@@ -2604,7 +2636,7 @@ func _sync_node2d(n: Node, is_player := false) -> void:
 			var ek := str((n as Enemy).kind)
 			if KNOWN.has(ek) and (n as Enemy).scl <= 1.01:
 				kind = ek
-		var chr := n is Enemy or n is Villager or n is Ally or n is Critter or is_player or (n is Prop and str((n as Prop).kind) in ["elder", "npc"])
+		var chr := n is Enemy or n is Villager or n is Ally or n is Spirit or n is Critter or is_player or (n is Prop and str((n as Prop).kind) in ["elder", "npc"])
 		var tdn := ""
 		# i personaggi disegnati (scenes/personaggi): chi non ce l'ha ancora resta com'era nella modalita' 0
 		var dname := ""
@@ -2629,6 +2661,13 @@ func _sync_node2d(n: Node, is_player := false) -> void:
 			kind = ""
 			node = _make_disegno(dname)
 			model = true
+			if n is Spirit:      # le anime legate sono spettri azzurri, per non confonderle coi nemici
+				var velo := StandardMaterial3D.new()
+				velo.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
+				velo.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
+				velo.albedo_color = Color(0.45, 0.75, 1.0, 0.55)
+				for mi: MeshInstance3D in node.find_children("*", "MeshInstance3D", true, false):
+					mi.material_overlay = velo
 		elif stand != "" and is_player:
 			kind = ""
 			node = SideRigs.make(self, "hero_" + stand)
@@ -6113,7 +6152,7 @@ func _process_inner(dt: float) -> void:
 			for gp in gm.props:
 				if is_instance_valid(gp) and _is_game_prop(gp) and (gp as Node2D).position.distance_squared_to(ppx) <= 640000.0:
 					near_props.append(gp)
-		for lst in [gm.enemies, gm.villagers, gm.allies, gm.critters, near_props, gm.pickups]:
+		for lst in [gm.enemies, gm.villagers, gm.allies, gm.spirit_nodes, gm.critters, near_props, gm.pickups]:
 			for n in lst:
 				if not is_instance_valid(n):
 					continue
@@ -6129,6 +6168,7 @@ func _process_inner(dt: float) -> void:
 	else:
 		for n in gm.ents.get_children():
 			_sync_node2d(n, n == gm.player)
+	_sync_macchia()
 	sync_us += Time.get_ticks_usec() - ts0
 	var tf0 := Time.get_ticks_usec()
 	_sync_fx()
@@ -6629,6 +6669,10 @@ func _disegno_name(n: Node, is_player: bool) -> String:
 		nm = str(Disegni.ANIMALI.get(str((n as Critter).kind), ""))
 	elif n is Ally:
 		nm = "scheletro" if str((n as Ally).kind) == "" else ""
+	elif n is Spirit:
+		nm = Disegni.scena_nemico(str((n as Spirit).kind))
+		if nm == "":
+			nm = "scheletro"
 	elif n is Prop:
 		var pr := n as Prop
 		nm = str(Disegni.FISSI.get("elder" if str(pr.kind) == "elder" else str(pr.npc_id), ""))

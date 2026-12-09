@@ -1,7 +1,9 @@
 class_name Spirit
 extends Node2D
-## Anima legata: lo spirito di un nemico potente sconfitto che combatte al tuo fianco per tutta la partita.
+## Anima legata: lo spirito di un nemico potente sconfitto Si evoca una volta sola, combatte per DURATA secondi e svanisce.
 ## Ogni tipo attacca in modo diverso; riprendere un'anima dello stesso tipo la potenzia.
+
+const DURATA := 30.0
 
 const DATA := {
 	"knight_fallen": {"n": "CAVALIERE CADUTO", "mode": "melee", "dmg": 1.6, "cd": 1.1, "spr": "knight_fallen"},
@@ -48,6 +50,8 @@ func _process(dt: float) -> void:
 		return
 	t += dt
 	cd -= dt
+	if not main.run_mode and _consuma(dt):
+		return
 	var pl: Player = main.player
 	var goal: Vector2 = pl.position + Vector2.from_angle(TAU * idx / maxf(1.0, count) + t * 0.45) * (30.0 + 4.0 * count)
 	position = position.lerp(goal, 1.0 - exp(-dt * 7.0))
@@ -55,6 +59,21 @@ func _process(dt: float) -> void:
 	spr.flip_h = aim.x < 0.0
 	if cd <= 0.0:
 		_attack()
+
+
+## scala il tempo dell'evocazione; true quando l'anima e' svanita (e non torna piu')
+func _consuma(dt: float) -> bool:
+	for s in main.player.spirits:
+		if s["k"] == kind:
+			s["t"] = float(s.get("t", 0.0)) - dt
+			if float(s["t"]) > 0.0:
+				return false
+			main.player.spirits.erase(s)
+			break
+	main.burst(position, Color(0.5, 0.95, 1.0), 18, 50.0, 0.6)
+	main.spirit_nodes.erase(self)
+	queue_free()
+	return true
 
 
 func _nearest(max_d: float) -> Enemy:

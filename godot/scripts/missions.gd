@@ -119,9 +119,9 @@ static func _guide(m) -> String:
 		"level":
 			var cost := Upgrades.cost(m.player.lv)
 			if m.player.souls < cost:
-				t = "LIVELLO %d DI %d. SCONFIGGI MOSTRI PER LE ANIME: %d/%d" % [m.player.lv, p.y, m.player.souls, cost]
+				t = "LIVELLO %d DI %d. SCONFIGGI MOSTRI PER GLI ISTANTI: %d/%d" % [m.player.lv, p.y, m.player.souls, cost]
 			else:
-				t = "LIVELLO %d DI %d. HAI LE ANIME: RIPOSA AL FALO' (%s) E SALI" % [m.player.lv, p.y, key]
+				t = "LIVELLO %d DI %d. HAI GLI ISTANTI: RIPOSA AL FALO' (%s) E SALI" % [m.player.lv, p.y, key]
 		"supplies":
 			t = "RACCOGLI ERBE, FUNGHI, LEGNA E MINERALI (%s): %d/%d" % [key, p.x, p.y]
 	return "PREPARATIVI %d/5: " % (m.journey_step() + 1) + t
@@ -230,9 +230,9 @@ static func target(m) -> Variant:
 	return null
 
 
-## i requisiti ci sono ma non e' ancora l'ora: le luci non sono tornate
-static func radura_waiting(m) -> bool:
-	return StoryClock.on(m) and StoryClock.now(m) < StoryClock.due_at(m, "radura")
+## niente attese a orario: raggiunti i requisiti, le luci sono gia' tornate
+static func radura_waiting(_m) -> bool:
+	return false
 
 
 ## il luogo del combattimento con l'ufo: lontano dal villaggio, ampio e il piu' pianeggiante possibile.
@@ -342,7 +342,6 @@ static func update(m) -> void:
 			if Story.is_done(m, "radura_done"):
 				m.journey_advance("L'UFO E' FUGGITO. LA CAMPANA DEI CONDANNATI HA COMINCIATO A SUONARE", 300, 1, 2)
 			else:
-				StoryClock.warn(m, "radura")
 				if radura_waiting(m):
 					return
 				var c := radura_cell(m)

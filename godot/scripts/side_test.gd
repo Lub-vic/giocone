@@ -309,14 +309,14 @@ static func run(m) -> void:
 	pl.flasks = 0
 	pl.inv = 0.0
 	p.strike_hero(pl.max_hp * 20.0, 1.0)
-	check(p.over == "dead" and pl.souls == 0 and not p.stain.is_empty() and m.side_road != null and m.state == "play", "cadendo le anime restano a terra")
+	check(p.over == "dead" and pl.souls == 0 and not p.stain.is_empty() and m.side_road != null and m.state == "play", "cadendo le istanti restano a terra")
 	var where := float(p.stain.get("x", 0.0))
 	steps(p, int(SidePlay.DEATH_TIME / DT) + 4)
 	check(p.over == "" and absf(p.x - base) < 0.5 and pl.hp == pl.max_hp and pl.flasks == pl.max_flasks, "si rinasce al falo', con energia e fiale")
 	p.x = where
 	p.h = 0.0
 	steps(p, 2)
-	check(pl.souls == 500 and p.stain.is_empty(), "tornando sul posto le anime si riprendono")
+	check(pl.souls == 500 and p.stain.is_empty(), "tornando sul posto le istanti si riprendono")
 	await put(m, base)
 	m.game_over(false)
 	check(m.side_road != null and p.over == "dead", "un colpo mortale del mondo non esce dalla modalita'")

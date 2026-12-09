@@ -243,7 +243,7 @@ func _hud(dt: float) -> void:
 	bar_hp.size.x = 120.0 * clampf(hp / max_hp, 0.0, 1.0) * (max_hp / 120.0)
 	var class_label := Loc.t("NEGROMANTE" if cls == "necro" else "CAVALIERE")
 	var spell_hint := Loc.t("   1 dardo  2 fulmine") if cls == "necro" else ""
-	lbl_info.text = Loc.t("%s   FIALE %d   ANIME %d   UCCISI %d   TAB cambia classe%s" % [class_label, flasks, souls, kills, spell_hint])
+	lbl_info.text = Loc.t("%s   FIALE %d   ISTANTI %d   UCCISI %d   TAB cambia classe%s" % [class_label, flasks, souls, kills, spell_hint])
 	var bp: Vector2 = w.boss_pos
 	var dist := bp.distance_to(w.pos)
 	if boss_dead:
@@ -1140,7 +1140,7 @@ func _selftest(just: Dictionary) -> void:
 	if t > 4.0 and fmod(t, 3.0) < get_process_delta_time():
 		just["roll"] = true
 	if fmod(t, 1.0) < get_process_delta_time():
-		print("COMBAT t=", snappedf(t, 0.1), " hp=", int(hp), " st=", int(st), " nemici=", enemies.size(), " uccisi=", kills, " anime=", souls, " morto=", dead)
+		print("COMBAT t=", snappedf(t, 0.1), " hp=", int(hp), " st=", int(st), " nemici=", enemies.size(), " uccisi=", kills, " istanti=", souls, " morto=", dead)
 	if t > 1.1 and test_shot < 4 and Engine.get_process_frames() % 3 == 0:
 		get_viewport().get_texture().get_image().save_png("user://combat_s%d.png" % test_shot)
 		test_shot += 1

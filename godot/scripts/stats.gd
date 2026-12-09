@@ -12,7 +12,7 @@ const LIST := [
 	{"id": "des", "n": "DESTREZZA", "d": "danno di pugnali, lance, archi e spade; mira piu' precisa; -1.5% costo stamina; +0.4% critici; rotolata piu' sicura", "s": "DES"},
 	{"id": "int", "n": "INTELLIGENZA", "d": "+4 mana, +3.5% potenza magica, +2% recupero mana; danno del bastone", "s": "INT"},
 	{"id": "fed", "n": "FEDE", "d": "+2.5 cura per sorso, +3% cure e scudi, -0.6% danni subiti; ogni 8: una fiala in piu'", "s": "FED"},
-	{"id": "fort", "n": "FORTUNA", "d": "+0.5% colpi critici, +2% anime dai nemici", "s": "FRT"},
+	{"id": "fort", "n": "FORTUNA", "d": "+0.5% colpi critici, +2% istanti dai nemici", "s": "FRT"},
 ]
 
 # peso di [forza, destrezza, intelligenza, fede] sul danno di ogni famiglia di armi

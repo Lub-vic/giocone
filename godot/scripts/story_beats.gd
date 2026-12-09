@@ -55,7 +55,7 @@ static func next_due(m) -> Dictionary:
 	for b: Dictionary in list():
 		if str(b["fase"]) != here or done(m, b["id"]):
 			continue
-		if now < float(b["minuto"]) * 60.0:
+		if here != "luci" and now < float(b["minuto"]) * 60.0:      # le tracce non aspettano l'orologio
 			continue
 		return b
 	return {}
@@ -283,7 +283,7 @@ static func complete(m, b: Dictionary) -> void:
 				give(m, "scudo")
 		speak(m, "LA TRACCIA", b["trovato"])
 	m.player.add_souls(120)
-	m.popup(m.player.position + Vector2(0, -26), "+120 ANIME", Color(0.6, 1.0, 0.85))
+	m.popup(m.player.position + Vector2(0, -26), "+120 ISTANTI", Color(0.6, 1.0, 0.85))
 	m.snd("level")
 	m.save_game()
 

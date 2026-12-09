@@ -272,16 +272,17 @@ func setup(m, k: String, hp_mult := 1.0, is_elite := false, tint := Color.WHITE)
 	# All'inizio colpiscono meno forte (si impara senza essere puniti), poi tornano a pieno danno.
 	# la forza dipende soprattutto dalla ZONA (hp_mult): i nemici crescono con il livello solo un poco,
 	# cosi' ad alto livello quelli delle zone iniziali si sconfiggono subito
-	var lvf := float(maxi(0, m.player.lv - 1))
+	# salire di livello non li rinforza MAI: la loro forza viene dalla zona (solo nell'orda crescono col livello)
+	var lvf := float(maxi(0, m.player.lv - 1)) if m.run_mode else 0.0
 	var lsc := 0.6 if (is_boss or champ) else 1.0
 	hp *= 1.0 + 0.016 * lvf * lsc
 	dmg *= (0.97 + 0.03 * minf(1.0, lvf / 10.0)) * (1.0 + 0.008 * lvf * lsc)
 	dmg *= 1.0 + 0.5 * (hp_mult - 1.0)   # le zone avanzate colpiscono anche piu' forte
-	souls_mult *= 1.0 + 0.02 * lvf
+	souls_mult *= 1.0 + 0.02 * float(maxi(0, m.player.lv - 1))
 	hp *= 1.12      # difficolta' un po' piu' alta (+12% vita, +10% danno)
 	dmg *= 1.10
-	# i primi livelli un poco piu' morbidi: -10% vita e -15% danno al primo, niente dal livello 8
-	var green := 1.0 - clampf(lvf / 7.0, 0.0, 1.0)
+	# l'inizio della storia e' un poco piu' morbido: -10% vita e -15% danno, niente dall'ottava tappa
+	var green := 1.0 - clampf(float(m.journey_step()) / 7.0, 0.0, 1.0)
 	hp *= 1.0 - 0.10 * green
 	dmg *= 1.0 - 0.15 * green
 	spr = Sprite2D.new()

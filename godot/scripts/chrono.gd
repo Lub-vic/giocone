@@ -24,6 +24,8 @@ static var tech := 0.0      # livello tecnologico unico del mondo (sale con il f
 ## L'AVANZATA DEL FUTURO dipende da due cose: quanto si evoca (tech) e quanto tempo si e' giocato (played).
 ## Valori di partenza, DA TARARE: 1 punto ogni 6 minuti di gioco; un'evocazione vale 1 (futuro) o 0.4 (passato).
 const SECONDS_PER_POINT := 360.0
+const TECH_FUTURE := 0.35      # punti per ogni evocazione dal futuro (era 1.0: il mondo cambiava troppo presto)
+const TECH_PAST := 0.15        # e dal passato (era 0.4)
 const EIGHTIES_FROM := 45.0     # senza evocare: circa 4 ore e mezza di gioco
 const EIGHTIES_FULL := 75.0     # senza evocare: circa 7 ore e mezza
 static var played := 0.0        # secondi di gioco effettivo (salvati con la partita)
@@ -280,7 +282,7 @@ static func apply(main, r: Dictionary) -> void:
 	pl.shock(at, 34, col)
 	main.snd("level")
 	var era_before := era()
-	tech += 1.0 if eraid == "f" else 0.4
+	tech += TECH_FUTURE if eraid == "f" else TECH_PAST
 	if era() > era_before:
 		main.popup(pl.position + Vector2(0, -40), "ERA: " + era_name(), Color(1.0, 0.85, 0.4))
 		main.say("NUOVA ERA - %s. %s" % [era_name(), str(ERA_MSG[era()])])

@@ -192,7 +192,7 @@ func weapon() -> Dictionary:
 
 func apply_stats() -> void:
 	var c: Dictionary = Rpg.CLASSES[cls]
-	max_hp = c["hp"] + 15.0 * r("vigor") + 9.0 * a("vig") + arm("hp") + 3.0 * float(lv - 1) + 6.0 * rl("pietra")
+	max_hp = c["hp"] + 15.0 * r("vigor") + 9.0 * a("vig") + arm("hp") + (3.0 if main.run_mode else 8.0) * float(lv - 1) + 6.0 * rl("pietra")
 	max_st = c["st"] + 12.0 * r("endur") + 5.0 * a("res") + arm("st")
 	max_mana = c["mana"] + 12.0 * r("mente") + 4.0 * a("int") + arm("mn")
 	max_flasks = 3 + r("fiale") + a("fed") / 8
@@ -229,7 +229,8 @@ func set_class(id: String) -> void:
 
 
 func bd() -> float:
-	return base_dmg + 0.25 * float(lv - 1)
+	# +7% di danno a livello: livellare e' il modo di rendere facile un nemico (l'orda ha la sua crescita)
+	return base_dmg + 0.25 * float(lv - 1) if main.run_mode else base_dmg * (1.0 + 0.07 * float(lv - 1))
 
 
 func dmg() -> float:

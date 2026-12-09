@@ -469,13 +469,10 @@ static func _clearing(m) -> void:
 	m.persist["journey"] = Missions.RADURA_STAGE
 	var spot := Missions.radura_cell(m)
 	at(m, 57.2)
-	check(StoryClock.warn(m, "radura"), "al 57 il preavviso della radura")
 	await frames(m, 3)
 	var sk: W3DSkin = m.skin
-	check(not sk.story_marks.nodes.has("ufo"), "prima del 60 sulla radura non c'e' niente")
-	at(m, 60.1)
 	await go(m, m.cell_pos(spot + Vector2i(0, 9)), 240)
-	check(shown(sk, "ufo"), "dal minuto 60 l'UFO resta sospeso sulla radura")
+	check(shown(sk, "ufo"), "con i requisiti l'UFO resta sospeso sulla radura")
 	m.get_viewport().get_texture().get_image().save_png("user://missione_ufo_sospeso.png")
 	m.player.chrono = 0.0
 	m.player.position = m.cell_pos(spot)
@@ -598,7 +595,7 @@ static func _deaths(m) -> void:
 	check(m.stain != null and m.stain.position.distance_to(field) < 4.0 * 16.0, "la macchia resta dove si e' caduti")
 	m.state = "play"
 	await frames(m, 20)
-	check(m.player.souls < 321 and int(m.stain_data.get("souls", 0)) == 321, "le anime non tornano da sole: vanno riprese (in tasca %d)" % m.player.souls)
+	check(m.player.souls < 321 and int(m.stain_data.get("souls", 0)) == 321, "le istanti non tornano da sole: vanno riprese (in tasca %d)" % m.player.souls)
 	check(m.player.position.distance_to(m.cell_pos(m.SEEDS[0])) > 40.0 * 16.0, "non in paese")
 	await go(m, field, 10)
 	_die(m)

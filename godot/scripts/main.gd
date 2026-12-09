@@ -112,7 +112,7 @@ const LORE := [
 	"ANZIANO: La cenere cadde sulla valle, e i morti si destarono.",
 	"ANZIANO: Tre custodi sorvegliano i sigilli: nel cimitero, nella cattedrale, nelle forge.",
 	"ANZIANO: Solo chi li abbatte potra' aprire la cripta del Signore.",
-	"ANZIANO: Dormi negli accampamenti. Le anime perse si recuperano, se hai coraggio.",
+	"ANZIANO: Dormi negli accampamenti. Gli istanti perduti si recuperano, se hai coraggio.",
 	"ANZIANO: Cerca nei luoghi nascosti: ci sono grazie dimenticate.",
 ]
 
@@ -616,6 +616,7 @@ func save_game() -> void:
 		"last_fire": {"area": last_fire["area"], "cell": [lc.x, lc.y]}, "persist": persist,
 		"player": {"lv": player.lv, "souls": player.souls, "rk": player.rk, "attr": player.attr, "kills": player.kills},
 		"cls": player.cls, "wslots": player.wslots, "wcur": player.wcur, "spells": player.spells, "known": player.known, "relics": player.relics, "mats": player.mats, "items": player.items, "armor": player.armor, "brews": player.brews, "bag": player.bag, "belt": player.belt, "relic_eq": player.relic_eq,
+		"spirits": player.spirits.filter(func(s): return float(s.get("t", 0.0)) <= 0.0),
 		"chrono": {"e": player.chrono, "pity": player.pity, "tech": Chrono.tech, "played": Chrono.played, "junk": Chrono.owned}}
 	var ws: PackedByteArray = world_seen()
 	if ws.size() == WORLD_W * WORLD_H:
@@ -737,7 +738,7 @@ func bind_spirit(kind: String) -> void:
 		if s["k"] == kind:
 			s["lv"] = mini(5, int(s["lv"]) + 1)
 			found = true
-			say("ANIMA POTENZIATA: %s  (liv %d)" % [Spirit.DATA[kind]["n"], int(s["lv"])])
+			say("SPIRITO POTENZIATO: %s  (liv %d)" % [Spirit.DATA[kind]["n"], int(s["lv"])])
 	if not found:
 		if player.spirits.size() >= 4:
 			var wi := 0
@@ -746,7 +747,8 @@ func bind_spirit(kind: String) -> void:
 					wi = i
 			player.spirits.remove_at(wi)
 		player.spirits.append({"k": kind, "lv": 1})
-		say("ANIMA LEGATA: %s" % Spirit.DATA[kind]["n"])
+		say("SPIRITO LEGATO: %s" % Spirit.DATA[kind]["n"] if run_mode else "SPIRITO LEGATO: %s. SCEGLILO CON %s, EVOCALO CON %s (UNA VOLTA SOLA)" % [Spirit.DATA[kind]["n"],
+				cmd("item_next"), cmd("item_use")])
 	snd("level")
 	burst(player.position, Color(0.5, 0.95, 1.0), 24, 60.0, 0.6)
 	sync_spirits()
@@ -757,10 +759,12 @@ func sync_spirits() -> void:
 		if is_instance_valid(n):
 			n.queue_free()
 	spirit_nodes.clear()
-	var cnt: int = player.spirits.size()
+	# in giro ci sono solo quelle evocate (nella modalita' orda restano sempre accanto)
+	var out: Array = player.spirits.filter(func(s): return run_mode or float(s.get("t", 0.0)) > 0.0)
+	var cnt: int = out.size()
 	for i in cnt:
 		var sp := Spirit.new()
-		sp.setup(self, str(player.spirits[i]["k"]), int(player.spirits[i]["lv"]))
+		sp.setup(self, str(out[i]["k"]), int(out[i]["lv"]))
 		sp.idx = i
 		sp.count = cnt
 		sp.position = player.position
@@ -1046,6 +1050,10 @@ func start_game(ld: Dictionary, cls_id := "negromante") -> void:
 				elif str(be["k"]) == "a":
 					player.bag.append({"k": "a", "a": Rpg.clean_piece(be["a"])})
 		player.item_sel = 0
+		player.spirits = []
+		for s in ld.get("spirits", []):
+			if Spirit.DATA.has(str(s["k"])):
+				player.spirits.append({"k": str(s["k"]), "lv": int(s["lv"])})
 		Chrono.reset()
 		player.chrono = 60.0
 		player.pity = 0
@@ -3129,25 +3137,25 @@ func spawn_tick() -> void:
 					e["node"] = en
 
 
-## quanti nemici popolano il mondo cresce col livello: all'inizio circa la meta', poi tutti (dal livello ~14).
+## quanti nemici popolano il mondo cresce con la storia: all'inizio circa la meta', poi tutti.
 ## La scelta e' fissa per ogni posto (non cambia avvicinandosi e allontanandosi).
 func spawn_present(e: Dictionary) -> bool:
 	if e.has("story") and Story.is_dead(self, e):
 		return false    # i mostri dell'evento gia' uccisi non tornano al riposo
 	if run_mode or e.get("force", false):
 		return true
-	var keep := clampf(0.5 + 0.04 * float(player.lv - 1), 0.5, 1.0)
+	var keep := clampf(0.5 + 0.06 * float(journey_step()), 0.5, 1.0)
 	var p: Vector2 = e["pos"]
 	var h := absi(int(p.x) * 73856093 ^ int(p.y) * 19349663) % 1000
 	return h < int(keep * 1000.0)
 
 
-## ferocia dei nemici: piu' lenti e meno aggressivi ai primi livelli, a pieno regime verso il livello 13
+## ferocia dei nemici: piu' lenti e meno aggressivi all'inizio della storia, a pieno regime verso la decima tappa
 func ferocity(boss: bool) -> float:
 	if run_mode or player == null:
 		return 1.0
-	var lvf := float(player.lv - 1)
-	return clampf(0.85 + 0.0125 * lvf, 0.85, 1.0) if boss else clampf(0.78 + 0.022 * lvf, 0.78, 1.0)
+	var tappa := float(journey_step())
+	return clampf(0.85 + 0.015 * tappa, 0.85, 1.0) if boss else clampf(0.78 + 0.025 * tappa, 0.78, 1.0)
 
 
 func spawn_all() -> void:
@@ -3449,7 +3457,7 @@ func poi_bonus(t: String, pos: Vector2) -> void:
 		"church", "family", "mounds", "hermit":
 			add_item("infuso", 2)
 			player.add_souls(120 + 80 * tier)
-			txt = "OFFERTE DEI FEDELI: 2 INFUSI E ANIME"
+			txt = "OFFERTE DEI FEDELI: 2 INFUSI E ISTANTI"
 		"altar", "obelisks", "witch":
 			add_item("forza", 1)
 			add_item("fuoco", 1)
@@ -3459,7 +3467,7 @@ func poi_bonus(t: String, pos: Vector2) -> void:
 			var n := int(randi_range(150, 300) * (1.0 + tier * 0.5))
 			player.add_souls(n)
 			drop_loot(pos + Vector2(0, 12), Rpg.make_weapon(clampi(tier / 2, 0, 2)))
-			txt = "BOTTINO: %d ANIME E UN'ARMA" % n
+			txt = "BOTTINO: %d ISTANTI E UN'ARMA" % n
 		"tower", "gallows", "scarecrow":
 			drop_loot(pos + Vector2(0, 12), Rpg.make_weapon(clampi(1 + tier / 3, 1, 2)))
 			add_item("pelle", 1)
@@ -3528,8 +3536,8 @@ func dig_up(p: Prop) -> void:
 	if r < 0.45:
 		var n := int(randi_range(60, 180) * (1.0 + tier * 0.4))
 		player.add_souls(n)
-		popup(pos + Vector2(0, -16), "+%d ANIME" % n, Color(0.6, 1.0, 0.85))
-		say("SOTTO LA TERRA: ANIME INTRAPPOLATE")
+		popup(pos + Vector2(0, -16), "+%d ISTANTI" % n, Color(0.6, 1.0, 0.85))
+		say("SOTTO LA TERRA: ISTANTI INTRAPPOLATI")
 	elif r < 0.72:
 		var mid: String = MAT_ORDER[randi() % 4]
 		add_mat(mid, randi_range(3, 6))
@@ -3541,7 +3549,7 @@ func dig_up(p: Prop) -> void:
 		drop_loot(pos + Vector2(0, 10), Rpg.make_weapon(clampi(tier / 2, 0, 2)))
 		say("SOTTO LA TERRA: UN'ARMA DIMENTICATA")
 	else:
-		say("UN'ANIMA INQUIETA SI RISVEGLIA!")
+		say("UNO SPIRITO INQUIETO SI RISVEGLIA!")
 		var info := event_pool(p.cell)
 		var pool: Array = info["pool"]
 		for i in 2 + tier / 2:
@@ -3756,7 +3764,7 @@ func journey_advance(msg: String, souls: int, relics: int, weapon: int) -> void:
 	persist["journey"] = journey_step() + 1
 	persist["journey_v"] = Missions.VERSION
 	player.add_souls(souls)
-	popup(player.position + Vector2(0, -22), "+%d ANIME" % souls, Color(0.6, 1.0, 0.85))
+	popup(player.position + Vector2(0, -22), "+%d ISTANTI" % souls, Color(0.6, 1.0, 0.85))
 	for i in relics:
 		drop_relic(player.position + Vector2(randf_range(-8, 8), 14))
 	if weapon > 0:
@@ -5396,7 +5404,7 @@ func quest_claim(qid: String) -> void:
 		return
 	qp()[qid]["st"] = "done"
 	player.add_souls(int(d["rs"]))
-	popup(player.position + Vector2(0, -22), "+%d ANIME" % int(d["rs"]), Color(0.6, 1.0, 0.85))
+	popup(player.position + Vector2(0, -22), "+%d ISTANTI" % int(d["rs"]), Color(0.6, 1.0, 0.85))
 	for i in int(d["rr"]):
 		drop_relic(player.position + Vector2(randf_range(-8, 8), 14))
 	if int(d["rw"]) > 0:
@@ -5424,7 +5432,7 @@ func open_dialog(v) -> void:
 		match qs:
 			"new":
 				var d: Dictionary = quest_defs[v.qid]
-				text = "MI SERVE UN AIUTO, STRANIERO.  %s.  CI PENSI TU?  (RICOMPENSA: %d ANIME%s%s)" % [d["txt"], int(d["rs"]), " + RELIQUIA" if int(d["rr"]) > 0 else "", " + ARMA RARA" if int(d["rw"]) > 0 else ""]
+				text = "MI SERVE UN AIUTO, STRANIERO.  %s.  CI PENSI TU?  (RICOMPENSA: %d ISTANTI%s%s)" % [d["txt"], int(d["rs"]), " + RELIQUIA" if int(d["rr"]) > 0 else "", " + ARMA RARA" if int(d["rw"]) > 0 else ""]
 				opts = ["ACCETTO", "NON ORA"]
 			"active":
 				text = "ANCORA NIENTE? %s" % quest_progress_text(v.qid)
@@ -5635,6 +5643,8 @@ func mat_drops(kind: String, champ: bool) -> void:
 	if champ:
 		drops["osso"] = int(drops.get("osso", 0)) + 2
 		drops["minerale"] = int(drops.get("minerale", 0)) + 1
+	if not kind in ["deer", "rabbit", "fox", "bird"] and not champ and randf() < 0.5:      # dai mostri comuni si ricava la meta'
+		return
 	for k in drops:
 		if not champ and randf() > 0.6:
 			continue      # non ogni bestia lascia materiali
@@ -5658,7 +5668,26 @@ func item_ids() -> Array:
 	for id in player.belt:
 		if int(player.items.get(id, 0)) > 0:
 			out.append(id)
+	if not run_mode:
+		for s in player.spirits:
+			if float(s.get("t", 0.0)) <= 0.0:
+				out.append("anima:" + str(s["k"]))
 	return out
+
+
+## evoca un'anima di scorta: dura poco e poi e' persa
+func summon_spirit(kind: String) -> void:
+	if player.spirits.any(func(s): return float(s.get("t", 0.0)) > 0.0):
+		say("UNO SPIRITO E' GIA' AL TUO FIANCO")
+		return
+	for s in player.spirits:
+		if s["k"] == kind:
+			s["t"] = Spirit.DURATA
+	sync_spirits()
+	player.item_sel = 0
+	snd("level")
+	burst(player.position, Color(0.5, 0.95, 1.0), 24, 60.0, 0.6)
+	popup(player.position + Vector2(0, -22), str(Spirit.DATA[kind]["n"]), Color(0.7, 0.95, 1.0))
 
 
 ## un oggetto nuovo va nella cintura se c'e' posto
@@ -5674,6 +5703,8 @@ func relic_gain(rid: String, n: int) -> void:
 
 
 func item_name(id: String) -> String:
+	if id.begins_with("anima:"):
+		return "SPIRITO: " + str(Spirit.DATA[id.substr(6)]["n"])
 	if player.brews.has(id):
 		return str(player.brews[id]["n"])
 	for rc in RECIPES:
@@ -5689,10 +5720,15 @@ func item_current() -> String:
 	return str(ids[clampi(player.item_sel, 0, ids.size() - 1)])
 
 
+## il nome del comando di un'azione per chi sta giocando adesso: pad o tastiera
+func cmd(action: String) -> String:
+	return Keybinds.pad_text(action) if use_pad else Keybinds.key_text(action)
+
+
 func item_cycle() -> void:
 	var ids := item_ids()
 	if ids.is_empty():
-		say("NON HAI OGGETTI: CREALI AL CAMPO (C)")
+		say("NON HAI OGGETTI: CREALI AL CAMPO")
 		return
 	player.item_sel = (clampi(player.item_sel, 0, ids.size() - 1) + 1) % ids.size()
 	snd("page")
@@ -5702,7 +5738,10 @@ func item_cycle() -> void:
 func item_use() -> void:
 	var id := item_current()
 	if id == "":
-		say("NON HAI OGGETTI: CREALI AL CAMPO (C)")
+		say("NON HAI OGGETTI: CREALI AL CAMPO")
+		return
+	if id.begins_with("anima:"):
+		summon_spirit(id.substr(6))
 		return
 	if player.brews.has(id) and not use_brew(player.brews[id]["fx"]):
 		return
@@ -5918,7 +5957,7 @@ func _give_brew(it: Dictionary) -> bool:
 	player.brews[id] = {"n": it["n"], "fx": it["fx"]}
 	player.items[id] = int(player.items.get(id, 0)) + 1
 	belt_auto(id)
-	say("%s IN BORSA%s" % [str(it["n"]), ": Z CAMBIA, X USA" if player.belt.has(id) else " (CINTURA PIENA: AGGIUNGILA CON I)"])
+	say("%s IN BORSA%s" % [str(it["n"]), ": %s CAMBIA, %s USA" % [cmd("item_next"), cmd("item_use")] if player.belt.has(id) else " (CINTURA PIENA: AGGIUNGILA CON I)"])
 	return true
 
 
@@ -5932,7 +5971,7 @@ func stock_chrono(cid: String, nm: String) -> bool:
 	player.brews[id] = {"n": nm, "fx": {"base": "chrono", "cid": cid, "v": 0.0, "dur": 0.0, "buffs": {}}}
 	player.items[id] = int(player.items.get(id, 0)) + 1
 	belt_auto(id)
-	say("%s IN BORSA%s" % [nm, ": Z CAMBIA, X USA" if player.belt.has(id) else " (CINTURA PIENA: AGGIUNGILA CON I)"])
+	say("%s IN BORSA%s" % [nm, ": %s CAMBIA, %s USA" % [cmd("item_next"), cmd("item_use")] if player.belt.has(id) else " (CINTURA PIENA: AGGIUNGILA CON I)"])
 	return true
 
 
@@ -6210,7 +6249,7 @@ func _inv_equip(e: Dictionary) -> void:
 				return
 			else:
 				player.belt.append(id)
-				say("NELLA CINTURA: Z CAMBIA, X USA")
+				say("NELLA CINTURA: %s CAMBIA, %s USA" % [cmd("item_next"), cmd("item_use")])
 		"r":
 			var rid := str(e["id"])
 			if player.relic_eq.has(rid):
@@ -6366,6 +6405,9 @@ func craft_cost(rc: Dictionary, mat: String) -> int:
 
 func craft_do(i: int) -> void:
 	var rc: Dictionary = RECIPES[i]
+	if str(rc["id"]) == "reliquia" and player.lv < 8:
+		say("L'AMULETO D'OSSA RICHIEDE IL LIVELLO 8")
+		return
 	if not can_craft(rc):
 		say("MATERIALI INSUFFICIENTI")
 		return
@@ -6396,7 +6438,7 @@ func craft_do(i: int) -> void:
 	snd("buy")
 	burst(player.position, Color(1.0, 0.85, 0.5), 14, 40.0, 0.5)
 	if str(rc["id"]) in ITEM_ORDER:
-		say("%s IN BORSA: Z CAMBIA OGGETTO, X USA" % rc["n"])
+		say("%s IN BORSA: %s CAMBIA OGGETTO, %s USA" % [rc["n"], cmd("item_next"), cmd("item_use")])
 	elif str(rc["id"]) != "reliquia":
 		say("REALIZZATO: %s" % rc["n"])
 	save_game()
@@ -7285,27 +7327,27 @@ const NPCS := {
 	"becchino": {"n": "IL BECCHINO", "spr": "necro", "tint": Color(0.7, 0.85, 0.7), "cost": 350, "up": "vigor",
 		"lines": ["BECCHINO: Scavo tombe da una vita. Ora scavo solo per chi non si rialza.",
 			"BECCHINO: Il Falciatore dorme sotto la cappella. Non svegliarlo senza una fiala in tasca.",
-			"BECCHINO: Per 350 anime ti insegno a incassare i colpi. Torna a trovarmi."]},
+			"BECCHINO: Per 350 istanti ti insegno a incassare i colpi. Torna a trovarmi."]},
 	"eremita": {"n": "L'EREMITA", "spr": "hunter", "tint": Color(0.75, 0.9, 0.75), "cost": 400, "up": "fiale",
 		"lines": ["EREMITA: Gli alberi qui hanno occhi. Non fermarti sotto i rami.",
 			"EREMITA: L'Impiccato vive nel covo a ovest. Era un uomo, un tempo.",
-			"EREMITA: Ho una fiala in piu' per chi sa pagare: 400 anime."]},
+			"EREMITA: Ho una fiala in piu' per chi sa pagare: 400 istanti."]},
 	"strega": {"n": "LA STREGA", "spr": "cultist", "tint": Color(0.6, 1.0, 0.7), "cost": 300, "up": "elisir",
 		"lines": ["STREGA: La melma ricorda ogni volto che ha inghiottito.",
 			"STREGA: Nelle caverne a sud vive la Madre. Non e' cattiva: ha solo fame.",
-			"STREGA: Un elisir piu' forte, per 300 anime. Non fare domande sugli ingredienti."]},
+			"STREGA: Un elisir piu' forte, per 300 istanti. Non fare domande sugli ingredienti."]},
 	"sacerdote": {"n": "IL SACERDOTE", "spr": "necro", "tint": Color(1.2, 1.0, 1.3), "cost": 500, "up": "armor",
 		"lines": ["SACERDOTE: La cattedrale crollo' il giorno della benedizione sbagliata.",
 			"SACERDOTE: Il gargoyle custode non e' di pietra: e' un voto spezzato.",
-			"SACERDOTE: Posso benedire la tua armatura per 500 anime."]},
+			"SACERDOTE: Posso benedire la tua armatura per 500 istanti."]},
 	"eremita_ghiaccio": {"n": "L'ANACORETA", "spr": "hunter", "tint": Color(0.7, 0.9, 1.4), "cost": 450, "up": "ritmo",
 		"lines": ["ANACORETA: Il gelo rallenta tutto, tranne i rimpianti.",
 			"ANACORETA: Il Gigante siede sul trono di ghiaccio. Nessuno e' tornato a raccontarlo.",
-			"ANACORETA: Insegno a respirare nel freddo: 450 anime."]},
+			"ANACORETA: Insegno a respirare nel freddo: 450 istanti."]},
 	"fabbro": {"n": "IL FABBRO", "spr": "hero", "tint": Color(1.3, 0.9, 0.7), "cost": 600, "up": "forza",
 		"lines": ["FABBRO: Le forge non si spengono mai. Qualcosa sotto di loro le nutre.",
 			"FABBRO: Il Colosso di Brace fu forgiato per custodire il secondo sigillo.",
-			"FABBRO: Affilo la tua lama per 600 anime. Il ferro non mente."]},
+			"FABBRO: Affilo la tua lama per 600 istanti. Il ferro non mente."]},
 	"messaggero": {"n": "UN PAESANO", "spr": "villager_c", "tint": Color(0.9, 0.85, 0.7)},
 	"fuggiasco": {"n": "IL FUGGIASCO", "spr": "villager_a", "tint": Color(0.8, 0.65, 0.65)},
 	"contadino_assalto": {"n": "IL CONTADINO", "spr": "villager_a", "tint": Color(0.85, 0.75, 0.55)},
@@ -7432,7 +7474,7 @@ func talk(p: Prop) -> void:
 		var price := 400 + 350 * int(wp["r"])
 		var ws: int = int(st.get(p.npc_id + "_w", 0))
 		if ws == 0:
-			say("%s: Ho %s [%s] per %d anime.  %s" % [d["n"], Rpg.wname(wp), Rpg.RARITY[int(wp["r"])]["n"], price, Rpg.wdesc(wp)])
+			say("%s: Ho %s [%s] per %d istanti.  %s" % [d["n"], Rpg.wname(wp), Rpg.RARITY[int(wp["r"])]["n"], price, Rpg.wdesc(wp)])
 			st[p.npc_id + "_w"] = 1
 		elif souls_ok(price):
 			player.souls -= price
@@ -7442,7 +7484,7 @@ func talk(p: Prop) -> void:
 			say("%s: Eccola. Prendila da terra." % d["n"])
 			save_game()
 		else:
-			say("%s: Servono %d anime." % [d["n"], price])
+			say("%s: Servono %d istanti." % [d["n"], price])
 		return
 	if step < lines.size():
 		say(lines[step])
@@ -7457,7 +7499,7 @@ func talk(p: Prop) -> void:
 		save_game()
 		say("%s: ACQUISTATO  (%s)" % [d["n"], str(d["up"]).to_upper()])
 	else:
-		say("%s: Servono %d anime." % [d["n"], int(d["cost"])])
+		say("%s: Servono %d istanti." % [d["n"], int(d["cost"])])
 
 
 func place_npcs_and_pages() -> void:
@@ -7590,6 +7632,8 @@ func obj_targets() -> Array:
 			var g := main_gate()
 			if g != "" and ENTR.has(g):
 				out.append({"p": cell_pos(ENTR[g]), "c": gold, "n": str(DUNS[g]["n"])})
+		if stain != null:
+			out.append({"p": stain.position, "c": Color(0.45, 1.0, 0.7), "n": "I TUOI ISTANTI"})
 		if Story.urgent(self):
 			return out      # una cosa alla volta: niente frecce degli incarichi finche' c'e' un'urgenza
 		for site_id in StoryBeats.open_sites(self):
@@ -8744,6 +8788,9 @@ func drop(pos: Vector2, k: String, v: int) -> void:
 
 
 func make_stain() -> void:
+	if stain_data.is_empty() and persist.has("macchia"):      # partita ricaricata: la macchia e' ancora li'
+		var mc: Dictionary = persist["macchia"]
+		stain_data = {"area": str(mc["area"]), "pos": Vector2(float(mc["x"]), float(mc["y"])), "souls": int(mc["souls"]), "relics": mc.get("relics", {})}
 	if stain_data.is_empty() or stain_data["area"] != area:
 		return
 	stain = Node2D.new()
@@ -9040,14 +9087,13 @@ func enemy_died(e: Enemy) -> void:
 	if e.is_boss:
 		maybe_drop(e.position, 1.0, [0, 0, 65, 35], 0.5)
 		drop_relic(e.position)
-		drop_relic(e.position)
 	elif e.champ:
 		maybe_drop(e.position, 0.2, [25, 50, 20, 5], 0.12)
-		if randf() < 0.22:
+		if randf() < 0.12:
 			drop_relic(e.position)
 	elif randf() < 0.012:
 		maybe_drop(e.position, 1.0, [80, 17, 3, 0], 0.0)
-	if not e.is_boss and not e.champ and randf() < 0.014:
+	if not e.is_boss and not e.champ and not e.horde and randf() < 0.004:
 		drop_relic(e.position)
 	if player.rl("cenere") > 0 and randf() < 0.08 * player.rl("cenere"):
 		burst(e.position, Color(0.95, 0.5, 0.2), 26, 80.0, 0.5)
@@ -9123,6 +9169,9 @@ func game_over(_win: bool) -> void:
 	if player.souls > 0 or player.relics.size() > 0:
 		stain_data = {"area": area, "pos": player.position, "souls": player.souls, "relics": player.relics.duplicate()}
 		make_stain()
+		persist["macchia"] = {"area": area, "x": player.position.x, "y": player.position.y, "souls": player.souls, "relics": player.relics.duplicate()}
+	else:
+		persist.erase("macchia")
 	player.souls = 0
 	player.relics = {}
 
@@ -9380,11 +9429,11 @@ func _debug_dream(n: int) -> void:
 
 func try_level_up() -> void:
 	if run_mode:
-		say("SI SALE DI LIVELLO RACCOGLIENDO ANIME")
+		say("SI SALE DI LIVELLO RACCOGLIENDO ISTANTI")
 		return
 	var c := Upgrades.cost(player.lv)
 	if player.souls < c:
-		say("ANIME INSUFFICIENTI")
+		say("ISTANTI INSUFFICIENTI")
 		return
 	picks = Stats.options(player.attr)
 	if picks.is_empty():
@@ -9537,12 +9586,12 @@ func chest_loot(p: Prop) -> void:
 	var parts := 5 if gold else 3
 	for i in parts:
 		drop(p.position + Vector2(randf_range(-6, 6), randf_range(2, 8)), "soul", maxi(1, int(souls) / parts))
-	got.append("%d ANIME" % int(souls))
+	got.append("%d ISTANTI" % int(souls))
 	# materiali per l'artigianato
 	var kinds: Array = ["erba", "fungo", "legna", "minerale", "pelle", "osso"]
 	kinds.shuffle()
-	for i in (3 if gold else randi_range(1, 2)):
-		var n := randi_range(2, 4) if gold else randi_range(1, 3)
+	for i in (2 if gold else 1):
+		var n := randi_range(2, 3) if gold else randi_range(1, 2)
 		add_mat(str(kinds[i]), n)
 		got.append("%d %s" % [n, str(kinds[i]).to_upper()])
 	# a volte un consumabile
@@ -9554,7 +9603,7 @@ func chest_loot(p: Prop) -> void:
 	if randf() < (0.4 if gold else 0.07):
 		drop_loot(p.position + Vector2(randf_range(-6, 6), randf_range(2, 8)), Rpg.random_weapon([0, 70, 27, 3] if gold else [65, 30, 5, 0]))
 		got.append("UN'ARMA")
-	if randf() < (0.3 if gold else 0.04):
+	if randf() < (0.18 if gold else 0.015):
 		drop_relic(p.position)
 		got.append("UNA RELIQUIA")
 	if randf() < (0.15 if gold else 0.03):
@@ -9852,7 +9901,7 @@ func interact(p) -> void:
 			if p.opened:
 				say("L'ALTARE E' GIA' SAZIO")
 			elif player.souls < cost:
-				say("OFFERTA INSUFFICIENTE: SERVONO %d ANIME" % cost)
+				say("OFFERTA INSUFFICIENTE: SERVONO %d ISTANTI" % cost)
 			else:
 				player.souls -= cost
 				p.opened = true
@@ -9920,7 +9969,7 @@ func change_area(dest: String) -> void:
 func _change_with_loading(dest: String) -> void:
 	fade.color.a = 0.0      # il velo nero sta sopra l'HUD e coprirebbe la schermata
 	phase = 0
-	await begin_loading(area == "d0" and dest == "world")
+	await begin_loading(area == "d0" and dest == "world" and not persist.has(StoryClock.T0))
 	_do_change(dest)
 	await end_loading("play")
 	msg_t = 3.0             # il nome della zona non deve scadere dietro la schermata
@@ -11170,7 +11219,7 @@ func _zoom_test() -> void:
 			for e in enemies:
 				if e.horde:
 					h += 1
-			print("Z dopo 6s: orda viva=", h, " nemici tot=", enemies.size(), " anime guadagnate=", player.souls - tz_souls, " kills=", player.kills, " focus=", int(player.focus))
+			print("Z dopo 6s: orda viva=", h, " nemici tot=", enemies.size(), " istanti guadagnate=", player.souls - tz_souls, " kills=", player.kills, " focus=", int(player.focus))
 		205:
 			player.cycle_zoom()
 			print("Z tattica: zmode=", player.zmode, " alleati=", allies.size())
@@ -12807,7 +12856,7 @@ func _process(_dt: float) -> void:
 			if stain != null:      # rinascendo dove si e' caduti la macchia puo' essere gia' stata raccolta
 				stain.position = player.position
 		if tgs == 90:
-			print("D0 recupero: relics=", player.relics, " anime=", player.souls)
+			print("D0 recupero: relics=", player.relics, " istanti=", player.souls)
 			get_tree().quit()
 	if OS.get_cmdline_user_args().has("--arenatest"):
 		tgs += 1
@@ -12865,7 +12914,7 @@ func _process(_dt: float) -> void:
 		if tgs == 700:
 			run_t = 900.0
 		if tgs % 300 == 0:
-			print("RUN f=", tgs, " t=", int(run_t), " lv=", player.lv, " nemici=", enemies.size(), " uccisi=", player.kills, " anime=", run_souls_total, " armi=", player.run_w, " rk=", player.rk.size(), " boss=", run_boss_alive, " stage=", run_stage, " fps=", Engine.get_frames_per_second())
+			print("RUN f=", tgs, " t=", int(run_t), " lv=", player.lv, " nemici=", enemies.size(), " uccisi=", player.kills, " istanti=", run_souls_total, " armi=", player.run_w, " rk=", player.rk.size(), " boss=", run_boss_alive, " stage=", run_stage, " fps=", Engine.get_frames_per_second())
 		if tgs == 2400 or state == "results":
 			print("RUN fine: stato=", state, " risultato=", run_result)
 			get_tree().quit()
@@ -13310,7 +13359,7 @@ func _process(_dt: float) -> void:
 		if tgs == 40:
 			player.mats["legna"] = int(player.mats["legna"]) + 2
 			player.relics["nodo"] = 1
-			say("SCRIGNO: 64 ANIME, 2 LEGNA, 3 OSSO, ARROSTO")
+			say("SCRIGNO: 64 ISTANTI, 2 LEGNA, 3 OSSO, ARROSTO")
 		if tgs == 45 and OS.get_cmdline_user_args().has("--forgeshot"):
 			for k in MAT_ORDER:
 				player.mats[k] = randi_range(2, 14)
@@ -13348,7 +13397,7 @@ func _process(_dt: float) -> void:
 					pick_sel = 3)
 				return
 			choose(0)
-			print("LV dopo scelta: lv=", player.lv, " anime=", player.souls, " stato=", state, " costo prossimo=", Upgrades.cost(player.lv))
+			print("LV dopo scelta: lv=", player.lv, " istanti=", player.souls, " stato=", state, " costo prossimo=", Upgrades.cost(player.lv))
 			var d0 := player.dmg()
 			var h0 := player.max_hp
 			player.souls = 999999
@@ -13536,7 +13585,7 @@ func _process(_dt: float) -> void:
 			print("GUIDA sbagliata: stato=", state, " risposta=", dlg.get("text", ""), " opzioni=", dlg.get("opts", []))
 			dlg["sel"] = (dlg["opts"] as Array).find("42")
 			dialog_confirm()
-			print("GUIDA giusta: stato=", state, " anime=+", player.souls - s0, " fatto=", persist["opened"].has(Guida.DONE_KEY), " msg=", msg)
+			print("GUIDA giusta: stato=", state, " istanti=+", player.souls - s0, " fatto=", persist["opened"].has(Guida.DONE_KEY), " msg=", msg)
 			interact(pens[0])
 			print("GUIDA seconda volta: stato=", state, " msg=", msg)
 			# anomalia del giorno: il primo giorno e' normale, poi una a ogni alba, mai la stessa due volte di fila
@@ -13788,7 +13837,7 @@ func _process(_dt: float) -> void:
 			for v in villagers:
 				if v.qid != "" and quest_state(v.qid) == "ready":
 					quest_claim(v.qid)
-			print("QUEST consegnate: anime +", player.souls - souls0)
+			print("QUEST consegnate: istanti +", player.souls - souls0)
 			get_tree().quit()
 	if OS.get_cmdline_user_args().has("--dlgtest"):
 		tgs += 1
@@ -13818,7 +13867,7 @@ func _process(_dt: float) -> void:
 			var s0 := player.souls
 			print("DLG consegna: ", dlg["text"], " opzioni=", dlg["opts"])
 			dialog_confirm()
-			print("DLG ricompensa: anime +", player.souls - s0, " quest=", quest_state(v.qid), " stato=", state)
+			print("DLG ricompensa: istanti +", player.souls - s0, " quest=", quest_state(v.qid), " stato=", state)
 			get_tree().quit()
 	if OS.get_cmdline_user_args().has("--camptest"):
 		tgs += 1
@@ -14810,7 +14859,7 @@ func _process(_dt: float) -> void:
 					var s0 := player.souls
 					dig_up(pr)
 					made += 1
-			print("SECRET scavati=", made, " anime ora=", player.souls, " messaggio=", msg)
+			print("SECRET scavati=", made, " istanti ora=", player.souls, " messaggio=", msg)
 			get_tree().quit()
 	if OS.get_cmdline_user_args().has("--landtest"):
 		tgs += 1
@@ -15035,7 +15084,7 @@ func _process(_dt: float) -> void:
 				"bell":
 					prompt = "E  SUONA LA CAMPANA (SFIDA)"
 				"shrine":
-					prompt = "E  L'ALTARE E' SAZIO" if near_obj.opened else "E  OFFRI %d ANIME (RELIQUIA)" % int(near_obj.item.get("cost", 200))
+					prompt = "E  L'ALTARE E' SAZIO" if near_obj.opened else "E  OFFRI %d ISTANTI (RELIQUIA)" % int(near_obj.item.get("cost", 200))
 				"key":
 					prompt = "E  PRENDI LA CHIAVE DEI SIGILLI"
 				"lever":
@@ -15070,7 +15119,7 @@ func _process(_dt: float) -> void:
 			elif area.begins_with("int|"):
 				if player.position.distance_to(cell_pos(exit_cell)) < 9.0:
 					change_area("world")
-		if stain != null and stain.position.distance_to(player.position) < 12.0:
+		if stain != null and stain.position.distance_to(player.position) < 20.0:
 			var sg: int = stain_data["souls"]
 			player.souls += sg
 			popup(player.position + Vector2(0, -18), "+%d" % sg, Color(0.5, 1, 0.8))
@@ -15079,10 +15128,11 @@ func _process(_dt: float) -> void:
 				for rk2 in lost:
 					relic_gain(rk2, int(lost[rk2]))
 				player.apply_stats()
-				say("RIPRENDI LE ANIME E LE RELIQUIE PERDUTE")
+				say("RIPRENDI GLI ISTANTI E LE RELIQUIE PERDUTE")
 			stain.queue_free()
 			stain = null
 			stain_data = {}
+			persist.erase("macchia")
 		boss = null
 		for e in enemies:
 			if e.awake and (e.is_boss or (e.champ and e.position.distance_to(player.position) < 170.0)):
