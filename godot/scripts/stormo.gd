@@ -234,6 +234,8 @@ func _pos(at: Vector2, aside := 0.0) -> Vector3:
 func step(dt: float) -> void:
 	t += dt
 	var near := absf(play.x - center) < SidePlay.SIGHT + HALF
+	if near and state != "done":
+		play.main.dry_until = Time.get_ticks_msec() + 400      # sotto la pioggia la bolla non si legge
 	if state == "done":
 		gloom = move_toward(gloom, 0.0, dt * 0.6)
 		_step_things(dt)

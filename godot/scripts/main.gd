@@ -430,6 +430,7 @@ var day_t := 0.3
 const DAY_LEN := 600.0
 var weather := ""
 var weather_t := 15.0
+var dry_until := 0             # fino a questo istante (ms) il cielo resta asciutto: lo chiede chi gioca la bolla
 var weather_forced := false      # scelto dal menu debug: dura quanto weather_t, in qualunque bioma
 var rain_fx: CPUParticles2D
 var snow_fx: CPUParticles2D
@@ -15041,7 +15042,7 @@ func _process(_dt: float) -> void:
 				pp = cell_pos(p.cell + Vector2i(1, 1))
 			elif p.kind == "bed_top":
 				pp = p.position + Vector2(16, -10)
-			if INTERACT.has(p.kind) and pp.distance_to(player.position) < bd:
+			if INTERACT.has(p.kind) and not p.has_meta("rintanato") and pp.distance_to(player.position) < bd:
 				bd = pp.distance_to(player.position)
 				near_obj = p
 		for v in villagers:

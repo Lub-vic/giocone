@@ -278,6 +278,7 @@ static func _defense(m, s: Dictionary, i: int) -> void:
 	var waves: Array = s["ondate"]
 	var most := int(s.get("insieme", 999))
 	var own: String = str(m.player.wslots[m.player.wcur]["f"])
+	var ids := {}      # ogni nemico delle ondate visto in campo, contato una volta
 	if s.has("arma_forzata"):
 		tick(m)
 		check(Campaign.foes.size() == Campaign.WAKE_FOES and m.player.forced_w.is_empty(), "arrivano i primi morti, ancora col bastone")
@@ -289,45 +290,46 @@ static func _defense(m, s: Dictionary, i: int) -> void:
 		check(Campaign.defence_phase(m, s) == "orda" and m.state == "dialog", "il Cronotone da' la motosega e l'Anziano grida")
 		await shot(m, str(s["id"]) + "_grido")
 		m.state = "play"
+		for e in Campaign.foes:      # la prima ondata puo' essere gia' partita durante lo scatto
+			ids[e.get_instance_id()] = true
 		kill_all(m)
 		check(Campaign.foes.is_empty(), "con la motosega i primi morti restano a terra")
-	for w in waves.size():
-		tick(m)
-		var want := 0
-		for g: Array in waves[w]:
+	var want := 0
+	for wv: Array in waves:
+		for g: Array in wv:
 			want += int(g[1])
-		check(Campaign.wave == w + 1 and Campaign.foes.size() == mini(want, most), "ondata %d: %d in campo di %d" % [w + 1, Campaign.foes.size(), want])
-		if w == 0:
-			if s.has("arma_forzata"):
-				check(str(m.player.weapon()["f"]) == str(s["arma_forzata"]), "in mano c'e' %s (prima %s)" % [m.player.weapon()["f"], own])
-				var e: Enemy = Campaign.foes[0]
-				print("ATTI    colpi per un nemico: %.1f" % (e.hp / (m.player.dmg() * float(Rpg.FAM["chainsaw"]["lm"]))))
-			var victim: Enemy = Campaign.foes[0]
-			var swings := 0
-			while is_instance_valid(victim) and not victim.dying and swings < 8:
-				victim.position = m.player.position + m.player.face * 18.0
-				m.player.st = m.player.max_st
-				m.player.attack()
-				swings += 1
-				await frames(m, 1)
-			check(swings <= 4, "un nemico cade in %d colpi di motosega" % swings)
-			for k in 90:
-				m.player.hp = m.player.max_hp
-				await frames(m, 1)
-			await shot(m, str(s["id"]))
-			m.state = "play"
+	tick(m)
+	check(Campaign.wave >= 1 and Campaign.foes.size() > 0 and Campaign.foes.size() <= most, "le ondate partono: %d in campo" % Campaign.foes.size())
+	check(Campaign.foes.all(func(e): return e.is_processing()), "i nemici dell'orda si muovono da soli")
+	check(Campaign.sheltering(m), "il paese e' sotto assedio")
+	check(m.props.filter(func(p): return p.kind == "elder" and p.visible).is_empty(), "l'Anziano e' al riparo")
+	if s.has("arma_forzata"):
+		check(str(m.player.weapon()["f"]) == str(s["arma_forzata"]), "in mano c'e' %s (prima %s)" % [m.player.weapon()["f"], own])
+	var victim: Enemy = Campaign.foes[0]
+	var swings := 0
+	while is_instance_valid(victim) and not victim.dying and swings < 8:
+		victim.position = m.player.position + m.player.face * 18.0
+		m.player.st = m.player.max_st
+		m.player.attack()
+		swings += 1
+		await frames(m, 1)
+	check(swings <= 4, "un nemico cade in %d colpi di motosega" % swings)
+	for k in 90:
+		m.player.hp = m.player.max_hp
+		await frames(m, 1)
+	check(m.villagers.filter(func(v): return v.visible and v.state == "work").is_empty(), "nessun paesano resta a lavorare")
+	await shot(m, str(s["id"]))
+	m.state = "play"
+	var rounds := 0
+	while rounds < 60 and not (Campaign.wave >= waves.size() and Campaign.foes.is_empty() and Campaign.foes_left.is_empty()):
+		check(Campaign.foes.size() <= most, "mai piu' di %d insieme" % most)
+		for e in Campaign.foes:
+			ids[e.get_instance_id()] = true
+		kill_all(m)
+		rounds += 1
+		if not (Campaign.wave >= waves.size() and Campaign.foes_left.is_empty()):
 			tick(m)
-			check(Campaign.wave == 1, "con nemici in piedi la seconda ondata aspetta")
-		var rounds := 0
-		var seen := 0
-		while Campaign.wave == w + 1 and rounds < 40 and not (Campaign.foes.is_empty() and Campaign.foes_left.is_empty()):
-			seen += Campaign.foes.size()
-			check(Campaign.foes.size() <= most, "mai piu' di %d insieme" % most)
-			kill_all(m)
-			rounds += 1
-			if not Campaign.foes_left.is_empty():
-				tick(m)
-		check(seen >= want - (1 if w == 0 else 0), "ondata %d: abbattuti %d di %d" % [w + 1, seen, want])
+	check(Campaign.wave == waves.size() and ids.size() >= want - 2, "quattro ondate, in campo %d nemici di %d" % [ids.size(), want])
 	tick(m)
 	if s.has("arma_forzata"):
 		check(Campaign.index(m) == i and Campaign.defence_phase(m, s) == "spenta" and m.player.disarmed, "finite le ondate la motosega si spegne")
@@ -439,6 +441,7 @@ static func _drive(m, s: Dictionary, i: int) -> void:
 	if car is CarTrip:
 		car.at = car.route[car.route.size() - 1]
 		if car is CarChase:
+			car.lampo = "caduto"      # lo scontro lo prova --inseguimentotest
 			car.progress = car.length
 			car.here = car.route.size() - 1
 		var t0 := Time.get_ticks_msec()

@@ -388,7 +388,7 @@ func _process(dt: float) -> void:
 			awake = true
 			main.beast_note(kind)
 		return
-	if d > 280.0 and not is_boss:
+	if d > 280.0 and not is_boss and not has_meta("caccia"):
 		awake = false
 		set_process(false)
 		return

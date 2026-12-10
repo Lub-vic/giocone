@@ -156,6 +156,11 @@ func update(dt: float) -> void:
 		sk.env.background_mode = Environment.BG_SKY if open_air else Environment.BG_COLOR
 		sk.env.fog_sky_affect = SKY_FOG if open_air else 1.0
 	var w: String = gm.weather if open_air else ""
+	if Time.get_ticks_msec() < int(gm.dry_until):
+		w = ""
+		wet = 0.0
+		storm = 0.0
+		white = 0.0
 	var ease := 1.0 - exp(-dt * 0.9)
 	wet = lerpf(wet, 1.0 if w in ["rain", "storm"] else 0.0, ease)
 	white = lerpf(white, 1.0 if w == "snow" else 0.0, ease)

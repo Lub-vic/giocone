@@ -4,26 +4,28 @@ extends "res://scripts/car_trip.gd"
 ## di fermarlo. Negromanti (sfere che inseguono: si schivano sterzando o si abbattono col laser), arcieri (dardi dritti
 ## verso dove il carro sta per essere), catapulte (il cerchio rosso a terra dice dove cade il masso) e quattro barricate
 ## da bruciare. Una barricata resiste al fuoco finche' resta in piedi uno dei suoi difensori, e non la si aggira.
+## Nell'ultimo tratto arriva LAMPO: il carro tiene la strada da solo, chi gioca scarta di lato per uscire dai cerchi
+## rossi e col laser lo colpisce quando si scopre. A Vespra non si entra finche' non e' caduto.
 ## Ogni colpo strappa un pezzo del travestimento; a Vespra cade l'ultimo e si vede che e' un'automobile.
 ## Se il carro si ferma si riparte dall'ultima barricata. Nemici veri (quelli del gioco) e si possono abbattere.
 
 const HULL := 100.0
 const PIECE_EVERY := 16.0       # danni (in tutto) fra un pezzo che cade e il successivo
 const REPAIR := 40.0            # quanto si rimette in sesto abbattendo una barricata
-const BLOCKS := [0.15, 0.31, 0.48, 0.66, 0.84]      # dove stanno le barricate, in frazione di percorso
+const BLOCKS := [0.09, 0.2, 0.32, 0.44, 0.56]      # dove stanno le barricate, in frazione di percorso
 const BLOCK_HP := 135.0
 const BLOCK_BURN := 27.0        # al secondo di laser
 const BLOCK_HALF := 4.4         # mezza larghezza
 ## i difensori di ogni barricata: [ruolo, celle lungo la strada, lato (1 o -1, alternato), celle di fianco, dalla barricata n.]
 const GARRISON := [["arciere", 1.0, 1.0, 5.5, 0], ["arciere", 2.0, -1.0, 5.5, 0], ["mago", 5.0, 1.0, 4.0, 0], ["catapulta", 3.0, -1.0, 7.0, 1],
-		["arciere", -3.0, 1.0, 6.5, 3], ["mago", 4.0, -1.0, 6.0, 4]]
+		["arciere", -3.0, 1.0, 6.5, 3], ["mago", 4.0, -1.0, 6.0, 2]]
 const GUARD_REACH := 10.0       # mai piu' lontani di cosi' dalla barricata: il laser deve arrivarci stando fermi
 const WALL := 24.0              # quanto si allarga ai lati lo sbarramento tenuto dai difensori
 const STOP_BEFORE := 1.9        # il carro non va oltre questa distanza dalla linea di una barricata in piedi
 const CATA_HP := 60.0
 const CATA_BURN := 34.0
 const SPAWN_AHEAD := 52.0       # celle di strada: a che distanza compaiono gli agguati
-const SKIRMISH_EVERY := 36.0
+const SKIRMISH_EVERY := 42.0
 ## travestito il carro e' pesante: la velocita' massima cresce a ogni pezzo che perde
 const HEAVY_TOP := 10.0
 const HEAVY_TURBO := 13.5
@@ -34,6 +36,18 @@ const BOLT := {"dmg": 7.0, "speed": 13.0, "turn": 1.7, "life": 3.2, "range": 24.
 const ROCK := {"dmg": 18.0, "radius": 2.8, "flight": 2.1, "near": 9.0, "range": 40.0, "wait": Vector2(3.8, 5.4)}
 const TELL := 0.55              # preavviso prima del tiro
 const HIT := 1.55               # quanto vicino deve passare un dardo o una sfera
+## Lampo
+const LAMPO_FROM := 0.66        # frazione di percorso dove piomba addosso
+const LAMPO_SPEED := 8.0        # la guida assistita
+const LAMPO_LANE := 3.6         # quanto si scarta di lato dal centro della strada
+const LAMPO_SLIDE := 9.0        # celle al secondo di scarto
+const LAMPO_HP := 200.0
+const LAMPO_BURN := 14.0        # al secondo di laser, solo da scoperto
+const LAMPO_HIDDEN := 6.5       # secondi fra una scoperta e la successiva
+const LAMPO_OPEN := 3.2         # quanto resta scoperto
+const LAMPO_HOLD := 40.0        # celle prima dell'arrivo: se e' ancora in volo il carro si ferma li'
+const LAMPO_FIGURE := "res://scenes/personaggi/furia_lampo.tscn"
+const BOLT_STRIKE := {"dmg": 13.0, "radius": 2.1, "warn": 1.15, "every": 1.7}
 
 var cum := PackedFloat32Array()      # strada percorsa fino a ogni punto
 var length := 0.0
@@ -54,13 +68,28 @@ var checkpoint := {}
 var reveal_t := -1.0            # arrivo: i pezzi cadono, poi la missione si chiude
 var reveal_done := false
 var stall_t := 0.0              # il carro e' fermo dopo l'ultimo colpo
-var counts := {"dardi": 0, "sfere": 0, "massi": 0, "colpi": 0, "ripartenze": 0}
+var counts := {"dardi": 0, "sfere": 0, "massi": 0, "colpi": 0, "ripartenze": 0, "fulmini": 0, "scoperte": 0}
+
+var lampo := ""                 # "" non ancora arrivato, "caccia", "scoperto", "caduto"
+var lampo_hp := LAMPO_HP
+var lampo_t := 0.0              # tempo nella fase in corso
+var lampo_next := 0.0           # al prossimo fulmine
+var lampo_p := Vector2.ZERO     # dove sta (a terra, in celle)
+var lampo_y := 6.0              # quanto sta alto
+var lampo_node: Node3D
+var lampo_body: Node3D
+var lampo_aura: Node3D
+var lampo_light: OmniLight3D
+var lane := 0.0                 # scarto di lato dal centro della strada
+var lightnings: Array = []      # {to, t, ring, fill, closing, flash}
+var held_say := 0.0             # per non ripetere l'avviso dei difensori a ogni scintilla
 
 ## per le prove: il carro percorre da solo il tracciato e il laser segue il bersaglio scelto
 var autopilot := false
 var auto_fire := false
 var auto_target := Vector2.ZERO
 var gates_smashed := 0
+var borrowed: Array = []         # cancelli sigillati dalla storia, sfondati solo per questa corsa: {p, cells}
 var invincible := false
 
 
@@ -79,6 +108,7 @@ func _ready() -> void:
 
 func shutdown() -> void:
 	super()
+	_close_gates()
 	# gli agguati spariscono con la missione, vivi o abbattuti
 	for a in attackers:
 		var e = a["e"]
@@ -153,7 +183,7 @@ func _plan_road() -> void:
 		for f: float in BLOCKS:
 			if absf(d2 - length * f) < 22.0:
 				clear = false
-		if clear:
+		if clear and d2 < length * LAMPO_FROM - 20.0:      # nel tratto di Lampo c'e' solo lui
 			plan.append({"d": d2, "tipo": "agguato", "k": n})
 			n += 1
 		d2 += SKIRMISH_EVERY
@@ -214,6 +244,8 @@ func chase(dt: float) -> void:
 	_hold_line()
 	waypoint()
 	_smash_gates()
+	_clear_road()
+	_update_lampo(dt)
 	_spawn_ahead()
 	_update_attackers(dt)
 	_update_catapults(dt)
@@ -227,7 +259,7 @@ func chase(dt: float) -> void:
 		speed = 0.0
 		if stall_t <= 0.0:
 			_restart()
-	elif reveal_t < 0.0 and _at_goal():
+	elif reveal_t < 0.0 and _at_goal() and (lampo == "caduto" or lampo == ""):
 		reveal_t = 0.0
 		_say("IL CARRO E' A VESPRA")
 	if reveal_t >= 0.0 and not reveal_done:
@@ -261,6 +293,9 @@ func _fly(dt: float) -> void:
 		if _free_car(at + vel * dt, heading):
 			at += vel * dt
 		return
+	if assisted():
+		_assisted_drive(dt)
+		return
 	if autopilot:
 		_auto_drive(dt)
 		return
@@ -281,14 +316,57 @@ func _smash_gates() -> void:
 			continue
 		for cc in p.item["cells"]:
 			main.block.erase(cc)
-		main.persist["opened"]["gate:" + str(p.dest)] = true
+		var sealed := _sealed(str(p.dest))
+		if not sealed:
+			main.persist["opened"]["gate:" + str(p.dest)] = true
 		main.props.erase(p)
 		sk.burst3d(p.position, Color(0.8, 0.55, 0.3), 40, 120.0, 0.9)
 		main.shake(6.0)
 		main.snd("slam")
 		_say("CANCELLO SFONDATO")
 		gates_smashed += 1
-		p.queue_free()
+		if sealed:      # il sigillo serve ancora alla storia: si rimette a posto alla fine
+			borrowed.append({"p": p, "cells": p.item["cells"]})
+			p.get_parent().remove_child(p)
+		else:
+			p.queue_free()
+
+
+## il cancello che si apre solo battendo un custode non ancora battuto
+func _sealed(gid: String) -> bool:
+	for gd: Dictionary in main.GATE_DEF:
+		if str(gd["id"]) == gid:
+			var req := str(gd.get("req", ""))
+			return req != "" and not main.persist["bosses"].has(req)
+	return false
+
+
+func _close_gates() -> void:
+	for g: Dictionary in borrowed:
+		var p = g["p"]
+		if not is_instance_valid(p):
+			continue
+		for cc in g["cells"]:
+			main.block[cc] = true
+		main.ents.add_child(p)
+		main.props.append(p)
+	borrowed.clear()
+
+
+## il carro corazzato travolge qualunque cosa gli sbarri la strada (sassi, tronchi, cataste): le case no
+func _clear_road() -> void:
+	var fwd := Vector2.from_angle(heading) * (-1.0 if speed < -0.4 else 1.0)
+	for t in targets_near(at + fwd * 2.4, 1.6):
+		if not BUILDINGS.has(t["kind"]) and _near_road(t.get("hit", (t["p"] as Vector2) - sk.world_off) + sk.world_off, 5.0):
+			_damage(t, 999.0)
+			speed *= 0.96
+
+
+func _near_road(p: Vector2, reach: float) -> bool:
+	for i in range(maxi(0, here - 12), mini(route.size(), here + 24)):
+		if p.distance_squared_to(route[i]) < reach * reach:
+			return true
+	return false
 
 
 func _aim(dt: float) -> void:
@@ -593,19 +671,26 @@ func _launch(from: Vector2) -> void:
 	counts["massi"] += 1
 	var target := at + vel * float(ROCK["flight"]) * 0.8 + Vector2.from_angle(randf() * TAU) * randf_range(0.0, 2.2)
 	var node := _mesh(root, ChaseModels.boulder(), _prop_material())
+	var mark := _warning(target, float(ROCK["radius"]))
+	strikes.append({"from": from, "to": target, "t": 0.0, "node": node, "ring": mark["ring"], "fill": mark["fill"], "closing": mark["closing"]})
+	main.snd("slam")
+
+
+## il cerchio rosso che dice dove sta per cadere qualcosa
+func _warning(target: Vector2, radius: float) -> Dictionary:
 	var ring := Node3D.new()
 	root.add_child(ring)
 	var disc := CylinderMesh.new()
-	disc.top_radius = float(ROCK["radius"])
-	disc.bottom_radius = float(ROCK["radius"])
+	disc.top_radius = radius
+	disc.bottom_radius = radius
 	disc.height = 0.03
 	disc.radial_segments = 48
 	var fill := _glow(Color(1.0, 0.14, 0.1, 0.16))
 	fill.no_depth_test = true
 	_mesh(ring, disc, fill)
 	var torus := TorusMesh.new()
-	torus.inner_radius = float(ROCK["radius"]) - 0.22
-	torus.outer_radius = float(ROCK["radius"])
+	torus.inner_radius = radius - 0.22
+	torus.outer_radius = radius
 	torus.rings = 56
 	torus.ring_segments = 5
 	var edge := _glow(Color(1.0, 0.2, 0.12, 0.85))
@@ -613,8 +698,234 @@ func _launch(from: Vector2) -> void:
 	_mesh(ring, torus, edge)
 	var closing := _mesh(ring, torus, edge.duplicate() as StandardMaterial3D)
 	ring.position = Vector3(target.x, sk.elev_at(target.x, target.y) + 0.14, target.y)
-	strikes.append({"from": from, "to": target, "t": 0.0, "node": node, "ring": ring, "fill": fill, "closing": closing})
-	main.snd("slam")
+	return {"ring": ring, "fill": fill, "closing": closing}
+
+
+# ------------------------------------------------------------------ Lampo
+## il carro tiene la strada da solo finche' Lampo e' in volo
+func assisted() -> bool:
+	return lampo == "caccia" or lampo == "scoperto"
+
+
+func _assisted_drive(dt: float) -> void:
+	var want := LAMPO_SPEED
+	if progress >= length - LAMPO_HOLD:
+		want = 0.0
+	speed = move_toward(speed, want, 16.0 * dt)
+	var d := minf(progress + maxf(speed, 0.0) * dt, length)
+	var w := way_at(d)
+	var side := Vector2(-w.y, w.x)
+	# si spinge la levetta (o i tasti) verso dove si vuole andare sullo schermo
+	var push := auto_lane(side) if autopilot else Input.get_vector("move_left", "move_right", "move_up", "move_down").dot(side)
+	lane = clampf(lane + clampf(push, -1.0, 1.0) * LAMPO_SLIDE * dt, -LAMPO_LANE, LAMPO_LANE)
+	progress = d
+	here = clampi(cum.bsearch(d), 0, route.size() - 1)
+	var next := point_at(d) + side * lane
+	vel = (next - at) / maxf(dt, 0.001)
+	at = at.lerp(next, 1.0 - exp(-dt * 12.0))
+	heading = lerp_angle(heading, (w * 4.0 + side * clampf(push, -1.0, 1.0)).angle(), 1.0 - exp(-dt * 8.0))
+
+
+## per le prove: scarta lontano dal primo cerchio che sta per colpire
+func auto_lane(side: Vector2) -> float:
+	for l in lightnings:
+		var off: float = ((l["to"] as Vector2) - at).dot(side)
+		if at.distance_to(l["to"]) < float(BOLT_STRIKE["radius"]) + 2.5:
+			return -1.0 if off > 0.0 or lane < -LAMPO_LANE + 0.5 else 1.0
+	return -signf(lane) if absf(lane) > 0.6 else 0.0
+
+
+func _lampo_start() -> void:
+	lampo = "caccia"
+	lampo_hp = LAMPO_HP
+	lampo_t = 0.0
+	lampo_next = 2.2
+	lane = 0.0
+	# se si cade qui si ricomincia dallo scontro, non da tutta la strada
+	checkpoint = {"progress": progress, "pos": at, "heading": way_at(progress).angle(), "taken": taken}
+	var w := way_at(progress)
+	lampo_p = at - w * 18.0
+	lampo_y = 11.0
+	if lampo_node == null or not is_instance_valid(lampo_node):
+		lampo_node = Node3D.new()
+		root.add_child(lampo_node)
+		# coricato verso chi guarda: dall'alto si vedono corpo e braccia, non solo il cappello
+		var lean := Node3D.new()
+		lean.rotation.x = -0.85
+		lampo_node.add_child(lean)
+		lampo_body = Node3D.new()
+		lean.add_child(lampo_body)
+		var figure := (load(LAMPO_FIGURE) as PackedScene).instantiate() as Node3D
+		figure.scale = Vector3.ONE * 3.4
+		lampo_body.add_child(figure)
+		var skin_mat := _prop_material()
+		skin_mat.set_shader_parameter("boost", 1.5)
+		SceneBake.live_materials(figure, {"prop": skin_mat})
+		# la corona di saette che gli gira intorno
+		lampo_aura = Node3D.new()
+		lampo_aura.position = Vector3(0, 2.6, 0)
+		lampo_node.add_child(lampo_aura)
+		var spark := _glow(Color(0.7, 0.85, 1.0, 0.9))
+		for k in 7:
+			var ray := Node3D.new()
+			ray.rotation.y = TAU * k / 7.0
+			lampo_aura.add_child(ray)
+			var prev := Vector3(0, 0, 1.7)
+			for j in range(1, 4):
+				var next := Vector3(0.5 if j % 2 == 1 else -0.4, randf_range(-0.3, 0.3), 1.7 + j * 0.75)
+				var seg := BoxMesh.new()
+				seg.size = Vector3(0.14, 0.14, prev.distance_to(next))
+				var mi := _mesh(ray, seg, spark)
+				mi.position = (prev + next) * 0.5
+				mi.basis = Basis.looking_at((next - prev).normalized(), Vector3.UP)
+				prev = next
+		lampo_light = OmniLight3D.new()
+		lampo_light.light_color = Color(0.7, 0.82, 1.0)
+		lampo_light.omni_range = 11.0
+		lampo_light.position = Vector3(0, 2.5, 0)
+		lampo_node.add_child(lampo_light)
+	lampo_node.visible = true
+	main.snd("roar")
+	main.shake(7.0)
+	_say("LAMPO! IL CARRO TIENE LA STRADA: SCARTA DAI FULMINI E SPARA QUANDO SI SCOPRE")
+
+
+func _update_lampo(dt: float) -> void:
+	if lampo == "" and reveal_t < 0.0 and stall_t <= 0.0 and progress >= length * LAMPO_FROM:
+		_lampo_start()
+	_update_lightnings(dt)
+	if not assisted() or rewinding or stall_t > 0.0:
+		return
+	lampo_t += dt
+	var w := way_at(progress)
+	var side := Vector2(-w.y, w.x)
+	var holding := progress >= length - LAMPO_HOLD
+	var want := Vector2.ZERO
+	var high := 6.5
+	if lampo == "caccia":
+		want = at - w * 7.0 + side * sin(clock * 1.3) * 6.0
+		if lampo_t > (LAMPO_HIDDEN * 0.45 if holding else LAMPO_HIDDEN):
+			lampo = "scoperto"
+			lampo_t = 0.0
+			counts["scoperte"] += 1
+			_say("E' SCOPERTO: SPARA!")
+			main.snd("level")
+	else:
+		want = at + w * 8.0 + side * sin(clock * 2.1) * 1.6
+		high = 1.2
+		if laser_on and aim_point().distance_to(lampo_p) < 2.6:
+			lampo_hp = maxf(0.0, lampo_hp - LAMPO_BURN * dt)
+			if Engine.get_process_frames() % 5 == 0:
+				sk.burst3d(lampo_p * 16.0, Color(0.8, 0.9, 1.0), 10, 60.0, 0.3)
+			if lampo_hp <= 0.0:
+				_lampo_fall()
+				return
+		if lampo_t > LAMPO_OPEN:
+			lampo = "caccia"
+			lampo_t = 0.0
+			lampo_next = 0.8
+	lampo_p = lampo_p.lerp(want, 1.0 - exp(-dt * 3.2))
+	lampo_y = lerpf(lampo_y, high, 1.0 - exp(-dt * 4.0))
+	var node := lampo_node
+	node.position = Vector3(lampo_p.x, sk.elev_at(lampo_p.x, lampo_p.y) + lampo_y + sin(clock * 5.0) * 0.25, lampo_p.y)
+	var to := at - lampo_p
+	lampo_body.rotation.y = atan2(to.x, to.y)
+	lampo_aura.rotation.y += dt * (7.0 if lampo == "scoperto" else 3.0)
+	lampo_aura.scale = Vector3.ONE * (randf_range(0.8, 1.25) if lampo == "caccia" else randf_range(0.45, 0.65))
+	lampo_light.light_energy = (6.0 if lampo == "scoperto" else 2.0) + randf() * 1.5
+	if Engine.get_process_frames() % 9 == 0:
+		sk.burst3d(lampo_p * 16.0, Color(0.65, 0.8, 1.0), 4, 30.0, 0.35)
+	if lampo != "caccia":
+		return
+	lampo_next -= dt
+	if lampo_next > 0.0:
+		return
+	lampo_next = float(BOLT_STRIKE["every"])
+	var ahead := float(BOLT_STRIKE["warn"]) * maxf(speed, 0.0)
+	var here_now := lane
+	if randi() % 3 == 0:      # due insieme: resta libero un lato solo
+		var free_side := 1.0 if randf() < 0.5 else -1.0
+		_lightning(point_at(progress + ahead) - side * free_side * 0.4)
+		_lightning(point_at(progress + ahead) - side * free_side * LAMPO_LANE)
+	else:
+		_lightning(point_at(progress + ahead) + side * here_now)
+
+
+func _lightning(target: Vector2) -> void:
+	counts["fulmini"] += 1
+	var mark := _warning(target, float(BOLT_STRIKE["radius"]))
+	lightnings.append({"to": target, "t": 0.0, "ring": mark["ring"], "fill": mark["fill"], "closing": mark["closing"], "flash": null})
+
+
+func _update_lightnings(dt: float) -> void:
+	for i in range(lightnings.size() - 1, -1, -1):
+		var l: Dictionary = lightnings[i]
+		if not rewinding:
+			l["t"] = float(l["t"]) + dt
+		var k := clampf(float(l["t"]) / float(BOLT_STRIKE["warn"]), 0.0, 1.0)
+		var to: Vector2 = l["to"]
+		if l["flash"] == null:
+			(l["closing"] as Node3D).scale = Vector3.ONE * lerpf(1.0, 0.08, k)
+			(l["fill"] as StandardMaterial3D).albedo_color.a = 0.12 + 0.24 * k
+			if k < 1.0:
+				continue
+			l["flash"] = _thunderbolt(to)
+			sk.burst3d(to * 16.0, Color(0.8, 0.9, 1.0), 34, 120.0, 0.6)
+			main.shake(5.0)
+			main.snd("slam")
+			if at.distance_to(to) < float(BOLT_STRIKE["radius"]) + 0.5:
+				hurt(float(BOLT_STRIKE["dmg"]))
+			(l["ring"] as Node3D).visible = false
+		elif float(l["t"]) > float(BOLT_STRIKE["warn"]) + 0.18:
+			_free(l["flash"])
+			_free(l["ring"])
+			lightnings.remove_at(i)
+
+
+## la saetta: una spezzata chiara che scende dal cielo, col suo lampo di luce
+func _thunderbolt(to: Vector2) -> Node3D:
+	var node := Node3D.new()
+	root.add_child(node)
+	var ground_y := sk.elev_at(to.x, to.y)
+	var prev := Vector3(to.x, ground_y, to.y)
+	var core := _glow(Color(0.95, 0.98, 1.0))
+	var halo := _glow(Color(0.45, 0.6, 1.0, 0.35))
+	for k in range(1, 8):
+		var next := Vector3(to.x + randf_range(-1.1, 1.1), ground_y + k * 2.6, to.y + randf_range(-0.7, 0.7))
+		for layer: Array in [[0.28, core], [0.9, halo]]:
+			var seg := BoxMesh.new()
+			seg.size = Vector3(float(layer[0]), prev.distance_to(next), float(layer[0]))
+			var mi := _mesh(node, seg, layer[1])
+			mi.position = (prev + next) * 0.5
+			mi.basis = Basis(Quaternion(Vector3.UP, (next - prev).normalized()))
+		prev = next
+	var light := OmniLight3D.new()
+	light.light_color = Color(0.75, 0.85, 1.0)
+	light.light_energy = 9.0
+	light.omni_range = 14.0
+	light.position = Vector3(to.x, ground_y + 2.0, to.y)
+	node.add_child(light)
+	return node
+
+
+func _lampo_fall() -> void:
+	lampo = "caduto"
+	for k in 3:
+		sk.burst3d((lampo_p + Vector2(k - 1, 0) * 1.4) * 16.0, Color(0.8, 0.9, 1.0), 60, 150.0, 1.2)
+	main.shake(10.0)
+	main.snd("roar")
+	lampo_node.visible = false
+	_clear_lightnings()
+	checkpoint = {"progress": progress, "pos": at, "heading": way_at(progress).angle(), "taken": taken}
+	hull = minf(HULL, hull + REPAIR)
+	_say("LAMPO E' CADUTO: VESPRA E' VICINA")
+
+
+func _clear_lightnings() -> void:
+	for l in lightnings:
+		_free(l["flash"])
+		_free(l["ring"])
+	lightnings.clear()
 
 
 func _update_strikes(dt: float) -> void:
@@ -662,11 +973,19 @@ func _free_car(p: Vector2, angle: float) -> bool:
 	for off: float in [1.35, 0.0, -1.35]:
 		if _blocked(p + fwd * off):
 			return false
+	if _near_road(p, 1.4):      # in mezzo alla strada non ci si incastra mai
+		return true
 	return super(p, angle)
 
 
 func burn_block(b: Dictionary, amount: float) -> void:
-	if bool(b["down"]) or not guards_left(b).is_empty():
+	if bool(b["down"]):
+		return
+	if not guards_left(b).is_empty():
+		if clock > held_say:
+			held_say = clock + 2.5
+			_say("NON BRUCIA: PRIMA ABBATTI I DIFENSORI SEGNATI IN ROSSO")
+			sk.burst3d((b["p"] as Vector2) * 16.0, Color(0.5, 0.55, 0.65), 14, 50.0, 0.4)
 		return
 	b["hp"] = float(b["hp"]) - amount
 	var node: Node3D = b["node"]
@@ -807,6 +1126,11 @@ func _restart() -> void:
 		_free(s2["node"])
 		_free(s2["ring"])
 	strikes.clear()
+	_clear_lightnings()
+	if lampo != "caduto":      # Lampo torna ad aspettare piu' avanti
+		lampo = ""
+		if lampo_node != null and is_instance_valid(lampo_node):
+			lampo_node.visible = false
 	progress = float(checkpoint["progress"])
 	here = clampi(cum.bsearch(progress), 0, route.size() - 1)
 	speed = 0.0
@@ -825,11 +1149,22 @@ func _restart() -> void:
 
 
 # ------------------------------------------------------------------ interfaccia
+func _fly_hints(pad: bool) -> Array:
+	if assisted():      # niente gas e freno: si scarta e si mira
+		return [["LS" if pad else "WASD", "SCARTA"], ["RS" if pad else "MOUSE", "MIRINO"]]
+	return super(pad)
+
+
 func _draw_hud() -> void:
 	super()
 	var size: Vector2 = ctl.size
 	var frac := hull / HULL
 	_meter(8.0, 34.0, "CARRO", frac, Color(0.4, 0.85, 0.35).lerp(Color(1.0, 0.28, 0.2), clampf((0.65 - frac) * 2.2, 0.0, 1.0)))
+	if assisted():
+		_meter(size.x * 0.5 - 37.0, 40.0, "LAMPO", lampo_hp / LAMPO_HP, Color(0.6, 0.78, 1.0))
+		if lampo == "scoperto":
+			var mark := _screen(Vector3(lampo_p.x, sk.elev_at(lampo_p.x, lampo_p.y) + lampo_y + 4.5, lampo_p.y)) + Vector2(0, sin(clock * 9.0) * 2.0)
+			ctl.draw_colored_polygon(PackedVector2Array([mark + Vector2(-6, -8), mark + Vector2(6, -8), mark + Vector2(0, 1)]), Color(0.75, 0.9, 1.0))
 	# la mappa del percorso: dove si e', le barricate e Vespra
 	if route.size() < 2:
 		return

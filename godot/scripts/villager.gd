@@ -160,6 +160,14 @@ func _process(dt: float) -> void:
 			last_qs = qs
 			queue_redraw()
 	var light: float = main.day_light()
+	if Campaign.sheltering(main):      # i morti marciano sul paese: tutti in casa
+		if state == "work":
+			state = "home"
+			goal = home_door
+			stuck_t = 0.0
+		elif state == "inside":
+			visible = false
+			return
 	match state:
 		"work":
 			visible = true

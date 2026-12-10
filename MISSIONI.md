@@ -210,15 +210,17 @@ tempo scaduto: non toccarli mentre gira).
 la ripetizione senza tosse dell'Atto V (Kilgore la insegna a Kurt) non e' ancora fatta.
 
 ## Inseguimento (tappa `a2_fuga`, nel gioco dall'1/12)
-`car_chase.gd` (modelli in `chase_models.gd`): percorso di 786 celle (foresta, palude, cimitero, Vespra; `tratte` in
-atti.json), sfondando il cancello del bosco. Negromanti (sfere che inseguono, abbattibili col laser), arcieri (dardi),
-catapulte (cerchio rosso dove cade il masso, distruttibili), 5 barricate da bruciare col laser.
+`car_chase.gd` (modelli in `chase_models.gd`): percorso di 1612 celle (foresta, palude, cattedrale, fonderie, cimitero, Vespra; `tratte` in
+atti.json), sfondando i cancelli (quello della cattedrale, ancora sigillato, torna chiuso a fine corsa). Negromanti (sfere che inseguono, abbattibili col laser), arcieri (dardi),
+catapulte (cerchio rosso dove cade il masso, distruttibili), 5 barricate da bruciare col laser. Sassi, tronchi e cataste sulla strada il carro li travolge.
 Ogni barricata ha un gruppo di difensori (da 3 a 6, segnati in rosso): finche' ne resta uno non brucia e non si
 aggira. La guida e' del giocatore; il pilota automatico esiste solo nella prova. Mappa del percorso in
 alto a destra e frecce a terra. Il carro parte travestito da carro corazzato (anche fermo nel bosco), lento; ogni colpo
 strappa pezzi e lo rende piu' veloce; a Vespra cade l'ultimo e si vede l'automobile. Se si ferma si riparte
-dall'ultima barricata. Prova `-- --inseguimentotest`: il pilota automatico (mira perfetta) impiega circa 90 s.
+dall'ultima barricata. Prova `-- --inseguimentotest`: il pilota automatico (mira perfetta) impiega circa 3 minuti e mezzo.
 **Da tarare in partita:** durata (obiettivo concordato 3-4 minuti) e difficolta'.
+**Lampo** (dal 10/12): dal 66% del percorso la guida e' assistita (si scarta di lato), fulmini col cerchio rosso, ogni tanto
+si scopre e si colpisce col laser; a 40 celle dall'arrivo il carro si ferma finche' non cade.
 
 ## Ruota nella palude (tappa `a2_ruota`)
 E' uno scorrimento laterale (stesso gioco della Via della Cenere) su 180 celle dalla palude verso il cimitero, con i

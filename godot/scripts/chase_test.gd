@@ -27,6 +27,8 @@ static func snap(m, name: String) -> void:
 
 ## a cosa mirare: prima le sfere in arrivo, poi cio' che sbarra la strada, poi catapulte e tiratori
 static func pick(car: CarChase) -> Variant:
+	if car.assisted():
+		return car.lampo_p if car.lampo == "scoperto" else null
 	for s in car.shots:
 		if str(s["kind"]) == "sfera" and (s["p"] as Vector2).distance_to(car.at) < 11.0:
 			return s["p"]
@@ -84,7 +86,7 @@ static func run(m) -> void:
 	for i in range(1, route.size()):
 		length += (route[i] as Vector2).distance_to(route[i - 1])
 	print("CARRO    percorso: %d punti, %.0f celle (prima la guida era di circa 289)" % [route.size(), length])
-	check(length > 700.0, "il percorso e' lungo: %.0f celle" % length)
+	check(length > 1400.0, "il percorso e' lungo: %.0f celle" % length)
 	await CampaignTest.go(m, m.cell_pos(site) + Vector2(0, 7 * 16), 200)
 	await snap(m, "0_fermo_nel_bosco")
 	Campaign.armed = true
@@ -95,6 +97,7 @@ static func run(m) -> void:
 		finish(m)
 		return
 	var car: CarChase = m.ufo
+	var sealed_gate: bool = m.props.any(func(p): return p.kind == "gate_top" and p.dest == "g_cat")
 	car.autopilot = true
 	car.autopilot = false      # da qui comanda chi gioca
 	await frames(m, 8)
@@ -133,7 +136,7 @@ static func run(m) -> void:
 	var held_seen := {}
 	var reach_bad: Array = []
 	var line_ok := {}
-	while is_instance_valid(car) and m.ufo == car and Time.get_ticks_msec() - t0 < 480000:
+	while is_instance_valid(car) and m.ufo == car and Time.get_ticks_msec() - t0 < 720000:
 		gates = car.gates_smashed
 		var target: Variant = pick(car)
 		car.auto_fire = target != null and not car.overheated
@@ -177,6 +180,14 @@ static func run(m) -> void:
 			car.progress = keep_progress
 			line_ok[b3["k"]] = shielded and stopped_there and not_counted
 		most_lost = maxi(most_lost, car.lost_pieces())
+		if car.assisted() and not shots.has("lampo") and not car.lightnings.is_empty() and float(car.lightnings[0]["t"]) > 0.7:
+			shots["lampo"] = true
+			await snap(m, "6_lampo_fulmini")
+		if car.lampo == "scoperto" and car.lampo_t > 1.0 and not shots.has("scoperto"):
+			shots["scoperto"] = true
+			await snap(m, "7_lampo_scoperto")
+		if car.lampo == "caduto":
+			shots["caduto"] = true
 		catapults_seen = maxi(catapults_seen, car.catapults.size())
 		if not car.strikes.is_empty() and not shots.has("cerchio") and float(car.strikes[0]["t"]) > 0.7:
 			shots["cerchio"] = true
@@ -229,11 +240,19 @@ static func run(m) -> void:
 	check(reach_bad.is_empty(), "da fermi il mirino arriva a tutti i difensori %s" % str(reach_bad))
 	check(stopped.size() == CarChase.BLOCKS.size(), "tutte le barricate fermano il carro: %d di %d" % [stopped.size(), CarChase.BLOCKS.size()])
 	check(forced, "provata la ripartenza")
+	print("CARRO    Lampo: fulmini %d, volte scoperto %d" % [c.get("fulmini", 0), c.get("scoperte", 0)])
+	check(shots.has("lampo") and shots.has("scoperto") and shots.has("caduto"), "Lampo arriva, lancia fulmini, si scopre e cade")
 	check(m.ufo == null and Campaign.index(m) == step + 1, "arrivati a Vespra la tappa si chiude")
 	check(m.player.position.distance_to(m.cell_pos(m.SEEDS[0])) < 16.0 * 16.0, "si scende in paese")
 	check(m.enemies.filter(func(e): return is_instance_valid(e) and e.has_meta("inseguimento")).is_empty(), "gli agguati spariscono con la missione")
 	# la strada deve essere percorribile da chi guida davvero (il cancello e' ormai sfondato)
 	var blocked: Array = await CampaignTest._blocked_road(m, route)
+	blocked = blocked.filter(func(q): return not m.gate_cell.values().any(func(g): return Vector2(q - g).length() < 4.0))
+	if sealed_gate:
+		check(not m.persist["opened"].has("gate:g_cat") and m.props.any(func(p): return p.kind == "gate_top" and p.dest == "g_cat") and m.block.has(m.gate_cell["g_cat"]),
+				"il ponte della cattedrale torna sigillato")
+	else:
+		print("CARRO    il cancello della cattedrale era gia' aperto in questa partita: sigillo non provato")
 	print("CARRO    punti bloccati sul percorso: ", blocked.size(), " ", blocked.slice(0, 10))
 	check(blocked.is_empty(), "il percorso e' libero per il carro")
 	finish(m)

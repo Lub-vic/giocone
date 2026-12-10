@@ -18,6 +18,8 @@ const WAKE_NEAR := 12.0      # con l'arma forzata si comincia in paese: li' si p
 const WAKE_FOES := 4         # i primi morti, quelli che si rialzano
 const WAKE_FALLS := 3        # quante volte li si vede rialzarsi prima del grido dell'Anziano...
 const WAKE_LIMIT := 20.0     # ...o dopo quanti secondi comunque
+const NEXT_WAVE := 8         # l'ondata dopo parte quando ne restano cosi' pochi: l'orda non si interrompe
+const STUCK_AFTER := 3.5     # secondi senza avvicinarsi: e' incastrato, riemerge dalla terra vicino all'eroe
 const STAFF_GRAB := 1.8      # celle: da quanto vicino si riprende il bastone
 const DEFENCE := "difesa_vespra"   # persist: {"id", "fase": "orda"|"spenta", "bastone": [x, y]}
 const DEFEND_LEASH := 24.0   # i nemici piu' lontani di cosi' dall'eroe il gioco li toglie: si rimettono
@@ -257,6 +259,27 @@ static func text(m) -> String:
 
 
 # ------------------------------------------------------------------ avanzamento
+## sotto assedio il paese si chiude in casa
+static func sheltering(m) -> bool:
+	return str(step(m).get("tipo", "")) == "difendi"
+
+
+## l'Anziano e i personaggi del paese rientrano; i paesani lo fanno da soli (villager.gd)
+static func _shelter(m) -> void:
+	if m.area != "world":
+		return
+	var hide := sheltering(m)
+	for p in m.props:
+		if not (p.kind == "elder" or p.kind == "npc"):
+			continue
+		if hide and p.visible and p.position.distance_to(m.cell_pos(m.SEEDS[0])) < DEFEND_NEAR * 16.0:
+			p.visible = false
+			p.set_meta("rintanato", true)
+		elif not hide and p.has_meta("rintanato"):
+			p.visible = true
+			p.remove_meta("rintanato")
+
+
 ## l'arma che la tappa mette in mano: dalla motosega fino a quando Kilgore non si riprende il bastone
 static func _arm(m) -> void:
 	if m.player == null:
@@ -273,6 +296,7 @@ static func _arm(m) -> void:
 
 static func update(m, _dt: float) -> void:
 	_arm(m)
+	_shelter(m)
 	if not on(m) or m.area != "world" or m.side_scroll_active or m.ufo != null or grappling:
 		return
 	Missions._note_places(m)
@@ -508,18 +532,23 @@ static func _defend(m, s: Dictionary, dt: float) -> void:
 	if forced != "" and phase == "":
 		_wake(m, s, dt)
 		return
+	if forced != "":
+		_unstick(m, dt)
 	var waves: Array = s["ondate"]
-	if foes.is_empty() and foes_left.is_empty():
+	var low := NEXT_WAVE if forced != "" and wave < waves.size() else 0
+	if foes.size() + foes_left.size() <= low:
 		if wave >= waves.size():
 			if forced == "":
 				complete(m)
 			else:
 				_run_dry(m)
 			return
+		var fresh: Array = []
 		for group: Array in waves[wave]:
 			for i in int(group[1]):
-				foes_left.append(str(group[0]))
-		foes_left.shuffle()
+				fresh.append(str(group[0]))
+		fresh.shuffle()
+		foes_left = fresh + foes_left      # si pesca dal fondo: prima chi restava dell'ondata di prima
 		wave += 1
 		m.snd("roar")
 		m.shake(3.0)
@@ -529,7 +558,7 @@ static func _defend(m, s: Dictionary, dt: float) -> void:
 		var kind: String = foes_left.pop_back()
 		_spawn(m, kind, m.player.position, randf_range(9.0, 13.0), randi() % 24, 24, float(s.get("forza", 1.0)), false)
 		var e := foes.back() as Enemy
-		e.awake = true
+		rouse(e)
 		if forced != "":
 			_fragile(m, e, s)
 
@@ -543,7 +572,7 @@ static func _wake(m, s: Dictionary, dt: float) -> void:
 		for i in WAKE_FOES:
 			_spawn(m, "zombie" if i % 2 == 0 else "skeleton", m.player.position, randf_range(5.0, 7.0), i, WAKE_FOES, float(s.get("forza", 1.0)), false)
 			var e := foes.back() as Enemy
-			e.awake = true
+			rouse(e)
 			e.set_meta("rialza", true)
 		m.snd("roar")
 		m.shake(3.0)
@@ -552,6 +581,35 @@ static func _wake(m, s: Dictionary, dt: float) -> void:
 	if falls < WAKE_FALLS and wake_t < WAKE_LIMIT:
 		return
 	_take_chainsaw(m, s)
+
+
+## i nemici vanno dritti sull'eroe e non sanno girare intorno alle case: chi non si avvicina piu' riemerge accanto a lui
+static func _unstick(m, dt: float) -> void:
+	for e in foes:
+		if not is_instance_valid(e) or e.dying:
+			continue
+		var d: float = e.position.distance_to(m.player.position)
+		if d < 40.0 or d < float(e.get_meta("meglio", INF)) - 6.0 or e.stun > 0.0:
+			e.set_meta("meglio", d)
+			e.set_meta("fermo", 0.0)
+			continue
+		var still := float(e.get_meta("fermo", 0.0)) + dt
+		e.set_meta("fermo", still)
+		if still < STUCK_AFTER or (e.kind == "skel_archer" and foes.size() + foes_left.size() > NEXT_WAVE):
+			continue
+		var c: Vector2i = m.free_near(Vector2i((m.player.position / 16.0 + Vector2.from_angle(randf() * TAU) * randf_range(3.5, 5.5)).floor()))
+		e.position = m.cell_pos(c)
+		e.stun = 0.5
+		e.set_meta("meglio", INF)
+		e.set_meta("fermo", 0.0)
+		m.burst(e.position, Color(0.4, 0.3, 0.22), 16, 45.0, 0.5)
+
+
+## un nemico appena creato dorme col movimento spento: svegliarlo vuole tutte e due le cose
+static func rouse(e: Enemy) -> void:
+	e.awake = true
+	e.set_process(true)
+	e.set_meta("caccia", true)      # non si riaddormenta se resta indietro
 
 
 ## un morto di quelli che non si possono ancora uccidere e' caduto: si rimette in piedi

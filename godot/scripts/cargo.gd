@@ -172,7 +172,7 @@ static func _chasers(m, s: Dictionary, dt: float) -> void:
 		var c: Vector2i = m.free_near(Vector2i((m.player.position / 16.0 + way * randf_range(9.0, 12.0)).floor()))
 		var e2: Enemy = m.spawn_enemy(str(pool[randi() % pool.size()]), m.cell_pos(c), float(info["mult"]), false, info["tint"])
 		e2.set_meta("tappa", true)
-		e2.awake = true
+		Campaign.rouse(e2)
 		Campaign.foes.append(e2)
 	m.snd("roar")
 

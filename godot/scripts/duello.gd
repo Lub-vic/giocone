@@ -13,12 +13,12 @@ const SEEN := 50.0                  # da quanto lontano si comincia a vederla
 const JUMP := 10.6
 const GRAVITY := 28.0
 const WALK := 5.0
-const FOE_WALK := 4.4
+const FOE_WALK := 3.9
 const FOE := "furia_pioggia"
-const FOE_HP := 165.0
-const FOE_BITE := 1.18              # quanto pesano i colpi di lei
-const FOE_CHAIN := 3                # al terzo colpo di fila si scioglie e torna alle spalle
-const ARMORED := ["taglio", "rovescio", "ciclone"]     # mentre mena, i colpi leggeri non la fermano
+const FOE_HP := 130.0
+const FOE_BITE := 0.85              # quanto pesano i colpi di lei
+const FOE_CHAIN := 4                # al quarto colpo di fila si scioglie e torna alle spalle
+const ARMORED := ["ciclone"]     # mentre mena, i colpi leggeri non la fermano
 const GAP := 1.15                   # i due non si attraversano
 const PARRY := 0.17                 # la parata "all'ultimo istante"
 
@@ -495,7 +495,7 @@ func _hurt(who: Fighter, by: Fighter, m: Dictionary, hx: float, hh: float) -> bo
 		by.power = minf(100.0, by.power + dmg * 0.85)
 		if by == hero:
 			var p: Player = play.main.player
-			p.mana = minf(p.max_mana, p.mana + p.max_mana * 0.04)
+			p.mana = minf(p.max_mana, p.mana + p.max_mana * 0.06)
 	if who.hp <= 0.0:
 		_knock_out(who)
 	return true
@@ -578,7 +578,7 @@ func _cast(f: Fighter, move: String) -> void:
 			view.arc(Vector3(foe.x + play.rng.randf_range(-1.0, 1.0), 14.0, 0.0), Vector3(foe.x, foe.h + 1.3, 0.3), 0.12, 0.3)
 			view.glow(foe.x, foe.h + 1.2, 2.0, Color(0.65, 0.85, 1.0), 0.35)
 			if absf(foe.x - f.x) < 8.5 and _hurt(foe, f, {"dmg": 10.0, "push": 1.0, "stop": 0.1}, foe.x, foe.h + 1.3) and foe.h <= 0.0 and not foe.block:
-				foe.para = 0.8
+				foe.para = 1.1
 				foe.stun = maxf(foe.stun, 0.2)
 			view.charged = 0.7          # la scarica corre sull'acqua: chi ha i piedi dentro la prende
 			hero.zapped = false
@@ -642,7 +642,7 @@ func _chrono() -> void:
 
 func _summon(kind: String) -> void:
 	if kind == "bibita":
-		hero.hp = minf(hero.max_hp, hero.hp + 20.0)
+		hero.hp = minf(hero.max_hp, hero.hp + 30.0)
 		view.puff(hero.x, 0.5, 40, 1.4, 3.5, Color(0.35, 1.0, 0.6, 0.8), 0.26, 0.9)
 		return
 	if kind == "videocassetta":
@@ -806,7 +806,7 @@ func _drive_rival(dt: float) -> void:
 		f.block = false
 		return
 	var d := absf(hero.x - f.x)
-	var fury := (1.4 if f.hp < f.max_hp * 0.5 else 1.0) + 0.18 * hero.wins
+	var fury := (1.2 if f.hp < f.max_hp * 0.5 else 1.0) + 0.07 * hero.wins
 	if f.move != "":
 		var m: Dictionary = MOVES[f.move]
 		if m.has("next") and f.t >= float(m["from"]) and d < 2.6:
@@ -817,7 +817,7 @@ func _drive_rival(dt: float) -> void:
 			_start_move(f, "volo")
 		return
 	var danger: bool = (not shots.is_empty() and absf(float(shots[0]["x"]) - f.x) < 3.5) or (hero.move != "" and MOVES[hero.move].has("hit") and hero.t < 0.05 and d < 2.4)
-	if danger and rng.randf() < 0.22 * fury:
+	if danger and rng.randf() < 0.12 * fury:
 		f.block = true
 		ai["hold"] = 0.3
 	if f.block:
@@ -825,22 +825,22 @@ func _drive_rival(dt: float) -> void:
 		return
 	if f.counter:
 		f.counter = false
-		if d < 2.4 and rng.randf() < 0.6:
+		if d < 2.4 and rng.randf() < 0.3:
 			_start_move(f, "taglio")
 			return
 	if float(ai["think"]) <= 0.0:
-		ai["think"] = rng.randf_range(0.14, 0.34) / fury
+		ai["think"] = rng.randf_range(0.24, 0.48) / fury
 		var r := rng.randf()
 		if float(ai["vanish"]) <= 0.0 and (d > 4.2 or hero.move in ["nova", "fulmine", "crono"]):
-			ai["vanish"] = rng.randf_range(5.0, 7.5) / fury
+			ai["vanish"] = rng.randf_range(6.5, 9.0) / fury
 			f.vx = 0.0
 			_start_move(f, "svanisce")
 		elif float(ai["column"]) <= 0.0 and d > 2.6:
-			ai["column"] = rng.randf_range(3.8, 5.5) / fury
+			ai["column"] = rng.randf_range(5.5, 7.5) / fury
 			f.vx = 0.0
 			_start_move(f, "colonna")
 		elif float(ai["blades"]) <= 0.0 and d > 3.4:
-			ai["blades"] = rng.randf_range(4.5, 6.5) / fury
+			ai["blades"] = rng.randf_range(6.0, 8.5) / fury
 			f.vx = 0.0
 			_start_move(f, "lame")
 		elif d < 2.1:
@@ -1154,7 +1154,7 @@ func step(dt: float, inp: Dictionary) -> void:
 	if state == "intro" and t >= (1.4 if round_n == 1 else 0.8):
 		state = "fight"
 	if state == "fight":
-		p.mana = minf(p.max_mana, p.mana + p.max_mana * 0.03 * dt)
+		p.mana = minf(p.max_mana, p.mana + p.max_mana * 0.05 * dt)
 		_drive_hero(dt, inp)
 		_drive_rival(dt * (0.5 if rival.slow > 0.0 else 1.0))
 	_move_fighter(hero, rival, dt)
