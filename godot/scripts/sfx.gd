@@ -15,8 +15,8 @@ var amb_lin := 1.0
 ## FILE PRIMA DEL CODICE: un suono in godot/audio/sfx/<nome>.ogg|wav|mp3 sostituisce quello sintetizzato con lo stesso nome;
 ## la musica sta in godot/audio/musica/<nome>.ogg|wav|mp3 (vedi audio/LEGGIMI.txt). Il direttore e' musica.gd.
 const EXT := ["ogg", "wav", "mp3"]
-const MUS_DB := -8.0              # volume base della musica (poi scala con il cursore AMBIENTE delle opzioni)
-const MUS_FADE := 1.6             # secondi di dissolvenza fra due brani
+const MUS_DB := 0.0               # volume base della musica (poi scala con il cursore AMBIENTE delle opzioni)
+const MUS_FADE := 1.6             # secondi di dissolvenza nei cambi urgenti (morte, titolo, cutscene)
 const MUS_HOLD_MIN := 3.0         # un brano dura almeno tanti secondi prima di cambiare (niente rimbalzi)
 var file_cache := {}              # "cartella/nome" -> AudioStream o null (anche chi non c'e': si cerca una volta sola)
 var mus_a: AudioStreamPlayer
@@ -26,6 +26,9 @@ var mus_name := ""                # brano in corso ("" = silenzio)
 var mus_since := -100.0
 var mus_hold := false             # una cutscene ha la sua musica: la nostra tace
 var ev_name := ""
+var pend_name := "-"              # brano che aspetta la fine del giro per partire ("-" = nessuno)
+var pend_id := 0
+var intro_fatte := {}             # brani "<nome>_intro" gia' suonati (si azzerano quando si esce dal luogo)
 var ev_t := 0.0
 var poll_t := 0.0
 
@@ -255,7 +258,7 @@ func play(name: String, vol := 0.0, fallback := "") -> void:
 		var p: AudioStreamPlayer = players[rr]
 		if not p.playing:
 			p.stream = st
-			p.volume_db = -7.0 + vol + linear_to_db(maxf(sfx_lin, 0.0001))
+			p.volume_db = -7.0 + vol + _db_di("sfx", name) + linear_to_db(maxf(sfx_lin, 0.0001))
 			p.pitch_scale = randf_range(0.92, 1.08)
 			p.play()
 			return
@@ -271,7 +274,33 @@ func set_levels(sfx_v: float, amb_v: float) -> void:
 
 
 func _mus_db() -> float:
-	return MUS_DB + linear_to_db(maxf(amb_lin, 0.0001))
+	return MUS_DB + _db_di("musica", mus_name) + linear_to_db(maxf(amb_lin, 0.0001))
+
+
+var _volumi: Dictionary = {}
+var _volumi_letti := false
+
+
+## data/volumi.json: {"musica": {"boss_jailer": -3.0}, "sfx": {"swing": -6.0}} = dB in piu' (o in meno) per quel brano/effetto
+func _db_di(gruppo: String, nome: String) -> float:
+	if not _volumi_letti:
+		_volumi_letti = true
+		var f := FileAccess.open("res://data/volumi.json", FileAccess.READ)
+		if f != null:
+			var j: Variant = JSON.parse_string(f.get_as_text())
+			if j is Dictionary:
+				_volumi = j
+	var g: Variant = _volumi.get(gruppo, {})
+	if g is Dictionary:
+		return float((g as Dictionary).get(nome, 0.0))
+	return 0.0
+
+
+static func _no_loop(st: AudioStream) -> void:
+	if st is AudioStreamOggVorbis:
+		(st as AudioStreamOggVorbis).loop = false
+	elif st is AudioStreamMP3:
+		(st as AudioStreamMP3).loop = false
 
 
 ## ripete il brano all'infinito
@@ -290,39 +319,106 @@ static func _loop(st: AudioStream) -> void:
 
 
 ## il primo brano della lista che ha un file (audio/musica/<nome>); se nessuno ce l'ha, silenzio.
-## Il cambio e' una dissolvenza incrociata; un brano resta almeno MUS_HOLD_MIN secondi.
+## Il passaggio da un brano all'altro NON e' una dissolvenza: il brano in corso finisce il suo giro e il nuovo parte nello stesso
+## istante, senza tagli (un'unica colonna sonora continua). Fanno eccezione i cambi urgenti (morte, titolo, vittoria, fine,
+## silenzio, cutscene): quelli sono una dissolvenza veloce. Un brano resta almeno MUS_HOLD_MIN secondi.
+const URGENTI := ["titolo", "morte", "vittoria", "fine"]
+
+
 func musica(chain: Array, force := false) -> void:
 	var pick := ""
 	var st: AudioStream = null
+	# un brano "<nome>_intro" suona UNA volta sola e poi passa a "<nome>"; esce dal luogo e si riarma
+	for k in intro_fatte.keys():
+		if not chain.has(k) and intro_fatte[k] == 2:
+			intro_fatte.erase(k)
 	for n in chain:
+		if str(n).ends_with("_intro") and intro_fatte.has(str(n)):
+			continue
 		var s := _find("musica", str(n))
 		if s != null:
 			pick = str(n)
 			st = s
 			break
 	if pick == mus_name:
+		pend_id += 1                       # si e' tornati al brano in corso: nessun cambio in attesa
+		pend_name = "-"
 		return
+	if pick == pend_name:
+		return                             # il cambio e' gia' in attesa della fine del giro
 	var now := Time.get_ticks_msec() / 1000.0
 	if not force and now - mus_since < MUS_HOLD_MIN:
 		return
+	var old := mus_cur
+	var urgente := force or old == null or not old.playing or st == null or mus_hold or URGENTI.has(pick) or URGENTI.has(mus_name)
+	if not urgente and pick.begins_with("boss"):
+		# il boss non aspetta la fine del giro: entra alla PROSSIMA BATTUTA, di colpo e senza dissolvenza (a tempo non serve)
+		var bar := _battuta()
+		var pos := old.get_playback_position()
+		var fino := bar - fmod(pos, bar)
+		pend_name = pick
+		pend_id += 1
+		var mio_b := pend_id
+		get_tree().create_timer(maxf(fino, 0.02)).timeout.connect(func() -> void:
+			if pend_id == mio_b:
+				_avvia(pick, st, false))
+		return
+	if not urgente:
+		var resta := old.stream.get_length() - old.get_playback_position()
+		if resta > 0.05:
+			pend_name = pick
+			pend_id += 1
+			var mio := pend_id
+			get_tree().create_timer(resta).timeout.connect(func() -> void:
+				if pend_id == mio:
+					_avvia(pick, st, false))
+			return
+	_avvia(pick, st, true)
+
+
+## durata di una battuta (data/musica_tempo.json: {"bpm": 105, "battiti": 4}); i brani devono partire dall'inizio di una battuta
+func _battuta() -> float:
+	var bpm := 105.0
+	var battiti := 4.0
+	var f := FileAccess.open("res://data/musica_tempo.json", FileAccess.READ)
+	if f != null:
+		var j: Variant = JSON.parse_string(f.get_as_text())
+		if j is Dictionary:
+			bpm = maxf(float(j.get("bpm", bpm)), 20.0)
+			battiti = maxf(float(j.get("battiti", battiti)), 1.0)
+	return 60.0 / bpm * battiti
+
+
+func _avvia(pick: String, st: AudioStream, dissolvenza: bool, fade := MUS_FADE) -> void:
+	pend_name = "-"
+	pend_id += 1
 	mus_name = pick
-	mus_since = now
+	mus_since = Time.get_ticks_msec() / 1000.0
 	var old := mus_cur
 	if st != null:
-		_loop(st)
+		if pick.ends_with("_intro"):
+			_no_loop(st)
+			intro_fatte[pick] = 1
+			var nome_intro := pick
+			get_tree().create_timer(maxf(st.get_length(), 1.0)).timeout.connect(func() -> void: intro_fatte[nome_intro] = 2)
+		else:
+			_loop(st)
 		var nxt: AudioStreamPlayer = mus_b if mus_cur == mus_a else mus_a
 		nxt.stream = st
-		nxt.volume_db = -60.0
+		nxt.volume_db = -60.0 if (dissolvenza or mus_hold) else _mus_db()
 		nxt.play()
-		if not mus_hold:
-			nxt.create_tween().tween_property(nxt, "volume_db", _mus_db(), MUS_FADE)
+		if dissolvenza and not mus_hold:
+			nxt.create_tween().tween_property(nxt, "volume_db", _mus_db(), fade)
 		mus_cur = nxt
 	else:
 		mus_cur = null
 	if old != null and old != mus_cur:
-		var tw := old.create_tween()
-		tw.tween_property(old, "volume_db", -60.0, MUS_FADE)
-		tw.tween_callback(old.stop)
+		if dissolvenza:
+			var tw := old.create_tween()
+			tw.tween_property(old, "volume_db", -60.0, fade)
+			tw.tween_callback(old.stop)
+		else:
+			old.stop()
 
 
 ## una cutscene con la sua musica: la nostra si abbassa fino a tacere e torna quando finisce

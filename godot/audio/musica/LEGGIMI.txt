@@ -1,1 +1,79 @@
-Metti qui i brani musicali (vedi ../LEGGIMI.txt)
+BRANI MUSICALI - cartella audio/musica
+======================================
+Il NOME del file decide QUANDO suona. Copia qui il file (.mp3 / .ogg / .wav) con uno dei nomi della lista sotto,
+poi importa (apri Godot, oppure: Godot --headless --path godot --import) e riavvia il gioco.
+
+[X] = gia' presente in questa cartella.
+
+LISTA DEI NOMI (un file per riga: nome -> quando suona)
+-------------------------------------------------------
+ MENU E FINE
+   titolo                  schermata del titolo e scelta classe
+   morte                   quando muori
+   vittoria                vittoria
+   fine                    schermata dei risultati / fine demo
+
+ PRIGIONE (le celle iniziali)
+[X] prigione_intro          intro, suona UNA volta sola all'ingresso nella prigione
+[X] prigione                loop di tutta la prigione (dopo l'intro)
+[X] boss_jailer             combattimento col Carceriere
+
+ SCONTRI E EVENTI
+   combattimento           nemici svegli vicini (in tutto il gioco)
+   boss                    qualunque boss sveglio (se manca quello specifico)
+   boss_wraith             boss Falciatore       (altri: boss_ooze, ... uno per ogni boss, vedi bestiario)
+   orda                    assalto al granaio / ondate
+   arena                   arena della campana
+   powerup_attesa          glitch prima del power up
+   powerup                 power up del Cronotone
+
+ MODALITA' SPECIALI
+   volo_ufo, guida_auto, inseguimento, carico, scalata_campanile
+   scorrimento             strada vista di lato
+   modalita                qualunque modalita' senza brano proprio
+
+ LUOGHI
+   mondo                   mondo aperto
+   mondo_notte             mondo aperto di notte
+   mondo_bioma_0 ... mondo_bioma_6   un biomo preciso
+   dungeon_d1 ... dungeon_d7, dungeon_dF   un sotterraneo preciso
+   dungeon                 altri sotterranei
+   interno_house, interno_chapel, interno_mausoleum, interno_tower   un interno preciso
+   interno                 altri interni
+   radura                  radura temporale
+
+REGOLE
+------
+ - Si usa il primo nome della lista che ha un file: piu' specifico vince (boss_jailer batte boss, boss batte combattimento, ecc.).
+ - <qualunque nome>_intro.mp3 suona UNA volta sola, poi parte lo stesso nome senza _intro (in loop).
+ - COLONNA CONTINUA: quando cambia il momento, il brano in corso FINISCE il suo giro e il nuovo parte nello stesso istante, senza
+   dissolvenze ne' tagli (l'intro passa cosi' al loop). Fanno eccezione titolo, morte, vittoria, fine e le cutscene: li' c'e' una dissolvenza.
+   I brani devono quindi partire e finire a battuta intera, senza silenzio ne' dissolvenza nel file: il loop e' automatico.
+ - I BOSS (nomi boss...) non aspettano la fine del giro: entrano alla prossima battuta, di colpo e senza dissolvenza.
+   Il tempo e' in data/musica_tempo.json ({"bpm": 105, "battiti": 4}); i brani devono partire dall'inizio di una battuta.
+ - Dentro le cutscene con musica propria la nostra tace e poi torna.
+
+NOMI TUOI (fuori dalla lista): data/musica.json
+-----------------------------------------------
+Scrivi il file con il nome che vuoi e una riga in godot/data/musica.json che dice quando suona.
+Condizioni (tutte facoltative; se ne metti piu' di una valgono tutte insieme):
+  "brano"          nome del file senza estensione (obbligatorio)
+  "area"           d0 (prigione), world, temporal_clearing, d1..d7, dF; "*" finale = "inizia con" (es. "int|*" = tutti gli interni)
+  "bioma"          0..6 (nel mondo aperto)
+  "boss"           boss sveglio, es. "boss_wraith"
+  "combattimento"  true = nemici svegli vicini, false = nessuno
+  "notte"          true = di notte, false = di giorno
+Esempio:
+[
+  {"brano": "cripta_tensione", "area": "d3"},
+  {"brano": "palude_notte", "area": "world", "bioma": 3, "notte": true},
+  {"brano": "duello_carceriere", "area": "d0", "boss": "boss_jailer"}
+]
+Le regole di questo file hanno la precedenza sui nomi della lista. Vince la prima che combacia.
+Il file si legge all'avvio: dopo ogni modifica riavvia il gioco.
+
+VOLUME DI OGNI BRANO - data/volumi.json
+---------------------------------------
+Campo "musica": nome del brano -> dB in piu' (positivo) o in meno (negativo) rispetto a 0. Esempio: "boss_jailer": -3.0 lo abbassa.
+Campo "sfx": nome dell'effetto -> dB, stessa cosa (vedi ../LEGGIMI.txt per i nomi). Cosa non scritta = 0.
+Il file si legge all'avvio: dopo ogni modifica riavvia il gioco. Si somma ai cursori AMBIENTE / EFFETTI delle opzioni.

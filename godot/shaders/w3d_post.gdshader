@@ -7,6 +7,8 @@ uniform float notte = 0.0;
 uniform float notte_forza = 0.66;
 uniform vec2 px = vec2(480.0, 270.0);
 uniform float glitch = 0.0;
+// quanto il glitch sposta l'immagine (strappi laterali): 0 = restano solo colori separati e righe
+uniform float scatti = 1.0;
 uniform float fisheye = 0.0;
 // cutscene dell'ufo: lente della bolla temporale, onda d'urto, cielo in tempesta, lampi e tempo fermo
 uniform vec2 warp_c = vec2(0.5);
@@ -61,11 +63,11 @@ void fragment() {
 	// intrusioni del futuro: bande che slittano e colori che si separano, a scatti
 	float tk = floor(TIME * 7.0);
 	float band = step(0.95 - glitch * 0.09, fract(sin(floor(uv.y * 48.0) * 12.9898 + tk * 78.233) * 43758.5453));
-	uv.x += band * glitch * 0.08 * (fract(sin(tk * 91.7 + floor(uv.y * 48.0)) * 437.58) - 0.5);
+	uv.x += scatti * band * glitch * 0.08 * (fract(sin(tk * 91.7 + floor(uv.y * 48.0)) * 437.58) - 0.5);
 	// blocchi larghi che si strappano di lato
 	float blk = step(0.92 - glitch * 0.14, fract(sin(floor(uv.y * 11.0) * 41.3 + tk * 17.9) * 9371.7));
-	uv.x += blk * glitch * 0.1 * (fract(sin(tk * 5.7 + floor(uv.y * 11.0) * 3.1) * 733.1) - 0.5);
-	uv.x += (fract(sin(tk * 33.1) * 4375.8) - 0.5) * 0.012 * glitch;
+	uv.x += scatti * blk * glitch * 0.1 * (fract(sin(tk * 5.7 + floor(uv.y * 11.0) * 3.1) * 733.1) - 0.5);
+	uv.x += (fract(sin(tk * 33.1) * 4375.8) - 0.5) * 0.012 * glitch * scatti;
 	vec3 c = texture(TEXTURE, uv).rgb;
 	if (nitido > 0.5) {
 		// i suoi bordi si ammorbidiscono qui, solo su di lui: media coi punti accanto (a piena risoluzione)

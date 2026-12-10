@@ -922,7 +922,7 @@ const SCHEMA := {
 		["sx", "scelta", ["", "libro", "lanterna", "scudo", "cesto", "torcia", "palla"]], ["armi", "si"],
 		["mantello", "col?"], ["ali", "col?"], ["piume", "col?"], ["coda", "col?"], ["artigli", "col?"], ["stracci", "col?"], ["spallacci", "col?"],
 		["grembiule", "col?"], ["colletto", "col?"], ["pelliccia", "col?"], ["gobba", "col?"], ["borsa", "col?"], ["scaglie", "col?"],
-		["fiamme", "si"], ["cuciture", "si"], ["catene", "si"], ["cappio", "si"], ["fluttua", "si"], ["testa_mod", "scelta", ["", "cuffie", "occhiali"]]],
+		["moncherini", "si"], ["fiamme", "si"], ["cuciture", "si"], ["catene", "si"], ["cappio", "si"], ["fluttua", "si"], ["testa_mod", "scelta", ["", "cuffie", "occhiali"]]],
 	"quadrupede": [["lung", "num", 0.2, 1.4, 0.02, 0.8], ["alto", "num", 0.08, 0.9, 0.02, 0.45], ["r", "num", 0.05, 0.3, 0.01, 0.18], ["muso", "num", 0.0, 0.35, 0.01, 0.15],
 		["collo", "num", 0.0, 0.5, 0.02, 0.0], ["passo", "num", 0.2, 1.0, 0.05, 0.5], ["col", "col"], ["col2", "col?"], ["occhi", "col"],
 		["orecchie", "scelta", ["", "punta", "lunghe", "tonde"]], ["coda", "scelta", ["", "topo", "folta", "batuffolo", "corta"]], ["punta_coda", "col?"],
@@ -955,7 +955,7 @@ const COLORI_PIU := {
 	"lucertola": "4a7e5a", "lucertola_s": "1a3424", "rosso_vivo": "b0302a", "nero_veste": "221e28", "nero_veste_s": "0a080e", "corda": "8e7848", "pelo_bianco": "dce0e4", "pelo_bianco_s": "7a8494",
 	"cervo": "8e6642", "cervo_s": "3a2818", "volpe": "c0682a", "volpe_s": "50240c", "coniglio": "9e8e7a", "coniglio_s": "443a30", "ratto": "5e544a", "ratto_s": "221e1a",
 	"corvo": "26242e", "corvo_s": "0c0a10", "rospo": "5e6e2c", "rospo_s": "222c0c", "rana": "5e9e3c", "rana_s": "1e4210", "ragno": "2e2630", "ragno_s": "0e0a10",
-	"brace": "3e2e2a", "brace_s": "120c0a", "spettro": "5e6e80", "spettro_s": "1e2632", "azzurro": "4a7ab4", "azzurro_s": "1a2e4e", "carta": "c8b48a", "carta_s": "6e5e44", "controluce": "16243c", "controluce_s": "04070e", "biondo": "bc9c4c", "biondo_s": "5a4418",
+	"brace": "3e2e2a", "brace_s": "120c0a", "spettro": "5e6e80", "spettro_s": "1e2632", "azzurro": "4a7ab4", "azzurro_s": "1a2e4e", "carta": "c8b48a", "carta_s": "6e5e44", "controluce": "16243c", "controluce_s": "04070e", "biondo": "bc9c4c", "biondo_s": "5a4418", "marmo": "d9d5ca", "marmo_s": "6c6872",
 	"piume": "6a5a6e", "piume_s": "28202c", "orco": "5e7a3e", "orco_s": "222e14", "ogre": "a08a6a", "ogre_s": "4a3a28", "paglia": "c8b060", "paglia_s": "6a5420",
 	"pelo": "6a5440", "pelo_s": "2a2018", "vetro": "c8e0b0",
 	# le tre Furie (Atto II): Lampo, Pioggia, Tuono
@@ -1349,9 +1349,12 @@ func _umano(p: Dictionary) -> void:
 		else:
 			el = shp + Vector3(0.12 * w * s, -0.15 * h, 0.04 * h)
 			hd = shp + Vector3(0.15 * w * s + j(0.02), (-0.3 if s < 0 else -0.38) * h, 0.12 * h)
+		if bool(p.get("moncherini", false)):      # statua senza braccia: solo l'attaccatura della spalla
+			hd = shp + Vector3(0.05 * w * s, -0.1 * h, 0.0)
+			el = (shp + hd) * 0.5
 		hands[nm] = hd
 		grp(nm, "Corpo", shp)
-		P_(lo([shp, el, hd], [aw * w, aw * 0.85 * w, aw * 0.75 * w], 4 if s < 0 else 3), col)
+		P_(lo([shp, el, hd], [aw * w, aw * 0.85 * w, aw * 0.75 * w], 4 if s < 0 else 3), col if not bool(p.get("moncherini", false)) else pelle)
 		P_(ball(aw * w, 4, 2), pelle, hd)
 		if p.has("artigli"):
 			for i in 3:

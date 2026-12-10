@@ -773,16 +773,19 @@ func eval_act(name: String, T: float) -> void:
 	var p: Vector3 = pa["p"]
 	var rot := v3(a.get("r", [0, 0, 0])) + Vector3(0, pa["yaw"], 0)
 	var sc := float(a.get("s", 1.0))
+	var base_y: float = ref(str(a.get("a", "P0")))["p"].y      # quota del suolo gia' contenuta nell'ancora (0 se calcolata a terreno non ancora caricato)
 	if s[1] != null:
 		var b: Dictionary = s[1]
 		var pb := kpos(b)
 		var w: float = s[2]
 		p = p.lerp(pb["p"], w)
+		base_y = lerpf(base_y, ref(str(b.get("a", "P0")))["p"].y, w)
 		rot = rot.lerp(v3(b.get("r", [0, 0, 0])) + Vector3(0, pb["yaw"], 0), w)
 		sc = lerpf(sc, float(b.get("s", 1.0)), w)
 	node.position = p
 	node.rotation = rot
 	node.visible = bool(a.get("v", 1))
+	node.set_meta("base_y", base_y)
 	var kind := str(cut["actors"].get(name, name))
 	if kind == "shadow":
 		node.scale = Vector3(sc, 1.0, sc)
@@ -801,7 +804,9 @@ func _pose_rig(node: Node3D, T: float) -> void:
 	sk.stand_material_sync()
 	var turn := node.basis.orthonormalized()
 	var ground: float = sk.elev_at(node.position.x, node.position.z)
-	rig.position = node.basis.inverse() * Vector3(0.0, ground, 0.0)
+	# la figura rigida prende la quota del suolo qui, ma l'ancora puo' averla gia' (P0 sta sotto l'eroe, a terreno caricato):
+	# si aggiunge solo quanto manca, altrimenti all'inizio della scena Kilgore sta a mezz'aria
+	rig.position = node.basis.inverse() * Vector3(0.0, ground - float(node.get_meta("base_y", 0.0)), 0.0)
 	# vista dall'alto: inclinata come nel gioco, cosi' all'inizio della scena non scatta; di lato resta dritta
 	var down := 0.0
 	if sk.cam != null:

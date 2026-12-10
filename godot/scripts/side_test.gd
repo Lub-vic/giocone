@@ -119,6 +119,12 @@ static func run(m) -> void:
 	if OS.get_cmdline_user_args().has("--sidewalk"):
 		await _real_walk(m)
 		return
+	if OS.get_cmdline_user_args().has("--stormoplay"):
+		await _stormo(m)
+		return
+	if OS.get_cmdline_user_args().has("--duelplay"):
+		await _duel(m)
+		return
 	var pl: Player = m.player
 	var home: Vector2 = pl.position
 	pl.hp = pl.max_hp * 0.7
@@ -501,6 +507,220 @@ const LINEUP := ["skeleton", "skel_archer", "zombie", "ghoul", "spider", "bat", 
 		"knight_fallen", "reaper", "summoner", "abomination", "frost_mage", "berserker", "plague_doc", "vampire"]
 
 
+## lo stormo giocato da un automa mediocre: la bolla corregge la mira ogni tanto, Kilgore si scansa tardi
+static func _stormo(m) -> void:
+	m.persist.erase("stormo")
+	check(m.side_run_start(), "la modalita' parte")
+	var road: SideRoad = m.side_road
+	road.frozen = true
+	var p: SidePlay = road.play
+	p.use_auto = true
+	var st: Stormo = p.stormo
+	await put(m, st.start_x() - 6.0, 30)
+	await frames(m, 20)
+	p.quiet = false
+	steps(p, 20)
+	await shot(m, "stormo_0")
+	var ticks := 0
+	var think := 0
+	var pictures := 0
+	var most_things := 0
+	var begun := false
+	while st.state != "done" and ticks < 60 * 420:
+		var dir := 0.0
+		var jump := false
+		if st.state == "":
+			dir = 1.0
+		else:
+			begun = true
+			think -= 1
+			if think <= 0:
+				var best := 1e9
+				for f: Dictionary in st.foes:
+					var d: float = (f["at"] as Vector2).distance_to(st.bubble)
+					if st.radius >= float(Stormo.KINDS[f["kind"]]["need"]) and d < best:
+						best = d
+						p.auto_bubble = (f["at"] as Vector2) + Vector2(randf_range(-1.2, 1.2), randf_range(-1.2, 1.2))
+						think = 40
+			dir = sin(ticks * 0.02)
+			for k: Dictionary in st.tears:
+				var q: Vector2 = k["at"]
+				if q.distance_to(Vector2(p.x, p.h + 1.0)) < 1.7:
+					dir = 1.0 if p.x >= q.x else -1.0
+					jump = q.y < p.h + 0.8
+		steps(p, 1, {"dir": dir, "jump": jump, "hold": true})
+		ticks += 1
+		most_things = maxi(most_things, st.things.size())
+		if p.over != "":
+			print("LATO   caduto a %d s, la bolla aveva preso %d" % [ticks / 60, st.eaten])
+			steps(p, 200)
+		if ticks % 600 == 0:
+			print("LATO   t=%d stato=%s presi=%d raggio=%.1f vivi=%d oggetti=%d vita=%d" % [ticks / 60, st.state, st.eaten, st.radius, st.foes.size(), st.things.size(), int(m.player.hp)])
+		if begun and ticks % 420 == 300 and pictures < 5:
+			pictures += 1
+			await frames(m, 8)
+			await shot(m, "stormo_%d" % pictures)
+		if ticks % 4 == 0:
+			await m.get_tree().process_frame
+	var under: Array = st.things.filter(func(o): return (o["at"] as Vector2).y < 0.2 or not (o["at"] as Vector2).is_finite())
+	check(st.state == "done", "lo stormo si vince (%d s, cadute %d)" % [ticks / 60, p.falls])
+	check(most_things > 3 and under.is_empty(), "gli oggetti escono e restano sopra il terreno (%d, %d sprofondati)" % [most_things, under.size()])
+	check(bool(m.persist.get("stormo", false)), "non si ripresenta")
+	await frames(m, 90)
+	steps(p, 120)
+	await shot(m, "stormo_fine")
+	_end(m)
+
+
+static func _duel(m) -> void:
+	m.persist.erase("duello_pioggia")
+	check(m.side_run_start(0.0, Campaign.find("a2_ruota")), "la pista parte")
+	var road: SideRoad = m.side_road
+	road.frozen = true
+	var p: SidePlay = road.play
+	p.use_auto = true
+	var du: Duello = p.duello
+	# l'acqua sta in piano
+	var low := 1e9
+	var high := -1e9
+	for k in range(-12, 13):
+		low = minf(low, p.ground_at(du.center + k))
+		high = maxf(high, p.ground_at(du.center + k))
+	print("LATO   la palude sta a x=%d di %d, dislivello %.2f" % [int(du.center), int(p.length), high - low])
+	check(high - low < 0.3, "la palude e' in piano")
+	for far: float in [30.0, 16.0, 6.0]:
+		await put(m, du.start_x() - far, 30)
+		steps(p, 150)
+		await shot(m, "duello_arrivo%d" % int(far))
+	await put(m, du.start_x() - 3.0, 30)
+	steps(p, 90)
+	p.quiet = false
+	m.player.max_mana = 100.0
+	var ticks := 0
+	while du.state == "" and ticks < 600:
+		steps(p, 1, {"dir": 1.0})
+		ticks += 1
+	check(du.state != "", "il duello comincia")
+	steps(p, 20)
+	await shot(m, "duello_attacco")
+	# prima le figure: ogni mossa fermata a meta', per guardarla
+	var scenes := [["guardia", "", 0.0, "dardo"], ["bastone", "bastone", 0.19, "dardo"], ["montante", "montante", 0.15, "dardo"], ["calcio", "calcio", 0.17, "dardo"],
+			["scivola", "scivola", 0.25, "dardo"], ["dardo", "dardo", 0.22, "dardo"], ["nova", "nova", 0.33, "nova"], ["fulmine", "fulmine", 0.29, "fulmine"], ["gelo", "gelo", 0.3, "gelo"]]
+	for row: Array in scenes:
+		du.round_n = 1
+		du._new_round()
+		steps(p, 60)
+		du.hero.x = du.center - 1.0
+		du.rival.x = du.center + 0.6 if row[1] != "dardo" else du.center + 3.5
+		du.ai["think"] = 99.0
+		du.ai["go"] = 0.0
+		m.player.spells = [row[3], "scudo"]
+		m.player.mana = 100.0
+		steps(p, 30)
+		if row[1] != "":
+			if row[1] == row[3]:
+				du._spell(0)
+			else:
+				du._start_move(du.hero, row[1])
+			var n := 0
+			while n < 90 and (du.hero.move == row[1] and du.hero.t < float(row[2])):
+				steps(p, 1)
+				n += 1
+			steps(p, 2)
+		await shot(m, "duello_%s" % row[0])
+		# il primo piano dei due, per controllare le pose
+		var cam: Camera3D = m.skin.cam
+		var mid := cam.unproject_position(du.view.at((du.hero.x + du.rival.x) * 0.5, 1.2))
+		var whole: Image = m.get_viewport().get_texture().get_image()
+		var scale := Vector2(whole.get_size()) / Vector2(m.skin.vp.size)
+		var c := Vector2i(mid * scale)
+		whole.get_region(Rect2i(c - Vector2i(220, 130), Vector2i(440, 260))).save_png("user://vicino_duello_%s.png" % row[0])
+	for r in [2, 3]:
+		du.round_n = r
+		du._new_round()
+		du.view.flash = 0.0
+		steps(p, 100)
+		du.view.flash = 0.0
+		await shot(m, "duello_round%d" % r)
+	for kind: String in ["auto", "distributori"]:
+		du.round_n = 1
+		du._new_round()
+		steps(p, 60)
+		du.ai["think"] = 99.0
+		du._summon(kind)
+		steps(p, 36 if kind == "auto" else 40)
+		await shot(m, "duello_%s" % kind)
+	# poi una partita vera, a tasti a caso
+	du.round_n = 1
+	du.hero.wins = 0
+	du.rival.wins = 0
+	du._new_round()
+	m.player.spells = ["dardo", "fulmine"]
+	du.stats = {"moves": {}, "hits": 0}
+	ticks = 0
+	var hold := {}
+	var rounds := 0
+	var last := ""
+	var bad := false
+	var finale_shot := false
+	while du.state != "done" and ticks < 60 * 120:
+		if ticks % 8 == 0:
+			var far := absf(du.rival.x - du.hero.x) > 1.8
+			var r := randf()
+			hold = {"dir": signf(du.rival.x - du.hero.x) if far and randf() < 0.7 else 0.0}
+			if r < 0.24:
+				hold["punch"] = true
+			elif r < 0.4:
+				hold["kick"] = true
+			elif r < 0.47:
+				hold["punch"] = true
+				hold["down"] = 1.0
+			elif r < 0.52:
+				hold["jump"] = true
+			elif r < 0.56:
+				hold["kick"] = true
+				hold["down"] = 1.0
+			elif r < 0.61:
+				hold["punch"] = true
+				hold["kick"] = true
+			elif r < 0.68:
+				hold["block"] = true
+			elif r < 0.78:
+				hold["spell%d" % (1 + randi() % 2)] = true
+			hold["chrono"] = true
+		var inp := hold.duplicate()
+		if ticks % 8 != 0:
+			for k in ["punch", "kick", "jump", "spell1", "spell2"]:
+				inp.erase(k)
+		steps(p, 1, inp)
+		ticks += 1
+		if du.state != last:
+			if du.state == "ko":
+				rounds += 1
+				print("LATO   round finito a %d s: kilgore %d (vinti %d), pioggia %d (vinti %d)" % [ticks / 60, int(du.hero.hp), du.hero.wins, int(du.rival.hp), du.rival.wins])
+			last = du.state
+		if du.state != "done" and not (is_finite(du.hero.x) and is_finite(du.hero.h) and is_finite(du.rival.x) and is_finite(du.rival.h)):
+			bad = true
+		if du.state == "finale" and du.t > 2.2 and not finale_shot:
+			finale_shot = true
+			await shot(m, "duello_finale")
+		if ticks % 4 == 0:
+			await m.get_tree().process_frame
+	check(not bad, "posizioni sempre valide")
+	print("LATO   colpi %d, round %d, mosse %s" % [int(du.stats["hits"]), rounds, du.stats["moves"]])
+	print("LATO   a tasti a caso: %s" % ("VINCE" if du.state == "done" else "non vince in due minuti"))
+	if du.state != "done":
+		await _attento(m, p, du)
+	check(bool(m.persist.get("duello_pioggia", false)), "non si ripresenta")
+	steps(p, 120)
+	await shot(m, "duello_dopo")
+	for far: float in [55.0, 35.0]:
+		await put(m, p.length - far, 30)
+		steps(p, 30)
+		await shot(m, "duello_fondo%d" % int(far))
+	_end(m)
+
+
 static func _lineup(m) -> void:
 	var sk: W3DSkin = m.skin
 	m.persist["bosses"]["boss_jailer"] = true
@@ -862,3 +1082,58 @@ static func shot_top(m, name: String) -> void:
 static func _end(m) -> void:
 	print("LATO ESITO=", "OK" if errors.is_empty() else "ERRORI " + str(errors.size()))
 	m.get_tree().quit()
+
+
+## un giocatore attento: para all'ultimo istante, si toglie da colonne e lame, poi punisce
+static func _attento(m, p: SidePlay, du: Duello) -> void:
+	du.round_n = 1
+	du.hero.wins = 0
+	du.rival.wins = 0
+	du.hero.power = 0.0
+	du._new_round()
+	var ticks := 0
+	var last := ""
+	var press := 0
+	while du.state != "done" and ticks < 60 * 600:
+		var h: Duello.Fighter = du.hero
+		var f: Duello.Fighter = du.rival
+		var d := absf(f.x - h.x)
+		var way := signf(f.x - h.x)
+		var inp := {}
+		var danger := false
+		if f.move != "" and Duello.MOVES[f.move].has("hit") and d < 2.8:
+			for w: Array in Duello.MOVES[f.move]["hit"]:
+				if float(w[0]) - f.t < 0.1 and f.t < float(w[1]):
+					danger = true
+		var flee := 0.0
+		for c: Dictionary in du.columns:
+			if not c["done"] and absf(float(c["x"]) - h.x) < 1.3:
+				flee = 1.0 if h.x >= float(c["x"]) else -1.0
+		for b: Dictionary in du.blades:
+			if float(b["stuck"]) < 0.0 and absf(float(b["x"]) - h.x) < 0.6:
+				flee = 1.0 if h.x >= float(b["x"]) else -1.0
+		if flee != 0.0:
+			if absf(h.x + flee * 1.5 - du.center) > Duello.HALF:
+				flee = -flee
+			inp = {"dir": flee}
+		elif danger:
+			inp = {"block": true}
+		elif d > 1.7:
+			inp = {"dir": way}
+			if d > 4.0 and ticks % 40 == 0:
+				inp["spell1"] = true
+		elif ticks % 8 == 0:
+			press += 1
+			inp = {"punch": true}
+			if press % 7 == 0:
+				inp["kick"] = true
+		inp["chrono"] = true
+		steps(p, 1, inp)
+		ticks += 1
+		if du.state != last:
+			if du.state == "ko":
+				print("LATO   attento, round a %d s: kilgore %d (vinti %d), pioggia %d (vinti %d)" % [ticks / 60, int(h.hp), h.wins, int(f.hp), f.wins])
+			last = du.state
+		if ticks % 4 == 0:
+			await m.get_tree().process_frame
+	check(du.state == "done", "il giocatore attento vince (%d s)" % (ticks / 60))

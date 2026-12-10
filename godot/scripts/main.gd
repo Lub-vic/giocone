@@ -3696,6 +3696,7 @@ const DEBUG_FUNCTION_ACTIONS := [
 	["cine_liberazione", "RIVEDI: LIBERAZIONE (MAIUSC+F10)"],
 	["cine_campana", "RIVEDI: CAMPANA (FINE FASE 1)"],
 	["cine_bufere", "RIVEDI: LE TRE BUFERE (ATTO II)"],
+	["cine_loggia", "RIVEDI: TELEVISORE E STANZA ROSSA (ATTO II)"],
 	["sogno:1", "SOGNO 1 (SOLO DISTURBO)"],
 	["sogno:2", "SOGNO 2"],
 	["sogno:3", "SOGNO 3"],
@@ -4085,6 +4086,11 @@ func _debug_activate_function(action: String) -> void:
 		if area == "world" and skin is W3DSkin:
 			BufereCine.play(self)
 		return
+	if action == "cine_loggia":
+		state = "play"
+		if area == "world" and skin is W3DSkin:
+			LoggiaCine.play(self)
+		return
 	if action == "cine_campana":
 		state = "play"
 		if area == "world" and skin is W3DSkin:
@@ -4376,7 +4382,9 @@ func _mission_test_begin_pending() -> void:
 		persist.erase("duello_pioggia")
 		if side_run_start(0.0, Campaign.find("a2_ruota")):
 			var track: SidePlay = side_road.play
-			track._restart_at(track.duello.start_x() - 4.0)
+			track._restart_at(track.duello.start_x() - 22.0)
+			if str(player.spells[0]) == "" and str(player.spells[1]) == "":
+				player.spells = ["dardo", "fulmine"]
 			track.checkpoint = track.x
 		return
 	elif str(entry["kind"]) == "mode" and str(entry["id"]) == "side_scroll":
@@ -8933,6 +8941,8 @@ func shake(v: float) -> void:
 
 
 func hitstop(s: float) -> void:
+	if player != null and player.boost:
+		return      # power up: si colpisce di continuo, i micro-rallentatori diventavano uno scatto continuo
 	hitstop_t = max(hitstop_t, s * 0.5)
 
 

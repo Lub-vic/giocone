@@ -1782,6 +1782,7 @@ func _bubbles_cleanup() -> void:
 var out_mats: Dictionary = {}
 var flash_mat: StandardMaterial3D
 var bursts_live := 0
+var burst_meshes: Dictionary = {}      # un cubetto per colore, riusato: crearne uno a ogni scoppio costava millisecondi
 
 
 func _outline_mat(key: String) -> ShaderMaterial:
@@ -1844,13 +1845,15 @@ func burst3d(p2: Vector2, col: Color, n: int, speed: float, life: float) -> void
 	pr.initial_velocity_max = speed / 16.0 * 1.4
 	pr.scale_amount_min = 0.6
 	pr.scale_amount_max = 1.4
-	var bm := BoxMesh.new()
-	bm.size = Vector3(0.1, 0.1, 0.1)
-	var m := StandardMaterial3D.new()
-	m.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
-	m.albedo_color = col.lightened(0.25)
-	bm.material = m
-	pr.mesh = bm
+	if not burst_meshes.has(col):
+		var bm := BoxMesh.new()
+		bm.size = Vector3(0.1, 0.1, 0.1)
+		var m := StandardMaterial3D.new()
+		m.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
+		m.albedo_color = col.lightened(0.25)
+		bm.material = m
+		burst_meshes[col] = bm
+	pr.mesh = burst_meshes[col]
 	pr.position = Vector3(p2.x / 16.0, 0.9 + elev_at(p2.x / 16.0, p2.y / 16.0), p2.y / 16.0)
 	vp.add_child(pr)
 	pr.emitting = true

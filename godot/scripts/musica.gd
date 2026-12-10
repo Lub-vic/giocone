@@ -59,7 +59,12 @@ static func chain(m) -> Variant:
 		out.append("combattimento")
 	# 5. il luogo
 	var area := str(m.area)
+	# 5a. i brani decisi da te in data/musica.json (regole con nomi liberi): hanno la precedenza sul resto del luogo
+	var scelti := _regole(m, area)
+	if not scelti.is_empty():
+		out = scelti + out
 	if area == "d0":
+		out.append("prigione_intro")      # una volta sola, poi il loop "prigione"
 		out.append("prigione")
 	elif area == "world":
 		if m.day_light() < 0.3:
@@ -76,4 +81,46 @@ static func chain(m) -> Variant:
 	elif area != "":
 		out.append("dungeon_" + area)
 		out.append("dungeon")
+	return out
+
+
+static var _regole_cache: Array = []
+static var _regole_lette := false
+
+
+## data/musica.json: [{"brano": "nome_libero", "area": "d0", "bioma": 3, "boss": "boss_jailer", "combattimento": true, "notte": true}, ...]
+## "brano" e' obbligatorio (file audio/musica/<brano>.mp3|ogg|wav, e <brano>_intro per l'intro); gli altri campi sono condizioni, tutte
+## da rispettare. "area": nome esatto (d0, world, temporal_clearing, d3...) o inizio con * ("int|*"). Vince la prima regola che combacia.
+static func _regole(m, area: String) -> Array:
+	if not _regole_lette:
+		_regole_lette = true
+		var f := FileAccess.open("res://data/musica.json", FileAccess.READ)
+		if f != null:
+			var j: Variant = JSON.parse_string(f.get_as_text())
+			if j is Array:
+				_regole_cache = j
+	var out: Array = []
+	for r in _regole_cache:
+		if not (r is Dictionary) or not r.has("brano"):
+			continue
+		if r.has("area"):
+			var a := str(r["area"])
+			if a.ends_with("*"):
+				if not area.begins_with(a.trim_suffix("*")):
+					continue
+			elif a != area:
+				continue
+		if r.has("bioma") and int(r["bioma"]) != int(m.cur_bio):
+			continue
+		if r.has("boss"):
+			var b = m.boss
+			if b == null or not is_instance_valid(b) or not b.awake or b.hp <= 0.0 or str(m.boss_kind) != str(r["boss"]):
+				continue
+		if r.has("combattimento"):
+			var e = m.nearest_enemy(m.player.position, 120.0)
+			if (e != null and e.awake) != bool(r["combattimento"]):
+				continue
+		if r.has("notte") and (m.day_light() < 0.3) != bool(r["notte"]):
+			continue
+		out.append(str(r["brano"]))
 	return out

@@ -50,6 +50,7 @@ var cover := 0.0               # neve posata a terra: cresce mentre nevica, poi 
 var flash := 0.0
 var next_bolt := 6.0
 var thunder_t := -1.0
+var hush := 0.0                # la palude del duello porta la sua pioggia: quella del mondo sfuma
 var rain_snd: AudioStreamPlayer
 var thunder_snd: AudioStreamPlayer
 var using_sky := false
@@ -310,9 +311,11 @@ func _fall(open_air: bool, w: String) -> void:
 		if p.emitting != on:
 			p.emitting = on
 		p.visible = open_air and (on or (p == rain and wet > 0.05) or (p == snow and white > 0.05))
+		if hush > 0.99 and p != snow:
+			p.visible = false
 		p.position = Vector3(at.x - 2.0, ground + float(row[2]), at.y - 1.0)
-	rain_mat.albedo_color.a = 0.24 * wet * (1.15 if storm > 0.5 else 1.0)
-	splash_mat.albedo_color.a = 0.24 * wet
+	rain_mat.albedo_color.a = 0.24 * wet * (1.15 if storm > 0.5 else 1.0) * (1.0 - hush)
+	splash_mat.albedo_color.a = 0.24 * wet * (1.0 - hush)
 
 
 func _lightning(dt: float, w: String) -> void:

@@ -1,0 +1,814 @@
+<!DOCTYPE html>
+<html lang="it"><head><meta charset="utf-8"><title>Mockup - La bolla del tempo</title>
+<style>body{margin:0;background:#050407;color:#8f8678;font:14px Georgia,serif;text-align:center}canvas{max-width:100vw;max-height:93vh;display:block;margin:0 auto;cursor:none}</style></head><body>
+<canvas id="c" width="1280" height="720"></canvas>
+<div>Bolla: mouse (o frecce, o levetta destra) &nbsp;&middot;&nbsp; Kilgore: A / D corre, SPAZIO o W salta (o levetta sinistra e A) &nbsp;&middot;&nbsp; tieni il salto atterrando su un oggetto per andare pi&ugrave; in alto &nbsp;&middot;&nbsp; clic: suono &nbsp;&middot;&nbsp; R ricomincia</div>
+<script>
+"use strict";
+const cv = document.getElementById('c'), g = cv.getContext('2d');
+const W = 1280, H = 720, GROUND = 640, TAU = Math.PI * 2;
+const R_MIN = 34, STARVE = 3.2;
+// taglia: raggio che la bolla deve avere per ingoiarli; food: quanto la fa crescere
+const KINDS = {
+	occhio: {r: 17, need: 0,   food: 190,  speed: 95},
+	pip:    {r: 14, need: 0,   food: 150,  speed: 170},
+	grosso: {r: 30, need: 62,  food: 500,  speed: 70},
+	arpia:  {r: 38, need: 88,  food: 900, speed: 125},
+	teschio:{r: 72, need: 128, food: 4000, speed: 80},
+};
+const rnd = (a, b) => a + Math.random() * (b - a);
+const clamp = (v, a, b) => Math.max(a, Math.min(b, v));
+let foes, held, things, bits, bubble, aim, t, fed, spawned, eaten, queue, spawnT, state, stateT, shake, keys = {}, nextThing, skullOut, hero, flashes, rings, tears, attackT, deaths = 0;
+
+function reset() {
+	foes = []; held = []; things = []; bits = [];
+	bubble = {x: 640, y: 300, vx: 0, vy: 0, r: R_MIN, area: R_MIN * R_MIN, pulse: 0};
+	aim = {x: 640, y: 300};
+	hero = {x: 420, y: GROUND, vx: 0, vy: 0, ground: true, face: 1, hurt: 0, squash: 0, hits: 0, bounces: 0, hp: 100};
+	tears = []; attackT = 3;
+	flashes = []; rings = [];
+	t = 0; fed = 0; eaten = 0; spawned = 0; spawnT = 0; state = 'play'; stateT = 0; shake = 0; nextThing = 7; skullOut = false;
+	queue = [];
+	const add = (k, n) => { for (let i = 0; i < n; i++) queue.push(k); };
+	const mix = (...parts) => { const a = []; for (const [k, n] of parts) for (let i = 0; i < n; i++) a.push(k); a.sort(() => Math.random() - 0.5); queue.push(...a); };
+	mix(['occhio', 24], ['pip', 8]);
+	mix(['occhio', 18], ['pip', 10], ['grosso', 8]);
+	mix(['occhio', 16], ['pip', 10], ['grosso', 8], ['arpia', 4]);
+	mix(['occhio', 14], ['pip', 8], ['grosso', 4], ['arpia', 4]);
+}
+
+function spawn(kind) {
+	const side = Math.random();
+	const f = {kind, ...KINDS[kind], x: 0, y: 0, vx: 0, vy: 0, turn: 0, phase: rnd(0, TAU), age: 0, wait: 0};
+	if (side < 0.4) { f.x = -80; f.y = rnd(80, 440); }
+	else if (side < 0.8) { f.x = W + 80; f.y = rnd(80, 440); }
+	else { f.x = rnd(100, W - 100); f.y = -90; }
+	f.tx = rnd(100, W - 100); f.ty = rnd(80, 470);
+	foes.push(f);
+}
+
+// ------------------------------------------------------------ suono: un ronzio che si abbassa mentre la bolla cresce
+let bag = [];
+let ac = null, drone = null, droneGain = null, combo = 0, comboT = 0;
+function audio() {
+	if (ac) return;
+	ac = new AudioContext();
+	drone = ac.createOscillator(); droneGain = ac.createGain();
+	drone.type = 'sawtooth'; drone.frequency.value = 80; droneGain.gain.value = 0.025;
+	const lp = ac.createBiquadFilter(); lp.type = 'lowpass'; lp.frequency.value = 260;
+	drone.connect(lp).connect(droneGain).connect(ac.destination); drone.start();
+}
+function tone(from, to, dur, vol, type = 'sine') {
+	if (!ac) return;
+	const o = ac.createOscillator(), v = ac.createGain();
+	o.type = type;
+	o.frequency.setValueAtTime(from, ac.currentTime);
+	o.frequency.exponentialRampToValueAtTime(to, ac.currentTime + dur);
+	v.gain.setValueAtTime(vol, ac.currentTime);
+	v.gain.exponentialRampToValueAtTime(0.001, ac.currentTime + dur);
+	o.connect(v).connect(ac.destination); o.start(); o.stop(ac.currentTime + dur);
+}
+
+function dust(x, y, n, col, speed) {
+	for (let i = 0; i < n; i++) {
+		const a = rnd(0, TAU), s = rnd(0.2, 1) * speed;
+		bits.push({x, y, vx: Math.cos(a) * s, vy: Math.sin(a) * s, life: rnd(0.4, 1.1), col, s: rnd(2, 5)});
+	}
+}
+
+function swallow(f) {
+	const d = Math.hypot(f.x - bubble.x, f.y - bubble.y);
+	held.push({kind: f.kind, r: f.r, food: f.food, a: Math.atan2(f.y - bubble.y, f.x - bubble.x), d: clamp(d / bubble.r, 0.2, 0.85),
+		spin: rnd(1.4, 3.2) * (Math.random() < 0.5 ? -1 : 1), age: 0});
+	bubble.area += f.food; bubble.pulse = 1; fed = 0; eaten++;
+	combo = comboT > 0 ? combo + 1 : 0; comboT = 0.9;
+	tone(170 * Math.pow(1.09, Math.min(combo, 14)), 60, 0.24, 0.16);
+	dust(f.x, f.y, 8, '#9fb8c8', 120);
+	shake = Math.max(shake, 2 + f.r * 0.1);
+	flash(f.x, f.y, 70 + f.r * 3, '150,180,255', 0.3);
+	if (--nextThing <= 0) { nextThing = Math.floor(rnd(14, 22)); emerge(); }
+}
+
+function spit() {
+	const h = held.pop();
+	if (!h) return;
+	bubble.area = Math.max(R_MIN * R_MIN, bubble.area - h.food);
+	spawn(h.kind);
+	const f = foes[foes.length - 1];
+	f.x = bubble.x + Math.cos(h.a) * (bubble.r + f.r + 6);
+	f.y = bubble.y + Math.sin(h.a) * (bubble.r + f.r + 6);
+	f.vx = Math.cos(h.a) * 320; f.vy = Math.sin(h.a) * 320; f.wait = 0.8;
+	eaten--;
+	tone(90, 260, 0.2, 0.08, 'triangle');
+}
+
+// ------------------------------------------------------------ gli oggetti che il Cronotone sputa fuori: restano
+// poligoni convessi: cadono, ruotano, rimbalzano, si accatastano e restano come capita
+const box = (w, h) => [[-w / 2, -h / 2], [w / 2, -h / 2], [w / 2, h / 2], [-w / 2, h / 2]];
+const THINGS = {
+	frigo:  {w: 56, h: 104, mass: 1.5, bounce: 0.18, pts: box(56, 104)},
+	tv:     {w: 70, h: 56,  mass: 0.8, bounce: 0.3,  pts: box(70, 56)},
+	insegna:{w: 120, h: 38, mass: 0.7, bounce: 0.35, pts: box(120, 38)},
+	auto:   {w: 190, h: 70, mass: 3.2, bounce: 0.22, pts: [[-95, -4], [-30, -35], [42, -35], [95, 0], [95, 35], [-95, 35]]},
+};
+const G = 1100;
+const dot = (a, b) => a.x * b.x + a.y * b.y;
+const cross = (a, b) => a.x * b.y - a.y * b.x;
+const sub = (a, b) => ({x: a.x - b.x, y: a.y - b.y});
+
+function flash(x, y, r, col, life) { flashes.push({x, y, r, col, life, max: life}); }
+function ring(x, y, speed, col, life) { rings.push({x, y, r: 10, speed, col, life, max: life}); }
+
+function emerge() {
+	if (!bag.length) bag = Object.keys(THINGS).sort(() => Math.random() - 0.5);
+	const kind = bag.pop(), spec = THINGS[kind];
+	const m = spec.mass;
+	things.push({kind, ...spec, x: clamp(bubble.x, 110, W - 110), y: bubble.y, vx: rnd(-260, 260), vy: rnd(-300, -40), a: rnd(0, TAU), va: rnd(-5, 5),
+		im: 1 / m, ii: 12 / (m * (spec.w * spec.w + spec.h * spec.h)), age: 0, still: 0, thud: 0});
+	tone(500, 45, 0.6, 0.12, 'square');
+	dust(bubble.x, bubble.y, 26, '#c9a6ff', 260);
+	ring(bubble.x, bubble.y, 700, '190,150,255', 0.55);
+	flash(bubble.x, bubble.y, 380, '190,150,255', 0.45);
+}
+
+function poly(o) {
+	const c = Math.cos(o.a), n = Math.sin(o.a);
+	return o.pts.map(([x, y]) => ({x: o.x + x * c - y * n, y: o.y + x * n + y * c}));
+}
+
+// il lato di A da cui B e' piu' fuori (separazione > 0: non si toccano)
+function deepest(A, B) {
+	let best = {sep: -1e9};
+	for (let i = 0; i < A.length; i++) {
+		const v = A[i], w = A[(i + 1) % A.length];
+		const len = Math.hypot(w.x - v.x, w.y - v.y);
+		const n = {x: (w.y - v.y) / len, y: -(w.x - v.x) / len};
+		let sep = 1e9;
+		for (const q of B) sep = Math.min(sep, dot(sub(q, v), n));
+		if (sep > best.sep) best = {sep, n, v, w};
+	}
+	return best;
+}
+
+function clip(pts, n, limit) {
+	const out = [], d = pts.map(q => dot(q, n) - limit);
+	if (d[0] <= 0) out.push(pts[0]);
+	if (d[1] <= 0) out.push(pts[1]);
+	if (d[0] * d[1] < 0) { const k = d[0] / (d[0] - d[1]); out.push({x: pts[0].x + (pts[1].x - pts[0].x) * k, y: pts[0].y + (pts[1].y - pts[0].y) * k}); }
+	return out;
+}
+
+// contatto fra due poligoni: normale da A verso B e fino a due punti
+function collide(A, B) {
+	const a = deepest(A, B); if (a.sep > 0) return null;
+	const b = deepest(B, A); if (b.sep > 0) return null;
+	const flip = b.sep > a.sep + 0.5, ref = flip ? b : a, other = flip ? A : B;
+	let inc = null, low = 1e9;
+	for (let i = 0; i < other.length; i++) {
+		const v = other[i], w = other[(i + 1) % other.length];
+		const len = Math.hypot(w.x - v.x, w.y - v.y);
+		const d = ((w.y - v.y) * ref.n.x - (w.x - v.x) * ref.n.y) / len;
+		if (d < low) { low = d; inc = [v, w]; }
+	}
+	const len = Math.hypot(ref.w.x - ref.v.x, ref.w.y - ref.v.y);
+	const t = {x: (ref.w.x - ref.v.x) / len, y: (ref.w.y - ref.v.y) / len};
+	let pts = clip(inc, {x: -t.x, y: -t.y}, -dot(ref.v, t));
+	if (pts.length < 2) return null;
+	pts = clip(pts, t, dot(ref.w, t));
+	const out = pts.map(q => ({p: q, depth: -dot(sub(q, ref.v), ref.n)})).filter(c => c.depth >= 0);
+	if (!out.length) return null;
+	return {n: flip ? {x: -ref.n.x, y: -ref.n.y} : ref.n, pts: out, depth: -ref.sep};
+}
+
+const FLOOR = {x: 0, y: 0, vx: 0, vy: 0, va: 0, im: 0, ii: 0, bounce: 1};
+
+// un impulso nel punto di contatto: urto e attrito; ritorna la forza della botta
+function impulse(A, B, p, n, share) {
+	const ra = sub(p, A), rb = sub(p, B);
+	const rel = () => ({x: B.vx - B.va * rb.y - A.vx + A.va * ra.y, y: B.vy + B.va * rb.x - A.vy - A.va * ra.x});
+	const push = (dir, j) => {
+		A.vx -= dir.x * j * A.im; A.vy -= dir.y * j * A.im; A.va -= cross(ra, dir) * j * A.ii;
+		B.vx += dir.x * j * B.im; B.vy += dir.y * j * B.im; B.va += cross(rb, dir) * j * B.ii;
+	};
+	const vn = dot(rel(), n);
+	if (vn >= 0) return 0;
+	const e = vn < -90 ? Math.min(A.bounce, B.bounce) : 0;
+	const kn = A.im + B.im + cross(ra, n) ** 2 * A.ii + cross(rb, n) ** 2 * B.ii;
+	const j = -(1 + e) * vn / kn * share;
+	push(n, j);
+	const tg = {x: -n.y, y: n.x};
+	const kt = A.im + B.im + cross(ra, tg) ** 2 * A.ii + cross(rb, tg) ** 2 * B.ii;
+	push(tg, clamp(-dot(rel(), tg) / kt * share, -j * 0.55, j * 0.55));
+	return -vn;
+}
+
+function thud(o, force, x, y) {
+	if (force < 220 || o.thud > 0) return;
+	o.thud = 0.18;
+	shake = Math.max(shake, Math.min(14, force * o.mass * 0.01));
+	tone(60 + 90 / o.mass, 28, 0.28, Math.min(0.3, force * 0.0004), 'triangle');
+	dust(x, y, Math.min(26, force / 25), '#6b5f55', force * 0.28);
+	if (force > 420) { flash(x, y, 120, '255,190,120', 0.18); dust(x, y, 10, '#ffc27a', force * 0.5); }
+}
+
+const walls = [
+	[{x: -400, y: GROUND}, {x: W + 400, y: GROUND}, {x: W + 400, y: GROUND + 400}, {x: -400, y: GROUND + 400}],
+	[{x: -400, y: -900}, {x: 0, y: -900}, {x: 0, y: GROUND + 100}, {x: -400, y: GROUND + 100}],
+	[{x: W, y: -900}, {x: W + 400, y: -900}, {x: W + 400, y: GROUND + 100}, {x: W, y: GROUND + 100}],
+];
+
+function stepThings(dt) {
+	const SUB = 4, h = dt / SUB;
+	for (let sub_ = 0; sub_ < SUB; sub_++) {
+		for (const o of things) {
+			o.vy += G * h; o.x += o.vx * h; o.y += o.vy * h; o.a += o.va * h;
+			o.va *= 1 - h * 0.5;
+		}
+		const contacts = [];
+		for (let i = 0; i < things.length; i++) {
+			const o = things[i], P = poly(o);
+			for (const wall of walls) { const c = collide(wall, P); if (c) contacts.push({A: FLOOR, B: o, c}); }
+			for (let k = i + 1; k < things.length; k++) {
+				const q = things[k];
+				if (Math.hypot(q.x - o.x, q.y - o.y) > (o.w + o.h + q.w + q.h) * 0.6) continue;
+				const c = collide(P, poly(q));
+				if (c) contacts.push({A: o, B: q, c});
+			}
+		}
+		for (let it = 0; it < 6; it++) for (const {A, B, c} of contacts) for (const pt of c.pts) {
+			const force = impulse(A, B, pt.p, c.n, 1 / c.pts.length);
+			if (it === 0) thud(B, force, pt.p.x, pt.p.y);
+		}
+		for (const {A, B, c} of contacts) {
+			const fix = Math.max(0, c.depth - 0.6) * 0.35 / (A.im + B.im);
+			A.x -= c.n.x * fix * A.im; A.y -= c.n.y * fix * A.im; B.x += c.n.x * fix * B.im; B.y += c.n.y * fix * B.im;
+		}
+		FLOOR.vx = FLOOR.vy = FLOOR.va = 0;
+		for (const {B} of contacts) if (Math.hypot(B.vx, B.vy) < 22 && Math.abs(B.va) < 0.25) { B.vx *= 0.8; B.vy *= 0.8; B.va *= 0.8; }
+	}
+	for (const o of things) {
+		o.age += dt; o.thud -= dt;
+		const speed = Math.hypot(o.vx, o.vy) + Math.abs(o.va) * 40;
+		o.still = speed < 40 ? o.still + dt : 0;
+		// chi e' sotto un oggetto che precipita resta schiacciato a terra, stordito
+		if (speed > 200) for (const f of foes) if (Math.hypot(f.x - o.x, f.y - o.y) < Math.max(o.w, o.h) / 2 + f.r && f.wait <= 0) { f.vy = 260; f.wait = 1.4; }
+	}
+}
+
+// ------------------------------------------------------------ Kilgore: corre, salta, rimbalza sugli oggetti
+const HW = 15, HH = 78;
+let jumpWas = false;
+function heroPoly() {
+	return [{x: hero.x - HW, y: hero.y - HH}, {x: hero.x + HW, y: hero.y - HH}, {x: hero.x + HW, y: hero.y}, {x: hero.x - HW, y: hero.y}];
+}
+
+function hurtHero(o, dmg) {
+	if (hero.hurt > 0 || state === 'dead' || state === 'burst') return;
+	hero.hurt = 1.25; hero.hits++; hero.hp = Math.max(0, hero.hp - dmg);
+	hero.vx = (hero.x < o.x ? -1 : 1) * 380; hero.vy = -260; hero.ground = false;
+	shake = 22; tone(240, 50, 0.4, 0.3, 'sawtooth');
+	flash(hero.x, hero.y - 40, 220, '255,60,50', 0.5);
+	dust(hero.x, hero.y - 40, 26, '#8c1c1c', 280);
+	// il colpo gli fa perdere la presa: la bolla risputa
+	spit(); spit(); if (dmg >= 18) spit();
+	if (hero.hp <= 0) {
+		state = 'dead'; stateT = 0; deaths++; shake = 30; tears = [];
+		while (held.length) spit();
+		tone(180, 28, 1.8, 0.45, 'sawtooth');
+		flash(bubble.x, bubble.y, 600, '255,50,40', 1.4);
+	}
+}
+
+// ------------------------------------------------------------ lo stormo attacca, e si fa piu' feroce man mano
+const DIVE_DMG = {pip: 12, arpia: 20, teschio: 28};
+function attacks(dt) {
+	attackT -= dt;
+	if (attackT <= 0) {
+		const fury = clamp(eaten / 120, 0, 1);
+		attackT = rnd(0.7, 1.0) - fury * 0.35;
+		const ready = foes.filter(f => f.x > 20 && f.x < W - 20 && f.y > 20 && f.y < 540 && f.wait <= 0 && !f.warn && !f.dive
+			&& Math.hypot(f.x - bubble.x, f.y - bubble.y) > bubble.r + 60);
+		for (let n = 1 + Math.floor(fury * 2.5); n > 0 && ready.length; n--) {
+			const f = ready.splice(Math.floor(Math.random() * ready.length), 1)[0];
+			f.warn = f.kind === 'teschio' ? 0.9 : 0.65;
+			tone(f.kind === 'pip' ? 900 : 420, 700, 0.18, 0.06, 'square');
+		}
+	}
+	for (const f of foes) if (f.kind === 'teschio' && !f.warn && !f.dive && f.wait <= 0 && (f.rage = (f.rage ?? 1.5) - dt) <= 0) { f.rage = 1.6; f.warn = 0.8; }
+	for (let i = tears.length - 1; i >= 0; i--) {
+		const k = tears[i];
+		if (!k) continue;
+		k.x += k.vx * dt; k.y += k.vy * dt;
+		// la bolla le ingoia: metterla in mezzo e' la difesa
+		if (Math.hypot(k.x - bubble.x, k.y - bubble.y) < bubble.r) { tears.splice(i, 1); dust(k.x, k.y, 6, '#9fb8c8', 90); continue; }
+		if (Math.abs(k.x - hero.x) < HW + 6 && k.y > hero.y - HH && k.y < hero.y && hero.hurt <= 0) { tears.splice(i, 1); hurtHero(k, 11); continue; }
+		if (things.some(o => collide(poly(o), [{x: k.x - 4, y: k.y - 4}, {x: k.x + 4, y: k.y - 4}, {x: k.x + 4, y: k.y + 4}, {x: k.x - 4, y: k.y + 4}])) || k.y > GROUND) {
+			tears.splice(i, 1); dust(k.x, Math.min(k.y, GROUND), 8, '#7fd8cc', 130); flash(k.x, Math.min(k.y, GROUND), 50, '110,230,210', 0.2);
+		}
+	}
+}
+
+function strike(f) {
+	const dx = hero.x + hero.vx * 0.25 - f.x, dy = hero.y - 40 - f.y, d = Math.hypot(dx, dy) || 1;
+	if (f.kind in DIVE_DMG) { f.vx = dx / d * 560; f.vy = dy / d * 560; f.dive = Math.min(1.6, d / 560 + 0.25); tone(300, 90, 0.35, 0.1, 'sawtooth'); }
+	const shots = f.kind === 'occhio' ? [0] : f.kind === 'grosso' ? [-0.28, 0, 0.28] : f.kind === 'teschio' ? [-0.5, -0.25, 0, 0.25, 0.5] : [];
+	for (const off of shots) {
+		const a = Math.atan2(dy, dx) + off;
+		tears.push({x: f.x, y: f.y + f.r * 0.5, vx: Math.cos(a) * 330, vy: Math.sin(a) * 330});
+	}
+}
+
+function stepHero(dt, move, jump) {
+	const pressed = jump && !jumpWas; jumpWas = jump;
+	hero.hurt -= dt; hero.squash *= Math.exp(-dt * 9);
+	const control = state !== 'dead' && hero.hurt < 0.9 ? 1 : 0;
+	hero.vx += ((move * 360 * control) - hero.vx) * Math.min(1, dt * (hero.ground ? 12 : 4));
+	if (move) hero.face = Math.sign(move);
+	if (pressed && hero.ground && control) { hero.vy = -560; hero.ground = false; tone(180, 320, 0.12, 0.08, 'triangle'); }
+	hero.vy += G * dt;
+	const fall = hero.vy;
+	hero.x = clamp(hero.x + hero.vx * dt, HW, W - HW);
+	hero.y += hero.vy * dt;
+	hero.ground = false;
+	if (hero.y >= GROUND) { if (fall > 300) { hero.squash = 1; dust(hero.x, GROUND, 8, '#6b5f55', 90); } hero.y = GROUND; hero.vy = 0; hero.ground = true; }
+	for (const o of things) {
+		const c = collide(poly(o), heroPoly());
+		if (!c) continue;
+		const n = c.n;      // dall'oggetto verso Kilgore
+		const p = {x: c.pts.reduce((v, q) => v + q.p.x, 0) / c.pts.length, y: c.pts.reduce((v, q) => v + q.p.y, 0) / c.pts.length};
+		const ovy = o.vy + o.va * (p.x - o.x);
+		if (n.y > 0.35 && ovy > 190 && hero.hurt <= 0 && p.y < hero.y - HH * 0.45) { hurtHero(o, 20); o.vy *= 0.4; continue; }
+		hero.x += n.x * c.depth; hero.y = Math.min(GROUND, hero.y + n.y * c.depth);
+		if (n.y < -0.5) {
+			const down = fall - ovy;
+			if (down > 240) {
+				// trampolino: piu' forte cadi, piu' vai in alto; tenendo il salto ancora di piu'
+				hero.vy = -clamp(down * 0.75 + (jump ? 520 : 260), 460, 1080);
+				hero.squash = 1; hero.bounces++;
+				// l'oggetto accusa la spinta e si muove sotto i piedi
+				const rb = sub(p, o), j = Math.min(down, 900) * 0.28;
+				o.vy += j * o.im; o.va += rb.x * j * o.ii;
+				flash(p.x, p.y, 150, '180,150,255', 0.3); ring(p.x, p.y, 380, '180,150,255', 0.3);
+				dust(p.x, p.y, 16, '#c9a6ff', 200); tone(120, 520, 0.22, 0.18, 'sine');
+			} else {
+				hero.vy = Math.min(0, o.vy); hero.ground = true;
+				if (pressed && control) { hero.vy = -560; hero.ground = false; }
+			}
+		} else if (n.y > 0.5) {
+			hero.vy = Math.max(hero.vy, 0);
+		} else {
+			o.vx -= n.x * 260 * dt * o.im;      // di fianco lo si spinge
+			hero.vx = 0;
+		}
+	}
+}
+
+function input() {
+	const pad = navigator.getGamepads && [...navigator.getGamepads()].find(p => p);
+	let move = (keys.d || keys.D ? 1 : 0) - (keys.a || keys.A ? 1 : 0);
+	let jump = !!(keys[' '] || keys.w || keys.W);
+	if (pad) {
+		if (Math.abs(pad.axes[0]) > 0.25) move = pad.axes[0];
+		jump = jump || pad.buttons[0].pressed;
+	}
+	return {move, jump, pad};
+}
+
+// ------------------------------------------------------------ il passo
+let auto = null;
+function step(dt) {
+	t += dt; stateT += dt;
+	comboT -= dt; shake *= Math.exp(-dt * 7); bubble.pulse *= Math.exp(-dt * 6);
+	for (const b of bits) { b.life -= dt; b.x += b.vx * dt; b.y += b.vy * dt; b.vy += 80 * dt; }
+	bits = bits.filter(b => b.life > 0);
+	stepThings(dt);
+	const inp = auto || input();
+	stepHero(dt, inp.move, inp.jump);
+	for (const f of flashes) f.life -= dt;
+	flashes = flashes.filter(f => f.life > 0);
+	for (const k of rings) { k.life -= dt; k.r += k.speed * dt; }
+	rings = rings.filter(k => k.life > 0);
+	for (const h of held) { h.age += dt; h.a += h.spin * dt; h.d = Math.max(0.12, h.d - dt * 0.02); }
+	if (state === 'play') play(dt);
+	else if (state === 'dead') {
+		for (const f of foes) { f.x += f.vx * dt; f.y += f.vy * dt; f.vy -= 120 * dt; }
+		bubble.r = Math.max(0, bubble.r - dt * 40);
+		if (stateT > 3.2) reset();
+	}
+	else if (state === 'collapse') {
+		bubble.r = Math.max(5, bubble.r - dt * bubble.r * 2.6);
+		shake = Math.max(shake, 5 * stateT);
+		if (stateT > 1.7) {
+			state = 'burst'; stateT = 0; shake = 30; held = [];
+			tone(220, 22, 1.8, 0.5, 'sawtooth');
+			dust(bubble.x, bubble.y, 240, '#cfd8e6', 620);
+			dust(bubble.x, bubble.y, 90, '#c9a6ff', 380);
+			ring(bubble.x, bubble.y, 1500, '230,220,255', 1.0);
+			ring(bubble.x, bubble.y, 800, '170,130,255', 1.5);
+			flash(bubble.x, bubble.y, 900, '200,180,255', 2.4);
+		}
+	}
+	if (droneGain) {
+		droneGain.gain.value = state === 'burst' ? 0 : 0.02 + bubble.r * 0.00016;
+		drone.frequency.value = 120 - bubble.r * 0.45;
+	}
+}
+
+function play(dt) {
+	// la bolla segue il gesto, piu' pesante quando e' grossa
+	const kx = (keys.ArrowRight ? 1 : 0) - (keys.ArrowLeft ? 1 : 0);
+	const ky = (keys.ArrowDown ? 1 : 0) - (keys.ArrowUp ? 1 : 0);
+	aim.x += kx * 620 * dt; aim.y += ky * 620 * dt;
+	const pad = navigator.getGamepads && [...navigator.getGamepads()].find(p => p);
+	if (pad) {
+		if (Math.abs(pad.axes[2]) > 0.2) aim.x += pad.axes[2] * 700 * dt;
+		if (Math.abs(pad.axes[3]) > 0.2) aim.y += pad.axes[3] * 700 * dt;
+	}
+	aim.x = clamp(aim.x, 0, W); aim.y = clamp(aim.y, 40, GROUND - 60);
+	const stiff = 90 - bubble.r * 0.35;
+	bubble.vx += ((aim.x - bubble.x) * stiff - bubble.vx * 13) * dt;
+	bubble.vy += ((aim.y - bubble.y) * stiff - bubble.vy * 13) * dt;
+	bubble.x += bubble.vx * dt; bubble.y += bubble.vy * dt;
+
+	// il digiuno la consuma, e perdendo corpo risputa chi aveva preso
+	fed += dt;
+	if (fed > STARVE && bubble.r > R_MIN) {
+		const last = held[held.length - 1];
+		bubble.area = Math.max(R_MIN * R_MIN, bubble.area - 520 * dt);
+		if (last && fed > STARVE + 1.0) { fed = STARVE + 0.3; spit(); }
+	}
+	bubble.r += (Math.sqrt(bubble.area) - bubble.r) * Math.min(1, dt * 8);
+
+	spawnT -= dt;
+	if (spawnT <= 0 && queue.length && foes.length < 18) { spawn(queue.shift()); spawnT = foes.length < 8 ? 0.15 : 0.45; }
+	if (!queue.length && !skullOut && foes.length === 0) { skullOut = true; spawn('teschio'); shake = 14; tone(70, 40, 1.4, 0.4, 'sawtooth'); }
+
+	// il teschio chiede una bolla grossa: se si e' consumata, arrivano altri occhi a nutrirla
+	if (skullOut && bubble.r < KINDS.teschio.need && !queue.length && foes.length < 6) queue.push('occhio', 'occhio', 'grosso');
+
+	attacks(dt);
+	const lure = things.find(o => o.still > 0.3 && o.kind === 'tv');
+	for (let i = foes.length - 1; i >= 0; i--) {
+		const f = foes[i];
+		f.age += dt; f.wait -= dt; f.turn -= dt;
+		if (f.turn <= 0) {
+			f.turn = rnd(1.2, 3);
+			f.tx = rnd(90, W - 90); f.ty = rnd(70, 500);
+			if (lure && Math.random() < 0.5) { f.tx = lure.x + rnd(-90, 90); f.ty = lure.y - rnd(40, 130); }
+		}
+		let dx = bubble.x - f.x, dy = bubble.y - f.y;
+		const d = Math.hypot(dx, dy) || 1; dx /= d; dy /= d;
+		const small = bubble.r >= f.need;
+		if (f.warn > 0) {
+			// il preavviso: si ferma, trema e si accende di rosso
+			f.warn -= dt; f.vx *= 1 - dt * 6; f.vy *= 1 - dt * 6; f.x += rnd(-2.5, 2.5);
+			if (f.warn <= 0) { f.warn = 0; strike(f); }
+		} else if (f.dive > 0) {
+			f.dive = Math.max(0, f.dive - dt);
+			if (Math.hypot(f.x - hero.x, f.y - (hero.y - 40)) < f.r * 0.7 + 22) { hurtHero(f, DIVE_DMG[f.kind]); f.dive = 0; f.vy = -260; f.turn = 0; }
+			if (f.y > GROUND - f.r) { f.y = GROUND - f.r; f.vy = -240; f.dive = 0; }
+		} else if (f.wait <= 0) {
+			const ux = f.tx - f.x, uy = f.ty - f.y, u = Math.hypot(ux, uy) || 1;
+			f.vx += (ux / u * f.speed - f.vx) * dt * 2;
+			f.vy += (uy / u * f.speed + Math.sin(t * 4 + f.phase) * 40 - f.vy) * dt * 2;
+		}
+		// il risucchio: tira da lontano, tanto piu' forte quanto piu' si e' vicini
+		const reach = bubble.r * 1.5 + 80;
+		if (small && d < reach && f.wait <= 0 && !f.warn && !f.dive) {
+			const pull = Math.pow(1 - d / reach, 0.6) * 2600;
+			f.vx += dx * pull * dt - dy * pull * 0.35 * dt;
+			f.vy += dy * pull * dt + dx * pull * 0.35 * dt;
+		}
+		// aree insegna: le scariche rallentano chi passa vicino
+		for (const o of things) if (o.still > 0.3 && o.kind === 'insegna' && Math.hypot(f.x - o.x, f.y - o.y) < 190) { f.vx *= 1 - dt * 3; f.vy *= 1 - dt * 3; }
+		f.x += f.vx * dt; f.y += f.vy * dt;
+		if (f.wait > 0 && f.y > GROUND - f.r) { f.y = GROUND - f.r; f.vx *= 0.9; f.vy = 0; }
+		if (small && d < bubble.r + f.r * 0.25 && f.wait <= 0.4) { foes.splice(i, 1); swallow(f); }
+		else if (!small && d < bubble.r + f.r * 0.8 && f.wait <= 0) {
+			// troppo grosso: ci rimbalza sopra e ne strappa un morso
+			f.vx = -dx * 420; f.vy = -dy * 420; f.wait = 0.9;
+			shake = 9; tone(60, 190, 0.18, 0.22, 'square'); dust(f.x + dx * f.r, f.y + dy * f.r, 18, '#8d6ab8', 220);
+			spit(); spit();
+		}
+	}
+	if (state === 'play' && skullOut && foes.length === 0 && queue.length === 0) { state = 'collapse'; stateT = 0; tone(60, 420, 1.7, 0.25, 'sawtooth'); }
+}
+
+// ------------------------------------------------------------ disegno
+const stars = Array.from({length: 90}, () => [rnd(0, W), rnd(0, 380), rnd(0.5, 1.6)]);
+const trees = Array.from({length: 14}, (_, i) => [i * 100 + rnd(-30, 30), rnd(90, 210), rnd(-18, 18)]);
+
+function background() {
+	const sky = g.createLinearGradient(0, 0, 0, GROUND);
+	sky.addColorStop(0, '#0b0a12'); sky.addColorStop(0.7, '#2b2c3a'); sky.addColorStop(1, '#15151d');
+	g.fillStyle = sky; g.fillRect(-40, -40, W + 80, H + 80);
+	g.fillStyle = '#7d7a88'; for (const s of stars) g.fillRect(s[0], s[1], s[2], s[2]);
+	g.fillStyle = '#14131b';
+	g.beginPath(); g.moveTo(-40, GROUND - 60);
+	for (let x = -40; x <= W + 40; x += 80) g.lineTo(x, GROUND - 90 - 45 * Math.sin(x * 0.006) - 18 * Math.sin(x * 0.023));
+	g.lineTo(W + 40, H); g.lineTo(-40, H); g.fill();
+	g.strokeStyle = '#08070b';
+	for (const [x, h, lean] of trees) {
+		g.lineWidth = 9; g.beginPath(); g.moveTo(x, GROUND); g.lineTo(x + lean, GROUND - h); g.stroke();
+		g.lineWidth = 3;
+		for (let k = 0; k < 4; k++) {
+			const y = GROUND - h * (0.45 + k * 0.17), s = k % 2 ? 1 : -1, bx = x + lean * (0.45 + k * 0.17);
+			g.beginPath(); g.moveTo(bx, y); g.lineTo(bx + s * 26, y - 22); g.lineTo(bx + s * 44, y - 24); g.stroke();
+		}
+	}
+	g.fillStyle = '#0a090e'; g.fillRect(-40, GROUND, W + 80, H);
+}
+
+function wings(r, flap, col) {
+	g.fillStyle = col;
+	for (const s of [-1, 1]) {
+		g.beginPath(); g.moveTo(s * r * 0.7, -r * 0.2);
+		g.lineTo(s * r * 2.3, -r * 0.9 - flap * r); g.lineTo(s * r * 1.9, -r * 0.1 - flap * r * 0.4);
+		g.lineTo(s * r * 1.7, r * 0.45 - flap * r * 0.2); g.lineTo(s * r * 1.15, r * 0.15); g.lineTo(s * r * 0.7, r * 0.4); g.fill();
+	}
+}
+
+// "old": 0 vivo, 1 solo ossa (dentro la bolla il tempo corre)
+function creature(kind, r, phase, old) {
+	const flap = Math.sin(t * 11 + phase) * 0.5;
+	const mix = (a, b) => `rgb(${a.map((v, i) => Math.round(v + (b[i] - v) * old)).join(',')})`;
+	if (kind === 'pip') {
+		wings(r, flap * 1.4, mix([30, 22, 40], [90, 84, 70]));
+		g.beginPath(); g.arc(0, 0, r * 0.6, 0, TAU); g.fill();
+	} else if (kind === 'arpia') {
+		wings(r, flap, mix([52, 38, 46], [96, 90, 76]));
+		g.beginPath(); g.ellipse(0, r * 0.2, r * 0.45, r * 0.9, 0, 0, TAU); g.fill();
+		g.fillStyle = mix([150, 130, 126], [168, 160, 134]); g.beginPath(); g.arc(0, -r * 0.62, r * 0.34, 0, TAU); g.fill();
+		g.fillStyle = '#d8402a'; g.fillRect(-r * 0.18, -r * 0.68, 4, 4); g.fillRect(r * 0.08, -r * 0.68, 4, 4);
+	} else if (kind === 'teschio') {
+		wings(r, flap * 0.5, '#17121c');
+		g.fillStyle = mix([196, 186, 152], [120, 112, 92]);
+		g.beginPath(); g.arc(0, -r * 0.12, r * 0.88, 0, TAU); g.fill(); g.fillRect(-r * 0.45, r * 0.45, r * 0.9, r * 0.42);
+		g.fillStyle = '#12090a';
+		for (const s of [-1, 1]) { g.beginPath(); g.arc(s * r * 0.34, -r * 0.1, r * 0.24, 0, TAU); g.fill(); }
+		g.fillStyle = '#e0502c'; for (const s of [-1, 1]) g.fillRect(s * r * 0.34 - 4, -r * 0.12, 8, 8);
+		g.fillStyle = '#12090a'; for (let k = -2; k <= 2; k++) g.fillRect(k * r * 0.17 - 2, r * 0.55, 4, r * 0.3);
+	} else {
+		wings(r, flap, mix([24, 20, 28], [96, 90, 76]));
+		g.fillStyle = mix([200, 192, 174], [140, 132, 108]); g.beginPath(); g.arc(0, 0, r, 0, TAU); g.fill();
+		g.fillStyle = mix([120, 30, 24], [30, 20, 16]); g.beginPath(); g.arc(0, r * 0.1, r * 0.46, 0, TAU); g.fill();
+		g.fillStyle = '#0b0708'; g.beginPath(); g.arc(0, r * 0.1, r * 0.24, 0, TAU); g.fill();
+		if (kind === 'occhio') { g.fillStyle = '#0d0b10'; g.fillRect(-r * 0.75, -r * 1.15, r * 1.5, 4); g.fillRect(-r * 0.45, -r * 1.9, r * 0.9, r * 0.8); }
+	}
+}
+
+function thing(o) {
+	g.save(); g.translate(o.x, o.y); g.rotate(o.a);
+	const w = o.w, h = o.h;
+	if (o.kind === 'frigo') {
+		g.fillStyle = '#8b928c'; g.fillRect(-w / 2, -h / 2, w, h);
+		g.fillStyle = '#3d423f'; g.fillRect(-w / 2, -h * 0.14, w, 4); g.fillRect(w * 0.26, -h * 0.4, 5, 20); g.fillRect(w * 0.26, -h * 0.04, 5, 30);
+	} else if (o.kind === 'tv') {
+		g.fillStyle = '#241f1c'; g.fillRect(-w / 2, -h / 2, w, h);
+		const v = 100 + Math.random() * 90;
+		g.fillStyle = `rgb(${v * 0.8},${v},${v})`; g.fillRect(-w / 2 + 6, -h / 2 + 6, w * 0.68, h - 12);
+	} else if (o.kind === 'insegna') {
+		g.fillStyle = '#17141c'; g.fillRect(-w / 2, -h / 2, w, h);
+		g.strokeStyle = Math.random() < 0.9 ? '#e0408c' : '#4a1830'; g.lineWidth = 4; g.shadowColor = '#e0408c'; g.shadowBlur = 18;
+		g.beginPath(); g.moveTo(-w * 0.38, 6);
+		for (let k = 1; k <= 8; k++) g.lineTo(-w * 0.38 + k * w * 0.095, k % 2 ? -8 : 6);
+		g.stroke(); g.shadowBlur = 0;
+	} else {
+		g.fillStyle = '#4a2c2e';
+		g.beginPath(); g.moveTo(-w / 2, h * 0.28); g.lineTo(-w / 2, -h * 0.05); g.lineTo(-w * 0.26, -h * 0.1); g.lineTo(-w * 0.15, -h / 2);
+		g.lineTo(w * 0.22, -h / 2); g.lineTo(w * 0.36, -h * 0.08); g.lineTo(w / 2, 0); g.lineTo(w / 2, h * 0.28); g.fill();
+		g.fillStyle = '#0c0b10'; for (const s of [-1, 1]) { g.beginPath(); g.arc(s * w * 0.3, h * 0.3, h * 0.2, 0, TAU); g.fill(); }
+		g.fillStyle = '#151a22'; g.fillRect(-w * 0.12, -h * 0.42, w * 0.3, h * 0.3);
+	}
+	g.restore();
+}
+
+function kilgore() {
+	const x = hero.x, y = hero.y;
+	g.save(); g.translate(x, y);
+	g.scale(hero.face * (1 + hero.squash * 0.18), 1 - hero.squash * 0.2);
+	if (state === 'dead' && hero.ground) { g.translate(0, -12); g.rotate(-1.45); }
+	if (hero.hurt > 0 && Math.floor(t * 16) % 2) g.globalAlpha = 0.35;
+	const run = hero.ground ? Math.sin(t * 15) * clamp(Math.abs(hero.vx) / 360, 0, 1) : 0.6;
+	g.fillStyle = '#0d0a12';
+	g.fillRect(-11 + run * 9, -16, 7, 16); g.fillRect(5 - run * 9, -16, 7, 16);
+	g.strokeStyle = 'rgba(205,185,255,0.8)'; g.lineWidth = 2;
+	g.beginPath(); g.moveTo(-22 - Math.abs(hero.vx) * 0.03, -9); g.lineTo(-11, -56); g.lineTo(12, -56); g.lineTo(20, -9); g.closePath(); g.fill(); g.stroke();
+	g.fillStyle = hero.hurt > 1.1 ? '#d8402a' : '#6a252b'; g.fillRect(-13, -48, 6, 38);
+	g.fillStyle = '#0d0a12'; g.beginPath(); g.arc(0, -64, 11, 0, TAU); g.fill();
+	g.beginPath(); g.moveTo(-17, -68); g.lineTo(-2, -98); g.lineTo(17, -68); g.closePath(); g.fill(); g.stroke();
+	g.fillStyle = '#e8d8ff'; g.fillRect(3, -66, 3, 3);
+	g.restore();
+	if (state === 'play' || state === 'collapse') {
+		// il filo che lo lega alla bolla
+		g.save(); g.globalCompositeOperation = 'lighter';
+		for (const [w, alpha, sway] of [[7, 0.07, 6], [2, 0.5, 9]]) {
+			g.strokeStyle = `rgba(165,130,255,${alpha})`; g.lineWidth = w; g.beginPath(); g.moveTo(x, y - 52);
+			for (let k = 1; k <= 14; k++) {
+				const u = k / 14, wob = Math.sin(t * 9 + k) * sway * Math.sin(u * Math.PI);
+				g.lineTo(x + (bubble.x - x) * u + wob, y - 52 + (bubble.y - y + 52) * u);
+			}
+			g.stroke();
+		}
+		g.restore();
+	}
+}
+
+// ------------------------------------------------------------ le luci: buio vero, rotto da cio' che brilla
+const dark = document.createElement('canvas'); dark.width = W; dark.height = H;
+const dg = dark.getContext('2d');
+
+function lights() {
+	const out = [];
+	if (state !== 'burst') out.push({x: bubble.x, y: bubble.y, r: 190 + bubble.r * 2.4, col: '150,110,255', k: 0.30 + bubble.pulse * 0.25});
+	out.push({x: hero.x, y: hero.y - 45, r: 140, col: '170,150,220', k: 0.2});
+	for (const o of things) {
+		if (o.kind === 'insegna') out.push({x: o.x, y: o.y, r: 220, col: '255,60,150', k: Math.random() < 0.92 ? 0.34 : 0.06});
+		if (o.kind === 'tv') out.push({x: o.x, y: o.y, r: 170, col: '120,220,220', k: 0.22 + Math.random() * 0.14});
+		if (o.kind === 'auto') {
+			const c = Math.cos(o.a), n = Math.sin(o.a);
+			out.push({x: o.x + 92 * c - 12 * n, y: o.y + 92 * n + 12 * c, r: 150, col: '255,220,150', k: 0.3, beam: o.a});
+		}
+		if (o.kind === 'frigo') out.push({x: o.x, y: o.y, r: 110, col: '210,235,255', k: 0.14});
+	}
+	for (const f of flashes) out.push({x: f.x, y: f.y, r: f.r, col: f.col, k: 0.7 * f.life / f.max});
+	return out;
+}
+
+function radial(ctx, x, y, r, inner, outer) {
+	const v = ctx.createRadialGradient(x, y, 0, x, y, r);
+	v.addColorStop(0, inner); v.addColorStop(1, outer);
+	ctx.fillStyle = v; ctx.beginPath(); ctx.arc(x, y, r, 0, TAU); ctx.fill();
+}
+
+function drawLights() {
+	const all = lights();
+	// il velo di buio, bucato dalle luci
+	dg.globalCompositeOperation = 'source-over';
+	dg.clearRect(0, 0, W, H);
+	dg.fillStyle = 'rgba(2,1,6,0.58)'; dg.fillRect(0, 0, W, H);
+	dg.globalCompositeOperation = 'destination-out';
+	for (const l of all) radial(dg, l.x, l.y, l.r * 1.15, `rgba(0,0,0,${clamp(l.k * 3, 0, 1)})`, 'rgba(0,0,0,0)');
+	g.drawImage(dark, 0, 0);
+	// il colore che gettano, anche per terra
+	g.save(); g.globalCompositeOperation = 'lighter';
+	for (const l of all) {
+		radial(g, l.x, l.y, l.r, `rgba(${l.col},${l.k * 0.55})`, `rgba(${l.col},0)`);
+		const near = clamp(1 - (GROUND - l.y) / (l.r * 2.2), 0, 1);
+		if (near > 0) {
+			g.save(); g.translate(l.x, GROUND + 6); g.scale(1, 0.16);
+			radial(g, 0, 0, l.r * 0.9, `rgba(${l.col},${l.k * near * 0.8})`, `rgba(${l.col},0)`);
+			g.restore();
+		}
+		if (l.beam !== undefined) {
+			g.save(); g.translate(l.x, l.y); g.rotate(l.beam);
+			const v = g.createLinearGradient(0, 0, 340, 0);
+			v.addColorStop(0, `rgba(${l.col},0.22)`); v.addColorStop(1, `rgba(${l.col},0)`);
+			g.fillStyle = v; g.beginPath(); g.moveTo(0, -5); g.lineTo(340, -70); g.lineTo(340, 70); g.lineTo(0, 5); g.fill();
+			g.restore();
+		}
+	}
+	if (state !== 'burst') {
+		// raggi che ruotano attorno alla bolla e scariche verso chi sta per esserci tirato dentro
+		const r = bubble.r;
+		for (let i = 0; i < 9; i++) {
+			const a = i / 9 * TAU + t * 0.35, len = r * (1.9 + 0.7 * Math.sin(t * 2 + i * 2.4)) + 40;
+			g.save(); g.translate(bubble.x, bubble.y); g.rotate(a);
+			const v = g.createLinearGradient(r, 0, len, 0);
+			v.addColorStop(0, `rgba(150,120,255,${state === 'collapse' ? 0.4 : 0.11})`); v.addColorStop(1, 'rgba(150,120,255,0)');
+			g.fillStyle = v; g.beginPath(); g.moveTo(r * 0.95, -4); g.lineTo(len, -16); g.lineTo(len, 16); g.lineTo(r * 0.95, 4); g.fill();
+			g.restore();
+		}
+		const reach = r * 1.5 + 80;
+		for (const f of foes) {
+			const d = Math.hypot(f.x - bubble.x, f.y - bubble.y);
+			if (r < f.need || d > reach || d < r) continue;
+			g.strokeStyle = `rgba(185,170,255,${0.75 * (1 - d / reach) + 0.1})`; g.lineWidth = 1.6; g.beginPath();
+			const sx = bubble.x + (f.x - bubble.x) / d * r, sy = bubble.y + (f.y - bubble.y) / d * r;
+			g.moveTo(sx, sy);
+			for (let k = 1; k < 6; k++) g.lineTo(sx + (f.x - sx) * k / 6 + rnd(-9, 9), sy + (f.y - sy) * k / 6 + rnd(-9, 9));
+			g.lineTo(f.x, f.y); g.stroke();
+		}
+	}
+	for (const k of rings) {
+		g.strokeStyle = `rgba(${k.col},${k.life / k.max})`; g.lineWidth = 3 + 14 * k.life / k.max;
+		g.beginPath(); g.arc(k.x, k.y, k.r, 0, TAU); g.stroke();
+	}
+	for (const b of bits) if (b.col !== '#6b5f55' && b.col !== '#8c1c1c') {
+		g.globalAlpha = clamp(b.life, 0, 1) * 0.5; g.fillStyle = b.col;
+		g.fillRect(b.x - b.s, b.y - b.s, b.s * 3, b.s * 3);
+	}
+	g.restore();
+}
+
+function drawBubble() {
+	const r = bubble.r * (1 + bubble.pulse * 0.09);
+	const starving = fed > STARVE && state === 'play';
+	g.save(); g.translate(bubble.x, bubble.y);
+	const halo = g.createRadialGradient(0, 0, r * 0.7, 0, 0, r * 1.9);
+	halo.addColorStop(0, 'rgba(130,100,210,0.30)'); halo.addColorStop(1, 'rgba(130,100,210,0)');
+	g.fillStyle = halo; g.beginPath(); g.arc(0, 0, r * 1.9, 0, TAU); g.fill();
+	const body = g.createRadialGradient(0, 0, 0, 0, 0, r);
+	body.addColorStop(0, 'rgba(4,2,10,0.96)'); body.addColorStop(0.75, 'rgba(24,16,48,0.82)'); body.addColorStop(1, 'rgba(120,110,190,0.45)');
+	g.fillStyle = body; g.beginPath(); g.arc(0, 0, r, 0, TAU); g.fill();
+	for (const h of held) {
+		g.save(); g.translate(Math.cos(h.a) * h.d * r, Math.sin(h.a) * h.d * r); g.rotate(h.a * 0.6);
+		g.globalAlpha = clamp(1 - h.age * 0.035, 0.35, 0.9);
+		const k = clamp(r / 130, 0.4, 0.8); g.scale(k, k);
+		creature(h.kind, h.r, h.a, clamp(h.age / 4, 0, 1));
+		g.restore();
+	}
+	// l'orlo: cerchi che tremano, come aria piegata
+	for (let k = 0; k < 3; k++) {
+		g.strokeStyle = `rgba(190,175,255,${(starving ? 0.25 + 0.2 * Math.sin(t * 22) : 0.55) - k * 0.15})`;
+		g.lineWidth = 2.5 - k * 0.7; g.beginPath();
+		for (let i = 0; i <= 48; i++) {
+			const a = i / 48 * TAU, rr = r + k * 6 + Math.sin(a * 5 + t * (3 + k) + k) * (starving ? 6 : 2.4);
+			i ? g.lineTo(Math.cos(a) * rr, Math.sin(a) * rr) : g.moveTo(rr, 0);
+		}
+		g.stroke();
+	}
+	// le lancette, al centro, girano sempre piu' in fretta
+	g.strokeStyle = 'rgba(220,210,255,0.4)'; g.lineWidth = 2;
+	for (const [len, sp] of [[0.55, 1], [0.36, 0.16]]) {
+		const a = t * sp * (1 + r / 22);
+		g.beginPath(); g.moveTo(0, 0); g.lineTo(Math.cos(a) * r * len, Math.sin(a) * r * len); g.stroke();
+	}
+	g.restore();
+}
+
+function draw() {
+	g.save();
+	g.translate(rnd(-shake, shake), rnd(-shake, shake));
+	background();
+	for (const o of things) thing(o);
+	kilgore();
+	for (const f of foes) { g.save(); g.translate(f.x, f.y); creature(f.kind, f.r, f.phase, 0); g.restore(); }
+	if (state !== 'burst' && bubble.r > 1) drawBubble();
+	for (const b of bits) { g.globalAlpha = clamp(b.life * 1.6, 0, 1); g.fillStyle = b.col; g.fillRect(b.x, b.y, b.s, b.s); }
+	g.globalAlpha = 1;
+	drawLights();
+	g.save(); g.globalCompositeOperation = 'lighter';
+	for (const f of foes) if (f.warn > 0 || f.dive > 0) radial(g, f.x, f.y, f.r * 2.4 + (f.warn > 0 ? 14 * Math.sin(t * 30) : 0), 'rgba(255,40,30,0.6)', 'rgba(255,40,30,0)');
+	for (const k of tears) {
+		radial(g, k.x, k.y, 20, 'rgba(120,255,225,0.75)', 'rgba(120,255,225,0)');
+		g.strokeStyle = 'rgba(160,255,235,0.8)'; g.lineWidth = 5; g.beginPath(); g.moveTo(k.x, k.y); g.lineTo(k.x - k.vx * 0.045, k.y - k.vy * 0.045); g.stroke();
+	}
+	g.restore();
+	g.restore();
+	g.fillStyle = '#1a0a0c'; g.fillRect(24, 22, 204, 14);
+	g.fillStyle = '#b52a2a'; g.fillRect(26, 24, 2 * hero.hp, 10);
+	if (hero.hurt > 0.9 || state === 'dead') {
+		const v = g.createRadialGradient(W / 2, H / 2, H * 0.3, W / 2, H / 2, W * 0.65);
+		v.addColorStop(0, 'rgba(120,0,0,0)'); v.addColorStop(1, 'rgba(120,0,0,0.5)');
+		g.fillStyle = v; g.fillRect(0, 0, W, H);
+	}
+	if (state === 'dead') { g.fillStyle = `rgba(0,0,0,${clamp((stateT - 1.6) / 1.4, 0, 1)})`; g.fillRect(0, 0, W, H); }
+	if (state === 'burst' && stateT < 1.2) { g.fillStyle = `rgba(225,225,245,${Math.pow(1 - stateT / 1.2, 2)})`; g.fillRect(0, 0, W, H); }
+}
+
+// ------------------------------------------------------------ comandi e giro
+const point = e => { const b = cv.getBoundingClientRect(); aim.x = (e.clientX - b.left) / b.width * W; aim.y = (e.clientY - b.top) / b.height * H; };
+cv.addEventListener('mousemove', point);
+addEventListener('mousedown', audio);
+addEventListener('keydown', e => { audio(); keys[e.key] = true; if (e.key === 'r' || e.key === 'R') reset(); if (e.key.startsWith('Arrow') || e.key === ' ') e.preventDefault(); });
+addEventListener('keyup', e => { keys[e.key] = false; });
+addEventListener('blur', () => { keys = {}; });
+
+reset();
+// ?prova=secondi : la bolla va da sola verso la creatura piu' vicina che riesce a ingoiare (per i controlli)
+const prova = Number(new URLSearchParams(location.search).get('prova') || 0);
+let think = 0;
+function bot() {
+	const human = location.search.includes('umano');
+	let best = null, bd = 1e9;
+	for (const f of foes) {
+		const d = Math.hypot(f.x - bubble.x, f.y - bubble.y);
+		if (bubble.r >= f.need && d < bd && f.x > 0 && f.x < W) { bd = d; best = f; }
+	}
+	think -= 1 / 60;
+	if (best && (!human || think <= 0)) { think = 0.7; aim.x = best.x + (human ? rnd(-70, 70) : 0); aim.y = best.y + (human ? rnd(-70, 70) : 0); }
+	const o = things[things.length - 1];
+	const move = o && Math.abs(o.x - hero.x) > 20 ? Math.sign(o.x - hero.x) : 0;
+	auto = {move, jump: Math.floor(t * 3) % 2 === 0};
+	if (location.search.includes('schiva') || human) {
+		const near = [...tears, ...foes.filter(f => f.dive > 0)].find(k => Math.hypot(k.x - hero.x, k.y - hero.y + 40) < (human ? 90 : 150));
+		auto = near ? {move: near.x > hero.x ? -1 : 1, jump: near.y > hero.y - 70} : {move: Math.sin(t * 1.3), jump: false};
+		if (hero.x < 120) auto.move = 1; if (hero.x > W - 120) auto.move = -1;
+	}
+}
+if (prova) {
+	let done = -1;
+	for (let i = 0; i < prova * 60; i++) { bot(); step(1 / 60); if (state === 'burst' && done < 0) done = i / 60; }
+	document.title = `stato=${state} fine=${done.toFixed(0)} presi=${eaten} raggio=${bubble.r.toFixed(0)} coda=${queue.length} vivi=${foes.length} oggetti=${things.length} morti=${deaths} vita=${hero.hp} rimbalzi=${hero.bounces} colpito=${hero.hits} fermi=${things.filter(o => o.still > 0.3).length} sotto=${things.filter(o => poly(o).some(q => q.y > GROUND + 6)).length} nan=${things.some(o => !isFinite(o.x + o.y + o.a))} angoli=${things.map(o => Math.round(((o.a % TAU) + TAU) % TAU * 57.3)).join(',')}`;
+}
+let last = performance.now();
+function frame(now) {
+	const dt = Math.min(0.033, (now - last) / 1000); last = now;
+	if (!prova) step(dt);
+	draw();
+	requestAnimationFrame(frame);
+}
+draw();
+requestAnimationFrame(frame);
+</script></body></html>

@@ -1,0 +1,792 @@
+<!DOCTYPE html>
+<html lang="it"><head><meta charset="utf-8"><title>Mockup - Il duello nella palude</title>
+<style>body{margin:0;background:#050407;color:#8f8678;font:14px Georgia,serif;text-align:center}canvas{max-width:100vw;max-height:88vh;display:block;margin:0 auto}div{padding:2px 8px}</style></head><body>
+<canvas id="c" width="1280" height="720"></canvas>
+<div>A / D muovi &nbsp; W o SPAZIO salta &nbsp; S abbassati &nbsp; <b>J pugno</b> &nbsp; <b>K calcio</b> &nbsp; L para &nbsp; magie: <b>1</b> dardo <b>2</b> nova <b>3</b> fulmine <b>4</b> gelo &nbsp; R ricomincia &nbsp; (un clic accende il suono)</div>
+<div>Raffica: J J J &nbsp;&middot;&nbsp; Montante: S+J &nbsp;&middot;&nbsp; Scivolata: camminando verso di lei + K &nbsp;&middot;&nbsp; Schianto: in aria S+K &nbsp;&middot;&nbsp; Presa: J+K da vicino &nbsp;&middot;&nbsp; Riavvolgimento: L un attimo prima del colpo &nbsp;&middot;&nbsp; pad: X pugno, Y calcio, B para, A salta, LB RB LT RT magie</div>
+<script>
+"use strict";
+const cv = document.getElementById('c'), g = cv.getContext('2d');
+const W = 1280, H = 720, WATER = 590, TAU = Math.PI * 2, LEFT = 170, RIGHT = 1110, G = 2100;
+const rnd = (a, b) => a + Math.random() * (b - a);
+const clamp = (v, a, b) => Math.max(a, Math.min(b, v));
+const lerp = (a, b, k) => a + (b - a) * k;
+
+// ------------------------------------------------------------ pose chiave (gradi)
+// busto, testa, braccio avanti (spalla, gomito), braccio dietro, gamba avanti (anca, ginocchio), gamba dietro, avanti, giu, rotazione
+const P = {
+	guardia:  [8, 0,   40, 95,  15, 110,  28, -28,  -22, -18,  0, 4, 0],
+	passo:    [12, 0,  35, 90,  25, 100,  42, -60,  -34, -10,  0, 2, 0],
+	basso:    [28, -6, 50, 105, 30, 110,  78, -122, -8, -112,  0, 40, 0],
+	parata:   [-6, 8,  70, 118, 55, 128,  32, -42,  -30, -24,  -4, 12, 0],
+	salto:    [10, 0,  80, 60,  -40, 40,  70, -100, 10, -90,  0, 0, 0],
+	pugnoC:   [-12, 4, -35, 125, 55, 90,  22, -30,  -26, -20,  -8, 8, 0],
+	pugno:    [22, -4, 94, 2,   -30, 110, 44, -34,  -38, -8,  18, 8, 0],
+	pugno2C:  [-4, 2,  55, 100, -50, 120, 30, -36,  -26, -20,  0, 8, 0],
+	pugno2:   [26, -6, -20, 100, 100, -2, 46, -38,  -40, -6,  24, 10, 0],
+	bastoneC: [-30, 12, 190, 55, 175, 65, 20, -30,  -30, -30,  -14, 6, 0],
+	bastone:  [42, -14, 62, 8,  48, 20,  56, -48,  -46, -6,  34, 22, 0],
+	montC:    [40, -10, -10, 70, 40, 100, 80, -118, -4, -104,  0, 42, 0],
+	mont:     [-18, 14, 176, 8, -40, 50, 8, -6,    -16, -6,  14, -8, 0],
+	calcioC:  [-14, 4, 60, 80,  -20, 70,  95, -128, -14, -14,  -6, 4, 0],
+	calcio:   [-34, 10, 30, 60, -60, 40,  104, -4,  -20, -10,  16, 2, 0],
+	scivola:  [-62, 22, -50, 30, -80, 20, 92, -6,   20, -118,  10, 54, 0],
+	voloC:    [-10, 0, 100, 40, -60, 30,  85, -120, 20, -100,  0, 0, 0],
+	volo:     [-30, 10, -30, 40, -90, 20, 72, -4,   -30, -96,  8, 0, 0],
+	schiantoC:[-40, 20, 170, 30, 160, 40, 100, -130, 60, -120, 0, 0, -20],
+	schianto: [34, -20, 14, 20, -10, 20,  22, -6,   6, -40,  0, 0, 12],
+	presa:    [24, 0,   88, 26, 72, 40,   40, -44,  -36, -14,  14, 12, 0],
+	lancio:   [-26, 10, 160, 18, 140, 30, 30, -50,  -40, -20,  -16, 4, 0],
+	magiaC:   [-18, 6, -50, 90, 120, 40,  24, -32,  -28, -22,  -8, 10, 0],
+	magia:    [14, -4, 96, 2,   84, 14,   40, -40,  -36, -10,  12, 10, 0],
+	cielo:    [-10, 16, 178, 4, 150, 20,  22, -26,  -24, -16,  0, 2, 0],
+	esplodeC: [46, -22, 20, 130, 10, 130, 76, -112, -6, -100,  0, 38, 0],
+	esplode:  [-16, 18, 120, 10, -120, 10, 30, -20, -30, -20,  0, -4, 0],
+	testa:    [-26, -34, -20, 40, -40, 30, 22, -30, -30, -30,  -12, 6, 0],
+	pancia:   [44, 20,  10, 60, -10, 50,  34, -56,  -20, -40,  -16, 20, 0],
+	vola:     [-48, -26, -130, 20, -160, 30, 60, -50, 30, -60,  0, 0, -34],
+	terra:    [-8, -10, -150, 10, -170, 10, 16, -14, -4, -8,  0, 66, -84],
+	tuffoLama:[-34, 8, 185, 40, -60, 50,  28, -40,  -30, -30,  -10, 6, 0],
+	taglio:   [36, -10, 40, 12, -70, 40,  52, -44,  -42, -8,  30, 18, 0],
+	rovescioC:[24, -8,  -30, 40, 60, 80,  46, -50,  -34, -14,  8, 14, 0],
+	rovescio: [-14, 8,  150, 6, -50, 60,  36, -30,  -36, -14,  20, 4, 0],
+	giro:     [4, 0,    92, 4,  -92, 4,   14, -16,  -14, -16,  0, 2, 0],
+};
+
+// ------------------------------------------------------------ le mosse
+// k: [istante, posa]; hit: finestre [da, a]; reach in px; hy: altezza del colpo; stop: fermo all'impatto
+const M = {
+	pugno1:  {k: [[0, 'guardia'], [0.06, 'pugnoC'], [0.11, 'pugno'], [0.2, 'pugno'], [0.3, 'guardia']], hit: [[0.09, 0.17]], dmg: 4, reach: 105, hy: 118, push: 110, stop: 0.045, trail: 'mano', snd: 300, next: 'pugno2', from: 0.13, react: 'testa'},
+	pugno2:  {k: [[0, 'pugno'], [0.07, 'pugno2C'], [0.12, 'pugno2'], [0.22, 'pugno2'], [0.32, 'guardia']], hit: [[0.1, 0.18]], dmg: 5, reach: 110, hy: 104, push: 130, stop: 0.055, trail: 'mano2', snd: 260, next: 'bastone', from: 0.14, react: 'pancia'},
+	bastone: {k: [[0, 'pugno2'], [0.15, 'bastoneC'], [0.22, 'bastone'], [0.4, 'bastone'], [0.55, 'guardia']], hit: [[0.19, 0.27]], dmg: 11, reach: 155, hy: 95, push: 520, lift: 430, stop: 0.14, trail: 'punta', snd: 140, heavy: true},
+	montante:{k: [[0, 'guardia'], [0.1, 'montC'], [0.17, 'mont'], [0.36, 'mont'], [0.52, 'guardia']], hit: [[0.13, 0.22]], dmg: 9, reach: 122, hy: 130, tall: 90, push: 60, lift: 900, stop: 0.12, trail: 'mano', snd: 180, column: true},
+	calcio:  {k: [[0, 'guardia'], [0.13, 'calcioC'], [0.2, 'calcio'], [0.32, 'calcio'], [0.46, 'guardia']], hit: [[0.17, 0.26]], dmg: 9, reach: 135, hy: 95, push: 360, stop: 0.09, trail: 'piede', snd: 200, react: 'pancia'},
+	scivola: {k: [[0, 'passo'], [0.09, 'scivola'], [0.46, 'scivola'], [0.62, 'basso']], hit: [[0.08, 0.44]], dmg: 9, reach: 115, hy: 20, push: 150, lift: 560, stop: 0.1, slide: 780, snd: 120, wake: true},
+	volo:    {k: [[0, 'salto'], [0.08, 'voloC'], [0.13, 'volo'], [0.6, 'volo']], hit: [[0.1, 0.6]], dmg: 9, reach: 110, hy: 60, push: 300, stop: 0.09, trail: 'piede', snd: 240, air: true, react: 'testa'},
+	schianto:{k: [[0, 'salto'], [0.16, 'schiantoC'], [0.22, 'schianto'], [2, 'schianto']], hit: [[0.18, 2]], dmg: 14, reach: 90, hy: 20, push: 420, lift: 600, stop: 0.18, trail: 'piede', snd: 90, air: true, drop: -1500, heavy: true},
+	presa:   {k: [[0, 'guardia'], [0.12, 'presa'], [0.5, 'presa'], [0.62, 'lancio'], [0.9, 'guardia']], hit: [[0.1, 0.16]], dmg: 0, reach: 95, hy: 90, grab: true, snd: 150},
+	// magie
+	dardo:   {k: [[0, 'guardia'], [0.14, 'magiaC'], [0.2, 'magia'], [0.34, 'magia'], [0.46, 'guardia']], cast: 0.19, mana: 14, cd: 0.6, snd: 520},
+	nova:    {k: [[0, 'guardia'], [0.24, 'esplodeC'], [0.3, 'esplode'], [0.55, 'esplode'], [0.7, 'guardia']], cast: 0.29, mana: 28, cd: 2.5, snd: 80},
+	fulmine: {k: [[0, 'guardia'], [0.26, 'cielo'], [0.34, 'magia'], [0.55, 'magia'], [0.68, 'guardia']], cast: 0.33, mana: 26, cd: 2, snd: 900},
+	gelo:    {k: [[0, 'guardia'], [0.2, 'magiaC'], [0.28, 'magia'], [0.7, 'magia'], [0.82, 'guardia']], cast: 0.27, mana: 22, cd: 1.8, snd: 700},
+	// Pioggia
+	taglio:  {k: [[0, 'guardia'], [0.3, 'tuffoLama'], [0.36, 'taglio'], [0.48, 'taglio'], [0.58, 'guardia']], hit: [[0.33, 0.41]], dmg: 8, reach: 150, hy: 105, push: 200, stop: 0.08, trail: 'punta', snd: 420, next: 'rovescio', from: 0.45, react: 'testa'},
+	rovescio:{k: [[0, 'taglio'], [0.16, 'rovescioC'], [0.22, 'rovescio'], [0.36, 'rovescio'], [0.5, 'guardia']], hit: [[0.19, 0.27]], dmg: 10, reach: 150, hy: 100, push: 460, lift: 480, stop: 0.12, trail: 'punta', snd: 360},
+	ciclone: {k: [[0, 'guardia'], [0.45, 'tuffoLama'], [0.55, 'giro'], [1.5, 'giro'], [1.75, 'pancia']], hit: [[0.55, 0.65], [0.85, 0.95], [1.2, 1.3]], dmg: 5, reach: 130, hy: 90, push: 90, stop: 0.05, trail: 'punta', snd: 200, spin: true, slide: 190, react: 'pancia', both: true},
+	svanisce:{k: [[0, 'guardia'], [0.3, 'basso'], [0.75, 'basso'], [0.95, 'tuffoLama'], [1.0, 'taglio'], [1.16, 'taglio'], [1.35, 'guardia']], hit: [[0.98, 1.06]], dmg: 11, reach: 150, hy: 105, push: 380, stop: 0.1, trail: 'punta', snd: 600},
+	colonna: {k: [[0, 'guardia'], [0.5, 'cielo'], [1.0, 'cielo'], [1.2, 'guardia']], cast: 0.45, snd: 100},
+	lame:    {k: [[0, 'guardia'], [0.5, 'cielo'], [0.65, 'taglio'], [0.95, 'taglio'], [1.15, 'guardia']], cast: 0.6, snd: 500},
+};
+
+// ------------------------------------------------------------ suono
+let ac = null;
+function tone(from, to, dur, vol, type = 'sine') {
+	if (!ac) return;
+	const o = ac.createOscillator(), v = ac.createGain();
+	o.type = type;
+	o.frequency.setValueAtTime(from, ac.currentTime);
+	o.frequency.exponentialRampToValueAtTime(Math.max(20, to), ac.currentTime + dur);
+	v.gain.setValueAtTime(vol, ac.currentTime);
+	v.gain.exponentialRampToValueAtTime(0.001, ac.currentTime + dur);
+	o.connect(v).connect(ac.destination); o.start(); o.stop(ac.currentTime + dur);
+}
+let rainGain = null;
+function audio() {
+	if (ac) return;
+	ac = new AudioContext();
+	const len = ac.sampleRate * 2, buf = ac.createBuffer(1, len, ac.sampleRate), d = buf.getChannelData(0);
+	for (let i = 0; i < len; i++) d[i] = Math.random() * 2 - 1;
+	const src = ac.createBufferSource(); src.buffer = buf; src.loop = true;
+	const lp = ac.createBiquadFilter(); lp.type = 'lowpass'; lp.frequency.value = 1400;
+	rainGain = ac.createGain(); rainGain.gain.value = 0.05;
+	src.connect(lp).connect(rainGain).connect(ac.destination); src.start();
+}
+
+// ------------------------------------------------------------ stato
+let hero, foe, t, drops, bits, rings, shots, blades, columns, arcs, ghosts, stop, shake, white, dark, ice, steam, charged, end, endT, bolt, boltT, ai, stats;
+
+function fighter(x, face, hp) {
+	return {x, y: 0, vx: 0, vy: 0, face, hp, max: hp, shown: hp, move: null, mt: 0, hits: {}, stun: 0, react: 'testa', down: 0, block: false, blockT: 9, low: false,
+		pose: P.guardia.slice(), walk: 0, slow: 0, para: 0, frozen: 0, rewind: 0, gone: 0, mana: 100, cds: {}, held: 0, trail: [], flash: 0};
+}
+
+function reset() {
+	hero = fighter(420, 1, 100);
+	foe = fighter(860, -1, 140);
+	t = 0; drops = []; bits = []; rings = []; shots = []; blades = []; columns = []; arcs = []; ghosts = [];
+	stop = 0; shake = 0; white = 0; dark = 0; ice = 0; steam = 0; charged = 0; end = ''; endT = 0; bolt = 6; boltT = 0;
+	ai = {think: 0.8, go: 0, blades: 4, column: 7, vanish: 6};
+	stats = stats || {moves: {}, hits: 0};
+}
+
+// ------------------------------------------------------------ effetti
+function splash(x, y, n, force, col = '170,200,215') {
+	for (let i = 0; i < n; i++) bits.push({x: x + rnd(-14, 14), y, vx: rnd(-1, 1) * force * 0.7, vy: rnd(-1.3, -0.3) * force, life: rnd(0.3, 0.8), col, s: rnd(2, 4), g: 1600});
+}
+function sparks(x, y, n, force, col) {
+	for (let i = 0; i < n; i++) { const a = rnd(0, TAU), s = rnd(0.3, 1) * force; bits.push({x, y, vx: Math.cos(a) * s, vy: Math.sin(a) * s, life: rnd(0.2, 0.5), col, s: rnd(2, 4), g: 200, line: true}); }
+}
+function ripple(x, speed = 300, life = 0.8, y = WATER, col = '190,215,230') { rings.push({x, y, r: 8, speed, life, max: life, col}); }
+
+function startMove(f, name) {
+	if (f.stun > 0 || f.down > 0 || f.rewind > 0 || f.frozen > 0 || end) return false;
+	f.move = name; f.mt = 0; f.hits = {}; f.trail = [];
+	stats.moves[name] = (stats.moves[name] || 0) + 1;
+	tone(M[name].snd, M[name].snd * 0.5, 0.14, 0.07, 'triangle');
+	return true;
+}
+
+function hurt(who, by, m, name, hx, hy) {
+	if (end || who.down > 0.25 && who.y <= 0 || who.gone > 0) return false;
+	const way = Math.sign(who.x - by.x) || by.face;
+	// il riavvolgimento: parata all'ultimo istante contro un colpo corpo a corpo
+	if (who.block && who.blockT < 0.17 && who.face === -way && m.hit && who === hero) {
+		by.rewind = 0.55; who.flash = 0.4; stop = 0.16; white = 0.35;
+		ripple(who.x, 700, 0.5, WATER - who.y - 90, '180,150,255'); ripple(who.x, 450, 0.7, WATER - who.y - 90, '180,150,255');
+		tone(200, 900, 0.5, 0.2, 'sawtooth');
+		return false;
+	}
+	let dmg = m.dmg;
+	if (who.block && who.face === -way && !m.both) {
+		who.hp -= dmg * 0.12; who.vx = way * 180; stop = 0.04;
+		sparks(hx, hy, 8, 380, '220,230,255'); tone(900, 500, 0.08, 0.12, 'square');
+		by.mana = Math.min(100, by.mana + 3);
+	} else {
+		who.hp -= dmg; stats.hits++;
+		who.move = null; who.rewind = 0;
+		who.vx = way * (m.push || 120);
+		stop = m.stop || 0.05;
+		shake = Math.max(shake, 3 + dmg * 1.1);
+		if (m.heavy) { dark = 0.13; stop = Math.max(stop, 0.17); }
+		if (m.lift) { who.vy = m.lift; who.y = Math.max(who.y, 1); who.down = 0.6; who.stun = 0; }
+		else if (who.y > 0) { who.vy = 260; who.down = Math.max(who.down, 0.4); }
+		else { who.stun = 0.24 + dmg * 0.012; who.react = m.react || 'testa'; }
+		sparks(hx, hy, 10 + dmg * 2, 420 + dmg * 20, by === hero ? '200,170,255' : '170,220,255');
+		splash(hx, hy, 8 + dmg, 280);
+		ripple(hx, 380, 0.3, hy, '255,255,255');
+		tone(m.heavy ? 130 : 220, 40, 0.18 + dmg * 0.01, 0.22, 'square');
+		by.mana = Math.min(100, by.mana + 7);
+	}
+	if (who.hp <= 0) { who.hp = 0; finish(who); }
+	return true;
+}
+
+function finish(who) {
+	end = who === foe ? 'vinto' : 'perso'; endT = 0; stop = 0.5; dark = 0.5; shake = 24;
+	who.down = 99; who.vy = 520; who.y = Math.max(1, who.y); who.vx = Math.sign(who.x - (who === foe ? hero.x : foe.x)) * 260; who.move = null;
+	tone(300, 25, 1.6, 0.4, 'sawtooth');
+}
+
+// ------------------------------------------------------------ le magie
+function spell(name) {
+	const m = M[name];
+	if (hero.mana < m.mana || (hero.cds[name] || 0) > 0 || hero.y > 0 && name !== 'fulmine' && name !== 'dardo') return;
+	if (startMove(hero, name)) { hero.mana -= m.mana; hero.cds[name] = m.cd; }
+}
+
+function cast(f, name) {
+	const hx = f.x + f.face * 60, hy = WATER - f.y - 105;
+	if (name === 'dardo') {
+		shots.push({x: hx, y: hy, v: f.face * 900, life: 1.2});
+		sparks(hx, hy, 14, 300, '190,140,255');
+	} else if (name === 'nova') {
+		steam = 1; shake = 18; dark = 0.08;
+		for (let i = 0; i < 90; i++) bits.push({x: f.x + rnd(-40, 40), y: WATER - rnd(0, 40), vx: rnd(-520, 520), vy: rnd(-420, -40), life: rnd(0.4, 0.9), col: Math.random() < 0.5 ? '255,150,40' : '255,220,120', s: rnd(3, 7), g: 300});
+		ripple(f.x, 900, 0.35, WATER - 70, '255,160,60'); ripple(f.x, 500, 0.5, WATER, '255,160,60');
+		if (Math.abs(foe.x - f.x) < 220 && foe.y < 170) hurt(foe, f, {dmg: 16, push: 620, lift: 520, stop: 0.14, heavy: true, both: true}, name, foe.x, WATER - foe.y - 90);
+	} else if (name === 'fulmine') {
+		white = 0.5; shake = 14;
+		arcs.push({from: [hx, hy], to: [foe.x, WATER - foe.y - 90], life: 0.35, w: 5});
+		arcs.push({from: [foe.x + rnd(-60, 60), -20], to: [foe.x, WATER - foe.y - 100], life: 0.28, w: 4});
+		if (Math.abs(foe.x - f.x) < 640 && hurt(foe, f, {dmg: 10, push: 80, stop: 0.1, react: 'testa'}, name, foe.x, WATER - foe.y - 100) && foe.y <= 0 && !foe.block) {
+			foe.para = 1.1;
+		}
+		// la scarica corre sull'acqua: chi ha i piedi dentro la prende
+		charged = 0.7;
+		tone(1400, 60, 0.5, 0.3, 'sawtooth');
+	} else if (name === 'gelo') {
+		ice = 5;
+		for (let i = 0; i < 80; i++) { const a = rnd(-0.35, 0.35); bits.push({x: hx, y: hy, vx: f.face * Math.cos(a) * rnd(400, 900), vy: Math.sin(a) * rnd(400, 900), life: rnd(0.25, 0.55), col: '205,240,255', s: rnd(2, 6), g: 100}); }
+		const dx = (foe.x - f.x) * f.face;
+		if (dx > 0 && dx < 430 && foe.gone <= 0) {
+			const air = foe.y > 20;
+			if (hurt(foe, f, {dmg: air ? 13 : 7, push: 40, stop: 0.1}, name, foe.x, WATER - foe.y - 90)) {
+				foe.slow = 4;
+				if (air) { foe.vy = -1100; foe.down = 0.9; } else if (!foe.block) { foe.frozen = 0.9; foe.stun = 0; }
+			}
+		}
+	} else if (name === 'colonna') {
+		columns.push({x: hero.x, t: 0, done: false});
+	} else if (name === 'lame') {
+		for (let i = 0; i < 7; i++) blades.push({x: clamp(hero.x + (i - 3) * 95 + rnd(-20, 20), LEFT, RIGHT), y: -60 - rnd(0, 300), stuck: 0});
+	}
+}
+
+// ------------------------------------------------------------ comandi
+let keys = {}, was = {};
+const SPELL_KEYS = ['dardo', 'nova', 'fulmine', 'gelo'];
+function input() {
+	const pad = navigator.getGamepads && [...navigator.getGamepads()].find(p => p);
+	const b = i => pad ? pad.buttons[i].pressed || pad.buttons[i].value > 0.4 : false;
+	const ax = pad ? pad.axes[0] : 0, ay = pad ? pad.axes[1] : 0;
+	const now = {
+		left: !!(keys.a || keys.ArrowLeft) || ax < -0.4, right: !!(keys.d || keys.ArrowRight) || ax > 0.4,
+		down: !!(keys.s || keys.ArrowDown) || ay > 0.5, jump: !!(keys.w || keys[' '] || keys.ArrowUp) || b(0),
+		punch: !!keys.j || b(2), kick: !!keys.k || b(3), block: !!keys.l || b(1),
+		s0: !!keys['1'] || b(4), s1: !!keys['2'] || b(5), s2: !!keys['3'] || b(6), s3: !!keys['4'] || b(7),
+	};
+	const press = {};
+	for (const k in now) press[k] = now[k] && !was[k];
+	was = now;
+	return {now, press};
+}
+
+let buffer = {punch: 0, kick: 0};
+function driveHero(dt, inp) {
+	const f = hero, {now, press} = inp;
+	buffer.punch = press.punch ? 0.16 : buffer.punch - dt;
+	buffer.kick = press.kick ? 0.16 : buffer.kick - dt;
+	f.blockT = press.block ? 0 : f.blockT + dt;
+	f.block = false; f.low = false;
+	if (f.stun > 0 || f.down > 0 || f.frozen > 0 || end) return;
+	for (let i = 0; i < 4; i++) if (press['s' + i]) spell(SPELL_KEYS[i]);
+	const dir = (now.right ? 1 : 0) - (now.left ? 1 : 0);
+	if (f.move) {
+		const m = M[f.move];
+		// la raffica: premendo ancora si passa al colpo seguente
+		if (m.next && buffer.punch > 0 && f.mt >= m.from) { buffer.punch = 0; startMove(f, m.next); }
+		return;
+	}
+	const ground = f.y <= 0;
+	if (ground) {
+		f.low = now.down; f.block = now.block && !now.down;
+		const speed = ice > 0 ? 2.4 : 12;
+		f.vx = lerp(f.vx, f.low || f.block ? 0 : dir * 300, Math.min(1, dt * speed));
+		if (press.jump && !f.block) { f.vy = 800; f.y = 1; f.vx = dir * 330; splash(f.x, WATER, 14, 300); ripple(f.x); tone(260, 420, 0.12, 0.07); }
+	}
+	if (buffer.punch > 0 && buffer.kick > 0 && ground) { buffer.punch = buffer.kick = 0; startMove(f, 'presa'); return; }
+	// un istante di attesa per capire se arriva anche l'altro tasto (la presa)
+	if (buffer.punch > 0 && buffer.punch < 0.12) { buffer.punch = 0; startMove(f, ground ? (now.down ? 'montante' : 'pugno1') : 'volo'); }
+	else if (buffer.kick > 0 && buffer.kick < 0.12) {
+		buffer.kick = 0;
+		if (!ground) startMove(f, now.down ? 'schianto' : 'volo');
+		else if (dir === f.face) startMove(f, 'scivola');
+		else startMove(f, 'calcio');
+	}
+}
+
+function driveFoe(dt) {
+	const f = foe;
+	ai.blades -= dt; ai.column -= dt; ai.vanish -= dt; ai.think -= dt;
+	f.block = f.block && ai.hold > 0; ai.hold = (ai.hold || 0) - dt;
+	if (f.stun > 0 || f.down > 0 || f.frozen > 0 || f.para > 0 || f.rewind > 0 || end) { f.block = false; return; }
+	if (f.move) { const m = M[f.move]; if (m.next && f.mt >= m.from && Math.abs(hero.x - f.x) < 200) startMove(f, m.next); return; }
+	if (f.y > 0) return;
+	const d = Math.abs(hero.x - f.x);
+	const fury = f.hp < f.max * 0.5 ? 1.35 : 1;
+	// para a volte, e scansa le magie
+	if ((shots.length && Math.abs(shots[0].x - f.x) < 220 || hero.move && M[hero.move].hit && hero.mt < 0.05 && d < 190) && Math.random() < 0.16 * fury) { f.block = true; ai.hold = 0.35; }
+	if (f.block) { f.vx = 0; return; }
+	if (ai.think <= 0) {
+		ai.think = rnd(0.3, 0.75) / fury;
+		const r = Math.random();
+		if (ai.vanish <= 0 && (d > 330 || hero.move === 'nova' || hero.move === 'fulmine')) { ai.vanish = rnd(7, 10) / fury; startMove(f, 'svanisce'); f.vx = 0; }
+		else if (ai.column <= 0 && d > 200) { ai.column = rnd(6, 9) / fury; startMove(f, 'colonna'); f.vx = 0; }
+		else if (ai.blades <= 0 && d > 260) { ai.blades = rnd(7, 10) / fury; startMove(f, 'lame'); f.vx = 0; }
+		else if (d < 170) { if (r < 0.5) startMove(f, 'taglio'); else if (r < 0.65) startMove(f, 'ciclone'); else ai.go = r < 0.85 ? -1 : 0; }
+		else ai.go = r < 0.82 ? 1 : 0;
+	}
+	if (!f.move) f.vx = ai.go * f.face * 230;
+}
+
+// ------------------------------------------------------------ il passo di un lottatore
+function poseAt(m, time) {
+	const k = m.k;
+	if (time <= k[0][0]) return P[k[0][1]];
+	for (let i = 1; i < k.length; i++) if (time <= k[i][0]) {
+		let u = (time - k[i - 1][0]) / (k[i][0] - k[i - 1][0]);
+		u = 1 - Math.pow(1 - u, 3);
+		return P[k[i - 1][1]].map((v, n) => lerp(v, P[k[i][1]][n], u));
+	}
+	return P[k[k.length - 1][1]];
+}
+
+function move(f, o, dt) {
+	const speed = f.slow > 0 ? 0.55 : 1;
+	const d = dt * speed;
+	f.slow -= dt; f.para -= dt; f.flash -= dt; f.gone -= dt;
+	for (const k in f.cds) f.cds[k] -= dt;
+	f.mana = Math.min(100, f.mana + dt * 2.5);
+	f.frozen -= dt;
+	if (f.frozen > 0 || f.para > 0) { if (f.para > 0) f.vx = 0; }
+	else f.stun -= d;
+	if (f.down > 0 && f.down < 90 && f.y <= 0) f.down -= d;
+	const before = f.y;
+	if (f.y > 0 || f.vy > 0) { f.vy -= G * d * (f.move === 'schianto' && f.mt < 0.16 ? 0.15 : 1); f.y += f.vy * d; }
+	if (f.move === 'schianto' && f.mt > 0.16 && f.y > 0) f.vy = Math.min(f.vy, M.schianto.drop);
+	f.x = clamp(f.x + f.vx * d, LEFT, RIGHT);
+	if (f.y <= 0) {
+		if (before > 0) {
+			const hard = -f.vy;
+			splash(f.x, WATER, 10 + hard / 30, 220 + hard * 0.3); ripple(f.x, 260 + hard * 0.4, 0.8);
+			if (f.down > 0 && hard > 700) { f.vy = hard * 0.3; f.y = 1; shake = Math.max(shake, 7); tone(120, 40, 0.2, 0.15, 'triangle'); }
+			else {
+				f.vy = 0;
+				if (f.move === 'schianto') {
+					shake = 20; splash(f.x, WATER, 60, 620); ripple(f.x, 700, 0.8); ripple(f.x, 450, 1);
+					if (Math.abs(o.x - f.x) < 190 && o.y < 40) hurt(o, f, M.schianto, 'schianto', o.x, WATER - 30);
+					f.move = null; f.stun = 0.18; f.react = 'pancia'; tone(80, 30, 0.5, 0.35, 'sawtooth');
+				} else if (f.move === 'volo') f.move = null;
+			}
+		}
+		if (f.vy <= 0) f.y = 0;
+		if (!f.move || !M[f.move].slide) f.vx *= Math.pow(f.stun > 0 || f.down > 0 || f.move ? (ice > 0 ? 0.2 : 0.002) : 1, d);
+	}
+	if (!f.move && f.stun <= 0 && f.down <= 0 && f.y <= 0 && f.frozen <= 0) f.face = o.x >= f.x ? 1 : -1;
+	if (f.y <= 0 && Math.abs(f.vx) > 40) {
+		const old = f.walk; f.walk += Math.abs(f.vx) * d * 0.03;
+		if (Math.floor(old / Math.PI) !== Math.floor(f.walk / Math.PI)) { splash(f.x, WATER, 6, 170); ripple(f.x, 180, 0.6); }
+	}
+
+	if (f.rewind > 0) {
+		// il tempo gli torna indietro: rifa' il colpo al contrario, poi resta scoperto
+		f.rewind -= dt; f.mt = Math.max(0, f.mt - dt * 0.9);
+		if (Math.random() < 0.5) ghosts.push({pose: f.pose.slice(), x: f.x, y: f.y, face: f.face, life: 0.35, col: '170,140,255', who: f});
+		if (f.rewind <= 0) { f.move = null; f.stun = 0.9; f.react = 'testa'; }
+	} else if (f.move) {
+		const m = M[f.move], t0 = f.mt;
+		f.mt += d;
+		if (m.slide && f.mt > 0.08 && f.mt < m.k[m.k.length - 2][0]) {
+			f.vx = f.face * m.slide;
+			if (m.wake) { splash(f.x - f.face * 20, WATER, 5, 330); if (Math.random() < 0.3) ripple(f.x, 160, 0.5); }
+			if (m.spin) { f.vx = Math.sign(o.x - f.x) * m.slide; splash(f.x + rnd(-80, 80), WATER, 3, 300); o.vx += Math.sign(f.x - o.x) * 260 * d * (Math.abs(f.x - o.x) < 360 ? 1 : 0); }
+		}
+		if (f.move === 'svanisce') {
+			if (t0 < 0.28 && f.mt >= 0.28) { splash(f.x, WATER - 80, 60, 260); }
+			if (f.mt > 0.28 && f.mt < 0.9) f.gone = 0.05;
+			if (t0 < 0.9 && f.mt >= 0.9) {
+				f.x = clamp(o.x - o.face * 125, LEFT, RIGHT); f.face = o.x >= f.x ? 1 : -1; f.gone = 0;
+				splash(f.x, WATER, 50, 480); ripple(f.x, 400);
+			}
+		}
+		if (m.cast !== undefined && t0 < m.cast && f.mt >= m.cast) cast(f, f.move);
+		if (f.move) (m.hit || []).forEach(([a, b], i) => {
+			if (f.mt < a || t0 > b || f.hits[i]) return;
+			const ahead = (o.x - f.x) * f.face;
+			const hy = f.y + m.hy, top = o.y + (o.low ? 95 : 165), low = o.y - 20;
+			if (ahead < (m.both ? -m.reach : -25) || ahead > m.reach || hy + (m.tall || 30) < low || hy - 30 > top) return;
+			f.hits[i] = true;
+			if (m.grab) {
+				if (o.y <= 0 && o.down <= 0 && o.gone <= 0) { o.held = 0.5; o.move = null; o.stun = 0.6; o.block = false; o.react = 'pancia'; tone(150, 90, 0.2, 0.15, 'square'); }
+				else f.hits[i] = false;
+				return;
+			}
+			if (hurt(o, f, m, f.move, o.x - f.face * 18, WATER - clamp(hy, low + 20, top - 10))) {
+				if (m.column) { columns.push({x: o.x, t: 0.55, done: true, mine: true}); }
+			}
+		});
+		if (f.move && f.mt >= m.k[m.k.length - 1][0] && !m.air) f.move = null;
+	}
+	// la presa: la solleva, la fa roteare e la scaglia
+	if (o.held > 0 && f.move === 'presa') {
+		o.held -= dt; o.stun = 0.3;
+		const a = clamp((f.mt - 0.12) / 0.45, 0, 1);
+		o.x = clamp(f.x + f.face * Math.cos(a * Math.PI * 1.5) * 95, LEFT, RIGHT); o.y = Math.sin(a * Math.PI) * 190 + 1; o.vy = 0; o.vx = 0;
+		if (f.mt >= 0.58) {
+			o.held = 0; o.vx = f.face * 900; o.vy = 330; o.down = 0.9; o.stun = 0;
+			o.hp -= 16; stats.hits++; shake = 16; stop = 0.12; dark = 0.1; sparks(o.x, WATER - o.y - 80, 26, 700, '200,170,255'); tone(110, 40, 0.4, 0.3, 'square');
+			if (o.hp <= 0) { o.hp = 0; finish(o); }
+		}
+	} else if (o.held > 0 && f.move !== 'presa') o.held = 0;
+
+	// la posa: quella chiave della mossa, o quella dello stato, raggiunta in fretta
+	let want;
+	if (f.down > 0) want = f.y > 0 ? P.vola : P.terra;
+	else if (f.stun > 0) want = P[f.react];
+	else if (f.move) want = poseAt(M[f.move], f.mt);
+	else if (f.y > 0) want = P.salto;
+	else if (f.block) want = P.parata;
+	else if (f.low) want = P.basso;
+	else if (Math.abs(f.vx) > 40) { const s = Math.sin(f.walk); want = P.passo.slice(); want[6] = 28 * s + 12; want[7] = -20 - 40 * Math.max(0, s); want[8] = -28 * s - 12; want[9] = -20 - 40 * Math.max(0, -s); }
+	else { want = P.guardia.slice(); want[11] += Math.sin(t * 3 + (f === foe ? 2 : 0)) * 3; want[0] += Math.sin(t * 3) * 2; }
+	const k = f.move || f.rewind > 0 ? 1 : Math.min(1, d * 18);
+	if (f.frozen <= 0) for (let i = 0; i < f.pose.length; i++) f.pose[i] = lerp(f.pose[i], want[i], k);
+}
+
+// ------------------------------------------------------------ il passo
+function step(dt, inp) {
+	t += dt;
+	white = Math.max(0, white - dt * 1.8);
+	shake *= Math.exp(-dt * 8);
+	boltT -= dt;
+	bolt -= dt;
+	if (bolt <= 0) { bolt = rnd(5, 11); boltT = 0.5; arcs.push({from: [rnd(100, 1180), -10], to: [rnd(100, 1180), rnd(220, 380)], life: 0.3, w: 3}); tone(70, 28, 1.4, 0.18, 'sawtooth'); }
+	for (const f of [hero, foe]) f.shown = lerp(f.shown, f.hp, Math.min(1, dt * 4));
+	// la pioggia e' la sua vita
+	const storm = end === 'vinto' ? 0 : 0.18 + 0.82 * foe.hp / foe.max;
+	if (rainGain) rainGain.gain.value = end === 'vinto' ? 0.004 : 0.02 + storm * 0.07;
+	if (end !== 'vinto') for (let i = 0; i < Math.round(storm * 9); i++) drops.push({x: rnd(-100, W + 100), y: rnd(-40, 0), v: rnd(900, 1250), l: rnd(14, 30), z: Math.random()});
+	if (stop > 0) { stop -= dt; return; }
+	dark = Math.max(0, dark - dt);
+	for (const d of drops) {
+		if (end === 'vinto') { d.v = lerp(d.v, -700, Math.min(1, dt * 1.6)); }
+		d.y += d.v * dt; d.x += d.v * 0.16 * dt;
+		if (steam > 0.3 && Math.abs(d.x - hero.x) < 180 && d.y > 330) d.y = 9999;
+	}
+	if (end === 'vinto' && endT > 0.2 && Math.random() < 0.9) drops.push({x: rnd(0, W), y: WATER + rnd(-4, 20), v: -rnd(500, 900), l: rnd(14, 28), z: Math.random()});
+	for (const d of drops) if (d.v > 0 && d.y > WATER + d.z * 100 - 30 && Math.random() < 0.06) rings.push({x: d.x, y: WATER + d.z * 100 - 30, r: 2, speed: 40, life: 0.3, max: 0.3, col: '170,200,215'});
+	drops = drops.filter(d => d.y > -60 && (d.v < 0 || d.y < WATER + d.z * 100 - 25));
+	for (const b of bits) { b.life -= dt; b.x += b.vx * dt; b.y += b.vy * dt; b.vy += b.g * dt; }
+	bits = bits.filter(b => b.life > 0);
+	for (const r of rings) { r.life -= dt; r.r += r.speed * dt; }
+	rings = rings.filter(r => r.life > 0);
+	for (const a of arcs) a.life -= dt;
+	arcs = arcs.filter(a => a.life > 0);
+	for (const s of ghosts) s.life -= dt;
+	ghosts = ghosts.filter(s => s.life > 0);
+	ice -= dt; steam -= dt * 0.7; charged -= dt;
+	if (end) endT += dt;
+	if (end && endT > (end === 'vinto' ? 7 : 3.5)) { reset(); return; }
+	if (charged > 0) {
+		if (Math.random() < 0.7) { const x = rnd(LEFT - 60, RIGHT + 60); arcs.push({from: [x, WATER], to: [x + rnd(-90, 90), WATER + rnd(-8, 30)], life: 0.08, w: 2}); }
+		// anche Kilgore, se resta coi piedi nell'acqua
+		if (charged < 0.5 && hero.y <= 0 && !hero.zapped) { hero.zapped = true; hero.hp = Math.max(1, hero.hp - 6); hero.stun = 0.4; hero.react = 'testa'; sparks(hero.x, WATER - 30, 20, 300, '190,220,255'); }
+	} else hero.zapped = false;
+
+	driveHero(dt, inp);
+	driveFoe(foe.slow > 0 ? dt * 0.55 : dt);
+	move(hero, foe, dt);
+	move(foe, hero, dt);
+	for (const f of [hero, foe]) if (f.move && M[f.move].trail) f.trail.push({p: joints(f)[M[f.move].trail], life: 0.16});
+	for (const f of [hero, foe]) { for (const q of f.trail) q.life -= dt; f.trail = f.trail.filter(q => q.life > 0); }
+	if (Math.floor(t * 18) !== Math.floor((t - dt) * 18)) for (const f of [hero, foe]) if (f.move === 'scivola' || f.move === 'schianto' || f.move === 'ciclone') ghosts.push({pose: f.pose.slice(), x: f.x, y: f.y, face: f.face, life: 0.18, col: f === hero ? '150,110,255' : '140,200,255', who: f});
+	// non si attraversano
+	const gap = foe.x - hero.x;
+	if (Math.abs(gap) < 70 && Math.abs(hero.y - foe.y) < 90 && !hero.down && !foe.down && !hero.held && !foe.held && foe.gone <= 0 && foe.move !== 'ciclone') {
+		const s = (70 - Math.abs(gap)) * 0.5 * (gap >= 0 ? 1 : -1);
+		hero.x = clamp(hero.x - s, LEFT, RIGHT); foe.x = clamp(foe.x + s, LEFT, RIGHT);
+	}
+	for (const s of shots) {
+		s.x += s.v * dt; s.life -= dt;
+		for (const d of drops) if (Math.abs(d.x - s.x) < 40 && Math.abs(d.y - s.y) < 34) d.y = 9999;
+		sparks(s.x, s.y, 3, 120, '180,130,255');
+		blades = blades.filter(b => { if (Math.abs(b.x - s.x) < 30 && Math.abs((b.stuck ? WATER - 30 : b.y) - s.y) < 60) { sparks(b.x, s.y, 10, 300, '200,230,255'); return false; } return true; });
+		if (foe.gone <= 0 && Math.abs(foe.x - s.x) < 38 && WATER - s.y > foe.y - 10 && WATER - s.y < foe.y + (foe.low ? 90 : 170)) {
+			if (hurt(foe, hero, {dmg: 7, push: 150, stop: 0.07, react: 'testa'}, 'dardo', s.x, s.y)) s.life = Math.min(s.life, 0.08);
+		}
+	}
+	shots = shots.filter(s => s.life > 0 && s.x > -60 && s.x < W + 60);
+	for (const c of columns) {
+		c.t += dt;
+		if (!c.done && c.t > 0.75) {
+			c.done = true; shake = 12; splash(c.x, WATER, 70, 760); tone(100, 300, 0.4, 0.25, 'sawtooth');
+			if (Math.abs(hero.x - c.x) < 75 && hero.y < 140) hurt(hero, foe, {dmg: 13, push: 40, lift: 1050, stop: 0.12, both: true}, 'colonna', hero.x, WATER - 60);
+		}
+		if (!c.done && Math.random() < 0.7) splash(c.x + rnd(-50, 50), WATER, 1, 190);
+	}
+	columns = columns.filter(c => c.t < 1.2);
+	for (const b of blades) {
+		if (b.stuck > 0) { b.stuck -= dt; continue; }
+		b.y += 850 * dt;
+		if (Math.abs(b.x - hero.x) < 32 && b.y > WATER - hero.y - (hero.low ? 90 : 165) && b.y < WATER - hero.y) {
+			hurt(hero, foe, {dmg: 6, push: 60, stop: 0.04, react: 'testa', both: false}, 'lame', hero.x, b.y); b.dead = true;
+		} else if (b.y > WATER - 26) { b.y = WATER - 26; b.stuck = 4; splash(b.x, WATER, 8, 200); ripple(b.x, 160, 0.5); tone(800, 200, 0.08, 0.05, 'square'); }
+	}
+	blades = blades.filter(b => !b.dead && !(b.stuck < 0));
+	// le lame piantate sbarrano il passo (ci si salta sopra)
+	for (const b of blades) if (b.stuck > 0 && hero.y < 45 && hero.move !== 'scivola' && Math.abs(hero.x - b.x) < 26) hero.x = b.x + (hero.x < b.x ? -26 : 26);
+	if (hero.move === 'scivola') blades = blades.filter(b => { if (b.stuck > 0 && Math.abs(hero.x - b.x) < 45) { sparks(b.x, WATER - 20, 14, 420, '210,235,255'); return false; } return true; });
+}
+
+// ------------------------------------------------------------ la figura
+const RAD = Math.PI / 180;
+function joints(f, pose = f.pose, x = f.x, y = f.y, face = f.face) {
+	const [torso, head, a1, e1, a2, e2, l1, k1, l2, k2, fw, down, rot] = pose;
+	const lim = (from, deg, len) => [from[0] + Math.sin(deg * RAD) * len, from[1] + Math.cos(deg * RAD) * len];
+	const hip = [fw, -74 + down];
+	const neck = [hip[0] + Math.sin(torso * RAD) * 56, hip[1] - Math.cos(torso * RAD) * 56];
+	const sh = [lerp(hip[0], neck[0], 0.88), lerp(hip[1], neck[1], 0.88)];
+	const j = {hip, neck, sh,
+		capo: [neck[0] + Math.sin((torso + head) * RAD) * 17, neck[1] - Math.cos((torso + head) * RAD) * 17]};
+	j.gom = lim(sh, a1, 30); j.mano = lim(j.gom, a1 + e1, 30);
+	j.gom2 = lim(sh, a2, 30); j.mano2 = lim(j.gom2, a2 + e2, 30);
+	j.gin = lim(hip, l1, 38); j.piede = lim(j.gin, l1 + k1, 38);
+	j.gin2 = lim(hip, l2, 38); j.piede2 = lim(j.gin2, l2 + k2, 38);
+	// il bastone o la lama prolungano la mano davanti
+	j.punta = lim(j.mano, a1 + e1 + (f === foe ? 38 : 8), f === foe ? 68 : 62);
+	j.coda = lim(j.mano, a1 + e1 + 188, f === foe ? 8 : 44);
+	const c = Math.cos(rot * RAD), s = Math.sin(rot * RAD);
+	for (const n in j) {
+		const px = j[n][0] - hip[0], py = j[n][1] - hip[1];
+		j[n] = [x + face * (hip[0] + px * c - py * s), WATER - y + hip[1] + px * s + py * c];
+	}
+	j.torso = torso;
+	return j;
+}
+
+function limb(a, b, c, w1, w2) {
+	g.lineCap = 'round'; g.lineJoin = 'round';
+	g.lineWidth = w1; g.beginPath(); g.moveTo(...a); g.lineTo(...b); g.stroke();
+	g.lineWidth = w2; g.beginPath(); g.moveTo(...b); g.lineTo(...c); g.stroke();
+}
+const poly = pts => { g.beginPath(); pts.forEach((p, i) => i ? g.lineTo(...p) : g.moveTo(...p)); g.closePath(); g.fill(); };
+
+// "solo": tutto di un colore (sagome nei lampi, scie, riflessi)
+function figure(f, j, solo) {
+	const kil = f === hero, face = f.face;
+	const col = c => solo || c;
+	const dim = (a, b) => [a[0] + b[0], a[1] + b[1]];
+	g.strokeStyle = col(kil ? '#16111f' : '#101820');
+	limb(j.hip, j.gin2, j.piede2, 15, 11);
+	limb(j.sh, j.gom2, j.mano2, 11, 9);
+	if (!kil) {      // le falde bagnate di Pioggia
+		g.fillStyle = col('#1b2a38'); poly([j.sh, dim(j.hip, [-face * 22, 4]), dim(j.hip, [-face * 40 - f.vx * 0.04, 34]), dim(j.hip, [0, 12])]);
+	} else {
+		g.fillStyle = col('#3b1219'); poly([dim(j.neck, [-face * 4, 2]), dim(j.hip, [-face * 34 - f.vx * 0.07, 26 - Math.min(0, f.vy * 0.03)]), dim(j.hip, [-face * 12, 40])]);
+	}
+	g.strokeStyle = col(kil ? '#241b33' : '#22384a');
+	limb(j.hip, j.gin, j.piede, 16, 12);
+	g.fillStyle = col(kil ? '#1d1630' : '#24405a');
+	const across = [Math.cos(j.torso * RAD) * face, Math.sin(j.torso * RAD)];
+	const side = (p, w) => [p[0] + across[0] * w, p[1] + across[1] * w];
+	if (kil) poly([side(j.neck, -13), side(j.neck, 13), side(j.hip, 14), dim(j.gin, [face * 6, -2]), dim(j.hip, [face * 2, 30]), dim(j.gin2, [-face * 8, 0]), side(j.hip, -16)]);
+	else poly([side(j.neck, -12), side(j.neck, 12), side(j.hip, 12), side(j.hip, -12)]);
+	g.strokeStyle = col(kil ? '#7a5a32' : '#8d6b3a'); g.lineWidth = 4; g.beginPath(); g.moveTo(...side(j.hip, -13)); g.lineTo(...side(j.hip, 13)); g.stroke();
+	// testa e cappello
+	g.fillStyle = col(kil ? '#0b0810' : '#bfae9c'); g.beginPath(); g.arc(j.capo[0], j.capo[1], 12, 0, TAU); g.fill();
+	const up = [j.capo[0] - j.neck[0], j.capo[1] - j.neck[1]], len = Math.hypot(...up) || 1, u = [up[0] / len, up[1] / len], r = [-u[1], u[0]];
+	const at = (a, b) => [j.capo[0] + r[0] * a + u[0] * b, j.capo[1] + r[1] * a + u[1] * b];
+	g.fillStyle = col(kil ? '#150f22' : '#0e1a24');
+	if (kil) { poly([at(-23, 5), at(23, 5), at(6, 14), at(-face * 6, 44), at(-6, 14)]); if (!solo) { g.fillStyle = '#d9c8ff'; g.fillRect(...dim(j.capo, [face * 4 - 1, -2]), 3, 3); } }
+	else poly([at(-34, 7), at(0, 22), at(34, 7), at(0, 11)]);
+	g.strokeStyle = col(kil ? '#2d2240' : '#2c4256');
+	limb(j.sh, j.gom, j.mano, 12, 10);
+	if (kil) {
+		g.strokeStyle = col('#5a4028'); g.lineWidth = 5; g.beginPath(); g.moveTo(...j.coda); g.lineTo(...j.punta); g.stroke();
+		g.fillStyle = col('#c8a8ff'); g.beginPath(); g.arc(j.punta[0], j.punta[1], 7, 0, TAU); g.fill();
+	} else {
+		g.strokeStyle = col('#cfe4f0'); g.lineWidth = 4; g.beginPath(); g.moveTo(...j.mano);
+		g.quadraticCurveTo(lerp(j.mano[0], j.punta[0], 0.6), lerp(j.mano[1], j.punta[1], 0.6) - 18, ...j.punta); g.stroke();
+	}
+}
+
+// ------------------------------------------------------------ scena
+const trees = [[60, 330, 26], [210, 210, -18], [1060, 240, 22], [1215, 360, -24], [420, 150, 10], [860, 170, -12]];
+const watchers = [[70, 0], [128, 1], [182, 0], [1098, 1], [1152, 0], [1206, 1]];
+const grad = (x, y, r, col, a) => { const v = g.createRadialGradient(x, y, 0, x, y, r); v.addColorStop(0, `rgba(${col},${a})`); v.addColorStop(1, `rgba(${col},0)`); g.fillStyle = v; g.fillRect(x - r, y - r, r * 2, r * 2); };
+
+function sky(flashK) {
+	const v = g.createLinearGradient(0, 0, 0, WATER);
+	const clear = end === 'vinto' ? clamp((endT - 1.5) / 2.5, 0, 1) : 0;
+	v.addColorStop(0, `rgb(${lerp(9, 14, clear)},${lerp(11, 18, clear)},${lerp(17, 44, clear)})`);
+	v.addColorStop(0.75, `rgb(${lerp(38, 60, clear) + flashK * 150},${lerp(50, 70, clear) + flashK * 160},${lerp(58, 100, clear) + flashK * 175})`);
+	v.addColorStop(1, '#10181b');
+	g.fillStyle = v; g.fillRect(-40, -40, W + 80, WATER + 40);
+	if (clear > 0) { grad(930, 150, 190, '200,215,255', 0.35 * clear); g.fillStyle = `rgba(232,236,250,${clear})`; g.beginPath(); g.arc(930, 150, 38, 0, TAU); g.fill(); }
+	// nubi
+	for (let i = 0; i < 12; i++) { const x = ((i * 233 + t * (6 + i % 3 * 4)) % 1600) - 160; grad(x, 40 + (i % 4) * 46, 190, '4,6,10', 0.55 * (1 - clear)); }
+	g.fillStyle = '#0b1114';
+	g.beginPath(); g.moveTo(-40, WATER);
+	for (let x = -40; x <= W + 40; x += 60) g.lineTo(x, WATER - 90 - 40 * Math.sin(x * 0.007) - 20 * Math.sin(x * 0.031));
+	g.lineTo(W + 40, WATER); g.fill();
+	g.strokeStyle = '#06090b'; g.lineCap = 'round';
+	for (const [x, h, lean] of trees) {
+		g.lineWidth = h / 16; g.beginPath(); g.moveTo(x, WATER - 10); g.quadraticCurveTo(x - lean, WATER - h * 0.6, x + lean, WATER - h); g.stroke();
+		g.lineWidth = h / 52;
+		for (let k = 0; k < 4; k++) { const y = WATER - h * (0.45 + k * 0.16), s = k % 2 ? 1 : -1; g.beginPath(); g.moveTo(x + lean * 0.3, y); g.lineTo(x + s * h * 0.17, y - h * 0.1); g.lineTo(x + s * h * 0.25, y - h * 0.09); g.stroke(); }
+	}
+}
+
+// i discepoli, muti con le torce: arretrano quando vola un colpo, si inginocchiano se Kilgore la sta battendo
+function crowd() {
+	const losing = foe.hp < foe.max * 0.3;
+	for (const [x0, alt] of watchers) {
+		const away = (x0 < 640 ? -1 : 1) * Math.min(16, shake * 1.4);
+		const x = x0 + away, kneel = losing && alt ? 22 : 0, base = WATER - 14;
+		g.fillStyle = '#05080a';
+		poly([[x - 18, base], [x - 9, base - 58 + kneel], [x + 9, base - 58 + kneel], [x + 18, base]]);
+		g.beginPath(); g.arc(x, base - 66 + kneel, 10, 0, TAU); g.fill();
+		const tx = x + (x0 < 640 ? 16 : -16), ty = base - 78 + kneel;
+		g.strokeStyle = '#1a120c'; g.lineWidth = 4; g.beginPath(); g.moveTo(tx, base - 36 + kneel); g.lineTo(tx, ty); g.stroke();
+		if (end !== 'vinto' || endT < 1.2) {
+			g.fillStyle = '#ffb04a'; poly([[tx - 5, ty], [tx + rnd(-3, 3), ty - rnd(12, 22)], [tx + 5, ty]]);
+			g.save(); g.globalCompositeOperation = 'lighter'; grad(tx, ty - 6, 80, '255,140,50', 0.2 + rnd(0, 0.05)); g.restore();
+		}
+	}
+}
+
+function fighters(silhouette, mirror) {
+	for (const f of [foe, hero]) {
+		if (f.gone > 0) continue;
+		let alpha = 1;
+		if (f === foe && end === 'vinto') alpha = clamp(1 - (endT - 1.8) / 2.2, 0, 1);
+		g.save(); g.globalAlpha *= alpha;
+		if (f === foe && end === 'vinto' && endT > 1.8) { g.beginPath(); g.rect(-40, -200, W + 80, WATER - f.y - 170 * clamp((endT - 1.8) / 2.2, 0, 1) + 200); g.clip(); }
+		const j = joints(f);
+		if (!silhouette && !mirror) figure(f, joints(f, f.pose, f.x - f.face * 2.5, f.y + 2.5), f === hero ? '#8f6fd0' : '#7fb0cc');
+		figure(f, j, silhouette);
+		if (!silhouette && !mirror) {
+			if (f.frozen > 0) figure(f, j, 'rgba(190,235,255,0.55)');
+			if (f.flash > 0) figure(f, j, `rgba(190,160,255,${f.flash * 1.6})`);
+		}
+		g.restore();
+	}
+}
+
+function water() {
+	const v = g.createLinearGradient(0, WATER, 0, H);
+	v.addColorStop(0, ice > 0 ? '#3a5560' : '#0e1a1e'); v.addColorStop(1, '#030608');
+	g.fillStyle = v; g.fillRect(-40, WATER - 14, W + 80, H);
+	// il riflesso: le figure capovolte, tremolanti
+	g.save(); g.beginPath(); g.rect(-40, WATER, W + 80, H - WATER); g.clip();
+	g.globalAlpha = ice > 0 ? 0.45 : 0.26;
+	for (let band = 0; band < 8; band++) {
+		g.save(); g.beginPath(); g.rect(-40, WATER + band * 17, W + 80, 17); g.clip();
+		g.translate(ice > 0 ? 0 : Math.sin(t * 3 + band * 1.7) * (2 + band), WATER * 2); g.scale(1, -1);
+		fighters(null, true);
+		g.restore();
+	}
+	g.restore();
+	g.strokeStyle = 'rgba(150,185,200,0.16)'; g.lineWidth = 1.5;
+	for (let i = 0; i < 26; i++) { const y = WATER + 4 + (i * 37 % 120), x = (i * 197 + Math.sin(t + i) * 22) % W; g.beginPath(); g.moveTo(x, y); g.lineTo(x + 50 + i % 5 * 14, y); g.stroke(); }
+}
+
+function zig(from, to, w, a) {
+	g.strokeStyle = `rgba(205,230,255,${a})`; g.lineWidth = w; g.beginPath(); g.moveTo(...from);
+	for (let i = 1; i < 10; i++) g.lineTo(lerp(from[0], to[0], i / 10) + rnd(-20, 20), lerp(from[1], to[1], i / 10) + rnd(-14, 14));
+	g.lineTo(...to); g.stroke();
+}
+
+function draw() {
+	g.save();
+	g.translate(rnd(-shake, shake), rnd(-shake, shake));
+	const flashK = boltT > 0 ? (Math.sin(boltT * 40) > -0.2 ? boltT * 1.4 : 0) : 0;
+	if (dark > 0) {
+		// il colpo pesante: due sagome nere contro il bianco
+		g.fillStyle = '#e8ecf4'; g.fillRect(-40, -40, W + 80, H + 80);
+		fighters('#05060a');
+		g.fillStyle = '#05060a'; g.fillRect(-40, WATER, W + 80, 3);
+	} else {
+		sky(flashK);
+		crowd();
+		water();
+		for (const r of rings) { g.strokeStyle = `rgba(${r.col},${r.life / r.max * 0.8})`; g.lineWidth = 2; g.beginPath(); g.ellipse(r.x, r.y, r.r, r.y >= WATER - 40 ? r.r * 0.16 : r.r, 0, 0, TAU); g.stroke(); }
+		for (const d of drops) if (d.z < 0.5) rain(d);
+		for (const s of ghosts) { g.save(); g.globalAlpha = s.life * 1.3; figure(s.who, joints(s.who, s.pose, s.x, s.y, s.face), `rgb(${s.col})`); g.restore(); }
+		for (const c of columns) {
+			if (!c.done) { g.save(); g.globalCompositeOperation = 'lighter'; g.fillStyle = `rgba(120,200,230,${0.15 + 0.2 * c.t})`; g.beginPath(); g.ellipse(c.x, WATER, 30 + c.t * 60, 8 + c.t * 8, 0, 0, TAU); g.fill(); g.restore(); }
+			else {
+				const k = (c.t - 0.55) / 0.65, hgt = Math.sin(clamp(k + 0.2, 0, 1) * Math.PI) * 330;
+				if (hgt > 0) { const v = g.createLinearGradient(0, WATER, 0, WATER - hgt); v.addColorStop(0, 'rgba(190,225,240,0.75)'); v.addColorStop(1, 'rgba(190,225,240,0)'); g.fillStyle = v; poly([[c.x - 55, WATER], [c.x - 24, WATER - hgt], [c.x + 24, WATER - hgt], [c.x + 55, WATER]]); }
+			}
+		}
+		fighters(flashK > 0.35 ? '#04070a' : null);
+		for (const b of blades) {
+			g.save(); g.translate(b.x, b.y);
+			g.fillStyle = '#cfe6f4'; poly([[-5, -34], [5, -34], [2, 24], [0, 34], [-2, 24]]);
+			g.fillStyle = '#4a3320'; g.fillRect(-8, -42, 16, 9);
+			g.restore();
+		}
+		for (const d of drops) if (d.z >= 0.5) rain(d);
+		if (steam > 0) for (let i = 0; i < 14; i++) grad(hero.x + Math.sin(i * 2.3 + t) * 170, WATER - 40 - (i % 5) * 40 - (1 - steam) * 90, 110, '200,205,210', 0.2 * steam);
+	}
+	for (const b of bits) {
+		const a = clamp(b.life * 2.2, 0, 1);
+		if (b.line) { g.strokeStyle = `rgba(${b.col},${a})`; g.lineWidth = b.s * 0.8; g.beginPath(); g.moveTo(b.x, b.y); g.lineTo(b.x - b.vx * 0.03, b.y - b.vy * 0.03); g.stroke(); }
+		else { g.fillStyle = `rgba(${b.col},${a})`; g.fillRect(b.x, b.y, b.s, b.s); }
+	}
+	// luci additive: scie dei colpi, bastone, dardi, scariche
+	g.save(); g.globalCompositeOperation = 'lighter';
+	for (const f of [hero, foe]) {
+		const col = f === hero ? '170,120,255' : '120,200,255';
+		const n = f.trail.length;
+		if (n < 2) continue;
+		const up = [], low = [];
+		for (let i = 0; i < n; i++) {
+			const p = f.trail[i].p, a = f.trail[Math.max(0, i - 1)].p, c = f.trail[Math.min(n - 1, i + 1)].p;
+			const dx = c[0] - a[0], dy = c[1] - a[1], l = Math.hypot(dx, dy) || 1, w = 11 * f.trail[i].life / 0.16 * (i / (n - 1));
+			up.push([p[0] - dy / l * w, p[1] + dx / l * w]); low.push([p[0] + dy / l * w, p[1] - dx / l * w]);
+		}
+		g.fillStyle = `rgba(${col},0.55)`; poly(up.concat(low.reverse()));
+		g.strokeStyle = 'rgba(255,255,255,0.7)'; g.lineWidth = 1.5; g.beginPath(); f.trail.forEach((q, i) => i ? g.lineTo(...q.p) : g.moveTo(...q.p)); g.stroke();
+	}
+	const j = joints(hero);
+	grad(j.punta[0], j.punta[1], hero.move && M[hero.move].cast !== undefined ? 110 : 46, '170,120,255', 0.4);
+	for (const s of shots) { grad(s.x, s.y, 60, '170,110,255', 0.9); g.fillStyle = '#fff'; g.beginPath(); g.ellipse(s.x, s.y, 20, 6, 0, 0, TAU); g.fill(); }
+	for (const b of blades) grad(b.x, b.y, 30, '150,210,255', 0.25);
+	if (hero.move === 'nova' && hero.mt < 0.29) grad(hero.x, WATER - 60, 60 + hero.mt * 400, '255,140,40', 0.45);
+	if (ice > 0) { g.fillStyle = `rgba(150,210,235,${Math.min(0.12, ice * 0.1)})`; g.fillRect(-40, WATER, W + 80, 130); }
+	for (const a of arcs) { zig(a.from, a.to, a.w * 3, a.life); zig(a.from, a.to, a.w * 0.7, 1); }
+	g.restore();
+	g.restore();
+	if (white > 0) { g.fillStyle = `rgba(225,232,250,${Math.min(0.85, white)})`; g.fillRect(0, 0, W, H); }
+	bars();
+}
+
+function rain(d) {
+	g.strokeStyle = `rgba(185,210,230,${0.18 + d.z * 0.3})`; g.lineWidth = 0.8 + d.z;
+	g.beginPath(); g.moveTo(d.x, d.y); g.lineTo(d.x - d.l * 0.16, d.y - d.l * Math.sign(d.v)); g.stroke();
+}
+
+// le due barre (volute), piu' il mana: nient'altro a schermo
+function bars() {
+	if (end === 'vinto' && endT > 2) return;
+	const bar = (x, w, f, mirror) => {
+		g.fillStyle = 'rgba(8,6,10,0.8)'; g.fillRect(x - 3, 25, w + 6, 24);
+		const part = v => mirror ? [x + w - w * v, w * v] : [x, w * v];
+		let [a, b] = part(clamp(f.shown / f.max, 0, 1)); g.fillStyle = '#d8c070'; g.fillRect(a, 28, b, 18);
+		[a, b] = part(clamp(f.hp / f.max, 0, 1)); g.fillStyle = '#a52a28'; g.fillRect(a, 28, b, 18);
+	};
+	bar(36, 520, hero, false); bar(724, 520, foe, true);
+	g.fillStyle = 'rgba(8,6,10,0.8)'; g.fillRect(33, 52, 306, 12);
+	g.fillStyle = '#4a63c8'; g.fillRect(36, 54, 3 * hero.mana, 8);
+}
+
+// ------------------------------------------------------------ giro
+addEventListener('mousedown', audio);
+addEventListener('keydown', e => { audio(); keys[e.key.length === 1 ? e.key.toLowerCase() : e.key] = true; if (e.key === 'r' || e.key === 'R') reset(); if (e.key === ' ' || e.key.startsWith('Arrow')) e.preventDefault(); });
+addEventListener('keyup', e => { keys[e.key.length === 1 ? e.key.toLowerCase() : e.key] = false; });
+addEventListener('blur', () => { keys = {}; });
+
+reset();
+// ?prova=secondi : tasti premuti a caso, per scovare errori
+const prova = Number(new URLSearchParams(location.search).get('prova') || 0);
+if (prova) {
+	let hold = {}, wins = 0, losses = 0, bad = false, last = '';
+	for (let i = 0; i < prova * 60; i++) {
+		if (i % 8 === 0) {
+			const toward = foe.x > hero.x ? 'd' : 'a', far = Math.abs(foe.x - hero.x) > 150;
+			hold = {};
+			if (far && Math.random() < 0.7) hold[toward] = true;
+			const r = Math.random();
+			const pick = r < 0.22 ? ['j'] : r < 0.36 ? ['k'] : r < 0.42 ? ['s', 'j'] : r < 0.47 ? ['w'] : r < 0.52 ? ['s', 'k'] : r < 0.57 ? ['j', 'k'] : r < 0.62 ? ['l'] : r < 0.72 ? [String(1 + Math.floor(Math.random() * 4))] : [];
+			for (const k of pick) hold[k] = true;
+		}
+		keys = i % 8 < 5 ? hold : {};
+		step(1 / 60, input());
+		if (end !== last) { if (end === 'vinto') wins++; if (end === 'perso') losses++; last = end; }
+		if (![hero.x, hero.y, foe.x, foe.y].every(isFinite)) bad = true;
+	}
+	document.title = `nan=${bad} vinti=${wins} persi=${losses} colpi=${stats.hits} mosse=${JSON.stringify(stats.moves)}`;
+	keys = {};
+}
+// ?scatto=mossa&a=secondi : ferma l'immagine a meta' di una mossa (per i controlli)
+const shotName = new URLSearchParams(location.search).get('scatto');
+if (shotName) {
+	foe.x = hero.x + 130; ai.think = 99; ai.blades = 99; ai.column = 99; ai.vanish = 99;
+	for (let i = 0; i < 90; i++) step(1 / 60, input());
+	startMove(hero, shotName);
+	const until = Number(new URLSearchParams(location.search).get('a') || 0.25);
+	for (let i = 0; i < until * 60; i++) step(1 / 60, input());
+}
+let lastT = performance.now();
+function frame(now) {
+	const dt = Math.min(0.033, (now - lastT) / 1000); lastT = now;
+	if (!prova && !shotName) step(dt, input());
+	draw();
+	requestAnimationFrame(frame);
+}
+draw();
+requestAnimationFrame(frame);
+</script></body></html>

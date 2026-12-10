@@ -100,6 +100,7 @@ var reticle: Node3D
 
 var use_auto := false              # le prove guidano coi comandi qui sotto
 var auto := {}
+var auto_bubble := Vector2.ZERO     # nelle prove: dove va la bolla dello stormo
 var mouse_t := 0.0
 var _jump_held := false
 
@@ -592,6 +593,11 @@ func _jump_pressed() -> bool:
 	return edge
 
 
+## il tasto del salto tenuto premuto (i trampolini dello stormo)
+func jump_held() -> bool:
+	return bool(auto.get("hold", false)) if use_auto else _jump_held
+
+
 func _input_now(dt: float) -> Dictionary:
 	if use_auto:
 		var out := {"dir": 0.0, "up": 0.0, "down": 0.0, "jump": false, "roll": false, "attack": false, "heavy": false,
@@ -649,9 +655,10 @@ func aim_from(inp: Dictionary) -> Vector2:
 
 func _duel_input() -> Dictionary:
 	if use_auto:
-		var out := {"dir": 0.0, "down": 0.0, "jump": false, "punch": false, "kick": false, "block": false, "chrono": false}
+		var out := {"dir": 0.0, "down": 0.0, "jump": false, "punch": false, "kick": false, "block": false, "chrono": false,
+				"spell1": false, "spell2": false}
 		out.merge(auto, true)
-		for k in ["jump", "punch", "kick", "chrono"]:
+		for k in ["jump", "punch", "kick", "chrono", "spell1", "spell2"]:
 			auto[k] = false
 		return out
 	var p: Player = main.player
@@ -659,7 +666,8 @@ func _duel_input() -> Dictionary:
 	var punch := p.act("attack") and (Input.is_mouse_button_pressed(MOUSE_BUTTON_LEFT) or not Input.is_physical_key_pressed(KEY_SPACE))
 	return {"dir": Input.get_axis("move_left", "move_right"), "down": Input.get_action_strength("move_down"),
 			"jump": _jump_pressed(), "punch": punch, "kick": p.act("heavy"),
-			"block": Input.is_action_pressed("parry") or Input.is_action_pressed("dash"), "chrono": p.act("summon")}
+			"block": Input.is_action_pressed("parry") or Input.is_action_pressed("dash"), "chrono": p.act("summon"),
+			"spell1": p.act("spell1"), "spell2": p.act("spell2")}
 
 
 # ------------------------------------------------------------------ il passo
@@ -681,7 +689,7 @@ func step(dt: float) -> void:
 		return
 	p.tick_vitals(dt)
 	# durante il duello valgono solo le sue regole
-	if duello != null and duello.state != "done":
+	if duello != null:
 		if duello.active():
 			duello.step(dt, _duel_input())
 			_update_flashes(dt)
@@ -698,7 +706,7 @@ func step(dt: float) -> void:
 	_fight(inp, dt)
 	_update_shots(dt)
 	_spawn()
-	if stormo != null:
+	if stormo != null and over == "":
 		stormo.step(dt)
 	_update_foes(dt)
 	if over == "":
@@ -773,6 +781,11 @@ func _move(inp: Dictionary, dt: float) -> void:
 	crouch = grounded and float(inp["down"]) > 0.4 and not rolling()
 	aim = aim_from(inp)
 	var attacking: bool = inp["attack"] or inp["heavy"] or inp["spell1"] or inp["spell2"] or p.atk_t > 0.0 or p.heavy_t > 0.0
+	# nello stormo mouse e levetta destra muovono la bolla: Kilgore guarda dove cammina
+	if stormo != null and stormo.active():
+		attacking = false
+		inp = inp.duplicate()
+		inp["aim"] = Vector2.ZERO
 	if absf(aim.x) > 0.25 and (attacking or (inp["aim"] as Vector2).length() > 0.1):
 		face = signf(aim.x)
 	elif dir != 0.0:
@@ -853,6 +866,10 @@ func _fell_in_pit() -> void:
 # ------------------------------------------------------------------ i colpi dell'eroe: le regole dell'arma impugnata
 func _fight(inp: Dictionary, dt: float) -> void:
 	var p: Player = main.player
+	# nello stormo non si colpisce: l'arma e' la bolla
+	if stormo != null and stormo.active():
+		p.heavy_t = 0.0
+		return
 	for i in 2:
 		if inp["spell%d" % (i + 1)]:
 			cast(i)
@@ -1094,11 +1111,11 @@ func cast(slot: int) -> void:
 	match id:
 		"dardo":
 			_add_shot(aim, 210.0, power * 2.0, 0.9, 3, 0.0, Color(0.7, 0.4, 1.0, 0.1), "orb")
-			main.snd("swing")
+			main.snd2("incantesimo_dardo", "swing")
 		"nova":
 			_explode(from, 58.0 / PX, power * 2.2, Color(1.0, 0.55, 0.15, 0.15), [])
 			shake = maxf(shake, 0.35)
-			main.snd("slam")
+			main.snd2("incantesimo_nova", "slam")
 		"fulmine":
 			var near := foes.filter(func(f): return _targetable(f) and Vector2(float(f["x"]) - x, float(f["h"]) - h).length() < 150.0 / PX)
 			near.sort_custom(func(a, b): return absf(float(a["x"]) - x) < absf(float(b["x"]) - x))
@@ -1111,7 +1128,7 @@ func cast(slot: int) -> void:
 					points.append(from.lerp(to, t) + Vector2(0.0, rng.randf_range(-0.28, 0.28) * (1.0 - t * t)))
 				_flash_cubes(points, Color(0.75, 0.9, 1.0, 0.05), 0.13, 0.18, from.x)
 				hurt_foe(f, power * 1.8, false)
-			main.snd("roar" if not near.is_empty() else "swing")
+			main.snd2("incantesimo_fulmine", "roar" if not near.is_empty() else "swing")
 		"gelo":
 			var points: Array = []
 			for k in 18:
@@ -1122,7 +1139,7 @@ func cast(slot: int) -> void:
 				if _targetable(f) and d.length() < 72.0 / PX and absf(angle_difference(aim.angle(), d.angle())) < 0.7:
 					f["slow"] = 3.5
 					hurt_foe(f, power * 1.2, false)
-			main.snd("swing")
+			main.snd2("incantesimo_gelo", "swing")
 
 
 func hurt_foe(f: Dictionary, dmg: float, heavy: bool) -> void:
@@ -1137,11 +1154,11 @@ func hurt_foe(f: Dictionary, dmg: float, heavy: bool) -> void:
 		f["state"] = "idle"
 		f["cd"] = 0.8
 	if float(f["hp"]) > 0.0:
-		main.snd("hit")
+		main.snd2("colpo_" + str(f["kind"]), "hit")
 		return
 	var spec: Dictionary = FOES[f["kind"]]
 	burst(f["x"], float(f["h"]) + 0.9, spec["col"], 40 if f["kind"] == "knight_fallen" else 16, 1.0, 0.14)
-	main.snd("kill")
+	main.snd2("morte_" + str(f["kind"]), "kill")
 	earned += int(f["souls"])
 	main.player.add_souls(int(f["souls"]))
 	if f.has("meeting"):
@@ -1257,23 +1274,6 @@ func _restart_at(at: float) -> void:
 	sk.pos = seen
 
 
-## il salto dopo lo stormo: si riprende piu' avanti, con quello che si ha addosso
-func jump_to(at: float) -> void:
-	_clear_enemies()
-	x = at
-	checkpoint = at
-	h = 0.0
-	vx = 0.0
-	vh = 0.0
-	grounded = true
-	road.cam_ready = false
-	var seen := sk.pos
-	sk.pos = road.point(x * Game.TS) / Game.TS - sk.world_off
-	sk._stream_near()
-	sk.pos = seen
-	_place_hero()
-
-
 func _back_to_checkpoint() -> void:
 	_restart_at(checkpoint)
 	main.say("TI RIALZI AL FALO'")
@@ -1324,7 +1324,7 @@ func _update_foes(dt: float) -> void:
 			continue
 		var f: Dictionary = foes[i]
 		var dx := x - float(f["x"])
-		if absf(dx) > 34.0 and not f.has("meeting") and not f.has("stormo"):
+		if absf(dx) > 34.0 and not f.has("meeting"):
 			_free(f["node"])
 			foes.remove_at(i)
 			continue
@@ -1335,11 +1335,6 @@ func _update_foes(dt: float) -> void:
 		f["cd"] = maxf(0.0, float(f["cd"]) - sdt)
 		f["flash"] = maxf(0.0, float(f["flash"]) - dt)
 		var keep := true
-		if f.has("stormo"):
-			stormo.drive(f, sdt)
-			if over != "":
-				return
-			continue
 		match str(f["kind"]):
 			"zombie":
 				_brawler(f, dx, sdt, 1.35, 1.25, 0.65, 1.7, 1.6)
@@ -1796,14 +1791,6 @@ func _update_bolts(dt: float) -> void:
 			return
 		var wall := block_at(p.x)
 		var solid: float = 0.0 if wall.is_empty() or wall["kind"] == "pit" else float(wall["top"])
-		# i ripari dello stormo si sbriciolano sotto i colpi
-		if not landed and wall.has("hp") and p.y < solid and float(b["t"]) > 0.0:
-			wall["hp"] = int(wall["hp"]) - 1
-			burst(p.x, maxf(p.y, 0.2), Color(0.5, 0.5, 0.55), 6, 0.5, 0.12)
-			if int(wall["hp"]) <= 0:
-				burst(p.x, 0.6, Color(0.4, 0.4, 0.45), 20, 0.8, 0.2)
-				_free(wall["node"])
-				blocks.erase(wall)
 		if landed or float(b["t"]) <= 0.0 or (b["kind"] != "wave" and (p.y < solid or p.y < -0.5)):
 			_free(b["node"])
 			bolts.remove_at(i)
@@ -1819,7 +1806,7 @@ func _place_hero() -> void:
 	p.aim_world = p.position + p.face * 80.0
 	p.kb = Vector2.ZERO
 	p.spr.visible = over != "dead" and not (p.inv > 0.0 and p.inv < 0.4 and int(clock * 20.0) % 2 == 0 and not rolling())
-	reticle.visible = over == ""
+	reticle.visible = over == "" and not (stormo != null and stormo.active())
 	reticle.position = node_pos(x, h + chest_height()) + _dir3(x, aim) * 2.4
 	reticle.rotation.y += 0.06
 

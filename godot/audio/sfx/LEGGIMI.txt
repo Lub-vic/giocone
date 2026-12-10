@@ -1,1 +1,119 @@
-Metti qui gli effetti sonori (vedi ../LEGGIMI.txt)
+EFFETTI SONORI - cartella audio/sfx
+===================================
+Il NOME del file decide QUANDO suona. Copia qui il file (.wav consigliato, vanno bene anche .ogg e .mp3) con uno dei nomi
+della lista, poi importa (apri Godot, oppure: Godot --headless --path godot --import) e riavvia il gioco.
+Se un file con quel nome non c'e', il gioco usa il suono sintetizzato di sempre: puoi sostituirne uno alla volta.
+Il volume segue il cursore EFFETTI delle opzioni; per regolare un effetto da solo: data/volumi.json, campo "sfx" (dB).
+Piu' effetti uguali di seguito cambiano un po' tono ogni volta (variazione automatica): file brevi e secchi vanno meglio.
+
+1) EFFETTI GENERICI (nome -> quando suona)
+------------------------------------------
+   swing          fendente / colpo d'arma, schivata a vuoto
+   shot           sparo (arco, balestra, arma da fuoco)
+   cock           armare l'arma, ricarica
+   hit            colpo a segno su un nemico
+   slam           botta pesante, impatto, porta, pugno a terra
+   roll           rotolata di schivata
+   hurt           l'eroe viene ferito
+   kill           un nemico muore
+   death          l'eroe muore
+   soul           raccolta di un'anima
+   level          salita di livello, ricompensa, conferma importante
+   bonfire        falo' acceso / riposo
+   drink          bere una pozione
+   roar           ruggito di nemico o boss, inizio di un evento
+   laser_charge   carica del raggio
+   laser          raggio in corso
+   page           pagina, menu, dialogo, scelta
+   buy            acquisto / baratto
+   thunder        tuono
+   boom_big       grande esplosione
+   zap            scarica elettrica
+   rumble         rombo cupo / terremoto
+   time_open      apertura di una frattura del tempo
+   time_suck      risucchio temporale
+   rewind         riavvolgimento del tempo
+   searchlight    faro di ricerca
+   alarm          allarme
+
+2) PER OGNI NEMICO  (al posto di "kill" e "hit" quando riguardano quel nemico; se manca il file specifico suona il generico)
+-------------------------------------------------------------------------------------------------------------------------
+   morte_<tipo>.wav   quando muore         colpo_<tipo>.wav   quando viene colpito
+   Elenco completo dei nomi (ciascuno con i due prefissi):
+   morte_rat                colpo_rat
+   morte_kobold             colpo_kobold
+   morte_goblin             colpo_goblin
+   morte_goblin_archer      colpo_goblin_archer
+   morte_goblin_shaman      colpo_goblin_shaman
+   morte_skeleton           colpo_skeleton
+   morte_skel_archer        colpo_skel_archer
+   morte_zombie             colpo_zombie
+   morte_ghoul              colpo_ghoul
+   morte_wraith             colpo_wraith
+   morte_bat                colpo_bat
+   morte_crow               colpo_crow
+   morte_wolf               colpo_wolf
+   morte_spider             colpo_spider
+   morte_cultist            colpo_cultist
+   morte_toad               colpo_toad
+   morte_ooze               colpo_ooze
+   morte_ooze_small         colpo_ooze_small
+   morte_lizardman          colpo_lizardman
+   morte_harpy              colpo_harpy
+   morte_orc                colpo_orc
+   morte_troll              colpo_troll
+   morte_ogre               colpo_ogre
+   morte_gargoyle           colpo_gargoyle
+   morte_imp                colpo_imp
+   morte_wisp               colpo_wisp
+   morte_knight_fallen      colpo_knight_fallen
+   morte_reaper             colpo_reaper
+   morte_summoner           colpo_summoner
+   morte_abomination        colpo_abomination
+   morte_frost_mage         colpo_frost_mage
+   morte_berserker          colpo_berserker
+   morte_plague_doc         colpo_plague_doc
+   morte_vampire            colpo_vampire
+   morte_boss_jailer        colpo_boss_jailer
+   morte_boss_wraith        colpo_boss_wraith
+   morte_boss_gargoyle      colpo_boss_gargoyle
+   morte_boss_hanged        colpo_boss_hanged
+   morte_boss_ooze          colpo_boss_ooze
+   morte_boss_yeti          colpo_boss_yeti
+   morte_boss_forge         colpo_boss_forge
+   Varianti (nemici piu' forti o diversi, hanno un nome tutto loro):
+   morte_skel_runner        colpo_skel_runner        (scheletro corridore, veloce e fragile: il "runner" delle prigioni)
+   morte_skel_brute         colpo_skel_brute         (scheletro bruto)
+   morte_zombie_bloated     colpo_zombie_bloated     (zombie gonfio)
+   morte_ghoul_pale         colpo_ghoul_pale
+   morte_bat_blood          colpo_bat_blood
+   morte_wolf_dire          colpo_wolf_dire
+   morte_spider_brood       colpo_spider_brood
+   morte_cult_zealot        colpo_cult_zealot
+   morte_gargoyle_obs       colpo_gargoyle_obs
+   morte_goblin_boss        colpo_goblin_boss
+   morte_imp_cinder         colpo_imp_cinder
+   morte_orc_warlord        colpo_orc_warlord
+   morte_troll_frost        colpo_troll_frost
+
+3) INCANTESIMI DELL'EROE  (al posto del suono generico)
+------------------------------------------------------
+   incantesimo_dardo      dardo magico
+   incantesimo_nova       nova
+   incantesimo_fulmine    fulmine
+   incantesimo_gelo       gelo
+   incantesimo_cura       cura
+   incantesimo_rigenera   rigenerazione
+   incantesimo_scudo      scudo
+
+4) EVENTI
+---------
+   evento_anomalia    comincia l'anomalia del giorno
+   evento_eco         compare un eco del Cronotone
+   evento_powerup     scatta il power up
+
+NOMI NUOVI
+----------
+Un effetto con un nome che non e' in questa lista non suona da solo: serve una riga di codice, per esempio
+   main.snd2("nome_nuovo", "suono_di_riserva")     # se non c'e' il file suona quello di riserva
+Dimmi l'azione e la collego.

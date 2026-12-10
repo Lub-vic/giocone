@@ -1468,6 +1468,10 @@ func _side_extra(s: SidePlay) -> void:
 	if s.clock < 18.0:
 		var keys := "LS CAMMINA  A SALTA  B SCHIVA  RS MIRA  RB COLPISCI  RT PESANTE  X FIALA" if main.use_pad else "A D CAMMINA  SPAZIO SALTA  SHIFT SCHIVA  CLICK COLPISCI  DESTRO PESANTE  1 2 MAGIE  Q FIALA"
 		_txt(keys, Vector2(0, size.y - 46), Color(1.0, 0.95, 0.75), 7, HORIZONTAL_ALIGNMENT_CENTER, size.x)
+	# davanti alla bolla i comandi cambiano
+	elif s.stormo != null and s.stormo.active() and s.stormo.state_t < 12.0:
+		var bubble_keys := "LS CAMMINA  A SALTA  B SCHIVA  RS MUOVI LA BOLLA  X FIALA" if main.use_pad else "A D CAMMINA  SPAZIO SALTA  SHIFT SCHIVA  MOUSE MUOVI LA BOLLA  Q FIALA"
+		_txt(bubble_keys, Vector2(0, size.y - 46), Color(1.0, 0.95, 0.75), 7, HORIZONTAL_ALIGNMENT_CENTER, size.x)
 	var boss: Dictionary = s.boss_foe()
 	if not boss.is_empty():
 		var w := 170.0

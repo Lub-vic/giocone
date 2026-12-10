@@ -31,6 +31,7 @@ var home := Vector2.ZERO
 var home_face := Vector2.RIGHT
 var home_vitals := {}                # vita, stamina, mana e fiale: uscendo tornano come prima
 var start_s := 0.0
+var far_pin := Vector2.INF          # il fondo della pista, tenuto costruito: cio' che si vede da lontano non spunta
 var cam_dir := Vector2.ZERO         # verso della strada seguito (con calma) dalla camera
 var cam_at := Vector2.ZERO
 var cam_y := 0.0
@@ -69,6 +70,16 @@ func setup(m: Node2D, from_cells := 0.0, wanted := {}) -> bool:
 	s = start_s
 	m.player.position = point(s)
 	m.player.face = heading(s)
+	if str(spec.get("premio", "")) == "ruota":
+		# la cittadella in fondo si costruisce dall'inizio, altrimenti spunta di colpo: si fissa il suo centro, non la strada
+		var tip := pts[pts.size() - 1] / Game.TS - sk.world_off
+		var nearest := 1e9
+		for mg: Array in sk.megas:
+			if (mg[1] as Vector2).distance_to(tip) < nearest:
+				nearest = (mg[1] as Vector2).distance_to(tip)
+				far_pin = mg[1]
+		if far_pin != Vector2.INF:
+			sk.pins.append(far_pin)
 	play = SidePlay.new()
 	play.setup(self)
 	return true
@@ -225,6 +236,8 @@ func shutdown(sk: W3DSkin) -> void:
 		if is_instance_id_valid(id):
 			(instance_from_id(id) as GeometryInstance3D).extra_cull_margin = widened[id]
 	widened.clear()
+	if sk != null and far_pin != Vector2.INF:
+		sk.pins.erase(far_pin)
 	if play != null:
 		play.shutdown()
 	RenderingServer.global_shader_parameter_set("w3d_side_cut", Vector4.ZERO)

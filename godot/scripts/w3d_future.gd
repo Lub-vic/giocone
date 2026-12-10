@@ -56,6 +56,8 @@ func _process(dt: float) -> void:
 			pulse = maxf(pulse, 0.2 + 0.6 * mat)
 	var gl := maxf(clampf(pulse * 0.95, 0.0, 1.0), Story.glitch_level(sk.gm))     # il glitch c'e' all'apertura della bolla e per tutta la singolarita'
 	sk.post_mat.set_shader_parameter("glitch", gl)
+	# col potere attivo il glitch dura minuti: lo schermo non salta (sembrava che il gioco scattasse), salvo l'onda di un'evocazione
+	sk.post_mat.set_shader_parameter("scatti", clampf(pulse * 2.0, 0.0, 1.0) if Story.sing(sk.gm) == 2 else 1.0)
 	_sing_items(dt)
 	var step := int(floor(tech)) * 100 + int(mat * 10.0)
 	if step != last_step:
