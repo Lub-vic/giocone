@@ -3689,6 +3689,7 @@ const DEBUG_FUNCTION_ACTIONS := [
 	["atto:a4_anziano", "VAI ALL'ATTO IV"],
 	["atto:a5_anziano", "VAI ALL'ATTO V"],
 	["atto:a2_fuga", "ATTO II: INSEGUIMENTO, VAI AL CARRO"],
+	["atto:a2_morti", "ATTO II: VESPRA CON LA MOTOSEGA"],
 	["atto:a2_ruota", "ATTO II: RUOTA NELLA PALUDE"],
 	["atto:a2_motore", "ATTO II: CUORE DEL MOTORE"],
 	["rituale:prova", "RITUALE DELLE TRE PAROLE (SOLO PROVA)"],
@@ -3793,6 +3794,8 @@ func journey_update() -> void:
 			Campaign.update(self, get_process_delta_time())
 		if persist.has(Cargo.KEY):
 			Cargo.place(self, get_process_delta_time())
+		if area != "world" and persist.has(Campaign.DEFENCE):
+			Campaign._arm(self)      # in un interno il bastone piantato non si vede
 	if journey_step() >= JOURNEY_N or area != "world" or not persist["bosses"].has("boss_jailer"):
 		return
 	Missions.update(self)
@@ -4008,6 +4011,7 @@ func _debug_campaign(what: String) -> void:
 	else:
 		var want := Campaign.list().find(Campaign.find(what))
 		persist[Campaign.STEP] = maxi(0, want)
+		persist.erase(Campaign.DEFENCE)
 		if what == "a2_anziano":
 			persist.erase(Campaign.PHASE_SHOWN)      # saltando all'inizio dell'Atto II si rivede il titolo
 		if want > Campaign.list().find(Campaign.find("a2_ruota")):
@@ -15044,6 +15048,9 @@ func _process(_dt: float) -> void:
 			if v.visible and v.position.distance_to(player.position) < bd:
 				bd = v.position.distance_to(player.position)
 				near_obj = v
+		if Campaign.at_staff(self):      # il bastone piantato ha la precedenza su chi sta li' intorno
+			near_obj = null
+			prompt = ("A  " if use_pad else "E  ") + "RIPRENDI IL BASTONE"
 		if near_obj != null:
 			match near_obj.kind:
 				"bonfire":

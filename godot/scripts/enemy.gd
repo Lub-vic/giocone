@@ -360,6 +360,8 @@ func _process(dt: float) -> void:
 	if burn_t > 0.0:
 		burn_t -= dt
 		hp -= burn_dps * dt
+		if has_meta("rialza"):
+			hp = maxf(hp, 1.0)      # il fuoco non li finisce
 		if hp <= 0.0 and not dying:
 			dying = true
 			main.enemy_died(self)
@@ -986,6 +988,9 @@ func hurt(d: float, dir: Vector2, force: float, heavy := false) -> void:
 		Color(1, 0.82, 0.3) if crit else Color(1, 1, 1))
 	main.burst(position, Color(0.75, 0.15, 0.3) if kind != "skeleton" else Color(0.85, 0.82, 0.7), 6, 45.0, 0.35)
 	if hp <= 0.0 and not dying:
+		if has_meta("rialza"):
+			Campaign.rise_again(main, self)
+			return
 		dying = true
 		main.enemy_died(self)
 

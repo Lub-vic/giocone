@@ -746,8 +746,8 @@ class Rig:
 		var atk := state in ["windup", "charge_up", "slam_up", "swing", "charge"] or float(s.get("wind", 0.0)) > 0.5 or float(s.get("strike", 0.0)) > 0.0
 		var anim := "attacco"
 		if kind.begins_with("hero_") and skin != null and skin.gm != null and skin.gm.player != null:
-			var arma := Disegni.arma_di(str(skin.gm.player.weapon()["f"]))
-			if arma != drawn_arma and drawn.find_child("Arma_" + arma, true, false) != null:
+			var arma := "" if skin.gm.player.disarmed else Disegni.arma_di(str(skin.gm.player.weapon()["f"]))
+			if arma != drawn_arma and (arma == "" or drawn.find_child("Arma_" + arma, true, false) != null):
 				drawn_arma = arma
 				for c in drawn.find_children("Arma_*", "Node3D", true, false):
 					(c as Node3D).visible = c.name == "Arma_" + arma

@@ -90,6 +90,8 @@ var aim_world := Vector2.ZERO
 var lock: Enemy = null          # nemico agganciato (mira manuale)
 var wspr: Sprite2D          # arma impugnata, cambia con l'arma in uso
 var wspr_f := ""
+var disarmed := false      # a mani vuote: non si attacca finche' non si riprende l'arma
+var forced_w := {}          # l'arma imposta da una missione: non entra nell'equipaggiamento ne' nel salvataggio
 
 
 ## effetto di una reliquia: conta solo se indossata
@@ -119,7 +121,7 @@ func bag_free() -> int:
 
 ## comandi del giocatore, bloccati mentre la borsa e' aperta (il mondo non si ferma)
 func swap_weapon() -> void:
-	if not idle() or wslots[1 - wcur] == null:
+	if not forced_w.is_empty() or not idle() or wslots[1 - wcur] == null:
 		return
 	wcur = 1 - wcur
 	refresh_weapon()
@@ -130,13 +132,15 @@ func swap_weapon() -> void:
 func act(a: String) -> bool:
 	if main.inv_open or not Input.is_action_just_pressed(a):
 		return false
+	if disarmed and (a == "attack" or a == "heavy"):
+		return false
 	return not Cargo.refuses(main, a)      # col cuore del motore sulle spalle certi comandi lo fanno posare
 
 
 ## FUOCO AUTOMATICO (impostazioni): attacca da solo quando un nemico e' a portata,
 ## lasciando sempre un po' di stamina per la rotolata
 func auto_fire(f: Dictionary) -> bool:
-	if not bool(main.settings.get("auto_fire", false)) or main.inv_open or st < max_st * 0.3 or Cargo.holding(main):
+	if disarmed or not bool(main.settings.get("auto_fire", false)) or main.inv_open or st < max_st * 0.3 or Cargo.holding(main):
 		return false
 	var reach := 150.0 if f["ranged"] else 30.0 + Rpg.reach_add(weapon())
 	var near: Enemy = main.nearest_enemy(position, reach)
@@ -149,6 +153,8 @@ func auto_fire(f: Dictionary) -> bool:
 
 func act_held(a: String) -> bool:
 	if main.inv_open or not Input.is_action_pressed(a):
+		return false
+	if disarmed and (a == "attack" or a == "heavy"):
 		return false
 	return not Cargo.refuses(main, a)
 
@@ -184,7 +190,15 @@ func wscale() -> float:
 	return a("for") * float(w[0]) + a("des") * float(w[1]) + a("int") * float(w[2]) + a("fed") * float(w[3])
 
 
+## la missione mette in mano un'arma ("" la toglie)
+func force_weapon(fam: String) -> void:
+	forced_w = {} if fam == "" else Rpg.make_weapon(0, fam)
+	refresh_weapon()
+
+
 func weapon() -> Dictionary:
+	if not forced_w.is_empty():
+		return forced_w
 	if wslots[wcur] == null:
 		wslots[wcur] = Rpg.make_weapon(0, Rpg.CLASSES[cls]["weapon"])
 	return wslots[wcur]
@@ -646,7 +660,7 @@ func _process(dt: float) -> void:
 			main._side_scroll_fire_temporal_weapon()
 	elif (act_held("attack") or (not barn_horde and auto_fire(f))) and atk_cd <= 0.0 and idle() and st > 0.0 and (zmode == 0 or barn_horde) and veh.is_empty():
 		attack()
-	if not temporal_clearing and act("heavy") and idle() and st > 0.0 and (zmode == 0 or barn_horde) and veh.is_empty() and spend(float(f["hc"]) * Rpg.st_mult(w)):
+	if not temporal_clearing and act("heavy") and idle() and st > 0.0 and (zmode == 0 or barn_horde) and veh.is_empty() and spend(float(f["hc"]) * Rpg.st_mult(w) * (0.3 if not forced_w.is_empty() else 1.0)):
 		heavy_t = f["hw"]
 		var near: Enemy = main.nearest_enemy(position, 170.0 if f["ranged"] else 55.0)
 		if near != null and not main.manual_aim():
@@ -724,7 +738,7 @@ func _process(dt: float) -> void:
 func attack() -> void:
 	var w := weapon()
 	var f: Dictionary = Rpg.FAM[w["f"]]
-	if not spend(float(f["lc"]) * Rpg.st_mult(w)):
+	if not spend(float(f["lc"]) * Rpg.st_mult(w) * (0.1 if not forced_w.is_empty() else 1.0)):
 		return
 	main.snd("swing")
 	var near: Enemy = main.nearest_enemy(position, 170.0 if f["ranged"] else 55.0)
@@ -752,6 +766,9 @@ func attack() -> void:
 	kb += face * (110.0 if big else 60.0)
 	cur_reach = float(f["reach"]) * (1.28 if big else 1.0) + Rpg.reach_add(w)
 	cur_arc = float(f["arc"]) * (1.4 if big else 1.0)
+	if not forced_w.is_empty():
+		cur_reach += 9.0
+		cur_arc *= 1.45
 	strike(cur_reach, cur_arc, float(f["lm"]) * (1.7 if big else 1.0), 150.0 if big else 95.0, false)
 
 
@@ -837,7 +854,8 @@ func strike(reach: float, arc: float, mult: float, force: float, heavy: bool) ->
 			main.break_prop(p)
 	main.world_strike(position, face, reach, arc, mult, str(w.get("f", "sword")))
 	if hit:
-		main.hitstop(0.06 if heavy else 0.03)
+		if forced_w.is_empty() or heavy:      # nell'orda i fermi continui farebbero andare a scatti
+			main.hitstop(0.06 if heavy else 0.03)
 		main.shake(4.0 if heavy else 1.5)
 
 
@@ -885,6 +903,9 @@ func on_hit(e: Enemy, dealt: float, w: Dictionary) -> void:
 
 func cast(slot: int) -> void:
 	if Cargo.refuses(main, "spell1"):
+		return
+	if not forced_w.is_empty():
+		main.say("SENZA BASTONE NIENTE INCANTESIMI")
 		return
 	var id: String = spells[slot]
 	if id == "" or spell_cd[slot] > 0.0 or drink_t > 0.0 or dash_t > 0.0 or heavy_t > 0.0:

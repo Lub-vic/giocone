@@ -6746,11 +6746,11 @@ func _drive_disegno(n: Node, d: Dictionary, is_player: bool) -> void:
 	var atk_anim := "attacco"
 	if is_player:
 		atk = gm.player.atk_t > 0.0
-		var arma := Disegni.arma_di(str(gm.player.weapon()["f"]))
-		if str(d.get("arma", "")) != arma:
+		var arma := "" if gm.player.disarmed else Disegni.arma_di(str(gm.player.weapon()["f"]))
+		if str(d.get("arma", "-")) != arma:
 			d["arma"] = arma
 			var fig := d["node"] as Node3D
-			if fig.find_child("Arma_" + arma, true, false) != null:
+			if arma == "" or fig.find_child("Arma_" + arma, true, false) != null:
 				for c in fig.find_children("Arma_*", "Node3D", true, false):
 					(c as Node3D).visible = c.name == "Arma_" + arma
 		if ap.has_animation("attacco_" + arma):

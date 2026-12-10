@@ -1,0 +1,195 @@
+<!DOCTYPE html>
+<html lang="it">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Temporama - Stack tecnologico</title>
+<style>
+  :root { --bg:#0e0b14; --card:#17131f; --line:#2c2538; --text:#e8e3ee; --dim:#9d95ab; --gold:#e8b64c; --cyan:#6fd0d8; }
+  * { box-sizing: border-box; }
+  body { margin:0; background:var(--bg); color:var(--text); font:16px/1.55 "Segoe UI", system-ui, sans-serif; }
+  header, main, footer { max-width:1000px; margin:0 auto; padding:0 20px; }
+  header { padding-top:40px; }
+  h1 { color:var(--gold); margin:0 0 4px; letter-spacing:.04em; }
+  h2 { color:var(--gold); margin:42px 0 10px; border-bottom:1px solid var(--line); padding-bottom:6px; font-size:1.35rem; }
+  h3 { margin:22px 0 6px; font-size:1.05rem; color:var(--cyan); }
+  p.sub { color:var(--dim); margin:0; }
+  nav { display:flex; flex-wrap:wrap; gap:8px; margin:22px 0 0; }
+  nav a { color:var(--text); text-decoration:none; border:1px solid var(--line); border-radius:20px; padding:4px 12px; font-size:.9rem; }
+  nav a:hover { border-color:var(--gold); }
+  .stats { display:grid; grid-template-columns:repeat(auto-fit,minmax(150px,1fr)); gap:10px; margin-top:22px; }
+  .stat { background:var(--card); border:1px solid var(--line); border-radius:10px; padding:12px 14px; }
+  .stat b { display:block; font-size:1.5rem; color:var(--gold); }
+  .stat span { color:var(--dim); font-size:.85rem; }
+  .scroll { overflow-x:auto; }
+  table { width:100%; border-collapse:collapse; background:var(--card); border:1px solid var(--line); font-size:.95rem; }
+  th, td { text-align:left; padding:8px 12px; border-bottom:1px solid var(--line); vertical-align:top; }
+  th { color:var(--dim); font-weight:600; font-size:.82rem; text-transform:uppercase; letter-spacing:.05em; }
+  code, pre { font-family:Consolas, monospace; background:#0a0810; border-radius:5px; }
+  code { padding:1px 5px; font-size:.9em; }
+  pre { padding:14px; overflow-x:auto; border:1px solid var(--line); font-size:.88rem; }
+  .tag { display:inline-block; font-size:.75rem; border-radius:10px; padding:1px 8px; border:1px solid; white-space:nowrap; }
+  .ok { color:#8fd68f; } .warn { color:var(--gold); } .off { color:var(--dim); }
+  .note { border-left:3px solid var(--gold); background:var(--card); padding:10px 16px; }
+  footer { color:var(--dim); font-size:.85rem; padding-top:40px; padding-bottom:40px; }
+</style>
+</head>
+<body>
+
+<header>
+  <h1>TEMPORAMA</h1>
+  <p class="sub">Stack tecnologico e strumenti di sviluppo — fotografia del 10 dicembre 2026</p>
+  <nav>
+    <a href="#motore">Motore</a><a href="#codice">Codice</a><a href="#grafica">Grafica e modelli</a>
+    <a href="#audio">Audio</a><a href="#contenuti">Contenuti ed editor</a><a href="#build">Build e prove</a>
+    <a href="#strumenti">Tutti i programmi</a><a href="#setup">Rifare la postazione</a><a href="#note">Da ricordare</a>
+  </nav>
+  <div class="stats">
+    <div class="stat"><b>Godot 4.7.2</b><span>motore di gioco</span></div>
+    <div class="stat"><b>~88.000</b><span>righe di GDScript, prove comprese</span></div>
+    <div class="stat"><b>29</b><span>shader scritti a mano</span></div>
+    <div class="stat"><b>~1.660</b><span>scene .tscn</span></div>
+  </div>
+</header>
+
+<main>
+
+<h2 id="motore">1. Motore di gioco</h2>
+<div class="scroll"><table>
+  <tr><th>Voce</th><th>Scelta</th></tr>
+  <tr><td>Motore</td><td>Godot Engine 4.7.2 stable (licenza MIT, gratuito)</td></tr>
+  <tr><td>Renderer</td><td>Forward+ (Vulkan) su Windows; Compatibility (OpenGL) impostato per il mobile</td></tr>
+  <tr><td>Risoluzione interna</td><td>480×270, ingrandita (finestra 1440×810)</td></tr>
+  <tr><td>Vista</td><td>Mondo 3D poligonale visto dall'alto, con logica di gioco su griglia 2D; sezioni di lato (scorrimento, duello), prima persona in momenti scelti, volo e guida</td></tr>
+  <tr><td>Piattaforme</td><td>Windows (principale), preset «Windows Demo» e Android (si esporta solo su richiesta)</td></tr>
+  <tr><td>Plugin esterni</td><td>Nessuno: il progetto non ha cartella <code>addons</code></td></tr>
+</table></div>
+
+<h2 id="codice">2. Linguaggi e architettura</h2>
+<div class="scroll"><table>
+  <tr><th>Linguaggio</th><th>Per cosa</th></tr>
+  <tr><td>GDScript</td><td>Tutto il gioco: regole, nemici, missioni, costruzione del mondo 3D, interfaccia, prove</td></tr>
+  <tr><td>Godot Shading Language</td><td>Terreno e colline, curvatura del mondo, personaggi disegnati, cielo, acqua, filtri a schermo</td></tr>
+  <tr><td>Python 3.13</td><td>Strumenti fuori dal gioco in <code>tools/</code>: sprite, trame, suoni, localizzazione, splash</td></tr>
+  <tr><td>JSON</td><td>Dati modificabili: missioni, atti, personaggi, duello, musica, volumi</td></tr>
+  <tr><td>HTML + JavaScript</td><td>Mockup giocabili nel browser per approvare le idee prima di portarle nel gioco (<code>tools/mockup_*.html</code>)</td></tr>
+</table></div>
+
+<h3>Cartelle principali</h3>
+<pre>game/
+├─ godot/            il progetto Godot
+│  ├─ scripts/       codice e prove automatiche
+│  ├─ shaders/       shader
+│  ├─ scenes/        mondo, oggetti, personaggi, cutscene
+│  ├─ data/          dati JSON
+│  ├─ assets/        immagini e font
+│  ├─ audio/         musica, effetti, meteo (con LEGGIMI.txt)
+│  └─ locale/        traduzioni
+├─ tools/            script Python e mockup HTML
+├─ tools_ai/         vecchi strumenti di restyling AI (non versionati)
+├─ archivio audio/   suoni grezzi e progetti REAPER
+├─ build/            eseguibile (non versionato)
+├─ STORIA.md · MISSIONI.md · PIANO.md · TRAMA_sequenze.md
+└─ Laboratorio.bat   apre il laboratorio dei personaggi</pre>
+
+<h2 id="grafica">3. Grafica e modelli</h2>
+<h3>Come nascono le figure e il mondo</h3>
+<div class="scroll"><table>
+  <tr><th>Strumento</th><th>Uso</th></tr>
+  <tr><td><b>Costruzione da codice</b></td><td>Edifici, oggetti e creature sono geometria generata in GDScript (box, rocce, lati sfaccettati)</td></tr>
+  <tr><td><b>Laboratorio dei personaggi</b></td><td>Strumento interno (<code>Laboratorio.bat</code>): personaggi e mostri disegnati con pochi parametri, salvati in <code>data/personaggi.json</code></td></tr>
+  <tr><td><b>Editor di Godot</b></td><td>Oggetti come scene (<code>scenes/oggetti/</code>), mondo a blocchi, luoghi e interni modificabili a mano</td></tr>
+  <tr><td><b>Blender</b> <span class="tag warn">da installare</span></td><td>Il gioco esporta i modelli in <code>.glb</code> (glTF 2.0) dal menu debug e rilegge quelli modificati. La prova con Blender vero non è ancora stata fatta</td></tr>
+  <tr><td><b>Python + Pillow + NumPy</b></td><td>Sprite, icone, trame di edifici e rituale, splash, font pixel</td></tr>
+  <tr><td><b>GIMP 2.10</b> <span class="tag off">installato</span></td><td>Ritocco di immagini; non fa parte di nessun passaggio automatico</td></tr>
+</table></div>
+
+<h3>Storico: restyling con intelligenza artificiale <span class="tag off">non più in uso nel gioco 3D</span></h3>
+<p>Gli sprite 2D erano stati rifatti con ComfyUI (img2img con SDXL e LoRA «Pixel Art XL») su un PC con GPU dedicata. Gli script restano in <code>tools_ai/</code>, e usano anche OpenCV, PyTorch e Segment Anything.</p>
+
+<h2 id="audio">4. Audio</h2>
+<div class="scroll"><table>
+  <tr><th>Strumento o fonte</th><th>Uso</th></tr>
+  <tr><td><b>REAPER 7.11 (x64)</b></td><td>Montaggio e mix della musica. Progetto: <code>archivio audio/music/jail_music/jail_music.rpp</code> (105 BPM, 44,1 kHz)</td></tr>
+  <tr><td>Effetti usati in REAPER</td><td>ReaEQ, ReaComp, ReaXcomp, ReaDelay, ReaVerb (inclusi in REAPER) e il JS «louderizer»</td></tr>
+  <tr><td>Sintesi nel gioco</td><td><code>sfx.gd</code> genera effetti e droni ambientali senza file audio</td></tr>
+  <tr><td>Sintesi in Python</td><td><code>tools/suoni_meteo.py</code>, <code>suoni_rituale.py</code>, <code>suoni_sogno.py</code> producono file WAV</td></tr>
+  <tr><td>Librerie di suoni</td><td>File scaricati, conservati in <code>archivio audio/</code></td></tr>
+  <tr><td>Suoni generati con AI</td><td>I file «crea_il_suono_…» in <code>archivio audio/</code></td></tr>
+</table></div>
+<h3>Regola dei file</h3>
+<p>Un file con il nome giusto in <code>audio/sfx/</code> o <code>audio/musica/</code> sostituisce il suono sintetizzato, senza toccare il codice. Formati: <code>.ogg</code> (consigliato per la musica), <code>.wav</code> (effetti brevi), <code>.mp3</code>. Dopo la copia serve l'importazione di Godot. I nomi sono elencati in <code>godot/audio/LEGGIMI.txt</code>.</p>
+
+<h2 id="contenuti">5. Contenuti ed editor</h2>
+<div class="scroll"><table>
+  <tr><th>Cosa si modifica</th><th>Dove</th></tr>
+  <tr><td>Cutscene</td><td>Timeline <code>AnimationPlayer</code> in <code>scenes/&lt;luogo&gt;/cutscene.tscn</code> (F6 per provarla); alcune anche con l'editor interno a barre</td></tr>
+  <tr><td>Mondo, strade, fiumi, interni, dungeon</td><td>Scene in <code>godot/scenes/</code>; vista del mondo in <code>scenes/mondo/mondo.tscn</code></td></tr>
+  <tr><td>Missioni e atti</td><td><code>data/missioni.json</code>, <code>data/atti.json</code></td></tr>
+  <tr><td>Personaggi</td><td>Laboratorio e <code>data/personaggi.json</code></td></tr>
+  <tr><td>Traduzioni</td><td><code>godot/locale/</code> con <code>tools/build_localization.py</code></td></tr>
+  <tr><td>Storia e piano di lavoro</td><td>File Markdown nella cartella principale</td></tr>
+</table></div>
+
+<h2 id="build">6. Versionamento, build e prove</h2>
+<div class="scroll"><table>
+  <tr><th>Voce</th><th>Strumento</th></tr>
+  <tr><td>Versionamento</td><td>Git 2.54 e GitHub (repository <code>giocone</code>, ramo <code>main</code>)</td></tr>
+  <tr><td>Editor di testo</td><td>Visual Studio Code, con le estensioni Python e Claude Code</td></tr>
+  <tr><td>Assistente di programmazione</td><td>Claude Code (Anthropic), dentro VS Code</td></tr>
+  <tr><td>Esportazione</td><td>Godot da riga di comando, con i modelli di esportazione 4.7.2</td></tr>
+  <tr><td>Prove automatiche</td><td>Script <code>*_test.gd</code> avviati con argomenti, per esempio <code>--attitest</code>, <code>--siderun --duelplay</code>, <code>--scalatatest</code></td></tr>
+  <tr><td>Salvataggio</td><td><code>%APPDATA%\Godot\app_userdata\Crypt of Embers\</code> (vecchio nome del gioco)</td></tr>
+</table></div>
+
+<h3>Compilare l'eseguibile (PowerShell, dalla cartella del progetto)</h3>
+<pre>$godot = Join-Path $env:LOCALAPPDATA 'Microsoft\WinGet\Packages\GodotEngine.GodotEngine_Microsoft.Winget.Source_8wekyb3d8bbwe\Godot_v4.7.2-stable_win64_console.exe'
+&amp; $godot --headless --path godot --export-release 'Windows Desktop' ..\build\Temporama.exe</pre>
+
+<h2 id="strumenti">7. Tutti i programmi</h2>
+<div class="scroll"><table>
+  <tr><th>Programma</th><th>A cosa serve</th><th>Versione qui</th><th>Costo</th><th>Serve?</th></tr>
+  <tr><td>Godot Engine</td><td>motore ed editor</td><td>4.7.2</td><td>gratuito</td><td><span class="tag ok">indispensabile</span></td></tr>
+  <tr><td>Git</td><td>versionamento</td><td>2.54.0</td><td>gratuito</td><td><span class="tag ok">indispensabile</span></td></tr>
+  <tr><td>Visual Studio Code</td><td>codice e documenti</td><td>1.150</td><td>gratuito</td><td><span class="tag warn">consigliato</span></td></tr>
+  <tr><td>Python (pillow, numpy, scipy)</td><td>strumenti grafici e audio</td><td>3.13</td><td>gratuito</td><td><span class="tag warn">per gli strumenti</span></td></tr>
+  <tr><td>REAPER</td><td>musica ed effetti</td><td>7.11</td><td>a pagamento, prova di 60 giorni</td><td><span class="tag warn">per l'audio</span></td></tr>
+  <tr><td>Blender</td><td>modelli 3D</td><td>non installato</td><td>gratuito</td><td><span class="tag off">facoltativo</span></td></tr>
+  <tr><td>GIMP</td><td>ritocco immagini</td><td>2.10.34</td><td>gratuito</td><td><span class="tag off">facoltativo</span></td></tr>
+  <tr><td>Claude Code</td><td>assistenza allo sviluppo</td><td>estensione VS Code</td><td>abbonamento o API</td><td><span class="tag off">facoltativo</span></td></tr>
+  <tr><td>Android SDK + Java (JDK)</td><td>solo per esportare l'APK</td><td>presenti</td><td>gratuiti</td><td><span class="tag off">facoltativo</span></td></tr>
+</table></div>
+
+<h2 id="setup">8. Rifare la postazione da zero (Windows)</h2>
+<ol>
+  <li>Installare i programmi:
+<pre>winget install GodotEngine.GodotEngine
+winget install Git.Git
+winget install Python.Python.3.13
+winget install Microsoft.VisualStudioCode
+winget install Cockos.REAPER
+winget install BlenderFoundation.Blender
+winget install GIMP.GIMP</pre>
+  winget installa l'ultima versione: per Godot conviene restare sulla serie del progetto (4.7).</li>
+  <li>Librerie Python: <pre>python -m pip install pillow numpy scipy</pre></li>
+  <li>Clonare il repository con Git.</li>
+  <li>Aprire <code>godot/project.godot</code> con Godot e attendere l'importazione; F5 avvia il gioco.</li>
+  <li>Per esportare: <i>Editor → Gestisci modelli di esportazione</i> e scaricare quelli della stessa versione.</li>
+  <li><code>Laboratorio.bat</code> cerca Godot 4.7.2 nella cartella di WinGet: con un'altra versione va corretto il percorso.</li>
+</ol>
+
+<h3>Computer usato oggi</h3>
+<p>Windows 11 Pro, Intel Core i7-1185G7, grafica integrata Intel Iris Xe, 16 GB di RAM. Il gioco si sviluppa e gira su questa macchina.</p>
+
+<h2 id="note">9. Da ricordare prima di distribuire</h2>
+<div class="note">
+  <p><b>Licenze dell'audio.</b> Per ogni suono scaricato o generato conviene annotare fonte e condizioni d'uso. Un audio preso da un film è protetto e non va distribuito.</p>
+  <p><b>Citazioni.</b> Il gioco richiama film e opere note: nomi, frasi, musiche e figure riconoscibili vanno controllati prima di una pubblicazione.</p>
+  <p><b>File non versionati.</b> <code>build/</code>, <code>tools_ai/</code> e le anteprime delle cutscene non stanno su Git: se servono, vanno salvati a parte.</p>
+</div>
+
+</main>
+
+<footer>Versioni e dati rilevati sul progetto e sul computer di sviluppo. Il conteggio di righe e scene cambia a ogni modifica.</footer>
+</body>
+</html>

@@ -14,6 +14,12 @@ const NEAR := 26.0           # celle: avvicinandosi a una meta compaiono le guar
 const REACH := 4.0           # celle: la meta e' raggiunta
 const REARM := 9.0           # dopo essere usciti da un mezzo bisogna allontanarsi, poi si puo' risalire
 const DEFEND_NEAR := 28.0    # celle dal villaggio entro cui arrivano le ondate
+const WAKE_NEAR := 12.0      # con l'arma forzata si comincia in paese: li' si pianta il bastone
+const WAKE_FOES := 4         # i primi morti, quelli che si rialzano
+const WAKE_FALLS := 3        # quante volte li si vede rialzarsi prima del grido dell'Anziano...
+const WAKE_LIMIT := 20.0     # ...o dopo quanti secondi comunque
+const STAFF_GRAB := 1.8      # celle: da quanto vicino si riprende il bastone
+const DEFENCE := "difesa_vespra"   # persist: {"id", "fase": "orda"|"spenta", "bastone": [x, y]}
 const DEFEND_LEASH := 24.0   # i nemici piu' lontani di cosi' dall'eroe il gioco li toglie: si rimettono
 
 static var steps: Array = []
@@ -24,6 +30,9 @@ static var foes_for := ""            # tappa a cui appartengono
 static var wave := 0
 static var armed := true             # il mezzo puo' partire
 static var grappling := false
+static var wake_t := 0.0             # secondi passati coi primi morti
+static var falls := 0                # quante volte si sono rialzati
+static var staff: Node3D             # l'arma piantata a terra
 
 
 static func list() -> Array:
@@ -79,6 +88,9 @@ static func reset_runtime() -> void:
 	wave = 0
 	armed = true
 	grappling = false
+	wake_t = 0.0
+	falls = 0
+	_clear_staff()
 	Cargo.clear(null)
 
 
@@ -188,7 +200,7 @@ static func target(m) -> Variant:
 		"meta", "rituale", "guida", "volo", "scalata":
 			return site_pos(m, s)
 		"difendi":
-			return m.cell_pos(m.SEEDS[0])
+			return staff_pos(m) if defence_phase(m, s) == "spenta" else m.cell_pos(m.SEEDS[0])
 		"carico":
 			return Cargo.target(m, s)
 		"attraversa":
@@ -234,7 +246,9 @@ static func text(m) -> String:
 			if all > 1:
 				t += " (%d/%d)" % [all - missing_bosses(m, s).size(), all]
 		"difendi":
-			if foes_for == str(s["id"]) and wave > 0:
+			if defence_phase(m, s) == "spenta":
+				t = "RIPRENDI IL TUO BASTONE E PREMI INTERAGISCI"
+			elif foes_for == str(s["id"]) and wave > 0:
 				t += " (ONDATA %d/%d)" % [wave, (s["ondate"] as Array).size()]
 	var tg: Variant = target(m)
 	if tg != null:
@@ -243,7 +257,22 @@ static func text(m) -> String:
 
 
 # ------------------------------------------------------------------ avanzamento
+## l'arma che la tappa mette in mano: dalla motosega fino a quando Kilgore non si riprende il bastone
+static func _arm(m) -> void:
+	if m.player == null:
+		return
+	var s := step(m) if on(m) else {}
+	var forced := str(s.get("arma_forzata", ""))
+	var phase := defence_phase(m, s) if forced != "" else ""
+	var fam := forced if phase == "orda" or phase == "spenta" else ""
+	if fam != str(m.player.forced_w.get("f", "")):
+		m.player.force_weapon(fam)
+	m.player.disarmed = phase == "spenta"      # la motosega e' a terra, il bastone ancora piantato
+	_place_staff(m, phase)
+
+
 static func update(m, _dt: float) -> void:
+	_arm(m)
 	if not on(m) or m.area != "world" or m.side_scroll_active or m.ufo != null or grappling:
 		return
 	Missions._note_places(m)
@@ -274,7 +303,7 @@ static func update(m, _dt: float) -> void:
 			if W3DDream.seen(m) >= W3DDream.MESSAGES:
 				complete(m)
 		"difendi":
-			_defend(m, s)
+			_defend(m, s, _dt)
 		"attraversa":
 			if crossed(m, s):
 				complete(m)
@@ -305,6 +334,7 @@ static func complete(m) -> void:
 		return
 	m.persist[STEP] = index(m) + 1
 	m.persist.erase(Cargo.KEY)
+	m.persist.erase(DEFENCE)
 	reset_runtime()
 	armed = false
 	var souls := int(s.get("anime", 0))
@@ -440,36 +470,261 @@ static func _clear_spot(m, s: Dictionary) -> bool:
 	return false
 
 
-static func _defend(m, s: Dictionary) -> void:
-	var village: Vector2 = m.cell_pos(m.SEEDS[0])
-	if m.player.position.distance_to(village) > DEFEND_NEAR * 16.0:
+# ------------------------------------------------------------------ la difesa di Vespra
+## "" i morti non si sono ancora rivelati, "orda" si combatte con la motosega, "spenta" resta da riprendere il bastone
+static func defence_phase(m, s: Dictionary) -> String:
+	var d: Dictionary = m.persist.get(DEFENCE, {})
+	return str(d.get("fase", "")) if str(d.get("id", "")) == str(s.get("id", "-")) else ""
+
+
+## si e' abbastanza vicini al bastone da riprenderlo?
+static func at_staff(m) -> bool:
+	return m.area == "world" and on(m) and defence_phase(m, step(m)) == "spenta" and m.player.position.distance_to(staff_pos(m)) <= STAFF_GRAB * 16.0
+
+
+static func staff_pos(m) -> Vector2:
+	var p: Array = (m.persist.get(DEFENCE, {}) as Dictionary).get("bastone", [0, 0])
+	return Vector2(float(p[0]), float(p[1]))
+
+
+static func _defend(m, s: Dictionary, dt: float) -> void:
+	var phase := defence_phase(m, s)
+	if phase == "spenta":
+		_take_back(m)
 		return
+	var forced := str(s.get("arma_forzata", ""))
+	var near := WAKE_NEAR if forced != "" and phase == "" else DEFEND_NEAR
 	var id := str(s["id"])
+	if m.player.position.distance_to(m.cell_pos(m.SEEDS[0])) > (near if foes_for != id else DEFEND_NEAR) * 16.0:
+		return
 	if foes_for != id:
 		reset_runtime()
 		foes_for = id
 	_collect_lost(m)
-	var waves: Array = s["ondate"]
 	# chi resta troppo indietro viene riportato nella mischia
 	for e in foes:
 		if is_instance_valid(e) and not e.dying and e.position.distance_to(m.player.position) > DEFEND_LEASH * 16.0:
 			e.position = m.cell_pos(m.free_near(Vector2i((m.player.position / 16.0).floor()) + Vector2i((Vector2.from_angle(randf() * TAU) * 11.0).round())))
+	if forced != "" and phase == "":
+		_wake(m, s, dt)
+		return
+	var waves: Array = s["ondate"]
 	if foes.is_empty() and foes_left.is_empty():
 		if wave >= waves.size():
-			complete(m)
+			if forced == "":
+				complete(m)
+			else:
+				_run_dry(m)
 			return
 		for group: Array in waves[wave]:
 			for i in int(group[1]):
 				foes_left.append(str(group[0]))
+		foes_left.shuffle()
 		wave += 1
 		m.snd("roar")
 		m.shake(3.0)
-	if not foes_left.is_empty():
-		var n := foes_left.size()
-		for i in n:
-			_spawn(m, foes_left[i], m.player.position, 10.0, i, n, float(s.get("forza", 1.0)), false)
-			(foes.back() as Enemy).awake = true
-		foes_left.clear()
+	# l'orda entra poco per volta: mai piu' di "insieme" in campo
+	var most := int(s.get("insieme", 99))
+	while not foes_left.is_empty() and foes.size() < most:
+		var kind: String = foes_left.pop_back()
+		_spawn(m, kind, m.player.position, randf_range(9.0, 13.0), randi() % 24, 24, float(s.get("forza", 1.0)), false)
+		var e := foes.back() as Enemy
+		e.awake = true
+		if forced != "":
+			_fragile(m, e, s)
+
+
+## prima della motosega: i morti cadono sotto il bastone e si rialzano, perche' li ha svegliati la magia di Kilgore
+static func _wake(m, s: Dictionary, dt: float) -> void:
+	if wave == 0:
+		wave = 1
+		wake_t = 0.0
+		falls = 0
+		for i in WAKE_FOES:
+			_spawn(m, "zombie" if i % 2 == 0 else "skeleton", m.player.position, randf_range(5.0, 7.0), i, WAKE_FOES, float(s.get("forza", 1.0)), false)
+			var e := foes.back() as Enemy
+			e.awake = true
+			e.set_meta("rialza", true)
+		m.snd("roar")
+		m.shake(3.0)
+		return
+	wake_t += dt
+	if falls < WAKE_FALLS and wake_t < WAKE_LIMIT:
+		return
+	_take_chainsaw(m, s)
+
+
+## un morto di quelli che non si possono ancora uccidere e' caduto: si rimette in piedi
+static func rise_again(m, e: Enemy) -> void:
+	falls += 1
+	e.hp = e.max_hp
+	e.stun = 1.3
+	e.tel = 0.0
+	e.lunge = 0.0
+	m.popup(e.position + Vector2(0, -24), "SI RIALZA", Color(0.75, 0.6, 1.0))
+	m.burst(e.position, Color(0.6, 0.35, 0.9), 14, 40.0, 0.6)
+
+
+static func _take_chainsaw(m, s: Dictionary) -> void:
+	var at: Vector2 = m.player.position
+	m.persist[DEFENCE] = {"id": str(s["id"]), "fase": "orda", "bastone": [at.x, at.y]}
+	for e in foes:
+		if is_instance_valid(e) and not e.dying:
+			e.remove_meta("rialza")
+			_fragile(m, e, s)
+	wave = 0      # adesso cominciano le ondate vere
+	_arm(m)
+	m.snd("roar")
+	m.shake(6.0)
+	m.burst(at, Color(1.0, 0.65, 0.2), 30, 80.0, 0.6)
+	m.say("IL CRONOTONE SPUTA UNA MOTOSEGA. IL BASTONE RESTA PIANTATO A TERRA")
+	StoryBeats.speak(m, "L'ANZIANO", "LA TUA MAGIA LI HA ALZATI: NON SARA' LEI A STENDERLI. FALLI A PEZZI!")
+	m.save_game()
+
+
+## finita l'ultima ondata la motosega muore: il resto si fa con le proprie mani
+static func _run_dry(m) -> void:
+	m.persist[DEFENCE]["fase"] = "spenta"
+	_arm(m)
+	m.snd("slam")
+	m.burst(m.player.position, Color(0.35, 0.33, 0.3), 26, 30.0, 0.9)
+	m.say("LA MOTOSEGA TOSSISCE E SI SPEGNE. VAI A RIPRENDERTI IL BASTONE")
+	m.save_game()
+
+
+static func _take_back(m) -> void:
+	if at_staff(m) and Input.is_action_just_pressed("interact"):
+		take_staff(m)
+
+
+static func take_staff(m) -> void:
+	m.burst(staff_pos(m), Color(0.6, 0.85, 1.0), 20, 45.0, 0.6)
+	complete(m)
+	_arm(m)
+
+
+static func _clear_staff() -> void:
+	if staff != null and is_instance_valid(staff):
+		staff.queue_free()
+	staff = null
+
+
+## l'arma vera di Kilgore (presa dalla sua figura) conficcata dove ha impugnato la motosega
+static func _place_staff(m, phase: String) -> void:
+	var shown: bool = (phase == "orda" or phase == "spenta") and m.area == "world" and m.ufo == null and not m.side_scroll_active \
+			and m.skin is W3DSkin and (m.skin as W3DSkin).world_on
+	if not shown:
+		if staff != null and is_instance_valid(staff):
+			staff.visible = false
+		return
+	var sk: W3DSkin = m.skin
+	if staff == null or not is_instance_valid(staff):
+		staff = _build_staff(m, sk)
+	if staff == null:
+		return
+	var mat0 := staff.get_meta("mat") as ShaderMaterial
+	for key0: String in ["curve", "fade_a", "fade_b", "boost", "sat_k", "patt"]:
+		var value: Variant = sk.mat_prop.get_shader_parameter(key0)
+		if value != null:
+			mat0.set_shader_parameter(key0, value)
+	var at := staff_pos(m) / 16.0
+	staff.visible = true
+	staff.position = Vector3(at.x, sk.elev_at(at.x, at.y), at.y)
+	var beat := 0.5 + 0.5 * sin(Time.get_ticks_msec() * 0.004)
+	(staff.get_meta("ring") as Node3D).scale = Vector3(0.9 + 0.16 * beat, 0.25, 0.9 + 0.16 * beat)
+	(staff.get_node("Luce") as OmniLight3D).light_energy = 1.8 + 1.6 * beat
+	if Engine.get_process_frames() % 24 == 0:
+		m.burst(staff_pos(m), Color(0.55, 0.8, 1.0), 3, 14.0, 0.9)
+
+
+static func _build_staff(m, sk: W3DSkin) -> Node3D:
+	var path := "res://scenes/personaggi/%s.tscn" % str(Disegni.CLASSI.get(str(m.player.cls), "eroe"))
+	if not ResourceLoader.exists(path):
+		return null
+	var figure := (load(path) as PackedScene).instantiate() as Node3D
+	var held: Variant = m.player.wslots[m.player.wcur]
+	var fam: String = str(held["f"]) if held != null else str(Rpg.CLASSES[m.player.cls]["weapon"])
+	var part := figure.find_child("Arma_" + Disegni.arma_di(fam), true, false) as Node3D
+	if part == null:
+		figure.free()
+		return null
+	var weapon := part.duplicate() as Node3D
+	figure.free()
+	weapon.visible = true
+	weapon.transform = Transform3D.IDENTITY
+	var root := Node3D.new()
+	root.name = "BastonePiantato"
+	sk.vp.add_child(root)
+	var tilt := Node3D.new()
+	tilt.rotation = Vector3(-0.2, 0.0, 0.55)      # di sbieco: dall'alto si legge tutta l'asta
+	tilt.scale = Vector3.ONE * 3.0
+	root.add_child(tilt)
+	tilt.add_child(weapon)
+	var mat0 := sk.mat_prop.duplicate() as ShaderMaterial
+	mat0.set_shader_parameter("ground_follow", 0.0)
+	mat0.set_shader_parameter("floor_min", 0.7)
+	mat0.set_shader_parameter("side_cut_exempt", 1.0)
+	root.set_meta("mat", mat0)
+	SceneBake.live_materials(root, {"prop": mat0})
+	# il piede dell'asta (i vertici piu' bassi) va al centro del cerchio, un poco sotto terra
+	var points := PackedVector3Array()
+	var low := INF
+	for mi: MeshInstance3D in weapon.find_children("*", "MeshInstance3D", true, false):
+		if mi.mesh == null:
+			continue
+		var xf := Transform3D.IDENTITY
+		var up: Node = mi
+		while up != weapon:
+			xf = (up as Node3D).transform * xf
+			up = up.get_parent()
+		for surface in mi.mesh.get_surface_count():
+			for v: Vector3 in (mi.mesh.surface_get_arrays(surface)[Mesh.ARRAY_VERTEX] as PackedVector3Array):
+				points.append(xf * v)
+				low = minf(low, points[points.size() - 1].y)
+	var foot := Vector3.ZERO
+	var count := 0
+	for v in points:
+		if v.y < low + 0.08:
+			foot += v
+			count += 1
+	if count > 0:
+		foot /= float(count)
+		weapon.position = Vector3(-foot.x, -low - 0.12, -foot.z)
+	# il cerchio che lascia nella terra: si vede da lontano anche in mezzo alla mischia
+	var ring := MeshInstance3D.new()
+	var torus := TorusMesh.new()
+	torus.inner_radius = 1.05
+	torus.outer_radius = 1.2
+	torus.rings = 28
+	torus.ring_segments = 5
+	var glow := StandardMaterial3D.new()
+	glow.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
+	glow.albedo_color = Color(0.2, 0.42, 0.75, 0.45)
+	glow.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
+	glow.blend_mode = BaseMaterial3D.BLEND_MODE_ADD
+	torus.material = glow
+	ring.mesh = torus
+	ring.scale = Vector3(1.0, 0.25, 1.0)
+	ring.position = Vector3(0, 0.12, 0)
+	root.add_child(ring)
+	root.set_meta("ring", ring)
+	var light := OmniLight3D.new()
+	light.name = "Luce"
+	light.light_color = Color(0.6, 0.8, 1.0)
+	light.light_energy = 2.6
+	light.omni_range = 5.0
+	light.position = Vector3(0, 1.6, 0)
+	root.add_child(light)
+	return root
+
+
+## i nemici dell'orda: contano in colpi di motosega, non in vita; picchiano e rendono poco
+static func _fragile(m, e: Enemy, s: Dictionary) -> void:
+	var cuts: float = {"knight_fallen": 9.0, "zombie_bloated": 3.0, "zombie": 2.0, "rat": 0.8}.get(e.kind, 1.5)
+	e.hp = m.player.dmg() * float(Rpg.FAM["chainsaw"]["lm"]) * cuts
+	e.max_hp = e.hp
+	e.dmg *= float(s.get("danno", 1.0))
+	e.xp = maxi(1, int(e.xp * 0.35))
 
 
 # ------------------------------------------------------------------ mezzi e scorrimento
