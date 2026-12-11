@@ -92,6 +92,7 @@ var debris: Array = []
 var meetings: Array = []           # incontri fissi lungo la strada: sempre negli stessi posti, si imparano
 var stormo: Stormo = null          # lo stormo a meta' della Via (stormo.gd): una volta sola
 var duello: Duello = null          # il picchiaduro in fondo alla pista della ruota (duello.gd)
+var tuono: Tuono = null            # le fonderie col cuore sul carretto (tuono.gd)
 var knights_down := {}
 var looks_made := {}                # per alternare le due figure approvate di lupo e scheletro
 var quiet := false                 # nelle prove: nessun incontro
@@ -114,6 +115,11 @@ func setup(r: SideRoad) -> void:
 	start_x = road.s / Game.TS
 	x = start_x
 	checkpoint = x
+	if road.spec.get("rissa", false):
+		reticle = _cube_node(Vector3(0.14, 0.14, 0.14), Color(1.0, 0.95, 0.6, 0.15))
+		tuono = Tuono.new()
+		tuono.setup(self)
+		return
 	_lay_fires()
 	_lay_blocks()
 	_lay_urns()
@@ -226,6 +232,8 @@ func _free(n: Node3D) -> void:
 
 
 func shutdown() -> void:
+	if tuono != null:
+		tuono.shutdown()
 	if duello != null:
 		duello.shutdown()
 	if stormo != null:
@@ -688,6 +696,11 @@ func step(dt: float) -> void:
 		_place_hero()
 		return
 	p.tick_vitals(dt)
+	if tuono != null:
+		tuono.step(dt)
+		_update_flashes(dt)
+		_update_debris(dt)
+		return
 	# durante il duello valgono solo le sue regole
 	if duello != null:
 		if duello.active():
@@ -1812,4 +1825,4 @@ func _place_hero() -> void:
 
 
 func objective() -> String:
-	return "%s (%d M)" % [str(road.spec.get("meta", "ARRIVA ALLA CATTEDRALE")), int(maxf(0.0, length - x))]
+	return "%s (%d M)" % [str(road.spec.get("meta", "ARRIVA ALLA CATTEDRALE")), tuono.left() if tuono != null else int(maxf(0.0, length - x))]

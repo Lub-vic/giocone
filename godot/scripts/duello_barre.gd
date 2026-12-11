@@ -11,6 +11,7 @@ func _process(_dt: float) -> void:
 
 
 func _text(s: String, at: Vector2, px: int, col: Color, align := 0) -> void:
+	s = Loc.t(s)
 	var font := ThemeDB.fallback_font
 	var w := font.get_string_size(s, HORIZONTAL_ALIGNMENT_LEFT, -1, px).x
 	var p := at - Vector2(w * 0.5 * align, 0)

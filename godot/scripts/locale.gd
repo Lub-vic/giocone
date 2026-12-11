@@ -44,6 +44,8 @@ static func initialize() -> void:
 	for source: String in templates.keys():
 		_templates.append({"source": source, "target": str(templates[source]), "regex": _template_regex(source)})
 	_segments.sort_custom(func(a: String, b: String): return a.length() > b.length())
+	# prima i modelli piu' precisi: "IN BORSA: %s" non deve mangiarsi "IN BORSA: %s   (I PER INDOSSARE)"
+	_templates.sort_custom(func(a, b): return str(a["source"]).length() > str(b["source"]).length())
 	var words: Dictionary = data.get("words", {})
 	for source: String in words.keys():
 		var rw := RegEx.new()

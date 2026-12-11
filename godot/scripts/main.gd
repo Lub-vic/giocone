@@ -456,6 +456,9 @@ func _ready() -> void:
 	if OS.get_cmdline_user_args().has("--clocktest"):
 		ClockTest.run.call_deferred(self)
 
+	if OS.get_cmdline_user_args().has("--tuonotest"):
+		TuonoTest.run.call_deferred(self)
+
 	if OS.get_cmdline_user_args().has("--svoltatest"):
 		SvoltaTest.run.call_deferred(self)
 
@@ -3935,6 +3938,7 @@ func _mission_test_build_entries() -> void:
 		"label": "MODALITA - SCORRIMENTO LATERALE: LA VIA DELLA CENERE",
 	})
 	mission_test_entries.append({"kind": "mode", "id": "stormo", "label": "MODALITA - LO STORMO SULLA VIA DELLA CENERE"})
+	mission_test_entries.append({"kind": "mode", "id": "tuono", "label": "MODALITA - TUONO NELLE FONDERIE"})
 	mission_test_entries.append({"kind": "mode", "id": "duello", "label": "MODALITA - PICCHIADURO CONTRO PIOGGIA"})
 	mission_test_entries.append({"kind": "mode", "id": "car_drive", "label": "MODALITA - GUIDA IN AUTO: BOMBARDA IL MONDO"})
 	mission_test_entries.append({"kind": "mode", "id": "car_drive_time", "label": "MODALITA - GUIDA IN AUTO CON L'APPARECCHIO (RIAVVOLGIMENTO)"})
@@ -3965,6 +3969,7 @@ func _debug_build_list() -> void:
 		["world", "MONDO APERTO"],
 		["debug_mode:side_scroll", "AVVIA TEST - SCORRIMENTO LATERALE"],
 		["debug_mode:stormo", "AVVIA TEST - LO STORMO (VIA DELLA CENERE)"],
+		["debug_mode:tuono", "AVVIA TEST - TUONO NELLE FONDERIE"],
 		["debug_mode:duello", "AVVIA TEST - PICCHIADURO CONTRO PIOGGIA"],
 		["debug_mode:car_drive", "AVVIA TEST - GUIDA IN AUTO"],
 		["debug_mode:car_drive_time", "AVVIA TEST - GUIDA IN AUTO CON APPARECCHIO"],
@@ -4393,6 +4398,11 @@ func _mission_test_begin_pending() -> void:
 			run._restart_at(run.stormo.start_x() - 8.0)
 			run.checkpoint = run.x
 		return
+	elif str(entry["kind"]) == "mode" and str(entry["id"]) == "tuono":
+		if str(player.spells[0]) == "" and str(player.spells[1]) == "":
+			player.spells = ["fulmine", "nova"]
+		Tuono.begin(self)
+		return
 	elif str(entry["kind"]) == "mode" and str(entry["id"]) == "duello":
 		persist.erase("duello_pioggia")
 		if side_run_start(0.0, Campaign.find("a2_ruota")):
@@ -4584,6 +4594,7 @@ func side_run_stop(won: bool) -> void:
 	if side_road == null:
 		return
 	var done_text := str(side_road.spec.get("fine", "LA VIA DELLA CENERE E' PERCORSA"))
+	var brawl: bool = side_road.spec.get("rissa", false)
 	_side_scroll_stop()
 	state = "play"
 	# rientrando nel mondo un mostro puo' essere gia' addosso: un attimo di protezione per reagire
@@ -4593,7 +4604,16 @@ func side_run_stop(won: bool) -> void:
 		say("PROVA TERMINATA: TUTTO E' TORNATO COM'ERA" if not won else done_text + " (PROVA TERMINATA)")
 	elif won:
 		say(done_text)
-		Campaign.side_won(self)
+		if brawl:      # Tuono e' caduto: il cuore e' al ponte
+			persist["tuono"] = true
+			var s := Campaign.step(self)
+			if str(s.get("tipo", "")) == "carico":
+				player.position = Cargo.goal_pos(self, s)
+				ensure_area(player.position, 2)
+				player.cam.reset_smoothing()
+				Cargo.deliver(self)
+		else:
+			Campaign.side_won(self)
 
 
 ## volo in ufo: l'ufo siamo noi (ufo_flight.gd)

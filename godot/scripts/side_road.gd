@@ -40,7 +40,7 @@ var cam_ready := false
 
 func setup(m: Node2D, from_cells := 0.0, wanted := {}) -> bool:
 	main = m
-	spec = wanted if wanted.has("tratte") else {}
+	spec = wanted if wanted.has("tratte") or wanted.has("lista") else {}
 	var sk := m.skin as W3DSkin
 	if sk == null:
 		return false
@@ -87,6 +87,8 @@ func setup(m: Node2D, from_cells := 0.0, wanted := {}) -> bool:
 
 ## le vie del percorso in fila, senza ripetere le celle dove si congiungono
 static func route_cells(m: Node2D, wanted := {}) -> Array:
+	if wanted.has("lista"):      # le celle gia' in fila (tuono.gd)
+		return wanted["lista"]
 	var legs: Array = []
 	if wanted.has("tratte"):
 		legs = wanted["tratte"]
@@ -175,6 +177,14 @@ func camera(sk: W3DSkin, dt: float) -> void:
 		want_at = point(ring) / Game.TS
 		want_y = sk.elev_at(want_at.x, want_at.y)
 		lift = 0.0
+	# nelle fonderie, finche' si combatte, la camera sta ferma sulla piazza
+	if play != null and play.tuono != null:
+		lift = 0.0
+		if play.tuono.locked():
+			var square: float = play.tuono.arena_x() * Game.TS
+			want_dir = heading(square, TURN_SPAN)
+			want_at = point(square) / Game.TS
+			want_y = sk.elev_at(want_at.x, want_at.y)
 	if not cam_ready:
 		cam_dir = want_dir
 		cam_at = want_at

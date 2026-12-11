@@ -702,6 +702,8 @@ func _pick(p: Player) -> void:
 
 
 func _edge_markers() -> void:
+	if main.side_road != null and main.side_road.play.tuono != null:      # una sola via: niente frecce di altre mete
+		return
 	if main.state != "play":
 		return
 	var n := 0
@@ -1460,6 +1462,9 @@ func _climb_extra(c: ClimbTower) -> void:
 
 
 func _side_extra(s: SidePlay) -> void:
+	if s.tuono != null:
+		_tuono_extra(s.tuono)
+		return
 	if s.over == "dead":
 		var a: float = clampf((SidePlay.DEATH_TIME - s.over_t) / 1.2, 0.0, 1.0)
 		draw_rect(Rect2(Vector2.ZERO, size), Color(0.05, 0, 0.01, 0.78 * a))
@@ -1478,6 +1483,21 @@ func _side_extra(s: SidePlay) -> void:
 		var at := Vector2(size.x * 0.5 - w * 0.5, 26)
 		_txt("L'ULTIMO CUSTODE" if boss.get("last", false) else "CAVALIERE CADUTO", Vector2(0, at.y - 4), Color(1.0, 0.85, 0.65), 9, HORIZONTAL_ALIGNMENT_CENTER, size.x)
 		_bar(at, w, 5, clampf(float(boss["hp"]) / float(boss["max"]), 0.0, 1.0), Color(0.85, 0.16, 0.14))
+
+
+## le fonderie: il cuore da difendere, la vita di Tuono, i comandi all'inizio
+func _tuono_extra(t: Tuono) -> void:
+	if t.clock < 16.0:
+		var keys := ("LS MUOVI  A SALTA  %s SCHIVA  %s COLPISCI  %s %s MAGIE  %s FIALA" % [Keybinds.pad_text("dash"), Keybinds.pad_text("attack"),
+				Keybinds.pad_text("spell1"), Keybinds.pad_text("spell2"), Keybinds.pad_text("flask")]) if main.use_pad else "WASD MUOVI  SPAZIO SALTA  SHIFT SCHIVA  CLICK COLPISCI  1 2 MAGIE  Q FIALA"
+		_txt(keys, Vector2(0, size.y - 46), Color(1.0, 0.95, 0.75), 7, HORIZONTAL_ALIGNMENT_CENTER, size.x)
+	var x := size.x * 0.5 - 60.0
+	_txt("IL CUORE DEL CARRO", Vector2(0, 12), Color(0.7, 0.92, 1.0), 8, HORIZONTAL_ALIGNMENT_CENTER, size.x)
+	_bar(Vector2(x, 16), 120, 4, clampf(t.heart_hp / 100.0, 0.0, 1.0), Color(0.3, 0.75, 0.9) if t.heart_hp > 35.0 else Color(0.9, 0.35, 0.25))
+	var boss: Tuono.Foe = t.boss()
+	if boss != null:
+		_txt("TUONO", Vector2(0, 32), Color(0.8, 1.0, 0.8), 9, HORIZONTAL_ALIGNMENT_CENTER, size.x)
+		_bar(Vector2(size.x * 0.5 - 85.0, 37), 170, 5, clampf(boss.f.hp / boss.f.max_hp, 0.0, 1.0), Color(0.37, 0.75, 0.45))
 
 
 var _eq_sig := ""

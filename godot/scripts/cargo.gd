@@ -72,6 +72,15 @@ static func pick_up(m) -> void:
 		m.save_game()
 	else:
 		m.say("IL CUORE E' DI NUOVO SULLE SPALLE")
+	# finche' Tuono e' in piedi il cuore parte sul carretto (tuono.gd)
+	if not m.testing and not bool(m.persist.get("tuono", false)):
+		_cart.call_deferred(m)
+
+
+## in corsa il cuore non e' sulle spalle (non deve impedire di colpire); se non si parte, resta com'era
+static func _cart(m) -> void:
+	if holding(m) and Tuono.begin(m):
+		m.persist[KEY]["stato"] = "carretto"
 
 
 static func ground_pos(m) -> Vector2:
@@ -125,6 +134,12 @@ static func update(m, s: Dictionary, dt: float) -> void:
 		return
 	regrab_t -= dt
 	var state := str(data(m).get("stato", ""))
+	if state == "carretto":
+		if m.side_road != null:
+			return
+		data(m)["stato"] = "terra"      # si e' lasciata la corsa: il cuore e' li', da riprendere
+		regrab_t = 1.5
+		return
 	if state == "spalle":
 		if last_pos != Vector2.INF and last_pos.distance_to(m.player.position) > JUMP * 16.0:
 			_set_on_ground(m, last_pos)      # caduto, tornato a un falo' o entrato in un posto: il cuore resta dov'era

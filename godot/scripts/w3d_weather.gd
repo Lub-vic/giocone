@@ -40,6 +40,10 @@ var sky: Sky
 var rain: CPUParticles3D
 var splash: CPUParticles3D
 var snow: CPUParticles3D
+# la pioggia, ovunque, si deve appena vedere (11 dic: "molto piu' trasparente")
+const RAIN_ALPHA := 0.08
+const SPLASH_ALPHA := 0.11
+
 var rain_mat: StandardMaterial3D
 var splash_mat: StandardMaterial3D
 var wet := 0.0                 # quantita' attuali: cambiano con calma
@@ -79,12 +83,12 @@ func setup(skin) -> void:
 	sky.radiance_size = Sky.RADIANCE_SIZE_32
 	sk.env.sky = sky
 	sk.env.reflected_light_source = Environment.REFLECTION_SOURCE_DISABLED      # il cielo non illumina: le luci restano quelle
-	rain_mat = _flat(Color(0.66, 0.77, 1.0, 0.24))
+	rain_mat = _flat(Color(0.66, 0.77, 1.0, RAIN_ALPHA))
 	var drop := BoxMesh.new()
 	drop.size = Vector3(0.03, 0.75, 0.03)
 	rain = _particles(drop, rain_mat, 1100, 0.75, Vector3(22.0, 1.5, 18.0), Vector3(0.2, -1.0, 0.36), 2.0, 21.0, 26.0)
 	rain.particle_flag_align_y = true
-	splash_mat = _flat(Color(0.72, 0.82, 1.0, 0.24))
+	splash_mat = _flat(Color(0.72, 0.82, 1.0, SPLASH_ALPHA))
 	var ring := BoxMesh.new()
 	ring.size = Vector3(0.13, 0.025, 0.13)
 	splash = _particles(ring, splash_mat, 220, 0.22, Vector3(18.0, 0.02, 14.0), Vector3.UP, 40.0, 0.2, 1.0)
@@ -319,8 +323,8 @@ func _fall(open_air: bool, w: String) -> void:
 		if hush > 0.99 and p != snow:
 			p.visible = false
 		p.position = Vector3(at.x - 2.0, ground + float(row[2]), at.y - 1.0)
-	rain_mat.albedo_color.a = 0.24 * wet * (1.15 if storm > 0.5 else 1.0) * (1.0 - hush)
-	splash_mat.albedo_color.a = 0.24 * wet * (1.0 - hush)
+	rain_mat.albedo_color.a = RAIN_ALPHA * wet * (1.15 if storm > 0.5 else 1.0) * (1.0 - hush)
+	splash_mat.albedo_color.a = SPLASH_ALPHA * wet * (1.0 - hush)
 
 
 func _lightning(dt: float, w: String) -> void:

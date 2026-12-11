@@ -59,6 +59,7 @@ func setup(d: Duello) -> void:
 	hard = _layer(_additive(false), 111)
 	var rain_mat := _additive(false)
 	rain_mat.blend_mode = BaseMaterial3D.BLEND_MODE_MIX
+	rain_mat.albedo_color.a = 0.4
 	wet = _layer(rain_mat, 40)
 	var quad := QuadMesh.new()
 	quad.size = Vector2(2.0, 2.0)

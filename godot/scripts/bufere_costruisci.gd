@@ -336,7 +336,7 @@ func _run() -> void:
 	_k(polvere, "scale", 7.4, Vector3(2.2, 0.7, 2.2))
 
 	var gocce := _gruppo("Pioggia_gocce")
-	var acqua := _mat("a8c8e0", 0.6, 0.45)
+	var acqua := _mat("a8c8e0", 0.25, 0.16)
 	for i in 240:
 		_pezzo(gocce, _box(0.012, 0.28, 0.012), acqua, Vector3(caso.randf_range(-3.2, 3.2), caso.randf_range(0, 5), caso.randf_range(-6, 3)), Vector3(0, 0, 0.12), "Goccia")
 	_vede(gocce, 5.4, 9.2)

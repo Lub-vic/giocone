@@ -248,7 +248,7 @@ func _begin() -> void:
 	_new_round(true)
 
 
-func _fighter(scene: String, nm: String) -> Fighter:
+func _fighter(scene: String, nm: String, cinema := true) -> Fighter:
 	var f := Fighter.new()
 	f.name = nm
 	f.node = play._mesh_node(W3DBuilder.new())
@@ -318,7 +318,8 @@ func _fighter(scene: String, nm: String) -> Fighter:
 	f.overlay.disable_fog = true
 	f.meshes = f.fig.find_children("*", "MeshInstance3D", true, false)
 	f.pose = (poses["guardia"] as PackedFloat32Array).duplicate()
-	_cinema_light(f, nm == "KILGORE")
+	if cinema:
+		_cinema_light(f, nm == "KILGORE")
 	return f
 
 
@@ -1463,7 +1464,7 @@ func _acclaim_step(dt: float) -> void:
 	var testo := ""
 	for r: Array in ACCLAMA:
 		if t >= r[0] and t < r[0] + 3.0:
-			testo = "%s: %s" % [r[1], r[2]]
+			testo = "%s: %s" % [Loc.t(r[1]), Loc.t(r[2])]
 			if t - dt < r[0]:
 				play.main.snd("page")
 	l.text = testo

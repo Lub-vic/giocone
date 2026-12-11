@@ -203,5 +203,6 @@ func _draw() -> void:
 		var col: Color = b[4]
 		draw_circle(b[2], float(b[3]), Color(0.05, 0.03, 0.08, 0.6 if on else 0.4))
 		draw_arc(b[2], float(b[3]), 0.0, TAU, 28, Color(col.r, col.g, col.b, 0.95 if on else 0.65), 2.0)
-		var tw := f.get_string_size(str(b[0]), HORIZONTAL_ALIGNMENT_LEFT, -1, 8).x
-		draw_string(f, b[2] + Vector2(-tw / 2.0, 3.0), str(b[0]), HORIZONTAL_ALIGNMENT_LEFT, -1, 8, Color(col.r, col.g, col.b, 1.0 if on else 0.85))
+		var nome := Loc.t(str(b[0]))
+		var tw := f.get_string_size(nome, HORIZONTAL_ALIGNMENT_LEFT, -1, 8).x
+		draw_string(f, b[2] + Vector2(-tw / 2.0, 3.0), nome, HORIZONTAL_ALIGNMENT_LEFT, -1, 8, Color(col.r, col.g, col.b, 1.0 if on else 0.85))
