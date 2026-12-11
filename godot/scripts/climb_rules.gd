@@ -627,11 +627,12 @@ func step(dt: float, inp: Dictionary, vitals = null) -> void:
 	_update_bolts(dt, inp)
 	puzzles.update(dt, inp)
 	# arrivati nella cella campanaria col sigillo aperto, il custode si desta e comincia il duello
-	if not no_foes and bool(puzzles.of("fulmine")["solved"]) and int(h["f"]) == top and h["state"] == "walk" and float(h["u"]) >= float(floors[top]["a"]) + 26.0:
+	# (la prima volta basta il sigillo aperto: la scala porta Kilgore alle schermate di titolo)
+	if not no_foes and bool(puzzles.of("fulmine")["solved"]) and int(h["f"]) == top and h["state"] == "walk":
 		if intro_needed and not intro_done:
 			intro_wait = true
 			emit("intro_boss", 0.0, 0.0)
-		else:
+		elif float(h["u"]) >= float(floors[top]["a"]) + 26.0:
 			boss.start()
 	if h["state"] == "walk" and int(h["f"]) in ClimbPuzzles.SECTION_STARTS and int(h["f"]) > checkpoint:
 		checkpoint = h["f"]

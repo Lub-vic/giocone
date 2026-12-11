@@ -53,6 +53,8 @@ func _enter_tree() -> void:
 
 
 func _ready() -> void:
+	if has_node("Schermo/Grido"):      # il grido delle tre, col carattere del gioco
+		($Schermo/Grido as Label).add_theme_font_override("font", Game.font())
 	# le figure seguono solo la regia, non le loro mosse di riposo
 	for ap: AnimationPlayer in find_children("Mosse", "AnimationPlayer", true, false):
 		ap.autoplay = ""
@@ -134,7 +136,11 @@ func _luce_figure() -> void:
 
 ## chiamata dalle tracce della regia
 func suono(nome: String) -> void:
-	if gm != null:
+	if gm == null:
+		return
+	if nome == "uemando":      # il grido: il file audio/sfx/uemando.* se c'e', altrimenti il ruggito
+		gm.snd2(nome, "roar")
+	else:
 		gm.snd(nome)
 
 

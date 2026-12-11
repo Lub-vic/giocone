@@ -576,7 +576,7 @@ func _run() -> void:
 			anim.track_insert_key(t, _ritmo(k[0]), k[1])
 	var met := anim.add_track(Animation.TYPE_METHOD)
 	anim.track_set_path(met, NodePath("."))
-	for s: Array in [[1.2, "slam"], [1.6, "swing"], [2.85, "hit"], [6.2, "slam"], [9.4, "zap"], [10.4, "zap"], [15.7, "swing"], [16.0, "roar"], [17.8, "roll"], [19.1, "hit"], [19.82, "swing"]]:
+	for s: Array in [[1.2, "slam"], [1.6, "swing"], [2.85, "hit"], [6.2, "slam"], [9.4, "zap"], [10.4, "zap"], [15.7, "swing"], [16.0, "uemando"], [17.8, "roll"], [19.1, "hit"], [19.82, "swing"]]:
 		anim.track_insert_key(met, _ritmo(s[0]), {"method": &"suono", "args": [s[1]]})
 
 	# nell'editor si parte dal primo scatto

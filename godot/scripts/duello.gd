@@ -1188,7 +1188,13 @@ func step(dt: float, inp: Dictionary) -> void:
 			view.splash(rival.x, 3, 3.0, play.rng.randf_range(0.1, 1.8) * clampf((t - 1.0) / 2.8, 0.1, 1.0))
 			view.puff(rival.x, 0.2, 1, 0.4, 5.0, Color(0.5, 0.75, 1.0, 0.7), 0.35, 1.0)
 		if t > 5.0:
-			_victory()
+			if play.main.testing:      # le prove tirano dritto
+				_victory()
+				return
+			_acclaim_start()
+	if state == "acclama":
+		_acclaim_step(dt)
+		if state == "done":
 			return
 	_pose(hero, dt)
 	_pose(rival, dt)
@@ -1418,7 +1424,57 @@ func _victory() -> void:
 	play.grounded = true
 
 
+## vinta la Pioggia, i discepoli con le torce si inginocchiano e lo acclamano; lui non ne vuole sapere. Si guarda
+## nell'inquadratura del duello, con le battute in basso: [secondi, chi, cosa]
+const ACCLAMA := [[0.8, "I DISCEPOLI", "LA PIOGGIA SI E' INCHINATA! E' LUI: IL PRESCELTO!"],
+		[4.2, "KILGORE", "NON SONO IL PRESCELTO. CERCO UNA RUOTA."],
+		[7.4, "I DISCEPOLI", "IL PRESCELTO CERCA UNA RUOTA! SIA LODATA LA RUOTA!"]]
+const ACCLAMA_FINE := 11.0
+var voci: CanvasLayer
+
+
+func _acclaim_start() -> void:
+	state = "acclama"
+	t = 0.0
+	_clear_things()
+	_close_fight()
+	play.main.hud.visible = false
+	rival.node.visible = false
+	voci = CanvasLayer.new()
+	voci.layer = 60
+	var l := Label.new()
+	l.name = "Battuta"
+	l.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	l.add_theme_font_override("font", Game.font())
+	l.add_theme_font_size_override("font_size", int(play.main.get_viewport().get_visible_rect().size.y / 30.0))
+	l.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+	l.add_theme_color_override("font_color", Color(0.95, 0.92, 0.84))
+	l.add_theme_color_override("font_outline_color", Color(0.02, 0.02, 0.04))
+	l.add_theme_constant_override("outline_size", 8)
+	l.anchor_right = 1.0
+	l.anchor_top = 0.84
+	l.anchor_bottom = 0.98
+	voci.add_child(l)
+	play.main.add_child(voci)
+
+
+func _acclaim_step(dt: float) -> void:
+	var l := voci.get_node("Battuta") as Label
+	var testo := ""
+	for r: Array in ACCLAMA:
+		if t >= r[0] and t < r[0] + 3.0:
+			testo = "%s: %s" % [r[1], r[2]]
+			if t - dt < r[0]:
+				play.main.snd("page")
+	l.text = testo
+	if t > ACCLAMA_FINE or (t > 1.5 and Input.is_action_just_pressed("ui_cancel")):
+		_victory()
+
+
 func _close_fight() -> void:
+	if voci != null:
+		voci.queue_free()
+		voci = null
 	if ui != null:
 		ui.queue_free()
 		ui = null

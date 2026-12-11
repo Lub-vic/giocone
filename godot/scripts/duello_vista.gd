@@ -414,7 +414,8 @@ func _torches_lit() -> bool:
 func _step_crowd(dt: float) -> void:
 	var losing := duel.rival.hp < duel.rival.max_hp * 0.3
 	for c: Dictionary in crowd:
-		c["down"] = lerpf(float(c["down"]), 0.35 if losing and c["kneel"] else 0.0, minf(1.0, dt * 3.0))
+		var vinto: bool = duel.state in ["acclama", "done"]      # tutti in ginocchio
+		c["down"] = lerpf(float(c["down"]), 0.55 if vinto else (0.35 if losing and c["kneel"] else 0.0), minf(1.0, dt * 3.0))
 		var away := signf(float(c["x"]) - duel.center) * minf(0.5, play.shake * 0.6)
 		(c["node"] as Node3D).position = at(float(c["x"]) + away, -float(c["down"]), c["z"])
 		(c["torch"] as Node3D).global_position = at(float(c["x"]) + float(c["side"]) + away, -float(c["down"]), float(c["z"]) + 0.2)

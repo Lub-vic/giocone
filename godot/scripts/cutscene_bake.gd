@@ -40,7 +40,8 @@ static func run(m) -> void:
 		if sk.cine != null:
 			for name: String in sk.cine.acts:
 				_save_actor(str(sk.cine.cut["actors"].get(name, name)), sk.cine.acts[name])
-		while sk.cine != null and sk.cine.active:
+		if sk.cine != null and sk.cine.active:      # il rituale aspetta le parole dal giocatore: si chiude qui
+			sk.cine.finish(false)
 			await MissionTest.frames(m, 10)
 	else:
 		print("BAKE rituale: non parte")
@@ -211,11 +212,12 @@ static func _has_light(n: Node) -> bool:
 
 
 static func _fix(n: Node, root: Node) -> void:
+	n.scene_file_path = ""      # le figure disegnate sono scene: senza questo i pezzi si salvano due volte
 	if n != root:
 		n.owner = root
 	if n.get_script() != null:
 		n.set_script(null)
-	if n is Node3D:
+	if n is Node3D and (n == root or n.get_parent() == root):      # piu' dentro restano spente le armi che non impugna
 		(n as Node3D).visible = true
 	if n is GeometryInstance3D:
 		var g := n as GeometryInstance3D

@@ -34,7 +34,7 @@ const ANIMALI := {"deer": "cervo", "rabbit": "coniglio", "bird": "uccello", "fro
 ## personaggi fissi (Prop npc_id; "elder" e' l'anziano del villaggio)
 const FISSI := {
 	"becchino": "becchino", "eremita": "eremita", "strega": "strega", "sacerdote": "sacerdote", "eremita_ghiaccio": "anacoreta",
-	"fabbro": "fabbro", "messaggero": "messaggero", "fuggiasco": "fuggiasco", "contadino_assalto": "contadino_torcia", "elder": "anziano",
+	"fabbro": "fabbro", "messaggero": "messaggero", "fuggiasco": "fuggiasco", "contadino_assalto": "contadino_torcia", "elder": "anziano", "kurt": "speziale",
 }
 ## classi del giocatore (Rpg.CLASSES)
 const CLASSI := {"negromante": "eroe", "cavaliere": "cavaliere", "cacciatore": "cl_cacciatore", "chierico": "chierico"}

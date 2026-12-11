@@ -69,6 +69,9 @@ var clouds: Array = []         # [nodo, materiale, azimut, quota, raggio, veloci
 var over := ""                 # "", "dead", "won"
 var fade := 0.0                # dal nero all'inizio dello scontro (1 = tutto nero)
 var edit_intro := false        # dal menu debug: le schermate si aprono nell'editor delle cutscene
+var scala: Node                 # la scala della vetta mentre va in scena (scenes/torre/scala_vetta.tscn)
+var scala_nodo: Node3D
+var scala_da := 0.0             # dove stava Kilgore quando e' scesa
 var over_t := 0.0
 var drink := 0.0
 var note := ""
@@ -606,7 +609,7 @@ func _process(dt: float) -> void:
 	visible = main.state == "play"
 	if main.state != "play" or main.ufo != self:
 		return
-	if rules.intro_wait and (sk.cine == null or not sk.cine.active):      # la cutscene e' finita (o chiusa dall'editor)
+	if rules.intro_wait and scala == null and (sk.cine == null or not sk.cine.active):      # la cutscene e' finita (o chiusa dall'editor)
 		if edit_intro:
 			finish(false)
 			return
@@ -698,7 +701,10 @@ func _events() -> void:
 			continue
 		match str(ev[0]):
 			"intro_boss":
-				_play_intro()
+				if edit_intro:
+					_play_intro()
+				else:
+					_ladder_start()
 			"presidio":
 				_spark(u, y + 8.0, Color(0.6, 0.4, 0.9, 0.4), 12)
 				main.snd("hurt")
@@ -955,6 +961,76 @@ func die() -> void:
 	main.shake(6.0)
 
 
+# ------------------------------------------------------------------ la scala della vetta
+const SCALA_ALTA := 120.0      # quanto muro copre (Kilgore e' alto 16)
+const SCALA_OLTRE := 10.0      # di fianco al sigillo, che altrimenti ne copre il piede
+
+
+func _ladder_start() -> void:
+	scala = (load("res://scenes/torre/scala_vetta.tscn") as PackedScene).instantiate()
+	add_child(scala)
+	(scala.get_node("Regia") as AnimationPlayer).play("scala")
+	scala_da = float(rules.h["u"])
+	scala_nodo = _on_wall(rules.goal_u + SCALA_OLTRE, rules.floor_y(rules.top, rules.goal_u + SCALA_OLTRE))
+	var drop := Node3D.new()
+	drop.name = "Scala"
+	scala_nodo.add_child(drop)
+	var wood: Material = set_builder.wood_mat
+	for x: float in [-3.4, 3.4]:
+		_part(drop, Vector3(x, SCALA_ALTA * 0.5, 0.0), Vector3(1.4, SCALA_ALTA, 1.4), ClimbSet.tone("#6a4a2c", 1.0), wood)
+	var y := 2.5
+	while y < SCALA_ALTA:
+		_part(drop, Vector3(0.0, y, 0.2), Vector3(6.8, 0.9, 1.0), ClimbSet.tone("#8a6438", 0.85 + 0.3 * ClimbSet.hash3(y, 3.0)), wood)
+		y += 4.2
+	drop.position.y = SCALA_ALTA * V
+	main.snd("page")
+
+
+## muove scala e Kilgore con i valori della scena: le regole sono ferme, qui si tocca solo dov'e' lui
+func _ladder_step(dt: float) -> void:
+	var u: float = rules.goal_u
+	var floor_at: float = rules.floor_y(rules.top, u)
+	var drop := scala_nodo.get_node("Scala") as Node3D
+	var was := drop.position.y
+	drop.position.y = (1.0 - float(scala.get("caduta"))) * SCALA_ALTA * V
+	if was > 0.05 and drop.position.y <= 0.05:      # tocca terra
+		main.shake(7.0)
+		main.snd("hit")
+		_spark(u, floor_at + 1.0, Color(0.7, 0.66, 0.6, 0.35), 18)
+	var passo := float(scala.get("passo"))
+	var salita := float(scala.get("salita"))
+	var h: Dictionary = rules.h
+	h["inv"] = 0.0
+	h["cast"] = 0.0
+	if salita > 0.0:
+		h["state"] = "climb"
+		h["u"] = u
+		h["y"] = floor_at + salita * float(scala.get("quota_salita"))
+		h["walk"] = float(h["walk"]) + dt
+	else:
+		h["state"] = "walk"
+		var at := lerpf(scala_da, u, passo)
+		if absf(at - float(h["u"])) > 0.001:
+			h["walk"] = float(h["walk"]) + dt
+			h["face"] = signf(at - float(h["u"]))
+		h["u"] = at
+		h["y"] = rules.floor_y(rules.top, at)
+	fade = float(scala.get("buio"))
+	if not (scala.get_node("Regia") as AnimationPlayer).is_playing():
+		_ladder_end()
+
+
+## al nero: Kilgore torna sul piano (li' comincia il duello) e partono le schermate di Gigowatt
+func _ladder_end() -> void:
+	scala.queue_free()
+	scala = null
+	scala_nodo.queue_free()
+	scala_nodo = null
+	rules.h["state"] = "walk"
+	rules.h["y"] = rules.floor_y(rules.top, rules.h["u"])
+	_play_intro()
+
+
 ## prima dello scontro: le schermate di titolo (cutscene "gigowatt_intro", modificabile con F6). Poi lo scontro comincia
 ## con un fade in dal nero
 func _play_intro() -> void:
@@ -1047,6 +1123,10 @@ func _update_view(dt: float) -> void:
 	if rules.boss.active():
 		_update_summit(dt)
 		return
+	if scala != null:
+		_ladder_step(dt)
+		if scala == null:      # finita: da qui la camera e' della cutscene
+			return
 	_view_lights()
 	_view_platforms()
 	puzzle_view.update(dt)
@@ -1286,7 +1366,7 @@ func _view_clouds(_dt: float) -> void:
 
 ## chiamata dal motore 3D
 func camera(_dt: float) -> void:
-	if root == null or rules.intro_wait:      # durante le schermate di titolo la camera e' della cutscene
+	if root == null or (rules.intro_wait and scala == null):      # durante le schermate di titolo la camera e' della cutscene
 		return
 	sk.curve = 0.0
 	if rules.boss.active():

@@ -1,46 +1,48 @@
 class_name LoggiaCine
 extends Node3D
-## IL TELEVISORE E LA STANZA ROSSA (Atto II, nella palude): un televisore a tubo che respira, solo, lontano da tutto; poi
-## lo schermo diventa bianco e si e' nella Loggia Nera (tende rosse, pavimento a zigzag, l'omino che balla). Il giocatore
-## non fa nulla: guarda. La regia sta in scenes/loggia/cutscene.tscn (nodi e tracce dell'AnimationPlayer "Regia", da
-## spostare in Godot; F6 la fa vedere da sola). Qui ci sono solo l'aggancio al gioco e il tremolio dello schermo.
+## IL TELEVISORE E LA STANZA ROSSA: i messaggi nel sonno. Riposando, Kilgore vede un televisore a tubo che respira, solo,
+## ogni volta in un posto piu' vicino a Vespra (vetta, bosco, palude, margini del villaggio, piazza, in casa), e dietro lo
+## schermo un pezzo in piu' della Loggia Nera. Quando arrivano e quando no lo decide ancora W3DDream (stesse condizioni).
+## La regia sta in scenes/loggia/cutscene.tscn: "puntata_1".."puntata_6" (e "entrata", tutta intera) nell'AnimationPlayer
+## "Regia", da modificare in Godot. Qui ci sono solo i posti, l'aggancio al gioco e il tremolio dello schermo.
 
 const SCENA := "res://scenes/loggia/cutscene.tscn"
-const FLAG := "loggia_vista"
-const TAPPA := "a2_palude"
-const DISTANZA := 14.0      # celle: a quanto dal giocatore sta il televisore, nella direzione in cui guarda
-const SALTO := 17.0
+## dove sta il televisore in ogni puntata: [bioma (indice di Main.SEEDS), celle di scarto]; "strada": su una via, perche'
+## nel bosco l'erba alta lo coprirebbe
+const LUOGHI := [[5, Vector2i(0, 6)], [2, Vector2i(5, -4), "strada"], [3, Vector2i(-4, 3)], [0, Vector2i(-26, 16)], [0, Vector2i(0, 5)], [0, Vector2i(0, 5)]]
+const IN_CASA := 6            # l'ultima si gira in una stanza costruita nella scena, alta sopra il mondo
+const VERSO := 0.45           # verso dove, dal posto scelto, sta chi guarda
 
 var gm                       # Main (nullo con F6)
+var anim := "entrata"
+var posto := -1              # riga di LUOGHI (-1: in casa, o la scena aperta da sola)
+var fatto := Callable()
 var _t := 0.0
 var _prima := {}
 
 
-## chiamata a ogni fotogramma della campagna: nella palude, dopo la prima esplorazione, il televisore e' li' davanti
-static func forse(m, tappa: String) -> bool:
-	if tappa != TAPPA or Story.flags(m).has(FLAG) or m.state != "play" or m.area != "world" or not m.loading_enabled() or not (m.skin is W3DSkin):
-		return false
-	var pc := Vector2i((m.player.position / 16.0).floor())
-	if m.biome_at(pc.x, pc.y) != 3 or Campaign.explored(m, 3, 2).x < 1:
-		return false
-	Story.flags(m)[FLAG] = true
-	play(m)
-	return true
-
-
-static func play(m) -> LoggiaCine:
+## la puntata n al posto del messaggio nel sonno; "intera" per chi ha ancora arretrati prima dell'ultima discesa.
+## False se qui non si puo' mostrare (resta per il prossimo riposo)
+static func play(m, n: int, on_done: Callable, intera := false) -> LoggiaCine:
+	if not (m.skin is W3DSkin) or m.area != "world":
+		return null
 	var sk: W3DSkin = m.skin
 	var c: LoggiaCine = (load(SCENA) as PackedScene).instantiate()
 	c.gm = m
+	c.fatto = on_done
+	var i := clampi(n, 1, LUOGHI.size()) - 1
+	if not intera:
+		c.anim = "puntata_%d" % (i + 1)
 	for nome: String in ["Cielo", "Luna", "Suolo"]:      # in gioco il cielo, la luna e il terreno sono quelli veri
 		c.get_node(nome).free()
-	var da: Vector2 = m.player.position / 16.0
-	var verso := Vector2.from_angle(0.45)
-	var at: Vector2 = da + verso * DISTANZA + sk.world_off
-	c.position = Vector3(at.x, sk.elev_at(at.x, at.y), at.y)
-	c.rotation.y = atan2(-verso.x, -verso.y)      # lo schermo guarda chi gioca
-	c._prima = {"curve": sk.curve, "hud": m.hud.visible, "pos": m.player.position}
-	m.player.position = (da + verso * (DISTANZA * 0.5)) * 16.0      # il mondo si carica attorno alla scena
+	c.posto = i if i + 1 != IN_CASA or intera else -1
+	var cella: Vector2i = m.SEEDS[LUOGHI[i][0]] + LUOGHI[i][1]
+	var at: Vector2 = Vector2(cella) + Vector2(0.5, 0.5)      # nel mondo unico le celle di gioco sono gia' le coordinate 3D
+	c.position = Vector3(at.x, sk.elev_at(at.x, at.y) + (300.0 if i + 1 == IN_CASA and not intera else 0.0), at.y)
+	var verso := Vector2.from_angle(VERSO)
+	c.rotation.y = atan2(verso.x, verso.y)      # lo schermo guarda chi gioca
+	c._prima = {"curve": sk.curve, "hud": m.hud.visible, "pos": m.player.position, "state": m.state}
+	m.player.position = (Vector2(cella) + verso * 6.0) * 16.0      # il mondo si carica attorno alla scena
 	m.state = "fade"
 	m.hud.visible = false
 	sk.curve = 0.0
@@ -66,9 +68,14 @@ func _ready() -> void:
 	if gm != null:
 		process_priority = 1000
 		($Schermo/NeroSchermo as Control).modulate.a = 1.0
-		for i in 8:      # nero finche' il mondo attorno non e' pronto
+		for i in 240:      # nero finche' il mondo attorno non e' pronto
 			await get_tree().process_frame
-	regia.play("entrata")
+			if i > 20 and gm.skin.job_keys.is_empty():
+				break
+		if posto >= 0 and _sgombra():      # spostato: si aspetta il mondo attorno al nuovo posto
+			for i2 in 40:
+				await get_tree().process_frame
+	regia.play(anim)
 
 
 func _process(dt: float) -> void:
@@ -82,8 +89,46 @@ func _process(dt: float) -> void:
 	gm.skin.curve = 0.0
 	($Camera as Camera3D).make_current()
 	_attori(false)
-	if _t > 2.0 and (Input.is_action_just_pressed("ui_cancel") or Input.is_action_just_pressed("ui_accept")):
+	if _t > 2.0 and Input.is_action_just_pressed("ui_cancel"):
 		_chiudi()
+
+
+## fra la camera e il televisore non devono esserci muri, alberi o massi: se serve si cerca li' attorno il punto e il verso
+## liberi. Vero se la scena si e' spostata
+func _sgombra() -> bool:
+	var sk: W3DSkin = gm.skin
+	var cella := Vector2(gm.SEEDS[LUOGHI[posto][0]] + LUOGHI[posto][1]) + Vector2(0.5, 0.5)
+	var strada: bool = (LUOGHI[posto] as Array).size() > 2
+	for ring in (40 if strada else 15):
+		for k in (1 if ring == 0 else 16):
+			var q := cella + Vector2.from_angle(TAU * k / 16.0) * float(ring)
+			for giro in 16:
+				var verso := Vector2.from_angle(VERSO + TAU * giro / 16.0)
+				if strada and not (gm.on_main_road(Vector2i(q.floor())) and gm.on_main_road(Vector2i((q + verso * 5.0).floor()))):
+					continue
+				if not _libero(sk, q, verso):
+					continue
+				if ring == 0 and giro == 0:
+					return false
+				position = Vector3(q.x, sk.elev_at(q.x, q.y), q.y)
+				rotation.y = atan2(verso.x, verso.y)
+				gm.player.position = (q + verso * 6.0) * 16.0
+				return true
+	return false
+
+
+func _libero(sk: W3DSkin, q: Vector2, verso: Vector2) -> bool:
+	if not sk.world_free(q * 16.0, 28.0):
+		return false
+	var lato := verso.orthogonal()
+	var passo := 1.0
+	while passo <= 11.0:
+		for l: float in [-1.0, 0.0, 1.0]:
+			var p := q + verso * passo + lato * l * (0.4 + passo * 0.1)
+			if not sk.world_free(p * 16.0, 12.0) or sk.elev_at(p.x, p.y) > sk.elev_at(q.x, q.y) + 0.6:
+				return false
+		passo += 1.0
+	return true
 
 
 ## chiamata dalle tracce della regia
@@ -110,8 +155,11 @@ func _chiudi() -> void:
 	gm.hud.visible = _prima["hud"]
 	gm.fade.color.a = 1.0
 	gm.state = "play"
-	gm.create_tween().tween_property(gm.fade, "color:a", 0.0, 0.6)
 	queue_free()
+	if fatto.is_valid():      # dal riposo: ci si sveglia
+		fatto.call()
+	else:
+		gm.create_tween().tween_property(gm.fade, "color:a", 0.0, 0.6)
 
 
 ## le figure della stanza hanno ombre da cinema: controluce rosso e luce dura da un lato

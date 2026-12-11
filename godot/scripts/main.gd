@@ -456,6 +456,9 @@ func _ready() -> void:
 	if OS.get_cmdline_user_args().has("--clocktest"):
 		ClockTest.run.call_deferred(self)
 
+	if OS.get_cmdline_user_args().has("--svoltatest"):
+		SvoltaTest.run.call_deferred(self)
+
 	if OS.get_cmdline_user_args().has("--attitest"):
 		CampaignTest.run.call_deferred(self)
 
@@ -3698,7 +3701,8 @@ const DEBUG_FUNCTION_ACTIONS := [
 	["cine_liberazione", "RIVEDI: LIBERAZIONE (MAIUSC+F10)"],
 	["cine_campana", "RIVEDI: CAMPANA (FINE FASE 1)"],
 	["cine_bufere", "RIVEDI: LE TRE BUFERE (ATTO II)"],
-	["cine_loggia", "RIVEDI: TELEVISORE E STANZA ROSSA (ATTO II)"],
+	["cine_svolta", "RIVEDI: LA DOMANDA DI KURT (FINE ATTO II)"],
+	["cine_loggia", "RIVEDI: TELEVISORE E STANZA ROSSA (TUTTA)"],
 	["sogno:1", "SOGNO 1 (SOLO DISTURBO)"],
 	["sogno:2", "SOGNO 2"],
 	["sogno:3", "SOGNO 3"],
@@ -3793,6 +3797,7 @@ func journey_update() -> void:
 		StoryBeats.update(self, get_process_delta_time())
 		if area == "world" and journey_step() >= JOURNEY_N:
 			Campaign.update(self, get_process_delta_time())
+		SvoltaCine.incontra(self)
 		if persist.has(Cargo.KEY):
 			Cargo.place(self, get_process_delta_time())
 		if area != "world" and persist.has(Campaign.DEFENCE):
@@ -4091,10 +4096,15 @@ func _debug_activate_function(action: String) -> void:
 		if area == "world" and skin is W3DSkin:
 			BufereCine.play(self)
 		return
+	if action == "cine_svolta":
+		state = "play"
+		if area == "world" and skin is W3DSkin:
+			SvoltaCine.play(self)
+		return
 	if action == "cine_loggia":
 		state = "play"
 		if area == "world" and skin is W3DSkin:
-			LoggiaCine.play(self)
+			LoggiaCine.play(self, 3, Callable(), true)
 		return
 	if action == "cine_campana":
 		state = "play"
@@ -7361,6 +7371,7 @@ const NPCS := {
 		"lines": ["FABBRO: Le forge non si spengono mai. Qualcosa sotto di loro le nutre.",
 			"FABBRO: Il Colosso di Brace fu forgiato per custodire il secondo sigillo.",
 			"FABBRO: Affilo la tua lama per 600 istanti. Il ferro non mente."]},
+	"kurt": {"n": "KURT, LO SPEZIALE", "spr": "villager_a", "tint": Color(0.7, 0.95, 0.8)},      # sara' il Signore (STORIA.md)
 	"messaggero": {"n": "UN PAESANO", "spr": "villager_c", "tint": Color(0.9, 0.85, 0.7)},
 	"fuggiasco": {"n": "IL FUGGIASCO", "spr": "villager_a", "tint": Color(0.8, 0.65, 0.65)},
 	"contadino_assalto": {"n": "IL CONTADINO", "spr": "villager_a", "tint": Color(0.85, 0.75, 0.55)},
@@ -7462,6 +7473,9 @@ func talk(p: Prop) -> void:
 		return
 	if p.npc_id == "messaggero":
 		return
+	if p.npc_id == "kurt":
+		SvoltaCine.parla(self)
+		return
 	if p.npc_id == "scritta":
 		Guida.read_sign(self)
 		return
@@ -7516,6 +7530,7 @@ func talk(p: Prop) -> void:
 
 
 func place_npcs_and_pages() -> void:
+	add_npc("kurt", SEEDS[0] + Vector2i(7, -3))
 	add_npc("becchino", SEEDS[1] + Vector2i(2, 10))
 	add_npc("eremita", SEEDS[2] + Vector2i(-1, 4))
 	if persist["bosses"].has("boss_jailer") and not Story.village_free(self) and Story.is_done(self, Story.ESCAPE_INTRO):
@@ -9428,7 +9443,9 @@ func _dream_start(n: int) -> void:
 		state = "fade"
 		_wake(create_tween())
 	state = "play"
-	if W3DDream.play(self, n, done):
+	# chi arriva all'ultima discesa con degli arretrati vede la ripresa intera
+	var whole := W3DDream.awaited(self) and W3DDream.seen(self) < n - 1
+	if LoggiaCine.play(self, n, done, whole) != null:
 		fade.color.a = 0.0      # il velo del sonno starebbe sopra la ripresa
 	else:
 		state = "fade"
@@ -9438,7 +9455,7 @@ func _dream_start(n: int) -> void:
 ## prove: rivede un messaggio senza cambiare la partita
 func _debug_dream(n: int) -> void:
 	state = "play"
-	if not W3DDream.play(self, n, Callable()):
+	if LoggiaCine.play(self, n, Callable()) == null:
 		say("DISPONIBILE SOLO NEL MONDO APERTO")
 
 

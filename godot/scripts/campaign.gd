@@ -309,7 +309,7 @@ static func update(m, _dt: float) -> void:
 			m.show_phase(1)
 			return
 	var s := step(m)
-	if BufereCine.forse(m, str(s.get("id", ""))) or LoggiaCine.forse(m, str(s.get("id", ""))):
+	if BufereCine.forse(m, str(s.get("id", ""))) or SvoltaCine.forse(m, str(s.get("id", ""))):
 		return
 	match str(s["tipo"]):
 		"esplora":

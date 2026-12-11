@@ -1,0 +1,481 @@
+<!DOCTYPE html>
+<html lang="it">
+<head>
+<meta charset="utf-8">
+<title>Temporama - mockup: Tuono nelle fonderie</title>
+<style>
+  body { margin:0; background:#07060a; color:#cfc8b8; font:14px/1.5 monospace; display:flex; flex-direction:column; align-items:center; }
+  canvas { width:min(98vw, 1280px, 142vh); aspect-ratio:16/9; background:#000; display:block; }
+  .note { max-width:1250px; padding:10px 16px 24px; }
+  b { color:#f0d98a; }
+</style>
+</head>
+<body>
+<canvas id="c" width="960" height="540"></canvas>
+<div class="note">
+  <b>Muovi</b> frecce o WASD (anche in profondità) &nbsp; <b>Colpisci</b> J (tre colpi, l'ultimo stende) &nbsp; <b>Salta</b> K (J in aria: calcio) &nbsp;
+  <b>Schiva</b> L &nbsp; <b>Magie</b> 1 fulmine, 2 fuoco, 3 gelo &nbsp; <b>R</b> ricomincia &nbsp; <b>B</b> vai subito a Tuono &nbsp;
+  Pad: X colpisci, A salta, B schiva, LB / Y / RB magie.<br>
+  <b>Da giudicare:</b> movimenti, ritmo delle ondate, quanto è difficile, le mosse di Tuono. Disegno e fondali qui sono solo di prova.
+</div>
+<script>
+"use strict";
+const cv = document.getElementById("c"), g = cv.getContext("2d");
+const W = 960, H = 540, FAR = 340, NEAR = 505, LEN = 3500;
+const ARENE = [
+  { x: 560,  gruppi: [["fabbro","fabbro","mantice"], ["mantice","mantice","fabbro","fabbro"]] },
+  { x: 1450, gruppi: [["fabbro","fabbro","fonditore"], ["mantice","mantice","mantice","fabbro"], ["fabbro","fabbro","fonditore"]] },
+  { x: 2350, gruppi: [["fabbro","fabbro","fabbro","mantice"], ["fonditore","mantice","fabbro","fabbro"]] },
+  { x: 3150, boss: true, gruppi: [] },
+];
+const TIPI = {
+  fabbro:    { hp: 42, vel: 70,  danno: 9, portata: 52, carica: .55, pausa: 1.3, col: "#6a4a34", col2: "#3a2a22" },
+  mantice:   { hp: 24, vel: 135, danno: 6, portata: 42, carica: .32, pausa: .9,  col: "#4c5a46", col2: "#2a3328" },
+  fonditore: { hp: 28, vel: 65,  danno: 8, portata: 330, carica: .8, pausa: 2.4, col: "#7a3a22", col2: "#3c1c14" },
+};
+const clamp = (v,a,b) => Math.max(a, Math.min(b, v));
+let eroe, cuore, nemici, cose, scie, cam, arena, gruppo, attesa, scossa, lampo, fine, tempo, magia;
+const tasti = {}, premuti = {};
+
+function nuovo(daBoss) {
+  eroe = { x: 120, y: 430, z: 0, vz: 0, verso: 1, hp: 100, mana: 60, combo: 0, azione: "", t: 0, colpito: 0, invul: 0, passo: 0 };
+  cuore = { x: 60, y: 470, hp: 100 };
+  nemici = []; cose = []; scie = []; cam = 0; arena = 0; gruppo = -1; attesa = 0; scossa = 0; lampo = 0; fine = ""; tempo = 0; magia = null;
+  if (daBoss) { arena = 3; eroe.x = 2800; eroe.mana = 100; cam = LEN - W; cuore.x = 2700; }
+}
+
+addEventListener("keydown", e => {
+  const k = e.key.toLowerCase();
+  if (!tasti[k]) premuti[k] = true;
+  tasti[k] = true;
+  if (k.startsWith("arrow") || k === " ") e.preventDefault();
+});
+addEventListener("keyup", e => { tasti[e.key.toLowerCase()] = false; });
+
+const padPrima = [];
+function pad() {
+  const p = navigator.getGamepads && [...navigator.getGamepads()].find(Boolean);
+  if (!p) return { x: 0, y: 0 };
+  const nuovoTasto = i => { const on = p.buttons[i] && p.buttons[i].pressed; const r = on && !padPrima[i]; padPrima[i] = on; return r; };
+  if (nuovoTasto(2)) premuti.j = true;
+  if (nuovoTasto(0)) premuti.k = true;
+  if (nuovoTasto(1)) premuti.l = true;
+  if (nuovoTasto(4)) premuti["1"] = true;
+  if (nuovoTasto(3)) premuti["2"] = true;
+  if (nuovoTasto(5)) premuti["3"] = true;
+  if (nuovoTasto(9)) premuti.r = true;
+  const m = v => Math.abs(v) > .3 ? v : 0;
+  return { x: m(p.axes[0]) + (p.buttons[15].pressed ? 1 : 0) - (p.buttons[14].pressed ? 1 : 0),
+           y: m(p.axes[1]) + (p.buttons[13].pressed ? 1 : 0) - (p.buttons[12].pressed ? 1 : 0) };
+}
+
+// ------------------------------------------------------------------ nemici
+function metti(tipo, lato) {
+  const d = TIPI[tipo];
+  nemici.push({ tipo, x: cam + (lato > 0 ? W + 40 + Math.random()*90 : -40 - Math.random()*90), y: FAR + 20 + Math.random()*(NEAR-FAR-30),
+    z: 0, vz: 0, vx: 0, hp: d.hp, max: d.hp, stato: "va", t: Math.random(), verso: -lato, gelo: 0, passo: Math.random()*6,
+    bersaglio: Math.random() < .22 ? "cuore" : "eroe" });
+}
+function mettiTuono() {
+  nemici.push({ tipo: "tuono", boss: true, x: cam + 760, y: 420, z: 0, vz: 0, vx: 0, hp: 420, max: 420, stato: "entra", t: 0, verso: -1,
+    gelo: 0, passo: 0, presi: 0, meta: false, bersaglio: "eroe" });
+  lampo = 1; scossa = 14;
+  for (let i = 0; i < 40; i++) scie.push({ tipo: "fumo", x: cam + 760, y: 420, z: 20 + Math.random()*60, vx: (Math.random()-.5)*220, vz: Math.random()*120, vita: .9, col: "#5ed078" });
+}
+
+function ferisci(n, danno, spinta, stende) {
+  if (n.stato === "giu" || n.stato === "morto" || n.stato === "entra" || (n.boss && n.stato === "salto")) return;
+  n.hp -= danno;
+  scie.push({ tipo: "botta", x: n.x, y: n.y, z: n.z + 50, vita: .16 });
+  if (n.boss) {
+    n.presi += danno;
+    if (n.hp > 0 && n.presi < 55 && !stende) return;           // regge: si scompone solo ogni tanto
+    n.presi = 0;
+    if (n.hp > 0 && !stende) { n.stato = "male"; n.t = .22; return; }
+  }
+  if (n.hp <= 0 || stende) {
+    n.stato = "giu"; n.t = n.boss ? .9 : 1.0; n.vx = spinta; n.vz = n.boss ? 150 : 230; scossa = Math.max(scossa, 5);
+  } else { n.stato = "male"; n.t = .28; n.x += spinta * .06; }
+}
+
+function male(danno, daX) {
+  if (eroe.invul > 0 || fine) return;
+  eroe.hp -= danno; eroe.invul = .7; eroe.colpito = .3; eroe.azione = ""; eroe.x += eroe.x < daX ? -22 : 22; scossa = Math.max(scossa, 6);
+  if (eroe.hp <= 0) { eroe.hp = 0; fine = "KILGORE È A TERRA  -  R per riprovare"; }
+}
+
+// ------------------------------------------------------------------ magie (come in Golden Axe: grandi, a tutto campo, costano)
+function lancia(n) {
+  const costo = [30, 40, 25][n-1];
+  if (magia || eroe.mana < costo || eroe.z > 0 || fine) return;
+  eroe.mana -= costo; eroe.azione = "magia"; eroe.t = .85; eroe.invul = 1.0;
+  magia = { n, t: 0, fatto: false };
+}
+function passoMagia(dt) {
+  if (!magia) return;
+  magia.t += dt;
+  if (!magia.fatto && magia.t > .4) {
+    magia.fatto = true; scossa = 12; lampo = magia.n === 1 ? 1 : .4;
+    for (const n of nemici) {
+      const vicino = Math.abs(n.x - eroe.x);
+      if (n.x < cam - 20 || n.x > cam + W + 20) continue;
+      if (magia.n === 1) ferisci(n, n.boss ? 45 : 60, (n.x > eroe.x ? 160 : -160), true);
+      else if (magia.n === 2 && vicino < 280) ferisci(n, n.boss ? 60 : 44, (n.x > eroe.x ? 320 : -320), true);
+      else if (magia.n === 3) { n.gelo = n.boss ? 1.4 : 3.0; n.hp -= 6; }
+    }
+  }
+  if (magia.t > .9) magia = null;
+}
+
+// ------------------------------------------------------------------ eroe
+function passoEroe(dt, pd) {
+  const e = eroe;
+  e.invul = Math.max(0, e.invul - dt); e.colpito = Math.max(0, e.colpito - dt); e.mana = Math.min(100, e.mana + dt * 1.5);
+  if (fine && e.hp <= 0) return;
+  let mx = (tasti.arrowright || tasti.d ? 1 : 0) - (tasti.arrowleft || tasti.a ? 1 : 0) + pd.x;
+  let my = (tasti.arrowdown || tasti.s ? 1 : 0) - (tasti.arrowup || tasti.w ? 1 : 0) + pd.y;
+  mx = clamp(mx, -1, 1); my = clamp(my, -1, 1);
+  if (e.z > 0 || e.vz > 0) { e.z += e.vz * dt; e.vz -= 900 * dt; if (e.z <= 0) { e.z = 0; e.vz = 0; if (e.azione === "calcio") e.azione = ""; } }
+  if (e.azione === "colpo" || e.azione === "schiva" || e.azione === "magia") {
+    e.t -= dt;
+    if (e.azione === "schiva") e.x += e.verso * 330 * dt;
+    if (e.t <= 0) e.azione = "";
+  }
+  if (e.azione === "" || e.azione === "calcio") {
+    const vel = e.colpito > 0 ? 60 : 185;
+    e.x += mx * vel * dt; e.y += my * vel * .65 * dt;
+    if (mx) e.verso = mx > 0 ? 1 : -1;
+    if (mx || my) e.passo += dt * 11; else e.passo = 0;
+  }
+  if (premuti.k && e.z === 0 && e.azione === "") e.vz = 330;
+  if (premuti.l && e.z === 0 && e.azione !== "magia") { e.azione = "schiva"; e.t = .32; e.invul = Math.max(e.invul, .34); }
+  if (premuti.j) {
+    if (e.z > 0 && e.azione !== "calcio") {
+      e.azione = "calcio";
+      for (const n of nemici) if ((n.x - e.x) * e.verso > -10 && Math.abs(n.x - e.x) < 80 && Math.abs(n.y - e.y) < 30) ferisci(n, 16, e.verso * 220, true);
+    } else if (e.z === 0 && (e.azione === "" || (e.azione === "colpo" && e.t < .12))) {
+      e.combo = (tempo - (e.ultimo || 0) < .65) ? e.combo % 3 + 1 : 1;
+      e.ultimo = tempo; e.azione = "colpo"; e.t = e.combo === 3 ? .36 : .22;
+      let preso = false;
+      for (const n of nemici) {
+        const dx = (n.x - e.x) * e.verso;
+        if (dx > -12 && dx < (n.boss ? 92 : 78) && Math.abs(n.y - e.y) < 26) { ferisci(n, e.combo === 3 ? 20 : 11, e.verso * 200, e.combo === 3); preso = true; }
+      }
+      if (preso) e.mana = Math.min(100, e.mana + 3);
+    }
+  }
+  for (let i = 1; i <= 3; i++) if (premuti[String(i)]) lancia(i);
+  const sbarrato = arena < ARENE.length && !(gruppo === -1);
+  e.x = clamp(e.x, cam + 24, sbarrato ? cam + W - 24 : Math.min(LEN, cam + W - 24));
+  e.y = clamp(e.y, FAR, NEAR);
+  // il cuore del carro segue sul carretto; nelle arene si ferma e va difeso
+  if (gruppo === -1 && !fine) cuore.x += clamp(e.x - 90 - cuore.x, 0, 150 * dt);
+}
+
+// ------------------------------------------------------------------ nemici: IA
+function passoNemico(n, dt) {
+  if (n.gelo > 0) { n.gelo -= dt; return; }
+  n.t -= dt;
+  if (n.z > 0 || n.vz > 0) {
+    n.z += n.vz * dt; n.vz -= 800 * dt; n.x += n.vx * dt;
+    if (n.z <= 0) { n.z = 0; n.vz = 0; if (n.stato === "salto") atterra(n); else n.vx = 0; }
+  }
+  if (n.stato === "giu") { if (n.t <= 0 && n.z === 0) { if (n.hp <= 0) { n.stato = "morto"; n.t = .6; if (!n.boss && Math.random() < .3) cose.push({ tipo: "fiala", x: n.x, y: n.y }); } else { n.stato = "va"; n.t = .5; } } return; }
+  if (n.stato === "morto") return;
+  if (n.stato === "male") { if (n.t <= 0) n.stato = "va"; return; }
+  if (n.boss) return passoTuono(n, dt);
+  const d = TIPI[n.tipo];
+  const b = n.bersaglio === "cuore" && cuore.hp > 0 ? cuore : eroe;
+  const dx = b.x - n.x, dy = b.y - n.y;
+  n.verso = dx > 0 ? 1 : -1;
+  if (n.stato === "carica") {
+    if (n.t <= 0) {
+      n.stato = "colpisce"; n.t = .2;
+      if (n.tipo === "fonditore") cose.push({ tipo: "tizzone", x: n.x, y: n.y, z: 60, vx: n.verso * 270, da: n.x });
+      else if (b === cuore) { if (Math.abs(dx) < d.portata + 14 && Math.abs(dy) < 28) { cuore.hp = Math.max(0, cuore.hp - d.danno * .7); scossa = 3; } }
+      else if (Math.abs(dx) < d.portata + 8 && Math.abs(dy) < 24 && eroe.z < 40) male(d.danno, n.x);
+    }
+    return;
+  }
+  if (n.stato === "colpisce") { if (n.t <= 0) { n.stato = "va"; n.t = d.pausa * (.6 + Math.random()*.7); } return; }
+  // pochi alla volta addosso: gli altri girano attorno
+  const attivi = nemici.filter(o => o !== n && !o.boss && (o.stato === "carica" || o.stato === "colpisce")).length;
+  let tx = b.x - n.verso * (n.tipo === "fonditore" ? 250 : d.portata - 8), ty = b.y;
+  if (attivi >= 2 && n.tipo !== "fonditore") { tx = b.x - n.verso * 120; ty = b.y + (n.passo % 2 < 1 ? -45 : 45); }
+  const ax = tx - n.x, ay = ty - n.y, l = Math.hypot(ax, ay);
+  if (l > 6) { n.x += ax / l * d.vel * dt; n.y += ay / l * d.vel * .7 * dt; n.passo += dt * d.vel / 11; }
+  n.y = clamp(n.y, FAR, NEAR);
+  if (n.t <= 0 && Math.abs(dy) < 20 && Math.abs(dx) < d.portata && (attivi < 2 || n.tipo === "fonditore")) { n.stato = "carica"; n.t = d.carica; }
+}
+
+// Tuono: lama curva a due colpi, capriola con l'onda d'urto (si salta), l'urlo di tuono lungo la sua riga (ci si sposta)
+function passoTuono(n, dt) {
+  const dx = eroe.x - n.x, dy = eroe.y - n.y, furia = n.hp < n.max * .5;
+  if (furia && !n.meta) { n.meta = true; lampo = 1; scossa = 10; metti("fabbro", 1); metti("fabbro", -1); metti("mantice", 1); }
+  if (n.stato === "entra") { if (n.t <= -1.2) { n.stato = "va"; n.t = .8; } return; }
+  if (n.stato === "salto") { n.passo += dt * 14; n.x = clamp(n.x, cam + 50, cam + W - 50); return; }
+  n.x = clamp(n.x, cam + 50, cam + W - 50);                  // Tuono resta in campo
+  if (n.stato === "va") {
+    n.verso = dx > 0 ? 1 : -1;
+    const tx = eroe.x - n.verso * 66, v = furia ? 130 : 105;
+    n.x += clamp(tx - n.x, -v*dt, v*dt); n.y += clamp(eroe.y - n.y, -v*.7*dt, v*.7*dt); n.passo += dt * 8;
+    if (n.t > 0) return;
+    const r = Math.random();
+    if (Math.abs(dx) < 90 && Math.abs(dy) < 24 && r < .6) { n.stato = "lama"; n.t = furia ? .42 : .55; n.colpi = furia ? 3 : 2; }
+    else if (r < .8) { n.stato = "salto"; n.vz = 430; n.vx = clamp(dx, -420, 420) / 1.07; n.ty = eroe.y; n.bx = n.x + n.vx * 1.07; n.t = 9; }
+    else { n.stato = "urlo"; n.t = furia ? .75 : .95; n.riga = n.y; }
+  } else if (n.stato === "lama") {
+    if (n.t <= 0) {
+      if (Math.abs(dx) < 96 && dx * n.verso > -10 && Math.abs(dy) < 28 && eroe.z < 55) male(13, n.x);
+      scie.push({ tipo: "lama", x: n.x + n.verso * 45, y: n.y, z: 55, vita: .18, verso: n.verso });
+      n.colpi--;
+      if (n.colpi > 0) { n.t = .26; n.x += n.verso * 30; } else { n.stato = "fiato"; n.t = furia ? .7 : 1.0; }
+    }
+  } else if (n.stato === "urlo") {
+    if (n.t <= 0) {
+      cose.push({ tipo: "onda", x: n.x + n.verso * 40, y: n.riga, vx: n.verso * 520, da: n.x, preso: false });
+      lampo = .5; scossa = 8; n.stato = "fiato"; n.t = 1.1;
+    }
+  } else if (n.stato === "fiato") { if (n.t <= 0) { n.stato = "va"; n.t = furia ? .35 : .8; } }
+}
+function atterra(n) {
+  n.y = clamp(n.ty, FAR, NEAR); n.vx = 0; n.stato = "fiato"; n.t = .9; scossa = 12;
+  cose.push({ tipo: "anello", x: n.x, y: n.y, r: 20, preso: false });
+}
+
+// ------------------------------------------------------------------ giro
+function passo(dt) {
+  tempo += dt;
+  const pd = pad();
+  if (premuti.r) nuovo(false);
+  if (premuti.b) nuovo(true);
+  passoEroe(dt, pd);
+  passoMagia(dt);
+  const a = ARENE[arena];
+  if (a && !fine) {
+    if (gruppo === -1 && eroe.x > a.x - 40) { gruppo = 0; attesa = .4; }
+    if (gruppo >= 0) {
+      attesa -= dt;
+      if (nemici.length === 0 && attesa <= 0) {
+        if (a.boss && !a.fatto) { a.fatto = true; mettiTuono(); }
+        else if (gruppo < a.gruppi.length) { a.gruppi[gruppo].forEach((t, i) => metti(t, i % 2 ? -1 : 1)); gruppo++; attesa = .7; }
+        else if (a.boss) { fine = "TUONO SI DISSOLVE NEL FRAGORE  -  il cuore è salvo"; }
+        else { arena++; gruppo = -1; }
+      }
+    }
+  }
+  if (cuore.hp <= 0 && !fine) fine = "IL CUORE DEL CARRO È SPEZZATO  -  R per riprovare";
+  for (const n of nemici) passoNemico(n, dt);
+  nemici = nemici.filter(n => !(n.stato === "morto" && n.t <= 0));
+  for (const c of cose) {
+    if (c.tipo === "tizzone") {
+      c.x += c.vx * dt;
+      if (Math.abs(c.x - eroe.x) < 22 && Math.abs(c.y - eroe.y) < 20 && eroe.z < 60) { male(8, c.da); c.via = true; }
+      if (Math.abs(c.x - c.da) > 460) c.via = true;
+    } else if (c.tipo === "onda") {
+      c.x += c.vx * dt;
+      if (!c.preso && Math.abs(c.x - eroe.x) < 34 && Math.abs(c.y - eroe.y) < 34) { c.preso = true; male(18, c.da); }
+      if (Math.abs(c.x - c.da) > 720) c.via = true;
+    } else if (c.tipo === "anello") {
+      c.r += 330 * dt;
+      const d = Math.hypot(eroe.x - c.x, (eroe.y - c.y) * 2.2);
+      if (!c.preso && Math.abs(d - c.r) < 20 && eroe.z < 26) { c.preso = true; male(14, c.x); }
+      if (c.r > 210) c.via = true;
+    } else if (c.tipo === "fiala" && Math.abs(c.x - eroe.x) < 26 && Math.abs(c.y - eroe.y) < 20) {
+      eroe.mana = Math.min(100, eroe.mana + 25); eroe.hp = Math.min(100, eroe.hp + 12); c.via = true;
+    }
+  }
+  cose = cose.filter(c => !c.via);
+  for (const s of scie) { s.vita -= dt; if (s.tipo === "fumo") { s.x += s.vx * dt; s.z += s.vz * dt; s.vz -= 90 * dt; } }
+  scie = scie.filter(s => s.vita > 0);
+  if (!(a && gruppo >= 0)) cam = Math.max(cam, clamp(eroe.x - W * .38, 0, LEN - W));
+  else cam += clamp(clamp(a.x - W * .5, 0, LEN - W) - cam, -300 * dt, 300 * dt);
+  scossa = Math.max(0, scossa - dt * 30); lampo = Math.max(0, lampo - dt * 2.5);
+  for (const k in premuti) delete premuti[k];
+}
+
+// ------------------------------------------------------------------ disegno
+function poly(pts, col) { g.fillStyle = col; g.beginPath(); g.moveTo(pts[0][0], pts[0][1]); for (const p of pts.slice(1)) g.lineTo(p[0], p[1]); g.fill(); }
+function ovale(x, y, rx, ry, col) { g.fillStyle = col; g.beginPath(); g.ellipse(x, y, rx, ry, 0, 0, 7); g.fill(); }
+function tratto(x1, y1, x2, y2, col, w) { g.strokeStyle = col; g.lineWidth = w; g.lineCap = "round"; g.beginPath(); g.moveTo(x1, y1); g.lineTo(x2, y2); g.stroke(); }
+
+function fondale() {
+  const cielo = g.createLinearGradient(0, 0, 0, 300);
+  cielo.addColorStop(0, "#0c0a12"); cielo.addColorStop(1, "#3a1810");
+  g.fillStyle = cielo; g.fillRect(0, 0, W, H);
+  for (let i = 0; i < 16; i++) {                      // ciminiere lontane
+    const x = i * 190 - (cam * .25) % 190 - 100, h = 90 + (i * 53 + Math.floor(cam * .25 / 190) * 53) % 110;
+    poly([[x, 300], [x + 8, 300 - h], [x + 30, 300 - h], [x + 40, 300]], "#150d12");
+    ovale(x + 19 + Math.sin(tempo * .7 + i) * 6, 300 - h - 22, 26, 13, "rgba(70,46,52,.45)");
+  }
+  for (let i = -1; i < 7; i++) {                      // capannoni di mattoni con le bocche dei forni
+    const base = Math.floor(cam / 230) + i, x = base * 230 - cam, h = 120 + (base * 37 % 60 + 60) % 60;
+    poly([[x, FAR - 8], [x, FAR - h], [x + 105, FAR - h - 34], [x + 210, FAR - h], [x + 210, FAR - 8]], "#2a1a1a");
+    for (let r = 0; r < 6; r++) tratto(x + 8, FAR - 20 - r * 18, x + 202, FAR - 20 - r * 18, "rgba(0,0,0,.28)", 2);
+    const fl = .75 + .25 * Math.sin(tempo * 9 + base);
+    ovale(x + 105, FAR - 38, 30, 34, "#0b0708"); ovale(x + 105, FAR - 30, 20, 22, `rgba(255,${110 + 40*fl|0},30,${fl})`);
+    ovale(x + 105, FAR - 8, 90, 20, `rgba(255,120,30,${.12*fl})`);
+  }
+  g.fillStyle = "#201a1c"; g.fillRect(0, FAR - 14, W, H - FAR + 14);
+  for (let r = 0; r < 8; r++) {                       // selciato
+    const y = FAR - 6 + r * r * 2.6 + r * 14;
+    for (let i = -1; i < 18; i++) { const x = i * 66 + (r % 2) * 33 - cam % 66; poly([[x, y], [x + 60, y + 1], [x + 58, y + 11 + r * 2], [x + 2, y + 10 + r * 2]], r % 2 ? "#2a2325" : "#262022"); }
+  }
+  tratto(0, NEAR + 18, W, NEAR + 18, "#4a3a30", 4); tratto(0, NEAR + 30, W, NEAR + 30, "#4a3a30", 4);      // binari
+}
+
+function ombra(x, y, r) { ovale(x - cam, y + 3, r, r * .32, "rgba(0,0,0,.5)"); }
+
+function disegnaEroe() {
+  const e = eroe;
+  ombra(e.x, e.y, 24);
+  g.save(); g.translate(e.x - cam, e.y - e.z); g.scale(e.verso, 1);
+  if (e.invul > 0 && e.colpito > 0 && Math.floor(tempo * 20) % 2) g.globalAlpha = .4;
+  if (e.hp <= 0) g.rotate(-1.45);
+  if (e.azione === "schiva") { g.translate(0, -34); g.rotate((1 - e.t / .32) * 6.28); g.translate(0, 34); }
+  const s = Math.sin(e.passo) * 7;
+  tratto(-6, -18, -6 + s, -2, "#18121e", 8); tratto(8, -18, 8 - s, -2, "#18121e", 8);
+  poly([[-22, -12], [-12, -62], [12, -64], [20, -12]], "#35264a");
+  poly([[-22, -12], [-12, -62], [-2, -62], [-6, -12]], "#2a1d3c");
+  poly([[-18, -58], [-6, -92], [-24, -100], [4, -96], [18, -74], [14, -58]], "#3e2d57");      // cappuccio a punta
+  poly([[0, -80], [17, -76], [14, -60], [0, -62]], "#0a0710");
+  g.fillStyle = "#ffe066"; g.fillRect(5, -74, 6, 5); g.fillRect(13, -73, 4, 4);
+  // bastone
+  let a = -1.25;
+  if (e.azione === "colpo") { const k = 1 - e.t / (e.combo === 3 ? .36 : .22); a = e.combo === 2 ? .7 - k * 1.6 : -2.2 + k * 2.6; }
+  if (e.azione === "magia") a = -1.57;
+  if (e.azione === "calcio") { a = .2; tratto(4, -26, 40, -18, "#18121e", 10); }
+  const hx = e.azione === "colpo" ? 20 : 15, hy = -44;
+  tratto(0, -50, hx, hy, "#35264a", 9); ovale(hx, hy, 5, 5, "#0c0a10");
+  const ex = hx + Math.cos(a) * 52, ey = hy + Math.sin(a) * 52;
+  tratto(hx - Math.cos(a) * 16, hy - Math.sin(a) * 16, ex, ey, "#6a4a2a", 5);
+  ovale(ex, ey, 7, 7, e.azione === "magia" ? "#fff6c0" : "#b080ff");
+  g.restore();
+}
+
+function disegnaNemico(n) {
+  const boss = n.boss, d = boss ? null : TIPI[n.tipo], s = boss ? 1.28 : (n.tipo === "mantice" ? .86 : 1);
+  ombra(n.x, n.y, 24 * s);
+  g.save(); g.translate(n.x - cam, n.y - n.z); g.scale(n.verso * s, s);
+  if (n.stato === "morto") g.globalAlpha = Math.max(0, n.t / .6);
+  if (n.stato === "giu") { g.translate(0, -14); g.rotate(n.z > 2 ? -.9 : -1.5); }
+  if (n.stato === "male") g.rotate(-.22);
+  if (n.stato === "salto") { g.translate(0, -40); g.rotate(n.passo * .55); g.translate(0, 40); }
+  if (boss && n.stato === "fiato") g.translate(0, 4);
+  const mosso = Math.sin(n.passo) * 8;
+  tratto(-7, -22, -7 + mosso, -2, "#181210", 9); tratto(8, -22, 8 - mosso, -2, "#181210", 9);
+  const veste = boss ? "#8f9aa4" : d.col, scura = boss ? "#6a747e" : d.col2;
+  poly([[-18, -20], [-14, -62], [14, -62], [18, -20]], veste);
+  poly([[-18, -20], [-14, -62], [-3, -62], [-4, -20]], scura);
+  if (!boss) poly([[-6, -50], [14, -50], [16, -20], [-6, -20]], "#2c1e16");       // grembiule
+  ovale(2, -73, 12, 13, "#d9a074");
+  g.fillStyle = "#150c08"; g.fillRect(6, -77, 4, 4);
+  if (boss) {
+    tratto(2, -68, 13, -66, "#16100c", 3); tratto(2, -68, 3, -52, "#16100c", 3); tratto(13, -66, 14, -52, "#16100c", 2);   // baffi lunghi
+    poly([[-38, -78], [0, -102], [40, -78]], "#b79a56"); poly([[-38, -78], [0, -102], [-4, -78]], "#8f7740");          // cappello di paglia
+  } else if (n.tipo === "fonditore") poly([[-14, -76], [2, -92], [18, -76]], "#4a2a1c");
+  else poly([[-12, -80], [14, -82], [12, -88], [-8, -88]], "#241812");
+  const carica = n.stato === "carica" || n.stato === "lama", colpo = n.stato === "colpisce";
+  const a = carica ? -2.3 : (colpo ? .45 : -.7);
+  const hx = 14, hy = -46;
+  tratto(0, -52, hx, hy, veste, 9); ovale(hx, hy, 5, 5, "#d9a074");
+  const ex = hx + Math.cos(a) * 34, ey = hy + Math.sin(a) * 34;
+  if (boss) {
+    tratto(hx, hy, ex, ey, "#1a1410", 6);
+    g.strokeStyle = "#e8e2cc"; g.lineWidth = 9; g.beginPath(); g.moveTo(ex, ey); g.quadraticCurveTo(ex + Math.cos(a) * 30 + 6, ey + Math.sin(a) * 30 - 8, ex + Math.cos(a) * 44 + 22, ey + Math.sin(a) * 44); g.stroke();
+  } else if (n.tipo === "fonditore") ovale(ex, ey, 9, 9, carica ? "#ffb040" : "#7a3418");
+  else { tratto(hx, hy, ex, ey, "#5a3c24", 5); poly([[ex - 11, ey - 9], [ex + 11, ey - 9], [ex + 11, ey + 8], [ex - 11, ey + 8]], "#6c6a72"); }
+  g.restore();
+  if (n.gelo > 0) { ovale(n.x - cam, n.y - 40 * s - n.z, 30 * s, 52 * s, "rgba(150,220,255,.38)"); }
+  if (carica && !boss) ovale(n.x - cam + n.verso * 10, n.y - 106 * s, 4, 4, "#ffcf50");       // sta per colpire
+}
+
+function disegnaCuore() {
+  const x = cuore.x - cam, y = cuore.y, b = 1 + .09 * Math.sin(tempo * 5);
+  ombra(cuore.x, y, 40);
+  poly([[x - 36, y - 18], [x + 36, y - 18], [x + 30, y - 6], [x - 30, y - 6]], "#4a3220");
+  ovale(x - 24, y - 4, 9, 9, "#241a12"); ovale(x + 24, y - 4, 9, 9, "#241a12");
+  ovale(x, y - 38, 18 * b, 20 * b, "#5a6a74"); ovale(x, y - 38, 9 * b, 10 * b, cuore.hp > 35 ? "#7ee8ff" : "#ff6a50");
+  tratto(x - 14, y - 50, x - 26, y - 62, "#6a5a48", 5); tratto(x + 14, y - 50, x + 26, y - 60, "#6a5a48", 5);
+}
+
+function effetti() {
+  for (const c of cose) {
+    const x = c.x - cam;
+    if (c.tipo === "tizzone") { ombra(c.x, c.y, 8); ovale(x, c.y - c.z, 9, 8, "#ff8a20"); ovale(x - c.vx * .03, c.y - c.z, 6, 5, "rgba(255,80,20,.6)"); }
+    else if (c.tipo === "fiala") { ombra(c.x, c.y, 9); ovale(x, c.y - 12, 8, 10, "#58c8ff"); g.fillStyle = "#d8c090"; g.fillRect(x - 3, c.y - 28, 6, 7); }
+    else if (c.tipo === "onda") for (let i = 0; i < 4; i++) { g.strokeStyle = `rgba(120,255,150,${.9 - i * .2})`; g.lineWidth = 6 - i; g.beginPath(); g.ellipse(x - Math.sign(c.vx) * i * 24, c.y - 38, 16, 46 - i * 6, 0, 0, 7); g.stroke(); }
+    else if (c.tipo === "anello") { g.strokeStyle = "rgba(190,255,200,.85)"; g.lineWidth = 7; g.beginPath(); g.ellipse(x, c.y, c.r, c.r / 2.2, 0, 0, 7); g.stroke(); }
+  }
+  // avvisi a terra delle mosse di Tuono
+  for (const n of nemici) {
+    if (!n.boss) continue;
+    if (n.stato === "urlo") { g.fillStyle = `rgba(110,255,140,${.12 + .1 * Math.sin(tempo * 30)})`; g.fillRect(n.verso > 0 ? n.x - cam : 0, n.riga - 26, n.verso > 0 ? W - (n.x - cam) : n.x - cam, 40); }
+    if (n.stato === "salto") { g.strokeStyle = "rgba(255,70,50,.85)"; g.lineWidth = 3; g.beginPath(); g.ellipse(n.bx - cam, clamp(n.ty, FAR, NEAR), 60, 22, 0, 0, 7); g.stroke(); }
+  }
+  for (const s of scie) {
+    const x = s.x - cam, y = s.y - s.z;
+    if (s.tipo === "botta") for (let i = 0; i < 6; i++) { const a = i * 1.05 + s.x; tratto(x + Math.cos(a) * 7, y + Math.sin(a) * 7, x + Math.cos(a) * 23, y + Math.sin(a) * 23, "#fff2c0", 3); }
+    else if (s.tipo === "lama") { g.strokeStyle = "rgba(255,250,225,.85)"; g.lineWidth = 6; g.beginPath(); g.arc(x - s.verso * 20, y, 52, s.verso > 0 ? -1.1 : 2.0, s.verso > 0 ? 1.1 : 4.2); g.stroke(); }
+    else ovale(x, y, 13, 11, `rgba(94,208,120,${s.vita * .8})`);
+  }
+  if (!magia || magia.t < .35) return;
+  if (magia.n === 1) for (const n of nemici) {                      // fulmine su tutti
+    let x = n.x - cam, y = 0; g.strokeStyle = "#e8f4ff"; g.lineWidth = 4; g.beginPath(); g.moveTo(x, y);
+    while (y < n.y - 40) { y += 38; g.lineTo(x + (Math.random() - .5) * 34, y); } g.stroke();
+  }
+  else if (magia.n === 2) { const r = (magia.t - .35) * 620; for (let i = 0; i < 26; i++) { const a = i / 26 * 6.283; ovale(eroe.x - cam + Math.cos(a) * r, eroe.y + Math.sin(a) * r * .36 - 14, 15, 24, `rgba(255,${90 + (i % 3) * 50},20,.8)`); } }
+  else { g.fillStyle = `rgba(130,200,255,${.35 * (1 - magia.t)})`; g.fillRect(0, 0, W, H); for (let i = 0; i < 60; i++) ovale((i * 97 + tempo * 90) % W, (i * 61 + tempo * 220) % H, 3, 3, "#eaf8ff"); }
+}
+
+function barra(x, y, w, v, col, nome) {
+  g.fillStyle = "rgba(0,0,0,.65)"; g.fillRect(x - 2, y - 2, w + 4, 13);
+  g.fillStyle = col; g.fillRect(x, y, w * clamp(v, 0, 1), 9);
+  if (nome) { g.fillStyle = "#cfc8b8"; g.font = "11px monospace"; g.fillText(nome, x, y - 5); }
+}
+
+function disegna() {
+  g.save();
+  if (scossa > 0) g.translate((Math.random() - .5) * scossa, (Math.random() - .5) * scossa);
+  fondale();
+  const fila = [{ y: eroe.y, f: disegnaEroe }, { y: cuore.y, f: disegnaCuore }, ...nemici.map(n => ({ y: n.y, f: () => disegnaNemico(n) }))];
+  fila.sort((a, b) => a.y - b.y).forEach(o => o.f());
+  effetti();
+  // la strada si riapre da sola: finita un'arena si accendono le lanterne in avanti (nessuna freccia a schermo)
+  if (gruppo === -1 && arena > 0 && !fine) for (let i = 0; i < 3; i++) ovale(W - 150 + i * 55, FAR - 30, 7 + 3 * Math.sin(tempo * 6 - i), 9, "rgba(255,200,90,.85)");
+  g.restore();
+  if (lampo > 0) { g.fillStyle = `rgba(220,255,230,${lampo * .55})`; g.fillRect(0, 0, W, H); }
+  barra(20, 24, 220, eroe.hp / 100, "#c83838", "KILGORE");
+  barra(20, 42, 220, eroe.mana / 100, "#6a58d8");
+  barra(20, 72, 150, cuore.hp / 100, "#58c8e0", "IL CUORE DEL CARRO");
+  const boss = nemici.find(n => n.boss);
+  if (boss) barra(290, 510, 380, boss.hp / boss.max, "#5ed078", "TUONO");
+  if (fine) { g.fillStyle = "rgba(0,0,0,.6)"; g.fillRect(0, 230, W, 64); g.fillStyle = "#f0e6c8"; g.font = "20px monospace"; g.textAlign = "center"; g.fillText(fine, W / 2, 268); g.textAlign = "left"; }
+}
+
+// ------------------------------------------------------------------ avvio (?boss parte da Tuono, ?prova=secondi gioca da solo e si ferma)
+const arg = new URLSearchParams(location.search);
+nuovo(arg.has("boss"));
+let prima = 0;
+function giro(ora) {
+  const dt = Math.min(.033, (ora - prima) / 1000 || .016);
+  prima = ora;
+  passo(dt); disegna();
+  requestAnimationFrame(giro);
+}
+if (arg.has("prova")) {
+  const fino = +arg.get("prova");
+  for (let t = 0; t < fino; t += 1/60) {
+    const b = nemici.filter(n => n.stato !== "morto").sort((a, c) => Math.abs(a.x - eroe.x) - Math.abs(c.x - eroe.x))[0];
+    tasti.d = !b || b.x - eroe.x > 55; tasti.a = b && eroe.x - b.x > 55; tasti.s = b && b.y - eroe.y > 8; tasti.w = b && eroe.y - b.y > 8;
+    if (b && Math.abs(b.x - eroe.x) < 70 && Math.floor(t * 60) % 12 === 0) { premuti.j = true; eroe.verso = b.x > eroe.x ? 1 : -1; }
+    if (eroe.mana >= 40 && nemici.length > 2) premuti["2"] = true;
+    eroe.hp = Math.max(eroe.hp, 30); cuore.hp = Math.max(cuore.hp, 20);
+    passo(1/60);
+  }
+  disegna();
+  document.title = `arena=${arena} gruppo=${gruppo} nemici=${nemici.length} hp=${eroe.hp|0} cuore=${cuore.hp|0} fine=${fine}`;
+} else requestAnimationFrame(giro);
+</script>
+</body>
+</html>

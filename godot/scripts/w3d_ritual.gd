@@ -53,6 +53,8 @@ var fumes: Array = []          # [nodo, materiale, partenza, fase]
 var mists: Array = []          # [nodo, partenza, fase]
 var bolt: Node3D
 var black: ColorRect
+var libro: Node3D             # il libro e l'ombra che lo tiene appoggiato al masso
+var ombra_libro: MeshInstance3D
 var banks: Array = []         # i materiali del fumo, da far scorrere
 var panel: Control
 var last_x := Vector3.ZERO
@@ -399,10 +401,15 @@ func _oggetti_mondo(set_root: Node) -> void:
 			mat = _mat_oggetti(1.0)
 		if gm_mat == null:
 			gm_mat = mat
+		# lo shader legge la trasparenza del colore come luce propria: le basi di croci e lapidi (0.8) restavano chiare
+		# e piatte, senza trama ne' ombre
+		var tinte: PackedColorArray = d["c"]
+		for i in tinte.size():
+			tinte[i].a = 1.0
 		var arr := []
 		arr.resize(Mesh.ARRAY_MAX)
 		arr[Mesh.ARRAY_VERTEX] = d["v"]
-		arr[Mesh.ARRAY_COLOR] = d["c"]
+		arr[Mesh.ARRAY_COLOR] = tinte
 		arr[Mesh.ARRAY_CUSTOM0] = d["mt"]
 		var m := ArrayMesh.new()
 		m.add_surface_from_arrays(Mesh.PRIMITIVE_TRIANGLES, arr, [], {}, Mesh.ARRAY_CUSTOM_RGBA_FLOAT << Mesh.ARRAY_FORMAT_CUSTOM0_SHIFT)
@@ -411,7 +418,7 @@ func _oggetti_mondo(set_root: Node) -> void:
 		mi.material_override = gm_mat
 		if str(g.name) in PIETRE_DIPINTE:      # pietre: la stessa superficie dipinta del dolmen (niente trame degli edifici)
 			mi.material_override = _mat_for(3.1)
-		mi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+		mi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_ON
 		g.add_child(mi)
 
 
@@ -622,6 +629,7 @@ func make_actor(kind: String) -> Node3D:
 			_build_hands(n)
 		"libro":
 			_build_book(n)
+			libro = n
 	n.visible = false
 	sk.vp.add_child(n)
 	return n
@@ -706,6 +714,37 @@ func _build_hands(n: Node3D) -> void:
 			states.append(arm)
 		grips.append([side, states[0], states[1], s0])
 	src.free()
+
+
+## senza ombra sotto, il libro sembrava sospeso sopra il masso: un alone scuro fermo sul piano, che svanisce quando
+## le mani lo sollevano
+const PIANO_MASSO := 0.99
+
+
+func _shadow_book() -> void:
+	if libro == null or not is_instance_valid(libro) or root == null:
+		return
+	if ombra_libro == null:
+		var q := QuadMesh.new()
+		q.size = Vector2(1.3, 1.35)
+		q.orientation = PlaneMesh.FACE_Y
+		var mat := StandardMaterial3D.new()
+		mat.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
+		mat.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
+		var tex := ClimbSet.soft_texture()      # piena fin quasi al bordo del libro, poi sfuma sul piano
+		tex.gradient.offsets = PackedFloat32Array([0.0, 0.74, 1.0])
+		tex.gradient.colors = PackedColorArray([Color.WHITE, Color(1, 1, 1, 0.8), Color(1, 1, 1, 0.0)])
+		mat.albedo_texture = tex
+		q.material = mat
+		ombra_libro = MeshInstance3D.new()
+		ombra_libro.mesh = q
+		root.add_child(ombra_libro)
+	var at := libro.global_position - root.global_position
+	var lift := clampf((at.y - 1.01) / 0.25, 0.0, 1.0)
+	ombra_libro.visible = libro.visible and lift < 1.0
+	ombra_libro.position = Vector3(at.x, PIANO_MASSO + 0.004, at.z)
+	ombra_libro.rotation.y = libro.global_rotation.y
+	(ombra_libro.mesh.surface_get_material(0) as StandardMaterial3D).albedo_color = Color(0.0, 0.0, 0.02, 0.95 * (1.0 - lift))
 
 
 ## il libro: cuoio spesso, angoli di metallo e il sigillo a forma di campana
@@ -799,6 +838,7 @@ func apply(T: float, dt: float) -> void:
 	for lm in lit_mats:
 		(lm as ShaderMaterial).set_shader_parameter("lampo", cine.flash_a * 1.3)
 	_pose_kilgore(T)
+	_shadow_book()
 	var grab := value("presa", T, 0.0)
 	for g2 in grips:
 		(g2[0] as Node3D).position.x = float(g2[3]) * 0.1 * (1.0 - grab)      # si stringono sul libro

@@ -265,12 +265,22 @@ al relitto, Kilgore capisce che quell'ufo e questo sono **lo stesso**.
    è partito». È un'automobile.
 2. Per svegliarlo servono tre parole rituali. Kilgore ne sbaglia una: i morti si alzano e marciano sul villaggio.
    *(difesa a ondate, riusa il fienile)*
-3. Pezzi e carburante: un fulmine dal campanile, la ruota nella palude, il cuore del motore nelle fonderie.
-   Qui arriva il **rampino**, che apre i percorsi.
-4. Viaggio di ritorno al volante: inseguimento. *(mezzi: base **[c'è]**)*
-5. **Gigowatt** si desta al rumore del motore: duello in cima al campanile, poi si prende il fulmine («hai preso 1,21 gigowatt», da *Ritorno al futuro*). **[c'è]**
+3. **Il fulmine, dal campanile:** si sale la torre, si allineano gli specchi e dalla cella scende una lunga scala. In
+   cima si desta **Gigowatt** («hai preso 1,21 gigowatt», da *Ritorno al futuro*): duello, poi si prende il fulmine. **[c'è]**
+4. **La ruota, nella palude**, e **il cuore del motore, nelle fonderie**. Qui arriva il **rampino**, che apre i percorsi.
+5. Viaggio di ritorno al volante: inseguimento, con le Furie e Lampo. **[c'è]**
 
-**Svolta:** *da decidere.*
+**Incantesimo del libro (approvato l'11/12, da fare):** dalla fine dell'Atto II rialza i nemici abbattuti come alleati.
+Ogni uso aumenta il debito, e quei morti si ritrovano contro nell'Atto V. **[nuovo]**
+
+**Svolta (fatta l'11/12, `scenes/svolta/cutscene.tscn`): nasce il Signore.**
+1. Kilgore legge il nuovo incantesimo per rimediare al disastro, e i caduti si rialzano.
+2. Kurt, lo speziale, ha visto tutto e chiede soltanto: «Allora si può non morire?»
+3. Kilgore, distratto, risponde: «Con le parole giuste.» E se ne va con il Carro.
+
+Il giocatore può intuire chi diventerà Kurt, Kilgore no. Nessuno muore e niente del futuro viene fissato in anticipo.
+Kurt va fatto incontrare prima, anche solo con due battute al villaggio, perché il giocatore lo riconosca.
+
 
 ### Atto III — I tre sigilli (3 h)
 I tre custodi **[ci sono come boss]**, ognuno raggiunto con un genere diverso. L'ordine è libero.
