@@ -384,6 +384,8 @@ func _process(dt: float) -> void:
 		var aim := gun_dir if gun_aim > 0.0 or gun_burst > 0 else u
 		future_weapon.rotation = aim.angle()
 	if not awake:
+		if has_meta("ronda"):      # di ronda nel buio: vede solo col suo cono (furtivo.gd)
+			return
 		if d < 80.0 + 30.0 * fer:        # ai primi livelli ti notano un po' piu' tardi
 			awake = true
 			main.beast_note(kind)

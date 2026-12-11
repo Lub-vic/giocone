@@ -18,6 +18,9 @@ var t := randf() * 5.0
 var spr: Sprite2D
 var kind := ""       # "drone" / "golem" per gli alleati evocati (modello 3D)
 var ttl := -1.0     # > 0: alleato temporaneo (es. drone evocato)
+var figura := ""     # un caduto rialzato (necro.gd): la sua figura disegnata
+var scl := 1.0
+var rate := 0.7      # secondi fra un colpo e l'altro
 
 
 func setup(m) -> void:
@@ -72,9 +75,12 @@ func _process(dt: float) -> void:
 		if to.length() > target.radius + 8.0:
 			main.move_body(self, to.normalized() * speed * dt, radius)
 		elif cd <= 0.0:
-			cd = 0.7
-			target.hurt(dmg, to.normalized(), 90.0, false)
-			pl.on_hit(target, dmg, {})
+			cd = rate
+			if has_meta("risorto"):
+				target.hurt(dmg, to.normalized(), 30.0, false)      # un morto rialzato non rende mana ne' effetti a Kilgore
+			else:
+				target.hurt(dmg, to.normalized(), 90.0, false)
+				pl.on_hit(target, dmg, {})
 	else:
 		var goal := rally if mode == "rally" else pl.position + Vector2.from_angle(TAU * idx / maxf(1.0, count) + t * 0.25) * 30.0
 		var gv := goal - position

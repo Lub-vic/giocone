@@ -270,8 +270,9 @@ al relitto, Kilgore capisce che quell'ufo e questo sono **lo stesso**.
 4. **La ruota, nella palude**, e **il cuore del motore, nelle fonderie**. Qui arriva il **rampino**, che apre i percorsi.
 5. Viaggio di ritorno al volante: inseguimento, con le Furie e Lampo. **[c'è]**
 
-**Incantesimo del libro (approvato l'11/12, da fare):** dalla fine dell'Atto II rialza i nemici abbattuti come alleati.
-Ogni uso aumenta il debito, e quei morti si ritrovano contro nell'Atto V. **[nuovo]**
+**Incantesimo del libro (fatto l'11/12, `scripts/necro.gd`):** dalla fine dell'Atto II i nemici abbattuti restano a terra;
+tenendo premuto Interagisci si rialzano come alleati. Da 2 a 5 secondo il livello, deboli, per 20 secondi, poi 30 di attesa.
+Ogni morto rialzato aumenta il debito, e quei morti si ritrovano contro nell'Atto V **[il ritorno è da fare]**.
 
 **Svolta (fatta l'11/12, `scenes/svolta/cutscene.tscn`): nasce il Signore.**
 1. Kilgore legge il nuovo incantesimo per rimediare al disastro, e i caduti si rialzano.

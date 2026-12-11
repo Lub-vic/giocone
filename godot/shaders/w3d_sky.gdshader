@@ -19,6 +19,7 @@ uniform float crepuscolo = 0.0;
 uniform vec3 tinta = vec3(1.0);      // l'era del Cronotone colora anche il cielo
 uniform float nuvole = 0.35;         // quanto cielo coprono (0 sereno, 1 tutto)
 uniform float lampo = 0.0;
+uniform float luna_vis = 1.0;       // 0: notte senza luna (la missione furtiva)
 
 float caso3(vec3 p) {
 	p = fract(p * vec3(443.897, 441.423, 437.195));
@@ -89,8 +90,8 @@ void sky() {
 		float a = acos(clamp(dot(d, luna), -1.0, 1.0));
 		float disco = 1.0 - smoothstep(0.030, 0.033, a);
 		vec3 faccia = vec3(0.60, 0.63, 0.70) * (0.82 + 0.3 * morbido((d.xy - luna.xy) * 150.0));
-		col = mix(col, faccia, disco * (1.0 - coperto * 0.9) * (1.0 - 0.55 * giorno));      // di giorno e' un disco smorto
-		col += vec3(0.10, 0.12, 0.19) * (1.0 - smoothstep(0.03, 0.30, a)) * 0.55 * (1.0 - coperto * 0.7);
+		col = mix(col, faccia, disco * (1.0 - coperto * 0.9) * (1.0 - 0.55 * giorno) * luna_vis);      // di giorno e' un disco smorto
+		col += vec3(0.10, 0.12, 0.19) * (1.0 - smoothstep(0.03, 0.30, a)) * 0.55 * (1.0 - coperto * 0.7) * luna_vis;
 
 		vec3 tono = mix(mix(colore_nuvole, giorno_nuvole, giorno), brace_alto * 1.35, crepuscolo * 0.6);
 		vec3 nuv = tono * (0.72 + 0.5 * morbido(uv * 3.1));

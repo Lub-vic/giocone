@@ -80,6 +80,9 @@ const EDIFICI := ["casa", "cappella", "mausoleo", "lastra", "mulino", "granaio",
 
 
 ## un costruttore come quello degli edifici e degli oggetti del mondo (W3D._enqueue)
+static var forma_casa := ""      # se non vuota, nuova_variante("casa") costruisce questa forma di CaseCampioni
+
+
 static func costruttore_mondo(o: W3DBuilder) -> void:
 	o.sat = 1.55
 	o.con = 1.45
@@ -464,7 +467,11 @@ static func _genera(tipo: String, o: W3DBuilder, r: RandomNumberGenerator, cols:
 		"campo_di_grano": w._wheat_field(o, p, 0.0, r, cols)
 		"mausoleo": w._mausoleum_codice(o, p, 0.0, r, cols, lamps)
 		"casa":
-			var info := w._house_corpo(o, p, 0.0, r, lamps, int(r.seed) + 977)
+			var info: Dictionary
+			if forma_casa != "":      # fase 3: forme nuove (CaseCampioni), stesse misure in meta
+				info = CaseCampioni.costruisci(o, forma_casa, Transform3D.IDENTITY, int(r.seed), lamps)
+			else:
+				info = w._house_corpo(o, p, 0.0, r, lamps, int(r.seed) + 977)
 			info.erase("t")
 			o.meta["casa"] = info
 			cols.append(["b", Vector2.ZERO, Vector2(float(info["w"]) * 0.5 + 0.4, float(info["d"]) * 0.5 + 0.4), 0.0])

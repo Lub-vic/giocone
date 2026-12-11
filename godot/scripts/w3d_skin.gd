@@ -2730,6 +2730,8 @@ func _sync_node2d(n: Node, is_player := false) -> void:
 		var face := Vector2.ZERO
 		if is_player:
 			face = gm.player.face
+		elif n is Enemy and n.has_meta("guarda"):
+			face = n.get_meta("guarda")      # di ronda: guarda dove punta la lanterna
 		elif n is Enemy:
 			var tp: Vector2 = gm.player.position - n2.position
 			face = tp if tp.length() > 1.0 else dirv
@@ -2744,6 +2746,18 @@ func _sync_node2d(n: Node, is_player := false) -> void:
 		var sc := 1.0
 		if n is Enemy:
 			sc = (n as Enemy).scl
+		elif n is Ally:
+			sc = (n as Ally).scl
+			if n.has_meta("risorto"):
+				if not d.has("velo"):
+					Necro.veil(node3)
+					d["velo"] = Necro.mark(node3)
+				(d["velo"] as Node3D).global_position = Vector3(node3.position.x, 0.12, node3.position.z)
+				var left := (n as Ally).ttl
+				(d["velo"] as Node3D).visible = left > 4.0 or int(left * 6.0) % 2 == 0      # sta per ricadere
+				# si rimette in piedi ruotando sui talloni, da come era caduto
+				var up := clampf((Time.get_ticks_msec() - int(n.get_meta("sorge"))) / (Necro.RISE * 1000.0), 0.0, 1.0)
+				node3.rotation.x = -PI * 0.5 * pow(1.0 - up, 2.0)
 		node3.scale = Vector3.ONE * sc * (1.0 if (str(d.get("td", "")) != "" or (node3 is SideRigs.Rig and gm.side_road == null)) else (DISEGNO_SCALA if str(d.get("disegno", "")) != "" else 0.8)) * (1.0 + (0.1 if (n is Enemy and float((n as Enemy).flash) > 0.0) else 0.0))
 		d["flow"] = lerpf(float(d["flow"]), 1.0 if moving else 0.0, 0.2)
 		d["ph"] = float(d["ph"]) + (0.15 if moving else 0.02)
@@ -2773,7 +2787,7 @@ func _sync_node2d(n: Node, is_player := false) -> void:
 			_stand_anim(node3, float(d["ph"]), float(d["flow"]), hit, air)
 		if is_player:
 			var p: Player = gm.player
-			node3.visible = (p.spr.visible or not (p.veh as Dictionary).is_empty()) and not fpv and gm.ufo == null and not (cine != null and cine.active and cine.stage == null)
+			node3.visible = (p.spr.visible or not (p.veh as Dictionary).is_empty()) and not fpv and gm.ufo == null and not (cine != null and cine.active and cine.stage == null) and not Stealth.boxed
 			if gm.side_road == null and not (node3 is SideRigs.Rig) and str(d.get("disegno", "")) == "" and p.atk_t > 0.0 and p.atk_dur > 0.0 and str(Rpg.FAM[p.weapon()["f"]]["ranged"]) == "false":
 				var k := 1.0 - p.atk_t / p.atk_dur
 				node3.rotation.y += lerpf(-0.9, 0.9, k * k * (3.0 - 2.0 * k))
@@ -2817,7 +2831,7 @@ func _sync_node2d(n: Node, is_player := false) -> void:
 		d["boom"] = true
 		var esc := float((n as Enemy).scl)
 		var bw := Vector3(n2.position.x / 16.0, 0.0, n2.position.y / 16.0)
-		if char_mode == 1 or char_mode == 2 or true:
+		if not n.has_meta("resta"):      # chi puo' essere rialzato non va in pezzi: resta a terra (necro.gd)
 			_explode(spr, bw, maxf(esc, 0.6), str(d.get("td", "")))
 		node3.visible = false
 		gm.burst(n2.position, Color(1.0, 0.75, 0.4), 10, 60.0, 0.3)
@@ -3709,6 +3723,7 @@ const MAIN_PAVED := 0.6
 const TRAIL_HALF := 0.74
 const TRAIL_WOBBLE := 0.55
 const VILLAGE_PAVED := 1.0
+const PAVED_FADE := 6.0            # celle in cui il selciato del villaggio sfuma nella via che lo continua
 var game_road_sd := PackedFloat32Array()    # per texel: distanza con segno dal bordo delle strade della mappa di gioco
 var game_road_paved := PackedByteArray()     # per texel: pavimentazione della via piu' vicina (0-255)
 var n_road := FastNoiseLite.new()
@@ -4030,6 +4045,12 @@ func _road_hidden(cell: Vector2i) -> bool:
 	return from_exit < EXIT_KEEP or _hash2(cell.x / 2, cell.y / 2, 91) > (from_exit - EXIT_KEEP) / EXIT_FADE
 
 
+## selciato del villaggio nel punto: pieno dentro, poi le pietre si diradano per qualche passo (mai un taglio netto)
+func _village_paving(at: Vector2) -> float:
+	var out := ((at - Vector2(gm.SEEDS[0]) - Vector2(0.5, 0.5)).abs() - Vector2(VILLAGE_KEEP) - Vector2(0.5, 0.5)).max(Vector2.ZERO)
+	return VILLAGE_PAVED * clampf(1.0 - out.length() / PAVED_FADE, 0.0, 1.0)
+
+
 func _in_village(cell: Vector2i) -> bool:
 	var d: Vector2i = cell - gm.SEEDS[0]
 	return absi(d.x) <= VILLAGE_KEEP.x and absi(d.y) <= VILLAGE_KEEP.y
@@ -4287,7 +4308,17 @@ func _lot(j: Dictionary, ix: int, iz: int) -> void:
 		_build_rollback(mark, builders, cols, j["lamps"])
 
 
+func _in_mezzo_acqua(p: Vector2) -> bool:
+	return world_on and PaesePalude.in_mezzo(p + world_off)
+
+
+func _nel_paese(p: Vector2) -> bool:
+	return world_on and PaesePalude.copre(Vector2i((p + world_off).floor()))
+
+
 func _ed_apply(j: Dictionary) -> void:
+	if world_on:
+		PaesePalude.costruisci(j["o"], float(j["x0"]), float(j["z0"]), float(CHS), world_off, j["lamps"])
 	road_guard = false      # gli oggetti messi a mano con l'editor restano dove sono
 	super(j)
 	road_guard = true
@@ -4565,10 +4596,11 @@ func _gmap_fill(j: Dictionary) -> void:
 				continue
 			var rdv := _road_dist_sub(pe, sub)
 			var sd: float = rdv.x - rdv.y * 0.5
-			var paved := VILLAGE_PAVED if _in_village(Vector2i(floori((tx + 0.5) / GRES), floori((tz + 0.5) / GRES))) else 0.0
+			var village_paved := _village_paving(Vector2(gx, gz))
+			var paved := village_paved
 			var ti := tz * gmap_w + tx
 			if not game_road_sd.is_empty() and game_road_sd[ti] <= sd + 0.001:
-				paved = game_road_paved[ti] / 255.0
+				paved = maxf(game_road_paved[ti] / 255.0, village_paved)
 			img.set_pixel(tx - shift.x, tz - shift.y, Color(clampf(sd / 8.0 + 0.5, 0.0, 1.0), paved, sea, flow))
 	j["gm_end"] = true
 	if not in_bg:
@@ -4657,7 +4689,7 @@ func _edge_game(p: Vector2) -> bool:
 		return true
 	var ei: int = gm.idx(c)
 	# il fiume e' acqua come quella della costa (riva, niente piante sopra): la logica ferma li' l'eroe, quindi si deve vedere
-	if gm.water.size() > ei and gm.water[ei] == 1 and gm.bridge[ei] == 0:
+	if (gm.water.size() > ei and gm.water[ei] == 1 and gm.bridge[ei] == 0) or PaesePalude.acqua(c):
 		return true
 	if bg_tid != -1 and OS.get_thread_caller_id() == bg_tid:
 		return bg_map["outside"][ei] == 1 and bg_map["grid"][ei] == 0 and (bg_map["gen"] as Dictionary).has(Vector2i(c.x / gm.CH, c.y / gm.CH))
@@ -4666,6 +4698,8 @@ func _edge_game(p: Vector2) -> bool:
 
 func _river_game(p: Vector2) -> bool:
 	var c := Vector2i(floori(p.x + world_off.x), floori(p.y + world_off.y))
+	if PaesePalude.copre(c):
+		return false
 	return gm.inb(c) and gm.water.size() > gm.idx(c) and gm.water[gm.idx(c)] == 1 and gm.bridge[gm.idx(c)] == 0
 
 
@@ -5803,6 +5837,23 @@ func _process(dt: float) -> void:
 var skinpos_done := false
 
 
+var campioni_cerca := 0
+var campioni_studio := false
+
+
+## prova della fase 3: porta l'eroe in un prato piano e vuoto, lontano da paesi, strade e acqua (scelto una volta guardandolo)
+const RADURA_CAMPIONI := Vector2i(190, 661)
+
+
+func _campioni_radura() -> bool:
+	if campioni_cerca > 0:
+		campioni_cerca -= 1
+		return campioni_cerca == 0
+	gm.player.position = Vector2(RADURA_CAMPIONI) * 16.0 + Vector2(8, 8)
+	campioni_cerca = 240
+	return false
+
+
 func _process_inner(dt: float) -> void:
 	if gm == null or gm.player == null:
 		return
@@ -5813,6 +5864,8 @@ func _process_inner(dt: float) -> void:
 			if str(ua).begins_with("--skinpos="):
 				var sp := str(ua).substr(10).split("/")
 				gm.player.position = Vector2(float(sp[0]), float(sp[1])) * 16.0
+			if str(ua).begins_with("--tilt="):
+				gm.settings["tilt"] = int(str(ua).substr(7))
 		skinpos_done = true
 	if OS.get_cmdline_user_args().has("--skinitems") and lamp_t > 1.0 and not test_done:
 		test_done = true
@@ -5840,6 +5893,53 @@ func _process_inner(dt: float) -> void:
 		ed_adds.append({"k": "scena:res://scenes/oggetti/barile/barile_2.tscn", "sc": 1.5, "x": gp.x + 3.0, "z": gp.y + 2.0, "yaw": 0.5, "s": 1})
 		ed_adds.append({"k": "scena:" + OggettiScene.variante_da_seme("lampione", 3), "sc": 1.0, "x": gp.x - 3.0, "z": gp.y + 2.0, "yaw": 0.0, "s": 3})
 		print("PIAZZA salvato ", ed_save(), " pos ", gp)
+		bub_shot_t = lamp_t + 1.0
+	if campioni_studio:
+		gm.player.hp = gm.player.max_hp      # il paese e' invaso: durante la prova l'eroe non muore
+		# solo il terreno attorno ai campioni: case, alberi, erba e fumi del mondo si nascondono
+		for k in chunks:
+			var nd: Node3D = chunks[k]["node"]
+			for ch in nd.find_children("*", "GeometryInstance3D", true, false):
+				if not (ch is MeshInstance3D and (ch as MeshInstance3D).material_override == mat_ground):
+					(ch as GeometryInstance3D).visible = false
+	if OS.get_cmdline_user_args().has("--casenuove") and not test_done:
+		# fase 3: le forme nuove diventano varianti di scenes/oggetti/casa (due per forma), poi esce
+		test_done = true
+		for f in CaseCampioni.FORME:
+			for k in 2:
+				OggettiScene.forma_casa = str(f)
+				print("CASANUOVA ", f, " ", OggettiScene.nuova_variante("casa", 300 + k * 17 + CaseCampioni.FORME.find(f) * 5))
+		OggettiScene.forma_casa = ""
+		get_tree().quit()
+		return
+	if OS.get_cmdline_user_args().has("--casecampioni") and lamp_t > 1.0 and not test_done:
+		# prova della fase 3: la casa di oggi e le forme nuove in fila davanti all'eroe, porte verso la camera
+		if not _campioni_radura():
+			return
+		test_done = true
+		campioni_studio = true
+		var fila: Array = ["oggi"] + CaseCampioni.FORME
+		for i in fila.size():
+			var o := W3DBuilder.new()
+			o.auto_mat = true
+			var x := pos.x - 19.0 + i * 9.5
+			var z := pos.y - 6.0
+			var t := Transform3D(Basis(Vector3.UP, -PI * 0.5), Vector3(x, 0.0, z))
+			var luci: Array = []
+			if fila[i] == "oggi":
+				var r := RandomNumberGenerator.new()
+				r.seed = 11
+				_house_corpo(o, Vector2(x, z), -PI * 0.5, r, luci)
+			else:
+				CaseCampioni.costruisci(o, str(fila[i]), t, 7 + i, luci)
+			var mi3 := MeshInstance3D.new()
+			mi3.mesh = o.mesh()
+			mi3.material_override = mat
+			mi3.extra_cull_margin = 30.0
+			vp.add_child(mi3)
+		for ua in OS.get_cmdline_user_args():
+			if str(ua).begins_with("--campione="):      # da vicino davanti a una sola casa
+				gm.player.position = Vector2(pos.x - 19.0 + int(str(ua).substr(11)) * 9.5, pos.y + 1.0) * 16.0
 		bub_shot_t = lamp_t + 1.0
 	if OS.get_cmdline_user_args().has("--skinalberi") and lamp_t > 1.0 and not test_done:
 		# prova: gli alberi del mondo in fila davanti all'eroe
@@ -6131,6 +6231,9 @@ func _process_inner(dt: float) -> void:
 			print("PERF fps=", snappedf(perf_n / maxf(perf_t, 0.001), 0.1), " worst_ms=", snappedf(perf_max * 1000.0, 1.0), " chunks=", chunks.size(), " jobs=", jobs.size(), " gen_ms=", snappedf(gen_ms, 1.0), " fade_a=", snappedf(fade_a, 0.1), " state=", gm.state, " world=", world_on, " area=", gm.area)
 			get_tree().quit()
 	_show_2d(false)
+	tilt_i = clampi(int(gm.settings.get("tilt", 0)), 0, TILTS.size() - 1)
+	if not world_on:
+		tilt_i = mini(tilt_i, 1)      # dentro case e sotterranei: dall'alto o al massimo il primo livello, mai di piu'
 	pos = ed.pos if (ed != null and ed.on) else gm.player.position / 16.0
 	if world_on:
 		var tw := Time.get_ticks_usec()
@@ -6235,6 +6338,8 @@ func _process_inner(dt: float) -> void:
 			gm.ufo.camera(dt)
 		else:
 			_update_cam()
+			if tilt_i > 0 and world_on and Engine.get_process_frames() % 20 == 0:
+				_tilt_cull(vp)
 	if fpv:
 		_fpv_look(dt)
 		_fpv_cam()
@@ -6246,7 +6351,7 @@ func _process_inner(dt: float) -> void:
 		cam.position.z += cam.position.y * 0.95
 	dust.position = Vector3(pos.x, 3.0 + elev_y, pos.y)
 	RenderingServer.global_shader_parameter_set("w3d_player", Vector3(pos.x, 0, pos.y))
-	fade_a = lerpf(fade_a, ed.fade if (ed != null and ed.on) else ((gm.ufo.view_radius if gm.ufo != null else (46.0 if fpv or gm.side_road != null else 27.0 + cam_extra * 0.9)) if world_on else 48.0), 0.15)
+	fade_a = lerpf(fade_a, ed.fade if (ed != null and ed.on) else ((gm.ufo.view_radius if gm.ufo != null else (46.0 if fpv or gm.side_road != null else 27.0 + cam_extra * 0.9 + (90.0 - float(TILTS[tilt_i])) * 0.25)) if world_on else 48.0), 0.15)
 	if not fixed_cam:
 		var target_cam_h := CAM_H_ROOM
 		if world_on:
@@ -6294,10 +6399,11 @@ func _process_inner(dt: float) -> void:
 			story_marks.setup(self)
 	if story_marks != null:
 		story_marks.update(gm, dt)
-	_mp("curve", curve)
+	var curva := curve * tilt_curve()
+	_mp("curve", curva)
 	_mp("fade_a", fade_a)
 	_mp("fade_b", fade_a + 18.0)
-	RenderingServer.global_shader_parameter_set("w3d_curve", Vector3(curve, fade_a, fade_a + 18.0))
+	RenderingServer.global_shader_parameter_set("w3d_curve", Vector3(curva, fade_a, fade_a + 18.0))
 	_mp("floor_min", (0.04 if world_on else 0.34) if (not fwd or world_on) else 0.0)
 	mat_chr.set_shader_parameter("gamma_in", 2.0)
 	mat_chr.set_shader_parameter("boost", 1.8)
@@ -6616,6 +6722,9 @@ func _unhandled_input(ev: InputEvent) -> void:
 		fpv_yaw -= mm.relative.x * 0.0026
 		fpv_pitch = clampf(fpv_pitch - mm.relative.y * 0.0026, -1.2, fpv_pitch_max())
 		return
+	if ev is InputEventKey and ev.pressed and not ev.echo and ev.keycode == KEY_F4 and not ev.alt_pressed:
+		cycle_tilt()
+		return
 	if ev is InputEventKey and ev.pressed and not ev.echo and ev.keycode == KEY_F8:
 		if ev.alt_pressed:
 			if weather3d != null:
@@ -6626,6 +6735,41 @@ func _unhandled_input(ev: InputEvent) -> void:
 			cycle_disegno_stile()
 		else:
 			cycle_char_mode()
+
+
+## quanta curvatura del mondo resta con la camera inclinata: 1 dall'alto, poi cala (le cutscene hanno la loro camera)
+func tilt_curve() -> float:
+	if tilt_i == 0 or not world_on or fpv or (cine != null and cine.active):
+		return 1.0
+	return clampf((float(TILTS[tilt_i]) - 40.0) / 50.0, 0.0, 1.0)
+
+
+func cycle_tilt() -> void:
+	tilt_i = (tilt_i + 1) % TILTS.size()
+	gm.settings["tilt"] = tilt_i
+	gm.save_settings()
+	gm.say("CAMERA DALL'ALTO" if tilt_i == 0 else "CAMERA INCLINATA %d GRADI" % int(TILTS[tilt_i]))
+
+
+## con la camera inclinata il mouse del 2D non corrisponde piu' al suolo: si tira il raggio dalla camera
+## fino all'altezza del petto dell'eroe. Ritorna la posizione in pixel di gioco.
+func mouse_aim() -> Vector2:
+	var screen := get_viewport().get_visible_rect().size
+	var at: Vector2 = get_viewport().get_mouse_position() * Vector2(vp.size) / screen
+	var from := cam.project_ray_origin(at)
+	var way := cam.project_ray_normal(at)
+	if way.y > -0.01:
+		return gm.player.get_global_mouse_position()
+	var hit := from + way * ((elev_at(pos.x, pos.y) + 0.7 - from.y) / way.y)
+	return Vector2(hit.x, hit.z) * Game.TS
+
+
+## le quote sono aggiunte nello shader: da inclinata il motore scarterebbe cose che invece si vedono
+func _tilt_cull(node: Node) -> void:
+	for child in node.get_children():
+		if child is GeometryInstance3D and (child as GeometryInstance3D).extra_cull_margin < SideRoad.CULL_MARGIN:
+			(child as GeometryInstance3D).extra_cull_margin = SideRoad.CULL_MARGIN
+		_tilt_cull(child)
 
 
 func cycle_char_mode() -> void:
@@ -6672,6 +6816,8 @@ func _disegno_name(n: Node, is_player: bool) -> String:
 		nm = str(Disegni.ANIMALI.get(str((n as Critter).kind), ""))
 	elif n is Ally:
 		nm = "scheletro" if str((n as Ally).kind) == "" else ""
+		if str((n as Ally).figura) != "":
+			nm = str((n as Ally).figura)
 	elif n is Spirit:
 		nm = Disegni.scena_nemico(str((n as Spirit).kind))
 		if nm == "":

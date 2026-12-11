@@ -255,8 +255,11 @@ void fragment() {
 	// --- strade: selciato (villaggio, e a chiazze sulle vie principali) oppure terra battuta dai bordi sfrangiati
 	vec4 road_data = texture(gmap, w * gmap_inv);
 	float sd = (road_data.r - 0.5) * 8.0;
-	float full = smoothstep(0.72, 0.9, road_data.g);
-	float patches = smoothstep(0.3, 0.5, road_data.g) * (1.0 - full)
+	// la pavimentazione si legge un po' spostata a caso: dove cambia, il confine e' frastagliato e non un taglio dritto
+	vec2 jog = vec2(vnoise(w * 0.9 + 71.0), vnoise(w * 0.9 + 23.0)) - 0.5 + (vec2(vnoise(w * 2.7 + 7.0), vnoise(w * 2.7 + 57.0)) - 0.5) * 0.5;
+	float laid = texture(gmap, (w + jog * 1.5) * gmap_inv).g;
+	float full = smoothstep(0.72, 0.9, laid);
+	float patches = smoothstep(0.1, 0.5, laid) * (1.0 - full)
 		* smoothstep(0.4, 0.56, vnoise(w * 0.31 + 17.0) * 0.78 + vnoise(w * 1.15) * 0.22);
 	float cob = max(full, patches);
 	// il bordo del selciato e' netto; quello della terra si sfilaccia in lingue e chiazze di piu' scale
@@ -303,7 +306,10 @@ void fragment() {
 		col = mix(col, sand, shore);
 		float wn = vnoise(w * 0.9);
 		float wv = sin(w.x * 3.1 + w.y * 1.7) * sin(w.y * 2.3 - w.x * 1.1) * 0.5 + 0.5;
-		vec3 sea_c = mix(vec3(0.02, 0.05, 0.08), vec3(0.06, 0.12, 0.17), wn * 0.6 + wv * 0.4);
+		// acqua ferma: macchie larghe e irregolari (le onde incrociate davano una griglia a scacchi)
+		vec2 ws = w * 0.23 + vec2(vnoise(w * 0.11 + 3.0), vnoise(w * 0.11 + 19.0)) * 2.5;
+		float still = vnoise(ws) * 0.65 + vnoise(ws * 2.3 + 11.0) * 0.35;
+		vec3 sea_c = mix(vec3(0.025, 0.055, 0.08), vec3(0.05, 0.1, 0.14), smoothstep(0.2, 0.85, still));
 		vec3 river_c = mix(vec3(0.06, 0.17, 0.27), vec3(0.22, 0.45, 0.58), smoothstep(0.35, 0.85, wn * 0.45 + wv * 0.55));
 		vec3 water = mix(sea_c, river_c, flow);
 		float foam = (1.0 - smoothstep(0.07 - wa, 0.07 + wa, wd)) * step(0.35, vnoise(w * 3.7 + 23.0));

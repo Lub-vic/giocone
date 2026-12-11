@@ -621,6 +621,16 @@ static func _blocco_leggi(ps: PackedScene, tipi: Dictionary) -> Array:
 ## prima che il blocco metta oggetti: se ha la sua scena, ci mette TUTTI i suoi nodi (con collisioni, luci, pezzi che si
 ## distruggono e cose che si rompono, dalla meta "pezzo") e il codice non mette piu' gli oggetti di quei tipi; senza scena,
 ## cuocendo, annota gli oggetti per scriverla
+## in mezzo a uno specchio d'acqua (lontano dalla riva): niente erba ne' sassi. Lo sa il mondo di gioco (w3d_skin.gd)
+func _in_mezzo_acqua(_p: Vector2) -> bool:
+	return false
+
+
+## il punto cade nel paese sulle palafitte (lo sa il mondo di gioco: w3d_skin.gd)
+func _nel_paese(_p: Vector2) -> bool:
+	return false
+
+
 func _cotto_prepara(j: Dictionary) -> void:
 	j["cotto_ok"] = true
 	var k: Vector2i = j["k"]
@@ -660,6 +670,8 @@ func _cotto_prepara(j: Dictionary) -> void:
 		var d0 := (e0["t"] as Transform3D).origin
 		var at0 := Vector2(d0.x, d0.z)
 		var p := at0 + (pz.get("dp", Vector2.ZERO) as Vector2)
+		if _nel_paese(at0):
+			continue          # dove ora c'e' il paese sulle palafitte
 		if not pz.is_empty() and ed_hide_keys.has(Vector2i(roundi(p.x * 100.0), roundi(p.y * 100.0))):
 			continue          # rotto dal giocatore o nascosto con F12
 		var mk := _mark(b, cols, lamps)
@@ -1338,7 +1350,7 @@ func _grass(j: Dictionary, half: int, part: int) -> void:
 			var p := Vector2(x0 + (ii + v.rn.randf()) * st, z0 + (jj + v.rn.randf()) * st)
 			var rdv := _road_dist_sub(p, sub)
 			var rdd: float = rdv.x - rdv.y * 0.5
-			if rdd < 0.3:
+			if rdd < 0.3 or _in_mezzo_acqua(p):
 				continue
 			var vg := n_veg.get_noise_2d(p.x, p.y) * 0.5 + 0.5
 			var dens := smoothstep(0.32, 0.78, vg + n_veg2.get_noise_2d(p.x, p.y) * 0.12)
@@ -1444,7 +1456,7 @@ func _big_things(j: Dictionary) -> void:
 			if rf < 0.5 or rr.randf() > (rf - 0.45) * 1.4:
 				continue
 			var rdv := _road_dist_sub(p, sub)
-			if rdv.x - rdv.y * 0.5 < 0.5:
+			if rdv.x - rdv.y * 0.5 < 0.5 or _in_mezzo_acqua(p):
 				continue
 			v.rock(Vector3(p.x, 0.07, p.y), Vector3(rr.randf_range(0.14, 0.4), rr.randf_range(0.1, 0.24), rr.randf_range(0.14, 0.4)), _rock_col(_bio_at(p)).lerp(Color.WHITE, 0.05), 0.14, 0.4, rr.randf() * TAU)
 	st = 5.5
@@ -1455,7 +1467,7 @@ func _big_things(j: Dictionary) -> void:
 			if rf2 < 0.55 or rr.randf() > (rf2 - 0.5) * 2.2:
 				continue
 			var rdv2 := _road_dist_sub(p2, sub)
-			if rdv2.x - rdv2.y * 0.5 < 2.2 or not _free(p2, 1.4, cols):
+			if rdv2.x - rdv2.y * 0.5 < 2.2 or not _free(p2, 1.4, cols) or _in_mezzo_acqua(p2):
 				continue
 			var s := rr.randf_range(0.9, 2.1)
 			var rc2 := _rock_col(_bio_at(p2))
@@ -3707,6 +3719,10 @@ func _mp(k: String, v: Variant) -> void:
 
 var elev_y := 0.0          # quota del terreno sotto il giocatore (la camera la segue)
 
+# prova della camera inclinata (F4): gradi sull'orizzonte, 90 = dall'alto a piombo
+const TILTS := [90.0, 72.0, 60.0, 48.0]
+var tilt_i := 0
+
 
 func _update_cam() -> void:
 	# UFO Camera Transition System
@@ -3715,8 +3731,8 @@ func _update_cam() -> void:
 		ufo_cam_target_h = 55.0
 		ufo_cam_target_fov = 45.0
 	else:
-		ufo_cam_target_rot_x = -90.0
-		ufo_cam_target_h = cam_h
+		ufo_cam_target_rot_x = -float(TILTS[tilt_i])
+		ufo_cam_target_h = cam_h * sin(deg_to_rad(float(TILTS[tilt_i])))      # l'eroe resta alla stessa distanza
 		ufo_cam_target_fov = 38.6
 
 	# Smooth interpolation
@@ -3727,6 +3743,9 @@ func _update_cam() -> void:
 	cam.position.x = pos.x + randf_range(-shake, shake) * 0.25
 
 	cam.position.z = pos.y + randf_range(-shake, shake) * 0.25
+	if not ufo_cam_active:
+		# arretra verso sud di quanto serve a tenere l'eroe al centro (a 90 gradi e' zero)
+		cam.position.z += cam_h * maxf(cos(deg_to_rad(-cam.rotation_degrees.x)), 0.0)
 
 
 func _update_lamps() -> void:

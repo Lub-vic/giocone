@@ -575,7 +575,7 @@ func _process(dt: float) -> void:
 				face = Vector2.from_angle(face.angle() + clampf(angle_difference(face.angle(), aim.angle()), -step, step))
 			aim_world = position + face * 80.0
 		else:
-			aim_world = get_global_mouse_position()
+			aim_world = (fsk as W3DSkin).mouse_aim() if fsk is W3DSkin and (fsk as W3DSkin).tilt_i > 0 else get_global_mouse_position()
 			var aim_delta: Vector2 = aim_world - position
 			if aim_delta.length() > 4.0:
 				face = aim_delta.normalized()
@@ -619,7 +619,7 @@ func _process(dt: float) -> void:
 		if act("attack"):
 			var tp := position + face * 100.0
 			if Input.is_mouse_button_pressed(MOUSE_BUTTON_LEFT):
-				tp = get_global_mouse_position()
+				tp = (fsk as W3DSkin).mouse_aim() if fsk is W3DSkin and (fsk as W3DSkin).tilt_i > 0 else get_global_mouse_position()
 			main.order_rally(tp)
 		if act("heavy"):
 			main.order_follow()
@@ -694,6 +694,8 @@ func _process(dt: float) -> void:
 		vel = dir * speed * slow * (1.0 + bv("b_mv")) * veh_spd() * main.slope_speed(position, dir)
 		if Cargo.holding(main):
 			vel *= Cargo.SLOW
+		if Stealth.boxed:
+			vel *= Stealth.BOX_SLOW
 	if slow_t > 0.0:
 		vel *= 0.55
 	vel += kb

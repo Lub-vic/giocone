@@ -1,0 +1,275 @@
+[gd_scene format=3]
+
+[ext_resource type="PackedScene" path="res://scenes/oggetti/palafitta/palafitta_1.tscn" id="1"]
+[ext_resource type="PackedScene" path="res://scenes/oggetti/palafitta/palafitta_2.tscn" id="2"]
+[ext_resource type="PackedScene" path="res://scenes/oggetti/palafitta/palafitta_3.tscn" id="3"]
+[ext_resource type="PackedScene" path="res://scenes/oggetti/barile/barile_1.tscn" id="4"]
+[ext_resource type="PackedScene" path="res://scenes/oggetti/barile/barile_2.tscn" id="5"]
+[ext_resource type="PackedScene" path="res://scenes/oggetti/cassa/cassa_1.tscn" id="6"]
+[ext_resource type="PackedScene" path="res://scenes/oggetti/cassa/cassa_2.tscn" id="7"]
+[ext_resource type="PackedScene" path="res://scenes/oggetti/barile/barile_3.tscn" id="8"]
+[ext_resource type="PackedScene" path="res://scenes/oggetti/canneto/canneto_1.tscn" id="9"]
+[ext_resource type="PackedScene" path="res://scenes/oggetti/canneto/canneto_2.tscn" id="10"]
+[ext_resource type="PackedScene" path="res://scenes/oggetti/canneto/canneto_3.tscn" id="11"]
+[ext_resource type="PackedScene" path="res://scenes/oggetti/mangrovia/mangrovia_4.tscn" id="12"]
+[ext_resource type="PackedScene" path="res://scenes/oggetti/canneto/canneto_4.tscn" id="13"]
+[ext_resource type="PackedScene" path="res://scenes/oggetti/mangrovia/mangrovia_3.tscn" id="14"]
+
+[sub_resource type="StandardMaterial3D" id="tetto"]
+vertex_color_use_as_albedo = true
+albedo_color = Color(0.5, 0.42, 0.5, 1)
+
+[sub_resource type="StandardMaterial3D" id="assi"]
+vertex_color_use_as_albedo = true
+albedo_color = Color(0.6, 0.6, 0.65, 1)
+
+[node name="Piazzati" type="Node3D"]
+metadata/area = "world"
+metadata/nota = "Oggetti piazzati a mano nel mondo (qui le palafitte e gli arredi del paese nella palude). Coordinate = mondo 3D."
+
+[node name="Palafitta1" parent="." instance=ExtResource("1")]
+transform = Transform3D(1.3500, 0, 0.0000, 0, 1.3500, 0, -0.0000, 0, 1.3500, 256.425, 0, -287.888)
+
+[node name="Palafitta2" parent="." instance=ExtResource("2")]
+transform = Transform3D(0.5483, 0, 1.2336, 0, 1.3500, 0, -1.2336, 0, 0.5483, 265.425, 0, -290.888)
+
+[node name="Palafitta3" parent="." instance=ExtResource("3")]
+transform = Transform3D(-0.3274, 0, -1.3097, 0, 1.3500, 0, 1.3097, 0, -0.3274, 286.425, 0, -288.888)
+
+[node name="Palafitta4" parent="." instance=ExtResource("1")]
+transform = Transform3D(0.1491, 0, -1.3417, 0, 1.3500, 0, 1.3417, 0, 0.1491, 283.425, 0, -281.888)
+
+[node name="Palafitta5" parent="." instance=ExtResource("2")]
+transform = Transform3D(-1.3500, 0, 0.0000, 0, 1.3500, 0, -0.0000, 0, -1.3500, 254.425, 0, -270.888)
+
+[node name="Palafitta6" parent="." instance=ExtResource("3")]
+transform = Transform3D(-0.1491, 0, 1.3417, 0, 1.3500, 0, -1.3417, 0, -0.1491, 259.425, 0, -267.888)
+
+[node name="Palafitta7" parent="." instance=ExtResource("1")]
+transform = Transform3D(0.0000, 0, -1.3500, 0, 1.3500, 0, 1.3500, 0, 0.0000, 278.425, 0, -264.888)
+
+[node name="Palafitta8" parent="." instance=ExtResource("2")]
+transform = Transform3D(1.3364, 0, -0.1909, 0, 1.3500, 0, 0.1909, 0, 1.3364, 286.425, 0, -276.888)
+
+[node name="Barile1" parent="." instance=ExtResource("4")]
+transform = Transform3D(-0.7178, 0, -0.6963, 0, 1.0000, 0, 0.6963, 0, -0.7178, 265.425, 0, -282.888)
+
+[node name="Barile2" parent="." instance=ExtResource("5")]
+transform = Transform3D(-0.0539, 0, -0.9985, 0, 1.0000, 0, 0.9985, 0, -0.0539, 266.425, 0, -283.488)
+
+[node name="Cassa1" parent="." instance=ExtResource("6")]
+transform = Transform3D(0.2777, 0, -0.9607, 0, 1.0000, 0, 0.9607, 0, 0.2777, 275.425, 0, -282.888)
+
+[node name="Cassa2" parent="." instance=ExtResource("7")]
+transform = Transform3D(0.9343, 0, -0.3566, 0, 1.0000, 0, 0.3566, 0, 0.9343, 265.425, 0, -276.488)
+
+[node name="Barile3" parent="." instance=ExtResource("8")]
+transform = Transform3D(-0.0658, 0, -0.9978, 0, 1.0000, 0, 0.9978, 0, -0.0658, 275.425, 0, -276.688)
+
+[node name="Canneto1" parent="." instance=ExtResource("9")]
+transform = Transform3D(0.8107, 0, -0.5855, 0, 1.0000, 0, 0.5855, 0, 0.8107, 293.269, 0, -278.034)
+
+[node name="Canneto2" parent="." instance=ExtResource("9")]
+transform = Transform3D(0.2526, 0, 0.9676, 0, 1.0000, 0, -0.9676, 0, 0.2526, 282.554, 0, -267.753)
+
+[node name="Canneto3" parent="." instance=ExtResource("10")]
+transform = Transform3D(-0.2436, 0, 0.9699, 0, 1.0000, 0, -0.9699, 0, -0.2436, 283.393, 0, -263.796)
+
+[node name="Canneto4" parent="." instance=ExtResource("11")]
+transform = Transform3D(0.9908, 0, 0.1350, 0, 1.0000, 0, -0.1350, 0, 0.9908, 272.966, 0, -260.687)
+
+[node name="Canneto5" parent="." instance=ExtResource("11")]
+transform = Transform3D(0.9153, 0, 0.4028, 0, 1.0000, 0, -0.4028, 0, 0.9153, 266.527, 0, -261.732)
+
+[node name="Canneto6" parent="." instance=ExtResource("11")]
+transform = Transform3D(0.3990, 0, 0.9170, 0, 1.0000, 0, -0.9170, 0, 0.3990, 265.601, 0, -262.871)
+
+[node name="Canneto7" parent="." instance=ExtResource("11")]
+transform = Transform3D(0.9873, 0, -0.1589, 0, 1.0000, 0, 0.1589, 0, 0.9873, 263.508, 0, -263.765)
+
+[node name="Mangrovia1" parent="." instance=ExtResource("12")]
+transform = Transform3D(0.9936, 0, 0.1132, 0, 1.0000, 0, -0.1132, 0, 0.9936, 260.990, 0, -260.679)
+
+[node name="Canneto8" parent="." instance=ExtResource("13")]
+transform = Transform3D(-0.5580, 0, 0.8299, 0, 1.0000, 0, -0.8299, 0, -0.5580, 250.577, 0, -267.877)
+
+[node name="Mangrovia2" parent="." instance=ExtResource("14")]
+transform = Transform3D(0.9737, 0, 0.2280, 0, 1.0000, 0, -0.2280, 0, 0.9737, 245.938, 0, -272.480)
+
+[node name="Canneto9" parent="." instance=ExtResource("11")]
+transform = Transform3D(-0.9969, 0, -0.0792, 0, 1.0000, 0, 0.0792, 0, -0.9969, 249.852, 0, -275.798)
+
+[node name="Canneto10" parent="." instance=ExtResource("11")]
+transform = Transform3D(0.8874, 0, -0.4611, 0, 1.0000, 0, 0.4611, 0, 0.8874, 249.423, 0, -276.397)
+
+[node name="Canneto11" parent="." instance=ExtResource("10")]
+transform = Transform3D(-0.1888, 0, -0.9820, 0, 1.0000, 0, 0.9820, 0, -0.1888, 245.797, 0, -284.113)
+
+[node name="Canneto12" parent="." instance=ExtResource("13")]
+transform = Transform3D(0.9801, 0, 0.1985, 0, 1.0000, 0, -0.1985, 0, 0.9801, 247.694, 0, -284.475)
+
+[node name="Mangrovia3" parent="." instance=ExtResource("14")]
+transform = Transform3D(-0.9611, 0, 0.2764, 0, 1.0000, 0, -0.2764, 0, -0.9611, 248.377, 0, -287.509)
+
+[node name="Canneto13" parent="." instance=ExtResource("10")]
+transform = Transform3D(0.9927, 0, -0.1203, 0, 1.0000, 0, 0.1203, 0, 0.9927, 251.257, 0, -292.068)
+
+[node name="Canneto14" parent="." instance=ExtResource("10")]
+transform = Transform3D(-0.9161, 0, 0.4010, 0, 1.0000, 0, -0.4010, 0, -0.9161, 256.381, 0, -293.995)
+
+[node name="Canneto15" parent="." instance=ExtResource("11")]
+transform = Transform3D(0.6319, 0, 0.7750, 0, 1.0000, 0, -0.7750, 0, 0.6319, 255.680, 0, -295.500)
+
+[node name="Canneto16" parent="." instance=ExtResource("10")]
+transform = Transform3D(0.9882, 0, -0.1533, 0, 1.0000, 0, 0.1533, 0, 0.9882, 259.650, 0, -296.496)
+
+[node name="Mangrovia4" parent="." instance=ExtResource("14")]
+transform = Transform3D(-0.9911, 0, 0.1328, 0, 1.0000, 0, -0.1328, 0, -0.9911, 260.250, 0, -297.770)
+
+[node name="Canneto17" parent="." instance=ExtResource("10")]
+transform = Transform3D(0.7604, 0, 0.6495, 0, 1.0000, 0, -0.6495, 0, 0.7604, 262.729, 0, -296.670)
+
+[node name="Canneto18" parent="." instance=ExtResource("10")]
+transform = Transform3D(-0.6998, 0, -0.7144, 0, 1.0000, 0, 0.7144, 0, -0.6998, 265.805, 0, -297.758)
+
+[node name="Canneto19" parent="." instance=ExtResource("9")]
+transform = Transform3D(-0.9986, 0, 0.0527, 0, 1.0000, 0, -0.0527, 0, -0.9986, 267.334, 0, -297.222)
+
+[node name="Mangrovia5" parent="." instance=ExtResource("14")]
+transform = Transform3D(0.9225, 0, 0.3860, 0, 1.0000, 0, -0.3860, 0, 0.9225, 269.458, 0, -299.515)
+
+[node name="Canneto20" parent="." instance=ExtResource("9")]
+transform = Transform3D(0.0581, 0, -0.9983, 0, 1.0000, 0, 0.9983, 0, 0.0581, 272.143, 0, -297.226)
+
+[node name="Canneto21" parent="." instance=ExtResource("11")]
+transform = Transform3D(0.5080, 0, -0.8614, 0, 1.0000, 0, 0.8614, 0, 0.5080, 273.582, 0, -298.312)
+
+[node name="Canneto22" parent="." instance=ExtResource("11")]
+transform = Transform3D(0.9627, 0, -0.2705, 0, 1.0000, 0, 0.2705, 0, 0.9627, 275.878, 0, -298.900)
+
+[node name="Canneto23" parent="." instance=ExtResource("11")]
+transform = Transform3D(-0.9727, 0, 0.2322, 0, 1.0000, 0, -0.2322, 0, -0.9727, 281.698, 0, -294.065)
+
+[node name="Canneto24" parent="." instance=ExtResource("11")]
+transform = Transform3D(-0.5761, 0, 0.8174, 0, 1.0000, 0, -0.8174, 0, -0.5761, 284.338, 0, -293.835)
+
+[node name="Canneto25" parent="." instance=ExtResource("11")]
+transform = Transform3D(0.9224, 0, -0.3861, 0, 1.0000, 0, 0.3861, 0, 0.9224, 289.089, 0, -284.720)
+
+[node name="Canneto26" parent="." instance=ExtResource("13")]
+transform = Transform3D(0.4721, 0, 0.8815, 0, 1.0000, 0, -0.8815, 0, 0.4721, 291.818, 0, -283.579)
+
+[node name="Canneto27" parent="." instance=ExtResource("13")]
+transform = Transform3D(-0.3240, 0, 0.9461, 0, 1.0000, 0, -0.9461, 0, -0.3240, 291.726, 0, -281.173)
+
+[node name="Corpo" parent="Palafitta1"]
+visible = false
+
+[node name="Pezzo9" parent="Palafitta1"]
+material_override = SubResource("tetto")
+
+[node name="Pezzo7" parent="Palafitta1"]
+material_override = SubResource("assi")
+
+[node name="Pezzo8" parent="Palafitta1"]
+material_override = SubResource("assi")
+
+[editable path="Palafitta1"]
+
+[node name="Corpo" parent="Palafitta2"]
+visible = false
+
+[node name="Pezzo9" parent="Palafitta2"]
+material_override = SubResource("tetto")
+
+[node name="Pezzo7" parent="Palafitta2"]
+material_override = SubResource("assi")
+
+[node name="Pezzo8" parent="Palafitta2"]
+material_override = SubResource("assi")
+
+[editable path="Palafitta2"]
+
+[node name="Corpo" parent="Palafitta3"]
+visible = false
+
+[node name="Pezzo9" parent="Palafitta3"]
+material_override = SubResource("tetto")
+
+[node name="Pezzo7" parent="Palafitta3"]
+material_override = SubResource("assi")
+
+[node name="Pezzo8" parent="Palafitta3"]
+material_override = SubResource("assi")
+
+[editable path="Palafitta3"]
+
+[node name="Corpo" parent="Palafitta4"]
+visible = false
+
+[node name="Pezzo9" parent="Palafitta4"]
+material_override = SubResource("tetto")
+
+[node name="Pezzo7" parent="Palafitta4"]
+material_override = SubResource("assi")
+
+[node name="Pezzo8" parent="Palafitta4"]
+material_override = SubResource("assi")
+
+[editable path="Palafitta4"]
+
+[node name="Corpo" parent="Palafitta5"]
+visible = false
+
+[node name="Pezzo9" parent="Palafitta5"]
+material_override = SubResource("tetto")
+
+[node name="Pezzo7" parent="Palafitta5"]
+material_override = SubResource("assi")
+
+[node name="Pezzo8" parent="Palafitta5"]
+material_override = SubResource("assi")
+
+[editable path="Palafitta5"]
+
+[node name="Corpo" parent="Palafitta6"]
+visible = false
+
+[node name="Pezzo9" parent="Palafitta6"]
+material_override = SubResource("tetto")
+
+[node name="Pezzo7" parent="Palafitta6"]
+material_override = SubResource("assi")
+
+[node name="Pezzo8" parent="Palafitta6"]
+material_override = SubResource("assi")
+
+[editable path="Palafitta6"]
+
+[node name="Corpo" parent="Palafitta7"]
+visible = false
+
+[node name="Pezzo9" parent="Palafitta7"]
+material_override = SubResource("tetto")
+
+[node name="Pezzo7" parent="Palafitta7"]
+material_override = SubResource("assi")
+
+[node name="Pezzo8" parent="Palafitta7"]
+material_override = SubResource("assi")
+
+[editable path="Palafitta7"]
+
+[node name="Corpo" parent="Palafitta8"]
+visible = false
+
+[node name="Pezzo9" parent="Palafitta8"]
+material_override = SubResource("tetto")
+
+[node name="Pezzo7" parent="Palafitta8"]
+material_override = SubResource("assi")
+
+[node name="Pezzo8" parent="Palafitta8"]
+material_override = SubResource("assi")
+
+[editable path="Palafitta8"]

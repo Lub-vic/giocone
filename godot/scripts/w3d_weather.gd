@@ -195,6 +195,7 @@ func update(dt: float) -> void:
 	sky_mat.set_shader_parameter("nuvole", clouds)
 	sky_mat.set_shader_parameter("lampo", flash)
 	sky_mat.set_shader_parameter("giorno", daylight)
+	sky_mat.set_shader_parameter("luna_vis", 1.0 - Stealth.fade)
 	sky_mat.set_shader_parameter("crepuscolo", twilight)
 	var era: Color = Chrono.world_tint()
 	sky_mat.set_shader_parameter("tinta", Vector3(era.r, era.g, era.b))
@@ -207,8 +208,9 @@ func update(dt: float) -> void:
 	sk.sun.light_color = _mix3c(SUN_C, d, tw)
 	var cu: Array = CUPO[cupo]
 	sk.sun.light_energy = (_mix3(SUN_E, d, tw) * (1.0 - 0.45 * clampf(bad, 0.0, 1.0))) * float(cu[0]) + flash * 0.5
+	sk.sun.light_energy *= 1.0 - 0.75 * Stealth.fade       # senza luna: resta solo quel poco che filtra dalle nuvole
 	sk.env.ambient_light_color = _mix3c(AMB_C, d, tw) * era
-	sk.env.ambient_light_energy = _mix3(AMB_E, d, tw) * dark * float(cu[1]) + flash * 0.25
+	sk.env.ambient_light_energy = (_mix3(AMB_E, d, tw) * dark * float(cu[1]) + flash * 0.25) * (1.0 - 0.7 * Stealth.fade)
 	sk._mp("hero_glow", _mix3(HERO_GLOW, d, tw) * float(cu[4]))
 	var fpv: bool = sk.fpv
 	var base := FOG_FPV if fpv else FOG_TOP

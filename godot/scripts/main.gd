@@ -266,7 +266,7 @@ var doors: Array = []
 var carved: Array = []
 var use_pad := false
 var show_fps := false
-var settings := {"full": false, "language": "it", "master": 8, "sfx": 8, "amb": 8, "shake": true, "bright": 2, "fps": false, "aim_manual": false, "aim_manual_pad": true, "auto_fire": false, "contorno": false, "gigowatt_lowpoly": true, "antialias": 0, "hud": 0}
+var settings := {"full": false, "language": "it", "master": 8, "sfx": 8, "amb": 8, "shake": true, "bright": 2, "fps": false, "aim_manual": false, "aim_manual_pad": true, "auto_fire": false, "contorno": false, "gigowatt_lowpoly": true, "antialias": 0, "hud": 0, "tilt": 0}
 var opt_sel := 0
 var pause_sel := 0
 const DebugMenu := preload("res://scripts/debug_menu.gd")
@@ -298,6 +298,7 @@ const OPTIONS := [
 	{"k": "bright", "n": "LUMINOSITA", "t": "slider", "max": 5},
 	{"k": "antialias", "n": "ANTIALIAS", "t": "slider", "max": 3},     # 0 spento, poi 2x, 4x, 8x (MSAA)
 	{"k": "hud", "n": "INTERFACCIA", "t": "list", "v": ["COMPATTA", "A COMPARSA", "MINIMA"]},
+	{"k": "tilt", "n": "CAMERA", "t": "list", "v": ["DALL'ALTO", "72 GRADI", "60 GRADI", "48 GRADI"]},     # anche F4 in partita
 	{"k": "fps", "n": "MOSTRA FPS", "t": "toggle"},
 	{"k": "aim_manual_pad", "n": "MIRA MANUALE (PAD)", "t": "toggle"},
 	{"k": "aim_manual", "n": "MIRA MANUALE (MOUSE)", "t": "toggle"},
@@ -455,6 +456,12 @@ func _ready() -> void:
 		MissionTest.run.call_deferred(self)
 	if OS.get_cmdline_user_args().has("--clocktest"):
 		ClockTest.run.call_deferred(self)
+
+	if OS.get_cmdline_user_args().has("--necrotest"):
+		NecroTest.run.call_deferred(self)
+
+	if OS.get_cmdline_user_args().has("--furtivotest") or OS.get_cmdline_user_args().has("--furtivo"):
+		StealthTest.run.call_deferred(self)
 
 	if OS.get_cmdline_user_args().has("--tuonotest"):
 		TuonoTest.run.call_deferred(self)
@@ -912,7 +919,7 @@ func run_update(real: float) -> void:
 	# nemici troppo lontani: rimossi per tenere il gioco fluido
 	if Engine.get_process_frames() % 30 == 0:
 		for e in enemies.duplicate():
-			if not e.is_boss and not e.champ and e.position.distance_squared_to(player.position) > 160000.0:
+			if not e.is_boss and not e.champ and not e.has_meta("sorvegliante") and e.position.distance_squared_to(player.position) > 160000.0:
 				enemies.erase(e)
 				e.queue_free()
 
@@ -1226,6 +1233,8 @@ func clear_area() -> void:
 			c.queue_free()
 	for c in fx.get_children():
 		c.queue_free()
+	Necro.reset()
+	Stealth.reset()
 	for n in area_nodes:
 		if is_instance_valid(n):
 			n.queue_free()
@@ -2354,6 +2363,7 @@ func gen_world() -> void:
 	# Dopo gen_pois: posizioni, ID e RNG dei luoghi restano identici alle partite precedenti.
 	RoadNetwork.generate(self)
 	strade_da_scena()
+	PaesePalude.scava(self)
 	prof("collegamenti POI")
 	# zone "eager": intorno ai centri regione il terreno e' generato subito (li' ci sono le strutture pianificate)
 	var zones: Array = []
@@ -2580,12 +2590,21 @@ func _nemici_del_blocco(key: Vector2i, s0: int, _eager: bool) -> void:
 				nemici_scena["_on"] = true
 				print("NEMICI dalla scena di Godot: zone=", nemici_scena.size() - 1, " letti in ", Time.get_ticks_msec() - tn, " ms (file ", tl, " ms)")
 	if not nemici_scena.has("_on") or spawn_indexed > s0:
+		_paese_senza_mostri(s0)
 		return
 	spawns.resize(s0)
 	for e: Dictionary in nemici_scena.get(key, []):
 		var e2 := e.duplicate()
 		e2["fz"] = key
 		spawns.append(e2)
+	_paese_senza_mostri(s0)
+
+
+## nel paese sulle palafitte non nascono mostri
+func _paese_senza_mostri(s0: int) -> void:
+	for i in range(spawns.size() - 1, maxi(s0, spawn_indexed) - 1, -1):
+		if PaesePalude.al_sicuro((spawns[i]["pos"] as Vector2) / Game.TS):
+			spawns.remove_at(i)
 
 
 ## STRADE (5 dic): scenes/mondo/strade.tscn, un Path3D per strada o sentiero (punti in celle della mappa; meta "gruppo" =
@@ -3939,6 +3958,8 @@ func _mission_test_build_entries() -> void:
 	})
 	mission_test_entries.append({"kind": "mode", "id": "stormo", "label": "MODALITA - LO STORMO SULLA VIA DELLA CENERE"})
 	mission_test_entries.append({"kind": "mode", "id": "tuono", "label": "MODALITA - TUONO NELLE FONDERIE"})
+	mission_test_entries.append({"kind": "mode", "id": "necro", "label": "INCANTESIMO - I CADUTI SI RIALZANO"})
+	mission_test_entries.append({"kind": "mode", "id": "furtivo", "label": "ATTO III - FURTIVITA AL SANATORIO DI VETRO"})
 	mission_test_entries.append({"kind": "mode", "id": "duello", "label": "MODALITA - PICCHIADURO CONTRO PIOGGIA"})
 	mission_test_entries.append({"kind": "mode", "id": "car_drive", "label": "MODALITA - GUIDA IN AUTO: BOMBARDA IL MONDO"})
 	mission_test_entries.append({"kind": "mode", "id": "car_drive_time", "label": "MODALITA - GUIDA IN AUTO CON L'APPARECCHIO (RIAVVOLGIMENTO)"})
@@ -3970,6 +3991,8 @@ func _debug_build_list() -> void:
 		["debug_mode:side_scroll", "AVVIA TEST - SCORRIMENTO LATERALE"],
 		["debug_mode:stormo", "AVVIA TEST - LO STORMO (VIA DELLA CENERE)"],
 		["debug_mode:tuono", "AVVIA TEST - TUONO NELLE FONDERIE"],
+		["debug_mode:necro", "AVVIA TEST - INCANTESIMO DEI CADUTI"],
+		["debug_mode:furtivo", "AVVIA TEST - FURTIVITA AL SANATORIO (V = VISORE)"],
 		["debug_mode:duello", "AVVIA TEST - PICCHIADURO CONTRO PIOGGIA"],
 		["debug_mode:car_drive", "AVVIA TEST - GUIDA IN AUTO"],
 		["debug_mode:car_drive_time", "AVVIA TEST - GUIDA IN AUTO CON APPARECCHIO"],
@@ -4402,6 +4425,16 @@ func _mission_test_begin_pending() -> void:
 		if str(player.spells[0]) == "" and str(player.spells[1]) == "":
 			player.spells = ["fulmine", "nova"]
 		Tuono.begin(self)
+		return
+	elif str(entry["kind"]) == "mode" and str(entry["id"]) == "furtivo":
+		StealthTest.play_here(self)
+		return
+	elif str(entry["kind"]) == "mode" and str(entry["id"]) == "necro":
+		# la svolta si da' per vista e arrivano i morti da abbattere
+		Story.flags(self)[SvoltaCine.FLAG] = true
+		for i in 6:
+			var corpse := spawn_enemy("zombie" if i % 2 == 0 else "skeleton", cell_pos(free_near(Vector2i((player.position / 16.0 + Vector2.from_angle(TAU * i / 6.0) * 5.0).floor()))), 1.0, false, Color.WHITE)
+			Campaign.rouse(corpse)
 		return
 	elif str(entry["kind"]) == "mode" and str(entry["id"]) == "duello":
 		persist.erase("duello_pioggia")
@@ -6887,6 +6920,8 @@ func try_place(name: String, c: Vector2i, fx := false) -> Prop:
 				return null   # niente carri accanto alle tende
 	if not area_free(c, f):
 		return null
+	if area == "world" and (PaesePalude.copre(c) or PaesePalude.copre(c + f - Vector2i.ONE)):
+		return null
 	if area == "world" and (RoadNetwork.blocks_path(self, c, f) or W3DLandmarks.would_block_road(self, name, c, f)):
 		return null
 	if area == "world" and persist["broken"].has(key(c)):
@@ -6976,7 +7011,7 @@ func place_tree(name: String, center_c: Vector2i) -> void:
 				reserved[center_c + Vector2i(dx, dy)] = true
 	var f := tex_fp(name)
 	var c := center_c - f / 2
-	if not is_floor(center_c) or block.has(center_c):
+	if not is_floor(center_c) or block.has(center_c) or (area == "world" and PaesePalude.copre(center_c)):
 		return
 	if area == "world" and (road_keep.has(center_c) or W3DLandmarks.would_block_road(self, "tree", center_c, Vector2i.ONE)):
 		return
@@ -7869,7 +7904,7 @@ const INT_CHAMP := {"archive": ["summoner", "reaper"], "sanatorium": ["plague_do
 
 
 func in_settlement(c: Vector2i) -> bool:
-	for pr in [[0, 31.0], [2, 14.0], [3, 14.0], [5, 12.0]]:
+	for pr in [[0, 31.0], [2, 14.0], [3, 26.0], [5, 12.0]]:
 		if Vector2(c).distance_to(Vector2(SEEDS[int(pr[0])])) < float(pr[1]):
 			return true
 	return false
@@ -9090,6 +9125,7 @@ func enemy_died(e: Enemy) -> void:
 		snd("kill")
 		e.queue_free()
 		return
+	Necro.on_enemy_died(self, e)
 	beast_note(e.kind, true)
 	if not (e.is_boss and e.kind == "vampire"):
 		mat_drops(str(e.kind), e.champ)
@@ -9871,6 +9907,8 @@ func chain_break() -> void:
 
 
 func add_champion(c: Vector2i, extra := 1.0) -> void:
+	if area == "world" and PaesePalude.al_sicuro(Vector2(c)):
+		c.y = SEEDS[3].y + 29      # fuori dal paese sulle palafitte, sulla via del sud
 	var bi: int = biome[idx(c)] if area == "world" else int(dun["bio"])
 	var pool: Array = CHAMP_POOL[bi]
 	if pool.is_empty():
@@ -15067,6 +15105,7 @@ func _process(_dt: float) -> void:
 		cm.color = Color.WHITE
 	cm.color = cm.color.lerp(tgt, 1.0 - exp(-real * 1.6))
 	if player != null and state == "play" and not side_scroll_active and ufo == null:
+		var dt_necro := get_process_delta_time()
 		prompt = ""
 		prompt2 = ""
 		near_obj = null
@@ -15152,6 +15191,8 @@ func _process(_dt: float) -> void:
 				prompt = "A  " + prompt.substr(3)
 			if Input.is_action_just_pressed("interact"):
 				interact(near_obj)
+		Necro.step(self, dt_necro, near_obj == null and prompt == "")
+		Stealth.step(self, dt_necro)
 		if lock_pos.x > -9000.0 and lock_pos.distance_to(player.position) > 30.0:
 			lock_pos = Vector2(-9999.0, -9999.0)
 		if auto_doors and lock_pos.x < -9000.0:
@@ -15244,7 +15285,7 @@ func _process(_dt: float) -> void:
 		if wake_t <= 0.0:
 			wake_t = 0.15
 			for en in enemies:
-				if not en.awake and en.position.distance_squared_to(player.position) < 12100.0 * (1.0 + 0.5 * (1.0 - day_light())) / (player.cam.zoom.x * player.cam.zoom.x):
+				if not en.awake and not en.has_meta("ronda") and en.position.distance_squared_to(player.position) < 12100.0 * (1.0 + 0.5 * (1.0 - day_light())) / (player.cam.zoom.x * player.cam.zoom.x):
 					en.awake = true
 					en.set_process(true)
 			for cr in critters:
