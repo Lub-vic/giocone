@@ -1096,9 +1096,13 @@ func _finalize(j: Dictionary) -> void:
 			mega_cols[str(mp)] = {"c": mp, "r": W3DStructs.radius(str(mg[0])), "cols": cols.slice(c0)}
 	if j.has("registro"):
 		_cuoci_pezzi(j)
+	# togliere un oggetto rotto dal blocco senza rigenerarlo e' possibile solo se gli indici dei pezzi restano quelli giusti:
+	# niente tagli di altro tipo (squarci dell'ufo, pezzi tolti, cancellazioni dell'editor, blocchi cotti)
+	var slice_ok := not j.has("registro") and ufo_cut.is_empty() and _door_blockers(j).is_empty() and ed_erase.is_empty()
 	_cut_pieces(o, cols, lamps, _door_blockers(j))
 	for hole: Dictionary in ufo_holes.values():
 		if hole["chunk"] == k:
+			slice_ok = false
 			_ed_cut(o, (hole["p"] as Vector2).x, (hole["p"] as Vector2).y, float(hole["r"]))
 	_cotto_liberi(j)          # da qui in poi (modifiche del json dell'editor F12) gli oggetti non vengono dalla scena del blocco
 	_ed_apply(j)
@@ -1110,6 +1114,7 @@ func _finalize(j: Dictionary) -> void:
 	node.name = "C%d_%d" % [k.x, k.y]
 	var parts := [["g", false], ["v", false], ["o", true]]
 	var ground_mesh: Mesh = null
+	var omi: MeshInstance3D = null
 	for pt in parts:
 		var bld: W3DBuilder = j[pt[0]]
 		var kept: Mesh = j.get("gmesh") if pt[0] == "g" else null
@@ -1122,12 +1127,15 @@ func _finalize(j: Dictionary) -> void:
 		mi.material_override = mat_ground if (pt[0] == "g" and mat_ground != null) else mat
 		mi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_ON if pt[1] else GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 		node.add_child(mi)
+		if pt[0] == "o":
+			omi = mi
 	for sp in o.smokes:
 		node.add_child(_make_smoke(sp))
 	if chunks.has(k):
 		(chunks[k]["node"] as Node3D).queue_free()    # blocco rigenerato (editor): il vecchio resta visibile fino a questo momento
 	vp.add_child(node)
-	chunks[k] = {"node": node, "cols": cols, "lamps": lamps, "reg": o.reg, "pieces": o.pieces, "breakables": o.breakables, "gmesh": ground_mesh, "hs": j["hs"]}
+	chunks[k] = {"node": node, "cols": cols, "lamps": lamps, "reg": o.reg, "pieces": o.pieces, "breakables": o.breakables, "gmesh": ground_mesh, "hs": j["hs"],
+			"o": o, "omi": omi, "slice": slice_ok and omi != null}
 
 
 # ------------------------------------------------------------------ terreno
@@ -2879,8 +2887,8 @@ func _pyre_d(o: W3DBuilder, p: Vector2, r: RandomNumberGenerator, cols: Array, l
 	for i in 7:
 		var t := Transform3D(Basis(Vector3.UP, r.randf() * TAU) * Basis(Vector3.FORWARD, r.randf_range(0.4, 1.2)), Vector3(p.x, 0.2, p.y))
 		o.cyl(t, 0.12, 0.1, 1.7, 4, Color(0.13, 0.09, 0.07), 0.15)
-	o.cyl(Transform3D(Basis.IDENTITY, Vector3(p.x, 0.25, p.y)), 0.55, 0.05, 1.4, 5, Color(0.95, 0.62, 0.3, 0.1), 0.2)
-	o.cyl(Transform3D(Basis.IDENTITY, Vector3(p.x, 0.3, p.y)), 0.3, 0.02, 1.9, 4, Color(0.95, 0.82, 0.55, 0.05), 0.2)
+	# la fiamma e' viva (fiamma.gd, la anima W3DSkin._live_flames): qui solo una brace
+	o.cyl(Transform3D(Basis.IDENTITY, Vector3(p.x, 0.12, p.y)), 0.5, 0.4, 0.14, 6, Color(1.0, 0.36, 0.06, 0.1), 0.2)
 	lamps.append(Vector4(p.x, 1.0, p.y, 1.9))
 	cols.append(["c", p, 0.9])
 
@@ -4165,9 +4173,14 @@ func _ed_apply(j: Dictionary) -> void:
 		var added_pos := Vector2(ax, az)
 		if ed_hide_keys.has(Vector2i(roundi(ax * 100.0), roundi(az * 100.0))):
 			continue
+		var added_br = null
 		if added_kind in ["barrel", "crate", "hay"]:
-			o.breakables.append({"kind": added_kind, "pos": added_pos})
+			added_br = {"kind": added_kind, "pos": added_pos}
+			o.breakables.append(added_br)
+		var added_mk := _mark(o, cols, lamps)
 		_ed_place(added_kind, o, added_pos, float(a["yaw"]), r, cols, lamps, float(a.get("sc", 1.0)), float(a.get("y0", float(a["yaw"]) if a.has("st") else 0.0)))
+		if added_br != null:      # un pezzo anche lui: rotto, le sue facce si tolgono dalla mesh senza rifare il blocco
+			_solid(added_kind, added_pos, added_mk, o, cols, lamps, 0.0, {"id": "a%d,%d" % [roundi(ax * 100.0), roundi(az * 100.0)], "breakables": [added_br]})
 	fence_rule = true
 
 
@@ -4462,6 +4475,7 @@ func _make_smoke(p: Vector3, one_shot: bool = false) -> CPUParticles3D:
 		smoke_ramp.offsets = PackedFloat32Array([0.0, 0.18, 0.7, 1.0])
 		smoke_ramp.colors = PackedColorArray([Color(1, 1, 1, 0.0), Color(1, 1, 1, 0.5), Color(1, 1, 1, 0.22), Color(1, 1, 1, 0.0)])
 	var ps := CPUParticles3D.new()
+	ps.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 	ps.mesh = smoke_mesh
 	ps.amount = 6 if one_shot else 9
 	ps.lifetime = 1.8 if one_shot else 4.5

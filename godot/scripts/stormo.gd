@@ -1037,9 +1037,9 @@ func _build_looks() -> void:
 	play.sk.vp.add_child(globe)
 	play.nodes.append(globe)
 	glow = OmniLight3D.new()
-	glow.light_color = Color(0.75, 0.68, 1.0)
-	glow.light_energy = 1.8
-	glow.omni_range = 3.2
+	glow.light_color = Color(1.0, 0.86, 0.66)
+	glow.light_energy = 1.2
+	glow.omni_range = 3.0
 	play.sk.vp.add_child(glow)
 	play.nodes.append(glow)
 	threads = MeshInstance3D.new()
@@ -1149,7 +1149,7 @@ func _light_up(alive: bool) -> void:
 		_spot(spots, tints, _pos(bubble), 3.5 + radius * 2.4, 1.0, Color(0.55, 0.4, 1.0), 0.08 + pulse * 0.1)
 		var v := _on_screen(_pos(bubble), radius)
 		globe_uv = Vector4(v.x, v.y, v.z, 0.35 if state == "collapse" else 0.1)
-	_spot(spots, tints, play.node_pos(play.x, play.h + 1.0), 2.6, 0.85, Color(0.65, 0.58, 0.9), 0.2)
+	_spot(spots, tints, play.node_pos(play.x, play.h + 1.0), 3.2, 1.0, Color(1.0, 0.95, 0.85), 0.0)
 	for f: Dictionary in foes:
 		if float(f["warn"]) > 0.0 or float(f["dive"]) > 0.0:
 			_spot(spots, tints, _pos(f["at"]), float(KINDS[f["kind"]]["r"]) * 2.6, 0.9, Color(1.0, 0.15, 0.1), 0.4 + 0.15 * sin(t * 30.0))
@@ -1182,6 +1182,6 @@ func _light_up(alive: bool) -> void:
 	veil_mat.set_shader_parameter("globe", globe_uv)
 	var view := Vector2(play.sk.vp.size)
 	veil_mat.set_shader_parameter("aspect", view.x / view.y)
-	veil_mat.set_shader_parameter("dark", 0.55 * gloom)
+	veil_mat.set_shader_parameter("dark", 0.3 * gloom)
 	veil_mat.set_shader_parameter("tm", t)
 	veil_mat.set_shader_parameter("white", pow(maxf(0.0, 1.0 - state_t / 1.2), 2.0) if state == "burst" else 0.0)

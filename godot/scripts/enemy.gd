@@ -677,7 +677,7 @@ func _process(dt: float) -> void:
 						phase_n = pn
 						main.say("%s: FURIA!" % nm)
 						main.shake(9.0)
-						main.snd("roar")
+						main.snd2("%s_fase" % kind, "roar")
 						_phase_burst()
 					pattern = randi() % (3 + pn * 1 + (1 if pn >= 1 else 0))
 					if randf() < (0.3 + 0.2 * pn):
@@ -821,8 +821,13 @@ func _shoot(pos: Vector2, dir: Vector2, spd: float, d: float, sl := 0.0) -> void
 	main.spawn_projectile(pos, dir, spd, d, sl, shot_style(sl))
 
 
+## nomi delle mosse dei boss per i suoni: audio/sfx/boss_<tipo>_<mossa>.mp3 (vedi audio/sfx/LEGGIMI.txt); se manca suona "roar"
+const BOSS_MOVES := ["anello", "ventaglio", "scatto", "pioggia", "richiamo", "doppio_ventaglio"]
+const BOSS_SIGNATURE := {"boss_jailer": "cariche", "boss_wraith": "teletrasporto", "boss_gargoyle": "picchiata", "boss_hanged": "corvi", "boss_ooze": "melme", "boss_yeti": "gelo", "boss_forge": "fiamme"}
+
+
 func _boss_attack(u: Vector2) -> void:
-	main.snd("roar")
+	main.snd2("%s_%s" % [kind, BOSS_MOVES[pattern] if pattern < 6 else BOSS_SIGNATURE.get(kind, "firma")], "roar")
 	var p := position + Vector2(0, -8)
 	match pattern:
 		0:
@@ -985,7 +990,7 @@ func hurt(d: float, dir: Vector2, force: float, heavy := false) -> void:
 			lunge = 0.0
 		elif tel <= 0.0 and lunge <= 0.0:
 			stun = 0.18
-	main.snd2("colpo_" + str(kind), "hit")        # audio/sfx/colpo_<tipo>.ogg sostituisce il suono generico "hit"
+	main.snd2("colpo_" + str(kind), "colpo_default")        # audio/sfx/colpo_<tipo>.ogg sostituisce il suono generico "hit"
 	main.popup(position + Vector2(0, -14), str(int(round(d))) + ("!" if crit else ""),
 		Color(1, 0.82, 0.3) if crit else Color(1, 1, 1))
 	main.burst(position, Color(0.75, 0.15, 0.3) if kind != "skeleton" else Color(0.85, 0.82, 0.7), 6, 45.0, 0.35)

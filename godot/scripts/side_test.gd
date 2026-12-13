@@ -98,6 +98,9 @@ static func run(m) -> void:
 		await frames(m, 1)
 	m.state = "play"
 	m.player.hp = m.player.max_hp
+	if OS.get_cmdline_user_args().has("--sidegargoyle"):
+		await GargoyleAnteprima.scatti(m)
+		return
 	if OS.get_cmdline_user_args().has("--lineup"):
 		await _lineup(m)
 		return
@@ -339,6 +342,7 @@ static func run(m) -> void:
 	pl.flasks = 0
 	steps(p, 60, {"dir": 1.0})
 	check(fire["lit"] and p.checkpoint == fire["x"] and pl.hp == pl.max_hp and pl.flasks == pl.max_flasks, "il falo' si accende, ristora e salva il punto")
+	await shot(m, "falo_acceso")
 
 	# --- ostacoli e urne
 	for kind: String in ["tomb", "wall", "pit"]:

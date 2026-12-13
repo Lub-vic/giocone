@@ -40,7 +40,7 @@ var cam_ready := false
 
 func setup(m: Node2D, from_cells := 0.0, wanted := {}) -> bool:
 	main = m
-	spec = wanted if wanted.has("tratte") or wanted.has("lista") else {}
+	spec = wanted if wanted.has("tratte") or wanted.has("lista") or wanted.has("custode") else {}
 	var sk := m.skin as W3DSkin
 	if sk == null:
 		return false

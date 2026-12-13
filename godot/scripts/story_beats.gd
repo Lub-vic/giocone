@@ -73,6 +73,10 @@ static func update(m, dt: float) -> void:
 			_recall(m)
 		return
 	if messenger_beat.size() > 0:
+		# il messaggero parte dal villaggio: se ci si allontana, torna indietro e arrivera' quando si e' di nuovo vicini
+		if not near_village(m):
+			_recall(m)
+			return
 		_run_messenger(m, dt)
 		return
 	if m.state != "play" or Story.barn_status(m) in ["approach", "march", "active", "final"]:
@@ -83,6 +87,8 @@ static func update(m, dt: float) -> void:
 	var b := next_due(m)
 	if b.is_empty():
 		return
+	if str(b["tipo"]) != "imboscata" and not near_village(m):
+		return
 	# una meta alla volta: la successiva si annuncia quando quella aperta e' chiusa
 	if str(b["tipo"]) in ["paesano", "traccia"] and not open_sites(m).is_empty():
 		return
@@ -92,6 +98,12 @@ static func update(m, dt: float) -> void:
 	if StoryClock.busy(m):
 		return
 	fire(m, b)
+
+
+## chi porta una notizia lo fa solo se l'eroe e' dalle parti del villaggio
+const VILLAGE_NEAR := 60.0
+static func near_village(m) -> bool:
+	return (m.player.position / 16.0).distance_to(Vector2(m.SEEDS[0])) < VILLAGE_NEAR
 
 
 static func fire(m, b: Dictionary) -> void:
@@ -178,6 +190,65 @@ static func _leave(m) -> void:
 
 
 # ------------------------------------------------------------------ mete
+## le celle (a passo 2) raggiungibili a piedi dal villaggio con i cancelli ancora chiusi: i fiumi si passano solo dai ponti
+## e i cancelli sui ponti chiusi li sbarrano. Calcolato una volta per stato dei cancelli.
+static var _reach_key := ""
+static var _reach := PackedByteArray()
+
+
+static func _reachable(m) -> PackedByteArray:
+	var key := ""
+	var shut: Array = []
+	for gid in m.gate_cell.keys():
+		var open: bool = bool(m.persist["opened"].has("gate:" + str(gid)))
+		key += "%s%d" % [gid, int(open)]
+		if not open:
+			shut.append(m.gate_cell[gid])
+	if key == _reach_key and not _reach.is_empty():
+		return _reach
+	var w: int = Game.MW / 2
+	var h: int = Game.MH / 2
+	var out := PackedByteArray()
+	out.resize(w * h)
+	var closed := {}
+	for g: Vector2i in shut:
+		for dy in range(-2, 3):
+			for dx in range(-2, 3):
+				closed[Vector2i(g.x / 2 + dx / 2, g.y / 2 + dy / 2)] = true
+	var start: Vector2i = m.SEEDS[0]
+	var q := PackedInt32Array()
+	q.append((start.y / 2) * w + start.x / 2)
+	out[q[0]] = 1
+	var head := 0
+	while head < q.size():
+		var cur := q[head]
+		head += 1
+		var cx := cur % w
+		var cy := cur / w
+		for d in [Vector2i(1, 0), Vector2i(-1, 0), Vector2i(0, 1), Vector2i(0, -1)]:
+			var nx: int = cx + d.x
+			var ny: int = cy + d.y
+			if nx < 0 or ny < 0 or nx >= w or ny >= h or closed.has(Vector2i(nx, ny)):
+				continue
+			var ni := ny * w + nx
+			if out[ni] == 1:
+				continue
+			# la cella e quella di mezzo devono essere camminabili (niente fiume a una cella di larghezza)
+			if m.grid[(ny * 2) * Game.MW + nx * 2] != 1 or m.grid[(cy * 2 + d.y) * Game.MW + cx * 2 + d.x] != 1:
+				continue
+			out[ni] = 1
+			q.append(ni)
+	_reach_key = key
+	_reach = out
+	return out
+
+
+static func _can_reach(m, c: Vector2i) -> bool:
+	var r := _reachable(m)
+	var w: int = Game.MW / 2
+	return r[(c.y / 2) * w + c.x / 2] == 1
+
+
 ## dove si trova la meta: un luogo vero del mondo, nelle regioni raggiungibili
 static func site_cell(m, kind: String) -> Vector2i:
 	var village: Vector2i = m.SEEDS[0]
@@ -198,6 +269,10 @@ static func site_cell(m, kind: String) -> Vector2i:
 			var c2: Vector2i = po["cell"]
 			if Missions.EARLY_BIOMES.has(m.biome_at(c2.x, c2.y)):
 				options.append(c2)
+	# solo luoghi a cui si arriva a piedi dal villaggio senza passare da cancelli chiusi
+	var walkable: Array = options.filter(func(c4: Vector2i) -> bool: return _can_reach(m, c4))
+	if not walkable.is_empty():
+		options = walkable
 	if options.is_empty():
 		return m.free_near(village + Vector2i(50, -40))
 	# il paesano e' vicino, le tracce piu' lontane (a circa un minuto e mezzo di cammino)

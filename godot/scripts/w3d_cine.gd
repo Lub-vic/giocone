@@ -537,6 +537,7 @@ func _glow(col: Color, add := true) -> StandardMaterial3D:
 
 func _emitter(col0: Color, col1: Color, amount: int, life: float, vmin: float, vmax: float, s0: float, s1: float, add: bool, grav: float) -> CPUParticles3D:
 	var p := CPUParticles3D.new()
+	p.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 	p.amount = amount
 	p.lifetime = life
 	p.local_coords = false
@@ -1143,22 +1144,48 @@ func _dialog_show(txt: String, dur: float) -> void:
 	dlg_until = t + dur
 
 
+static var _expl_pool: Array = []      # esplosioni gia' pronte: crearle a ogni impatto dava micro-blocchi nella Radura
+
+
 func explosion3d(p: Vector3, n: int, label: String = "CinematicExplosion", size_scale: float = 1.0) -> void:
-	var emitters := [
-		[Color(1.0, 0.85, 0.4, 1.0), Color(0.6, 0.1, 0.04, 0.0), 1.3, 7.0, 17.0, 0.8, 2.4, true],
-		[Color(0.15, 0.13, 0.14, 0.9), Color(0.2, 0.2, 0.22, 0.0), 2.4, 3.0, 9.0, 1.2, 3.2, false],
-	]
-	for index in emitters.size():
-		var cfg: Array = emitters[index]
-		var e := _emitter(cfg[0], cfg[1], n, cfg[2], cfg[3] * size_scale, cfg[4] * size_scale, cfg[5] * size_scale, cfg[6] * size_scale, cfg[7], -1.5)
-		e.name = "%s_%s" % [label, "Fire" if index == 0 else "Smoke"]
-		e.one_shot = true
-		e.explosiveness = 1.0
-		e.spread = 180.0
-		e.position = p
-		sk.vp.add_child(e)
-		e.emitting = true
-		sk.get_tree().create_timer(4.0).timeout.connect(e.queue_free)
+	var now := Time.get_ticks_msec()
+	var key := "%d/%.2f" % [n, size_scale]
+	_expl_pool = _expl_pool.filter(func(e: Dictionary) -> bool: return is_instance_valid(e["fire"]) and is_instance_valid(e["smoke"]) and (e["fire"] as Node).is_inside_tree())
+	var use = null
+	for e: Dictionary in _expl_pool:
+		if e["key"] == key and e["parent"] == sk.vp and now >= int(e["free"]):
+			use = e
+			break
+	if use == null:
+		var emitters := [
+			[Color(1.0, 0.85, 0.4, 1.0), Color(0.6, 0.1, 0.04, 0.0), 1.3, 7.0, 17.0, 0.8, 2.4, true],
+			[Color(0.15, 0.13, 0.14, 0.9), Color(0.2, 0.2, 0.22, 0.0), 2.4, 3.0, 9.0, 1.2, 3.2, false],
+		]
+		var made: Array = []
+		for index in emitters.size():
+			var cfg: Array = emitters[index]
+			var e := _emitter(cfg[0], cfg[1], n, cfg[2], cfg[3] * size_scale, cfg[4] * size_scale, cfg[5] * size_scale * 0.45, cfg[6] * size_scale * 0.55, cfg[7], -1.5)
+			# sbuffi morbidi e piccoli: prima erano sfere piene additive (giallo, rosso, magenta sul cielo), grandi come l'ufo
+			soften(e, cfg[7], 1.0)
+			e.name = "%s_%s" % [label, "Fire" if index == 0 else "Smoke"]
+			e.one_shot = true
+			e.explosiveness = 1.0
+			e.spread = 180.0
+			sk.vp.add_child(e)
+			made.append(e)
+		use = {"key": key, "parent": sk.vp, "fire": made[0], "smoke": made[1], "free": 0}
+		if _expl_pool.size() < 8:
+			_expl_pool.append(use)
+	for em: CPUParticles3D in [use["fire"], use["smoke"]]:
+		em.position = p
+		em.restart()
+		em.emitting = true
+	use["free"] = now + 4200
+	if not _expl_pool.has(use):      # oltre il tetto del gruppo: si toglie da solo come prima
+		for em: CPUParticles3D in [use["fire"], use["smoke"]]:
+			sk.get_tree().create_timer(4.0).timeout.connect(em.queue_free)
+
+
 func _music_stop(fade: float) -> void:
 	if gm != null and gm.sfx_node != null:
 		gm.sfx_node.tieni(false)          # la musica del gioco (musica.gd) puo' tornare

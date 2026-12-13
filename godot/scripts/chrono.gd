@@ -37,8 +37,10 @@ static func level() -> float:
 
 
 ## quanto sono arrivati gli anni Ottanta, da 0 a 1
+static var sing80 := false      # durante la singolarita' (power up) e la liberazione il villaggio e' tutto anni Ottanta
+
 static func eighties() -> float:
-	if preview80:
+	if preview80 or sing80:
 		return 1.0
 	return clampf((level() - EIGHTIES_FROM) / (EIGHTIES_FULL - EIGHTIES_FROM), 0.0, 1.0)
 
@@ -107,6 +109,8 @@ const JUNK := {
 	"secchio": {"n": "SECCHIO", "era": "p", "w": 6, "out": {"t": "a", "slot": "testa", "n": "ELMO A SECCHIO", "st": {"df": 0.07, "hp": 6.0}, "m": "minerale"}},
 	"caffe": {"n": "TAZZA DI CAFFE'", "era": "f", "w": 6, "out": {"t": "b", "n": "ESPRESSO DOPPIO", "fx": {"base": "mana", "v": 0.3, "dur": 120.0, "buffs": {"b_mv": 0.2}}}},
 	"energy": {"n": "ENERGY DRINK", "era": "f", "w": 6, "out": {"t": "b", "n": "ENERGY DRINK", "fx": {"base": "heal", "v": 0.2, "dur": 120.0, "buffs": {"b_dm": 0.12}}}},
+	# peso 0: non esce mai a caso; la porta il Cronotone quando la tappa del visore la chiede (sigillo_falciatore.gd)
+	"maschera_sub": {"n": "MASCHERA DA SUB", "era": "f", "w": 0, "out": {"t": "v", "n": "VISORE NOTTURNO"}},
 }
 
 
@@ -237,7 +241,8 @@ static func roll(lv: int, pity: int) -> Dictionary:
 			pool.append(["gun", id, float(GUN[id]["w"])])
 	if pity < PITY_MAX and not singularity:
 		for id in JUNK:
-			pool.append(["junk", id, float(JUNK[id]["w"])])
+			if float(JUNK[id]["w"]) > 0.0:
+				pool.append(["junk", id, float(JUNK[id]["w"])])
 	for e in pool:
 		tot += float(e[2])
 	var r := randf() * tot

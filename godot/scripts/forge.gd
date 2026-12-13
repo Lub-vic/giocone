@@ -4,7 +4,8 @@ extends RefCounted
 ## Ogni scelta (materiale, parte, essenza, qualita', dose) somma i suoi modificatori: le combinazioni sono migliaia.
 
 const TABS := ["ARMA", "MODIFICA", "ARMATURA", "POZIONI", "ANACRON."]
-const MAT_N := {"": "NESSUNO", "erba": "ERBE", "fungo": "FUNGHI", "legna": "LEGNA", "minerale": "MINERALE", "pelle": "PELLE", "carne": "CARNE", "osso": "OSSA"}
+const MAT_N := {"": "NESSUNO", "erba": "ERBE", "fungo": "FUNGHI", "legna": "LEGNA", "minerale": "MINERALE", "pelle": "PELLE", "carne": "CARNE", "osso": "OSSA",
+	"cristallo": "CRISTALLI LUMINOSI", "lente": "LENTI"}
 
 # ------------------------------------------------------------------ armi
 # modificatori: dm danno, sp velocita' (riduce l'attesa fra i colpi), cr critico, rc portata, st costo stamina
@@ -218,7 +219,12 @@ static func _make_junk(v: Array) -> Dictionary:
 	var o: Dictionary = j["out"]
 	var lines: Array = ["%s -> %s" % [j["n"], str(o.get("nm", o.get("n", ""))).to_upper()]]
 	var it := {}
+	var cost := {}
 	match str(o["t"]):
+		"v":
+			cost = SealOne.VISOR_COST.duplicate()
+			it = {"n": o["n"]}
+			lines.append("LENTI E CRISTALLI SULLA MASCHERA: SI VEDE AL BUIO")
 		"w":
 			var mods: Dictionary = (o["mods"] as Dictionary).duplicate()
 			it = {"k": "w", "f": o["f"], "r": 0, "b": float(o["b"]), "a": (o["a"] as Array).duplicate(), "adj": 0, "mods": mods, "u": 0, "nm": o["nm"], "rc": {}}
@@ -239,7 +245,7 @@ static func _make_junk(v: Array) -> Dictionary:
 			lines.append_array(brew_lines(it["fx"]))
 	it["t"] = str(o["t"])
 	it["junk"] = id
-	return {"cost": {}, "lines": lines, "item": it, "err": ""}
+	return {"cost": cost, "lines": lines, "item": it, "err": ""}
 
 
 static func _make_weapon(v: Array, roll: bool) -> Dictionary:

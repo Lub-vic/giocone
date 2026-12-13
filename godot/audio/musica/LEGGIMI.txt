@@ -3,7 +3,7 @@ BRANI MUSICALI - cartella audio/musica
 Il NOME del file decide QUANDO suona. Copia qui il file (.mp3 / .ogg / .wav) con uno dei nomi della lista sotto,
 poi importa (apri Godot, oppure: Godot --headless --path godot --import) e riavvia il gioco.
 
-[X] = gia' presente in questa cartella.
+[X] = gia' presente in questa cartella (oggi: prigione_intro, prigione, boss_jailer, freevillage, mondo_bioma_0).
 
 LISTA DEI NOMI (un file per riga: nome -> quando suona)
 -------------------------------------------------------
@@ -17,6 +17,10 @@ LISTA DEI NOMI (un file per riga: nome -> quando suona)
 [X] prigione_intro          intro, suona UNA volta sola all'ingresso nella prigione
 [X] prigione                loop di tutta la prigione (dopo l'intro)
 [X] boss_jailer             combattimento col Carceriere
+
+ STORIA
+[X] freevillage            parte subito dopo il suono del power up e va in loop nel mondo aperto, finche' non si sconfigge il Cavaliere Caduto
+                           (capo dell'invasione) o non si libera il villaggio; poi torna la musica del mondo. Ha la precedenza sul mondo.
 
  SCONTRI E EVENTI
    combattimento           nemici svegli vicini (in tutto il gioco)
@@ -33,9 +37,15 @@ LISTA DEI NOMI (un file per riga: nome -> quando suona)
    modalita                qualunque modalita' senza brano proprio
 
  LUOGHI
-   mondo                   mondo aperto
-   mondo_notte             mondo aperto di notte
-   mondo_bioma_0 ... mondo_bioma_6   un biomo preciso
+   mondo                       mondo aperto (tutti i biomi, giorno e notte) - e' il brano di ripiego
+   mondo_notte                 mondo aperto di notte, tutti i biomi
+   mondo_bioma_0 ... _6        un bioma preciso, di giorno (e di notte se manca la versione notturna)
+   mondo_bioma_0_notte ... _6_notte   un bioma preciso, di notte
+      0 Villaggio di Cenere   1 Cimitero Piangente   2 Foresta degli Impiccati   3 Palude Marcescente
+      4 Cattedrale in Rovina  5 Vetta Gelata         6 Quartiere delle Fonderie
+      Di NOTTE si usa il primo che esiste: mondo_bioma_N_notte, mondo_notte, mondo_bioma_N, mondo.
+      Di GIORNO si usa il primo che esiste: mondo_bioma_N, mondo.
+   _intro                      ogni nome puo' avere la sua intro, es. mondo_bioma_0_intro (suona una volta sola)
    dungeon_d1 ... dungeon_d7, dungeon_dF   un sotterraneo preciso
    dungeon                 altri sotterranei
    interno_house, interno_chapel, interno_mausoleum, interno_tower   un interno preciso

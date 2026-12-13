@@ -8,8 +8,6 @@ extends RefCounted
 const DAWN := 0.25          # ora dell'alba (frazione del giorno, 0.25 = le 6)
 ## id -> nome, annuncio, peso, bonus del giocatore (chiavi di Player.bv), moltiplicatori
 const LIST := {
-	"turbo": {"n": "TURBO", "w": 3, "say": "ANOMALIA: TUTTO VA PIU' VELOCE. TU, MA ANCHE I NEMICI.",
-		"bv": {"b_mv": 0.35}, "foe_speed": 1.35},
 	"piuma": {"n": "PESO PIUMA", "w": 3, "say": "ANOMALIA: COLPISCI FORTISSIMO MA TI MUOVI COME UN SACCO. OGGI SI RESISTE.",
 		"bv": {"b_dm": 0.5, "b_mv": -0.2}},
 	"diluvio": {"n": "CRONO-DILUVIO", "w": 3, "say": "ANOMALIA: IL CRONOTONE SI RICARICA TRE VOLTE PIU' IN FRETTA. EVOCA, EVOCA, EVOCA.",

@@ -109,6 +109,10 @@ static func run(m) -> void:
 				await _site(m, s, i)
 			"carico":
 				await _cargo(m, s, i)
+			"visore":
+				await SealTest.visore(m, i)
+			"furtivo":
+				await SealTest.furtivo(m, i)
 			"rituale":
 				await _ritual(m, s, i)
 			"scalata":

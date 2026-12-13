@@ -122,6 +122,7 @@ func _ready() -> void:
 	env.ambient_light_energy = 0.62 if not fwd else 0.16
 	env.background_color = Color(0.012, 0.01, 0.02)
 	dust = CPUParticles3D.new()
+	dust.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 	dust.amount = 90
 	dust.lifetime = 9.0
 	dust.preprocess = 9.0
@@ -1646,12 +1647,22 @@ func _bub_mesh(key: String) -> ArrayMesh:
 	return m
 
 
+var bub_mats := {}
+var drop_fill_mesh: CylinderMesh = null
+var drop_ring_mesh: TorusMesh = null
+
+
 func _bub_mi(parent: Node3D, key: String, col: Color) -> MeshInstance3D:
 	var mi := MeshInstance3D.new()
 	mi.mesh = _bub_mesh(key)
-	var mt := StandardMaterial3D.new()
-	mt.albedo_color = col if key != "disc" else Color(0.03, 0.02, 0.08)
-	mt.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
+	# i materiali sono condivisi: crearne 26 per ogni oggetto che cade dava un micro-blocco a ogni ondata della Radura
+	var mkey := key + col.to_html()
+	var mt: StandardMaterial3D = bub_mats.get(mkey)
+	if mt == null:
+		mt = StandardMaterial3D.new()
+		mt.albedo_color = col if key != "disc" else Color(0.03, 0.02, 0.08)
+		mt.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
+		bub_mats[mkey] = mt
 	mi.material_override = mt
 	mi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 	parent.add_child(mi)
@@ -1834,6 +1845,7 @@ func burst3d(p2: Vector2, col: Color, n: int, speed: float, life: float) -> void
 	if not active or bursts_live > 16 or OS.get_cmdline_user_args().has("--noburst"):
 		return
 	var pr := CPUParticles3D.new()
+	pr.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 	pr.one_shot = true
 	pr.explosiveness = 1.0
 	pr.amount = clampi(n, 4, 28)
@@ -2837,6 +2849,8 @@ func _sync_node2d(n: Node, is_player := false) -> void:
 		gm.burst(n2.position, Color(1.0, 0.75, 0.4), 10, 60.0, 0.3)
 	if bool(d.get("boom", false)):
 		node3.visible = false
+	if not is_player and cine != null and cine.active and cine.stage == null and cine.id == "ufo":
+		node3.visible = false      # nel rapimento in scena c'e' solo la regia: niente ratti o paesani fermi accanto al raggio
 	d["seen"] = lamp_t
 
 
@@ -4822,6 +4836,7 @@ func _world_update() -> void:
 	wframe += 1
 	if wframe % 5 == 1:
 		_stream(false)
+	_flush_rebuilds(get_process_delta_time())
 	_run_jobs(45.0 if job_boost else (12.0 if fpv else (7.0 if gm.ufo != null else (6.0 if not pins.is_empty() else 3.5))))
 	pos = sp
 	for k in chunks:
@@ -4917,20 +4932,46 @@ func side_scroll_temporal_add_drop(kind: String, target: Vector2, is_weapon: boo
 	visual.position = Vector3(side_scroll_temporal_center.x, 8.2, side_scroll_temporal_center.y)
 	side_scroll_temporal_root.add_child(visual)
 	side_scroll_temporal_drops.append(visual)
-	var bubble := Node3D.new()
-	bubble.name = "TemporalDropBubble"
-	bubble.position = visual.position
-	bubble.visible = false
-	bubble.set_meta("rig", _make_bubble_rig(bubble, Color(0.5, 0.85, 1.0)))
-	side_scroll_temporal_root.add_child(bubble)
-	side_scroll_temporal_drops.append(bubble)
+	# bolla e ombra si riciclano: crearle (una trentina di nodi e di materiali) a ogni oggetto dava un micro-blocco a ogni ondata
+	var bubble: Node3D = null
+	while bubble == null and not drop_bubble_pool.is_empty():
+		var pb = drop_bubble_pool.pop_back()
+		if is_instance_valid(pb) and (pb as Node).get_parent() == side_scroll_temporal_root:
+			bubble = pb
+	if bubble != null:
+		bubble.position = visual.position
+		bubble.visible = false
+		side_scroll_temporal_drops.append(bubble)
+	else:
+		bubble = Node3D.new()
+		bubble.name = "TemporalDropBubble"
+		bubble.position = visual.position
+		bubble.visible = false
+		bubble.set_meta("rig", _make_bubble_rig(bubble, Color(0.5, 0.85, 1.0)))
+		side_scroll_temporal_root.add_child(bubble)
+		side_scroll_temporal_drops.append(bubble)
+	var spool: Array = drop_shadow_pool_w if is_weapon else drop_shadow_pool_n
+	while not spool.is_empty():
+		var ps = spool.pop_back()
+		if is_instance_valid(ps) and (ps as Node).get_parent() == side_scroll_temporal_root:
+			(ps as Node3D).position = Vector3(target.x, elev_at(target.x, target.y) + 0.05, target.y)
+			(ps as Node3D).visible = false
+			side_scroll_temporal_drops.append(ps)
+			return {"visual": visual, "shadow": ps, "bubble": bubble}
 	var shadow := Node3D.new()
 	var shadow_color := Color(0.25, 1.0, 0.5) if is_weapon else Color(1.0, 0.14, 0.1)
-	var fill_mesh := CylinderMesh.new()
-	fill_mesh.top_radius = 1.6
-	fill_mesh.bottom_radius = 1.6
-	fill_mesh.height = 0.025
-	fill_mesh.radial_segments = 96
+	if drop_fill_mesh == null:
+		drop_fill_mesh = CylinderMesh.new()
+		drop_fill_mesh.top_radius = 1.6
+		drop_fill_mesh.bottom_radius = 1.6
+		drop_fill_mesh.height = 0.025
+		drop_fill_mesh.radial_segments = 64
+		drop_ring_mesh = TorusMesh.new()
+		drop_ring_mesh.inner_radius = 0.08
+		drop_ring_mesh.outer_radius = 2.25
+		drop_ring_mesh.rings = 24
+		drop_ring_mesh.ring_segments = 48
+	var fill_mesh := drop_fill_mesh
 	var fill := MeshInstance3D.new()
 	fill.mesh = fill_mesh
 	var fill_material := StandardMaterial3D.new()
@@ -4944,11 +4985,7 @@ func side_scroll_temporal_add_drop(kind: String, target: Vector2, is_weapon: boo
 	fill.material_override = fill_material
 	fill.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 	shadow.add_child(fill)
-	var ring_mesh := TorusMesh.new()
-	ring_mesh.inner_radius = 0.08
-	ring_mesh.outer_radius = 2.25
-	ring_mesh.rings = 32
-	ring_mesh.ring_segments = 96
+	var ring_mesh := drop_ring_mesh
 	var ring := MeshInstance3D.new()
 	ring.mesh = ring_mesh
 	var ring_material := fill_material.duplicate() as StandardMaterial3D
@@ -4977,11 +5014,25 @@ func side_scroll_temporal_update_bubble(bubble: Node3D, at: Vector3, radius: flo
 		_animate_bubble_rig(rig, radius, time, 1.0)
 
 
+var drop_bubble_pool: Array = []
+var drop_shadow_pool_w: Array = []
+var drop_shadow_pool_n: Array = []
+
+
 func side_scroll_temporal_remove_drop(visual: Node3D, shadow: Node3D, bubble: Node3D = null) -> void:
 	for node in [visual, shadow, bubble]:
 		side_scroll_temporal_drops.erase(node)
-		if is_instance_valid(node):
-			node.queue_free()
+	if is_instance_valid(visual):
+		visual.queue_free()
+	if is_instance_valid(bubble):
+		bubble.visible = false
+		drop_bubble_pool.append(bubble)
+	if is_instance_valid(shadow):
+		shadow.visible = false
+		if bool(shadow.get_meta("is_weapon", false)):
+			drop_shadow_pool_w.append(shadow)
+		else:
+			drop_shadow_pool_n.append(shadow)
 
 
 func side_scroll_temporal_update_shadow(shadow: Node3D, target: Vector2, warning: float, time: float) -> void:
@@ -5264,6 +5315,9 @@ func side_scroll_temporal_clear() -> void:
 	side_scroll_temporal_ufo = null
 	side_scroll_temporal_bubble = null
 	side_scroll_temporal_drops.clear()
+	drop_bubble_pool.clear()
+	drop_shadow_pool_w.clear()
+	drop_shadow_pool_n.clear()
 	side_scroll_temporal_center = Vector2.ZERO
 	side_scroll_temporal_ground = 0.0
 	side_scroll_temporal_smoke_next = 0.0
@@ -5272,6 +5326,100 @@ func side_scroll_temporal_clear() -> void:
 	post_mat.set_shader_parameter("fisheye", 0.0)
 	if mat_chr != null:
 		mat_chr.set_shader_parameter("side_cut_exempt", 0.0)
+
+
+## Distruggere un oggetto lo toglie dalla mesh del suo blocco: niente rigenerazione del mondo, solo le facce di quell'oggetto
+## spariscono dalla mesh degli oggetti (e la sua collisione). Piu' oggetti rotti nello stesso blocco = un solo aggiornamento.
+## Dove non e' possibile (blocchi con squarci, pezzi tolti, modifiche dell'editor) si rifa il blocco, come prima.
+var pending_cut: Dictionary = {}      # blocco -> [pezzi da togliere]
+var pending_rebuild: Dictionary = {}
+
+
+func _queue_cut(k: Vector2i, kind: String, key_pos: Vector2) -> void:
+	var ch: Dictionary = chunks.get(k, {})
+	if ch.is_empty() or not bool(ch.get("slice", false)):
+		pending_rebuild[k] = true
+		return
+	var found = null
+	for piece: Dictionary in ch["pieces"]:
+		if str(piece["kind"]) == kind and (piece["p"] as Vector2).distance_to(key_pos) < 0.01:
+			found = piece
+			break
+	if found == null:
+		pending_rebuild[k] = true
+		return
+	var items: Array = ch["breakables"]
+	for i in range(items.size() - 1, -1, -1):
+		if (items[i]["pos"] as Vector2).distance_to(key_pos) < 0.01 and str(items[i]["kind"]) == kind:
+			items.remove_at(i)
+	if not pending_cut.has(k):
+		pending_cut[k] = []
+	(pending_cut[k] as Array).append(found)
+
+
+func _flush_rebuilds(_dt: float) -> void:
+	if not pending_cut.is_empty():
+		var k: Vector2i = pending_cut.keys()[0]
+		var list: Array = pending_cut[k]
+		pending_cut.erase(k)
+		_cut_now(k, list)
+	elif not pending_rebuild.is_empty():
+		var k2: Vector2i = pending_rebuild.keys()[0]
+		pending_rebuild.erase(k2)
+		_rebuild_world_chunk(k2)
+
+
+## toglie dalla mesh degli oggetti di un blocco le facce dei pezzi rotti e aggiorna gli indici degli altri pezzi
+func _cut_now(k: Vector2i, list: Array) -> void:
+	var ch: Dictionary = chunks.get(k, {})
+	if ch.is_empty():
+		return
+	var o: W3DBuilder = ch["o"]
+	var spans: Array = []
+	for piece: Dictionary in list:
+		if not (ch["pieces"] as Array).has(piece):
+			continue
+		spans.append(Vector2i(int(piece["v0"]), int(piece["v1"])))
+		for cl in piece["cols"]:
+			for i in range((ch["cols"] as Array).size() - 1, -1, -1):
+				if is_same((ch["cols"] as Array)[i], cl):
+					(ch["cols"] as Array).remove_at(i)
+		(ch["pieces"] as Array).erase(piece)
+	if spans.is_empty():
+		return
+	spans.sort_custom(func(a, b): return a.x < b.x)
+	var nv := PackedVector3Array()
+	var nc := PackedColorArray()
+	var nm := PackedFloat32Array()
+	var om := o.mats() if o.tagged else PackedFloat32Array()
+	var from := 0
+	for span: Vector2i in spans:
+		if span.x > from:
+			nv.append_array(o.v.slice(from, span.x))
+			nc.append_array(o.c.slice(from, span.x))
+			if o.tagged:
+				nm.append_array(om.slice(from * 4, span.x * 4))
+		from = maxi(from, span.y)
+	if from < o.v.size():
+		nv.append_array(o.v.slice(from))
+		nc.append_array(o.c.slice(from))
+		if o.tagged:
+			nm.append_array(om.slice(from * 4))
+	# gli altri pezzi: i loro indici scalano di quanto e' stato tolto prima di loro
+	for piece: Dictionary in ch["pieces"]:
+		piece["v0"] = int(piece["v0"]) - _removed_before(spans, int(piece["v0"]))
+		piece["v1"] = int(piece["v1"]) - _removed_before(spans, int(piece["v1"]))
+	o.v = nv
+	o.c = nc
+	o.mt = nm
+	(ch["omi"] as MeshInstance3D).mesh = o.mesh()
+
+
+static func _removed_before(spans: Array, i: int) -> int:
+	var n := 0
+	for sp: Vector2i in spans:
+		n += clampi(i - sp.x, 0, sp.y - sp.x)
+	return n
 
 
 func _rebuild_world_chunk(k: Vector2i) -> void:
@@ -5357,7 +5505,7 @@ func hit_world_prop(hit_pos: Vector2, face: Vector2, reach: float, arc: float, m
 		ed_hide_keys[hide_key] = true
 		if gm.side_scroll_active:
 			side_scroll_dirty_chunks[target_chunk] = true
-		_rebuild_world_chunk(target_chunk)
+		_queue_cut(target_chunk, target_kind, target_key_pos)
 		gm.burst(cp, Destruct.COL["molle"], 18, 70.0, 0.55)
 		gm.snd("kill")
 		gm.shake(2.5)
@@ -5773,6 +5921,43 @@ func _unstick(dt: float) -> void:
 				break
 
 
+## le pire del mondo (luce 1,9 a quota 1): una fiamma viva su ognuna delle tre piu' vicine
+var flame_pool: Array = []         # {node, tongues}
+
+
+func _live_flames() -> void:
+	if OS.get_cmdline_user_args().has("--nolive"):
+		return
+	var cand: Array = []
+	for k in chunks:
+		for l in chunks[k]["lamps"]:
+			var lv: Vector4 = l
+			if absf(lv.w - 1.9) > 0.01 or absf(lv.y - 1.0) > 0.01:
+				continue
+			var wp := Vector2(lv.x, lv.z) + world_off
+			var d2 := wp.distance_squared_to(pos)
+			if d2 < 60.0 * 60.0:
+				cand.append([d2, wp])
+	cand.sort_custom(func(a, b): return a[0] < b[0])
+	while flame_pool.size() < 3:
+		var n := Node3D.new()
+		vp.add_child(n)
+		var rg := RandomNumberGenerator.new()
+		rg.seed = 4400 + flame_pool.size()
+		flame_pool.append({"node": n, "tongues": Fiamma.make(n, stand_material(), rg, 1.15)})
+	var t := lamp_t
+	for i in flame_pool.size():
+		var e: Dictionary = flame_pool[i]
+		var n: Node3D = e["node"]
+		if i < cand.size():
+			var wp: Vector2 = cand[i][1]
+			n.position = Vector3(wp.x, elev_at(wp.x, wp.y), wp.y)
+			n.visible = true
+			Fiamma.anima(e["tongues"], t + i * 1.7)
+		else:
+			n.visible = false
+
+
 func _world_lamps() -> void:
 	var cand: Array = []
 	for k in chunks:
@@ -5798,7 +5983,7 @@ func _world_lamps() -> void:
 			rl.shadow_normal_bias = 2.0
 			rl.shadow_bias = 0.3
 			rl.omni_shadow_mode = OmniLight3D.SHADOW_DUAL_PARABOLOID
-			rl.shadow_enabled = ri < 2 and gm.ufo == null
+			rl.shadow_enabled = ri < 2 and gm.ufo == null and not OS.get_cmdline_user_args().has("--noshadow")
 			rl.light_color = Color(0.96, 0.76, 0.62)
 			rl.omni_range = 14.0
 			rl.light_energy = rv.w * world_light_k * rfl
@@ -6373,6 +6558,7 @@ func _process_inner(dt: float) -> void:
 		hero_light.visible = false
 		var tl0 := Time.get_ticks_usec()
 		_world_lamps()
+		_live_flames()
 		lamp_us += Time.get_ticks_usec() - tl0
 		_mp("hero_glow", float(_L("bagliore_eroe", 0.34)))
 		env.ambient_light_energy = float(_L("luce_ambiente_fwd", 0.07))
@@ -7347,9 +7533,13 @@ func _cine_tick(dt: float) -> void:
 		print("CINE partenza: fotogramma ", Engine.get_process_frames())
 	if cine != null and cine.active:
 		var movie := OS.get_cmdline_user_args().has("--noframes")
-		var step := 1.0 / 15.0 if test and not movie else dt
+		var shots := OS.get_cmdline_user_args().has("--shots")      # prova col tempo vero: un fotogramma ogni 8, a risoluzione piena
+		var step := 1.0 / 15.0 if test and not movie and not shots else dt
 		cine.update(step)
-		if test and not real and not movie and cine.active:
+		if shots and cine.active and Engine.get_process_frames() % 8 == 0:
+			get_viewport().get_texture().get_image().save_png("user://cine/r_%05d.png" % cine.frame_n)
+			cine.frame_n += 1
+		if test and not real and not movie and not shots and cine.active:
 			var img := get_viewport().get_texture().get_image()
 			img.resize(640, 360)
 			img.save_png("user://cine/f_%05d.png" % cine.frame_n)

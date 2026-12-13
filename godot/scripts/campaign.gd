@@ -213,6 +213,8 @@ static func target(m) -> Variant:
 		"scorrimento":
 			var start := side_start(m, s)
 			return m.cell_pos(start) if start.x >= 0 else null
+		"visore", "furtivo":
+			return SealOne.target(m, s)
 		"custode":
 			var doors: Array = []
 			for i: int in missing_bosses(m, s):
@@ -238,6 +240,8 @@ static func text(m) -> String:
 	match str(s["tipo"]):
 		"carico":
 			t = Cargo.text(m, s)
+		"visore", "furtivo":
+			t = SealOne.text(m, s)
 		"livello":
 			t = t % int(s["n"])
 		"esplora":
@@ -369,6 +373,10 @@ static func complete(m) -> void:
 		m.drop_relic(m.player.position + Vector2(randf_range(-8, 8), 14))
 	if int(s.get("arma", 0)) > 0:
 		m.drop_loot(m.player.position + Vector2(10, 14), Rpg.make_weapon(int(s["arma"])))
+	if str(s.get("dono", "")) == "riavvolgimento":
+		m.persist[Rewind.KEY] = true
+		Rewind.charge = 1.0
+		m.popup(m.player.position + Vector2(0, -34), "L'APPARECCHIO SA RIAVVOLGERE IL TEMPO", Color(0.55, 0.85, 1.0))
 	if str(s.get("dono", "")) == "rampino":
 		m.persist[GRAPPLE] = true
 		m.popup(m.player.position + Vector2(0, -34), "HAI OTTENUTO IL RAMPINO", Color(0.75, 0.9, 1.0))

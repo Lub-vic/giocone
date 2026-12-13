@@ -2,7 +2,7 @@ class_name StealthTest
 extends RefCounted
 ## Prova della furtivita' davanti al Sanatorio di Vetro (furtivo.gd).
 ##   --furtivotest  da sola: buio, visore, cassa, cono e allarme; scatti in user://furtivo_*.png, poi esce.
-##   --furtivo      si gioca: ronde, buio, cassa (INTERAGISCI) e visore (V, solo in questa prova). Non salva.
+##   --furtivo      si gioca: ronde, buio, cassa (INTERAGISCI) e visore (O, solo in questa prova). Non salva.
 
 
 static func run(m) -> void:
@@ -65,7 +65,15 @@ static func run(m) -> void:
 	print("FURTIVO allo scoperto: allarme dopo ", n, " fotogrammi")
 	if Stealth.alarm_t < 0.0 or n < 10:
 		errors.append("allarme allo scoperto (%d, cassa %d)" % [n, box_n])
-	await _wait(m, int(Stealth.RESTART * 60.0) + 30)
+	var w := 0
+	while (Stealth.alarm_t >= 0.0 or Stealth.guards.size() < 4) and w < 900:      # sulle macchine lente ci vuole di piu'
+		w += 1
+		await _wait(m, 1)
+	if Stealth.guards.size() < 4:
+		errors.append("dopo la seconda ripartenza mancano ronde (%d)" % Stealth.guards.size())
+		print("FURTIVO ERRORI: ", errors)
+		m.get_tree().quit(1)
+		return
 	# le ronde girano davvero
 	var from := (Stealth.guards[0]["e"] as Enemy).position
 	m.player.position = gate + Vector2(0, 40.0 * 16.0)       # lontano: che nessuno lo veda
@@ -109,10 +117,10 @@ static func setup(m, clear_spawns: bool) -> bool:
 	return true
 
 
-## dal menu debug: si gioca la notte del Sanatorio; V accende e spegne il visore
+## dal menu debug: si gioca la notte del Sanatorio; O accende e spegne il visore (V e' la prima persona)
 static func play_here(m) -> void:
 	if await setup(m, false):
-		m.say("NOTTE SENZA LUNA. V: VISORE, %s: CASSA" % (Keybinds.pad_text("interact") if m.use_pad else Keybinds.key_text("interact")))
+		m.say("NOTTE SENZA LUNA. O: VISORE, %s: CASSA" % (Keybinds.pad_text("interact") if m.use_pad else Keybinds.key_text("interact")))
 		_keys(m)
 
 
@@ -136,11 +144,11 @@ static func _stand_before(m, g: Dictionary, side := 0.0) -> void:
 	m.player.position = e.position + Vector2.from_angle(float(g["face"])) * 3.0 * 16.0 + Vector2.from_angle(float(g["face"]) + PI * 0.5) * side * 16.0
 
 
-## V accende e spegne il visore (solo nella prova da giocare)
+## O accende e spegne il visore (solo nella prova da giocare)
 static func _keys(m) -> void:
 	var was := false
 	while is_instance_valid(m) and Stealth.on:
-		var now := Input.is_physical_key_pressed(KEY_V)
+		var now := Input.is_physical_key_pressed(KEY_O)
 		if now and not was:
 			Stealth.visor = not Stealth.visor
 		was = now

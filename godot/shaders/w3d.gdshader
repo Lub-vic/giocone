@@ -8,6 +8,7 @@ global uniform vec4 w3d_elev_info;   // xy = 1 / dimensioni della mappa (celle),
 global uniform vec4 w3d_side_cut;    // vista di fianco: xy = punto della strada, zw = verso la camera (zero = spenta)
 uniform float side_cut_exempt = 0.0;
 uniform float near_cut = 0.0;       // cutscene: cio' che sta fra la camera e l'azione si dissolve (distanza dalla camera; 0 = spento)
+uniform float hero_see = 1.0;       // trasparenza attorno all'eroe quando tetti, chiome e muri gli stanno davanti (0 = spenta)
 uniform float near_cut_y = 2.5;     // solo sopra questa quota: terreno ed eroe restano
 uniform float base_y = 0.0;         // quota del suolo per chi sta fuori dal mondo (la collina del rituale): da qui si misura quanto e' alto un oggetto disegnato
 uniform float ground_follow = 1.0;  // 0 = oggetti in volo: non seguono il terreno vertice per vertice (si deformerebbero)
@@ -114,6 +115,23 @@ void fragment() {
 		float dz = fract(52.9829189 * fract(dot(floor(FRAGCOORD.xy), vec2(0.06711056, 0.00583715))));
 		if (length(VERTEX) < near_cut - dz * 4.0) {
 			discard;
+		}
+	}
+	// l'eroe sotto un albero, un tetto o dietro un muro: attorno a lui, cio' che gli sta davanti alla camera si dissolve
+	if (hero_see > 0.0 && side_cut_exempt < 0.5 && near_cut <= 0.0 && dot(w3d_side_cut.zw, w3d_side_cut.zw) < 0.5) {
+		float hg = elev(w3d_player.xz);
+		if (wpos.y > hg + 1.5) {
+			vec3 hv = (VIEW_MATRIX * vec4(w3d_player.x, hg + 1.0, w3d_player.z, 1.0)).xyz;
+			float fd = -VERTEX.z;
+			float hd = -hv.z;
+			if (hd > 0.5 && fd > 0.0 && fd < hd - 0.6) {
+				// distanza dall'eroe sul piano dello schermo, in unita' di mondo alla sua profondita'
+				float sd = length(VERTEX.xy / fd - hv.xy / hd) * hd;
+				float dz2 = fract(52.9829189 * fract(dot(floor(FRAGCOORD.xy), vec2(0.06711056, 0.00583715))));
+				if (sd < 3.4 - dz2 * 1.6) {
+					discard;
+				}
+			}
 		}
 	}
 	vec3 fn = normalize(cross(dFdx(VERTEX), dFdy(VERTEX)));

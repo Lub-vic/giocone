@@ -28,20 +28,20 @@ void vertex() {
 
 void fragment() {
 	float nv = abs(dot(normalize(NORMAL), normalize(VIEW)));
-	float rim = pow(1.0 - nv, 2.6);
+	float rim = pow(clamp(1.0 - nv, 0.0, 1.0), 2.6);      // pow con base negativa e' indefinito (NaN su certe schede): sempre fra 0 e 1
 	float ang = tm * 0.9 + lp.y * 2.4;
 	vec3 q = vec3(lp.x * cos(ang) - lp.z * sin(ang), lp.y, lp.x * sin(ang) + lp.z * cos(ang));
 	float n1 = vn(q * 3.4 + vec3(0.0, -tm * 1.7, 0.0));
 	float n2 = vn(q * 7.3 + vec3(tm * 2.1, 0.0, tm));
-	float vein = pow(1.0 - abs(n1 + n2 * 0.5 - 0.75) * 1.7, 12.0);
+	float vein = pow(clamp(1.0 - abs(n1 + n2 * 0.5 - 0.75) * 1.7, 0.0, 1.0), 12.0);
 	vein = clamp(vein, 0.0, 1.0);
-	float ripple = pow(0.5 + 0.5 * sin(acos(clamp(lp.y, -1.0, 1.0)) * 26.0 - tm * 14.0), 16.0);
+	float ripple = pow(clamp(0.5 + 0.5 * sin(acos(clamp(lp.y, -1.0, 1.0)) * 26.0 - tm * 14.0), 0.0, 1.0), 16.0);
 	vec3 deep = vec3(0.34, 0.16, 0.85);
 	vec3 cyan = vec3(0.24, 0.74, 1.0);
 	vec3 col = mix(deep, cyan, rim) * rim * 1.35;
 	col += mix(cyan, vec3(0.9, 0.97, 1.0), vein) * vein * (0.2 + rim * 0.75) * power;
 	col += cyan * ripple * (0.05 + rim * 0.35);
-	col += vec3(0.85, 0.95, 1.0) * pow(1.0 - nv, 9.0) * 0.9;
+	col += vec3(0.85, 0.95, 1.0) * pow(clamp(1.0 - nv, 0.0, 1.0), 9.0) * 0.9;
 	ALBEDO = col;
 	ALPHA = alpha;
 }

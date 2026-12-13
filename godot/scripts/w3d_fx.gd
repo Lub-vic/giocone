@@ -398,6 +398,7 @@ class HazardFx extends Node3D:
 		cracks.visible = false
 		flash.visible = false
 		parts = CPUParticles3D.new()
+		parts.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 		parts.amount = 28
 		parts.lifetime = 1.3
 		parts.local_coords = false

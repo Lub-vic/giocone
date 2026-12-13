@@ -288,9 +288,24 @@ I tre custodi **[ci sono come boss]**, ognuno raggiunto con un genere diverso. L
 
 | Sigillo | Come ci si arriva | Ricompensa |
 |---|---|---|
-| Cimitero, il Falciatore | **Furtività** *(alla Metal Gear)* nel Sanatorio di Vetro **[edificio c'è]**: ronde, coni visivi, allarmi, una cassa di cartone in cui nascondersi. Dentro, le cartelle di chi ha già usato il Cronotone | **Riavvolgimento** |
-| Cattedrale sommersa, il Gargoyle | **Scorrimento laterale** *(alla Ghosts'n Goblins)* **[base c'è]**: armatura che salta via a pezzi, zombi dalla terra, un boss a metà strada | oggetto a scelta |
+| Cimitero, il Falciatore | **Furtività** *(alla Metal Gear)* nel Sanatorio di Vetro **[c'è, 11/12]**: ronde, coni visivi, allarmi, una cassa di cartone in cui nascondersi. Dentro, le cartelle di chi ha già usato il Cronotone | **Riavvolgimento** |
+| Cattedrale sommersa, il Gargoyle | **Scorrimento laterale** *(alla Ghosts'n Goblins)* **[base c'è]**: zombi dalla terra, un boss a metà strada (il Casellante); in fondo lo scontro con **il Barone Aracron** (il Gargoyle colossale: voto spezzato, otto tubi-zampa, occhio-telecamera; cammina come un ragno). Niente armatura che salta via (deciso l'11/12) | oggetto a scelta |
 | Forge profonde, Il Debito (ex Colosso di Brace) | **Colpo al deposito:** con rampino e riavvolgimento si ruba il carburante del tempo | potenziamento del Cronotone |
+
+**Primo sigillo, fatto l'11/12** (`scripts/sigillo_falciatore.gd`, `scripts/furtivo.gd`, `scripts/riavvolgimento.gd`;
+prova `--sigillotest`, menu debug «FURTIVITA AL SANATORIO»):
+1. L'Anziano manda al Sanatorio di Vetro: lì ci sono le cartelle di chi ha usato un apparecchio come il Cronotone.
+2. **Il visore notturno.** Alla prima evocazione della tappa il Cronotone porta da solo una maschera da sub. I cristalli
+   luminosi sono nelle cripte del cimitero, le lenti nell'Archivio dei Sigilli (aperto per l'occasione). Al falò:
+   forgia, ANACRONISMI. Al buio il visore si accende da solo e fa tutto verde.
+3. **La notte del Sanatorio.** Senza luna. Quattro medici della peste di ronda con la lanterna e il suo cono; il
+   sospetto li fa fermare e girare, l'allarme riporta al cancello. Cassa di cartone: ferma non ti vedono, muovendoti
+   nel cono il sospetto sale forte. Nel parco la prima persona è concessa (si vede molto più lontano) e il gioco la
+   suggerisce ogni tanto. Si scavalca il cancello col rampino; dentro, una ronda per stanza e tre cartelle (fra queste
+   Kurt). L'ultima, firmata dal Falciatore, manda nella sua cripta.
+4. **Il Falciatore** regala il **riavvolgimento**: agisce da solo, come gli altri oggetti del Cronotone. Quando Kilgore
+   cadrebbe, o le ronde danno l'allarme, torna indietro di 5 secondi; poi si ricarica in 90 secondi. *(Scelta mia: sul
+   pad non c'era un tasto libero. Da confermare.)*
 
 **Qui si rigioca la scena della figura incappucciata**, dall'altra parte.
 

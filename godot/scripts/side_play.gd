@@ -92,11 +92,13 @@ var debris: Array = []
 var meetings: Array = []           # incontri fissi lungo la strada: sempre negli stessi posti, si imparano
 var stormo: Stormo = null          # lo stormo a meta' della Via (stormo.gd): una volta sola
 var duello: Duello = null          # il picchiaduro in fondo alla pista della ruota (duello.gd)
+var custode: GargoyleAnteprima = null   # il Gargoyle in fondo alla via (atto III)
 var tuono: Tuono = null            # le fonderie col cuore sul carretto (tuono.gd)
 var knights_down := {}
 var looks_made := {}                # per alternare le due figure approvate di lupo e scheletro
 var quiet := false                 # nelle prove: nessun incontro
 var nodes: Array = []              # tutto cio' che va tolto uscendo
+var bersagli: Array = []           # punti colpibili dei boss colossali: {pos: Callable -> Vector2(x, quota), r, hit: Callable(heavy)}
 var reticle: Node3D
 
 var use_auto := false              # le prove guidano coi comandi qui sotto
@@ -134,6 +136,8 @@ func setup(r: SideRoad) -> void:
 			duello = Duello.new()
 			duello.setup(self)
 	reticle = _cube_node(Vector3(0.14, 0.14, 0.14), Color(1.0, 0.95, 0.6, 0.15))
+	if str(road.spec.get("custode", "")) == "gargoyle" and not quiet and not use_auto:
+		custode = GargoyleAnteprima.metti(self, length - 10.0 - x)
 
 
 ## in fondo alla via, piantata nel fango, la ruota da recuperare
@@ -246,7 +250,7 @@ func shutdown() -> void:
 		if is_instance_valid(n):
 			n.queue_free()
 	nodes.clear()
-	for list in [shots, bolts, foes, blocks, urns, fires, flashes, debris]:
+	for list in [shots, bolts, foes, blocks, urns, fires, flashes, debris, bersagli]:
 		list.clear()
 
 
@@ -329,7 +333,56 @@ func flat(at: float, half: float) -> bool:
 func _fire_node(at: float, lit: bool) -> Node3D:
 	var node := _prop("falo_acceso" if lit else "falo_spento")
 	node.position = node_pos(at, 0.0, -1.7)      # di fianco alla via, dalla parte lontana
+	if lit:
+		_flame(node)
 	return node
+
+
+## la fiamma del falo': lingue sottili e luminose che ondeggiano, una luce calda che sfarfalla, ogni tanto una scintilla
+var flames: Array = []
+
+
+func _flame(node: Node3D) -> void:
+	var tongues: Array = []
+	for k in 9:
+		var a := TAU * k / 9.0 + rng.randf() * 0.5
+		var r := 0.0 if k == 0 else rng.randf_range(0.1, 0.3)
+		var top := 1.5 if k == 0 else rng.randf_range(0.7, 1.25)
+		var o := W3DBuilder.new()
+		var cols := [Color(1.0, 0.6, 0.16, 0.5), Color(1.0, 0.4, 0.08, 0.6), Color(0.9, 0.22, 0.05, 0.72)]
+		var wides := [0.2, 0.14, 0.08]
+		for sg in 3:
+			var seg := top / 3.0
+			o.box(Transform3D(Basis(Vector3.UP, a + sg * 0.4), Vector3(0, seg * (sg + 0.5), 0)), Vector3(wides[sg], seg, wides[sg]), cols[sg], 0.05, 8)
+		var mi := MeshInstance3D.new()
+		mi.mesh = o.mesh()
+		mi.material_override = sk.stand_material()
+		mi.position = Vector3(cos(a) * r, 0.18, sin(a) * r)
+		node.add_child(mi)
+		tongues.append({"mi": mi, "ph": rng.randf() * TAU, "sp": rng.randf_range(5.0, 9.0), "base": mi.position})
+	var l := OmniLight3D.new()
+	l.light_color = Color(1.0, 0.58, 0.22)
+	l.omni_range = 12.0
+	l.position = Vector3(0, 1.9, 0.9)
+	l.shadow_enabled = false
+	node.add_child(l)
+	flames.append({"node": node, "tongues": tongues, "light": l, "ph": rng.randf() * TAU})
+
+
+func _update_flames(_dt: float) -> void:
+	for i in range(flames.size() - 1, -1, -1):
+		var f: Dictionary = flames[i]
+		if not is_instance_valid(f["node"]) or not nodes.has(f["node"]):
+			flames.remove_at(i)
+			continue
+		var t := Time.get_ticks_msec() / 1000.0
+		for tg: Dictionary in f["tongues"]:
+			var mi: MeshInstance3D = tg["mi"]
+			var w := 0.75 + 0.35 * sin(t * float(tg["sp"]) + float(tg["ph"])) + 0.15 * sin(t * 17.0 + float(tg["ph"]) * 2.0)
+			mi.scale = Vector3(1.0 - 0.25 * (w - 0.75), w, 1.0 - 0.25 * (w - 0.75))
+			mi.position = Vector3(tg["base"]) + Vector3(0.05 * sin(t * 3.1 + float(tg["ph"])), 0.0, 0.05 * cos(t * 2.7 + float(tg["ph"])))
+		var l: OmniLight3D = f["light"]
+		l.light_energy = 60.0 + 16.0 * sin(t * 9.0 + float(f["ph"])) + 4.0 * sin(t * 23.0 + float(f["ph"]))
 
 
 ## sulla Via della Cenere due soli falo' (8 dic): il primo salva soltanto, il secondo salva e ristora
@@ -728,6 +781,7 @@ func step(dt: float) -> void:
 	_update_debris(dt)
 	if over == "":
 		_update_fires()
+		_update_flames(dt)
 		_update_stain()
 	if over == "" and x >= length - 2.0:
 		over = "won"
@@ -765,6 +819,8 @@ func _blocked_x(from: float, to: float, up: float) -> float:
 
 ## finche' l'ultimo custode e' in piedi la strada finisce davanti a lui
 func _limit() -> float:
+	if custode != null and is_instance_valid(custode) and not custode.fine:
+		return length - 15.0
 	for f: Dictionary in foes:
 		if f.get("last", false):
 			return length - 5.0
@@ -832,6 +888,9 @@ func _move(inp: Dictionary, dt: float) -> void:
 	var before := h
 	var back := start_x
 	var far := _limit()
+	# lo scontro col boss si svolge in un'arena piana: entrati, non si torna indietro sulla collina
+	if custode != null and is_instance_valid(custode) and not custode.fine and x >= length - GargoyleAnteprima.ARENA_DA:
+		back = maxf(back, length - GargoyleAnteprima.ARENA_DA)
 	if stormo != null and stormo.penned():
 		back = stormo.center - Stormo.HALF
 		far = stormo.center + Stormo.HALF
@@ -955,6 +1014,11 @@ func _slash(reach_px: float, arc: float, dmg: float, heavy: bool) -> void:
 				hurt_foe(f, dmg, heavy)
 				p.mana = minf(p.max_mana, p.mana + 0.7)
 				break
+	for b: Dictionary in bersagli.duplicate():
+		var bp: Vector2 = (b["pos"] as Callable).call()
+		var bd := straight(from, bp)
+		if bd.length() < reach + float(b["r"]) and (absf(angle_difference(aim.angle(), bd.angle())) < arc or bd.length() < 0.9):
+			(b["hit"] as Callable).call(heavy)
 	for u: Dictionary in urns.duplicate():
 		if straight(from, Vector2(float(u["x"]), 0.6)).length() < reach + 0.4:
 			_break_urn(u)
@@ -1061,6 +1125,9 @@ func _explode(at: Vector2, radius: float, dmg: float, col: Color, skip: Array) -
 	for f: Dictionary in foes.duplicate():
 		if _targetable(f) and not skip.has(f["node"]) and straight(at, Vector2(float(f["x"]), float(f["h"]) + 0.9)).length() < radius + 0.4:
 			hurt_foe(f, dmg, false)
+	for b: Dictionary in bersagli.duplicate():
+		if straight(at, (b["pos"] as Callable).call()).length() < radius + float(b["r"]):
+			(b["hit"] as Callable).call(false)
 
 
 func _targetable(f: Dictionary) -> bool:
@@ -1089,6 +1156,14 @@ func _shot_hits(s: Dictionary) -> bool:
 			hurt_foe(f, float(s["dmg"]), false)
 			var mp: Player = main.player
 			mp.mana = minf(mp.max_mana, mp.mana + 0.7)
+			s["pierce"] = int(s["pierce"]) - 1
+			return int(s["pierce"]) < 0
+	for b: Dictionary in bersagli.duplicate():
+		if (s["hit"] as Array).has(b):
+			continue
+		if ((b["pos"] as Callable).call() as Vector2).distance_to(p) < float(b["r"]) + 0.1:
+			(s["hit"] as Array).append(b)
+			(b["hit"] as Callable).call(false)
 			s["pierce"] = int(s["pierce"]) - 1
 			return int(s["pierce"]) < 0
 	for u: Dictionary in urns:
@@ -1167,11 +1242,11 @@ func hurt_foe(f: Dictionary, dmg: float, heavy: bool) -> void:
 		f["state"] = "idle"
 		f["cd"] = 0.8
 	if float(f["hp"]) > 0.0:
-		main.snd2("colpo_" + str(f["kind"]), "hit")
+		main.snd2("colpo_" + str(f["kind"]), "colpo_default")
 		return
 	var spec: Dictionary = FOES[f["kind"]]
 	burst(f["x"], float(f["h"]) + 0.9, spec["col"], 40 if f["kind"] == "knight_fallen" else 16, 1.0, 0.14)
-	main.snd2("morte_" + str(f["kind"]), "kill")
+	main.snd2("morte_" + str(f["kind"]), "morte_default")
 	earned += int(f["souls"])
 	main.player.add_souls(int(f["souls"]))
 	if f.has("meeting"):

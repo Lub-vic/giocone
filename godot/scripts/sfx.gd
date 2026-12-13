@@ -238,6 +238,12 @@ func _find(dir: String, name: String) -> AudioStream:
 	return st
 
 
+## durata in secondi di un file audio (0 se manca)
+func durata(dir: String, name: String) -> float:
+	var st := _find(dir, name)
+	return st.get_length() if st != null else 0.0
+
+
 func has_file(dir: String, name: String) -> bool:
 	return _find(dir, name) != null
 
@@ -311,18 +317,18 @@ static func _loop(st: AudioStream) -> void:
 		(st as AudioStreamMP3).loop = true
 	elif st is AudioStreamWAV:
 		var w := st as AudioStreamWAV
-		if w.loop_mode == AudioStreamWAV.LOOP_DISABLED and w.format != AudioStreamWAV.FORMAT_IMA_ADPCM:
-			var bytes := (2 if w.format == AudioStreamWAV.FORMAT_16_BITS else 1) * (2 if w.stereo else 1)
+		if w.loop_mode == AudioStreamWAV.LOOP_DISABLED:
+			# la fine del loop e' in campioni: con il formato compresso (QOA) i byte non sono i campioni, quindi si parte dalla durata
 			w.loop_mode = AudioStreamWAV.LOOP_FORWARD
 			w.loop_begin = 0
-			w.loop_end = w.data.size() / bytes
+			w.loop_end = int(round(w.get_length() * float(w.mix_rate)))
 
 
 ## il primo brano della lista che ha un file (audio/musica/<nome>); se nessuno ce l'ha, silenzio.
 ## Il passaggio da un brano all'altro NON e' una dissolvenza: il brano in corso finisce il suo giro e il nuovo parte nello stesso
 ## istante, senza tagli (un'unica colonna sonora continua). Fanno eccezione i cambi urgenti (morte, titolo, vittoria, fine,
 ## silenzio, cutscene): quelli sono una dissolvenza veloce. Un brano resta almeno MUS_HOLD_MIN secondi.
-const URGENTI := ["titolo", "morte", "vittoria", "fine"]
+const URGENTI := ["titolo", "morte", "vittoria", "fine", "freevillage"]
 
 
 func musica(chain: Array, force := false) -> void:
@@ -350,7 +356,7 @@ func musica(chain: Array, force := false) -> void:
 	if not force and now - mus_since < MUS_HOLD_MIN:
 		return
 	var old := mus_cur
-	var urgente := force or old == null or not old.playing or st == null or mus_hold or URGENTI.has(pick) or URGENTI.has(mus_name)
+	var urgente := force or old == null or not old.playing or st == null or mus_hold or URGENTI.has(pick) or URGENTI.has(mus_name) or mus_name.begins_with("prigione") or mus_name == "boss_jailer"      # uscendo dalla prigione il mondo parte subito
 	if not urgente and pick.begins_with("boss"):
 		# il boss non aspetta la fine del giro: entra alla PROSSIMA BATTUTA, di colpo e senza dissolvenza (a tempo non serve)
 		var bar := _battuta()
@@ -373,7 +379,8 @@ func musica(chain: Array, force := false) -> void:
 				if pend_id == mio:
 					_avvia(pick, st, false))
 			return
-	_avvia(pick, st, true)
+	# freevillage e il mondo appena usciti dalla prigione entrano di colpo, senza dissolvenza
+	_avvia(pick, st, pick != "freevillage" and not (mus_name.begins_with("prigione") or mus_name == "boss_jailer"))
 
 
 ## durata di una battuta (data/musica_tempo.json: {"bpm": 105, "battiti": 4}); i brani devono partire dall'inizio di una battuta

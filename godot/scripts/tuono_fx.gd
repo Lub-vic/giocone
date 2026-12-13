@@ -201,7 +201,11 @@ func charge(who: Tuono.Foe, time: float) -> void:
 
 
 ## il fendente: una falce di luce lunga quanto il colpo, dall'alto in basso o al contrario
-func slash(x: float, z: float, way: float, up_first: bool) -> void:
+func slash(_x: float, _z: float, _way: float, _up_first: bool) -> void:
+	return      # la mezzaluna verde dei colpi di Kilgore e' stata tolta (12 dic): bastano pose e colpi
+
+
+func _slash_old(x: float, z: float, way: float, up_first: bool) -> void:
 	_add(0.42, func(t: float, e: Dictionary) -> bool:
 		var head := minf(t / 0.07, 1.0)
 		var fade := clampf(1.0 - (t - 0.16) / 0.26, 0.0, 1.0)

@@ -98,7 +98,7 @@ func _clear_all(keep_sing := false) -> void:
 ## durante la singolarita' nel villaggio compaiono oggetti da ogni epoca; spariscono quando la missione finisce
 func _sing_items(dt: float) -> void:
 	var m = sk.gm
-	if Story.sing(m) != 2:
+	if true:      # niente piu' oggetti che si materializzano a ogni 0,35 s (scatti): nella singolarita' il villaggio e' anni Ottanta (Chrono.sing80)
 		if props.has(SK):
 			_free_block(SK)
 			sing_n = 0

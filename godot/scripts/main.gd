@@ -91,7 +91,8 @@ const QT := {
 }
 # materiali raccoglibili e ricette (facoltative) per il crafting ai campi
 const MAT_ORDER := ["erba", "fungo", "legna", "minerale", "pelle", "carne", "osso"]
-const MAT_NAMES := {"erba": "ERBE", "fungo": "FUNGHI", "legna": "LEGNA", "minerale": "MINERALE", "pelle": "PELLE", "carne": "CARNE", "osso": "OSSA"}
+const MAT_NAMES := {"erba": "ERBE", "fungo": "FUNGHI", "legna": "LEGNA", "minerale": "MINERALE", "pelle": "PELLE", "carne": "CARNE", "osso": "OSSA",
+	"cristallo": "CRISTALLI LUMINOSI", "lente": "LENTI"}
 const RECIPES := [
 	{"id": "infuso", "n": "INFUSO CURATIVO", "d": "+1 FIALA (FINO AL MASSIMO)", "cost": {"erba": 2}},
 	{"id": "arrosto", "n": "ARROSTO", "d": "RECUPERI IL 45% DELLA VITA SUBITO", "cost": {"carne": 1, "legna": 1}},
@@ -460,6 +461,8 @@ func _ready() -> void:
 	if OS.get_cmdline_user_args().has("--necrotest"):
 		NecroTest.run.call_deferred(self)
 
+	if OS.get_cmdline_user_args().has("--sigillotest"):
+		SealTest.run.call_deferred(self)
 	if OS.get_cmdline_user_args().has("--furtivotest") or OS.get_cmdline_user_args().has("--furtivo"):
 		StealthTest.run.call_deferred(self)
 
@@ -1345,6 +1348,8 @@ func restore_world() -> void:
 		set(k, world_cache[k])
 	Game.MW = int(world_cache["MW"])
 	Game.MH = int(world_cache["MH"])
+	# chi e' stato tolto mentre si era dentro (le ronde del Sanatorio, furtivo.gd) non torna
+	enemies = enemies.filter(func(e): return is_instance_valid(e) and not e.is_queued_for_deletion())
 	ents.visible = true
 	ents.process_mode = Node.PROCESS_MODE_INHERIT
 	ents.add_child(player)
@@ -1873,7 +1878,7 @@ func destroy_at(c: Vector2i, p: Prop, mat: String, kind: String, loot := true) -
 		persist["broken"]["cut:" + key(c)] = true
 		cut_idx_n = -1
 	burst(cp, Destruct.COL[mat], 18, 70.0, 0.55)
-	snd("kill")
+	snd2("rottura_" + mat, "kill")      # rottura_legno / rottura_molle / rottura_pietra / rottura_metallo
 	shake(2.5)
 	if not loot:
 		return
@@ -3842,6 +3847,8 @@ func start_story_clearing(centre: Vector2) -> void:
 
 
 func door_lock_msg(dest: String) -> String:
+	if SealOne.door_open(self, dest):
+		return ""      # Atto III: l'Archivio per le lenti, il Sanatorio col rampino
 	if dest.begins_with("int|archive") and not persist["opened"].has("key:sigilli"):
 		return "SERRATO: SERVE LA CHIAVE DEI SIGILLI"
 	if dest.begins_with("int|sanatorium") and not persist["opened"].has("lever:sanat"):
@@ -3960,6 +3967,7 @@ func _mission_test_build_entries() -> void:
 	mission_test_entries.append({"kind": "mode", "id": "tuono", "label": "MODALITA - TUONO NELLE FONDERIE"})
 	mission_test_entries.append({"kind": "mode", "id": "necro", "label": "INCANTESIMO - I CADUTI SI RIALZANO"})
 	mission_test_entries.append({"kind": "mode", "id": "furtivo", "label": "ATTO III - FURTIVITA AL SANATORIO DI VETRO"})
+	mission_test_entries.append({"kind": "mode", "id": "gargoyle", "label": "ATTO III - ANTEPRIMA DEL BARONE ARACRON"})
 	mission_test_entries.append({"kind": "mode", "id": "duello", "label": "MODALITA - PICCHIADURO CONTRO PIOGGIA"})
 	mission_test_entries.append({"kind": "mode", "id": "car_drive", "label": "MODALITA - GUIDA IN AUTO: BOMBARDA IL MONDO"})
 	mission_test_entries.append({"kind": "mode", "id": "car_drive_time", "label": "MODALITA - GUIDA IN AUTO CON L'APPARECCHIO (RIAVVOLGIMENTO)"})
@@ -3992,7 +4000,8 @@ func _debug_build_list() -> void:
 		["debug_mode:stormo", "AVVIA TEST - LO STORMO (VIA DELLA CENERE)"],
 		["debug_mode:tuono", "AVVIA TEST - TUONO NELLE FONDERIE"],
 		["debug_mode:necro", "AVVIA TEST - INCANTESIMO DEI CADUTI"],
-		["debug_mode:furtivo", "AVVIA TEST - FURTIVITA AL SANATORIO (V = VISORE)"],
+		["debug_mode:furtivo", "AVVIA TEST - FURTIVITA AL SANATORIO (O = VISORE)"],
+		["debug_mode:gargoyle", "ANTEPRIMA - IL BARONE ARACRON IN FONDO ALLA VIA"],
 		["debug_mode:duello", "AVVIA TEST - PICCHIADURO CONTRO PIOGGIA"],
 		["debug_mode:car_drive", "AVVIA TEST - GUIDA IN AUTO"],
 		["debug_mode:car_drive_time", "AVVIA TEST - GUIDA IN AUTO CON APPARECCHIO"],
@@ -4429,6 +4438,9 @@ func _mission_test_begin_pending() -> void:
 	elif str(entry["kind"]) == "mode" and str(entry["id"]) == "furtivo":
 		StealthTest.play_here(self)
 		return
+	elif str(entry["kind"]) == "mode" and str(entry["id"]) == "gargoyle":
+		GargoyleAnteprima.prova(self)
+		return
 	elif str(entry["kind"]) == "mode" and str(entry["id"]) == "necro":
 		# la svolta si da' per vista e arrivano i morti da abbattere
 		Story.flags(self)[SvoltaCine.FLAG] = true
@@ -4518,6 +4530,13 @@ func _side_scroll_start(mode: String = "temporal_clearing") -> void:
 		(skin as W3DSkin).side_scroll_props_begin()
 	side_scroll_spawn_t = 1.0
 	side_scroll_spawn_count = 0
+	if mode == "temporal_clearing":      # i modelli degli oggetti che cadono si costruiscono ora, non al primo che arriva (micro-blocchi)
+		for dk in TEMPORAL_DROP_KINDS:
+			if W3DChrono.has(str(dk)):
+				W3DChrono.mesh(str(dk))
+		for wk in TEMPORAL_WEAPONS.values():
+			if W3DChrono.has(str(wk)):
+				W3DChrono.mesh(str(wk))
 	side_scroll_enemies.clear()
 	side_scroll_drops.clear()
 	side_scroll_ufo = null
@@ -4751,7 +4770,7 @@ func _side_scroll_drop_weapon() -> void:
 
 ## la prima persona per ora non e' libera: la comandano cutscene, scontri come quello con l'ufo e missioni apposite
 func fpv_choice() -> bool:
-	return side_scroll_active and side_scroll_mode == "temporal_clearing"
+	return (side_scroll_active and side_scroll_mode == "temporal_clearing") or Stealth.fpv_ok(self)
 
 
 ## prima persona e ritorno con un tasto solo, dove e' concessa: V sulla tastiera, L3 sul pad (rimappabili; F7 resta
@@ -5969,6 +5988,8 @@ func craft_make() -> void:
 					given = _give_weapon(it)
 				"a":
 					given = _give_armor(it)
+				"v":
+					given = SealOne.give_visor(self)
 				_:
 					given = _give_brew(it)
 			if not given:
@@ -6074,7 +6095,8 @@ func summon() -> void:
 		return
 	player.chrono -= Chrono.COST
 	var r := Chrono.roll(player.lv, player.pity)
-	r = Echoes.maybe(self, r)       # ogni tanto, al posto dell'oggetto, torna indietro un personaggio (echoes.gd)
+	r = Echoes.maybe(self, r)
+	r = SealOne.forced_roll(self, r)      # la tappa del visore: arriva la maschera da sub       # ogni tanto, al posto dell'oggetto, torna indietro un personaggio (echoes.gd)
 	PlayLog.note(self, "evocazione", "%s %s" % [r["cls"], r["id"]])
 	player.pity = player.pity + 1 if str(r["cls"]) == "junk" else 0
 	TemporalLocks.on_summon(self)
@@ -7602,13 +7624,13 @@ func place_npcs_and_pages() -> void:
 	var i := 0
 	for si in SEEDS.size():
 		for k in 2:
-			var hidden := si == 0 and k == 0 and area == "world"      # la pagina della missione del villaggio: nascosta, non accanto al falo'
+			var hidden := si == 0 and area == "world"      # le pagine del villaggio: nascoste e lontane dalla piazza, vanno cercate
 			for att in (200 if hidden else 40):
 				var c: Vector2i = SEEDS[si] + Vector2i(randi_range(-14, 14), randi_range(-14, 14))
 				if hidden:
-					c = SEEDS[0] + Vector2i(randi_range(-30, 30), randi_range(-30, 30))
+					c = SEEDS[0] + Vector2i(randi_range(-48, 48), randi_range(-48, 48))
 					var dv := Vector2(c - SEEDS[0]).length()
-					if dv < 17.0 or dv > 30.0 or in_barn(c) or (att < 150 and not _page_hidden_ok(c)):
+					if dv < 24.0 or dv > 46.0 or in_barn(c) or (att < 150 and not _page_hidden_ok(c)):
 						continue
 				if not is_floor(c) or reach[idx(c)] != 1 or block.has(c) or cobble[idx(c)] == 1 or road[idx(c)] == 1:
 					continue
@@ -9144,7 +9166,7 @@ func enemy_died(e: Enemy) -> void:
 			sp.set_process(true)
 	player.kills += 1
 	chrono_gain(60.0 if e.is_boss else (18.0 if e.champ else 8.0))
-	snd2("morte_" + str(e.kind), "kill")        # audio/sfx/morte_<tipo>.ogg (es. morte_goblin) sostituisce il suono generico "kill"
+	snd2("morte_" + str(e.kind), "morte_default")        # audio/sfx/morte_<tipo>.ogg (es. morte_goblin) sostituisce il suono generico "kill"
 	burst(e.position, Color(0.9, 0.85, 0.75), 18 if not e.is_boss else 70, 70.0, 0.6)
 	burst(e.position, Color(0.7, 0.1, 0.2), 12, 50.0, 0.7)
 	shake(10.0 if e.is_boss else 3.0)
@@ -9225,6 +9247,8 @@ func enemy_died(e: Enemy) -> void:
 func game_over(_win: bool) -> void:
 	if state == "dying":
 		return
+	if not _win and side_road == null and not side_scroll_active and ufo == null and Rewind.use(self):
+		return      # il riavvolgimento (premio del Falciatore) lo rimette in piedi qualche secondo prima
 	if side_road != null:
 		side_road.play.die()
 		return
@@ -10473,7 +10497,10 @@ func _unhandled_input(ev: InputEvent) -> void:
 		if ev is InputEventKey or ev is InputEventJoypadButton:
 			return
 	# il menu debug e' nascosto: si apre solo con Ctrl+Maiusc+Alt+F2 (non compare in nessun menu ne' nei controlli)
-	if ev is InputEventKey and ev.pressed and not ev.echo and ev.keycode == KEY_F2 and ev.ctrl_pressed and ev.shift_pressed and ev.alt_pressed and state in ["play", "pause", "debug"]:
+	# col pad: LB + RB tenuti e SELECT (stessa cosa, nascosta)
+	var pad_debug: bool = ev is InputEventJoypadButton and ev.pressed and ev.button_index == JOY_BUTTON_BACK \
+			and Input.is_joy_button_pressed(ev.device, JOY_BUTTON_LEFT_SHOULDER) and Input.is_joy_button_pressed(ev.device, JOY_BUTTON_RIGHT_SHOULDER)
+	if (pad_debug or (ev is InputEventKey and ev.pressed and not ev.echo and ev.keycode == KEY_F2 and ev.ctrl_pressed and ev.shift_pressed and ev.alt_pressed)) and state in ["play", "pause", "debug"]:
 		if state == "debug":
 			state = debug_return_state
 		else:
@@ -12814,7 +12841,161 @@ func _ufo_movie_test() -> void:
 		img.save_png("user://ufoshow/%s_%05d_%05.2f.png" % [tag, ufo_movie_f, at])
 
 
+var hz_n := 0
+var hz_t := 0.0
+var st_n := 0
+func _sotto_shot() -> void:
+	# prova della trasparenza attorno all'eroe (--sottoshot): lo mette sotto un albero e dietro una casa, poi scatta
+	st_n += 1
+	if st_n == 5 and area != "world":
+		_do_change("world")
+	if OS.get_cmdline_user_args().has("--potere"):
+		if st_n == 300:
+			persist["bosses"]["boss_jailer"] = true
+			player.max_hp = 99999.0
+			player.hp = 99999.0
+			player.position = (Vector2(SEEDS[0]) + Vector2(3.5, 6.5)) * 16.0
+			Story.power_up(self)
+		if st_n > 300 and state == "dialog":
+			state = "play"
+		if st_n in [650, 1050]:
+			print("POTERE sing=", Story.sing(self), " sing80=", Chrono.sing80, " eighties=", Chrono.eighties(), " slots=", (skin as W3DSkin).era80.slots.size(), " live=", (skin as W3DSkin).era80.live.size(), " shown=", (skin as W3DSkin).era80.shown)
+		if st_n in [700, 1100]:
+			get_viewport().get_texture().get_image().save_png("user://potere_%d.png" % st_n)
+		if st_n == 1101:
+			Story.flags(self)[Story.SING] = 0
+		if st_n == 1120:
+			get_viewport().get_texture().get_image().save_png("user://potere_flash.png")
+		if st_n == 1500:
+			get_viewport().get_texture().get_image().save_png("user://potere_dopo.png")
+			get_tree().quit()
+		return
+	if st_n == 400 or st_n == 900:
+		var want := "c" if st_n == 400 else "b"
+		var best := Vector2.ZERO
+		var bd := 1e9
+		var sk3 := skin as W3DSkin
+		var base: Vector2 = Vector2(SEEDS[0]) + Vector2(3.5, 0.5)
+		for ck in sk3.chunks:
+			for cl in sk3.chunks[ck].get("cols", []):
+				if str(cl[0]) != want:
+					continue
+				if want == "b" and (cl[2] as Vector2).length() < 2.0:
+					continue
+				if want == "c" and float(cl[2]) > 1.5:
+					continue
+				var wp: Vector2 = (cl[1] as Vector2) + sk3.world_off
+				var d := wp.distance_to(base)
+				if d < bd and d > 3.0:
+					bd = d
+					best = wp
+		print("SOTTO ", want, " a ", best, " d=", bd, " chunks=", sk3.chunks.size())
+		if bd < 1e8:
+			player.position = best * 16.0
+	if st_n == 600 or st_n == 1100:
+		get_viewport().get_texture().get_image().save_png("user://sotto_%d.png" % st_n)
+	if st_n > 1120:
+		get_tree().quit()
+
+
+var hz_marks: Array = []
+var hb_groups: Dictionary = {}
+var hb_names: Array = []
+var hb_i := -1
+var hb_win := 0.0
+var hb_cnt := 0
+func _hb_set(i: int, on: bool) -> void:
+	if i < 0 or i >= hb_names.size():
+		return
+	for n in hb_groups[hb_names[i]]:
+		if is_instance_valid(n):
+			n.set_process(on)
+func _hb_bisect(dt: float) -> void:
+	if hz_t < 12.0:
+		return
+	if hb_names.is_empty():
+		for n in get_tree().root.find_children("*", "", true, false):
+			if n.has_method("_process") and n.is_processing() and n.get_script() != null and n != self:
+				var key: String = n.get_script().resource_path.get_file()
+				if not hb_groups.has(key):
+					hb_groups[key] = []
+				hb_groups[key].append(n)
+		hb_names = hb_groups.keys()
+		print("HB gruppi: ", hb_names)
+	hb_win += dt
+	if dt > 0.1:
+		hb_cnt += 1
+	if hb_win > 10.0:
+		print("HB senza ", "base" if hb_i < 0 else hb_names[hb_i], " : scatti>100ms = ", hb_cnt)
+		_hb_set(hb_i, true)
+		hb_i += 1
+		hb_win = 0.0
+		hb_cnt = 0
+		_hb_set(hb_i, false)
+		if hb_i >= hb_names.size():
+			get_tree().quit()
+class HzMark extends Node:
+	var first := true
+	static var t0 := 0
+	var last_proc := 0.0
+	func _process(_d: float) -> void:
+		if first:
+			t0 = Time.get_ticks_usec()
+		else:
+			last_proc = float(Time.get_ticks_usec() - t0) / 1000.0
+func _radura_hitch(dt: float) -> void:
+	# prova dei micro-blocchi della Radura (--radurahitch): cammina in cerchio 60 s e segnala i fotogrammi lenti
+	if hz_n == 0:
+		var a := HzMark.new()
+		a.process_priority = -10000
+		add_child(a)
+		var b := HzMark.new()
+		b.first = false
+		b.process_priority = 10000
+		add_child(b)
+		hz_marks = [a, b]
+	hz_n += 1
+	hz_t += dt
+	if hz_n == 5:
+		if area != "world":
+			_do_change("world")
+	if hz_n == 20 and OS.get_cmdline_user_args().has("--solo"):
+		state = "play"
+		persist["bosses"]["boss_jailer"] = true
+		player.max_hp = 99999.0
+		player.hp = 99999.0
+		player.position = (Vector2(SEEDS[0]) + Vector2(3.5, 0.5)) * 16.0
+	elif hz_n == 20:
+		state = "play"
+		player.max_hp = 99999.0
+		player.hp = 99999.0
+		if OS.get_cmdline_user_args().has("--piazza"):
+			player.position = (Vector2(SEEDS[0]) + Vector2(3.5, 0.5)) * 16.0
+		_side_scroll_start("temporal_clearing")
+	if hz_n == 60 and OS.get_cmdline_user_args().has("--libero"):
+		Story.flags(self)[Story.INV] = true
+	if hz_n == 60 and OS.get_cmdline_user_args().has("--nokn"):
+		for e in enemies:
+			if is_instance_valid(e) and str(e.kind).contains("knight_fallen"):
+				e.queue_free()
+	if hz_n > 40 and side_scroll_active:
+		var a := hz_t * 0.9
+		player.position += Vector2(cos(a), sin(a)) * 60.0 * dt
+	if hz_n > 40 and dt > 0.04:
+		print("HZ ", snappedf(hz_t, 0.1), " ", snappedf(dt * 1000.0, 1.0), "ms procfase=", snappedf((hz_marks[1].last_proc if hz_marks.size() > 1 else 0.0), 1.0), " enemies=", enemies.size(), " drops=", side_scroll_drops.size(), " shots=", side_scroll_temporal_shots.size(), " nodes=", Performance.get_monitor(Performance.OBJECT_NODE_COUNT), " draws=", Performance.get_monitor(Performance.RENDER_TOTAL_DRAW_CALLS_IN_FRAME), " proc_ms=", snappedf(Performance.get_monitor(Performance.TIME_PROCESS) * 1000.0, 1.0))
+	if OS.get_cmdline_user_args().has("--hb"):
+		_hb_bisect(dt)
+		return
+	if hz_t > 70.0:
+		print("HZ fine fps=", Engine.get_frames_per_second())
+		get_tree().quit()
+
+
 func _process(_dt: float) -> void:
+	if OS.get_cmdline_user_args().has("--radurahitch"):
+		_radura_hitch(_dt)
+	if OS.get_cmdline_user_args().has("--sottoshot"):
+		_sotto_shot()
 	Tutorial.tick(self, _dt)
 	if OS.get_cmdline_user_args().has("--cardrive"):
 		_car_drive_test()
@@ -14277,6 +14458,8 @@ func _process(_dt: float) -> void:
 			skin3d.hit_world_prop(test_origin, test_dir, 29.0, 1.0, 1.0, "bow", false)
 			var survived_first: bool = not persist["broken"].has(key3d)
 			skin3d.hit_world_prop(test_origin, test_dir, 29.0, 1.0, 1.0, "bow", false)
+			skin3d._flush_rebuilds(0.0)
+			skin3d._flush_rebuilds(0.0)
 			skin3d._run_jobs(1e9)
 			var still_visible := false
 			if test_kind == "fence":
@@ -14302,6 +14485,8 @@ func _process(_dt: float) -> void:
 				roll_dir = Vector2.RIGHT
 			var roll_origin := (roll_pos - roll_dir + skin3d.world_off) * Game.TS
 			skin3d.hit_world_prop(roll_origin, roll_dir, 29.0, 1.0, 1.0, "sword", true)
+			skin3d._flush_rebuilds(0.0)
+			skin3d._flush_rebuilds(0.0)
 			skin3d._run_jobs(1e9)
 			var roll_visible := false
 			for item in skin3d.chunks[test_chunk].get("breakables", []):
@@ -15193,6 +15378,8 @@ func _process(_dt: float) -> void:
 				interact(near_obj)
 		Necro.step(self, dt_necro, near_obj == null and prompt == "")
 		Stealth.step(self, dt_necro)
+		SealOne.update(self, dt_necro)
+		Rewind.step(self, dt_necro)
 		if lock_pos.x > -9000.0 and lock_pos.distance_to(player.position) > 30.0:
 			lock_pos = Vector2(-9999.0, -9999.0)
 		if auto_doors and lock_pos.x < -9000.0:

@@ -47,7 +47,12 @@ static func chain(m) -> Variant:
 		if bool(a.get("active", false)) and not bool(a.get("done", false)):
 			out.append("arena")
 			break
-	# 3. il power up (la singolarita' del Cronotone)
+	# 3. dal power up alla sconfitta del Cavaliere Caduto: "freevillage" (nel mondo aperto)
+	# parte quando il suono del power up e' finito (la durata del file evento_powerup) e dura ovunque (anche negli interni) fino al Cavaliere
+	var fv: Variant = Story.flags(m).get(Story.FREEVILLAGE, null)
+	if fv != null and Time.get_unix_time_from_system() >= float(fv) + float(m.sfx_node.durata("sfx", "evento_powerup")):
+		out.append("freevillage")
+	# 3b. il power up (la singolarita' del Cronotone)
 	match Story.sing(m):
 		1:
 			out.append("powerup_attesa")
@@ -68,6 +73,8 @@ static func chain(m) -> Variant:
 		out.append("prigione")
 	elif area == "world":
 		if m.day_light() < 0.3:
+			if int(m.cur_bio) >= 0:
+				out.append("mondo_bioma_%d_notte" % int(m.cur_bio))
 			out.append("mondo_notte")
 		if int(m.cur_bio) >= 0:
 			out.append("mondo_bioma_%d" % int(m.cur_bio))

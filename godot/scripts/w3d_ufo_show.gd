@@ -306,8 +306,9 @@ func _burst(e: CPUParticles3D, p: Vector3) -> void:
 
 
 func _boom(p: Vector3, s: float) -> void:
-	_burst(_puffs(Color(1.0, 0.82, 0.42, 0.9), Color(0.8, 0.14, 0.03, 0.0), 26, 0.7, 3.0 * s, 11.0 * s, 1.6 * s, 3.8 * s, true, -1.0), p)
-	_burst(_puffs(Color(0.1, 0.08, 0.09, 0.55), Color(0.16, 0.16, 0.2, 0.0), 18, 1.7, 1.5 * s, 5.0 * s, 2.0 * s, 4.4 * s, false, 0.8), p)
+	# nuvolette piccole e numerose: l'esplosione resta addosso allo scafo (prima erano poche bolle larghe quanto l'ufo)
+	_burst(_puffs(Color(1.0, 0.82, 0.42, 0.9), Color(0.8, 0.14, 0.03, 0.0), 40, 0.6, 2.0 * s, 8.0 * s, 0.45 * s, 1.1 * s, true, -1.0), p)
+	_burst(_puffs(Color(0.1, 0.08, 0.09, 0.55), Color(0.16, 0.16, 0.2, 0.0), 24, 1.5, 1.0 * s, 3.5 * s, 0.6 * s, 1.5 * s, false, 0.8), p)
 	_burst(_sparks(Color(1.0, 0.93, 0.65, 1.0), Color(1.0, 0.35, 0.05, 0.0), int(70.0 * s) + 20, 1.0, 9.0 * s, 24.0 * s, -15.0), p)
 	_hit_fx(p, Color(1.0, 0.62, 0.3), 1.0)
 

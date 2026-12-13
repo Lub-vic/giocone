@@ -84,7 +84,7 @@ static func _waves_update(m) -> void:
 	if not cleared and now < StoryClock.cfg("liberazione", key) * 60.0:
 		return
 	flags(m)[WAVE] = w + 1
-	m.snd("roar")
+	m.snd2("invasori_ondata", "roar")
 	m.shake(3.0 if w + 1 < LAST_WAVE else 7.0)
 	if w + 1 == LAST_WAVE:
 		if sing(m) > 0:      # il capo si affronta con le proprie forze
@@ -118,7 +118,17 @@ static func invaders_counter(m) -> int:
 
 
 ## celle raggiungibili a piedi partendo dal falo' del villaggio, con le collisioni vere del mondo 3D
+static var _reach_cache: Dictionary = {}
+
+
 static func _reachable(m) -> Dictionary:
+	# la ricerca costa ~130 ms (era la causa dei blocchi ogni 3 s): si fa una volta sola finche' il mondo e' lo stesso
+	if _reach_cache.size() >= 200:
+		return _reach_cache
+	return _reachable_calc(m)
+
+
+static func _reachable_calc(m) -> Dictionary:
 	var start: Vector2i = m.SEEDS[0] + FIRE_OFF
 	var seen := {}
 	var queue: Array = []
@@ -138,6 +148,8 @@ static func _reachable(m) -> Dictionary:
 			if m.free_at(m.cell_pos(n), 5.0):
 				seen[n] = true
 				queue.append(n)
+	if seen.size() >= 200:
+		_reach_cache = seen
 	return seen
 
 
@@ -207,7 +219,7 @@ static func _invasion_update(m, dt: float) -> void:
 					spot = c2
 			_move_invader(m, far, m.cell_pos(spot))
 			m.say("GLI ULTIMI INVASORI TI HANNO FIUTATO: ARRIVANO")
-			m.snd("roar")
+			m.snd2("invasori_ultimi", "roar")
 		inv_idle = 0.0
 
 
@@ -236,7 +248,7 @@ static func _spawn_runner(m) -> void:
 	var pc := Vector2i(floori(m.player.position.x / 16.0), floori(m.player.position.y / 16.0))
 	var dir := Vector2(m.SEEDS[0] - pc)
 	dir = dir.normalized() if dir.length() > 1.0 else Vector2.RIGHT
-	var sc: Vector2i = m.free_near(pc + Vector2i(dir * 26.0))
+	var sc: Vector2i = m.free_near(pc + Vector2i(dir * 14.0))
 	var p: Prop = m.add_npc("fuggiasco", sc)
 	if p != null:
 		m.block.erase(p.cell)
@@ -249,6 +261,16 @@ static func _run_to_hero(m, dt: float) -> void:
 		return
 	var p: Prop = runner
 	var to: Vector2 = m.player.position - p.position
+	# REGOLA: il fuggiasco ferma l'eroe appena fuori dalla prigione. Se l'eroe corre via (o il fuggiasco resta
+	# bloccato) lo si riporta davanti a lui, e comunque prima di arrivare al villaggio
+	var dvil: float = m.player.position.distance_to(m.cell_pos(m.SEEDS[0]))
+	if to.length() > 24.0 * 16.0 or (dvil < 100.0 * 16.0 and to.length() > 8.0 * 16.0):
+		var pc := Vector2i(floori(m.player.position.x / 16.0), floori(m.player.position.y / 16.0))
+		var dir := Vector2(m.SEEDS[0] - pc)
+		dir = dir.normalized() if dir.length() > 1.0 else Vector2.RIGHT
+		var c: Vector2i = m.free_near(pc + Vector2i(dir * 5.0))
+		p.position = m.cell_pos(c)
+		to = m.player.position - p.position
 	if to.length() > 30.0:
 		m.move_body(p, to.normalized() * 62.0 * dt, 4.0)
 		p.spr.flip_h = to.x < 0.0
@@ -262,7 +284,7 @@ static func _run_to_hero(m, dt: float) -> void:
 	flags(m)["inv_shown"] = true
 	m.dlg = {"head": "IL FUGGIASCO", "text": ESCAPE_LINE, "opts": ["..."], "sel": 0, "qs": "story", "qid": ""}
 	m.state = "dialog"
-	m.snd("roar")
+	m.snd2("fuggiasco_avviso", "alarm")
 	m.shake(2.0)
 	m.save_game()
 
@@ -372,7 +394,7 @@ static func _begin_assault(m) -> void:
 	_ensure_barn_mode(m)
 	_barn_cam(m)
 	m.popup(m.player.position + Vector2(0, -30), "L'ASSALTO AL FIENILE!", Color(1.0, 0.7, 0.4))
-	m.snd("roar")
+	m.snd2("fienile_assalto", "roar")
 	m.shake(3.0)
 	m.save_game()
 
@@ -500,6 +522,7 @@ static func blocks_fire(m, p) -> bool:
 ## i mostri che hanno invaso il villaggio: tutti presenti a ogni livello, non solo il 50%.
 ## Le uccisioni sono salvate (persist flags.inv_dead): riposare ai falo' non li fa tornare.
 static func world_setup(m) -> void:
+	_reach_cache = {}
 	left_n = 0
 	total = 0
 	if village_free(m):
@@ -545,6 +568,8 @@ static func on_kill(m, sref: Dictionary) -> void:
 	if not dead.has(int(sref["sid"])):
 		dead.append(int(sref["sid"]))
 	f["inv_dead"] = dead
+	if int(sref["sid"]) == 0:
+		f.erase(FREEVILLAGE)      # il Cavaliere Caduto (capo dell'invasione) e' caduto: finisce la musica del villaggio da liberare
 	left_n = maxi(0, total - dead.size())
 	m.popup(m.player.position + Vector2(0, -26), "%d RIMASTI" % left_n if left_n > 0 else "VILLAGGIO LIBERO!", Color(1.0, 0.85, 0.5))
 
@@ -552,6 +577,7 @@ static func on_kill(m, sref: Dictionary) -> void:
 ## il Cronotone esiste solo dopo aver raccolto l'apparecchio caduto dall'ufo
 # --- SINGOLARITA': dal recupero dell'apparecchio alla liberazione del villaggio. 1 = aperta, si attende il tasto; 2 = potere attivo
 const SING := "sing"
+const FREEVILLAGE := "freevillage_musica"
 static var fx = null
 
 
@@ -577,12 +603,13 @@ static func glitch_level(m) -> float:
 static func start_sing(m) -> void:
 	flags(m)["sing_da"] = StoryClock.now(m)
 	flags(m)[SING] = 1
-	m.snd("roar")
+	m.snd2("singolarita_inizio", "roar")
 	m.shake(6.0)
 
 
 static func power_up(m) -> void:
 	flags(m)[SING] = 2
+	flags(m)[FREEVILLAGE] = Time.get_unix_time_from_system()      # parte la musica "freevillage" (audio/musica), fino alla sconfitta del Cavaliere Caduto
 	m.snd2("evento_powerup", "level")
 	m.shake(8.0)
 	m.burst(m.player.position, Color(1.0, 0.4, 1.0), 60, 140.0, 1.0)
@@ -601,12 +628,48 @@ static func _sing_clock(m) -> void:
 	flags(m)[SING] = 0
 	m.popup(m.player.position + Vector2(0, -34), "LA SINGOLARITA' SI CHIUDE", Color(1.0, 0.5, 1.0))
 	m.shake(6.0)
-	m.snd("roar")
+	m.snd2("singolarita_fine", "roar")
+
+
+## il villaggio anni Ottanta dura quanto la singolarita' e la cutscene di liberazione; poi tutto torna com'era in un lampo
+static func _sing80(m, s: int) -> void:
+	var f := flags(m)
+	if s == 2:
+		f["p80"] = true      # dal power up fino alla cutscene in prima persona dopo il capo: il villaggio e' anni Ottanta
+	if not bool(f.get("p80", false)):
+		Chrono.sing80 = false
+		return
+	Chrono.sing80 = true
+	if not bool(f.get(INV, false)):
+		return      # il villaggio non e' ancora liberato (il capo arriva dopo la singolarita', e resta anni Ottanta)
+	var sk = m.skin
+	var cutscene: bool = sk is W3DSkin and (sk as W3DSkin).cine != null and (sk as W3DSkin).cine.active
+	if lib_t >= 0.0 or cutscene:
+		return
+	f["p80"] = false
+	Chrono.sing80 = false
+	flash_screen(m, Color(1, 1, 1))
+
+
+## un lampo bianco a tutto schermo che svanisce
+static func flash_screen(m, col: Color) -> void:
+	var layer := CanvasLayer.new()
+	layer.layer = 120
+	var r := ColorRect.new()
+	r.set_anchors_preset(Control.PRESET_FULL_RECT)
+	r.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	r.color = Color(col.r, col.g, col.b, 1.0)
+	layer.add_child(r)
+	m.add_child(layer)
+	var tw: Tween = m.create_tween()
+	tw.tween_property(r, "color:a", 0.0, 0.8)
+	tw.tween_callback(layer.queue_free)
 
 
 static func _sing_update(m, dt: float) -> void:
 	_sing_clock(m)
 	var s := sing(m)
+	_sing80(m, s)
 	if s == 1:
 		if fx == null or not is_instance_valid(fx):
 			fx = SingFx.new()
@@ -696,9 +759,10 @@ static func update(m, dt: float) -> void:
 	if is_done(m, ESCAPE_INTRO) and not is_done(m, W3DCine.FLAG) and m.state == "play":
 		# l'ufo arriva dopo circa un minuto di cammino verso il villaggio, o subito se si arriva prima nei suoi pressi
 		ufo_wait += dt      # conta il tempo di gioco (non solo i passi: il rilevamento del movimento rallentava il conto)
-		var near_v: bool = m.player.position.distance_to(m.cell_pos(m.SEEDS[0])) < 40.0 * 16.0
+		var dv: float = m.player.position.distance_to(m.cell_pos(m.SEEDS[0]))
+		var near_v: bool = dv < 70.0 * 16.0      # a questa distanza da Vespra il rapimento parte SEMPRE, qualunque sia l'orologio
 		# il precarico del volo serve solo poco prima: tenerlo acceso per minuti pesava su tutto il gioco
-		var soon: bool = not StoryClock.on(m) or StoryClock.now(m) > StoryClock.due_at(m, "rapimento") - 40.0
+		var soon: bool = not StoryClock.on(m) or StoryClock.now(m) > StoryClock.due_at(m, "rapimento") - 40.0 or dv < 190.0 * 16.0
 		if soon and ufo_wait > 5.0 and ufo_wait - ufo_pre_t > 12.0 and m.skin is W3DSkin and (m.skin as W3DSkin).world_on:
 			ufo_pre_t = ufo_wait      # il precarico segue il percorso dalla posizione attuale, aggiornato ogni 12 s
 			(m.skin as W3DSkin).cine_prewarm()      # il terreno del volo si carica in background
@@ -716,7 +780,7 @@ static func update(m, dt: float) -> void:
 	if not f.get("inv_shown", false) and is_done(m, ESCAPE_INTRO):
 		f["inv_shown"] = true
 		m.say("IL VILLAGGIO E' STATO INVASO! IL FALO' E' SPENTO")
-		m.snd("roar")
+		m.snd2("villaggio_invaso", "roar")
 		m.shake(3.0)
 	if total - (f.get("inv_dead", []) as Array).size() <= 0 and (not StoryClock.on(m) or is_done(m, W3DCine.FLAG)):
 		complete_invasion(m)
@@ -724,6 +788,7 @@ static func update(m, dt: float) -> void:
 
 static func complete_invasion(m) -> void:
 	flags(m)[INV] = true
+	flags(m).erase(FREEVILLAGE)
 	m.persist[StoryClock.LIB_END] = StoryClock.now(m)      # da qui comincia il respiro (story_clock.gd)
 	if sing(m) > 0:
 		flags(m)[SING] = 0
@@ -752,7 +817,7 @@ static func _bell_update(m) -> void:
 		f["radura_fine"] = StoryClock.now(m)
 	elif StoryClock.now(m) - float(f["radura_fine"]) >= StoryClock.cfg("radura", "campana_dopo_secondi"):
 		f["campana_suonata"] = true
-		m.snd("roar")
+		m.snd2("campana_radura", "roar")
 		m.shake(4.0)
 		say_line(m, "UNA VOCE LONTANA", "LA CAMPANA DEI CONDANNATI SUONA DA SOLA, A NORD DEL VILLAGGIO.")
 

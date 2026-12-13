@@ -42,9 +42,8 @@ func _fire(lit: bool) -> W3DBuilder:
 	for k in 8:
 		var a := TAU * k / 8.0
 		o.rock(Vector3(cos(a) * 0.72, 0.1, sin(a) * 0.72), Vector3(0.28, 0.2, 0.28), Color(0.3, 0.3, 0.33), 0.2, 0.4, a)
-	if lit:
-		for row in [[0.35, 0.52, Color(1.0, 0.42, 0.08, 0.1)], [0.7, 0.36, Color(1.0, 0.66, 0.12, 0.08)], [1.0, 0.2, Color(1.0, 0.9, 0.45, 0.05)], [1.25, 0.1, Color(1.0, 0.95, 0.7, 0.03)]]:
-			o.box(Transform3D(Basis(Vector3.UP, 0.7), Vector3(0, row[0], 0)), Vector3(row[1], 0.34, row[1]), row[2], 0.08, 8)
+	if lit:      # solo la brace: la fiamma e' viva, la anima SidePlay (_flame)
+		o.rock(Vector3(0, 0.14, 0), Vector3(0.55, 0.14, 0.55), Color(1.0, 0.36, 0.06, 0.1), 0.2, 0.3, 0.4)
 	return o
 
 

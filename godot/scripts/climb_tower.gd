@@ -836,49 +836,51 @@ func _summit_event(what: String, x: float, z: float, value: int) -> void:
 	var at := Vector3(x, 8.0, z)
 	match what:
 		"boss_sveglia":      # un rintocco: la campana grande, appesa nel buio, si muove
+			main.snd2("gigowatt_sveglia", "")
 			shake = 0.5
 			_ring(0.42)
 		"boss_presa":        # la mano artiglia il tetto
 			summit.burst(rules.boss.hands[value] + Vector3(0, 2.0, 6.0), Color(0.52, 0.48, 0.52, 0.4), 30)
-			main.snd("slam")
+			main.snd2("gigowatt_" + what.trim_prefix("boss_"), "slam")
 			main.shake(9.0)
 			shake = 1.5
 		"boss_tira":         # le catene lo calano: le gambe si aprono e artigliano il bordo
 			summit.burst(Vector3(0, 2.0, -76.0), Color(0.45, 0.42, 0.46, 0.4), 24)
-			main.snd("slam")
+			main.snd2("gigowatt_" + what.trim_prefix("boss_"), "slam")
 			shake = 0.8
 			_ring(0.5)
 		"boss_urlo":
 			say("GIGOWATT SI DESTA")
-			main.snd("roar")
+			main.snd2("gigowatt_" + what.trim_prefix("boss_"), "roar")
 			main.shake(12.0)
 			shake = 2.0
 			_ring(0.38)
 		"boss_carica", "boss_carica_spazzata", "boss_carica_rintocco":
-			main.snd("page")
+			main.snd2("gigowatt_" + what.trim_prefix("boss_"), "page")
 		"boss_spazzata":
-			main.snd("swing")
+			main.snd2("gigowatt_" + what.trim_prefix("boss_"), "swing")
 			shake = 0.5
 		"boss_slam":
 			summit.burst(at, Color(0.65, 0.55, 0.7, 0.35), 26)
-			main.snd("slam")
+			main.snd2("gigowatt_" + what.trim_prefix("boss_"), "slam")
 			main.shake(8.0)
 			shake = 1.3
 		"boss_rintocco":
+			main.snd2("gigowatt_rintocco", "")
 			_ring(0.58)
 			main.shake(6.0)
 			shake = 0.9
 		"boss_aperto":       # si scarica: gli isolatori sono scoperti
 			_summit_text("GLI ISOLATORI!", rules.boss.shackle_pos(rules.boss.side) + Vector3(0, 30.0, 0))
-			main.snd("level")
+			main.snd2("gigowatt_" + what.trim_prefix("boss_"), "level")
 			shake = 1.2
 		"boss_fulmine":      # il tuono: sul tetto (value 1) o sull'asta
-			main.snd("slam")
+			main.snd2("gigowatt_" + what.trim_prefix("boss_"), "slam")
 			main.shake(10.0 if value == 1 else 7.0)
 			shake = 1.6 if value == 1 else 1.0
 		"boss_corto":        # rotti gli isolatori lo regge solo la corrente
 			say("LO REGGE SOLO LA CORRENTE")
-			main.snd("roar")
+			main.snd2("gigowatt_" + what.trim_prefix("boss_"), "roar")
 			main.shake(10.0)
 			shake = 1.5
 		"boss_colpito":
@@ -887,21 +889,22 @@ func _summit_event(what: String, x: float, z: float, value: int) -> void:
 				weak = rules.boss.face_pos() if value > 1 else rules.boss.shackle_pos(rules.boss.side)
 			summit.burst(weak, Color(0.9, 0.45, 0.75, 0.35), 9)
 			_summit_text("-%d" % value, weak + Vector3(0, 12.0, 8.0))
-			main.snd("hit")
+			main.snd2("gigowatt_" + what.trim_prefix("boss_"), "hit")
 		"boss_parato":
+			main.snd2("gigowatt_parato", "")
 			summit.burst(Vector3(x, value, z), Color(0.7, 0.68, 0.75, 0.3), 4)
 		"boss_manetta":
 			summit.burst(rules.boss.shackle_pos(value), Color(0.6, 0.95, 1.0, 0.2), 34)
 			say("UNA CATENA CEDE")
-			main.snd("slam")
+			main.snd2("gigowatt_" + what.trim_prefix("boss_"), "slam")
 			main.shake(10.0)
 			shake = 1.6
 		"boss_onda_furia":
-			main.snd("level")
+			main.snd2("gigowatt_" + what.trim_prefix("boss_"), "level")
 			shake = 0.7
 		"boss_furia":
 			say("GIGOWATT INFURIA")
-			main.snd("roar")
+			main.snd2("gigowatt_" + what.trim_prefix("boss_"), "roar")
 			main.shake(10.0)
 			shake = 1.5
 		"boss_morto":
@@ -909,7 +912,7 @@ func _summit_event(what: String, x: float, z: float, value: int) -> void:
 			main.player.add_souls(value)
 			_summit_text("+%d" % value, Vector3(0, 40.0, 0.0))
 			say("GIGOWATT PRECIPITA. PRENDI IL FULMINE")
-			main.snd("level")
+			main.snd2("gigowatt_" + what.trim_prefix("boss_"), "level")
 			main.shake(12.0)
 			shake = 2.0
 		"magia":
@@ -988,7 +991,7 @@ func _ladder_start() -> void:
 
 ## muove scala e Kilgore con i valori della scena: le regole sono ferme, qui si tocca solo dov'e' lui
 func _ladder_step(dt: float) -> void:
-	var u: float = rules.goal_u
+	var u: float = rules.goal_u + SCALA_OLTRE      # al centro della scala, non al sigillo
 	var floor_at: float = rules.floor_y(rules.top, u)
 	var drop := scala_nodo.get_node("Scala") as Node3D
 	var was := drop.position.y

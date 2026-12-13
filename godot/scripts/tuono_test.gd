@@ -4,6 +4,9 @@ extends RefCounted
 ## riepilogo. Con --tuonoboss parte dall'ultima piazza (da registrare con --write-movie). Non salva la partita.
 
 
+static var USED := {}
+
+
 static func run(m) -> void:
 	m.auto_doors = false
 	for i in 20:
@@ -77,6 +80,7 @@ static func run(m) -> void:
 			shot += 1
 		if film and n > 30 * 150:
 			break
+	print("TUONO mosse usate: ", USED, " colpi subiti: ", Tuono.hits_taken)
 	print("TUONO fotogrammi=%d piazza=%d fine=%s vinto=%s scatti=%s" % [n, t.arena, t.fine, bool(m.persist.get("tuono", false)), seen.keys()])
 	m.get_tree().quit()
 
@@ -90,7 +94,9 @@ static func _bot(m, t: Tuono, play: SidePlay, n: int) -> void:
 	for e: Tuono.Foe in t.foes:
 		if e.state != "morto" and (best == null or absf(e.f.x - t.hero.x) < absf(best.f.x - t.hero.x)):
 			best = e
-	var out := {"x": 1.0, "z": 0.0, "jump": false, "attack": false, "dodge": false, "spell1": false, "spell2": false}
+	var out := {"x": 1.0, "z": 0.0, "jump": false, "attack": false, "heavy": false, "dodge": false, "spell1": false, "spell2": false}
+	if t.hero.move != "":
+		USED[t.hero.move] = int(USED.get(t.hero.move, 0)) + 1
 	if best != null:
 		var dx: float = best.f.x - t.hero.x
 		out["x"] = signf(dx) if absf(dx) > 1.2 else (0.001 * signf(dx))
@@ -99,6 +105,16 @@ static func _bot(m, t: Tuono, play: SidePlay, n: int) -> void:
 			if signf(dx) != t.hero.face:
 				t.hero.face = signf(dx)
 			out["attack"] = n % 11 == 0
+			if n % 37 == 0:
+				out["heavy"] = true          # calcio, e col montante dietro
+			if n % 113 == 0:
+				out["attack"] = true         # insieme: la presa
+				out["heavy"] = true
+			if n % 83 == 0:
+				out["jump"] = true
+		if t.hero.h > 0.3 and n % 5 == 0:
+			out["heavy"] = n % 10 == 0       # in aria: volo o schianto
+			out["attack"] = n % 10 != 0
 		if best.state == "urlo":
 			out["z"] = 1.0 if t.z < 0.0 else -1.0
 		if t.foes.size() > 2 and p.mana > p.max_mana * 0.6 and n % 90 == 0:

@@ -97,7 +97,7 @@ func setup(skin) -> void:
 	snow = _particles(flake, _flat(Color(0.93, 0.96, 1.0, 0.9)), 900, 6.0, Vector3(22.0, 3.0, 18.0), Vector3(0.28, -1.0, 0.14), 28.0, 1.5, 2.8)
 	_make_wisps()
 	rain_snd = _sound("res://audio/meteo/pioggia.wav", -60.0)
-	thunder_snd = _sound("res://audio/meteo/tuono.wav", -6.0)
+	thunder_snd = _sound("res://audio/meteo/tuono.wav", -6.0 + _db_meteo("tuono"))
 
 
 func _flat(col: Color) -> StandardMaterial3D:
@@ -131,6 +131,22 @@ func _particles(mesh: Mesh, mat: Material, amount: int, life: float, box: Vector
 	p.visible = false
 	sk.vp.add_child(p)
 	return p
+
+
+static var _volumi_meteo: Dictionary = {}
+static var _volumi_meteo_letti := false
+
+
+## data/volumi.json: {"meteo": {"pioggia": -4.0, "tuono": 0.0}}
+static func _db_meteo(nome: String) -> float:
+	if not _volumi_meteo_letti:
+		_volumi_meteo_letti = true
+		var f := FileAccess.open("res://data/volumi.json", FileAccess.READ)
+		if f != null:
+			var j: Variant = JSON.parse_string(f.get_as_text())
+			if j is Dictionary and (j as Dictionary).get("meteo") is Dictionary:
+				_volumi_meteo = (j as Dictionary)["meteo"]
+	return float(_volumi_meteo.get(nome, 0.0))
 
 
 func _sound(path: String, vol: float) -> AudioStreamPlayer:
@@ -362,4 +378,5 @@ func _audio() -> void:
 		return
 	if not rain_snd.playing:
 		rain_snd.play()
-	rain_snd.volume_db = linear_to_db(loud * (0.34 if storm > 0.5 else 0.24))
+	# di base -6 dB rispetto a prima; si regola in data/volumi.json, sezione "meteo" (dB in piu' o in meno)
+	rain_snd.volume_db = linear_to_db(loud * (0.17 if storm > 0.5 else 0.12)) + _db_meteo("pioggia")

@@ -57,8 +57,16 @@ const MODELS := {
 	"batteria": "battery", "cuscino": "pillow", "lampadario": "chandelier", "aspirapolvere": "vacuum", "mattarello": "rolling",
 	"padella": "pan", "ferrostiro": "iron", "phon": "dryer", "chitarra": "guitar", "asta_selfie": "selfie", "candeliere": "candle",
 	"casco_moto": "helmet", "giubbotto": "jacket", "stivali": "boots", "skateboard": "skate", "secchio": "bucket", "caffe": "cup",
-	"energy": "can",
+	"energy": "can", "maschera_sub": "mask",
 }
+
+
+## la maschera da sub (Atto III, diventera' il visore): montatura gialla, vetro, cinghia e boccaglio
+static func m_mask(b: W3DBuilder, _id: String) -> void:
+	_b(b, Vector3(0, 0.32, 0.02), Vector3(0.95, 0.12, 0.1), Color(0.12, 0.12, 0.14))
+	_b(b, Vector3(0, 0.32, 0.08), Vector3(0.62, 0.36, 0.12), Color(0.9, 0.72, 0.15))
+	_b(b, Vector3(0, 0.33, 0.15), Vector3(0.48, 0.24, 0.04), Color(0.45, 0.72, 0.9))
+	_c(b, Vector3(0.36, 0.05, 0.1), 0.05, 0.05, 0.6, Color(0.15, 0.15, 0.17))
 
 
 static func m_generic(b: W3DBuilder, _id: String) -> void:

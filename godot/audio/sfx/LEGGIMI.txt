@@ -110,7 +110,7 @@ Piu' effetti uguali di seguito cambiano un po' tono ogni volta (variazione autom
 ---------
    evento_anomalia    comincia l'anomalia del giorno
    evento_eco         compare un eco del Cronotone
-   evento_powerup     scatta il power up
+   evento_powerup     scatta il power up (e apre la cutscene della liberazione)
 
 NOMI NUOVI
 ----------
@@ -120,3 +120,115 @@ Dimmi l'azione e la collego.
 
 GRIDO DELLE TRE FURIE
    uemando        il grido "UEMANDO'" nella cutscene delle Furie (se manca si sente un ruggito)
+
+CUTSCENE
+   conto_3        "TRE" del conto alla rovescia nella cutscene di Gigowatt
+   conto_2        "DUE" (0,7 secondi dopo)
+   conto_1        "UNO" (0,7 secondi dopo)
+   conto_fight    "FIGHT!" (0,7 secondi dopo, insieme al boato); 4 file separati, ognuno tagliato a filo
+   evento_powerup il power up, anche all'inizio della cutscene della liberazione del villaggio
+
+
+5) BOSS: UN SUONO PER OGNI MOSSA  (se il file manca suona il suono generico indicato a destra)
+------------------------------------------------------------------------------------------
+Colpo subito e morte dei boss normali restano colpo_<tipo> e morte_<tipo> (sezione 2).
+
+BOSS DEI DUNGEON (Carceriere, Falciatore, Impiccato, Madre delle melme, Gigante di ghiaccio, Colosso di brace, Gargoyle dei dungeon)
+   Questi sei boss condividono sei mosse e ognuno ha in piu' la sua mossa unica. Il nome e' <tipo>_<mossa>, per esempio boss_jailer_scatto.
+   Mosse comuni (generico: roar):
+     <tipo>_anello             anello di 14 colpi
+     <tipo>_ventaglio          ventaglio di colpi verso di te
+     <tipo>_scatto             scatto contro di te
+     <tipo>_pioggia            pioggia di cerchi di danno attorno a te
+     <tipo>_richiamo           richiama due scheletri
+     <tipo>_doppio_ventaglio   doppio ventaglio incrociato
+     <tipo>_fase               cambio di fase (FURIA)
+   Mossa unica di ciascuno:
+     boss_jailer_cariche        IL CARCERIERE: tre cariche di fila
+     boss_wraith_teletrasporto  IL FALCIATORE: compare alle tue spalle e lascia cerchi
+     boss_gargoyle_picchiata    GARGOYLE: picchiata sul giocatore
+     boss_hanged_corvi          L'IMPICCATO: evoca i corvi
+     boss_ooze_melme            MADRE DELLE MELME: melme piccole e pozze
+     boss_yeti_gelo             GIGANTE DI GHIACCIO: 16 colpi di gelo e onda
+     boss_forge_fiamme          COLOSSO DI BRACE: fila di fiamme
+
+IL BARONE ARACRON (il Gargoyle in fondo alla via, atto III)          generico
+     aracron_sputo             sputo d'acqua dalla bocca                  hit
+     aracron_onda              onda d'urto sul selciato                   hit
+     aracron_tubo_carica       un tubo si carica indietro                 (niente)
+     aracron_tubo_colpo        il tubo colpisce                           swing
+     aracron_colpito           qualunque colpo che lo prende (scintilla)  hit
+     aracron_tubo_rotto        un tubo distrutto                          slam
+     aracron_occhio_spento     un occhio spento                           slam
+     aracron_morte             muore                                      boom_big
+
+GIGOWATT (la vetta del campanile)
+     gigowatt_sveglia          un rintocco, la campana si muove           (niente)
+     gigowatt_presa            la mano artiglia il tetto                  slam
+     gigowatt_tira             le catene lo calano                        slam
+     gigowatt_urlo             si desta                                   roar
+     gigowatt_carica           prepara una carica                         page
+     gigowatt_carica_spazzata  prepara la spazzata                        page
+     gigowatt_carica_rintocco  prepara il rintocco                        page
+     gigowatt_spazzata         la spazzata                                swing
+     gigowatt_slam             il colpo a terra                           slam
+     gigowatt_rintocco         l'onda del rintocco                        (niente)
+     gigowatt_aperto           si scarica: isolatori scoperti             level
+     gigowatt_fulmine          il tuono sul tetto o sull'asta             slam
+     gigowatt_corto            rotti gli isolatori, lo regge la corrente  roar
+     gigowatt_colpito          un colpo che lo prende                     hit
+     gigowatt_parato           colpo parato                               (niente)
+     gigowatt_manetta          una catena cede                            slam
+     gigowatt_onda_furia       onda della furia                           level
+     gigowatt_furia            infuria                                    roar
+     gigowatt_morto            precipita                                  level
+
+TUONO (lo scontro nelle fonderie)
+     tuono_entrata             atterra all'inizio                         slam
+     tuono_fendente            fendente della spada (anche il rovescio)   swing
+     tuono_salto               capriola verso di te                       roll
+     tuono_atterraggio         atterra dopo la capriola                   slam
+     tuono_carica_onda         carica l'onda                              laser_charge
+     tuono_onda                lancia l'onda di fuoco                     boom_big
+     tuono_furia               sotto il 60% di vita                       roar
+     tuono_morte               si dissolve                                boom_big
+
+Non ancora separati: Pioggia (duello nella palude), Falciatore dello stealth e il boss d'attacco della scena a scorrimento.
+
+
+6) ZONE A TERRA (il pentacolo / cerchio che si illumina sotto i piedi)  -  UGUALI PER TUTTI I NEMICI E I BOSS
+----------------------------------------------------------------------------------------------------------
+   Qualunque cerchio di pericolo a terra (Carceriere, Falciatore, Madre delle melme, campioni, stregoni, il mondo...)
+   usa questi tre suoni, non quelli di chi li lancia. Se piu' cerchi nascono o scoppiano insieme suona una volta sola.
+   pentacolo_evoca     il cerchio compare (avviso che cresce)
+   pentacolo_scoppio   il cerchio scatta e fa danno
+   pentacolo_pozza     compare una pozza che resta e fa danno a intervalli (veleno, melma)
+   Il suono di chi lancia la mossa (per esempio boss_jailer_pioggia, sezione 5) parte comunque: lascialo breve
+   oppure toglilo se vuoi solo il suono del cerchio.
+
+7) EVENTI DELLA STORIA  (prima suonavano tutti "roar"; senza file suona il generico a destra)
+-------------------------------------------------------------------------------------------
+   fuggiasco_avviso    il paesano che corre ad avvisarti che il villaggio e' invaso   alarm  (era roar)
+   villaggio_invaso    compare il messaggio "il villaggio e' stato invaso"            roar
+   invasori_ondata     arriva una nuova ondata di invasori nel villaggio              roar
+   invasori_ultimi     gli ultimi invasori ti hanno fiutato                           roar
+   fienile_assalto     comincia l'assalto al fienile                                  roar
+   singolarita_inizio  si apre la singolarita'                                        roar
+   singolarita_fine    la singolarita' si chiude                                      roar
+   campana_radura      suona la campana dopo la Radura                                roar
+
+COLPO SUBITO DAI NEMICI (predefinito)
+  colpo_<tipo>   suono di quel nemico (es. colpo_rat, colpo_boss_jailer)
+  Se il file del nemico non esiste, tutti usano colpo_default (il suono predefinito, sostituiscilo per cambiarlo a tutti). Per cambiarne uno basta creare colpo_<tipo> (poi reimport).
+
+ROTTURA DEGLI OGGETTI DEL MONDO (se manca il file suona "kill")
+  rottura_legno      alberi, tronchi, ceppi, carri, bancarelle
+  rottura_molle      botti, casse, bare, tavoli, sedie, recinti di legno, cespugli, fieno, sacchi, ossa
+  rottura_pietra     lapidi, tombe, menhir, colonne, statue, pozzi, muri, rovine, cristalli
+  rottura_metallo    lampioni, recinti di ferro, incudini
+
+MORTE DEI NEMICI (predefinito)
+  morte_<tipo>   suono di quel nemico; se il file non esiste suona morte_default (uguale per tutti)
+  Oggi hanno un suono proprio solo morte_boss_jailer e morte_knight_fallen.
+
+Colpo subito: oggi esiste solo colpo_default (tutti i nemici). Aggiungi colpo_<tipo> per un nemico specifico.

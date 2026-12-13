@@ -28,6 +28,7 @@ static var routes: Array = []    # le ronde di partenza: [[punti], sfasamento], 
 static var gate := Vector2.ZERO  # dove si riparte
 static var center := Vector2.ZERO
 static var radius := 0.0         # fuori da qui la missione non c'e'
+static var where := ""           # l'area in cui e' cominciata (il mondo o l'interno del Sanatorio)
 static var has_box := false
 static var boxed := false
 static var visor := false
@@ -66,6 +67,7 @@ static func reset() -> void:
 static func begin(m, c: Vector2, start: Vector2, paths: Array, zone := 46.0 * 16.0) -> void:
 	reset()
 	on = true
+	where = m.area
 	center = c
 	gate = start
 	radius = zone
@@ -212,11 +214,16 @@ static func _overlay(m) -> void:
 	cl.move_child(_rect, 0)
 
 
+## nel parco del Sanatorio, di notte, la prima persona e' concessa (main.fpv_choice): davanti si vede molto piu' lontano
+static func fpv_ok(m) -> bool:
+	return on and alarm_t < 0.0 and fade > 0.5 and m.area == "world" and where == "world"
+
+
 # ------------------------------------------------------------------ ogni fotogramma
 static func step(m, dt: float) -> void:
 	if not on or m.player == null:
 		return
-	var inside: bool = m.area == "world" and m.player.position.distance_to(center) < radius
+	var inside: bool = m.area == where and m.player.position.distance_to(center) < radius
 	if inside:
 		m.day_t = 0.0                            # mezzanotte, finche' si e' qui
 	fade = move_toward(fade, 1.0 if inside else 0.0, dt * 1.5)
@@ -336,6 +343,9 @@ static func _clear(m, a: Vector2, b: Vector2) -> bool:
 static func alarm(m, at: Vector2) -> void:
 	if alarm_t >= 0.0:
 		return
+	if Rewind.use(m, "TI AVEVANO VISTO: L'APPARECCHIO RIAVVOLGE"):
+		_restart(m, false)      # le ronde tornano al loro giro, l'eroe a qualche secondo prima
+		return
 	alarm_t = 0.0
 	boxed = false
 	m.say("TI HANNO VISTO!")
@@ -356,17 +366,18 @@ static func alarm(m, at: Vector2) -> void:
 
 
 ## si riparte dal cancello, con le ronde rifatte da capo
-static func _restart(m) -> void:
+static func _restart(m, to_gate := true) -> void:
 	var keep := {"c": center, "g": gate, "r": routes, "z": radius, "b": has_box, "v": visor}
 	reset()
 	has_box = keep["b"]
 	visor = keep["v"]
 	begin(m, keep["c"], keep["g"], keep["r"], keep["z"])
+	if not to_gate:
+		return
 	m.player.position = gate
 	m.player.hp = maxf(m.player.hp, m.player.max_hp * 0.5)
-	if m.has_method("flash_fade"):
-		m.flash_fade()
-	m.say("DI NUOVO AL CANCELLO")
+	m.player.cam.reset_smoothing()
+	m.say("DI NUOVO AL CANCELLO" if m.area == "world" else "DI NUOVO ALL'INGRESSO")
 
 
 # ------------------------------------------------------------------ cassa, lanterne, buio
@@ -374,13 +385,21 @@ static func _box_step(m, _dt: float) -> void:
 	if alarm_t >= 0.0 or not has_box:
 		_show_box(m, false)
 		return
-	if m.prompt == "" and m.near_obj == null and m.state == "play":
+	if m.prompt == "" and m.near_obj == null and m.state == "play" and (boxed or _guard_near(m)):
 		var key: String = Keybinds.pad_text("interact") if m.use_pad else Keybinds.key_text("interact")
 		m.prompt = "%s  %s" % [key, "ESCI DALLA CASSA" if boxed else "NASCONDITI NELLA CASSA"]
 		if Input.is_action_just_pressed("interact"):
 			boxed = not boxed
 			m.snd("step")
 	_show_box(m, boxed)
+
+
+## la cassa si offre solo quando serve: una ronda a portata di cono (o ci si e' gia' dentro)
+static func _guard_near(m) -> bool:
+	for g: Dictionary in guards:
+		if is_instance_valid(g["e"]) and (g["e"] as Enemy).position.distance_to(m.player.position) < VIEW * 1.6:
+			return true
+	return false
 
 
 static func _show_box(m, show: bool) -> void:
@@ -454,10 +473,12 @@ static func _view(m) -> void:
 	if sk.cam != null and not sk.cam.is_position_behind(wp):
 		uv = sk.cam.unproject_position(wp) / Vector2(sk.vp.size)
 	var vs := Vector2(sk.vp.size)
+	if sk.fpv:            # in prima persona si guarda avanti: il cerchio sta al centro ed e' molto piu' largo
+		uv = Vector2(0.5, 0.55)
 	_mat.set_shader_parameter("eroe", uv)
 	_mat.set_shader_parameter("aspetto", vs.x / maxf(vs.y, 1.0))
+	_mat.set_shader_parameter("raggio", 0.42 if sk.fpv else 0.11)
+	_mat.set_shader_parameter("raggio_visore", 1.05 if sk.fpv else 0.42)
 	_mat.set_shader_parameter("visore", 1.0 if visor else 0.0)
 	_mat.set_shader_parameter("forza", fade)
-	_rect.visible = fade > 0.0 and not sk.fpv
-	if sk.fpv:
-		return
+	_rect.visible = fade > 0.0

@@ -12,18 +12,19 @@ const JUMP := 9.4
 const GRAVITY := 27.0
 const ROLL := 9.0
 const ARENE := [
-	{"at": 14.0, "gruppi": [["fabbro", "fabbro", "mantice"], ["mantice", "mantice", "fabbro", "fabbro"]]},
-	{"at": 32.0, "gruppi": [["fabbro", "fabbro", "fonditore"], ["mantice", "mantice", "mantice", "fabbro"], ["fabbro", "fabbro", "fonditore"]]},
-	{"at": 50.0, "gruppi": [["fabbro", "fabbro", "fabbro", "mantice"], ["fonditore", "mantice", "fabbro", "fabbro"]]},
+	{"at": 14.0, "gruppi": [["fabbro", "fabbro", "mantice", "mantice"], ["mantice", "mantice", "fabbro", "fabbro", "fonditore"]]},
+	{"at": 32.0, "gruppi": [["fabbro", "fabbro", "fonditore", "mantice"], ["mantice", "mantice", "mantice", "fabbro", "fabbro"], ["fabbro", "fabbro", "fonditore", "fonditore"]]},
+	{"at": 50.0, "gruppi": [["fabbro", "fabbro", "fabbro", "mantice", "mantice"], ["fonditore", "fonditore", "mantice", "fabbro", "fabbro"], ["fabbro", "fabbro", "fabbro", "fonditore", "mantice"]]},
 	{"at": 67.0, "gruppi": [], "boss": true},
 ]
 const HALF := 9.5                    # mezza piazza: finche' si combatte non se ne esce
 const TIPI := {
-	"fabbro": {"fig": "fabbro", "hp": 42.0, "vel": 1.6, "danno": 9.0, "reach": 1.35, "carica": 0.55, "pausa": 1.3, "size": 1.0},
-	"mantice": {"fig": "coboldo", "hp": 24.0, "vel": 3.0, "danno": 6.0, "reach": 1.15, "carica": 0.32, "pausa": 0.9, "size": 0.9},
-	"fonditore": {"fig": "adepto", "hp": 28.0, "vel": 1.5, "danno": 8.0, "reach": 7.0, "carica": 0.8, "pausa": 2.4, "size": 1.0},
+	"fabbro": {"fig": "fabbro", "hp": 55.0, "vel": 2.1, "danno": 13.0, "reach": 1.4, "carica": 0.45, "pausa": 0.9, "size": 1.0},
+	"mantice": {"fig": "coboldo", "hp": 30.0, "vel": 3.5, "danno": 9.0, "reach": 1.2, "carica": 0.28, "pausa": 0.6, "size": 0.9},
+	"fonditore": {"fig": "adepto", "hp": 34.0, "vel": 1.7, "danno": 11.0, "reach": 7.0, "carica": 0.65, "pausa": 1.7, "size": 1.0},
 }
-const BOSS_HP := 420.0
+const BOSS_HP := 760.0
+const POISE := 75.0                  # quanto danno regge prima di scomporsi
 const SPELL_COST := 0.3              # frazione del mana
 const DOWN_TIME := 2.6
 const META := "PORTA IL CUORE AL PONTE"
@@ -157,6 +158,7 @@ func setup(p: SidePlay) -> void:
 	hero = _figure(str(Disegni.CLASSI.get(str(p.main.player.cls), "eroe")), "KILGORE")
 	hero.x = start
 	_build_heart()
+	_build_lights()
 	heart_x = start - 2.0
 	_place(0.0)
 
@@ -171,6 +173,39 @@ func _figure(scene: String, nm: String) -> Duello.Fighter:
 			mat.set_shader_parameter("dramma", 1.25 if nm == "KILGORE" else 0.85)
 			mat.set_shader_parameter("filo", Vector3(4.0, 1.7, 0.5))
 	return f
+
+
+## chiaroscuro delle fonderie: piu' contrasto, meno luce ambiente e pozze di luce di forno che sfarfallano lungo la strada
+const FORGE_STEP := 15.0
+var forge_lights: Array[OmniLight3D] = []
+
+
+func _build_lights() -> void:
+	play.sk.photo(1.5, 0.78)
+	for i in 4:
+		var l := OmniLight3D.new()
+		l.light_color = Color(1.0, 0.5, 0.16) if i % 2 == 0 else Color(1.0, 0.38, 0.1)
+		l.light_energy = 33.0
+		l.omni_range = 13.0
+		l.shadow_enabled = i < 2
+		l.shadow_normal_bias = 2.0
+		l.shadow_bias = 0.3
+		play.sk.vp.add_child(l)
+		forge_lights.append(l)
+
+
+func _step_lights() -> void:
+	if forge_lights.is_empty():
+		return
+	var base := floorf(hero.x / FORGE_STEP)
+	for i in forge_lights.size():
+		var slot := (base + float(i) - 1.0) * FORGE_STEP + 7.0 + (i % 2) * 3.0
+		var l := forge_lights[i]
+		l.position = play.node_pos(slot, 2.4 + float(i % 3) * 0.8, 1.6)
+		l.light_energy = 28.0 + 10.0 * sin(clock * (7.0 + i * 1.7) + slot) + 4.0 * sin(clock * 23.0 + i)
+	# un freddo da dietro l'eroe, per staccarlo dal fondo rosso
+	var rim := forge_lights[0]
+	rim.light_color = Color(1.0, 0.5, 0.16)
 
 
 ## il carretto (scenes/scorrimento/carretto.tscn) col cuore del motore sopra (scenes/carico/cuore.tscn)
@@ -192,6 +227,11 @@ func _build_heart() -> void:
 
 
 func shutdown() -> void:
+	play.sk.photo(1.0, 1.0)
+	for l: OmniLight3D in forge_lights:
+		if is_instance_valid(l):
+			l.queue_free()
+	forge_lights.clear()
 	foes.clear()
 	things.clear()
 	fx.shutdown()
@@ -219,15 +259,16 @@ func boss() -> Foe:
 
 # ------------------------------------------------------------------ i comandi
 func _input() -> Dictionary:
-	var out := {"x": 0.0, "z": 0.0, "jump": false, "attack": false, "dodge": false, "spell1": false, "spell2": false}
+	var out := {"x": 0.0, "z": 0.0, "jump": false, "attack": false, "heavy": false, "dodge": false, "spell1": false, "spell2": false}
 	if play.use_auto:
 		out.merge(play.auto, true)
-		for k in ["jump", "attack", "dodge", "spell1", "spell2"]:
+		for k in ["jump", "attack", "heavy", "dodge", "spell1", "spell2"]:
 			play.auto[k] = false
 		return out
 	var p: Player = play.main.player
 	# la barra spaziatrice qui salta: non deve anche colpire
-	out["attack"] = (p.act("attack") and (Input.is_mouse_button_pressed(MOUSE_BUTTON_LEFT) or not Input.is_physical_key_pressed(KEY_SPACE))) or p.act("heavy")
+	out["attack"] = p.act("attack") and (Input.is_mouse_button_pressed(MOUSE_BUTTON_LEFT) or not Input.is_physical_key_pressed(KEY_SPACE))
+	out["heavy"] = p.act("heavy")
 	out["x"] = Input.get_axis("move_left", "move_right")
 	out["z"] = Input.get_axis("move_up", "move_down")
 	out["jump"] = play._jump_pressed()
@@ -241,6 +282,7 @@ func _input() -> Dictionary:
 func step(dt: float) -> void:
 	clock += dt
 	rig.clock = clock
+	_step_lights()
 	var p: Player = play.main.player
 	if fine != "":
 		fine_t -= dt
@@ -278,10 +320,15 @@ func _step_hero(dt: float, inp: Dictionary) -> void:
 	var air := f.h > 0.0 or f.vh > 0.0
 	if air:
 		f.vh -= GRAVITY * dt
+		if f.move == "schianto":
+			f.vh = 0.0 if f.t < 0.14 else minf(f.vh, float(Duello.MOVES["schianto"]["drop"]))
 		f.h = maxf(0.0, f.h + f.vh * dt)
 		if f.h <= 0.0:
 			f.vh = 0.0
 			if f.move == "volo":
+				f.move = ""
+			elif f.move == "schianto":
+				_hero_slam()
 				f.move = ""
 	f.vx = 0.0
 	if fine == "giu":
@@ -297,10 +344,17 @@ func _step_hero(dt: float, inp: Dictionary) -> void:
 			f.x += f.face * ROLL * dt * clampf(1.4 - f.t * 2.6, 0.2, 1.0)
 		elif m.has("hit"):
 			_hero_hits(m)
+		if f.move == "presa":
+			_hero_grab()
 		if inp.get("attack", false) and m.has("next") and f.t >= float(m.get("from", 0.1)):
 			_start(f, str(m["next"]))
 			play.main.snd("swing")
-		elif f.t >= float((m["k"] as Array).back()[0]):
+			fx.slash(f.x, z, f.face, f.move == "pugno2")
+		elif inp.get("heavy", false) and f.move == "calcio" and f.t >= 0.13:
+			_start(f, "montante")          # calcio e subito il montante
+			play.main.snd("swing")
+			fx.slash(f.x, z, f.face, true)
+		elif f.t >= float((m["k"] as Array).back()[0]) and f.move != "schianto":
 			f.move = ""
 	var free := f.move == "" or f.move == "volo"
 	if free:
@@ -324,9 +378,26 @@ func _step_hero(dt: float, inp: Dictionary) -> void:
 		_start(f, "scivola")
 		p.inv = maxf(p.inv, 0.38)
 		play.main.snd("roll")
-	elif inp.get("attack", false) and f.move == "":
-		_start(f, "volo" if f.h > 0.0 else "pugno1")
-		play.main.snd("swing")
+	elif f.move == "" or (f.move == "volo" and f.h > 0.4):
+		var att: bool = inp.get("attack", false)
+		var hvy: bool = inp.get("heavy", false)
+		if f.h > 0.0:
+			if hvy:
+				_start(f, "schianto")      # dall'alto: sospeso, poi giu' come un maglio
+				play.main.snd("swing")
+			elif att and f.move == "":
+				_start(f, "volo")
+				play.main.snd("swing")
+		elif att and hvy:
+			_start(f, "presa")
+			play.main.snd("swing")
+		elif att:
+			_start(f, "pugno1")
+			play.main.snd("swing")
+			fx.slash(f.x, z, f.face, false)
+		elif hvy:
+			_start(f, "calcio")
+			play.main.snd("swing")
 	for slot in 2:
 		if inp.get("spell%d" % (slot + 1), false):
 			_cast(slot)
@@ -346,15 +417,22 @@ func _start(f: Duello.Fighter, move: String) -> void:
 	f.hits = {}
 
 
+const HERO_DMG := {"pugno1": 11.0, "pugno2": 12.0, "bastone": 20.0, "calcio": 15.0, "montante": 17.0, "volo": 13.0, "schianto": 22.0}
+const HERO_KNOCK := ["bastone", "montante", "schianto"]       # mandano a terra gli scagnozzi
+
+
 func _hero_hits(m: Dictionary) -> void:
+	if m.get("grab", false):
+		return
 	var live := false
 	for w: Array in m["hit"]:
 		if hero.t >= float(w[0]) and hero.t <= float(w[1]):
 			live = true
 	if not live:
 		return
-	var heavy: bool = m.get("heavy", false) or hero.move == "volo"
-	var dmg: float = {"pugno1": 11.0, "pugno2": 11.0, "bastone": 21.0, "volo": 16.0}.get(hero.move, 10.0)
+	var move := hero.move
+	var heavy: bool = HERO_KNOCK.has(move)
+	var dmg: float = HERO_DMG.get(move, 10.0)
 	for e: Foe in foes:
 		if hero.hits.has(e):
 			continue
@@ -362,11 +440,54 @@ func _hero_hits(m: Dictionary) -> void:
 		var reach: float = float(m["reach"]) + (0.35 if e.kind == "tuono" else 0.1)
 		if dx > -0.3 and dx < reach and absf(e.z - z) < 0.6 and absf(e.f.h - hero.h) < 1.7:
 			hero.hits[e] = true
-			if _hurt_foe(e, dmg, hero.face * 4.0, heavy):
+			if _hurt_foe(e, dmg, hero.face * float(m.get("push", 4.0)), heavy):
 				hit_stop = float(m.get("stop", 0.06))
-				play.shake = maxf(play.shake, 0.5 if heavy else 0.2)
+				play.shake = maxf(play.shake, 0.55 if heavy else 0.22)
 				var p: Player = play.main.player
 				p.mana = minf(p.max_mana, p.mana + p.max_mana * 0.03)
+				if e.state == "giu" and e.kind != "tuono":
+					# i colpi pesanti mandano lo scagnozzo in aria e lo fanno strisciare: il montante lo lancia in alto
+					e.f.vh = 12.5 if move == "montante" else (9.0 if move == "schianto" else 7.5)
+					e.vx = hero.face * (1.2 if move == "montante" else 5.5)
+					play.burst(e.f.x, 1.0, Color(0.9, 0.85, 0.75, 0.3), 5, 0.8, 0.1)
+				elif move == "calcio" or move == "pugno2":
+					play.burst(e.f.x, 1.2, Color(0.9, 0.85, 0.75, 0.3), 4, 0.7, 0.09)
+
+
+## la presa: chi sta davanti e' afferrato e scagliato lontano (Tuono regge e non si lascia prendere)
+func _hero_grab() -> void:
+	if hero.t < 0.07 or hero.t > 0.13:
+		return
+	for e: Foe in foes:
+		if hero.hits.has(e) or e.kind == "tuono" or e.state in ["giu", "morto", "entra"]:
+			continue
+		var dx := (e.f.x - hero.x) * hero.face
+		if dx > -0.3 and dx < 1.5 and absf(e.z - z) < 0.6 and e.f.h < 1.0:
+			hero.hits[e] = true
+			_hurt_foe(e, 18.0, hero.face * 9.0, true)
+			e.f.vh = 8.5
+			e.vx = hero.face * 9.0
+			hit_stop = 0.12
+			play.shake = maxf(play.shake, 0.9)
+			play.burst(e.f.x, 1.0, Color(0.9, 0.85, 0.75, 0.3), 8, 1.0, 0.12)
+			return
+
+
+## lo schianto tocca terra: un'onda attorno all'eroe che scaglia via chi e' vicino
+func _hero_slam() -> void:
+	play.shake = maxf(play.shake, 1.1)
+	play.main.snd("slam")
+	play.burst(hero.x, 0.3, Color(0.7, 0.65, 0.6, 0.3), 10, 1.2, 0.14)
+	play.burst(hero.x, 0.2, Color(0.4, 0.3, 0.22), 10, 1.2, 0.16)
+	for e: Foe in foes:
+		if e.state in ["giu", "morto", "entra", "salto"]:
+			continue
+		if absf(e.f.x - hero.x) < 2.3 and absf(e.z - z) < 1.0 and e.f.h < 0.8:
+			var away := 1.0 if e.f.x >= hero.x else -1.0
+			_hurt_foe(e, 14.0 if e.kind != "tuono" else 12.0, away * 6.0, e.kind != "tuono")
+			if e.state == "giu":
+				e.f.vh = 9.0
+				e.vx = away * 5.0
 
 
 func _hurt_foe(e: Foe, dmg: float, push: float, knock: bool) -> bool:
@@ -378,15 +499,15 @@ func _hurt_foe(e: Foe, dmg: float, push: float, knock: bool) -> bool:
 	play.burst(f.x, f.h + 1.2, Color(1.0, 0.9, 0.6, 0.3), 4, 0.7, 0.09)
 	play.main.snd("hit")
 	if e.kind == "tuono":
-		e.hurt_sum += dmg
-		if f.hp > 0.0 and e.hurt_sum < 55.0 and not knock:
-			return true                      # regge: si scompone solo ogni tanto
+		e.hurt_sum += dmg * (1.4 if knock else 1.0)
+		if f.hp > 0.0 and e.hurt_sum < POISE:
+			return true                      # regge: si scompone solo dopo una serie di colpi
 		e.hurt_sum = 0.0
-		if f.hp > 0.0 and not knock:
+		if f.hp > 0.0:
 			_rest_move(e)
 			e.state = "male"
-			e.t = 0.22
-			f.stun = 0.22
+			e.t = 0.4
+			f.stun = 0.4
 			return true
 	_rest_move(e)
 	if f.hp <= 0.0 or knock:
@@ -410,15 +531,19 @@ func _rest_move(e: Foe) -> void:
 	e.spin = 0.0
 
 
+static var hits_taken := 0
+
+
 func _hurt_hero(dmg: float, from_x: float) -> void:
 	var p: Player = play.main.player
 	if p.inv > 0.0 or fine != "":
 		return
+	hits_taken += 1
 	p.hp = maxf(1.0 if p.hp > dmg * p.max_hp / 100.0 else 0.0, p.hp - dmg * p.max_hp / 100.0)
-	p.inv = 0.8
+	p.inv = 0.6
 	p.drink_t = 0.0
 	hero.flash = 0.25
-	hero.stun = 0.28
+	hero.stun = 0.34
 	hero.react = "colpito"
 	_rest_move_hero()
 	hero.x += -0.5 if hero.x < from_x else 0.5
@@ -701,13 +826,13 @@ func _step_grunt(e: Foe, dt: float) -> void:
 	var tx: float = bx - f.face * (6.0 if thrower else float(d["reach"]) - 0.2)
 	var tz := bz
 	# pochi alla volta addosso: gli altri girano attorno
-	if busy >= 2 and not thrower:
+	if busy >= 3 and not thrower:
 		tx = bx - f.face * 3.0
 		tz = bz + (1.1 if e.get_instance_id() % 2 == 0 else -1.1)
 	# mai fuori dalla piazza: la' non lo si potrebbe raggiungere
 	tx = clampf(tx, arena_x() - HALF + 0.6, arena_x() + HALF - 0.6)
 	_walk_to(e, tx, tz, float(d["vel"]), dt)
-	if e.t <= 0.0 and absf(e.z - bz) < 0.45 and absf(dx) < float(d["reach"]) + 0.1 and (busy < 2 or thrower):
+	if e.t <= 0.0 and absf(e.z - bz) < 0.45 and absf(dx) < float(d["reach"]) + 0.1 and (busy < 3 or thrower):
 		e.state = "carica"
 		e.t = d["carica"]
 		e.struck = false
@@ -720,11 +845,11 @@ func _step_grunt(e: Foe, dt: float) -> void:
 func _step_boss(e: Foe, dt: float) -> void:
 	var f := e.f
 	var dx := hero.x - f.x
-	var angry := f.hp < f.max_hp * 0.5
+	var angry := f.hp < f.max_hp * 0.6
 	if angry and not e.angry:
 		e.angry = true
 		play.shake = 1.4
-		play.main.snd("roar")
+		play.main.snd2("tuono_furia", "roar")
 		fx.shock(f.x, e.z, 0.7)
 		fx.strike(f.x, e.z)
 		_spawn("fabbro", 1.0, 0)
@@ -736,7 +861,7 @@ func _step_boss(e: Foe, dt: float) -> void:
 			if e.spin > 0.0:
 				fx.shock(f.x, e.z)          # tocca terra: solo scena, non colpisce
 				play.shake = 1.5
-				play.main.snd("slam")
+				play.main.snd2("tuono_entrata", "slam")
 			e.spin = 0.0
 		if e.t <= 0.0 and f.h <= 0.0:
 			e.state = "va"
@@ -749,14 +874,14 @@ func _step_boss(e: Foe, dt: float) -> void:
 	match e.state:
 		"va":
 			f.face = 1.0 if dx > 0.0 else -1.0
-			_walk_to(e, hero.x - f.face * 1.4, z, 2.8 if angry else 2.2, dt)
+			_walk_to(e, hero.x - f.face * 1.4, z, 3.4 if angry else 2.7, dt)
 			if e.t > 0.0:
 				return
 			var r := randf()
 			if absf(dx) < 2.0 and absf(e.z - z) < 0.6 and r < 0.6:
 				e.state = "lama"
-				e.t = 0.42 if angry else 0.55
-				e.hits_left = 3 if angry else 2
+				e.t = 0.3 if angry else 0.42
+				e.hits_left = 4 if angry else 3
 				e.struck = false
 				_start(f, "taglio")
 			elif r < 0.8:
@@ -769,13 +894,13 @@ func _step_boss(e: Foe, dt: float) -> void:
 				e.vx = (e.land.x - f.x) / air
 				fx.landing(e.land.x, e.land.y, air)
 				fx.spin(e)
-				play.main.snd("roll")
+				play.main.snd2("tuono_salto", "roll")
 			else:
 				e.state = "urlo"
-				e.t = 0.75 if angry else 0.95
+				e.t = 0.6 if angry else 0.8
 				_start(f, "lame")
 				fx.charge(e, e.t)
-				play.main.snd("laser_charge")
+				play.main.snd2("tuono_carica_onda", "laser_charge")
 		"lama":
 			var hold := 0.24 if f.move == "taglio" else 0.13
 			if e.t > 0.0:
@@ -784,10 +909,10 @@ func _step_boss(e: Foe, dt: float) -> void:
 			f.t += dt
 			if not e.struck and f.t >= hold + 0.05:
 				e.struck = true
-				play.main.snd("swing")
+				play.main.snd2("tuono_fendente", "swing")
 				fx.slash(f.x, e.z, f.face, f.move == "rovescio")
 				if absf(dx) < 2.2 and dx * f.face > -0.3 and absf(e.z - z) < 0.65 and hero.h < 1.3:
-					_hurt_hero(13.0, f.x)
+					_hurt_hero(17.0 if angry else 14.0, f.x)
 			if f.t >= hold + 0.16:
 				e.hits_left -= 1
 				if e.hits_left > 0:
@@ -798,25 +923,27 @@ func _step_boss(e: Foe, dt: float) -> void:
 				else:
 					f.move = ""
 					e.state = "fiato"
-					e.t = 0.7 if angry else 1.0
+					e.t = 0.4 if angry else 0.6
+					if randf() < 0.4:
+						e.t = 0.05          # a volte nessuna pausa: dal fendente subito alla capriola
 		"urlo":
 			if e.t > 0.0:
 				f.t = 0.38
 				return
 			f.t += dt
 			if f.move != "" and f.t >= 0.46:
-				var wave := {"kind": "onda", "x": f.x + f.face * 0.8, "z": e.z, "v": f.face * 11.0, "from": f.x, "done": false}
+				var wave := {"kind": "onda", "x": f.x + f.face * 0.8, "z": e.z, "v": f.face * 13.0, "from": f.x, "done": false}
 				things.append(wave)
 				fx.wave(wave, f.face)
 				play.shake = 1.2
-				play.main.snd("boom_big")
+				play.main.snd2("tuono_onda", "boom_big")
 				f.move = ""
 				e.state = "fiato"
-				e.t = 1.1
+				e.t = 0.75
 		"fiato":
 			if e.t <= 0.0:
 				e.state = "va"
-				e.t = 0.35 if angry else 0.8
+				e.t = 0.2 if angry else 0.45
 
 
 func _land(e: Foe) -> void:
@@ -824,7 +951,7 @@ func _land(e: Foe) -> void:
 	e.state = "fiato"
 	e.t = 0.9
 	play.shake = 1.5
-	play.main.snd("slam")
+	play.main.snd2("tuono_atterraggio", "slam")
 	play.burst(e.f.x, 0.2, Color(0.2, 0.16, 0.13), 8, 1.2, 0.16)
 	fx.shock(e.f.x, e.z)
 	things.append({"kind": "anello", "x": e.f.x, "z": e.z, "r": 0.5, "done": false})
@@ -834,7 +961,7 @@ func _boss_falls(e: Foe) -> void:
 	fine = "vinto"
 	fine_t = 3.2
 	play.shake = 2.0
-	play.main.snd("boom_big")
+	play.main.snd2("tuono_morte", "boom_big")
 	fx.shock(e.f.x, e.z, 1.2)
 	for i in 5:
 		fx.strike(e.f.x + randf_range(-1.2, 1.2), e.z, i * 0.28)

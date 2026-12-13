@@ -194,7 +194,7 @@ func _place(key: String, s: Dictionary) -> void:
 	var p: Vector2 = s["p"]
 	if bool(s["hide"]):
 		sk.ed_hide_keys[_hide_key(p)] = true
-		sk._rebuild_world_chunk(s["chunk"])
+		sk.pending_rebuild[s["chunk"]] = true      # a coda: un blocco per fotogramma, senza doppioni (niente blocco del gioco)
 	var w: Vector2 = p + (sk.world_off as Vector2)
 	var rec := {"nodes": [], "cols": [], "lamp": Vector4.ZERO, "chunk_id": 0}
 	var yaw: float = s["yaw"]
@@ -238,7 +238,7 @@ func _keep(key: String, s: Dictionary) -> void:
 		var hk := _hide_key(s["p"])
 		if not sk.ed_hide_keys.has(hk):
 			sk.ed_hide_keys[hk] = true
-			sk._rebuild_world_chunk(s["chunk"])
+			sk.pending_rebuild[s["chunk"]] = true      # a coda: un blocco per fotogramma, senza doppioni (niente blocco del gioco)
 	var rec: Dictionary = live[key]
 	var lv: Vector4 = rec["lamp"]
 	if lv == Vector4.ZERO or not sk.chunks.has(s["chunk"]):
@@ -265,7 +265,7 @@ func _remove(key: String, restore: bool) -> void:
 		if sk.chunks.has(s["chunk"]):
 			var ch: Dictionary = sk.chunks[s["chunk"]]
 			(ch["lamps"] as Array).erase(rec["lamp"])
-			sk._rebuild_world_chunk(s["chunk"])
+			sk.pending_rebuild[s["chunk"]] = true      # a coda: un blocco per fotogramma, senza doppioni (niente blocco del gioco)
 
 
 func clear() -> void:

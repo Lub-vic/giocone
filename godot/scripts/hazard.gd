@@ -18,6 +18,17 @@ var fired := false
 const BAYER := [[0, 8, 2, 10], [12, 4, 14, 6], [3, 11, 1, 9], [15, 7, 13, 5]]
 const OUTL := Color(0.05, 0.02, 0.06, 0.9)
 static var _tex := {}
+static var _ultimo := {}     # suono -> istante dell'ultima volta: piu' cerchi insieme fanno un solo suono
+
+
+## suono comune a tutte le zone a terra, di qualunque nemico o boss: audio/sfx/pentacolo_*.mp3 (vedi LEGGIMI)
+## se i cerchi nascono o scoppiano insieme (pioggia di cerchi) il suono parte una volta sola
+func _suono(nome: String) -> void:
+	var ora := Time.get_ticks_msec()
+	if ora - int(_ultimo.get(nome, -9999)) < 350:
+		return
+	_ultimo[nome] = ora
+	main.snd2(nome, "")
 
 
 func setup(m, r: float, dl: float, lf: float, d: float, tk: float, c: Color, sl := 0.0) -> void:
@@ -29,6 +40,8 @@ func setup(m, r: float, dl: float, lf: float, d: float, tk: float, c: Color, sl 
 	tick = tk
 	col = c
 	slow = sl
+	if d > 0.0:
+		_suono("pentacolo_pozza" if tk > 0.0 else "pentacolo_evoca")
 
 
 func _process(dt: float) -> void:
@@ -42,6 +55,8 @@ func _process(dt: float) -> void:
 		if not fired:
 			fired = true
 			_check()
+			if dmg > 0.0:
+				_suono("pentacolo_scoppio")
 			main.burst(position, col, 14, 40.0, 0.4)
 	else:
 		tick_t -= dt
