@@ -553,13 +553,22 @@ func _emitter(col0: Color, col1: Color, amount: int, life: float, vmin: float, v
 	sm.height = 1.0
 	sm.radial_segments = 10
 	sm.rings = 5
-	sm.material = _glow(Color.WHITE, add)
+	# il colore sta nel materiale, uguale per tutte le particelle, e la dissolvenza e' la dimensione: niente colore per singola particella
+	# (su certe schede quel colore arrivava sbagliato e le particelle diventavano sfere enormi rosse, verdi, blu, magenta)
+	var pm := _glow(col0, add)
+	pm.vertex_color_use_as_albedo = false
+	sm.material = pm
 	p.mesh = sm
-	var g := Gradient.new()
-	g.set_color(0, col0)
-	g.set_color(1, col1)
-	p.color_ramp = g
+	p.set_meta("col0", col0)
+	var crv := Curve.new()
+	crv.add_point(Vector2(0.0, 1.0))
+	crv.add_point(Vector2(0.55, 0.8))
+	crv.add_point(Vector2(1.0, 0.0))
+	p.scale_amount_curve = crv
 	p.emitting = false
+	# acceso solo quando emette: un emettitore spento ma visibile ha il buffer di istanze non inizializzato, e su certe schede
+	# disegna spazzatura (sfere enormi gialle, rosse, magenta, verdi)
+	p.visible = false
 	return p
 
 
@@ -577,7 +586,8 @@ static func soften(e: CPUParticles3D, add: bool, grow: float) -> void:
 	m.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
 	m.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
 	m.blend_mode = BaseMaterial3D.BLEND_MODE_ADD if add else BaseMaterial3D.BLEND_MODE_MIX
-	m.vertex_color_use_as_albedo = true
+	m.vertex_color_use_as_albedo = false
+	m.albedo_color = e.get_meta("col0", Color.WHITE)
 	m.albedo_texture = tx
 	m.billboard_mode = BaseMaterial3D.BILLBOARD_PARTICLES
 	m.billboard_keep_scale = true
@@ -973,6 +983,7 @@ func _segni_armi(m: ShaderMaterial) -> void:
 					punto.add_child(_emitter(Color(0.03, 0.028, 0.028, 0.5), Color(0.09, 0.09, 0.1, 0.0), 16, 1.8, 0.6, 1.2, 0.1, 0.42, false, 1.3))
 					punto.add_child(_emitter(Color(1.0, 0.7, 0.25, 1.0), Color(1.0, 0.2, 0.0, 0.0), 10, 0.55, 1.5, 3.5, 0.09, 0.03, true, -6.0))
 					for getto: CPUParticles3D in punto.get_children():
+						getto.visible = true
 						getto.emitting = true
 			return
 
@@ -1005,7 +1016,10 @@ func _fx(T: float) -> void:
 		for f in ["smoke", "fire"]:
 			var e: Node = (acts[n] as Node).get_node_or_null(f)
 			if e != null:
-				(e as CPUParticles3D).emitting = bool(st.get(n + "/" + f, false)) and (acts[n] as Node3D).visible
+				var acceso: bool = bool(st.get(n + "/" + f, false)) and (acts[n] as Node3D).visible
+				(e as CPUParticles3D).emitting = acceso
+				if acceso:
+					(e as CPUParticles3D).visible = true
 
 
 func _env(T: float) -> void:
@@ -1178,6 +1192,7 @@ func explosion3d(p: Vector3, n: int, label: String = "CinematicExplosion", size_
 			_expl_pool.append(use)
 	for em: CPUParticles3D in [use["fire"], use["smoke"]]:
 		em.position = p
+		em.visible = true
 		em.restart()
 		em.emitting = true
 	use["free"] = now + 4200

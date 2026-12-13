@@ -245,6 +245,8 @@ func _build() -> void:
 	embers = root.get_node("Braci")
 	inflow = root.get_node("Afflusso")
 	puff_tex = ((smoke.mesh as QuadMesh).material as StandardMaterial3D).albedo_texture
+	for spenti: CPUParticles3D in [smoke, fire, embers, inflow]:
+		spenti.visible = false      # accesi solo quando emettono (vedi w3d_cine._emitter)
 
 	# pietre e zolle che si staccano da terra
 	var rock_mat := StandardMaterial3D.new()
@@ -270,7 +272,8 @@ func _puffs(col0: Color, col1: Color, amount: int, life: float, vmin: float, vma
 	var e := fx_helper._emitter(col0, col1, amount, life, vmin, vmax, s0, s1, add, grav)
 	var q := QuadMesh.new()
 	q.size = Vector2(1, 1)
-	var m := _add_mat(Color.WHITE, puff_tex)
+	var m := _add_mat(col0, puff_tex)
+	m.vertex_color_use_as_albedo = false      # colore fisso nel materiale (vedi w3d_cine._emitter)
 	if not add:
 		m.blend_mode = BaseMaterial3D.BLEND_MODE_MIX
 	m.billboard_mode = BaseMaterial3D.BILLBOARD_PARTICLES
@@ -289,7 +292,9 @@ func _sparks(col0: Color, col1: Color, amount: int, life: float, vmin: float, vm
 	var e := fx_helper._emitter(col0, col1, amount, life, vmin, vmax, 0.5, 1.2, true, grav)
 	var bm := BoxMesh.new()
 	bm.size = Vector3(0.05, 0.55, 0.05)
-	bm.material = _add_mat(Color.WHITE)
+	var bmat := _add_mat(col0)
+	bmat.vertex_color_use_as_albedo = false
+	bm.material = bmat
 	e.mesh = bm
 	e.particle_flag_align_y = true
 	e.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
@@ -299,6 +304,7 @@ func _sparks(col0: Color, col1: Color, amount: int, life: float, vmin: float, vm
 
 func _burst(e: CPUParticles3D, p: Vector3) -> void:
 	e.position = p
+	e.visible = true
 	e.one_shot = true
 	e.explosiveness = 0.95
 	e.spread = 180.0
@@ -753,11 +759,17 @@ func apply(T: float, dt: float) -> void:
 	fire.position = uv + Vector3(-1.1, 0.2, 1.3)
 	smoke.emitting = float(ux.get("fumo", 0.0)) > 0.5
 	fire.emitting = float(ux.get("fuoco", 0.0)) > 0.5
+	if smoke.emitting:
+		smoke.visible = true
+	if fire.emitting:
+		fire.visible = true
 	inflow.position = home
 	inflow.emitting = float(ux.get("luce_risucchiata", 0.0)) > 0.5
 	inflow.visible = inflow.emitting
 	embers.position = home + Vector3(0, -3.0, 0)
 	embers.emitting = float(ux.get("braci", 0.0)) > 0.5
+	if embers.emitting:
+		embers.visible = true
 	_finish_frame(float(cl.get("impronta", 0.0)), dt)
 
 
