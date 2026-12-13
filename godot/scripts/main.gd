@@ -1843,7 +1843,7 @@ func world_strike(pos: Vector2, face: Vector2, reach: float, arc: float, mult: f
 		left -= damage
 	var cp := Vector2(bc) * Game.TS + Vector2(8, 8)
 	burst(cp, Destruct.COL[mat], 6, 38.0, 0.35)
-	snd("hit")
+	snd2("urto_" + mat, "hit")      # urto_legno / urto_molle / urto_pietra / urto_metallo
 	shake(1.2)
 	var now := Time.get_ticks_msec() / 1000.0
 	if not rolling and (p == null or not p.dlight) and e < 0.3 and now > dest_warn_t:

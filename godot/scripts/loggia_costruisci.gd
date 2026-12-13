@@ -1,5 +1,6 @@
 extends SceneTree
 ## crea scenes/loggia/cutscene.tscn (rilanciarlo cancella i ritocchi fatti in Godot):
+## DOPO aver rilanciato questo vanno rilanciati loggia_puntate.gd e loggia_atmosfera.gd (ambiente, pavimento lucido, tende a due file, polvere).
 ##   Godot --headless --path godot --script res://scripts/loggia_costruisci.gd
 ## Due luoghi nella stessa regia: il TELEVISORE a tubo che respira, solo, nel buio (origine della scena, guarda verso +Z),
 ## e la STANZA ROSSA della Loggia Nera (gruppo "Stanza", 300 m sopra, fuori dalla vista del mondo).

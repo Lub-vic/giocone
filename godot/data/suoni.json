@@ -1,0 +1,842 @@
+{
+ "nemici": {
+  "colpo": {
+   "prefisso": "colpo_",
+   "predefinito": "colpo_default",
+   "desc": "nemico colpito"
+  },
+  "morte": {
+   "prefisso": "morte_",
+   "predefinito": "morte_default",
+   "desc": "nemico muore"
+  }
+ },
+ "categorie": [
+  {
+   "id": "generici",
+   "titolo": "Effetti generici",
+   "voci": [
+    {
+     "nome": "swing",
+     "desc": "fendente / colpo d'arma, schivata a vuoto",
+     "riserva": ""
+    },
+    {
+     "nome": "shot",
+     "desc": "sparo (arco, balestra, arma da fuoco)",
+     "riserva": ""
+    },
+    {
+     "nome": "cock",
+     "desc": "armare l'arma, ricarica",
+     "riserva": ""
+    },
+    {
+     "nome": "hit",
+     "desc": "colpo a segno su un nemico",
+     "riserva": ""
+    },
+    {
+     "nome": "slam",
+     "desc": "botta pesante, impatto, porta, pugno a terra",
+     "riserva": ""
+    },
+    {
+     "nome": "roll",
+     "desc": "rotolata di schivata",
+     "riserva": ""
+    },
+    {
+     "nome": "hurt",
+     "desc": "l'eroe viene ferito",
+     "riserva": ""
+    },
+    {
+     "nome": "kill",
+     "desc": "un nemico muore",
+     "riserva": ""
+    },
+    {
+     "nome": "death",
+     "desc": "l'eroe muore",
+     "riserva": ""
+    },
+    {
+     "nome": "soul",
+     "desc": "raccolta di un'anima",
+     "riserva": ""
+    },
+    {
+     "nome": "level",
+     "desc": "salita di livello, ricompensa, conferma importante",
+     "riserva": ""
+    },
+    {
+     "nome": "bonfire",
+     "desc": "falo' acceso / riposo",
+     "riserva": ""
+    },
+    {
+     "nome": "drink",
+     "desc": "bere una pozione",
+     "riserva": ""
+    },
+    {
+     "nome": "roar",
+     "desc": "ruggito di nemico o boss, inizio di un evento",
+     "riserva": ""
+    },
+    {
+     "nome": "laser_charge",
+     "desc": "carica del raggio",
+     "riserva": ""
+    },
+    {
+     "nome": "laser",
+     "desc": "raggio in corso",
+     "riserva": ""
+    },
+    {
+     "nome": "page",
+     "desc": "pagina, menu, dialogo, scelta",
+     "riserva": ""
+    },
+    {
+     "nome": "buy",
+     "desc": "acquisto / baratto",
+     "riserva": ""
+    },
+    {
+     "nome": "thunder",
+     "desc": "tuono",
+     "riserva": ""
+    },
+    {
+     "nome": "boom_big",
+     "desc": "grande esplosione",
+     "riserva": ""
+    },
+    {
+     "nome": "zap",
+     "desc": "scarica elettrica",
+     "riserva": ""
+    },
+    {
+     "nome": "rumble",
+     "desc": "rombo cupo / terremoto",
+     "riserva": ""
+    },
+    {
+     "nome": "time_open",
+     "desc": "apertura di una frattura del tempo",
+     "riserva": ""
+    },
+    {
+     "nome": "time_suck",
+     "desc": "risucchio temporale",
+     "riserva": ""
+    },
+    {
+     "nome": "rewind",
+     "desc": "riavvolgimento del tempo",
+     "riserva": ""
+    },
+    {
+     "nome": "searchlight",
+     "desc": "faro di ricerca",
+     "riserva": ""
+    },
+    {
+     "nome": "alarm",
+     "desc": "allarme",
+     "riserva": ""
+    }
+   ]
+  },
+  {
+   "id": "incantesimi",
+   "titolo": "Incantesimi dell'eroe",
+   "voci": [
+    {
+     "nome": "incantesimo_dardo",
+     "desc": "dardo magico",
+     "riserva": ""
+    },
+    {
+     "nome": "incantesimo_nova",
+     "desc": "nova",
+     "riserva": ""
+    },
+    {
+     "nome": "incantesimo_fulmine",
+     "desc": "fulmine",
+     "riserva": ""
+    },
+    {
+     "nome": "incantesimo_gelo",
+     "desc": "gelo",
+     "riserva": ""
+    },
+    {
+     "nome": "incantesimo_cura",
+     "desc": "cura",
+     "riserva": ""
+    },
+    {
+     "nome": "incantesimo_rigenera",
+     "desc": "rigenerazione",
+     "riserva": ""
+    },
+    {
+     "nome": "incantesimo_scudo",
+     "desc": "scudo",
+     "riserva": ""
+    }
+   ]
+  },
+  {
+   "id": "eventi",
+   "titolo": "Eventi",
+   "voci": [
+    {
+     "nome": "evento_anomalia",
+     "desc": "comincia l'anomalia del giorno",
+     "riserva": ""
+    },
+    {
+     "nome": "evento_eco",
+     "desc": "compare un eco del Cronotone",
+     "riserva": ""
+    },
+    {
+     "nome": "evento_powerup",
+     "desc": "scatta il power up (e apre la cutscene della liberazione)",
+     "riserva": ""
+    }
+   ]
+  },
+  {
+   "id": "cutscene",
+   "titolo": "Cutscene",
+   "voci": [
+    {
+     "nome": "conto_3",
+     "desc": "\"TRE\" del conto alla rovescia (Gigowatt)",
+     "riserva": ""
+    },
+    {
+     "nome": "conto_2",
+     "desc": "\"DUE\"",
+     "riserva": ""
+    },
+    {
+     "nome": "conto_1",
+     "desc": "\"UNO\"",
+     "riserva": ""
+    },
+    {
+     "nome": "conto_fight",
+     "desc": "\"FIGHT!\" insieme al boato",
+     "riserva": ""
+    },
+    {
+     "nome": "uemando",
+     "desc": "grido \"UEMANDO'\" delle Furie",
+     "riserva": "roar"
+    }
+   ]
+  },
+  {
+   "id": "mondo",
+   "titolo": "Oggetti del mondo",
+   "voci": [
+    {
+     "nome": "urto_legno",
+     "desc": "colpo dell'arma su: alberi, tronchi, ceppi, carri, bancarelle",
+     "riserva": "hit"
+    },
+    {
+     "nome": "urto_molle",
+     "desc": "colpo dell'arma su: botti, casse, bare, tavoli, sedie, cespugli, fieno, sacchi, ossa",
+     "riserva": "hit"
+    },
+    {
+     "nome": "urto_pietra",
+     "desc": "colpo dell'arma su: lapidi, tombe, menhir, colonne, statue, pozzi, muri, rovine, cristalli",
+     "riserva": "hit"
+    },
+    {
+     "nome": "urto_metallo",
+     "desc": "colpo dell'arma su: lampioni, recinti di ferro, incudini",
+     "riserva": "hit"
+    },
+    {
+     "nome": "rottura_legno",
+     "desc": "rottura di: alberi, tronchi, ceppi, carri, bancarelle",
+     "riserva": "kill"
+    },
+    {
+     "nome": "rottura_molle",
+     "desc": "rottura di: botti, casse, bare, tavoli, sedie, cespugli, fieno, sacchi, ossa",
+     "riserva": "kill"
+    },
+    {
+     "nome": "rottura_pietra",
+     "desc": "rottura di: lapidi, tombe, menhir, colonne, statue, pozzi, muri, rovine, cristalli",
+     "riserva": "kill"
+    },
+    {
+     "nome": "rottura_metallo",
+     "desc": "rottura di: lampioni, recinti di ferro, incudini",
+     "riserva": "kill"
+    }
+   ]
+  },
+  {
+   "id": "boss",
+   "titolo": "Boss dei dungeon (una voce per mossa)",
+   "voci": [
+    {
+     "nome": "boss_jailer_anello",
+     "desc": "Carceriere: anello di 14 colpi",
+     "riserva": "roar"
+    },
+    {
+     "nome": "boss_jailer_ventaglio",
+     "desc": "Carceriere: ventaglio di colpi verso di te",
+     "riserva": "roar"
+    },
+    {
+     "nome": "boss_jailer_scatto",
+     "desc": "Carceriere: scatto contro di te",
+     "riserva": "roar"
+    },
+    {
+     "nome": "boss_jailer_pioggia",
+     "desc": "Carceriere: pioggia di cerchi di danno",
+     "riserva": "roar"
+    },
+    {
+     "nome": "boss_jailer_richiamo",
+     "desc": "Carceriere: richiama due scheletri",
+     "riserva": "roar"
+    },
+    {
+     "nome": "boss_jailer_doppio_ventaglio",
+     "desc": "Carceriere: doppio ventaglio incrociato",
+     "riserva": "roar"
+    },
+    {
+     "nome": "boss_jailer_fase",
+     "desc": "Carceriere: cambio di fase (FURIA)",
+     "riserva": "roar"
+    },
+    {
+     "nome": "boss_jailer_cariche",
+     "desc": "Carceriere: tre cariche di fila",
+     "riserva": "roar"
+    },
+    {
+     "nome": "boss_wraith_anello",
+     "desc": "Falciatore: anello di 14 colpi",
+     "riserva": "roar"
+    },
+    {
+     "nome": "boss_wraith_ventaglio",
+     "desc": "Falciatore: ventaglio di colpi verso di te",
+     "riserva": "roar"
+    },
+    {
+     "nome": "boss_wraith_scatto",
+     "desc": "Falciatore: scatto contro di te",
+     "riserva": "roar"
+    },
+    {
+     "nome": "boss_wraith_pioggia",
+     "desc": "Falciatore: pioggia di cerchi di danno",
+     "riserva": "roar"
+    },
+    {
+     "nome": "boss_wraith_richiamo",
+     "desc": "Falciatore: richiama due scheletri",
+     "riserva": "roar"
+    },
+    {
+     "nome": "boss_wraith_doppio_ventaglio",
+     "desc": "Falciatore: doppio ventaglio incrociato",
+     "riserva": "roar"
+    },
+    {
+     "nome": "boss_wraith_fase",
+     "desc": "Falciatore: cambio di fase (FURIA)",
+     "riserva": "roar"
+    },
+    {
+     "nome": "boss_wraith_teletrasporto",
+     "desc": "Falciatore: compare alle spalle e lascia cerchi",
+     "riserva": "roar"
+    },
+    {
+     "nome": "boss_hanged_anello",
+     "desc": "Impiccato: anello di 14 colpi",
+     "riserva": "roar"
+    },
+    {
+     "nome": "boss_hanged_ventaglio",
+     "desc": "Impiccato: ventaglio di colpi verso di te",
+     "riserva": "roar"
+    },
+    {
+     "nome": "boss_hanged_scatto",
+     "desc": "Impiccato: scatto contro di te",
+     "riserva": "roar"
+    },
+    {
+     "nome": "boss_hanged_pioggia",
+     "desc": "Impiccato: pioggia di cerchi di danno",
+     "riserva": "roar"
+    },
+    {
+     "nome": "boss_hanged_richiamo",
+     "desc": "Impiccato: richiama due scheletri",
+     "riserva": "roar"
+    },
+    {
+     "nome": "boss_hanged_doppio_ventaglio",
+     "desc": "Impiccato: doppio ventaglio incrociato",
+     "riserva": "roar"
+    },
+    {
+     "nome": "boss_hanged_fase",
+     "desc": "Impiccato: cambio di fase (FURIA)",
+     "riserva": "roar"
+    },
+    {
+     "nome": "boss_hanged_corvi",
+     "desc": "Impiccato: evoca i corvi",
+     "riserva": "roar"
+    },
+    {
+     "nome": "boss_ooze_anello",
+     "desc": "Madre delle melme: anello di 14 colpi",
+     "riserva": "roar"
+    },
+    {
+     "nome": "boss_ooze_ventaglio",
+     "desc": "Madre delle melme: ventaglio di colpi verso di te",
+     "riserva": "roar"
+    },
+    {
+     "nome": "boss_ooze_scatto",
+     "desc": "Madre delle melme: scatto contro di te",
+     "riserva": "roar"
+    },
+    {
+     "nome": "boss_ooze_pioggia",
+     "desc": "Madre delle melme: pioggia di cerchi di danno",
+     "riserva": "roar"
+    },
+    {
+     "nome": "boss_ooze_richiamo",
+     "desc": "Madre delle melme: richiama due scheletri",
+     "riserva": "roar"
+    },
+    {
+     "nome": "boss_ooze_doppio_ventaglio",
+     "desc": "Madre delle melme: doppio ventaglio incrociato",
+     "riserva": "roar"
+    },
+    {
+     "nome": "boss_ooze_fase",
+     "desc": "Madre delle melme: cambio di fase (FURIA)",
+     "riserva": "roar"
+    },
+    {
+     "nome": "boss_ooze_melme",
+     "desc": "Madre delle melme: melme piccole e pozze",
+     "riserva": "roar"
+    },
+    {
+     "nome": "boss_yeti_anello",
+     "desc": "Gigante di ghiaccio: anello di 14 colpi",
+     "riserva": "roar"
+    },
+    {
+     "nome": "boss_yeti_ventaglio",
+     "desc": "Gigante di ghiaccio: ventaglio di colpi verso di te",
+     "riserva": "roar"
+    },
+    {
+     "nome": "boss_yeti_scatto",
+     "desc": "Gigante di ghiaccio: scatto contro di te",
+     "riserva": "roar"
+    },
+    {
+     "nome": "boss_yeti_pioggia",
+     "desc": "Gigante di ghiaccio: pioggia di cerchi di danno",
+     "riserva": "roar"
+    },
+    {
+     "nome": "boss_yeti_richiamo",
+     "desc": "Gigante di ghiaccio: richiama due scheletri",
+     "riserva": "roar"
+    },
+    {
+     "nome": "boss_yeti_doppio_ventaglio",
+     "desc": "Gigante di ghiaccio: doppio ventaglio incrociato",
+     "riserva": "roar"
+    },
+    {
+     "nome": "boss_yeti_fase",
+     "desc": "Gigante di ghiaccio: cambio di fase (FURIA)",
+     "riserva": "roar"
+    },
+    {
+     "nome": "boss_yeti_gelo",
+     "desc": "Gigante di ghiaccio: 16 colpi di gelo e onda",
+     "riserva": "roar"
+    },
+    {
+     "nome": "boss_forge_anello",
+     "desc": "Colosso di brace: anello di 14 colpi",
+     "riserva": "roar"
+    },
+    {
+     "nome": "boss_forge_ventaglio",
+     "desc": "Colosso di brace: ventaglio di colpi verso di te",
+     "riserva": "roar"
+    },
+    {
+     "nome": "boss_forge_scatto",
+     "desc": "Colosso di brace: scatto contro di te",
+     "riserva": "roar"
+    },
+    {
+     "nome": "boss_forge_pioggia",
+     "desc": "Colosso di brace: pioggia di cerchi di danno",
+     "riserva": "roar"
+    },
+    {
+     "nome": "boss_forge_richiamo",
+     "desc": "Colosso di brace: richiama due scheletri",
+     "riserva": "roar"
+    },
+    {
+     "nome": "boss_forge_doppio_ventaglio",
+     "desc": "Colosso di brace: doppio ventaglio incrociato",
+     "riserva": "roar"
+    },
+    {
+     "nome": "boss_forge_fase",
+     "desc": "Colosso di brace: cambio di fase (FURIA)",
+     "riserva": "roar"
+    },
+    {
+     "nome": "boss_forge_fiamme",
+     "desc": "Colosso di brace: fila di fiamme",
+     "riserva": "roar"
+    },
+    {
+     "nome": "boss_gargoyle_anello",
+     "desc": "Gargoyle: anello di 14 colpi",
+     "riserva": "roar"
+    },
+    {
+     "nome": "boss_gargoyle_ventaglio",
+     "desc": "Gargoyle: ventaglio di colpi verso di te",
+     "riserva": "roar"
+    },
+    {
+     "nome": "boss_gargoyle_scatto",
+     "desc": "Gargoyle: scatto contro di te",
+     "riserva": "roar"
+    },
+    {
+     "nome": "boss_gargoyle_pioggia",
+     "desc": "Gargoyle: pioggia di cerchi di danno",
+     "riserva": "roar"
+    },
+    {
+     "nome": "boss_gargoyle_richiamo",
+     "desc": "Gargoyle: richiama due scheletri",
+     "riserva": "roar"
+    },
+    {
+     "nome": "boss_gargoyle_doppio_ventaglio",
+     "desc": "Gargoyle: doppio ventaglio incrociato",
+     "riserva": "roar"
+    },
+    {
+     "nome": "boss_gargoyle_fase",
+     "desc": "Gargoyle: cambio di fase (FURIA)",
+     "riserva": "roar"
+    },
+    {
+     "nome": "boss_gargoyle_picchiata",
+     "desc": "Gargoyle: picchiata sul giocatore",
+     "riserva": "roar"
+    }
+   ]
+  },
+  {
+   "id": "aracron",
+   "titolo": "Barone Aracron",
+   "voci": [
+    {
+     "nome": "aracron_sputo",
+     "desc": "sputo d'acqua dalla bocca",
+     "riserva": "hit"
+    },
+    {
+     "nome": "aracron_onda",
+     "desc": "onda d'urto sul selciato",
+     "riserva": "hit"
+    },
+    {
+     "nome": "aracron_tubo_carica",
+     "desc": "un tubo si carica indietro",
+     "riserva": ""
+    },
+    {
+     "nome": "aracron_tubo_colpo",
+     "desc": "il tubo colpisce",
+     "riserva": "swing"
+    },
+    {
+     "nome": "aracron_colpito",
+     "desc": "qualunque colpo che lo prende",
+     "riserva": "hit"
+    },
+    {
+     "nome": "aracron_tubo_rotto",
+     "desc": "un tubo distrutto",
+     "riserva": "slam"
+    },
+    {
+     "nome": "aracron_occhio_spento",
+     "desc": "un occhio spento",
+     "riserva": "slam"
+    },
+    {
+     "nome": "aracron_morte",
+     "desc": "muore",
+     "riserva": "boom_big"
+    }
+   ]
+  },
+  {
+   "id": "gigowatt",
+   "titolo": "Gigowatt (vetta del campanile)",
+   "voci": [
+    {
+     "nome": "gigowatt_sveglia",
+     "desc": "un rintocco, la campana si muove",
+     "riserva": ""
+    },
+    {
+     "nome": "gigowatt_presa",
+     "desc": "la mano artiglia il tetto",
+     "riserva": "slam"
+    },
+    {
+     "nome": "gigowatt_tira",
+     "desc": "le catene lo calano",
+     "riserva": "slam"
+    },
+    {
+     "nome": "gigowatt_urlo",
+     "desc": "si desta",
+     "riserva": "roar"
+    },
+    {
+     "nome": "gigowatt_carica",
+     "desc": "prepara una carica",
+     "riserva": "page"
+    },
+    {
+     "nome": "gigowatt_carica_spazzata",
+     "desc": "prepara la spazzata",
+     "riserva": "page"
+    },
+    {
+     "nome": "gigowatt_carica_rintocco",
+     "desc": "prepara il rintocco",
+     "riserva": "page"
+    },
+    {
+     "nome": "gigowatt_spazzata",
+     "desc": "la spazzata",
+     "riserva": "swing"
+    },
+    {
+     "nome": "gigowatt_slam",
+     "desc": "il colpo a terra",
+     "riserva": "slam"
+    },
+    {
+     "nome": "gigowatt_rintocco",
+     "desc": "l'onda del rintocco",
+     "riserva": ""
+    },
+    {
+     "nome": "gigowatt_aperto",
+     "desc": "isolatori scoperti",
+     "riserva": "level"
+    },
+    {
+     "nome": "gigowatt_fulmine",
+     "desc": "il tuono sul tetto o sull'asta",
+     "riserva": "slam"
+    },
+    {
+     "nome": "gigowatt_corto",
+     "desc": "rotti gli isolatori, lo regge la corrente",
+     "riserva": "roar"
+    },
+    {
+     "nome": "gigowatt_colpito",
+     "desc": "un colpo che lo prende",
+     "riserva": "hit"
+    },
+    {
+     "nome": "gigowatt_parato",
+     "desc": "colpo parato",
+     "riserva": ""
+    },
+    {
+     "nome": "gigowatt_manetta",
+     "desc": "una catena cede",
+     "riserva": "slam"
+    },
+    {
+     "nome": "gigowatt_onda_furia",
+     "desc": "onda della furia",
+     "riserva": "level"
+    },
+    {
+     "nome": "gigowatt_furia",
+     "desc": "infuria",
+     "riserva": "roar"
+    },
+    {
+     "nome": "gigowatt_morto",
+     "desc": "precipita",
+     "riserva": "level"
+    }
+   ]
+  },
+  {
+   "id": "tuono",
+   "titolo": "Tuono (fonderie)",
+   "voci": [
+    {
+     "nome": "tuono_entrata",
+     "desc": "atterra all'inizio",
+     "riserva": "slam"
+    },
+    {
+     "nome": "tuono_fendente",
+     "desc": "fendente della spada",
+     "riserva": "swing"
+    },
+    {
+     "nome": "tuono_salto",
+     "desc": "capriola verso di te",
+     "riserva": "roll"
+    },
+    {
+     "nome": "tuono_atterraggio",
+     "desc": "atterra dopo la capriola",
+     "riserva": "slam"
+    },
+    {
+     "nome": "tuono_carica_onda",
+     "desc": "carica l'onda",
+     "riserva": "laser_charge"
+    },
+    {
+     "nome": "tuono_onda",
+     "desc": "lancia l'onda di fuoco",
+     "riserva": "boom_big"
+    },
+    {
+     "nome": "tuono_furia",
+     "desc": "sotto il 60% di vita",
+     "riserva": "roar"
+    },
+    {
+     "nome": "tuono_morte",
+     "desc": "si dissolve",
+     "riserva": "boom_big"
+    }
+   ]
+  },
+  {
+   "id": "zone",
+   "titolo": "Zone a terra (cerchi di pericolo)",
+   "voci": [
+    {
+     "nome": "pentacolo_evoca",
+     "desc": "il cerchio compare",
+     "riserva": ""
+    },
+    {
+     "nome": "pentacolo_scoppio",
+     "desc": "il cerchio scatta e fa danno",
+     "riserva": ""
+    },
+    {
+     "nome": "pentacolo_pozza",
+     "desc": "pozza che resta e fa danno",
+     "riserva": ""
+    }
+   ]
+  },
+  {
+   "id": "storia",
+   "titolo": "Eventi della storia",
+   "voci": [
+    {
+     "nome": "fuggiasco_avviso",
+     "desc": "il paesano avvisa che il villaggio e' invaso",
+     "riserva": "alarm"
+    },
+    {
+     "nome": "villaggio_invaso",
+     "desc": "messaggio \"il villaggio e' stato invaso\"",
+     "riserva": "roar"
+    },
+    {
+     "nome": "invasori_ondata",
+     "desc": "nuova ondata di invasori",
+     "riserva": "roar"
+    },
+    {
+     "nome": "invasori_ultimi",
+     "desc": "gli ultimi invasori ti hanno fiutato",
+     "riserva": "roar"
+    },
+    {
+     "nome": "fienile_assalto",
+     "desc": "assalto al fienile",
+     "riserva": "roar"
+    },
+    {
+     "nome": "singolarita_inizio",
+     "desc": "si apre la singolarita'",
+     "riserva": "roar"
+    },
+    {
+     "nome": "singolarita_fine",
+     "desc": "la singolarita' si chiude",
+     "riserva": "roar"
+    },
+    {
+     "nome": "campana_radura",
+     "desc": "campana dopo la Radura",
+     "riserva": "roar"
+    }
+   ]
+  }
+ ]
+}

@@ -232,3 +232,23 @@ MORTE DEI NEMICI (predefinito)
   Oggi hanno un suono proprio solo morte_boss_jailer e morte_knight_fallen.
 
 Colpo subito: oggi esiste solo colpo_default (tutti i nemici). Aggiungi colpo_<tipo> per un nemico specifico.
+
+COLPO DELL ARMA SUGLI OGGETTI DEL MONDO (quando li colpisci ma non si rompono ancora; se manca il file suona "hit")
+  urto_legno      alberi, tronchi, ceppi, carri, bancarelle
+  urto_molle      botti, casse, bare, tavoli, sedie, recinti di legno, cespugli, fieno, sacchi, ossa
+  urto_pietra     lapidi, tombe, menhir, colonne, statue, pozzi, muri, rovine, cristalli
+  urto_metallo    lampioni, recinti di ferro, incudini
+
+COME REIMPORTARE I SUONI (dopo aver aggiunto o sostituito un file)
+------------------------------------------------------------------
+Godot non legge i file audio nuovi finche' non li importa (crea il file .import accanto a ciascuno).
+  1) Metodo semplice: apri il progetto in Godot (cartella godot/). Importa da solo i file nuovi o cambiati.
+     Poi chiudi Godot e avvia il gioco.
+  2) Da terminale, senza aprire l'editor (dalla cartella game):
+       "%LOCALAPPDATA%\Microsoft\WinGet\Packages\GodotEngine.GodotEngine_Microsoft.Winget.Source_8wekyb3d8bbwe\Godot_v4.7.2-stable_win64_console.exe" --headless --path godot --import
+     Quando torna al prompt l'importazione e' finita.
+  3) Se hai SOSTITUITO un file con lo stesso nome e senti ancora il vecchio suono: cancella il suo .import
+     (es. urto_legno.mp3.import) e rifai l'importazione.
+  4) Per il gioco esportato (build/Temporama.exe) bisogna riesportare: i suoni sono dentro l'exe.
+Controlla che il nome sia esatto (minuscole, niente spazi, estensione .wav/.ogg/.mp3): con un nome sbagliato il gioco
+usa in silenzio il suono di riserva.

@@ -13,7 +13,9 @@ const LUOGHI := [[5, Vector2i(0, 6)], [2, Vector2i(5, -4), "strada"], [3, Vector
 const IN_CASA := 6            # l'ultima si gira in una stanza costruita nella scena, alta sopra il mondo
 const VERSO := 0.45           # verso dove, dal posto scelto, sta chi guarda
 
+@export var ambiente_stanza: Environment      # ambiente della camera dentro la stanza rossa (si ritocca in Godot)
 var gm                       # Main (nullo con F6)
+var _ambiente_notte: Environment      # il cielo e le nebbie del mondo, con in piu' nebbia volumetrica, ombre di contatto e bagliore
 var anim := "entrata"
 var posto := -1              # riga di LUOGHI (-1: in casa, o la scena aperta da sola)
 var fatto := Callable()
@@ -62,6 +64,7 @@ func _ready() -> void:
 		ap.stop()
 		ap.active = false
 	_chiaroscuro()
+	_atmosfera_notte()
 	var regia: AnimationPlayer = $Regia
 	regia.animation_finished.connect(func(_n): _chiudi())
 	($Camera as Camera3D).make_current()
@@ -80,6 +83,11 @@ func _ready() -> void:
 
 func _process(dt: float) -> void:
 	_t += dt
+	# nella stanza rossa la camera ha il suo ambiente (ombre, nebbia volumetrica, riflessi: il mondo aperto non li ha)
+	var st := get_node_or_null("Stanza") as Node3D
+	var cam := get_node_or_null("Camera") as Camera3D
+	if st != null and cam != null:
+		cam.environment = ambiente_stanza if st.is_visible_in_tree() else _ambiente_notte
 	var sm := get_node("Televisore/Respiro/Schermo") as MeshInstance3D
 	if sm != null and sm.material_override is ShaderMaterial:
 		(sm.material_override as ShaderMaterial).set_shader_parameter("tempo", _t)
@@ -180,3 +188,66 @@ func _chiaroscuro() -> void:
 			m.set_shader_parameter("chiave", Vector3(0.8, 0.5, 0.65))
 			m.set_shader_parameter("dramma", 0.9)
 			m.set_shader_parameter("luce_k", chiaro[nome])
+
+
+## la notte del televisore nel mondo aperto: il mondo non ha nebbia volumetrica ne' SSAO, quindi la scena si prende una copia
+## dell'ambiente del mondo (cielo e colori identici) e ci accende questi effetti: il bagliore dello schermo si vede nell'aria
+## e le cose attorno hanno ombra
+func _atmosfera_notte() -> void:
+	if gm == null or not (gm.skin is W3DSkin):
+		return
+	var e: Environment = (gm.skin as W3DSkin).env
+	if e == null:
+		return
+	e = e.duplicate()
+	e.volumetric_fog_enabled = true
+	e.volumetric_fog_density = 0.035
+	e.volumetric_fog_albedo = Color(0.55, 0.62, 0.78)
+	e.volumetric_fog_emission = Color(0.006, 0.008, 0.014)
+	e.volumetric_fog_anisotropy = 0.45
+	e.volumetric_fog_length = 40.0
+	e.ssao_enabled = true
+	e.ssao_radius = 1.0
+	e.ssao_intensity = 2.6
+	e.glow_enabled = true
+	e.glow_intensity = 0.7
+	e.glow_bloom = 0.06
+	e.glow_hdr_threshold = 1.0
+	e.adjustment_enabled = true
+	e.adjustment_contrast = 1.25
+	e.adjustment_saturation = 0.85
+	# piu' buio: poca luce di ambiente, esposizione bassa; restano la luce dello schermo e quella radente
+	e.ambient_light_energy *= 0.35
+	e.tonemap_exposure = 0.72
+	e.fog_light_color = e.fog_light_color.darkened(0.5)
+	_ambiente_notte = e
+	var bag := get_node_or_null("Televisore/Bagliore") as OmniLight3D
+	if bag != null:
+		bag.light_volumetric_fog_energy = 3.0
+		bag.omni_range = 18.0
+		bag.shadow_enabled = true
+		bag.shadow_blur = 1.2
+	# controluce freddo da dietro il televisore: stacca la sagoma e allunga le ombre di alberi e sassi verso chi guarda
+	var tv := get_node_or_null("Televisore") as Node3D
+	if tv != null and tv.get_node_or_null("Controluce") == null:
+		var cl := SpotLight3D.new()
+		cl.name = "Controluce"
+		cl.light_color = Color("7fa4ff")
+		cl.light_energy = 5.0
+		cl.spot_range = 22.0
+		cl.spot_angle = 38.0
+		cl.spot_angle_attenuation = 0.7
+		cl.shadow_enabled = true
+		cl.light_volumetric_fog_energy = 2.0
+		tv.add_child(cl)
+		cl.position = Vector3(2.2, 4.5, -4.5)
+		cl.look_at_from_position(cl.position, Vector3(0, 0.4, 1.5), Vector3.UP)
+		# e un'ambra fioca e bassa dal lato opposto, lontana: due colori, due direzioni d'ombra
+		var am := OmniLight3D.new()
+		am.name = "Ambra"
+		am.light_color = Color("ff9a52")
+		am.light_energy = 1.4
+		am.omni_range = 12.0
+		am.shadow_enabled = true
+		tv.add_child(am)
+		am.position = Vector3(-5.0, 0.8, 3.5)
