@@ -246,7 +246,7 @@ Niente punti deboli sui nemici normali. La mira serve in pochi scontri costruiti
 Risveglio, la voce, il Carceriere. Si esce solo sconfiggendolo.
 
 ### Atto I — La notte delle luci (1 h 20) [in gran parte c'è]
-1. Il fuggiasco: il villaggio è invaso. **[c'è]**
+1. Le luci in lontananza (cutscene, al posto del fuggiasco, che non poteva sapere dell'uscita): Kilgore segue la freccia e per strada lo rapisce l'ufo. **[modificato 13 dic]**
 2. L'ufo rapisce Kilgore, viene abbattuto, il Cronotone cade. **[c'è]**
 3. Singolarità: potere assoluto per liberare il villaggio. **[c'è]**
    È un assaggio di ciò che diventerà il Signore.

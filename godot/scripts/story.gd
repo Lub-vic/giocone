@@ -112,7 +112,7 @@ static func invaders(m) -> Array:
 
 ## quanti ne mancano, per il contatore a schermo (0 = non mostrarlo)
 static func invaders_counter(m) -> int:
-	if village_free(m) or m.area != "world" or not is_done(m, ESCAPE_INTRO) or not m.persist["bosses"].has("boss_jailer"):
+	if village_free(m) or m.area != "world" or not is_done(m, ESCAPE_INTRO) or not is_done(m, W3DCine.FLAG) or not m.persist["bosses"].has("boss_jailer"):
 		return 0
 	return maxi(0, total - (flags(m).get("inv_dead", []) as Array).size())
 
@@ -240,53 +240,27 @@ static func village_free(m) -> bool:
 static func on_prison_exit(m) -> void:
 	StoryClock.start(m)      # l'orologio della storia parte qui
 	runner = null
-	runner_done = false     # il fuggiasco arrivera' di corsa dal villaggio (vedi update)
+	runner_done = false
+	luci_in_corso = false     # poi le luci sul villaggio (vedi update)
 
 
-## il fuggiasco parte lontano, fuori dallo schermo, in direzione del villaggio
-static func _spawn_runner(m) -> void:
-	var pc := Vector2i(floori(m.player.position.x / 16.0), floori(m.player.position.y / 16.0))
-	var dir := Vector2(m.SEEDS[0] - pc)
-	dir = dir.normalized() if dir.length() > 1.0 else Vector2.RIGHT
-	var sc: Vector2i = m.free_near(pc + Vector2i(dir * 14.0))
-	var p: Prop = m.add_npc("fuggiasco", sc)
-	if p != null:
-		m.block.erase(p.cell)
-		runner = p
+## ATTO I: appena fuori dalle celle Kilgore vede, lontano, bagliori e fumo sul villaggio (scenes/luci/cutscene.tscn).
+## Niente paesano che gli corre incontro: non poteva sapere che proprio in quel momento stava uscendo. Finita la scena la
+## freccia lo manda al villaggio e, strada facendo, arriva il rapimento dell'ufo. Senza mondo 3D (prove) si va avanti subito.
+static var luci_in_corso := false
 
 
-static func _run_to_hero(m, dt: float) -> void:
-	if not is_instance_valid(runner):
-		_spawn_runner(m)
+static func _luci(m) -> void:
+	if luci_in_corso:
 		return
-	var p: Prop = runner
-	var to: Vector2 = m.player.position - p.position
-	# REGOLA: il fuggiasco ferma l'eroe appena fuori dalla prigione. Se l'eroe corre via (o il fuggiasco resta
-	# bloccato) lo si riporta davanti a lui, e comunque prima di arrivare al villaggio
-	var dvil: float = m.player.position.distance_to(m.cell_pos(m.SEEDS[0]))
-	if to.length() > 24.0 * 16.0 or (dvil < 100.0 * 16.0 and to.length() > 8.0 * 16.0):
-		var pc := Vector2i(floori(m.player.position.x / 16.0), floori(m.player.position.y / 16.0))
-		var dir := Vector2(m.SEEDS[0] - pc)
-		dir = dir.normalized() if dir.length() > 1.0 else Vector2.RIGHT
-		var c: Vector2i = m.free_near(pc + Vector2i(dir * 5.0))
-		p.position = m.cell_pos(c)
-		to = m.player.position - p.position
-	if to.length() > 30.0:
-		m.move_body(p, to.normalized() * 62.0 * dt, 4.0)
-		p.spr.flip_h = to.x < 0.0
-		p.spr.offset.y = -6.0 - absf(sin(Time.get_ticks_msec() / 90.0)) * 1.2
-		return
-	p.spr.offset.y = -6.0
-	p.cell = Vector2i(floori(p.position.x / 16.0), floori(p.position.y / 16.0))
-	m.block[p.cell] = true
-	runner_done = true
-	flags(m)[ESCAPE_INTRO] = true
-	flags(m)["inv_shown"] = true
-	m.dlg = {"head": "IL FUGGIASCO", "text": ESCAPE_LINE, "opts": ["..."], "sel": 0, "qs": "story", "qid": ""}
-	m.state = "dialog"
-	m.snd2("fuggiasco_avviso", "alarm")
-	m.shake(2.0)
-	m.save_game()
+	luci_in_corso = true
+	var fine := func() -> void:
+		luci_in_corso = false
+		runner_done = true
+		flags(m)[ESCAPE_INTRO] = true
+		m.save_game()
+	if (load("res://scripts/luci_cine.gd") as GDScript).play(m, fine) == null:
+		fine.call()
 
 
 static func barn_status(m) -> String:
@@ -755,7 +729,7 @@ static func update(m, dt: float) -> void:
 	if village_free(m) or m.area != "world":
 		return
 	if not is_done(m, ESCAPE_INTRO) and m.persist["bosses"].has("boss_jailer") and m.state == "play":
-		_run_to_hero(m, dt)
+		_luci(m)
 	if is_done(m, ESCAPE_INTRO) and not is_done(m, W3DCine.FLAG) and m.state == "play":
 		# l'ufo arriva dopo circa un minuto di cammino verso il villaggio, o subito se si arriva prima nei suoi pressi
 		ufo_wait += dt      # conta il tempo di gioco (non solo i passi: il rilevamento del movimento rallentava il conto)
@@ -778,10 +752,7 @@ static func update(m, dt: float) -> void:
 		return
 	var f := flags(m)
 	if not f.get("inv_shown", false) and is_done(m, ESCAPE_INTRO):
-		f["inv_shown"] = true
-		m.say("IL VILLAGGIO E' STATO INVASO! IL FALO' E' SPENTO")
-		m.snd2("villaggio_invaso", "roar")
-		m.shake(3.0)
+		f["inv_shown"] = true      # nessun messaggio: Kilgore non sa nemmeno che laggiu' ci sia un villaggio
 	if total - (f.get("inv_dead", []) as Array).size() <= 0 and (not StoryClock.on(m) or is_done(m, W3DCine.FLAG)):
 		complete_invasion(m)
 
@@ -868,6 +839,13 @@ static func objective(m) -> String:
 		return "RECUPERA L'APPARECCHIO CADUTO DALL'UFO (%s, %d M)" % [m.dir_hint(dv), int(dv.distance_to(m.player.position) / 16.0)]
 	if village_free(m):
 		return ""
+	if not is_done(m, W3DCine.FLAG):
+		# prima del rapimento sa solo di quelle luci in lontananza
+		var t0 := "SEGUI LE LUCI IN LONTANANZA"
+		if m.area == "world":
+			var tg0: Vector2 = m.cell_pos(m.SEEDS[0])
+			t0 += " (%s, %d M)" % [m.dir_hint(tg0), int(tg0.distance_to(m.player.position) / 16.0)]
+		return t0
 	var t := "LIBERA IL VILLAGGIO DAI MOSTRI"
 	if left_n > 0:
 		t += " (%d RIMASTI)" % left_n

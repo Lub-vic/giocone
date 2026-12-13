@@ -1265,6 +1265,13 @@ func update(dt: float) -> void:
 	gm.shake_v = 0.0
 	if playing:
 		var nt := t + dt
+		# finche' c'e' un'attesa davanti, il gioco dedica piu' tempo a generare il terreno gia' prima (non solo da fermo)
+		var davanti := false
+		for g0 in cut.get("wait", []):
+			var wt0: float = float(g0["t"]) if g0 is Dictionary else float(g0)
+			if t < wt0 and not waited.has(wt0):
+				davanti = true
+		sk.job_boost = davanti
 		# prima di un taglio verso una zona lontana si aspetta che il terreno sia caricato (al massimo 30 s)
 		for g in cut.get("wait", []):
 			var wt: float = float(g["t"]) if g is Dictionary else float(g)

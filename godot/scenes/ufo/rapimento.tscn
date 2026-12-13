@@ -191,7 +191,7 @@ tracks/15/path = NodePath("Attori/hero:metadata/visibile")
 tracks/15/interp = 0
 tracks/15/loop_wrap = true
 tracks/15/keys = {
-"times": PackedFloat32Array(0, 6, 7.5, 7.6, 16.2),
+"times": PackedFloat32Array(0, 6, 7.4, 7.6, 16.2),
 "transitions": PackedFloat32Array(1, 1, 1, 1, 1),
 "update": 1,
 "values": [1.0, 1.0, 1.0, 0.0, 1.0]
@@ -1463,10 +1463,10 @@ tracks/121/path = NodePath("Musica:metadata/file")
 tracks/121/interp = 0
 tracks/121/loop_wrap = true
 tracks/121/keys = {
-"times": PackedFloat32Array(2),
+"times": PackedFloat32Array(0),
 "transitions": PackedFloat32Array(1),
 "update": 1,
-"values": ["res://audio/Midnight_Landing.mp3"]
+"values": ["res://audio/rapimento1.wav"]
 }
 tracks/122/type = "value"
 tracks/122/imported = false
@@ -1475,7 +1475,7 @@ tracks/122/path = NodePath("Musica:metadata/dissolvenza")
 tracks/122/interp = 0
 tracks/122/loop_wrap = true
 tracks/122/keys = {
-"times": PackedFloat32Array(2),
+"times": PackedFloat32Array(0),
 "transitions": PackedFloat32Array(1),
 "update": 1,
 "values": [2.0]
@@ -1487,7 +1487,7 @@ tracks/123/path = NodePath("Musica:metadata/da")
 tracks/123/interp = 0
 tracks/123/loop_wrap = true
 tracks/123/keys = {
-"times": PackedFloat32Array(2),
+"times": PackedFloat32Array(0),
 "transitions": PackedFloat32Array(1),
 "update": 1,
 "values": [0.0]
@@ -1499,7 +1499,7 @@ tracks/124/path = NodePath("Musica:metadata/tipo")
 tracks/124/interp = 0
 tracks/124/loop_wrap = true
 tracks/124/keys = {
-"times": PackedFloat32Array(2),
+"times": PackedFloat32Array(0),
 "transitions": PackedFloat32Array(1),
 "update": 1,
 "values": ["music"]
@@ -1511,7 +1511,7 @@ tracks/125/path = NodePath("Musica:metadata/volume")
 tracks/125/interp = 0
 tracks/125/loop_wrap = true
 tracks/125/keys = {
-"times": PackedFloat32Array(2),
+"times": PackedFloat32Array(0),
 "transitions": PackedFloat32Array(1),
 "update": 1,
 "values": [70.0]
@@ -1586,27 +1586,27 @@ metadata/chiavi = 2
 [node name="device" type="Node3D" parent="Attori" unique_id=488147119]
 metadata/ancora = "Dv"
 metadata/scarto = Vector3(0, 0.35, 0)
-metadata/rotazione = Vector3(18.85, 31, 6.28)
+metadata/rotazione = Vector3(18.85, 29.1, 6.28)
 metadata/visibile = 1.0
-metadata/curva = 0.0
+metadata/curva = 2.0
 metadata/chiavi = 6
 
 [node name="hero" type="Node3D" parent="Attori" unique_id=1990519948]
 metadata/ancora = "H"
 metadata/scarto = Vector3(0, 0, 0)
 metadata/rotazione = Vector3(0, 0, 0)
-metadata/visibile = 1.0
 metadata/scala = 1.0
 metadata/curva = 1.0
 metadata/chiavi = 9
+metadata/visibile = 1.0
 
 [node name="pillar" type="Node3D" parent="Attori" unique_id=1832138127]
 metadata/ancora = "Dv"
 metadata/scarto = Vector3(0, 0.35, 0)
-metadata/rotazione = Vector3(18.85, 31, 6.28)
-metadata/scala = 1.5
+metadata/rotazione = Vector3(18.85, 29.1, 6.28)
+metadata/scala = 0.7
 metadata/visibile = 1.0
-metadata/curva = 0.0
+metadata/curva = 2.0
 metadata/chiavi = 6
 
 [node name="pit" type="Node3D" parent="Attori" unique_id=1638885144]
@@ -1628,7 +1628,7 @@ metadata/chiavi = 3
 [node name="ufo" type="Node3D" parent="Attori" unique_id=468156297]
 metadata/ancora = "Bw"
 metadata/scarto = Vector3(0, 0.5, 0)
-metadata/rotazione = Vector3(0.55, 36.9, -0.35)
+metadata/rotazione = Vector3(0.55, 49.466, -0.35)
 metadata/visibile = 1.0
 metadata/scala = 1.0
 metadata/curva = 1.0
@@ -1651,7 +1651,7 @@ metadata/scarto = Vector3(14, 24, -30)
 metadata/rotazione = Vector3(0, 0, 0)
 metadata/scala = 13.0
 metadata/alfa = 0.0
-metadata/visibile = 1.0
+metadata/visibile = 0.0
 metadata/curva = 3.0
 metadata/forza = 1.4
 metadata/chiavi = 5
@@ -1662,7 +1662,7 @@ metadata/scarto = Vector3(14, 24, -30)
 metadata/rotazione = Vector3(0, 0, 0)
 metadata/scala = 11.0
 metadata/alfa = 0.0
-metadata/visibile = 1.0
+metadata/visibile = 0.0
 metadata/curva = 0.0
 metadata/giro = 7.0
 metadata/chiavi = 4
@@ -1680,8 +1680,8 @@ metadata/chiavi = 4
 [node name="Effetti" type="Node3D" parent="." unique_id=532913256]
 
 [node name="cielo" type="Node3D" parent="Effetti" unique_id=1303512328]
-metadata/tempesta = 0.0
-metadata/chiarore = 0.0
+metadata/tempesta = 0.35
+metadata/chiarore = 0.1
 metadata/tempo_fermo = 0.0
 metadata/pietre = 0.0
 metadata/caduta = 1.0
@@ -1705,11 +1705,11 @@ metadata/chiavi = 19
 [node name="Camera" type="Node3D" parent="." unique_id=1310195618]
 metadata/modo = 1.0
 metadata/ancora = "H"
-metadata/scarto = Vector3(0, 31, 0)
+metadata/scarto = Vector3(0, 40, 0)
 metadata/rotazione = Vector3(-1.5708, 0, 0)
 metadata/fov = 38.6
 metadata/curva = 1.0
-metadata/stacco = 0.0
+metadata/stacco = 1.0
 metadata/taglio = 0.0
 metadata/auto = 0.0
 metadata/mira = ""
@@ -1717,9 +1717,9 @@ metadata/mira_o = Vector3(0, 0.5, 0)
 metadata/chiavi = 36
 
 [node name="Ambiente" type="Node3D" parent="." unique_id=366780222]
-metadata/w = 0.0
+metadata/w = 1.0
 metadata/c = Vector3(1, 0.55, 0.3)
-metadata/e = 0.07
+metadata/e = 0.6
 metadata/fog = 0.004
 metadata/sun = 1.5
 metadata/chiavi = 10
@@ -1745,7 +1745,7 @@ metadata/sp = 140.0
 metadata/chiavi = 84
 
 [node name="Musica" type="Node3D" parent="." unique_id=1608634323]
-metadata/file = "res://audio/Midnight_Landing.mp3"
+metadata/file = "res://audio/rapimento1.wav"
 metadata/dissolvenza = 2.0
 metadata/da = 0.0
 metadata/tipo = "music"
@@ -1753,7 +1753,7 @@ metadata/volume = 70.0
 metadata/chiavi = 1
 
 [node name="Attese" type="Node3D" parent="." unique_id=811936130]
-metadata/need = ["H"]
+metadata/need = ["M", "H", "Bw"]
 metadata/chiavi = 3
 
 [node name="Anteprima" type="Node3D" parent="." unique_id=824068150]
@@ -1804,5 +1804,5 @@ gizmo_extents = 0.6
 metadata/fov = 38.6
 
 [node name="Inquadratura" type="Camera3D" parent="Anteprima" unique_id=1942683324]
-transform = Transform3D(1, 0, 0, 0, -3.6199901e-06, 1, 0, -1, -3.6199901e-06, 137.5, 31, 577.5)
+transform = Transform3D(1, 0, 0, 0, -3.6199901e-06, 1, 0, -1, -3.6199901e-06, 137.5, 37.598522, 577.5)
 fov = 38.6

@@ -487,6 +487,8 @@ func _ready() -> void:
 		RitualTest.run.call_deferred(self)
 	if OS.get_cmdline_user_args().has("--sognotest"):
 		DreamTest.run.call_deferred(self)
+	if OS.get_cmdline_user_args().has("--lucitest"):
+		load("res://scripts/luci_test.gd").run.call_deferred(self)
 	if OS.get_cmdline_user_args().has("--cutscenebake"):
 		load("res://scripts/cutscene_bake.gd").run.call_deferred(self)
 
@@ -3730,6 +3732,7 @@ const DEBUG_FUNCTION_ACTIONS := [
 	["cine_bufere", "RIVEDI: LE TRE BUFERE (ATTO II)"],
 	["cine_svolta", "RIVEDI: LA DOMANDA DI KURT (FINE ATTO II)"],
 	["cine_loggia", "RIVEDI: TELEVISORE E STANZA ROSSA (TUTTA)"],
+	["cine_luci", "RIVEDI: LUCI SUL VILLAGGIO (INIZIO ATTO I)"],
 	["sogno:1", "SOGNO 1 (SOLO DISTURBO)"],
 	["sogno:2", "SOGNO 2"],
 	["sogno:3", "SOGNO 3"],
@@ -4142,6 +4145,11 @@ func _debug_activate_function(action: String) -> void:
 		state = "play"
 		if area == "world" and skin is W3DSkin:
 			LoggiaCine.play(self, 3, Callable(), true)
+		return
+	if action == "cine_luci":
+		state = "play"
+		if area == "world" and skin is W3DSkin:
+			(load("res://scripts/luci_cine.gd") as GDScript).play(self, Callable())
 		return
 	if action == "cine_campana":
 		state = "play"
@@ -7610,8 +7618,6 @@ func place_npcs_and_pages() -> void:
 	add_npc("kurt", SEEDS[0] + Vector2i(7, -3))
 	add_npc("becchino", SEEDS[1] + Vector2i(2, 10))
 	add_npc("eremita", SEEDS[2] + Vector2i(-1, 4))
-	if persist["bosses"].has("boss_jailer") and not Story.village_free(self) and Story.is_done(self, Story.ESCAPE_INTRO):
-		add_npc("fuggiasco", ENTR["d0"] + Vector2i(3, 0))
 	add_npc("strega", SEEDS[3] + Vector2i(3, 2))
 	add_npc("sacerdote", SEEDS[4] + Vector2i(0, 11))
 	add_npc("eremita_ghiaccio", SEEDS[5] + Vector2i(-4, 7))
@@ -7722,14 +7728,14 @@ func obj_targets() -> Array:
 		elif dvc != null:
 			out.append({"p": (dvc as Vector2) * 16.0, "c": Color(0.75, 0.5, 1.0), "n": "APPARECCHIO"})
 		elif persist["bosses"].has("boss_jailer") and not Story.village_free(self):
-			var foes: Array = Story.invaders(self).filter(func(f): return not bool(f["locked"]))
+			var foes: Array = [] if not Story.is_done(self, W3DCine.FLAG) else Story.invaders(self).filter(func(f): return not bool(f["locked"]))      # prima del rapimento Kilgore non sa dei mostri: solo le luci
 			var near_village: bool = player.position.distance_to(cell_pos(SEEDS[0])) < Story.INV_NEAR * 16.0
 			if not foes.is_empty() and (near_village or foes.size() <= Story.INV_FEW):
 				foes.sort_custom(func(a, b): return player.position.distance_squared_to(a["p"]) < player.position.distance_squared_to(b["p"]))
 				for foe in foes:
 					out.append({"p": foe["p"], "c": Color(1.0, 0.3, 0.22), "n": "MOSTRO", "inv": true})
 			else:
-				out.append({"p": cell_pos(SEEDS[0]), "c": gold, "n": "VILLAGGIO"})      # la freccia guida al villaggio invaso
+				out.append({"p": cell_pos(SEEDS[0]), "c": gold, "n": "VILLAGGIO" if Story.is_done(self, W3DCine.FLAG) else "LUCI"})      # la freccia guida al villaggio invaso
 		elif jt != null:
 			if not (Story.barn_status(self) in ["march", "active", "final"]):      # il fienile ha gia' la sua freccia
 				out.append({"p": jt, "c": gold, "n": "OBIETTIVO"})
@@ -15085,7 +15091,7 @@ func _process(_dt: float) -> void:
 			var rd0: float = (Story.runner as Prop).position.distance_to(player.position) if is_instance_valid(Story.runner) else -1.0
 			print("STORY corridore creato a ", snappedf(rd0 / 16.0, 0.1), " celle; frecce: ", obj_targets().map(func(t): return str(t["n"]) + "@" + str(snapped(t["p"].distance_to(player.position) / 16.0, 0.1))))
 			var steps := 0
-			while steps < 400 and state != "dialog":
+			while steps < 400 and not Story.is_done(self, Story.ESCAPE_INTRO):
 				Story.update(self, 0.05)
 				steps += 1
 			print("STORY dialogo corridore: stato=", state, " testo=", str(dlg.get("text", "")).substr(0, 40), " dopo ", steps, " passi")

@@ -1,0 +1,1866 @@
+[gd_scene format=3]
+
+[ext_resource type="Script" path="res://scripts/luci_cine.gd" id="1_daklh"]
+
+[sub_resource type="Environment" id="Environment_mo4y2"]
+background_mode = 1
+background_color = Color(0.02745098, 0.03529412, 0.07058824, 1)
+ambient_light_source = 2
+ambient_light_color = Color(0.1254902, 0.15686275, 0.22745098, 1)
+ambient_light_energy = 0.5
+glow_enabled = true
+fog_enabled = true
+fog_light_color = Color(0.047058824, 0.05882353, 0.09411765, 1)
+
+[sub_resource type="StandardMaterial3D" id="StandardMaterial3D_uln6u"]
+albedo_color = Color(0.10980392, 0.12156863, 0.14901961, 1)
+
+[sub_resource type="PlaneMesh" id="PlaneMesh_cgdjr"]
+size = Vector2(300, 300)
+
+[sub_resource type="Gradient" id="Gradient_njy0a"]
+offsets = PackedFloat32Array(0, 0.4, 1)
+colors = PackedColorArray(1, 1, 1, 1, 1, 1, 1, 0.35, 1, 1, 1, 0)
+
+[sub_resource type="GradientTexture2D" id="GradientTexture2D_x8c5x"]
+gradient = SubResource("Gradient_njy0a")
+fill = 1
+fill_from = Vector2(0.5, 0.5)
+fill_to = Vector2(1, 0.5)
+
+[sub_resource type="StandardMaterial3D" id="StandardMaterial3D_rnko3"]
+transparency = 1
+blend_mode = 1
+shading_mode = 0
+albedo_color = Color(1, 0.45, 0.12, 0)
+albedo_texture = SubResource("GradientTexture2D_x8c5x")
+billboard_mode = 1
+billboard_keep_scale = true
+
+[sub_resource type="QuadMesh" id="QuadMesh_ctixf"]
+size = Vector2(20, 20)
+
+[sub_resource type="Gradient" id="Gradient_cwj4d"]
+offsets = PackedFloat32Array(0, 0.4, 1)
+colors = PackedColorArray(1, 1, 1, 1, 1, 1, 1, 0.35, 1, 1, 1, 0)
+
+[sub_resource type="GradientTexture2D" id="GradientTexture2D_iuym3"]
+gradient = SubResource("Gradient_cwj4d")
+fill = 1
+fill_from = Vector2(0.5, 0.5)
+fill_to = Vector2(1, 0.5)
+
+[sub_resource type="StandardMaterial3D" id="StandardMaterial3D_lf26q"]
+transparency = 1
+blend_mode = 1
+shading_mode = 0
+albedo_color = Color(1, 0.8, 0.4, 0)
+albedo_texture = SubResource("GradientTexture2D_iuym3")
+billboard_mode = 1
+billboard_keep_scale = true
+
+[sub_resource type="QuadMesh" id="QuadMesh_d4sjm"]
+size = Vector2(7, 7)
+
+[sub_resource type="Gradient" id="Gradient_rwnyq"]
+offsets = PackedFloat32Array(0, 0.25, 1)
+colors = PackedColorArray(1, 1, 1, 0, 1, 1, 1, 0.55, 1, 1, 1, 0)
+
+[sub_resource type="GradientTexture1D" id="GradientTexture1D_pj036"]
+gradient = SubResource("Gradient_rwnyq")
+
+[sub_resource type="Curve" id="Curve_3mkfk"]
+_data = [Vector2(0, 0.35), 0.0, 0.0, 0, 0, Vector2(1, 1), 0.0, 0.0, 0, 0]
+point_count = 2
+
+[sub_resource type="CurveTexture" id="CurveTexture_44mxe"]
+curve = SubResource("Curve_3mkfk")
+
+[sub_resource type="ParticleProcessMaterial" id="ParticleProcessMaterial_7g0rh"]
+direction = Vector3(0.15, 1, 0)
+spread = 14.0
+initial_velocity_min = 2.4
+initial_velocity_max = 4.2
+gravity = Vector3(1.4, 0.5, 0.3)
+scale_min = 1.8
+scale_max = 3.4
+scale_curve = SubResource("CurveTexture_44mxe")
+color_ramp = SubResource("GradientTexture1D_pj036")
+
+[sub_resource type="Gradient" id="Gradient_64nbv"]
+offsets = PackedFloat32Array(0, 0.4, 1)
+colors = PackedColorArray(1, 1, 1, 1, 1, 1, 1, 0.35, 1, 1, 1, 0)
+
+[sub_resource type="GradientTexture2D" id="GradientTexture2D_jkysk"]
+gradient = SubResource("Gradient_64nbv")
+fill = 1
+fill_from = Vector2(0.5, 0.5)
+fill_to = Vector2(1, 0.5)
+
+[sub_resource type="StandardMaterial3D" id="StandardMaterial3D_2ge7x"]
+transparency = 1
+shading_mode = 0
+vertex_color_use_as_albedo = true
+albedo_color = Color(0.1, 0.085, 0.09, 1)
+albedo_texture = SubResource("GradientTexture2D_jkysk")
+billboard_mode = 3
+particles_anim_h_frames = 1
+particles_anim_v_frames = 1
+particles_anim_loop = false
+
+[sub_resource type="QuadMesh" id="QuadMesh_g4els"]
+material = SubResource("StandardMaterial3D_2ge7x")
+size = Vector2(7, 7)
+
+[sub_resource type="ParticleProcessMaterial" id="ParticleProcessMaterial_sipwi"]
+direction = Vector3(0, 1, 0)
+spread = 30.0
+initial_velocity_min = 3.0
+initial_velocity_max = 8.0
+gravity = Vector3(0.6, -2, 0)
+scale_min = 0.5
+scale_max = 1.2
+
+[sub_resource type="Gradient" id="Gradient_yhm2g"]
+offsets = PackedFloat32Array(0, 0.4, 1)
+colors = PackedColorArray(1, 1, 1, 1, 1, 1, 1, 0.35, 1, 1, 1, 0)
+
+[sub_resource type="GradientTexture2D" id="GradientTexture2D_emn66"]
+gradient = SubResource("Gradient_yhm2g")
+fill = 1
+fill_from = Vector2(0.5, 0.5)
+fill_to = Vector2(1, 0.5)
+
+[sub_resource type="StandardMaterial3D" id="StandardMaterial3D_4wvpn"]
+transparency = 1
+blend_mode = 1
+shading_mode = 0
+albedo_color = Color(1, 0.7, 0.25, 1)
+albedo_texture = SubResource("GradientTexture2D_emn66")
+billboard_mode = 3
+billboard_keep_scale = true
+particles_anim_h_frames = 1
+particles_anim_v_frames = 1
+particles_anim_loop = false
+
+[sub_resource type="QuadMesh" id="QuadMesh_o24qa"]
+material = SubResource("StandardMaterial3D_4wvpn")
+size = Vector2(0.28, 0.28)
+
+[sub_resource type="Gradient" id="Gradient_1rp2r"]
+offsets = PackedFloat32Array(0, 0.4, 1)
+colors = PackedColorArray(1, 1, 1, 1, 1, 1, 1, 0.35, 1, 1, 1, 0)
+
+[sub_resource type="GradientTexture2D" id="GradientTexture2D_rvbh6"]
+gradient = SubResource("Gradient_1rp2r")
+fill = 1
+fill_from = Vector2(0.5, 0.5)
+fill_to = Vector2(1, 0.5)
+
+[sub_resource type="StandardMaterial3D" id="StandardMaterial3D_isq8p"]
+transparency = 1
+blend_mode = 1
+shading_mode = 0
+albedo_color = Color(1, 0.45, 0.12, 0)
+albedo_texture = SubResource("GradientTexture2D_rvbh6")
+billboard_mode = 1
+billboard_keep_scale = true
+
+[sub_resource type="QuadMesh" id="QuadMesh_b2tyi"]
+size = Vector2(24, 24)
+
+[sub_resource type="Gradient" id="Gradient_ys2tc"]
+offsets = PackedFloat32Array(0, 0.4, 1)
+colors = PackedColorArray(1, 1, 1, 1, 1, 1, 1, 0.35, 1, 1, 1, 0)
+
+[sub_resource type="GradientTexture2D" id="GradientTexture2D_ubb2j"]
+gradient = SubResource("Gradient_ys2tc")
+fill = 1
+fill_from = Vector2(0.5, 0.5)
+fill_to = Vector2(1, 0.5)
+
+[sub_resource type="StandardMaterial3D" id="StandardMaterial3D_qv8ef"]
+transparency = 1
+blend_mode = 1
+shading_mode = 0
+albedo_color = Color(1, 0.8, 0.4, 0)
+albedo_texture = SubResource("GradientTexture2D_ubb2j")
+billboard_mode = 1
+billboard_keep_scale = true
+
+[sub_resource type="QuadMesh" id="QuadMesh_ihk1h"]
+size = Vector2(8.4, 8.4)
+
+[sub_resource type="Gradient" id="Gradient_wbxu3"]
+offsets = PackedFloat32Array(0, 0.25, 1)
+colors = PackedColorArray(1, 1, 1, 0, 1, 1, 1, 0.55, 1, 1, 1, 0)
+
+[sub_resource type="GradientTexture1D" id="GradientTexture1D_ycgh1"]
+gradient = SubResource("Gradient_wbxu3")
+
+[sub_resource type="Curve" id="Curve_5nros"]
+_data = [Vector2(0, 0.35), 0.0, 0.0, 0, 0, Vector2(1, 1), 0.0, 0.0, 0, 0]
+point_count = 2
+
+[sub_resource type="CurveTexture" id="CurveTexture_acf5a"]
+curve = SubResource("Curve_5nros")
+
+[sub_resource type="ParticleProcessMaterial" id="ParticleProcessMaterial_q7df0"]
+direction = Vector3(0.15, 1, 0)
+spread = 14.0
+initial_velocity_min = 2.4
+initial_velocity_max = 4.2
+gravity = Vector3(1.4, 0.5, 0.3)
+scale_min = 1.8
+scale_max = 3.4
+scale_curve = SubResource("CurveTexture_acf5a")
+color_ramp = SubResource("GradientTexture1D_ycgh1")
+
+[sub_resource type="Gradient" id="Gradient_c5tl7"]
+offsets = PackedFloat32Array(0, 0.4, 1)
+colors = PackedColorArray(1, 1, 1, 1, 1, 1, 1, 0.35, 1, 1, 1, 0)
+
+[sub_resource type="GradientTexture2D" id="GradientTexture2D_irnnq"]
+gradient = SubResource("Gradient_c5tl7")
+fill = 1
+fill_from = Vector2(0.5, 0.5)
+fill_to = Vector2(1, 0.5)
+
+[sub_resource type="StandardMaterial3D" id="StandardMaterial3D_2h4q0"]
+transparency = 1
+shading_mode = 0
+vertex_color_use_as_albedo = true
+albedo_color = Color(0.1, 0.085, 0.09, 1)
+albedo_texture = SubResource("GradientTexture2D_irnnq")
+billboard_mode = 3
+particles_anim_h_frames = 1
+particles_anim_v_frames = 1
+particles_anim_loop = false
+
+[sub_resource type="QuadMesh" id="QuadMesh_nn167"]
+material = SubResource("StandardMaterial3D_2h4q0")
+size = Vector2(8.4, 8.4)
+
+[sub_resource type="ParticleProcessMaterial" id="ParticleProcessMaterial_w2w7u"]
+direction = Vector3(0, 1, 0)
+spread = 30.0
+initial_velocity_min = 3.0
+initial_velocity_max = 8.0
+gravity = Vector3(0.6, -2, 0)
+scale_min = 0.5
+scale_max = 1.2
+
+[sub_resource type="Gradient" id="Gradient_i3u2s"]
+offsets = PackedFloat32Array(0, 0.4, 1)
+colors = PackedColorArray(1, 1, 1, 1, 1, 1, 1, 0.35, 1, 1, 1, 0)
+
+[sub_resource type="GradientTexture2D" id="GradientTexture2D_2tjs3"]
+gradient = SubResource("Gradient_i3u2s")
+fill = 1
+fill_from = Vector2(0.5, 0.5)
+fill_to = Vector2(1, 0.5)
+
+[sub_resource type="StandardMaterial3D" id="StandardMaterial3D_cnwkl"]
+transparency = 1
+blend_mode = 1
+shading_mode = 0
+albedo_color = Color(1, 0.7, 0.25, 1)
+albedo_texture = SubResource("GradientTexture2D_2tjs3")
+billboard_mode = 3
+billboard_keep_scale = true
+particles_anim_h_frames = 1
+particles_anim_v_frames = 1
+particles_anim_loop = false
+
+[sub_resource type="QuadMesh" id="QuadMesh_r6jxy"]
+material = SubResource("StandardMaterial3D_cnwkl")
+size = Vector2(0.28, 0.28)
+
+[sub_resource type="Gradient" id="Gradient_7882c"]
+offsets = PackedFloat32Array(0, 0.4, 1)
+colors = PackedColorArray(1, 1, 1, 1, 1, 1, 1, 0.35, 1, 1, 1, 0)
+
+[sub_resource type="GradientTexture2D" id="GradientTexture2D_4jubd"]
+gradient = SubResource("Gradient_7882c")
+fill = 1
+fill_from = Vector2(0.5, 0.5)
+fill_to = Vector2(1, 0.5)
+
+[sub_resource type="StandardMaterial3D" id="StandardMaterial3D_7o1ld"]
+transparency = 1
+blend_mode = 1
+shading_mode = 0
+albedo_color = Color(1, 0.45, 0.12, 0)
+albedo_texture = SubResource("GradientTexture2D_4jubd")
+billboard_mode = 1
+billboard_keep_scale = true
+
+[sub_resource type="QuadMesh" id="QuadMesh_k4jy3"]
+size = Vector2(18, 18)
+
+[sub_resource type="Gradient" id="Gradient_bwuci"]
+offsets = PackedFloat32Array(0, 0.4, 1)
+colors = PackedColorArray(1, 1, 1, 1, 1, 1, 1, 0.35, 1, 1, 1, 0)
+
+[sub_resource type="GradientTexture2D" id="GradientTexture2D_skyvh"]
+gradient = SubResource("Gradient_bwuci")
+fill = 1
+fill_from = Vector2(0.5, 0.5)
+fill_to = Vector2(1, 0.5)
+
+[sub_resource type="StandardMaterial3D" id="StandardMaterial3D_tp153"]
+transparency = 1
+blend_mode = 1
+shading_mode = 0
+albedo_color = Color(1, 0.8, 0.4, 0)
+albedo_texture = SubResource("GradientTexture2D_skyvh")
+billboard_mode = 1
+billboard_keep_scale = true
+
+[sub_resource type="QuadMesh" id="QuadMesh_1g5ic"]
+size = Vector2(6.3, 6.3)
+
+[sub_resource type="Gradient" id="Gradient_3kg4c"]
+offsets = PackedFloat32Array(0, 0.25, 1)
+colors = PackedColorArray(1, 1, 1, 0, 1, 1, 1, 0.55, 1, 1, 1, 0)
+
+[sub_resource type="GradientTexture1D" id="GradientTexture1D_2sx2q"]
+gradient = SubResource("Gradient_3kg4c")
+
+[sub_resource type="Curve" id="Curve_i62ua"]
+_data = [Vector2(0, 0.35), 0.0, 0.0, 0, 0, Vector2(1, 1), 0.0, 0.0, 0, 0]
+point_count = 2
+
+[sub_resource type="CurveTexture" id="CurveTexture_2b0t5"]
+curve = SubResource("Curve_i62ua")
+
+[sub_resource type="ParticleProcessMaterial" id="ParticleProcessMaterial_dgt48"]
+direction = Vector3(0.15, 1, 0)
+spread = 14.0
+initial_velocity_min = 2.4
+initial_velocity_max = 4.2
+gravity = Vector3(1.4, 0.5, 0.3)
+scale_min = 1.8
+scale_max = 3.4
+scale_curve = SubResource("CurveTexture_2b0t5")
+color_ramp = SubResource("GradientTexture1D_2sx2q")
+
+[sub_resource type="Gradient" id="Gradient_ibv4c"]
+offsets = PackedFloat32Array(0, 0.4, 1)
+colors = PackedColorArray(1, 1, 1, 1, 1, 1, 1, 0.35, 1, 1, 1, 0)
+
+[sub_resource type="GradientTexture2D" id="GradientTexture2D_nyy02"]
+gradient = SubResource("Gradient_ibv4c")
+fill = 1
+fill_from = Vector2(0.5, 0.5)
+fill_to = Vector2(1, 0.5)
+
+[sub_resource type="StandardMaterial3D" id="StandardMaterial3D_h2lid"]
+transparency = 1
+shading_mode = 0
+vertex_color_use_as_albedo = true
+albedo_color = Color(0.1, 0.085, 0.09, 1)
+albedo_texture = SubResource("GradientTexture2D_nyy02")
+billboard_mode = 3
+particles_anim_h_frames = 1
+particles_anim_v_frames = 1
+particles_anim_loop = false
+
+[sub_resource type="QuadMesh" id="QuadMesh_ekya8"]
+material = SubResource("StandardMaterial3D_h2lid")
+size = Vector2(6.3, 6.3)
+
+[sub_resource type="ParticleProcessMaterial" id="ParticleProcessMaterial_6wv80"]
+direction = Vector3(0, 1, 0)
+spread = 30.0
+initial_velocity_min = 3.0
+initial_velocity_max = 8.0
+gravity = Vector3(0.6, -2, 0)
+scale_min = 0.5
+scale_max = 1.2
+
+[sub_resource type="Gradient" id="Gradient_yl84b"]
+offsets = PackedFloat32Array(0, 0.4, 1)
+colors = PackedColorArray(1, 1, 1, 1, 1, 1, 1, 0.35, 1, 1, 1, 0)
+
+[sub_resource type="GradientTexture2D" id="GradientTexture2D_2lq76"]
+gradient = SubResource("Gradient_yl84b")
+fill = 1
+fill_from = Vector2(0.5, 0.5)
+fill_to = Vector2(1, 0.5)
+
+[sub_resource type="StandardMaterial3D" id="StandardMaterial3D_021r0"]
+transparency = 1
+blend_mode = 1
+shading_mode = 0
+albedo_color = Color(1, 0.7, 0.25, 1)
+albedo_texture = SubResource("GradientTexture2D_2lq76")
+billboard_mode = 3
+billboard_keep_scale = true
+particles_anim_h_frames = 1
+particles_anim_v_frames = 1
+particles_anim_loop = false
+
+[sub_resource type="QuadMesh" id="QuadMesh_mrxlc"]
+material = SubResource("StandardMaterial3D_021r0")
+size = Vector2(0.28, 0.28)
+
+[sub_resource type="Gradient" id="Gradient_aw7ds"]
+offsets = PackedFloat32Array(0, 0.4, 1)
+colors = PackedColorArray(1, 1, 1, 1, 1, 1, 1, 0.35, 1, 1, 1, 0)
+
+[sub_resource type="GradientTexture2D" id="GradientTexture2D_yas7q"]
+gradient = SubResource("Gradient_aw7ds")
+fill = 1
+fill_from = Vector2(0.5, 0.5)
+fill_to = Vector2(1, 0.5)
+
+[sub_resource type="StandardMaterial3D" id="StandardMaterial3D_52tn2"]
+transparency = 1
+blend_mode = 1
+shading_mode = 0
+albedo_color = Color(1, 0.45, 0.12, 0)
+albedo_texture = SubResource("GradientTexture2D_yas7q")
+billboard_mode = 1
+billboard_keep_scale = true
+
+[sub_resource type="QuadMesh" id="QuadMesh_alpi0"]
+size = Vector2(22, 22)
+
+[sub_resource type="Gradient" id="Gradient_clmqs"]
+offsets = PackedFloat32Array(0, 0.4, 1)
+colors = PackedColorArray(1, 1, 1, 1, 1, 1, 1, 0.35, 1, 1, 1, 0)
+
+[sub_resource type="GradientTexture2D" id="GradientTexture2D_abbo3"]
+gradient = SubResource("Gradient_clmqs")
+fill = 1
+fill_from = Vector2(0.5, 0.5)
+fill_to = Vector2(1, 0.5)
+
+[sub_resource type="StandardMaterial3D" id="StandardMaterial3D_6cntl"]
+transparency = 1
+blend_mode = 1
+shading_mode = 0
+albedo_color = Color(1, 0.8, 0.4, 0)
+albedo_texture = SubResource("GradientTexture2D_abbo3")
+billboard_mode = 1
+billboard_keep_scale = true
+
+[sub_resource type="QuadMesh" id="QuadMesh_earwq"]
+size = Vector2(7.7, 7.7)
+
+[sub_resource type="Gradient" id="Gradient_ic7r1"]
+offsets = PackedFloat32Array(0, 0.25, 1)
+colors = PackedColorArray(1, 1, 1, 0, 1, 1, 1, 0.55, 1, 1, 1, 0)
+
+[sub_resource type="GradientTexture1D" id="GradientTexture1D_gkgu4"]
+gradient = SubResource("Gradient_ic7r1")
+
+[sub_resource type="Curve" id="Curve_vjus7"]
+_data = [Vector2(0, 0.35), 0.0, 0.0, 0, 0, Vector2(1, 1), 0.0, 0.0, 0, 0]
+point_count = 2
+
+[sub_resource type="CurveTexture" id="CurveTexture_s4yaw"]
+curve = SubResource("Curve_vjus7")
+
+[sub_resource type="ParticleProcessMaterial" id="ParticleProcessMaterial_hvbxd"]
+direction = Vector3(0.15, 1, 0)
+spread = 14.0
+initial_velocity_min = 2.4
+initial_velocity_max = 4.2
+gravity = Vector3(1.4, 0.5, 0.3)
+scale_min = 1.8
+scale_max = 3.4
+scale_curve = SubResource("CurveTexture_s4yaw")
+color_ramp = SubResource("GradientTexture1D_gkgu4")
+
+[sub_resource type="Gradient" id="Gradient_f2ixo"]
+offsets = PackedFloat32Array(0, 0.4, 1)
+colors = PackedColorArray(1, 1, 1, 1, 1, 1, 1, 0.35, 1, 1, 1, 0)
+
+[sub_resource type="GradientTexture2D" id="GradientTexture2D_x3ndd"]
+gradient = SubResource("Gradient_f2ixo")
+fill = 1
+fill_from = Vector2(0.5, 0.5)
+fill_to = Vector2(1, 0.5)
+
+[sub_resource type="StandardMaterial3D" id="StandardMaterial3D_qush3"]
+transparency = 1
+shading_mode = 0
+vertex_color_use_as_albedo = true
+albedo_color = Color(0.1, 0.085, 0.09, 1)
+albedo_texture = SubResource("GradientTexture2D_x3ndd")
+billboard_mode = 3
+particles_anim_h_frames = 1
+particles_anim_v_frames = 1
+particles_anim_loop = false
+
+[sub_resource type="QuadMesh" id="QuadMesh_7bp3v"]
+material = SubResource("StandardMaterial3D_qush3")
+size = Vector2(7.7, 7.7)
+
+[sub_resource type="ParticleProcessMaterial" id="ParticleProcessMaterial_3j8nf"]
+direction = Vector3(0, 1, 0)
+spread = 30.0
+initial_velocity_min = 3.0
+initial_velocity_max = 8.0
+gravity = Vector3(0.6, -2, 0)
+scale_min = 0.5
+scale_max = 1.2
+
+[sub_resource type="Gradient" id="Gradient_0uw0v"]
+offsets = PackedFloat32Array(0, 0.4, 1)
+colors = PackedColorArray(1, 1, 1, 1, 1, 1, 1, 0.35, 1, 1, 1, 0)
+
+[sub_resource type="GradientTexture2D" id="GradientTexture2D_rcy6c"]
+gradient = SubResource("Gradient_0uw0v")
+fill = 1
+fill_from = Vector2(0.5, 0.5)
+fill_to = Vector2(1, 0.5)
+
+[sub_resource type="StandardMaterial3D" id="StandardMaterial3D_y6nad"]
+transparency = 1
+blend_mode = 1
+shading_mode = 0
+albedo_color = Color(1, 0.7, 0.25, 1)
+albedo_texture = SubResource("GradientTexture2D_rcy6c")
+billboard_mode = 3
+billboard_keep_scale = true
+particles_anim_h_frames = 1
+particles_anim_v_frames = 1
+particles_anim_loop = false
+
+[sub_resource type="QuadMesh" id="QuadMesh_pjfde"]
+material = SubResource("StandardMaterial3D_y6nad")
+size = Vector2(0.28, 0.28)
+
+[sub_resource type="Gradient" id="Gradient_tvg75"]
+offsets = PackedFloat32Array(0, 0.4, 1)
+colors = PackedColorArray(1, 1, 1, 1, 1, 1, 1, 0.35, 1, 1, 1, 0)
+
+[sub_resource type="GradientTexture2D" id="GradientTexture2D_ce5jr"]
+gradient = SubResource("Gradient_tvg75")
+fill = 1
+fill_from = Vector2(0.5, 0.5)
+fill_to = Vector2(1, 0.5)
+
+[sub_resource type="StandardMaterial3D" id="StandardMaterial3D_mb06c"]
+transparency = 1
+blend_mode = 1
+shading_mode = 0
+albedo_color = Color(1, 0.45, 0.12, 0)
+albedo_texture = SubResource("GradientTexture2D_ce5jr")
+billboard_mode = 1
+billboard_keep_scale = true
+
+[sub_resource type="QuadMesh" id="QuadMesh_qww7n"]
+size = Vector2(18, 18)
+
+[sub_resource type="Gradient" id="Gradient_58ime"]
+offsets = PackedFloat32Array(0, 0.4, 1)
+colors = PackedColorArray(1, 1, 1, 1, 1, 1, 1, 0.35, 1, 1, 1, 0)
+
+[sub_resource type="GradientTexture2D" id="GradientTexture2D_viodn"]
+gradient = SubResource("Gradient_58ime")
+fill = 1
+fill_from = Vector2(0.5, 0.5)
+fill_to = Vector2(1, 0.5)
+
+[sub_resource type="StandardMaterial3D" id="StandardMaterial3D_7y2qh"]
+transparency = 1
+blend_mode = 1
+shading_mode = 0
+albedo_color = Color(1, 0.8, 0.4, 0)
+albedo_texture = SubResource("GradientTexture2D_viodn")
+billboard_mode = 1
+billboard_keep_scale = true
+
+[sub_resource type="QuadMesh" id="QuadMesh_vuc4j"]
+size = Vector2(6.3, 6.3)
+
+[sub_resource type="Gradient" id="Gradient_2kpm1"]
+offsets = PackedFloat32Array(0, 0.25, 1)
+colors = PackedColorArray(1, 1, 1, 0, 1, 1, 1, 0.55, 1, 1, 1, 0)
+
+[sub_resource type="GradientTexture1D" id="GradientTexture1D_ptva5"]
+gradient = SubResource("Gradient_2kpm1")
+
+[sub_resource type="Curve" id="Curve_ucwhg"]
+_data = [Vector2(0, 0.35), 0.0, 0.0, 0, 0, Vector2(1, 1), 0.0, 0.0, 0, 0]
+point_count = 2
+
+[sub_resource type="CurveTexture" id="CurveTexture_t6uxk"]
+curve = SubResource("Curve_ucwhg")
+
+[sub_resource type="ParticleProcessMaterial" id="ParticleProcessMaterial_o1heq"]
+direction = Vector3(0.15, 1, 0)
+spread = 14.0
+initial_velocity_min = 2.4
+initial_velocity_max = 4.2
+gravity = Vector3(1.4, 0.5, 0.3)
+scale_min = 1.8
+scale_max = 3.4
+scale_curve = SubResource("CurveTexture_t6uxk")
+color_ramp = SubResource("GradientTexture1D_ptva5")
+
+[sub_resource type="Gradient" id="Gradient_o3gip"]
+offsets = PackedFloat32Array(0, 0.4, 1)
+colors = PackedColorArray(1, 1, 1, 1, 1, 1, 1, 0.35, 1, 1, 1, 0)
+
+[sub_resource type="GradientTexture2D" id="GradientTexture2D_wk7qk"]
+gradient = SubResource("Gradient_o3gip")
+fill = 1
+fill_from = Vector2(0.5, 0.5)
+fill_to = Vector2(1, 0.5)
+
+[sub_resource type="StandardMaterial3D" id="StandardMaterial3D_hdm0h"]
+transparency = 1
+shading_mode = 0
+vertex_color_use_as_albedo = true
+albedo_color = Color(0.1, 0.085, 0.09, 1)
+albedo_texture = SubResource("GradientTexture2D_wk7qk")
+billboard_mode = 3
+particles_anim_h_frames = 1
+particles_anim_v_frames = 1
+particles_anim_loop = false
+
+[sub_resource type="QuadMesh" id="QuadMesh_fyjbj"]
+material = SubResource("StandardMaterial3D_hdm0h")
+size = Vector2(6.3, 6.3)
+
+[sub_resource type="ParticleProcessMaterial" id="ParticleProcessMaterial_xftvx"]
+direction = Vector3(0, 1, 0)
+spread = 30.0
+initial_velocity_min = 3.0
+initial_velocity_max = 8.0
+gravity = Vector3(0.6, -2, 0)
+scale_min = 0.5
+scale_max = 1.2
+
+[sub_resource type="Gradient" id="Gradient_rsvab"]
+offsets = PackedFloat32Array(0, 0.4, 1)
+colors = PackedColorArray(1, 1, 1, 1, 1, 1, 1, 0.35, 1, 1, 1, 0)
+
+[sub_resource type="GradientTexture2D" id="GradientTexture2D_5nsqc"]
+gradient = SubResource("Gradient_rsvab")
+fill = 1
+fill_from = Vector2(0.5, 0.5)
+fill_to = Vector2(1, 0.5)
+
+[sub_resource type="StandardMaterial3D" id="StandardMaterial3D_l5cdm"]
+transparency = 1
+blend_mode = 1
+shading_mode = 0
+albedo_color = Color(1, 0.7, 0.25, 1)
+albedo_texture = SubResource("GradientTexture2D_5nsqc")
+billboard_mode = 3
+billboard_keep_scale = true
+particles_anim_h_frames = 1
+particles_anim_v_frames = 1
+particles_anim_loop = false
+
+[sub_resource type="QuadMesh" id="QuadMesh_g2umb"]
+material = SubResource("StandardMaterial3D_l5cdm")
+size = Vector2(0.28, 0.28)
+
+[sub_resource type="Gradient" id="Gradient_1gmpy"]
+offsets = PackedFloat32Array(0, 0.4, 1)
+colors = PackedColorArray(1, 1, 1, 1, 1, 1, 1, 0.35, 1, 1, 1, 0)
+
+[sub_resource type="GradientTexture2D" id="GradientTexture2D_w6l1b"]
+gradient = SubResource("Gradient_1gmpy")
+fill = 1
+fill_from = Vector2(0.5, 0.5)
+fill_to = Vector2(1, 0.5)
+
+[sub_resource type="StandardMaterial3D" id="StandardMaterial3D_3ofpu"]
+transparency = 1
+blend_mode = 1
+shading_mode = 0
+albedo_color = Color(1, 0.45, 0.12, 0)
+albedo_texture = SubResource("GradientTexture2D_w6l1b")
+billboard_mode = 1
+billboard_keep_scale = true
+
+[sub_resource type="QuadMesh" id="QuadMesh_7uem4"]
+size = Vector2(26, 26)
+
+[sub_resource type="Gradient" id="Gradient_4tw80"]
+offsets = PackedFloat32Array(0, 0.4, 1)
+colors = PackedColorArray(1, 1, 1, 1, 1, 1, 1, 0.35, 1, 1, 1, 0)
+
+[sub_resource type="GradientTexture2D" id="GradientTexture2D_1o4ib"]
+gradient = SubResource("Gradient_4tw80")
+fill = 1
+fill_from = Vector2(0.5, 0.5)
+fill_to = Vector2(1, 0.5)
+
+[sub_resource type="StandardMaterial3D" id="StandardMaterial3D_4ekyo"]
+transparency = 1
+blend_mode = 1
+shading_mode = 0
+albedo_color = Color(1, 0.8, 0.4, 0)
+albedo_texture = SubResource("GradientTexture2D_1o4ib")
+billboard_mode = 1
+billboard_keep_scale = true
+
+[sub_resource type="QuadMesh" id="QuadMesh_jkh7t"]
+size = Vector2(9.1, 9.1)
+
+[sub_resource type="Gradient" id="Gradient_idw1n"]
+offsets = PackedFloat32Array(0, 0.25, 1)
+colors = PackedColorArray(1, 1, 1, 0, 1, 1, 1, 0.55, 1, 1, 1, 0)
+
+[sub_resource type="GradientTexture1D" id="GradientTexture1D_q47jm"]
+gradient = SubResource("Gradient_idw1n")
+
+[sub_resource type="Curve" id="Curve_unc1f"]
+_data = [Vector2(0, 0.35), 0.0, 0.0, 0, 0, Vector2(1, 1), 0.0, 0.0, 0, 0]
+point_count = 2
+
+[sub_resource type="CurveTexture" id="CurveTexture_0iplp"]
+curve = SubResource("Curve_unc1f")
+
+[sub_resource type="ParticleProcessMaterial" id="ParticleProcessMaterial_aqr5d"]
+direction = Vector3(0.15, 1, 0)
+spread = 14.0
+initial_velocity_min = 2.4
+initial_velocity_max = 4.2
+gravity = Vector3(1.4, 0.5, 0.3)
+scale_min = 1.8
+scale_max = 3.4
+scale_curve = SubResource("CurveTexture_0iplp")
+color_ramp = SubResource("GradientTexture1D_q47jm")
+
+[sub_resource type="Gradient" id="Gradient_ehdud"]
+offsets = PackedFloat32Array(0, 0.4, 1)
+colors = PackedColorArray(1, 1, 1, 1, 1, 1, 1, 0.35, 1, 1, 1, 0)
+
+[sub_resource type="GradientTexture2D" id="GradientTexture2D_e7wi0"]
+gradient = SubResource("Gradient_ehdud")
+fill = 1
+fill_from = Vector2(0.5, 0.5)
+fill_to = Vector2(1, 0.5)
+
+[sub_resource type="StandardMaterial3D" id="StandardMaterial3D_b35wc"]
+transparency = 1
+shading_mode = 0
+vertex_color_use_as_albedo = true
+albedo_color = Color(0.1, 0.085, 0.09, 1)
+albedo_texture = SubResource("GradientTexture2D_e7wi0")
+billboard_mode = 3
+particles_anim_h_frames = 1
+particles_anim_v_frames = 1
+particles_anim_loop = false
+
+[sub_resource type="QuadMesh" id="QuadMesh_08v8l"]
+material = SubResource("StandardMaterial3D_b35wc")
+size = Vector2(9.1, 9.1)
+
+[sub_resource type="ParticleProcessMaterial" id="ParticleProcessMaterial_foy5q"]
+direction = Vector3(0, 1, 0)
+spread = 30.0
+initial_velocity_min = 3.0
+initial_velocity_max = 8.0
+gravity = Vector3(0.6, -2, 0)
+scale_min = 0.5
+scale_max = 1.2
+
+[sub_resource type="Gradient" id="Gradient_lql3c"]
+offsets = PackedFloat32Array(0, 0.4, 1)
+colors = PackedColorArray(1, 1, 1, 1, 1, 1, 1, 0.35, 1, 1, 1, 0)
+
+[sub_resource type="GradientTexture2D" id="GradientTexture2D_2qr8i"]
+gradient = SubResource("Gradient_lql3c")
+fill = 1
+fill_from = Vector2(0.5, 0.5)
+fill_to = Vector2(1, 0.5)
+
+[sub_resource type="StandardMaterial3D" id="StandardMaterial3D_nrc4x"]
+transparency = 1
+blend_mode = 1
+shading_mode = 0
+albedo_color = Color(1, 0.7, 0.25, 1)
+albedo_texture = SubResource("GradientTexture2D_2qr8i")
+billboard_mode = 3
+billboard_keep_scale = true
+particles_anim_h_frames = 1
+particles_anim_v_frames = 1
+particles_anim_loop = false
+
+[sub_resource type="QuadMesh" id="QuadMesh_vgtaf"]
+material = SubResource("StandardMaterial3D_nrc4x")
+size = Vector2(0.28, 0.28)
+
+[sub_resource type="Gradient" id="Gradient_2wq5r"]
+offsets = PackedFloat32Array(0, 0.4, 1)
+colors = PackedColorArray(1, 1, 1, 1, 1, 1, 1, 0.35, 1, 1, 1, 0)
+
+[sub_resource type="GradientTexture2D" id="GradientTexture2D_koiyb"]
+gradient = SubResource("Gradient_2wq5r")
+fill = 1
+fill_from = Vector2(0.5, 0.5)
+fill_to = Vector2(1, 0.5)
+
+[sub_resource type="StandardMaterial3D" id="StandardMaterial3D_twcmc"]
+transparency = 1
+blend_mode = 1
+shading_mode = 0
+albedo_color = Color(1, 0.3, 0.1, 0)
+albedo_texture = SubResource("GradientTexture2D_koiyb")
+billboard_mode = 1
+billboard_keep_scale = true
+
+[sub_resource type="QuadMesh" id="QuadMesh_jftbe"]
+size = Vector2(130, 130)
+
+[sub_resource type="Gradient" id="Gradient_1un4f"]
+offsets = PackedFloat32Array(0, 0.4, 1)
+colors = PackedColorArray(1, 1, 1, 1, 1, 1, 1, 0.35, 1, 1, 1, 0)
+
+[sub_resource type="GradientTexture2D" id="GradientTexture2D_nhh7n"]
+gradient = SubResource("Gradient_1un4f")
+fill = 1
+fill_from = Vector2(0.5, 0.5)
+fill_to = Vector2(1, 0.5)
+
+[sub_resource type="StandardMaterial3D" id="StandardMaterial3D_ow81h"]
+transparency = 1
+blend_mode = 1
+shading_mode = 0
+albedo_color = Color(1, 0.9, 0.7, 0)
+albedo_texture = SubResource("GradientTexture2D_nhh7n")
+billboard_mode = 1
+billboard_keep_scale = true
+
+[sub_resource type="QuadMesh" id="QuadMesh_q436w"]
+size = Vector2(48, 48)
+
+[sub_resource type="Gradient" id="Gradient_8rbbu"]
+offsets = PackedFloat32Array(0, 0.4, 1)
+colors = PackedColorArray(1, 1, 1, 1, 1, 1, 1, 0.35, 1, 1, 1, 0)
+
+[sub_resource type="GradientTexture2D" id="GradientTexture2D_l3mmk"]
+gradient = SubResource("Gradient_8rbbu")
+fill = 1
+fill_from = Vector2(0.5, 0.5)
+fill_to = Vector2(1, 0.5)
+
+[sub_resource type="StandardMaterial3D" id="StandardMaterial3D_1701w"]
+transparency = 1
+blend_mode = 1
+shading_mode = 0
+albedo_color = Color(0.75, 0.95, 1, 0)
+albedo_texture = SubResource("GradientTexture2D_l3mmk")
+billboard_mode = 1
+billboard_keep_scale = true
+
+[sub_resource type="QuadMesh" id="QuadMesh_0rln6"]
+size = Vector2(3.2, 3.2)
+
+[sub_resource type="Gradient" id="Gradient_ry2im"]
+offsets = PackedFloat32Array(0, 0.4, 1)
+colors = PackedColorArray(1, 1, 1, 1, 1, 1, 1, 0.35, 1, 1, 1, 0)
+
+[sub_resource type="GradientTexture2D" id="GradientTexture2D_o311q"]
+gradient = SubResource("Gradient_ry2im")
+fill = 1
+fill_from = Vector2(0.5, 0.5)
+fill_to = Vector2(1, 0.5)
+
+[sub_resource type="StandardMaterial3D" id="StandardMaterial3D_yy3iu"]
+transparency = 1
+blend_mode = 1
+shading_mode = 0
+albedo_color = Color(0.75, 0.95, 1, 0)
+albedo_texture = SubResource("GradientTexture2D_o311q")
+billboard_mode = 1
+billboard_keep_scale = true
+
+[sub_resource type="QuadMesh" id="QuadMesh_2bwi8"]
+size = Vector2(3.2, 3.2)
+
+[sub_resource type="Gradient" id="Gradient_bt4wf"]
+offsets = PackedFloat32Array(0, 0.4, 1)
+colors = PackedColorArray(1, 1, 1, 1, 1, 1, 1, 0.35, 1, 1, 1, 0)
+
+[sub_resource type="GradientTexture2D" id="GradientTexture2D_5yvna"]
+gradient = SubResource("Gradient_bt4wf")
+fill = 1
+fill_from = Vector2(0.5, 0.5)
+fill_to = Vector2(1, 0.5)
+
+[sub_resource type="StandardMaterial3D" id="StandardMaterial3D_lh805"]
+transparency = 1
+blend_mode = 1
+shading_mode = 0
+albedo_color = Color(0.75, 0.95, 1, 0)
+albedo_texture = SubResource("GradientTexture2D_5yvna")
+billboard_mode = 1
+billboard_keep_scale = true
+
+[sub_resource type="QuadMesh" id="QuadMesh_o8xf0"]
+size = Vector2(3.2, 3.2)
+
+[sub_resource type="Animation" id="Animation_rnmdt"]
+length = 12.0
+tracks/0/type = "value"
+tracks/0/imported = false
+tracks/0/enabled = true
+tracks/0/path = NodePath("Villaggio/Fuoco1/Luce:light_energy")
+tracks/0/interp = 1
+tracks/0/loop_wrap = true
+tracks/0/keys = {
+"times": PackedFloat32Array(0, 0.14, 0.28, 0.42, 0.56, 0.7, 0.84, 0.98, 1.12, 1.26, 1.4, 1.54, 1.68, 1.82, 1.96, 2.1, 2.24, 2.38, 2.52, 2.66, 2.8, 2.94, 3.08, 3.22, 3.36, 3.5, 3.64, 3.78, 3.92, 4.06, 4.2, 4.34, 4.48, 4.62, 4.76, 4.9, 5.04, 5.18, 5.32, 5.46, 5.6, 5.74, 5.88, 6.02, 6.16, 6.3, 6.44, 6.58, 6.72, 6.86, 7, 7.14, 7.28, 7.42, 7.56, 7.7, 7.84, 7.98, 8.12, 8.26, 8.4, 8.54, 8.68, 8.82, 8.96, 9.1, 9.24, 9.38, 9.52, 9.66, 9.8, 9.94, 10.08, 10.22, 10.36, 10.5, 10.64, 10.78, 10.92, 11.06, 11.2, 11.34, 11.48, 11.62, 11.76, 11.9),
+"transitions": PackedFloat32Array(1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1),
+"update": 0,
+"values": [0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 3.5796175, 2.7969542, 4.232546, 2.3596244, 3.9145737, 4.2968407, 4.1625175, 2.467442, 3.270657, 4.465105, 3.0096314, 2.6351104, 2.413809, 3.5542626, 4.14115, 3.0393865, 3.281096, 3.8100433, 4.386568, 4.7210245, 4.620066, 4.7212496, 3.858241, 3.7703786, 3.378452, 3.0283108, 2.2414536, 3.4129803, 3.657504, 3.8055606, 4.064104, 3.9748874, 2.9766593, 4.140358, 2.7496707, 3.6788135, 2.34153, 3.601606, 3.3435626, 2.8499274, 4.032242, 3.3441415, 4.4397573, 2.9204202, 3.6945724, 3.4168105, 3.1094973, 3.0878356, 2.2276552, 2.8988338, 3.706015, 4.2929363, 3.4142203, 3.2125301, 4.409539, 3.0539105, 4.564588, 3.7929356, 3.7637644, 3.7591348, 4.626259, 2.4664507, 3.5068364, 3.9936182, 2.910604, 3.3304396, 4.4186773, 2.2512317, 2.4307835, 4.674143, 4.1249847, 2.6338387, 3.078699, 4.5164795, 4.089666, 2.806962, 3.940752]
+}
+tracks/1/type = "value"
+tracks/1/imported = false
+tracks/1/enabled = true
+tracks/1/path = NodePath("Villaggio/Fuoco1/Alone:material_override:albedo_color")
+tracks/1/interp = 1
+tracks/1/loop_wrap = true
+tracks/1/keys = {
+"times": PackedFloat32Array(0, 0.14, 0.28, 0.42, 0.56, 0.7, 0.84, 0.98, 1.12, 1.26, 1.4, 1.54, 1.68, 1.82, 1.96, 2.1, 2.24, 2.38, 2.52, 2.66, 2.8, 2.94, 3.08, 3.22, 3.36, 3.5, 3.64, 3.78, 3.92, 4.06, 4.2, 4.34, 4.48, 4.62, 4.76, 4.9, 5.04, 5.18, 5.32, 5.46, 5.6, 5.74, 5.88, 6.02, 6.16, 6.3, 6.44, 6.58, 6.72, 6.86, 7, 7.14, 7.28, 7.42, 7.56, 7.7, 7.84, 7.98, 8.12, 8.26, 8.4, 8.54, 8.68, 8.82, 8.96, 9.1, 9.24, 9.38, 9.52, 9.66, 9.8, 9.94, 10.08, 10.22, 10.36, 10.5, 10.64, 10.78, 10.92, 11.06, 11.2, 11.34, 11.48, 11.62, 11.76, 11.9),
+"transitions": PackedFloat32Array(1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1),
+"update": 0,
+"values": [Color(1, 0.42, 0.1, 0), Color(1, 0.42, 0.1, 0), Color(1, 0.42, 0.1, 0), Color(1, 0.42, 0.1, 0), Color(1, 0.42, 0.1, 0), Color(1, 0.42, 0.1, 0), Color(1, 0.42, 0.1, 0), Color(1, 0.42, 0.1, 0), Color(1, 0.42, 0.1, 0), Color(1, 0.42, 0.1, 0.7775347), Color(1, 0.42, 0.1, 0.7388997), Color(1, 0.42, 0.1, 0.93852746), Color(1, 0.42, 0.1, 0.9022876), Color(1, 0.42, 0.1, 0.7411685), Color(1, 0.42, 0.1, 0.807183), Color(1, 0.42, 0.1, 0.75045526), Color(1, 0.42, 0.1, 0.60523546), Color(1, 0.42, 0.1, 0.87393343), Color(1, 0.42, 0.1, 0.9263218), Color(1, 0.42, 0.1, 0.904572), Color(1, 0.42, 0.1, 0.7271886), Color(1, 0.42, 0.1, 0.92976594), Color(1, 0.42, 0.1, 0.55977637), Color(1, 0.42, 0.1, 0.66813797), Color(1, 0.42, 0.1, 0.8506439), Color(1, 0.42, 0.1, 0.91461456), Color(1, 0.42, 0.1, 0.9139111), Color(1, 0.42, 0.1, 0.8837887), Color(1, 0.42, 0.1, 0.68671304), Color(1, 0.42, 0.1, 0.81957185), Color(1, 0.42, 0.1, 0.6776553), Color(1, 0.42, 0.1, 0.61250407), Color(1, 0.42, 0.1, 0.91905797), Color(1, 0.42, 0.1, 0.94691217), Color(1, 0.42, 0.1, 0.88486063), Color(1, 0.42, 0.1, 0.923385), Color(1, 0.42, 0.1, 0.75619245), Color(1, 0.42, 0.1, 0.6355294), Color(1, 0.42, 0.1, 0.7246274), Color(1, 0.42, 0.1, 0.6991243), Color(1, 0.42, 0.1, 0.7870823), Color(1, 0.42, 0.1, 0.7669021), Color(1, 0.42, 0.1, 0.74829024), Color(1, 0.42, 0.1, 0.67813826), Color(1, 0.42, 0.1, 0.58519185), Color(1, 0.42, 0.1, 0.5555277), Color(1, 0.42, 0.1, 0.5550485), Color(1, 0.42, 0.1, 0.5916689), Color(1, 0.42, 0.1, 0.9426861), Color(1, 0.42, 0.1, 0.6419879), Color(1, 0.42, 0.1, 0.62251556), Color(1, 0.42, 0.1, 0.7790343), Color(1, 0.42, 0.1, 0.59913534), Color(1, 0.42, 0.1, 0.8799566), Color(1, 0.42, 0.1, 0.8307899), Color(1, 0.42, 0.1, 0.86645484), Color(1, 0.42, 0.1, 0.6375035), Color(1, 0.42, 0.1, 0.9086728), Color(1, 0.42, 0.1, 0.68861085), Color(1, 0.42, 0.1, 0.6777653), Color(1, 0.42, 0.1, 0.6060231), Color(1, 0.42, 0.1, 0.8516508), Color(1, 0.42, 0.1, 0.8620559), Color(1, 0.42, 0.1, 0.8751396), Color(1, 0.42, 0.1, 0.81077135), Color(1, 0.42, 0.1, 0.59258264), Color(1, 0.42, 0.1, 0.93744075), Color(1, 0.42, 0.1, 0.78626704), Color(1, 0.42, 0.1, 0.6479673), Color(1, 0.42, 0.1, 0.74629277), Color(1, 0.42, 0.1, 0.8317009), Color(1, 0.42, 0.1, 0.73750365), Color(1, 0.42, 0.1, 0.6725434), Color(1, 0.42, 0.1, 0.5637667), Color(1, 0.42, 0.1, 0.93884474), Color(1, 0.42, 0.1, 0.94464135), Color(1, 0.42, 0.1, 0.56168884), Color(1, 0.42, 0.1, 0.69033325), Color(1, 0.42, 0.1, 0.6726153), Color(1, 0.42, 0.1, 0.8569635), Color(1, 0.42, 0.1, 0.7563493), Color(1, 0.42, 0.1, 0.8025061), Color(1, 0.42, 0.1, 0.59597856), Color(1, 0.42, 0.1, 0.74429196), Color(1, 0.42, 0.1, 0.607316), Color(1, 0.42, 0.1, 0.89741457)]
+}
+tracks/2/type = "value"
+tracks/2/imported = false
+tracks/2/enabled = true
+tracks/2/path = NodePath("Villaggio/Fuoco1/Nucleo:material_override:albedo_color")
+tracks/2/interp = 1
+tracks/2/loop_wrap = true
+tracks/2/keys = {
+"times": PackedFloat32Array(0, 0.14, 0.28, 0.42, 0.56, 0.7, 0.84, 0.98, 1.12, 1.26, 1.4, 1.54, 1.68, 1.82, 1.96, 2.1, 2.24, 2.38, 2.52, 2.66, 2.8, 2.94, 3.08, 3.22, 3.36, 3.5, 3.64, 3.78, 3.92, 4.06, 4.2, 4.34, 4.48, 4.62, 4.76, 4.9, 5.04, 5.18, 5.32, 5.46, 5.6, 5.74, 5.88, 6.02, 6.16, 6.3, 6.44, 6.58, 6.72, 6.86, 7, 7.14, 7.28, 7.42, 7.56, 7.7, 7.84, 7.98, 8.12, 8.26, 8.4, 8.54, 8.68, 8.82, 8.96, 9.1, 9.24, 9.38, 9.52, 9.66, 9.8, 9.94, 10.08, 10.22, 10.36, 10.5, 10.64, 10.78, 10.92, 11.06, 11.2, 11.34, 11.48, 11.62, 11.76, 11.9),
+"transitions": PackedFloat32Array(1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1),
+"update": 0,
+"values": [Color(1, 0.8, 0.45, 0), Color(1, 0.8, 0.45, 0), Color(1, 0.8, 0.45, 0), Color(1, 0.8, 0.45, 0), Color(1, 0.8, 0.45, 0), Color(1, 0.8, 0.45, 0), Color(1, 0.8, 0.45, 0), Color(1, 0.8, 0.45, 0), Color(1, 0.8, 0.45, 0), Color(1, 0.8, 0.45, 0.6856289), Color(1, 0.8, 0.45, 0.8610909), Color(1, 0.8, 0.45, 0.6239561), Color(1, 0.8, 0.45, 0.9588521), Color(1, 0.8, 0.45, 0.8645264), Color(1, 0.8, 0.45, 0.94156504), Color(1, 0.8, 0.45, 0.6631398), Color(1, 0.8, 0.45, 0.6799999), Color(1, 0.8, 0.45, 0.7839626), Color(1, 0.8, 0.45, 0.6726085), Color(1, 0.8, 0.45, 0.6048482), Color(1, 0.8, 0.45, 0.93962073), Color(1, 0.8, 0.45, 0.93261755), Color(1, 0.8, 0.45, 0.96775115), Color(1, 0.8, 0.45, 0.9650742), Color(1, 0.8, 0.45, 0.85904014), Color(1, 0.8, 0.45, 0.6825534), Color(1, 0.8, 0.45, 0.8838788), Color(1, 0.8, 0.45, 0.63942754), Color(1, 0.8, 0.45, 0.62106174), Color(1, 0.8, 0.45, 0.86215675), Color(1, 0.8, 0.45, 0.64358443), Color(1, 0.8, 0.45, 0.88399017), Color(1, 0.8, 0.45, 0.9308821), Color(1, 0.8, 0.45, 0.86137366), Color(1, 0.8, 0.45, 0.85906255), Color(1, 0.8, 0.45, 0.7446535), Color(1, 0.8, 0.45, 0.67774814), Color(1, 0.8, 0.45, 0.86773825), Color(1, 0.8, 0.45, 0.8794426), Color(1, 0.8, 0.45, 0.7567699), Color(1, 0.8, 0.45, 0.964854), Color(1, 0.8, 0.45, 0.6229183), Color(1, 0.8, 0.45, 0.79959106), Color(1, 0.8, 0.45, 0.6992991), Color(1, 0.8, 0.45, 0.8933871), Color(1, 0.8, 0.45, 0.84660476), Color(1, 0.8, 0.45, 0.89757013), Color(1, 0.8, 0.45, 0.62394536), Color(1, 0.8, 0.45, 0.902828), Color(1, 0.8, 0.45, 0.9930602), Color(1, 0.8, 0.45, 0.69650096), Color(1, 0.8, 0.45, 0.62210006), Color(1, 0.8, 0.45, 0.86147016), Color(1, 0.8, 0.45, 0.67891043), Color(1, 0.8, 0.45, 0.68335384), Color(1, 0.8, 0.45, 0.6709348), Color(1, 0.8, 0.45, 0.82612157), Color(1, 0.8, 0.45, 0.60916865), Color(1, 0.8, 0.45, 0.6120252), Color(1, 0.8, 0.45, 0.63873684), Color(1, 0.8, 0.45, 0.84616494), Color(1, 0.8, 0.45, 0.6160308), Color(1, 0.8, 0.45, 0.8277414), Color(1, 0.8, 0.45, 0.7442453), Color(1, 0.8, 0.45, 0.61300397), Color(1, 0.8, 0.45, 0.65511805), Color(1, 0.8, 0.45, 0.87398636), Color(1, 0.8, 0.45, 0.96330154), Color(1, 0.8, 0.45, 0.6090664), Color(1, 0.8, 0.45, 0.97931373), Color(1, 0.8, 0.45, 0.6413376), Color(1, 0.8, 0.45, 0.7827224), Color(1, 0.8, 0.45, 0.9687587), Color(1, 0.8, 0.45, 0.6464846), Color(1, 0.8, 0.45, 0.6083392), Color(1, 0.8, 0.45, 0.7470049), Color(1, 0.8, 0.45, 0.90614545), Color(1, 0.8, 0.45, 0.7874273), Color(1, 0.8, 0.45, 0.9988782), Color(1, 0.8, 0.45, 0.9729673), Color(1, 0.8, 0.45, 0.74859625), Color(1, 0.8, 0.45, 0.84817255), Color(1, 0.8, 0.45, 0.6165585), Color(1, 0.8, 0.45, 0.7816895), Color(1, 0.8, 0.45, 0.87879086), Color(1, 0.8, 0.45, 0.69581604)]
+}
+tracks/3/type = "value"
+tracks/3/imported = false
+tracks/3/enabled = true
+tracks/3/path = NodePath("Villaggio/Fuoco1/Alone:scale")
+tracks/3/interp = 1
+tracks/3/loop_wrap = true
+tracks/3/keys = {
+"times": PackedFloat32Array(0, 0.14, 0.28, 0.42, 0.56, 0.7, 0.84, 0.98, 1.12, 1.26, 1.4, 1.54, 1.68, 1.82, 1.96, 2.1, 2.24, 2.38, 2.52, 2.66, 2.8, 2.94, 3.08, 3.22, 3.36, 3.5, 3.64, 3.78, 3.92, 4.06, 4.2, 4.34, 4.48, 4.62, 4.76, 4.9, 5.04, 5.18, 5.32, 5.46, 5.6, 5.74, 5.88, 6.02, 6.16, 6.3, 6.44, 6.58, 6.72, 6.86, 7, 7.14, 7.28, 7.42, 7.56, 7.7, 7.84, 7.98, 8.12, 8.26, 8.4, 8.54, 8.68, 8.82, 8.96, 9.1, 9.24, 9.38, 9.52, 9.66, 9.8, 9.94, 10.08, 10.22, 10.36, 10.5, 10.64, 10.78, 10.92, 11.06, 11.2, 11.34, 11.48, 11.62, 11.76, 11.9),
+"transitions": PackedFloat32Array(1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1),
+"update": 0,
+"values": [Vector3(1.1555431, 1.1555431, 1.1555431), Vector3(1.1850343, 1.1850343, 1.1850343), Vector3(0.9572594, 0.9572594, 0.9572594), Vector3(0.87584877, 0.87584877, 0.87584877), Vector3(0.94115317, 0.94115317, 0.94115317), Vector3(1.1588005, 1.1588005, 1.1588005), Vector3(0.9565337, 0.9565337, 0.9565337), Vector3(0.90043604, 0.90043604, 0.90043604), Vector3(0.8727794, 0.8727794, 0.8727794), Vector3(1.1114533, 1.1114533, 1.1114533), Vector3(0.9450543, 0.9450543, 0.9450543), Vector3(1.0569587, 1.0569587, 1.0569587), Vector3(1.0210738, 1.0210738, 1.0210738), Vector3(1.0844117, 1.0844117, 1.0844117), Vector3(1.0314333, 1.0314333, 1.0314333), Vector3(1.1520379, 1.1520379, 1.1520379), Vector3(1.0826545, 1.0826545, 1.0826545), Vector3(1.1554011, 1.1554011, 1.1554011), Vector3(1.1401118, 1.1401118, 1.1401118), Vector3(0.93043, 0.93043, 0.93043), Vector3(1.0798472, 1.0798472, 1.0798472), Vector3(0.87142086, 0.87142086, 0.87142086), Vector3(1.0617825, 1.0617825, 1.0617825), Vector3(0.8641409, 0.8641409, 0.8641409), Vector3(1.149484, 1.149484, 1.149484), Vector3(0.9011664, 0.9011664, 0.9011664), Vector3(0.97903013, 0.97903013, 0.97903013), Vector3(0.9774621, 0.9774621, 0.9774621), Vector3(1.158372, 1.158372, 1.158372), Vector3(0.8774973, 0.8774973, 0.8774973), Vector3(1.1885133, 1.1885133, 1.1885133), Vector3(0.98270077, 0.98270077, 0.98270077), Vector3(1.1858526, 1.1858526, 1.1858526), Vector3(1.1108329, 1.1108329, 1.1108329), Vector3(1.1134048, 1.1134048, 1.1134048), Vector3(1.1073003, 1.1073003, 1.1073003), Vector3(0.8655615, 0.8655615, 0.8655615), Vector3(1.1138444, 1.1138444, 1.1138444), Vector3(1.1424179, 1.1424179, 1.1424179), Vector3(1.1234605, 1.1234605, 1.1234605), Vector3(0.93552136, 0.93552136, 0.93552136), Vector3(1.0034871, 1.0034871, 1.0034871), Vector3(1.1088727, 1.1088727, 1.1088727), Vector3(1.0546129, 1.0546129, 1.0546129), Vector3(1.0224984, 1.0224984, 1.0224984), Vector3(1.1198663, 1.1198663, 1.1198663), Vector3(0.9186696, 0.9186696, 0.9186696), Vector3(1.1707802, 1.1707802, 1.1707802), Vector3(1.1794816, 1.1794816, 1.1794816), Vector3(1.0501089, 1.0501089, 1.0501089), Vector3(0.8990691, 0.8990691, 0.8990691), Vector3(1.0419514, 1.0419514, 1.0419514), Vector3(1.1886129, 1.1886129, 1.1886129), Vector3(0.89599836, 0.89599836, 0.89599836), Vector3(1.0063326, 1.0063326, 1.0063326), Vector3(1.1586888, 1.1586888, 1.1586888), Vector3(1.0536113, 1.0536113, 1.0536113), Vector3(1.0702581, 1.0702581, 1.0702581), Vector3(0.89357525, 0.89357525, 0.89357525), Vector3(0.90998244, 0.90998244, 0.90998244), Vector3(0.99029773, 0.99029773, 0.99029773), Vector3(1.0281925, 1.0281925, 1.0281925), Vector3(1.1935074, 1.1935074, 1.1935074), Vector3(0.96811587, 0.96811587, 0.96811587), Vector3(0.97565335, 0.97565335, 0.97565335), Vector3(1.0662045, 1.0662045, 1.0662045), Vector3(0.9943523, 0.9943523, 0.9943523), Vector3(1.0243902, 1.0243902, 1.0243902), Vector3(1.160491, 1.160491, 1.160491), Vector3(1.031887, 1.031887, 1.031887), Vector3(0.86126035, 0.86126035, 0.86126035), Vector3(1.187212, 1.187212, 1.187212), Vector3(1.0536851, 1.0536851, 1.0536851), Vector3(1.1270332, 1.1270332, 1.1270332), Vector3(0.9444449, 0.9444449, 0.9444449), Vector3(0.9438385, 0.9438385, 0.9438385), Vector3(1.1365521, 1.1365521, 1.1365521), Vector3(0.9201889, 0.9201889, 0.9201889), Vector3(1.0220177, 1.0220177, 1.0220177), Vector3(1.038771, 1.038771, 1.038771), Vector3(1.1155629, 1.1155629, 1.1155629), Vector3(1.1839161, 1.1839161, 1.1839161), Vector3(1.1466765, 1.1466765, 1.1466765), Vector3(1.128911, 1.128911, 1.128911), Vector3(0.9133446, 0.9133446, 0.9133446), Vector3(1.1588339, 1.1588339, 1.1588339)]
+}
+tracks/4/type = "value"
+tracks/4/imported = false
+tracks/4/enabled = true
+tracks/4/path = NodePath("Villaggio/Fuoco1/Fumo:emitting")
+tracks/4/interp = 1
+tracks/4/loop_wrap = true
+tracks/4/keys = {
+"times": PackedFloat32Array(0, 1.2),
+"transitions": PackedFloat32Array(1, 1),
+"update": 1,
+"values": [false, true]
+}
+tracks/5/type = "value"
+tracks/5/imported = false
+tracks/5/enabled = true
+tracks/5/path = NodePath("Villaggio/Fuoco1/Scintille:emitting")
+tracks/5/interp = 1
+tracks/5/loop_wrap = true
+tracks/5/keys = {
+"times": PackedFloat32Array(0, 1.5),
+"transitions": PackedFloat32Array(1, 1),
+"update": 1,
+"values": [false, true]
+}
+tracks/6/type = "value"
+tracks/6/imported = false
+tracks/6/enabled = true
+tracks/6/path = NodePath("Villaggio/Fuoco2/Luce:light_energy")
+tracks/6/interp = 1
+tracks/6/loop_wrap = true
+tracks/6/keys = {
+"times": PackedFloat32Array(0, 0.14, 0.28, 0.42, 0.56, 0.7, 0.84, 0.98, 1.12, 1.26, 1.4, 1.54, 1.68, 1.82, 1.96, 2.1, 2.24, 2.38, 2.52, 2.66, 2.8, 2.94, 3.08, 3.22, 3.36, 3.5, 3.64, 3.78, 3.92, 4.06, 4.2, 4.34, 4.48, 4.62, 4.76, 4.9, 5.04, 5.18, 5.32, 5.46, 5.6, 5.74, 5.88, 6.02, 6.16, 6.3, 6.44, 6.58, 6.72, 6.86, 7, 7.14, 7.28, 7.42, 7.56, 7.7, 7.84, 7.98, 8.12, 8.26, 8.4, 8.54, 8.68, 8.82, 8.96, 9.1, 9.24, 9.38, 9.52, 9.66, 9.8, 9.94, 10.08, 10.22, 10.36, 10.5, 10.64, 10.78, 10.92, 11.06, 11.2, 11.34, 11.48, 11.62, 11.76, 11.9),
+"transitions": PackedFloat32Array(1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1),
+"update": 0,
+"values": [0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 2.9829285621643065, 5.620705032348632, 5.381367874145508, 5.228432464599609, 3.0467597007751466, 3.698842620849609, 5.436536979675293, 4.50743, 4.7012663841247555, 4.1744184, 3.388836479187012, 4.7122455596923825, 3.6880113601684568, 5.615465354919434, 4.876817321777343, 4.388505363464355, 4.223578834533691, 5.413727188110351, 3.2165623, 3.17435302734375, 2.8016286849975587, 3.5295307159423825, 3.5012457847595213, 3.2583520889282225, 2.8579848289489744, 5.189302825927734, 4.913574600219726, 5.045721817016601, 3.361893081665039, 5.515341567993164, 4.9703465, 3.7730833053588864, 4.082624816894531, 4.981519317626953, 5.118065071105957, 5.074104881286621, 4.125579071044922, 5.011824989318847, 3.2888646, 5.139556, 2.706035041809082, 4.729254341125488, 5.7052339553833, 2.7493206024169923, 4.89507, 5.600298, 5.199882888793945, 3.0455183029174804, 4.254540252685547, 4.3955686569213865, 3.1159223556518554, 3.0880852, 4.907763290405273, 4.517451667785644, 5.185065078735351, 2.953062, 4.137948417663574, 4.5068064, 4.2225637, 3.9791873931884765, 5.561836624145507, 4.216152477264404, 4.0019382476806635, 5.473606, 2.966914844512939, 3.3777319908142087, 3.147238540649414, 2.8639827, 3.1039761543273925, 4.4360864639282225, 3.161457824707031]
+}
+tracks/7/type = "value"
+tracks/7/imported = false
+tracks/7/enabled = true
+tracks/7/path = NodePath("Villaggio/Fuoco2/Alone:material_override:albedo_color")
+tracks/7/interp = 1
+tracks/7/loop_wrap = true
+tracks/7/keys = {
+"times": PackedFloat32Array(0, 0.14, 0.28, 0.42, 0.56, 0.7, 0.84, 0.98, 1.12, 1.26, 1.4, 1.54, 1.68, 1.82, 1.96, 2.1, 2.24, 2.38, 2.52, 2.66, 2.8, 2.94, 3.08, 3.22, 3.36, 3.5, 3.64, 3.78, 3.92, 4.06, 4.2, 4.34, 4.48, 4.62, 4.76, 4.9, 5.04, 5.18, 5.32, 5.46, 5.6, 5.74, 5.88, 6.02, 6.16, 6.3, 6.44, 6.58, 6.72, 6.86, 7, 7.14, 7.28, 7.42, 7.56, 7.7, 7.84, 7.98, 8.12, 8.26, 8.4, 8.54, 8.68, 8.82, 8.96, 9.1, 9.24, 9.38, 9.52, 9.66, 9.8, 9.94, 10.08, 10.22, 10.36, 10.5, 10.64, 10.78, 10.92, 11.06, 11.2, 11.34, 11.48, 11.62, 11.76, 11.9),
+"transitions": PackedFloat32Array(1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1),
+"update": 0,
+"values": [Color(1, 0.42, 0.1, 0), Color(1, 0.42, 0.1, 0), Color(1, 0.42, 0.1, 0), Color(1, 0.42, 0.1, 0), Color(1, 0.42, 0.1, 0), Color(1, 0.42, 0.1, 0), Color(1, 0.42, 0.1, 0), Color(1, 0.42, 0.1, 0), Color(1, 0.42, 0.1, 0), Color(1, 0.42, 0.1, 0), Color(1, 0.42, 0.1, 0), Color(1, 0.42, 0.1, 0), Color(1, 0.42, 0.1, 0), Color(1, 0.42, 0.1, 0), Color(1, 0.42, 0.1, 0), Color(1, 0.42, 0.1, 0.60805404), Color(1, 0.42, 0.1, 0.5875205), Color(1, 0.42, 0.1, 0.6045039), Color(1, 0.42, 0.1, 0.65143025), Color(1, 0.42, 0.1, 0.5635975), Color(1, 0.42, 0.1, 0.93776953), Color(1, 0.42, 0.1, 0.67030096), Color(1, 0.42, 0.1, 0.90605664), Color(1, 0.42, 0.1, 0.82170534), Color(1, 0.42, 0.1, 0.7864163), Color(1, 0.42, 0.1, 0.5563773), Color(1, 0.42, 0.1, 0.60882014), Color(1, 0.42, 0.1, 0.7737912), Color(1, 0.42, 0.1, 0.7897634), Color(1, 0.42, 0.1, 0.6641819), Color(1, 0.42, 0.1, 0.5524642), Color(1, 0.42, 0.1, 0.90675235), Color(1, 0.42, 0.1, 0.69626427), Color(1, 0.42, 0.1, 0.7379037), Color(1, 0.42, 0.1, 0.6652282), Color(1, 0.42, 0.1, 0.9320859), Color(1, 0.42, 0.1, 0.72824496), Color(1, 0.42, 0.1, 0.71381783), Color(1, 0.42, 0.1, 0.60751873), Color(1, 0.42, 0.1, 0.9226587), Color(1, 0.42, 0.1, 0.59618145), Color(1, 0.42, 0.1, 0.8809393), Color(1, 0.42, 0.1, 0.93262565), Color(1, 0.42, 0.1, 0.5757443), Color(1, 0.42, 0.1, 0.88735425), Color(1, 0.42, 0.1, 0.7235173), Color(1, 0.42, 0.1, 0.64031345), Color(1, 0.42, 0.1, 0.7865521), Color(1, 0.42, 0.1, 0.6507289), Color(1, 0.42, 0.1, 0.7073372), Color(1, 0.42, 0.1, 0.9204364), Color(1, 0.42, 0.1, 0.834133), Color(1, 0.42, 0.1, 0.6334346), Color(1, 0.42, 0.1, 0.57197464), Color(1, 0.42, 0.1, 0.8595871), Color(1, 0.42, 0.1, 0.9307779), Color(1, 0.42, 0.1, 0.92079103), Color(1, 0.42, 0.1, 0.8276999), Color(1, 0.42, 0.1, 0.5849348), Color(1, 0.42, 0.1, 0.6141681), Color(1, 0.42, 0.1, 0.7339635), Color(1, 0.42, 0.1, 0.7287637), Color(1, 0.42, 0.1, 0.6283798), Color(1, 0.42, 0.1, 0.8981445), Color(1, 0.42, 0.1, 0.86365366), Color(1, 0.42, 0.1, 0.9011588), Color(1, 0.42, 0.1, 0.6010882), Color(1, 0.42, 0.1, 0.6039233), Color(1, 0.42, 0.1, 0.84821653), Color(1, 0.42, 0.1, 0.5933244), Color(1, 0.42, 0.1, 0.8723538), Color(1, 0.42, 0.1, 0.6175651), Color(1, 0.42, 0.1, 0.8700061), Color(1, 0.42, 0.1, 0.5625717), Color(1, 0.42, 0.1, 0.80729175), Color(1, 0.42, 0.1, 0.5916491), Color(1, 0.42, 0.1, 0.6580596), Color(1, 0.42, 0.1, 0.6807708), Color(1, 0.42, 0.1, 0.70620286), Color(1, 0.42, 0.1, 0.8232583), Color(1, 0.42, 0.1, 0.94888145), Color(1, 0.42, 0.1, 0.5713264), Color(1, 0.42, 0.1, 0.6905995), Color(1, 0.42, 0.1, 0.7951396), Color(1, 0.42, 0.1, 0.5908475), Color(1, 0.42, 0.1, 0.8465686)]
+}
+tracks/8/type = "value"
+tracks/8/imported = false
+tracks/8/enabled = true
+tracks/8/path = NodePath("Villaggio/Fuoco2/Nucleo:material_override:albedo_color")
+tracks/8/interp = 1
+tracks/8/loop_wrap = true
+tracks/8/keys = {
+"times": PackedFloat32Array(0, 0.14, 0.28, 0.42, 0.56, 0.7, 0.84, 0.98, 1.12, 1.26, 1.4, 1.54, 1.68, 1.82, 1.96, 2.1, 2.24, 2.38, 2.52, 2.66, 2.8, 2.94, 3.08, 3.22, 3.36, 3.5, 3.64, 3.78, 3.92, 4.06, 4.2, 4.34, 4.48, 4.62, 4.76, 4.9, 5.04, 5.18, 5.32, 5.46, 5.6, 5.74, 5.88, 6.02, 6.16, 6.3, 6.44, 6.58, 6.72, 6.86, 7, 7.14, 7.28, 7.42, 7.56, 7.7, 7.84, 7.98, 8.12, 8.26, 8.4, 8.54, 8.68, 8.82, 8.96, 9.1, 9.24, 9.38, 9.52, 9.66, 9.8, 9.94, 10.08, 10.22, 10.36, 10.5, 10.64, 10.78, 10.92, 11.06, 11.2, 11.34, 11.48, 11.62, 11.76, 11.9),
+"transitions": PackedFloat32Array(1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1),
+"update": 0,
+"values": [Color(1, 0.8, 0.45, 0), Color(1, 0.8, 0.45, 0), Color(1, 0.8, 0.45, 0), Color(1, 0.8, 0.45, 0), Color(1, 0.8, 0.45, 0), Color(1, 0.8, 0.45, 0), Color(1, 0.8, 0.45, 0), Color(1, 0.8, 0.45, 0), Color(1, 0.8, 0.45, 0), Color(1, 0.8, 0.45, 0), Color(1, 0.8, 0.45, 0), Color(1, 0.8, 0.45, 0), Color(1, 0.8, 0.45, 0), Color(1, 0.8, 0.45, 0), Color(1, 0.8, 0.45, 0), Color(1, 0.8, 0.45, 0.7401625), Color(1, 0.8, 0.45, 0.73756707), Color(1, 0.8, 0.45, 0.6520356), Color(1, 0.8, 0.45, 0.8595327), Color(1, 0.8, 0.45, 0.8627789), Color(1, 0.8, 0.45, 0.6887634), Color(1, 0.8, 0.45, 0.9563221), Color(1, 0.8, 0.45, 0.9349325), Color(1, 0.8, 0.45, 0.81595), Color(1, 0.8, 0.45, 0.8576684), Color(1, 0.8, 0.45, 0.89872175), Color(1, 0.8, 0.45, 0.9659151), Color(1, 0.8, 0.45, 0.82437), Color(1, 0.8, 0.45, 0.72882384), Color(1, 0.8, 0.45, 0.8620989), Color(1, 0.8, 0.45, 0.94781697), Color(1, 0.8, 0.45, 0.73325723), Color(1, 0.8, 0.45, 0.7188738), Color(1, 0.8, 0.45, 0.7712856), Color(1, 0.8, 0.45, 0.7379868), Color(1, 0.8, 0.45, 0.9237046), Color(1, 0.8, 0.45, 0.98714286), Color(1, 0.8, 0.45, 0.6973057), Color(1, 0.8, 0.45, 0.7178769), Color(1, 0.8, 0.45, 0.7516335), Color(1, 0.8, 0.45, 0.76890576), Color(1, 0.8, 0.45, 0.7822137), Color(1, 0.8, 0.45, 0.90422386), Color(1, 0.8, 0.45, 0.6664008), Color(1, 0.8, 0.45, 0.87847716), Color(1, 0.8, 0.45, 0.85217273), Color(1, 0.8, 0.45, 0.84601384), Color(1, 0.8, 0.45, 0.95421207), Color(1, 0.8, 0.45, 0.9477881), Color(1, 0.8, 0.45, 0.8301212), Color(1, 0.8, 0.45, 0.7354232), Color(1, 0.8, 0.45, 0.6243013), Color(1, 0.8, 0.45, 0.70825905), Color(1, 0.8, 0.45, 0.9592621), Color(1, 0.8, 0.45, 0.9278321), Color(1, 0.8, 0.45, 0.8719636), Color(1, 0.8, 0.45, 0.70457995), Color(1, 0.8, 0.45, 0.61783314), Color(1, 0.8, 0.45, 0.8218733), Color(1, 0.8, 0.45, 0.96777767), Color(1, 0.8, 0.45, 0.9291224), Color(1, 0.8, 0.45, 0.9873168), Color(1, 0.8, 0.45, 0.77156305), Color(1, 0.8, 0.45, 0.9528305), Color(1, 0.8, 0.45, 0.6690885), Color(1, 0.8, 0.45, 0.8585924), Color(1, 0.8, 0.45, 0.68318707), Color(1, 0.8, 0.45, 0.74773324), Color(1, 0.8, 0.45, 0.622143), Color(1, 0.8, 0.45, 0.7213832), Color(1, 0.8, 0.45, 0.64081275), Color(1, 0.8, 0.45, 0.9986989), Color(1, 0.8, 0.45, 0.8755317), Color(1, 0.8, 0.45, 0.9293877), Color(1, 0.8, 0.45, 0.81852686), Color(1, 0.8, 0.45, 0.6432397), Color(1, 0.8, 0.45, 0.8986044), Color(1, 0.8, 0.45, 0.63981664), Color(1, 0.8, 0.45, 0.6051095), Color(1, 0.8, 0.45, 0.9160564), Color(1, 0.8, 0.45, 0.69465053), Color(1, 0.8, 0.45, 0.7016248), Color(1, 0.8, 0.45, 0.84985876), Color(1, 0.8, 0.45, 0.7478184), Color(1, 0.8, 0.45, 0.88762486), Color(1, 0.8, 0.45, 0.763013)]
+}
+tracks/9/type = "value"
+tracks/9/imported = false
+tracks/9/enabled = true
+tracks/9/path = NodePath("Villaggio/Fuoco2/Alone:scale")
+tracks/9/interp = 1
+tracks/9/loop_wrap = true
+tracks/9/keys = {
+"times": PackedFloat32Array(0, 0.14, 0.28, 0.42, 0.56, 0.7, 0.84, 0.98, 1.12, 1.26, 1.4, 1.54, 1.68, 1.82, 1.96, 2.1, 2.24, 2.38, 2.52, 2.66, 2.8, 2.94, 3.08, 3.22, 3.36, 3.5, 3.64, 3.78, 3.92, 4.06, 4.2, 4.34, 4.48, 4.62, 4.76, 4.9, 5.04, 5.18, 5.32, 5.46, 5.6, 5.74, 5.88, 6.02, 6.16, 6.3, 6.44, 6.58, 6.72, 6.86, 7, 7.14, 7.28, 7.42, 7.56, 7.7, 7.84, 7.98, 8.12, 8.26, 8.4, 8.54, 8.68, 8.82, 8.96, 9.1, 9.24, 9.38, 9.52, 9.66, 9.8, 9.94, 10.08, 10.22, 10.36, 10.5, 10.64, 10.78, 10.92, 11.06, 11.2, 11.34, 11.48, 11.62, 11.76, 11.9),
+"transitions": PackedFloat32Array(1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1),
+"update": 0,
+"values": [Vector3(1.1009388, 1.1009388, 1.1009388), Vector3(0.99626267, 0.99626267, 0.99626267), Vector3(1.1370053, 1.1370053, 1.1370053), Vector3(1.0164375, 1.0164375, 1.0164375), Vector3(1.1292012, 1.1292012, 1.1292012), Vector3(0.9132333, 0.9132333, 0.9132333), Vector3(0.9803618, 0.9803618, 0.9803618), Vector3(0.9707898, 0.9707898, 0.9707898), Vector3(0.91751873, 0.91751873, 0.91751873), Vector3(0.8847659, 0.8847659, 0.8847659), Vector3(1.0883698, 1.0883698, 1.0883698), Vector3(0.9860673, 0.9860673, 0.9860673), Vector3(1.1677815, 1.1677815, 1.1677815), Vector3(0.97489154, 0.97489154, 0.97489154), Vector3(1.0325862, 1.0325862, 1.0325862), Vector3(0.9042224, 0.9042224, 0.9042224), Vector3(0.9434829, 0.9434829, 0.9434829), Vector3(1.0043957, 1.0043957, 1.0043957), Vector3(1.1087581, 1.1087581, 1.1087581), Vector3(1.109304, 1.109304, 1.109304), Vector3(0.91878587, 0.91878587, 0.91878587), Vector3(1.1148463, 1.1148463, 1.1148463), Vector3(1.1641583, 1.1641583, 1.1641583), Vector3(0.9196523, 0.9196523, 0.9196523), Vector3(1.1998138, 1.1998138, 1.1998138), Vector3(1.123138, 1.123138, 1.123138), Vector3(1.1351969, 1.1351969, 1.1351969), Vector3(1.1915807, 1.1915807, 1.1915807), Vector3(1.172667, 1.172667, 1.172667), Vector3(1.0373129, 1.0373129, 1.0373129), Vector3(0.98582596, 0.98582596, 0.98582596), Vector3(0.91639555, 0.91639555, 0.91639555), Vector3(1.0053912, 1.0053912, 1.0053912), Vector3(1.1059815, 1.1059815, 1.1059815), Vector3(1.1054989, 1.1054989, 1.1054989), Vector3(0.9259985, 0.9259985, 0.9259985), Vector3(1.0872772, 1.0872772, 1.0872772), Vector3(0.9660947, 0.9660947, 0.9660947), Vector3(1.0416355, 1.0416355, 1.0416355), Vector3(0.89801055, 0.89801055, 0.89801055), Vector3(0.87826794, 0.87826794, 0.87826794), Vector3(1.033914, 1.033914, 1.033914), Vector3(1.129581, 1.129581, 1.129581), Vector3(1.100469, 1.100469, 1.100469), Vector3(0.96138704, 0.96138704, 0.96138704), Vector3(1.1095349, 1.1095349, 1.1095349), Vector3(1.1053339, 1.1053339, 1.1053339), Vector3(1.0877876, 1.0877876, 1.0877876), Vector3(0.89416754, 0.89416754, 0.89416754), Vector3(0.91856587, 0.91856587, 0.91856587), Vector3(1.077209, 1.077209, 1.077209), Vector3(1.0416479, 1.0416479, 1.0416479), Vector3(0.88687855, 0.88687855, 0.88687855), Vector3(1.0564172, 1.0564172, 1.0564172), Vector3(1.1223327, 1.1223327, 1.1223327), Vector3(0.98242354, 0.98242354, 0.98242354), Vector3(0.99634206, 0.99634206, 0.99634206), Vector3(0.86578673, 0.86578673, 0.86578673), Vector3(1.149863, 1.149863, 1.149863), Vector3(1.1137637, 1.1137637, 1.1137637), Vector3(1.0549656, 1.0549656, 1.0549656), Vector3(0.98836637, 0.98836637, 0.98836637), Vector3(0.9320153, 0.9320153, 0.9320153), Vector3(0.98773396, 0.98773396, 0.98773396), Vector3(1.0121608, 1.0121608, 1.0121608), Vector3(0.90494406, 0.90494406, 0.90494406), Vector3(0.92031205, 0.92031205, 0.92031205), Vector3(0.94302946, 0.94302946, 0.94302946), Vector3(1.0291145, 1.0291145, 1.0291145), Vector3(1.0241725, 1.0241725, 1.0241725), Vector3(1.036721, 1.036721, 1.036721), Vector3(1.1441724, 1.1441724, 1.1441724), Vector3(0.99063176, 0.99063176, 0.99063176), Vector3(1.1384398, 1.1384398, 1.1384398), Vector3(1.1399117, 1.1399117, 1.1399117), Vector3(1.0776306, 1.0776306, 1.0776306), Vector3(1.0583797, 1.0583797, 1.0583797), Vector3(1.0891893, 1.0891893, 1.0891893), Vector3(0.88653725, 0.88653725, 0.88653725), Vector3(1.1571589, 1.1571589, 1.1571589), Vector3(0.9285576, 0.9285576, 0.9285576), Vector3(1.0154688, 1.0154688, 1.0154688), Vector3(0.97433484, 0.97433484, 0.97433484), Vector3(0.8743364, 0.8743364, 0.8743364), Vector3(0.9291119, 0.9291119, 0.9291119), Vector3(0.96048236, 0.96048236, 0.96048236)]
+}
+tracks/10/type = "value"
+tracks/10/imported = false
+tracks/10/enabled = true
+tracks/10/path = NodePath("Villaggio/Fuoco2/Fumo:emitting")
+tracks/10/interp = 1
+tracks/10/loop_wrap = true
+tracks/10/keys = {
+"times": PackedFloat32Array(0, 2),
+"transitions": PackedFloat32Array(1, 1),
+"update": 1,
+"values": [false, true]
+}
+tracks/11/type = "value"
+tracks/11/imported = false
+tracks/11/enabled = true
+tracks/11/path = NodePath("Villaggio/Fuoco2/Scintille:emitting")
+tracks/11/interp = 1
+tracks/11/loop_wrap = true
+tracks/11/keys = {
+"times": PackedFloat32Array(0, 2.3),
+"transitions": PackedFloat32Array(1, 1),
+"update": 1,
+"values": [false, true]
+}
+tracks/12/type = "value"
+tracks/12/imported = false
+tracks/12/enabled = true
+tracks/12/path = NodePath("Villaggio/Fuoco3/Luce:light_energy")
+tracks/12/interp = 1
+tracks/12/loop_wrap = true
+tracks/12/keys = {
+"times": PackedFloat32Array(0, 0.14, 0.28, 0.42, 0.56, 0.7, 0.84, 0.98, 1.12, 1.26, 1.4, 1.54, 1.68, 1.82, 1.96, 2.1, 2.24, 2.38, 2.52, 2.66, 2.8, 2.94, 3.08, 3.22, 3.36, 3.5, 3.64, 3.78, 3.92, 4.06, 4.2, 4.34, 4.48, 4.62, 4.76, 4.9, 5.04, 5.18, 5.32, 5.46, 5.6, 5.74, 5.88, 6.02, 6.16, 6.3, 6.44, 6.58, 6.72, 6.86, 7, 7.14, 7.28, 7.42, 7.56, 7.7, 7.84, 7.98, 8.12, 8.26, 8.4, 8.54, 8.68, 8.82, 8.96, 9.1, 9.24, 9.38, 9.52, 9.66, 9.8, 9.94, 10.08, 10.22, 10.36, 10.5, 10.64, 10.78, 10.92, 11.06, 11.2, 11.34, 11.48, 11.62, 11.76, 11.9),
+"transitions": PackedFloat32Array(1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1),
+"update": 0,
+"values": [0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 3.35850248336792, 2.210967206954956, 3.5554244756698608, 3.612134313583374, 4.0770006, 2.769055724143982, 3.2619498252868655, 2.885821723937988, 2.884469, 2.2374457597732547, 3.5270733118057254, 4.238811206817627, 1.9883063077926637, 2.5905976, 3.3579267740249636, 2.226945662498474, 2.4974964380264284, 2.9164006233215334, 4.1731202602386475, 2.49615318775177, 3.4798636, 4.269483661651612, 2.0912348985672, 2.676512, 3.1184673070907594, 4.068291807174683, 2.7404087, 3.0336213, 2.579726529121399, 3.169232940673828, 3.2331592082977294, 2.041151833534241, 2.6795770168304442, 2.2321974277496337, 2.5116733074188233, 4.244974708557129, 2.7238566398620607, 2.6567093610763552, 2.089168953895569, 2.1823830127716066, 3.996750640869141, 2.958364534378052, 2.139186787605286, 3.4058612823486327, 2.137827014923096, 2.275233578681946, 3.128287410736084, 4.216302967071534, 3.5671459436416626, 2.041312551498413, 3.262963700294495, 3.0500832080841067, 3.3525881052017215, 2.4704973220825197]
+}
+tracks/13/type = "value"
+tracks/13/imported = false
+tracks/13/enabled = true
+tracks/13/path = NodePath("Villaggio/Fuoco3/Alone:material_override:albedo_color")
+tracks/13/interp = 1
+tracks/13/loop_wrap = true
+tracks/13/keys = {
+"times": PackedFloat32Array(0, 0.14, 0.28, 0.42, 0.56, 0.7, 0.84, 0.98, 1.12, 1.26, 1.4, 1.54, 1.68, 1.82, 1.96, 2.1, 2.24, 2.38, 2.52, 2.66, 2.8, 2.94, 3.08, 3.22, 3.36, 3.5, 3.64, 3.78, 3.92, 4.06, 4.2, 4.34, 4.48, 4.62, 4.76, 4.9, 5.04, 5.18, 5.32, 5.46, 5.6, 5.74, 5.88, 6.02, 6.16, 6.3, 6.44, 6.58, 6.72, 6.86, 7, 7.14, 7.28, 7.42, 7.56, 7.7, 7.84, 7.98, 8.12, 8.26, 8.4, 8.54, 8.68, 8.82, 8.96, 9.1, 9.24, 9.38, 9.52, 9.66, 9.8, 9.94, 10.08, 10.22, 10.36, 10.5, 10.64, 10.78, 10.92, 11.06, 11.2, 11.34, 11.48, 11.62, 11.76, 11.9),
+"transitions": PackedFloat32Array(1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1),
+"update": 0,
+"values": [Color(1, 0.42, 0.1, 0), Color(1, 0.42, 0.1, 0), Color(1, 0.42, 0.1, 0), Color(1, 0.42, 0.1, 0), Color(1, 0.42, 0.1, 0), Color(1, 0.42, 0.1, 0), Color(1, 0.42, 0.1, 0), Color(1, 0.42, 0.1, 0), Color(1, 0.42, 0.1, 0), Color(1, 0.42, 0.1, 0), Color(1, 0.42, 0.1, 0), Color(1, 0.42, 0.1, 0), Color(1, 0.42, 0.1, 0), Color(1, 0.42, 0.1, 0), Color(1, 0.42, 0.1, 0), Color(1, 0.42, 0.1, 0), Color(1, 0.42, 0.1, 0), Color(1, 0.42, 0.1, 0), Color(1, 0.42, 0.1, 0), Color(1, 0.42, 0.1, 0), Color(1, 0.42, 0.1, 0), Color(1, 0.42, 0.1, 0), Color(1, 0.42, 0.1, 0), Color(1, 0.42, 0.1, 0), Color(1, 0.42, 0.1, 0), Color(1, 0.42, 0.1, 0), Color(1, 0.42, 0.1, 0), Color(1, 0.42, 0.1, 0), Color(1, 0.42, 0.1, 0), Color(1, 0.42, 0.1, 0), Color(1, 0.42, 0.1, 0), Color(1, 0.42, 0.1, 0), Color(1, 0.42, 0.1, 0.60203767), Color(1, 0.42, 0.1, 0.8935333), Color(1, 0.42, 0.1, 0.8332927), Color(1, 0.42, 0.1, 0.55632937), Color(1, 0.42, 0.1, 0.65045846), Color(1, 0.42, 0.1, 0.64924353), Color(1, 0.42, 0.1, 0.56375647), Color(1, 0.42, 0.1, 0.8081378), Color(1, 0.42, 0.1, 0.90468264), Color(1, 0.42, 0.1, 0.5761848), Color(1, 0.42, 0.1, 0.8330619), Color(1, 0.42, 0.1, 0.59325725), Color(1, 0.42, 0.1, 0.81625485), Color(1, 0.42, 0.1, 0.820524), Color(1, 0.42, 0.1, 0.7373662), Color(1, 0.42, 0.1, 0.638825), Color(1, 0.42, 0.1, 0.8047722), Color(1, 0.42, 0.1, 0.81516886), Color(1, 0.42, 0.1, 0.6661594), Color(1, 0.42, 0.1, 0.55302316), Color(1, 0.42, 0.1, 0.7232833), Color(1, 0.42, 0.1, 0.66715384), Color(1, 0.42, 0.1, 0.79755324), Color(1, 0.42, 0.1, 0.618019), Color(1, 0.42, 0.1, 0.881042), Color(1, 0.42, 0.1, 0.7327567), Color(1, 0.42, 0.1, 0.6442087), Color(1, 0.42, 0.1, 0.86127007), Color(1, 0.42, 0.1, 0.80524945), Color(1, 0.42, 0.1, 0.76290846), Color(1, 0.42, 0.1, 0.80364186), Color(1, 0.42, 0.1, 0.8293132), Color(1, 0.42, 0.1, 0.878337), Color(1, 0.42, 0.1, 0.8542466), Color(1, 0.42, 0.1, 0.84371823), Color(1, 0.42, 0.1, 0.757643), Color(1, 0.42, 0.1, 0.848698), Color(1, 0.42, 0.1, 0.8139982), Color(1, 0.42, 0.1, 0.86034226), Color(1, 0.42, 0.1, 0.86246777), Color(1, 0.42, 0.1, 0.7383216), Color(1, 0.42, 0.1, 0.79985094), Color(1, 0.42, 0.1, 0.64682305), Color(1, 0.42, 0.1, 0.82345426), Color(1, 0.42, 0.1, 0.5687482), Color(1, 0.42, 0.1, 0.8770416), Color(1, 0.42, 0.1, 0.7377598), Color(1, 0.42, 0.1, 0.621711), Color(1, 0.42, 0.1, 0.83951175), Color(1, 0.42, 0.1, 0.68423855), Color(1, 0.42, 0.1, 0.8895234), Color(1, 0.42, 0.1, 0.9393555), Color(1, 0.42, 0.1, 0.60364586), Color(1, 0.42, 0.1, 0.6984597)]
+}
+tracks/14/type = "value"
+tracks/14/imported = false
+tracks/14/enabled = true
+tracks/14/path = NodePath("Villaggio/Fuoco3/Nucleo:material_override:albedo_color")
+tracks/14/interp = 1
+tracks/14/loop_wrap = true
+tracks/14/keys = {
+"times": PackedFloat32Array(0, 0.14, 0.28, 0.42, 0.56, 0.7, 0.84, 0.98, 1.12, 1.26, 1.4, 1.54, 1.68, 1.82, 1.96, 2.1, 2.24, 2.38, 2.52, 2.66, 2.8, 2.94, 3.08, 3.22, 3.36, 3.5, 3.64, 3.78, 3.92, 4.06, 4.2, 4.34, 4.48, 4.62, 4.76, 4.9, 5.04, 5.18, 5.32, 5.46, 5.6, 5.74, 5.88, 6.02, 6.16, 6.3, 6.44, 6.58, 6.72, 6.86, 7, 7.14, 7.28, 7.42, 7.56, 7.7, 7.84, 7.98, 8.12, 8.26, 8.4, 8.54, 8.68, 8.82, 8.96, 9.1, 9.24, 9.38, 9.52, 9.66, 9.8, 9.94, 10.08, 10.22, 10.36, 10.5, 10.64, 10.78, 10.92, 11.06, 11.2, 11.34, 11.48, 11.62, 11.76, 11.9),
+"transitions": PackedFloat32Array(1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1),
+"update": 0,
+"values": [Color(1, 0.8, 0.45, 0), Color(1, 0.8, 0.45, 0), Color(1, 0.8, 0.45, 0), Color(1, 0.8, 0.45, 0), Color(1, 0.8, 0.45, 0), Color(1, 0.8, 0.45, 0), Color(1, 0.8, 0.45, 0), Color(1, 0.8, 0.45, 0), Color(1, 0.8, 0.45, 0), Color(1, 0.8, 0.45, 0), Color(1, 0.8, 0.45, 0), Color(1, 0.8, 0.45, 0), Color(1, 0.8, 0.45, 0), Color(1, 0.8, 0.45, 0), Color(1, 0.8, 0.45, 0), Color(1, 0.8, 0.45, 0), Color(1, 0.8, 0.45, 0), Color(1, 0.8, 0.45, 0), Color(1, 0.8, 0.45, 0), Color(1, 0.8, 0.45, 0), Color(1, 0.8, 0.45, 0), Color(1, 0.8, 0.45, 0), Color(1, 0.8, 0.45, 0), Color(1, 0.8, 0.45, 0), Color(1, 0.8, 0.45, 0), Color(1, 0.8, 0.45, 0), Color(1, 0.8, 0.45, 0), Color(1, 0.8, 0.45, 0), Color(1, 0.8, 0.45, 0), Color(1, 0.8, 0.45, 0), Color(1, 0.8, 0.45, 0), Color(1, 0.8, 0.45, 0), Color(1, 0.8, 0.45, 0.7887625), Color(1, 0.8, 0.45, 0.9932272), Color(1, 0.8, 0.45, 0.6674126), Color(1, 0.8, 0.45, 0.79567033), Color(1, 0.8, 0.45, 0.7340823), Color(1, 0.8, 0.45, 0.804867), Color(1, 0.8, 0.45, 0.9661352), Color(1, 0.8, 0.45, 0.8842317), Color(1, 0.8, 0.45, 0.8472318), Color(1, 0.8, 0.45, 0.62711644), Color(1, 0.8, 0.45, 0.9782621), Color(1, 0.8, 0.45, 0.7566413), Color(1, 0.8, 0.45, 0.6516169), Color(1, 0.8, 0.45, 0.66739994), Color(1, 0.8, 0.45, 0.8142104), Color(1, 0.8, 0.45, 0.80922306), Color(1, 0.8, 0.45, 0.8969162), Color(1, 0.8, 0.45, 0.66401154), Color(1, 0.8, 0.45, 0.65417147), Color(1, 0.8, 0.45, 0.8514912), Color(1, 0.8, 0.45, 0.9580998), Color(1, 0.8, 0.45, 0.849262), Color(1, 0.8, 0.45, 0.88931775), Color(1, 0.8, 0.45, 0.642586), Color(1, 0.8, 0.45, 0.6372726), Color(1, 0.8, 0.45, 0.97679317), Color(1, 0.8, 0.45, 0.68682754), Color(1, 0.8, 0.45, 0.90271795), Color(1, 0.8, 0.45, 0.992578), Color(1, 0.8, 0.45, 0.6358922), Color(1, 0.8, 0.45, 0.7633114), Color(1, 0.8, 0.45, 0.655185), Color(1, 0.8, 0.45, 0.9783585), Color(1, 0.8, 0.45, 0.8403413), Color(1, 0.8, 0.45, 0.6015821), Color(1, 0.8, 0.45, 0.7806544), Color(1, 0.8, 0.45, 0.9938043), Color(1, 0.8, 0.45, 0.96170896), Color(1, 0.8, 0.45, 0.99939924), Color(1, 0.8, 0.45, 0.88714314), Color(1, 0.8, 0.45, 0.98356277), Color(1, 0.8, 0.45, 0.7115034), Color(1, 0.8, 0.45, 0.701103), Color(1, 0.8, 0.45, 0.9595906), Color(1, 0.8, 0.45, 0.6239382), Color(1, 0.8, 0.45, 0.68836373), Color(1, 0.8, 0.45, 0.7185164), Color(1, 0.8, 0.45, 0.60633457), Color(1, 0.8, 0.45, 0.83474076), Color(1, 0.8, 0.45, 0.9842874), Color(1, 0.8, 0.45, 0.8015355), Color(1, 0.8, 0.45, 0.7710448), Color(1, 0.8, 0.45, 0.8824672), Color(1, 0.8, 0.45, 0.84153736)]
+}
+tracks/15/type = "value"
+tracks/15/imported = false
+tracks/15/enabled = true
+tracks/15/path = NodePath("Villaggio/Fuoco3/Alone:scale")
+tracks/15/interp = 1
+tracks/15/loop_wrap = true
+tracks/15/keys = {
+"times": PackedFloat32Array(0, 0.14, 0.28, 0.42, 0.56, 0.7, 0.84, 0.98, 1.12, 1.26, 1.4, 1.54, 1.68, 1.82, 1.96, 2.1, 2.24, 2.38, 2.52, 2.66, 2.8, 2.94, 3.08, 3.22, 3.36, 3.5, 3.64, 3.78, 3.92, 4.06, 4.2, 4.34, 4.48, 4.62, 4.76, 4.9, 5.04, 5.18, 5.32, 5.46, 5.6, 5.74, 5.88, 6.02, 6.16, 6.3, 6.44, 6.58, 6.72, 6.86, 7, 7.14, 7.28, 7.42, 7.56, 7.7, 7.84, 7.98, 8.12, 8.26, 8.4, 8.54, 8.68, 8.82, 8.96, 9.1, 9.24, 9.38, 9.52, 9.66, 9.8, 9.94, 10.08, 10.22, 10.36, 10.5, 10.64, 10.78, 10.92, 11.06, 11.2, 11.34, 11.48, 11.62, 11.76, 11.9),
+"transitions": PackedFloat32Array(1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1),
+"update": 0,
+"values": [Vector3(1.0203466, 1.0203466, 1.0203466), Vector3(0.9054465, 0.9054465, 0.9054465), Vector3(0.8787944, 0.8787944, 0.8787944), Vector3(0.9676566, 0.9676566, 0.9676566), Vector3(1.0186809, 1.0186809, 1.0186809), Vector3(1.1528319, 1.1528319, 1.1528319), Vector3(1.1160703, 1.1160703, 1.1160703), Vector3(1.0211413, 1.0211413, 1.0211413), Vector3(1.0632294, 1.0632294, 1.0632294), Vector3(1.1147422, 1.1147422, 1.1147422), Vector3(1.1000687, 1.1000687, 1.1000687), Vector3(1.0829679, 1.0829679, 1.0829679), Vector3(0.9985913, 0.9985913, 0.9985913), Vector3(1.04546, 1.04546, 1.04546), Vector3(1.058574, 1.058574, 1.058574), Vector3(0.9447781, 0.9447781, 0.9447781), Vector3(1.0384504, 1.0384504, 1.0384504), Vector3(1.0952666, 1.0952666, 1.0952666), Vector3(0.9338207, 0.9338207, 0.9338207), Vector3(1.0702578, 1.0702578, 1.0702578), Vector3(1.0190071, 1.0190071, 1.0190071), Vector3(1.0611318, 1.0611318, 1.0611318), Vector3(1.0376909, 1.0376909, 1.0376909), Vector3(1.1476611, 1.1476611, 1.1476611), Vector3(1.0330043, 1.0330043, 1.0330043), Vector3(1.0664887, 1.0664887, 1.0664887), Vector3(1.1808064, 1.1808064, 1.1808064), Vector3(0.9098299, 0.9098299, 0.9098299), Vector3(1.0313966, 1.0313966, 1.0313966), Vector3(0.9208066, 0.9208066, 0.9208066), Vector3(0.923176, 0.923176, 0.923176), Vector3(1.0400788, 1.0400788, 1.0400788), Vector3(0.98711693, 0.98711693, 0.98711693), Vector3(0.95322955, 0.95322955, 0.95322955), Vector3(1.0790013, 1.0790013, 1.0790013), Vector3(0.8779657, 0.8779657, 0.8779657), Vector3(0.9531707, 0.9531707, 0.9531707), Vector3(1.0034244, 1.0034244, 1.0034244), Vector3(0.91151124, 0.91151124, 0.91151124), Vector3(0.96073234, 0.96073234, 0.96073234), Vector3(1.1884413, 1.1884413, 1.1884413), Vector3(0.9551217, 0.9551217, 0.9551217), Vector3(1.030833, 1.030833, 1.030833), Vector3(1.1060547, 1.1060547, 1.1060547), Vector3(0.9350966, 0.9350966, 0.9350966), Vector3(1.0134039, 1.0134039, 1.0134039), Vector3(0.94495106, 0.94495106, 0.94495106), Vector3(0.918656, 0.918656, 0.918656), Vector3(1.0663882, 1.0663882, 1.0663882), Vector3(0.9121563, 0.9121563, 0.9121563), Vector3(1.0791283, 1.0791283, 1.0791283), Vector3(1.1424625, 1.1424625, 1.1424625), Vector3(0.91221493, 0.91221493, 0.91221493), Vector3(1.1799784, 1.1799784, 1.1799784), Vector3(1.0225261, 1.0225261, 1.0225261), Vector3(1.0785313, 1.0785313, 1.0785313), Vector3(0.95111656, 0.95111656, 0.95111656), Vector3(1.0388299, 1.0388299, 1.0388299), Vector3(1.0849183, 1.0849183, 1.0849183), Vector3(0.8639116, 0.8639116, 0.8639116), Vector3(0.87821347, 0.87821347, 0.87821347), Vector3(1.0352662, 1.0352662, 1.0352662), Vector3(0.9410594, 0.9410594, 0.9410594), Vector3(1.0707034, 1.0707034, 1.0707034), Vector3(0.88255286, 0.88255286, 0.88255286), Vector3(0.9700368, 0.9700368, 0.9700368), Vector3(1.0323062, 1.0323062, 1.0323062), Vector3(1.0826952, 1.0826952, 1.0826952), Vector3(1.018764, 1.018764, 1.018764), Vector3(1.1058135, 1.1058135, 1.1058135), Vector3(0.8681607, 0.8681607, 0.8681607), Vector3(0.88696337, 0.88696337, 0.88696337), Vector3(0.948102, 0.948102, 0.948102), Vector3(0.85560346, 0.85560346, 0.85560346), Vector3(1.0614277, 1.0614277, 1.0614277), Vector3(0.966234, 0.966234, 0.966234), Vector3(0.9343576, 0.9343576, 0.9343576), Vector3(0.86200744, 0.86200744, 0.86200744), Vector3(0.9511821, 0.9511821, 0.9511821), Vector3(1.185708, 1.185708, 1.185708), Vector3(1.0772997, 1.0772997, 1.0772997), Vector3(1.0357323, 1.0357323, 1.0357323), Vector3(1.0190462, 1.0190462, 1.0190462), Vector3(0.89406806, 0.89406806, 0.89406806), Vector3(1.020336, 1.020336, 1.020336), Vector3(0.8583233, 0.8583233, 0.8583233)]
+}
+tracks/16/type = "value"
+tracks/16/imported = false
+tracks/16/enabled = true
+tracks/16/path = NodePath("Villaggio/Fuoco3/Fumo:emitting")
+tracks/16/interp = 1
+tracks/16/loop_wrap = true
+tracks/16/keys = {
+"times": PackedFloat32Array(0, 4.4),
+"transitions": PackedFloat32Array(1, 1),
+"update": 1,
+"values": [false, true]
+}
+tracks/17/type = "value"
+tracks/17/imported = false
+tracks/17/enabled = true
+tracks/17/path = NodePath("Villaggio/Fuoco3/Scintille:emitting")
+tracks/17/interp = 1
+tracks/17/loop_wrap = true
+tracks/17/keys = {
+"times": PackedFloat32Array(0, 4.7),
+"transitions": PackedFloat32Array(1, 1),
+"update": 1,
+"values": [false, true]
+}
+tracks/18/type = "value"
+tracks/18/imported = false
+tracks/18/enabled = true
+tracks/18/path = NodePath("Villaggio/Fuoco4/Luce:light_energy")
+tracks/18/interp = 1
+tracks/18/loop_wrap = true
+tracks/18/keys = {
+"times": PackedFloat32Array(0, 0.14, 0.28, 0.42, 0.56, 0.7, 0.84, 0.98, 1.12, 1.26, 1.4, 1.54, 1.68, 1.82, 1.96, 2.1, 2.24, 2.38, 2.52, 2.66, 2.8, 2.94, 3.08, 3.22, 3.36, 3.5, 3.64, 3.78, 3.92, 4.06, 4.2, 4.34, 4.48, 4.62, 4.76, 4.9, 5.04, 5.18, 5.32, 5.46, 5.6, 5.74, 5.88, 6.02, 6.16, 6.3, 6.44, 6.58, 6.72, 6.86, 7, 7.14, 7.28, 7.42, 7.56, 7.7, 7.84, 7.98, 8.12, 8.26, 8.4, 8.54, 8.68, 8.82, 8.96, 9.1, 9.24, 9.38, 9.52, 9.66, 9.8, 9.94, 10.08, 10.22, 10.36, 10.5, 10.64, 10.78, 10.92, 11.06, 11.2, 11.34, 11.48, 11.62, 11.76, 11.9),
+"transitions": PackedFloat32Array(1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1),
+"update": 0,
+"values": [0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 4.774804782867432, 2.981760597229004, 2.439680862426758, 3.9998592853546144, 3.2243234395980838, 3.2471915006637575, 3.6206341028213505, 3.4272833824157716, 4.700580883026124, 4.588136, 3.150057053565979, 3.946399068832398, 3.8536527633666995, 4.29471344947815, 2.858194494247437, 5.246051120758057, 3.427536988258362, 4.525164842605591, 3.4276552677154544, 4.485068, 4.422443723678589, 2.7275342464447023, 4.423154449462891, 2.962081098556519, 4.992531824111939, 5.177633142471314, 4.760480642318726, 3.6747295141220095, 3.282246017456055, 4.146749782562257, 4.264510226249695, 3.8516771554946905, 2.8219139099121096, 4.1843495, 5.0617816925048835, 4.68026933670044, 5.190093135833741, 4.461496, 2.918397951126099, 4.543324804306031, 4.272527265548707, 4.116708374023438, 3.878480434417725, 3.0222111225128176, 4.640831661224365, 2.98825101852417, 4.188499546051026, 5.159178924560547]
+}
+tracks/19/type = "value"
+tracks/19/imported = false
+tracks/19/enabled = true
+tracks/19/path = NodePath("Villaggio/Fuoco4/Alone:material_override:albedo_color")
+tracks/19/interp = 1
+tracks/19/loop_wrap = true
+tracks/19/keys = {
+"times": PackedFloat32Array(0, 0.14, 0.28, 0.42, 0.56, 0.7, 0.84, 0.98, 1.12, 1.26, 1.4, 1.54, 1.68, 1.82, 1.96, 2.1, 2.24, 2.38, 2.52, 2.66, 2.8, 2.94, 3.08, 3.22, 3.36, 3.5, 3.64, 3.78, 3.92, 4.06, 4.2, 4.34, 4.48, 4.62, 4.76, 4.9, 5.04, 5.18, 5.32, 5.46, 5.6, 5.74, 5.88, 6.02, 6.16, 6.3, 6.44, 6.58, 6.72, 6.86, 7, 7.14, 7.28, 7.42, 7.56, 7.7, 7.84, 7.98, 8.12, 8.26, 8.4, 8.54, 8.68, 8.82, 8.96, 9.1, 9.24, 9.38, 9.52, 9.66, 9.8, 9.94, 10.08, 10.22, 10.36, 10.5, 10.64, 10.78, 10.92, 11.06, 11.2, 11.34, 11.48, 11.62, 11.76, 11.9),
+"transitions": PackedFloat32Array(1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1),
+"update": 0,
+"values": [Color(1, 0.42, 0.1, 0), Color(1, 0.42, 0.1, 0), Color(1, 0.42, 0.1, 0), Color(1, 0.42, 0.1, 0), Color(1, 0.42, 0.1, 0), Color(1, 0.42, 0.1, 0), Color(1, 0.42, 0.1, 0), Color(1, 0.42, 0.1, 0), Color(1, 0.42, 0.1, 0), Color(1, 0.42, 0.1, 0), Color(1, 0.42, 0.1, 0), Color(1, 0.42, 0.1, 0), Color(1, 0.42, 0.1, 0), Color(1, 0.42, 0.1, 0), Color(1, 0.42, 0.1, 0), Color(1, 0.42, 0.1, 0), Color(1, 0.42, 0.1, 0), Color(1, 0.42, 0.1, 0), Color(1, 0.42, 0.1, 0), Color(1, 0.42, 0.1, 0), Color(1, 0.42, 0.1, 0), Color(1, 0.42, 0.1, 0), Color(1, 0.42, 0.1, 0), Color(1, 0.42, 0.1, 0), Color(1, 0.42, 0.1, 0), Color(1, 0.42, 0.1, 0), Color(1, 0.42, 0.1, 0), Color(1, 0.42, 0.1, 0), Color(1, 0.42, 0.1, 0), Color(1, 0.42, 0.1, 0), Color(1, 0.42, 0.1, 0), Color(1, 0.42, 0.1, 0), Color(1, 0.42, 0.1, 0), Color(1, 0.42, 0.1, 0), Color(1, 0.42, 0.1, 0), Color(1, 0.42, 0.1, 0), Color(1, 0.42, 0.1, 0), Color(1, 0.42, 0.1, 0), Color(1, 0.42, 0.1, 0.81212103), Color(1, 0.42, 0.1, 0.7620572), Color(1, 0.42, 0.1, 0.88391566), Color(1, 0.42, 0.1, 0.6728307), Color(1, 0.42, 0.1, 0.886338), Color(1, 0.42, 0.1, 0.94138527), Color(1, 0.42, 0.1, 0.9131323), Color(1, 0.42, 0.1, 0.7472948), Color(1, 0.42, 0.1, 0.74329996), Color(1, 0.42, 0.1, 0.55520743), Color(1, 0.42, 0.1, 0.88286036), Color(1, 0.42, 0.1, 0.84076333), Color(1, 0.42, 0.1, 0.77088314), Color(1, 0.42, 0.1, 0.6224315), Color(1, 0.42, 0.1, 0.69662255), Color(1, 0.42, 0.1, 0.94734806), Color(1, 0.42, 0.1, 0.88253593), Color(1, 0.42, 0.1, 0.67651355), Color(1, 0.42, 0.1, 0.790638), Color(1, 0.42, 0.1, 0.74467075), Color(1, 0.42, 0.1, 0.7189731), Color(1, 0.42, 0.1, 0.7778622), Color(1, 0.42, 0.1, 0.5700486), Color(1, 0.42, 0.1, 0.7920462), Color(1, 0.42, 0.1, 0.74372214), Color(1, 0.42, 0.1, 0.7444316), Color(1, 0.42, 0.1, 0.7640731), Color(1, 0.42, 0.1, 0.7757763), Color(1, 0.42, 0.1, 0.62920094), Color(1, 0.42, 0.1, 0.92595816), Color(1, 0.42, 0.1, 0.778201), Color(1, 0.42, 0.1, 0.721728), Color(1, 0.42, 0.1, 0.6080939), Color(1, 0.42, 0.1, 0.7699885), Color(1, 0.42, 0.1, 0.63688636), Color(1, 0.42, 0.1, 0.90154815), Color(1, 0.42, 0.1, 0.6475949), Color(1, 0.42, 0.1, 0.83960676), Color(1, 0.42, 0.1, 0.7260509), Color(1, 0.42, 0.1, 0.9000428), Color(1, 0.42, 0.1, 0.79007775), Color(1, 0.42, 0.1, 0.72056127), Color(1, 0.42, 0.1, 0.63282925), Color(1, 0.42, 0.1, 0.7619461), Color(1, 0.42, 0.1, 0.63932526), Color(1, 0.42, 0.1, 0.8847835), Color(1, 0.42, 0.1, 0.8807764), Color(1, 0.42, 0.1, 0.8011468)]
+}
+tracks/20/type = "value"
+tracks/20/imported = false
+tracks/20/enabled = true
+tracks/20/path = NodePath("Villaggio/Fuoco4/Nucleo:material_override:albedo_color")
+tracks/20/interp = 1
+tracks/20/loop_wrap = true
+tracks/20/keys = {
+"times": PackedFloat32Array(0, 0.14, 0.28, 0.42, 0.56, 0.7, 0.84, 0.98, 1.12, 1.26, 1.4, 1.54, 1.68, 1.82, 1.96, 2.1, 2.24, 2.38, 2.52, 2.66, 2.8, 2.94, 3.08, 3.22, 3.36, 3.5, 3.64, 3.78, 3.92, 4.06, 4.2, 4.34, 4.48, 4.62, 4.76, 4.9, 5.04, 5.18, 5.32, 5.46, 5.6, 5.74, 5.88, 6.02, 6.16, 6.3, 6.44, 6.58, 6.72, 6.86, 7, 7.14, 7.28, 7.42, 7.56, 7.7, 7.84, 7.98, 8.12, 8.26, 8.4, 8.54, 8.68, 8.82, 8.96, 9.1, 9.24, 9.38, 9.52, 9.66, 9.8, 9.94, 10.08, 10.22, 10.36, 10.5, 10.64, 10.78, 10.92, 11.06, 11.2, 11.34, 11.48, 11.62, 11.76, 11.9),
+"transitions": PackedFloat32Array(1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1),
+"update": 0,
+"values": [Color(1, 0.8, 0.45, 0), Color(1, 0.8, 0.45, 0), Color(1, 0.8, 0.45, 0), Color(1, 0.8, 0.45, 0), Color(1, 0.8, 0.45, 0), Color(1, 0.8, 0.45, 0), Color(1, 0.8, 0.45, 0), Color(1, 0.8, 0.45, 0), Color(1, 0.8, 0.45, 0), Color(1, 0.8, 0.45, 0), Color(1, 0.8, 0.45, 0), Color(1, 0.8, 0.45, 0), Color(1, 0.8, 0.45, 0), Color(1, 0.8, 0.45, 0), Color(1, 0.8, 0.45, 0), Color(1, 0.8, 0.45, 0), Color(1, 0.8, 0.45, 0), Color(1, 0.8, 0.45, 0), Color(1, 0.8, 0.45, 0), Color(1, 0.8, 0.45, 0), Color(1, 0.8, 0.45, 0), Color(1, 0.8, 0.45, 0), Color(1, 0.8, 0.45, 0), Color(1, 0.8, 0.45, 0), Color(1, 0.8, 0.45, 0), Color(1, 0.8, 0.45, 0), Color(1, 0.8, 0.45, 0), Color(1, 0.8, 0.45, 0), Color(1, 0.8, 0.45, 0), Color(1, 0.8, 0.45, 0), Color(1, 0.8, 0.45, 0), Color(1, 0.8, 0.45, 0), Color(1, 0.8, 0.45, 0), Color(1, 0.8, 0.45, 0), Color(1, 0.8, 0.45, 0), Color(1, 0.8, 0.45, 0), Color(1, 0.8, 0.45, 0), Color(1, 0.8, 0.45, 0), Color(1, 0.8, 0.45, 0.8319694), Color(1, 0.8, 0.45, 0.6318966), Color(1, 0.8, 0.45, 0.8662978), Color(1, 0.8, 0.45, 0.7015163), Color(1, 0.8, 0.45, 0.908342), Color(1, 0.8, 0.45, 0.83332825), Color(1, 0.8, 0.45, 0.9973252), Color(1, 0.8, 0.45, 0.7001926), Color(1, 0.8, 0.45, 0.9562473), Color(1, 0.8, 0.45, 0.7214389), Color(1, 0.8, 0.45, 0.7388532), Color(1, 0.8, 0.45, 0.87921727), Color(1, 0.8, 0.45, 0.6857441), Color(1, 0.8, 0.45, 0.8262509), Color(1, 0.8, 0.45, 0.6812767), Color(1, 0.8, 0.45, 0.855476), Color(1, 0.8, 0.45, 0.6837471), Color(1, 0.8, 0.45, 0.89365286), Color(1, 0.8, 0.45, 0.6554463), Color(1, 0.8, 0.45, 0.9824248), Color(1, 0.8, 0.45, 0.77697074), Color(1, 0.8, 0.45, 0.96236527), Color(1, 0.8, 0.45, 0.91512626), Color(1, 0.8, 0.45, 0.74854976), Color(1, 0.8, 0.45, 0.77765626), Color(1, 0.8, 0.45, 0.69116074), Color(1, 0.8, 0.45, 0.74747306), Color(1, 0.8, 0.45, 0.6809949), Color(1, 0.8, 0.45, 0.7250993), Color(1, 0.8, 0.45, 0.8478997), Color(1, 0.8, 0.45, 0.7263153), Color(1, 0.8, 0.45, 0.64251995), Color(1, 0.8, 0.45, 0.9610748), Color(1, 0.8, 0.45, 0.8039701), Color(1, 0.8, 0.45, 0.8751143), Color(1, 0.8, 0.45, 0.70697063), Color(1, 0.8, 0.45, 0.7788904), Color(1, 0.8, 0.45, 0.9628327), Color(1, 0.8, 0.45, 0.6479834), Color(1, 0.8, 0.45, 0.731741), Color(1, 0.8, 0.45, 0.6732463), Color(1, 0.8, 0.45, 0.74978733), Color(1, 0.8, 0.45, 0.6232891), Color(1, 0.8, 0.45, 0.85594064), Color(1, 0.8, 0.45, 0.97036165), Color(1, 0.8, 0.45, 0.7324462), Color(1, 0.8, 0.45, 0.991749), Color(1, 0.8, 0.45, 0.7636162)]
+}
+tracks/21/type = "value"
+tracks/21/imported = false
+tracks/21/enabled = true
+tracks/21/path = NodePath("Villaggio/Fuoco4/Alone:scale")
+tracks/21/interp = 1
+tracks/21/loop_wrap = true
+tracks/21/keys = {
+"times": PackedFloat32Array(0, 0.14, 0.28, 0.42, 0.56, 0.7, 0.84, 0.98, 1.12, 1.26, 1.4, 1.54, 1.68, 1.82, 1.96, 2.1, 2.24, 2.38, 2.52, 2.66, 2.8, 2.94, 3.08, 3.22, 3.36, 3.5, 3.64, 3.78, 3.92, 4.06, 4.2, 4.34, 4.48, 4.62, 4.76, 4.9, 5.04, 5.18, 5.32, 5.46, 5.6, 5.74, 5.88, 6.02, 6.16, 6.3, 6.44, 6.58, 6.72, 6.86, 7, 7.14, 7.28, 7.42, 7.56, 7.7, 7.84, 7.98, 8.12, 8.26, 8.4, 8.54, 8.68, 8.82, 8.96, 9.1, 9.24, 9.38, 9.52, 9.66, 9.8, 9.94, 10.08, 10.22, 10.36, 10.5, 10.64, 10.78, 10.92, 11.06, 11.2, 11.34, 11.48, 11.62, 11.76, 11.9),
+"transitions": PackedFloat32Array(1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1),
+"update": 0,
+"values": [Vector3(1.163014, 1.163014, 1.163014), Vector3(1.1689227, 1.1689227, 1.1689227), Vector3(1.0494902, 1.0494902, 1.0494902), Vector3(0.90206194, 0.90206194, 0.90206194), Vector3(0.97345626, 0.97345626, 0.97345626), Vector3(1.0010904, 1.0010904, 1.0010904), Vector3(1.1104304, 1.1104304, 1.1104304), Vector3(1.0181472, 1.0181472, 1.0181472), Vector3(0.93491286, 0.93491286, 0.93491286), Vector3(1.1359382, 1.1359382, 1.1359382), Vector3(1.1957589, 1.1957589, 1.1957589), Vector3(1.0317575, 1.0317575, 1.0317575), Vector3(1.1870172, 1.1870172, 1.1870172), Vector3(1.1785102, 1.1785102, 1.1785102), Vector3(0.9370154, 0.9370154, 0.9370154), Vector3(1.1925774, 1.1925774, 1.1925774), Vector3(1.043375, 1.043375, 1.043375), Vector3(1.0780927, 1.0780927, 1.0780927), Vector3(0.93775004, 0.93775004, 0.93775004), Vector3(1.0020485, 1.0020485, 1.0020485), Vector3(1.1564234, 1.1564234, 1.1564234), Vector3(1.1172779, 1.1172779, 1.1172779), Vector3(0.919435, 0.919435, 0.919435), Vector3(1.1491603, 1.1491603, 1.1491603), Vector3(1.0849744, 1.0849744, 1.0849744), Vector3(1.1329662, 1.1329662, 1.1329662), Vector3(0.93475074, 0.93475074, 0.93475074), Vector3(1.0724899, 1.0724899, 1.0724899), Vector3(1.1771104, 1.1771104, 1.1771104), Vector3(0.8519992, 0.8519992, 0.8519992), Vector3(0.9700879, 0.9700879, 0.9700879), Vector3(0.92301905, 0.92301905, 0.92301905), Vector3(1.0511558, 1.0511558, 1.0511558), Vector3(0.85367966, 0.85367966, 0.85367966), Vector3(0.94376993, 0.94376993, 0.94376993), Vector3(0.87695354, 0.87695354, 0.87695354), Vector3(1.0015438, 1.0015438, 1.0015438), Vector3(1.0570699, 1.0570699, 1.0570699), Vector3(0.975722, 0.975722, 0.975722), Vector3(1.1792748, 1.1792748, 1.1792748), Vector3(0.96852833, 0.96852833, 0.96852833), Vector3(1.0504785, 1.0504785, 1.0504785), Vector3(1.0145493, 1.0145493, 1.0145493), Vector3(0.9634149, 0.9634149, 0.9634149), Vector3(0.9074031, 0.9074031, 0.9074031), Vector3(0.8981969, 0.8981969, 0.8981969), Vector3(0.95263964, 0.95263964, 0.95263964), Vector3(1.0005414, 1.0005414, 1.0005414), Vector3(0.8935591, 0.8935591, 0.8935591), Vector3(0.94095206, 0.94095206, 0.94095206), Vector3(1.1997623, 1.1997623, 1.1997623), Vector3(1.0914794, 1.0914794, 1.0914794), Vector3(0.8680518, 0.8680518, 0.8680518), Vector3(1.0773296, 1.0773296, 1.0773296), Vector3(1.1768935, 1.1768935, 1.1768935), Vector3(1.1032468, 1.1032468, 1.1032468), Vector3(0.93846464, 0.93846464, 0.93846464), Vector3(0.9382149, 0.9382149, 0.9382149), Vector3(0.8554227, 0.8554227, 0.8554227), Vector3(1.0119541, 1.0119541, 1.0119541), Vector3(0.98106223, 0.98106223, 0.98106223), Vector3(1.1881448, 1.1881448, 1.1881448), Vector3(1.1037558, 1.1037558, 1.1037558), Vector3(0.9508822, 0.9508822, 0.9508822), Vector3(1.0666511, 1.0666511, 1.0666511), Vector3(0.9137357, 0.9137357, 0.9137357), Vector3(0.96984243, 0.96984243, 0.96984243), Vector3(0.91641253, 0.91641253, 0.91641253), Vector3(1.0653192, 1.0653192, 1.0653192), Vector3(0.8502993, 0.8502993, 0.8502993), Vector3(0.9662123, 0.9662123, 0.9662123), Vector3(1.1205231, 1.1205231, 1.1205231), Vector3(0.92370045, 0.92370045, 0.92370045), Vector3(0.9037778, 0.9037778, 0.9037778), Vector3(1.049295, 1.049295, 1.049295), Vector3(1.0972831, 1.0972831, 1.0972831), Vector3(0.93720955, 0.93720955, 0.93720955), Vector3(1.0866123, 1.0866123, 1.0866123), Vector3(1.0162909, 1.0162909, 1.0162909), Vector3(1.1299548, 1.1299548, 1.1299548), Vector3(0.90844, 0.90844, 0.90844), Vector3(1.1586751, 1.1586751, 1.1586751), Vector3(0.94397736, 0.94397736, 0.94397736), Vector3(1.1058139, 1.1058139, 1.1058139), Vector3(1.0445687, 1.0445687, 1.0445687), Vector3(0.8591779, 0.8591779, 0.8591779)]
+}
+tracks/22/type = "value"
+tracks/22/imported = false
+tracks/22/enabled = true
+tracks/22/path = NodePath("Villaggio/Fuoco4/Fumo:emitting")
+tracks/22/interp = 1
+tracks/22/loop_wrap = true
+tracks/22/keys = {
+"times": PackedFloat32Array(0, 5.2),
+"transitions": PackedFloat32Array(1, 1),
+"update": 1,
+"values": [false, true]
+}
+tracks/23/type = "value"
+tracks/23/imported = false
+tracks/23/enabled = true
+tracks/23/path = NodePath("Villaggio/Fuoco4/Scintille:emitting")
+tracks/23/interp = 1
+tracks/23/loop_wrap = true
+tracks/23/keys = {
+"times": PackedFloat32Array(0, 5.5),
+"transitions": PackedFloat32Array(1, 1),
+"update": 1,
+"values": [false, true]
+}
+tracks/24/type = "value"
+tracks/24/imported = false
+tracks/24/enabled = true
+tracks/24/path = NodePath("Villaggio/Fuoco5/Luce:light_energy")
+tracks/24/interp = 1
+tracks/24/loop_wrap = true
+tracks/24/keys = {
+"times": PackedFloat32Array(0, 0.14, 0.28, 0.42, 0.56, 0.7, 0.84, 0.98, 1.12, 1.26, 1.4, 1.54, 1.68, 1.82, 1.96, 2.1, 2.24, 2.38, 2.52, 2.66, 2.8, 2.94, 3.08, 3.22, 3.36, 3.5, 3.64, 3.78, 3.92, 4.06, 4.2, 4.34, 4.48, 4.62, 4.76, 4.9, 5.04, 5.18, 5.32, 5.46, 5.6, 5.74, 5.88, 6.02, 6.16, 6.3, 6.44, 6.58, 6.72, 6.86, 7, 7.14, 7.28, 7.42, 7.56, 7.7, 7.84, 7.98, 8.12, 8.26, 8.4, 8.54, 8.68, 8.82, 8.96, 9.1, 9.24, 9.38, 9.52, 9.66, 9.8, 9.94, 10.08, 10.22, 10.36, 10.5, 10.64, 10.78, 10.92, 11.06, 11.2, 11.34, 11.48, 11.62, 11.76, 11.9),
+"transitions": PackedFloat32Array(1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1),
+"update": 0,
+"values": [0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 2.3325051784515383, 2.2854461431503297, 2.5636219024658202, 2.404699, 3.2805931091308596, 3.953485107421875, 2.614188623428345, 2.4854449510574343, 2.684784579277039, 2.01731858253479, 3.731748390197754, 2.320915675163269, 3.3478150606155395, 3.9731291770935058, 2.4023447513580325, 2.9032102, 3.7561037063598635, 4.201945638656617, 2.1538722038269045, 2.958483839035034, 4.267137908935547, 2.258960509300232, 2.823682236671448, 3.7030251502990725, 3.0020426988601687, 4.253555202484131, 2.7410689115524294, 2.3561302900314334, 3.6760383, 4.0467384338378904, 3.08842077255249, 3.0235937118530276, 2.65207257270813, 3.1923357725143435, 4.11121015548706, 3.8237687587738036, 2.5652093410491945, 2.3347929954528808, 2.113454, 2.72710018157959, 2.0817134857177737, 3.3894389, 3.7896712303161624]
+}
+tracks/25/type = "value"
+tracks/25/imported = false
+tracks/25/enabled = true
+tracks/25/path = NodePath("Villaggio/Fuoco5/Alone:material_override:albedo_color")
+tracks/25/interp = 1
+tracks/25/loop_wrap = true
+tracks/25/keys = {
+"times": PackedFloat32Array(0, 0.14, 0.28, 0.42, 0.56, 0.7, 0.84, 0.98, 1.12, 1.26, 1.4, 1.54, 1.68, 1.82, 1.96, 2.1, 2.24, 2.38, 2.52, 2.66, 2.8, 2.94, 3.08, 3.22, 3.36, 3.5, 3.64, 3.78, 3.92, 4.06, 4.2, 4.34, 4.48, 4.62, 4.76, 4.9, 5.04, 5.18, 5.32, 5.46, 5.6, 5.74, 5.88, 6.02, 6.16, 6.3, 6.44, 6.58, 6.72, 6.86, 7, 7.14, 7.28, 7.42, 7.56, 7.7, 7.84, 7.98, 8.12, 8.26, 8.4, 8.54, 8.68, 8.82, 8.96, 9.1, 9.24, 9.38, 9.52, 9.66, 9.8, 9.94, 10.08, 10.22, 10.36, 10.5, 10.64, 10.78, 10.92, 11.06, 11.2, 11.34, 11.48, 11.62, 11.76, 11.9),
+"transitions": PackedFloat32Array(1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1),
+"update": 0,
+"values": [Color(1, 0.42, 0.1, 0), Color(1, 0.42, 0.1, 0), Color(1, 0.42, 0.1, 0), Color(1, 0.42, 0.1, 0), Color(1, 0.42, 0.1, 0), Color(1, 0.42, 0.1, 0), Color(1, 0.42, 0.1, 0), Color(1, 0.42, 0.1, 0), Color(1, 0.42, 0.1, 0), Color(1, 0.42, 0.1, 0), Color(1, 0.42, 0.1, 0), Color(1, 0.42, 0.1, 0), Color(1, 0.42, 0.1, 0), Color(1, 0.42, 0.1, 0), Color(1, 0.42, 0.1, 0), Color(1, 0.42, 0.1, 0), Color(1, 0.42, 0.1, 0), Color(1, 0.42, 0.1, 0), Color(1, 0.42, 0.1, 0), Color(1, 0.42, 0.1, 0), Color(1, 0.42, 0.1, 0), Color(1, 0.42, 0.1, 0), Color(1, 0.42, 0.1, 0), Color(1, 0.42, 0.1, 0), Color(1, 0.42, 0.1, 0), Color(1, 0.42, 0.1, 0), Color(1, 0.42, 0.1, 0), Color(1, 0.42, 0.1, 0), Color(1, 0.42, 0.1, 0), Color(1, 0.42, 0.1, 0), Color(1, 0.42, 0.1, 0), Color(1, 0.42, 0.1, 0), Color(1, 0.42, 0.1, 0), Color(1, 0.42, 0.1, 0), Color(1, 0.42, 0.1, 0), Color(1, 0.42, 0.1, 0), Color(1, 0.42, 0.1, 0), Color(1, 0.42, 0.1, 0), Color(1, 0.42, 0.1, 0), Color(1, 0.42, 0.1, 0), Color(1, 0.42, 0.1, 0), Color(1, 0.42, 0.1, 0), Color(1, 0.42, 0.1, 0), Color(1, 0.42, 0.1, 0.8162518), Color(1, 0.42, 0.1, 0.9499916), Color(1, 0.42, 0.1, 0.8717841), Color(1, 0.42, 0.1, 0.59650016), Color(1, 0.42, 0.1, 0.76686025), Color(1, 0.42, 0.1, 0.6515162), Color(1, 0.42, 0.1, 0.55821955), Color(1, 0.42, 0.1, 0.8158128), Color(1, 0.42, 0.1, 0.8200959), Color(1, 0.42, 0.1, 0.75247717), Color(1, 0.42, 0.1, 0.8164443), Color(1, 0.42, 0.1, 0.63650113), Color(1, 0.42, 0.1, 0.64131325), Color(1, 0.42, 0.1, 0.90082836), Color(1, 0.42, 0.1, 0.94154423), Color(1, 0.42, 0.1, 0.64356655), Color(1, 0.42, 0.1, 0.55621696), Color(1, 0.42, 0.1, 0.61797893), Color(1, 0.42, 0.1, 0.7587534), Color(1, 0.42, 0.1, 0.6478863), Color(1, 0.42, 0.1, 0.7388337), Color(1, 0.42, 0.1, 0.79148227), Color(1, 0.42, 0.1, 0.73409927), Color(1, 0.42, 0.1, 0.59245044), Color(1, 0.42, 0.1, 0.57216835), Color(1, 0.42, 0.1, 0.81346905), Color(1, 0.42, 0.1, 0.89756405), Color(1, 0.42, 0.1, 0.60222465), Color(1, 0.42, 0.1, 0.7624971), Color(1, 0.42, 0.1, 0.712106), Color(1, 0.42, 0.1, 0.83953357), Color(1, 0.42, 0.1, 0.6369458), Color(1, 0.42, 0.1, 0.8152462), Color(1, 0.42, 0.1, 0.9234282), Color(1, 0.42, 0.1, 0.9241878), Color(1, 0.42, 0.1, 0.9347842), Color(1, 0.42, 0.1, 0.88383466), Color(1, 0.42, 0.1, 0.7369853), Color(1, 0.42, 0.1, 0.9083495), Color(1, 0.42, 0.1, 0.91671425), Color(1, 0.42, 0.1, 0.8671616), Color(1, 0.42, 0.1, 0.5904833), Color(1, 0.42, 0.1, 0.6426585)]
+}
+tracks/26/type = "value"
+tracks/26/imported = false
+tracks/26/enabled = true
+tracks/26/path = NodePath("Villaggio/Fuoco5/Nucleo:material_override:albedo_color")
+tracks/26/interp = 1
+tracks/26/loop_wrap = true
+tracks/26/keys = {
+"times": PackedFloat32Array(0, 0.14, 0.28, 0.42, 0.56, 0.7, 0.84, 0.98, 1.12, 1.26, 1.4, 1.54, 1.68, 1.82, 1.96, 2.1, 2.24, 2.38, 2.52, 2.66, 2.8, 2.94, 3.08, 3.22, 3.36, 3.5, 3.64, 3.78, 3.92, 4.06, 4.2, 4.34, 4.48, 4.62, 4.76, 4.9, 5.04, 5.18, 5.32, 5.46, 5.6, 5.74, 5.88, 6.02, 6.16, 6.3, 6.44, 6.58, 6.72, 6.86, 7, 7.14, 7.28, 7.42, 7.56, 7.7, 7.84, 7.98, 8.12, 8.26, 8.4, 8.54, 8.68, 8.82, 8.96, 9.1, 9.24, 9.38, 9.52, 9.66, 9.8, 9.94, 10.08, 10.22, 10.36, 10.5, 10.64, 10.78, 10.92, 11.06, 11.2, 11.34, 11.48, 11.62, 11.76, 11.9),
+"transitions": PackedFloat32Array(1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1),
+"update": 0,
+"values": [Color(1, 0.8, 0.45, 0), Color(1, 0.8, 0.45, 0), Color(1, 0.8, 0.45, 0), Color(1, 0.8, 0.45, 0), Color(1, 0.8, 0.45, 0), Color(1, 0.8, 0.45, 0), Color(1, 0.8, 0.45, 0), Color(1, 0.8, 0.45, 0), Color(1, 0.8, 0.45, 0), Color(1, 0.8, 0.45, 0), Color(1, 0.8, 0.45, 0), Color(1, 0.8, 0.45, 0), Color(1, 0.8, 0.45, 0), Color(1, 0.8, 0.45, 0), Color(1, 0.8, 0.45, 0), Color(1, 0.8, 0.45, 0), Color(1, 0.8, 0.45, 0), Color(1, 0.8, 0.45, 0), Color(1, 0.8, 0.45, 0), Color(1, 0.8, 0.45, 0), Color(1, 0.8, 0.45, 0), Color(1, 0.8, 0.45, 0), Color(1, 0.8, 0.45, 0), Color(1, 0.8, 0.45, 0), Color(1, 0.8, 0.45, 0), Color(1, 0.8, 0.45, 0), Color(1, 0.8, 0.45, 0), Color(1, 0.8, 0.45, 0), Color(1, 0.8, 0.45, 0), Color(1, 0.8, 0.45, 0), Color(1, 0.8, 0.45, 0), Color(1, 0.8, 0.45, 0), Color(1, 0.8, 0.45, 0), Color(1, 0.8, 0.45, 0), Color(1, 0.8, 0.45, 0), Color(1, 0.8, 0.45, 0), Color(1, 0.8, 0.45, 0), Color(1, 0.8, 0.45, 0), Color(1, 0.8, 0.45, 0), Color(1, 0.8, 0.45, 0), Color(1, 0.8, 0.45, 0), Color(1, 0.8, 0.45, 0), Color(1, 0.8, 0.45, 0), Color(1, 0.8, 0.45, 0.80097294), Color(1, 0.8, 0.45, 0.9215272), Color(1, 0.8, 0.45, 0.7219858), Color(1, 0.8, 0.45, 0.9278426), Color(1, 0.8, 0.45, 0.6321162), Color(1, 0.8, 0.45, 0.93023515), Color(1, 0.8, 0.45, 0.78515255), Color(1, 0.8, 0.45, 0.95873725), Color(1, 0.8, 0.45, 0.75626147), Color(1, 0.8, 0.45, 0.8692614), Color(1, 0.8, 0.45, 0.6482855), Color(1, 0.8, 0.45, 0.96994716), Color(1, 0.8, 0.45, 0.90691054), Color(1, 0.8, 0.45, 0.80491734), Color(1, 0.8, 0.45, 0.6064208), Color(1, 0.8, 0.45, 0.827333), Color(1, 0.8, 0.45, 0.98514897), Color(1, 0.8, 0.45, 0.6957595), Color(1, 0.8, 0.45, 0.65380746), Color(1, 0.8, 0.45, 0.75132066), Color(1, 0.8, 0.45, 0.7272941), Color(1, 0.8, 0.45, 0.6981669), Color(1, 0.8, 0.45, 0.9036455), Color(1, 0.8, 0.45, 0.73778963), Color(1, 0.8, 0.45, 0.9423223), Color(1, 0.8, 0.45, 0.87957835), Color(1, 0.8, 0.45, 0.61703074), Color(1, 0.8, 0.45, 0.9621117), Color(1, 0.8, 0.45, 0.87206924), Color(1, 0.8, 0.45, 0.6807347), Color(1, 0.8, 0.45, 0.9698606), Color(1, 0.8, 0.45, 0.7151239), Color(1, 0.8, 0.45, 0.64316916), Color(1, 0.8, 0.45, 0.90918636), Color(1, 0.8, 0.45, 0.9782648), Color(1, 0.8, 0.45, 0.73556554), Color(1, 0.8, 0.45, 0.68647736), Color(1, 0.8, 0.45, 0.7002127), Color(1, 0.8, 0.45, 0.6079152), Color(1, 0.8, 0.45, 0.9032855), Color(1, 0.8, 0.45, 0.679574), Color(1, 0.8, 0.45, 0.8102355), Color(1, 0.8, 0.45, 0.997612)]
+}
+tracks/27/type = "value"
+tracks/27/imported = false
+tracks/27/enabled = true
+tracks/27/path = NodePath("Villaggio/Fuoco5/Alone:scale")
+tracks/27/interp = 1
+tracks/27/loop_wrap = true
+tracks/27/keys = {
+"times": PackedFloat32Array(0, 0.14, 0.28, 0.42, 0.56, 0.7, 0.84, 0.98, 1.12, 1.26, 1.4, 1.54, 1.68, 1.82, 1.96, 2.1, 2.24, 2.38, 2.52, 2.66, 2.8, 2.94, 3.08, 3.22, 3.36, 3.5, 3.64, 3.78, 3.92, 4.06, 4.2, 4.34, 4.48, 4.62, 4.76, 4.9, 5.04, 5.18, 5.32, 5.46, 5.6, 5.74, 5.88, 6.02, 6.16, 6.3, 6.44, 6.58, 6.72, 6.86, 7, 7.14, 7.28, 7.42, 7.56, 7.7, 7.84, 7.98, 8.12, 8.26, 8.4, 8.54, 8.68, 8.82, 8.96, 9.1, 9.24, 9.38, 9.52, 9.66, 9.8, 9.94, 10.08, 10.22, 10.36, 10.5, 10.64, 10.78, 10.92, 11.06, 11.2, 11.34, 11.48, 11.62, 11.76, 11.9),
+"transitions": PackedFloat32Array(1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1),
+"update": 0,
+"values": [Vector3(1.1648356, 1.1648356, 1.1648356), Vector3(1.1770442, 1.1770442, 1.1770442), Vector3(1.1275516, 1.1275516, 1.1275516), Vector3(0.86945456, 0.86945456, 0.86945456), Vector3(1.0181385, 1.0181385, 1.0181385), Vector3(1.1808534, 1.1808534, 1.1808534), Vector3(1.1746264, 1.1746264, 1.1746264), Vector3(1.1159859, 1.1159859, 1.1159859), Vector3(1.0668668, 1.0668668, 1.0668668), Vector3(1.059432, 1.059432, 1.059432), Vector3(0.88450885, 0.88450885, 0.88450885), Vector3(0.935508, 0.935508, 0.935508), Vector3(0.91444767, 0.91444767, 0.91444767), Vector3(1.1469278, 1.1469278, 1.1469278), Vector3(0.8874544, 0.8874544, 0.8874544), Vector3(1.0377246, 1.0377246, 1.0377246), Vector3(0.9680914, 0.9680914, 0.9680914), Vector3(1.0224631, 1.0224631, 1.0224631), Vector3(0.911832, 0.911832, 0.911832), Vector3(1.00208, 1.00208, 1.00208), Vector3(0.94754857, 0.94754857, 0.94754857), Vector3(1.1163031, 1.1163031, 1.1163031), Vector3(1.1805564, 1.1805564, 1.1805564), Vector3(0.9281629, 0.9281629, 0.9281629), Vector3(1.1461098, 1.1461098, 1.1461098), Vector3(1.0574838, 1.0574838, 1.0574838), Vector3(1.0083165, 1.0083165, 1.0083165), Vector3(1.1861973, 1.1861973, 1.1861973), Vector3(0.87101555, 0.87101555, 0.87101555), Vector3(0.9440879, 0.9440879, 0.9440879), Vector3(0.9106098, 0.9106098, 0.9106098), Vector3(0.9040496, 0.9040496, 0.9040496), Vector3(1.0275142, 1.0275142, 1.0275142), Vector3(1.1352608, 1.1352608, 1.1352608), Vector3(0.9477792, 0.9477792, 0.9477792), Vector3(0.940803, 0.940803, 0.940803), Vector3(1.0490493, 1.0490493, 1.0490493), Vector3(1.0236448, 1.0236448, 1.0236448), Vector3(1.1940972, 1.1940972, 1.1940972), Vector3(0.93649125, 0.93649125, 0.93649125), Vector3(0.8558095, 0.8558095, 0.8558095), Vector3(0.9500502, 0.9500502, 0.9500502), Vector3(1.0112617, 1.0112617, 1.0112617), Vector3(1.0038078, 1.0038078, 1.0038078), Vector3(1.100627, 1.100627, 1.100627), Vector3(1.1980071, 1.1980071, 1.1980071), Vector3(1.004209, 1.004209, 1.004209), Vector3(1.0066907, 1.0066907, 1.0066907), Vector3(1.0384744, 1.0384744, 1.0384744), Vector3(1.0225906, 1.0225906, 1.0225906), Vector3(1.0935991, 1.0935991, 1.0935991), Vector3(0.94606805, 0.94606805, 0.94606805), Vector3(1.1440086, 1.1440086, 1.1440086), Vector3(0.88029104, 0.88029104, 0.88029104), Vector3(0.93538177, 0.93538177, 0.93538177), Vector3(0.9479889, 0.9479889, 0.9479889), Vector3(1.0838817, 1.0838817, 1.0838817), Vector3(0.9628703, 0.9628703, 0.9628703), Vector3(0.91875315, 0.91875315, 0.91875315), Vector3(1.1973989, 1.1973989, 1.1973989), Vector3(1.0922518, 1.0922518, 1.0922518), Vector3(1.0249162, 1.0249162, 1.0249162), Vector3(1.1098632, 1.1098632, 1.1098632), Vector3(0.98812574, 0.98812574, 0.98812574), Vector3(1.0890589, 1.0890589, 1.0890589), Vector3(1.0997638, 1.0997638, 1.0997638), Vector3(1.1557554, 1.1557554, 1.1557554), Vector3(1.1692617, 1.1692617, 1.1692617), Vector3(1.0133888, 1.0133888, 1.0133888), Vector3(1.1003448, 1.1003448, 1.1003448), Vector3(0.9267719, 0.9267719, 0.9267719), Vector3(1.1415098, 1.1415098, 1.1415098), Vector3(0.91231346, 0.91231346, 0.91231346), Vector3(0.8907739, 0.8907739, 0.8907739), Vector3(0.87735695, 0.87735695, 0.87735695), Vector3(0.9552368, 0.9552368, 0.9552368), Vector3(1.012087, 1.012087, 1.012087), Vector3(1.080751, 1.080751, 1.080751), Vector3(1.1365194, 1.1365194, 1.1365194), Vector3(1.1726605, 1.1726605, 1.1726605), Vector3(0.9110449, 0.9110449, 0.9110449), Vector3(0.8997243, 0.8997243, 0.8997243), Vector3(0.9445621, 0.9445621, 0.9445621), Vector3(1.0036368, 1.0036368, 1.0036368), Vector3(1.0533941, 1.0533941, 1.0533941), Vector3(1.0796099, 1.0796099, 1.0796099)]
+}
+tracks/28/type = "value"
+tracks/28/imported = false
+tracks/28/enabled = true
+tracks/28/path = NodePath("Villaggio/Fuoco5/Fumo:emitting")
+tracks/28/interp = 1
+tracks/28/loop_wrap = true
+tracks/28/keys = {
+"times": PackedFloat32Array(0, 6),
+"transitions": PackedFloat32Array(1, 1),
+"update": 1,
+"values": [false, true]
+}
+tracks/29/type = "value"
+tracks/29/imported = false
+tracks/29/enabled = true
+tracks/29/path = NodePath("Villaggio/Fuoco5/Scintille:emitting")
+tracks/29/interp = 1
+tracks/29/loop_wrap = true
+tracks/29/keys = {
+"times": PackedFloat32Array(0, 6.3),
+"transitions": PackedFloat32Array(1, 1),
+"update": 1,
+"values": [false, true]
+}
+tracks/30/type = "value"
+tracks/30/imported = false
+tracks/30/enabled = true
+tracks/30/path = NodePath("Villaggio/Fuoco6/Luce:light_energy")
+tracks/30/interp = 1
+tracks/30/loop_wrap = true
+tracks/30/keys = {
+"times": PackedFloat32Array(0, 0.14, 0.28, 0.42, 0.56, 0.7, 0.84, 0.98, 1.12, 1.26, 1.4, 1.54, 1.68, 1.82, 1.96, 2.1, 2.24, 2.38, 2.52, 2.66, 2.8, 2.94, 3.08, 3.22, 3.36, 3.5, 3.64, 3.78, 3.92, 4.06, 4.2, 4.34, 4.48, 4.62, 4.76, 4.9, 5.04, 5.18, 5.32, 5.46, 5.6, 5.74, 5.88, 6.02, 6.16, 6.3, 6.44, 6.58, 6.72, 6.86, 7, 7.14, 7.28, 7.42, 7.56, 7.7, 7.84, 7.98, 8.12, 8.26, 8.4, 8.54, 8.68, 8.82, 8.96, 9.1, 9.24, 9.38, 9.52, 9.66, 9.8, 9.94, 10.08, 10.22, 10.36, 10.5, 10.64, 10.78, 10.92, 11.06, 11.2, 11.34, 11.48, 11.62, 11.76, 11.9),
+"transitions": PackedFloat32Array(1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1),
+"update": 0,
+"values": [0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 6.171605491638184, 2.906785821914673, 3.571227359771729, 5.897957038879395, 4.303591299057007, 4.042769885063172, 4.749703216552734, 4.066881370544434, 4.087303900718689, 4.972762274742126, 4.879471564292908, 5.8098516941070555, 3.9462325096130373, 4.143161416053772, 5.119606065750122, 4.611636424064637, 3.0858046054840087, 4.6557517, 5.643417263031006, 4.462403273582459, 5.8134352684021, 5.1955138683319095, 3.7249168872833254, 3.4710933923721314, 6.195989418029785, 3.6623714, 4.926980113983155, 6.044593, 4.1516213, 4.412026500701905, 3.596948075294495, 4.620940017700195, 3.661922, 4.270411467552186, 3.4677172]
+}
+tracks/31/type = "value"
+tracks/31/imported = false
+tracks/31/enabled = true
+tracks/31/path = NodePath("Villaggio/Fuoco6/Alone:material_override:albedo_color")
+tracks/31/interp = 1
+tracks/31/loop_wrap = true
+tracks/31/keys = {
+"times": PackedFloat32Array(0, 0.14, 0.28, 0.42, 0.56, 0.7, 0.84, 0.98, 1.12, 1.26, 1.4, 1.54, 1.68, 1.82, 1.96, 2.1, 2.24, 2.38, 2.52, 2.66, 2.8, 2.94, 3.08, 3.22, 3.36, 3.5, 3.64, 3.78, 3.92, 4.06, 4.2, 4.34, 4.48, 4.62, 4.76, 4.9, 5.04, 5.18, 5.32, 5.46, 5.6, 5.74, 5.88, 6.02, 6.16, 6.3, 6.44, 6.58, 6.72, 6.86, 7, 7.14, 7.28, 7.42, 7.56, 7.7, 7.84, 7.98, 8.12, 8.26, 8.4, 8.54, 8.68, 8.82, 8.96, 9.1, 9.24, 9.38, 9.52, 9.66, 9.8, 9.94, 10.08, 10.22, 10.36, 10.5, 10.64, 10.78, 10.92, 11.06, 11.2, 11.34, 11.48, 11.62, 11.76, 11.9),
+"transitions": PackedFloat32Array(1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1),
+"update": 0,
+"values": [Color(1, 0.42, 0.1, 0), Color(1, 0.42, 0.1, 0), Color(1, 0.42, 0.1, 0), Color(1, 0.42, 0.1, 0), Color(1, 0.42, 0.1, 0), Color(1, 0.42, 0.1, 0), Color(1, 0.42, 0.1, 0), Color(1, 0.42, 0.1, 0), Color(1, 0.42, 0.1, 0), Color(1, 0.42, 0.1, 0), Color(1, 0.42, 0.1, 0), Color(1, 0.42, 0.1, 0), Color(1, 0.42, 0.1, 0), Color(1, 0.42, 0.1, 0), Color(1, 0.42, 0.1, 0), Color(1, 0.42, 0.1, 0), Color(1, 0.42, 0.1, 0), Color(1, 0.42, 0.1, 0), Color(1, 0.42, 0.1, 0), Color(1, 0.42, 0.1, 0), Color(1, 0.42, 0.1, 0), Color(1, 0.42, 0.1, 0), Color(1, 0.42, 0.1, 0), Color(1, 0.42, 0.1, 0), Color(1, 0.42, 0.1, 0), Color(1, 0.42, 0.1, 0), Color(1, 0.42, 0.1, 0), Color(1, 0.42, 0.1, 0), Color(1, 0.42, 0.1, 0), Color(1, 0.42, 0.1, 0), Color(1, 0.42, 0.1, 0), Color(1, 0.42, 0.1, 0), Color(1, 0.42, 0.1, 0), Color(1, 0.42, 0.1, 0), Color(1, 0.42, 0.1, 0), Color(1, 0.42, 0.1, 0), Color(1, 0.42, 0.1, 0), Color(1, 0.42, 0.1, 0), Color(1, 0.42, 0.1, 0), Color(1, 0.42, 0.1, 0), Color(1, 0.42, 0.1, 0), Color(1, 0.42, 0.1, 0), Color(1, 0.42, 0.1, 0), Color(1, 0.42, 0.1, 0), Color(1, 0.42, 0.1, 0), Color(1, 0.42, 0.1, 0), Color(1, 0.42, 0.1, 0), Color(1, 0.42, 0.1, 0), Color(1, 0.42, 0.1, 0), Color(1, 0.42, 0.1, 0), Color(1, 0.42, 0.1, 0), Color(1, 0.42, 0.1, 0.58466285), Color(1, 0.42, 0.1, 0.8636501), Color(1, 0.42, 0.1, 0.620096), Color(1, 0.42, 0.1, 0.7493007), Color(1, 0.42, 0.1, 0.6469379), Color(1, 0.42, 0.1, 0.7556307), Color(1, 0.42, 0.1, 0.7811403), Color(1, 0.42, 0.1, 0.58608747), Color(1, 0.42, 0.1, 0.64581174), Color(1, 0.42, 0.1, 0.59645206), Color(1, 0.42, 0.1, 0.9403758), Color(1, 0.42, 0.1, 0.63764465), Color(1, 0.42, 0.1, 0.7336558), Color(1, 0.42, 0.1, 0.6544692), Color(1, 0.42, 0.1, 0.86376715), Color(1, 0.42, 0.1, 0.7352667), Color(1, 0.42, 0.1, 0.84678113), Color(1, 0.42, 0.1, 0.6340371), Color(1, 0.42, 0.1, 0.79952455), Color(1, 0.42, 0.1, 0.70295525), Color(1, 0.42, 0.1, 0.94702923), Color(1, 0.42, 0.1, 0.8776148), Color(1, 0.42, 0.1, 0.70171523), Color(1, 0.42, 0.1, 0.943046), Color(1, 0.42, 0.1, 0.6302639), Color(1, 0.42, 0.1, 0.79409164), Color(1, 0.42, 0.1, 0.8040136), Color(1, 0.42, 0.1, 0.87786925), Color(1, 0.42, 0.1, 0.75612056), Color(1, 0.42, 0.1, 0.8076143), Color(1, 0.42, 0.1, 0.74260294), Color(1, 0.42, 0.1, 0.5518834), Color(1, 0.42, 0.1, 0.75583214), Color(1, 0.42, 0.1, 0.7975403), Color(1, 0.42, 0.1, 0.71562934)]
+}
+tracks/32/type = "value"
+tracks/32/imported = false
+tracks/32/enabled = true
+tracks/32/path = NodePath("Villaggio/Fuoco6/Nucleo:material_override:albedo_color")
+tracks/32/interp = 1
+tracks/32/loop_wrap = true
+tracks/32/keys = {
+"times": PackedFloat32Array(0, 0.14, 0.28, 0.42, 0.56, 0.7, 0.84, 0.98, 1.12, 1.26, 1.4, 1.54, 1.68, 1.82, 1.96, 2.1, 2.24, 2.38, 2.52, 2.66, 2.8, 2.94, 3.08, 3.22, 3.36, 3.5, 3.64, 3.78, 3.92, 4.06, 4.2, 4.34, 4.48, 4.62, 4.76, 4.9, 5.04, 5.18, 5.32, 5.46, 5.6, 5.74, 5.88, 6.02, 6.16, 6.3, 6.44, 6.58, 6.72, 6.86, 7, 7.14, 7.28, 7.42, 7.56, 7.7, 7.84, 7.98, 8.12, 8.26, 8.4, 8.54, 8.68, 8.82, 8.96, 9.1, 9.24, 9.38, 9.52, 9.66, 9.8, 9.94, 10.08, 10.22, 10.36, 10.5, 10.64, 10.78, 10.92, 11.06, 11.2, 11.34, 11.48, 11.62, 11.76, 11.9),
+"transitions": PackedFloat32Array(1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1),
+"update": 0,
+"values": [Color(1, 0.8, 0.45, 0), Color(1, 0.8, 0.45, 0), Color(1, 0.8, 0.45, 0), Color(1, 0.8, 0.45, 0), Color(1, 0.8, 0.45, 0), Color(1, 0.8, 0.45, 0), Color(1, 0.8, 0.45, 0), Color(1, 0.8, 0.45, 0), Color(1, 0.8, 0.45, 0), Color(1, 0.8, 0.45, 0), Color(1, 0.8, 0.45, 0), Color(1, 0.8, 0.45, 0), Color(1, 0.8, 0.45, 0), Color(1, 0.8, 0.45, 0), Color(1, 0.8, 0.45, 0), Color(1, 0.8, 0.45, 0), Color(1, 0.8, 0.45, 0), Color(1, 0.8, 0.45, 0), Color(1, 0.8, 0.45, 0), Color(1, 0.8, 0.45, 0), Color(1, 0.8, 0.45, 0), Color(1, 0.8, 0.45, 0), Color(1, 0.8, 0.45, 0), Color(1, 0.8, 0.45, 0), Color(1, 0.8, 0.45, 0), Color(1, 0.8, 0.45, 0), Color(1, 0.8, 0.45, 0), Color(1, 0.8, 0.45, 0), Color(1, 0.8, 0.45, 0), Color(1, 0.8, 0.45, 0), Color(1, 0.8, 0.45, 0), Color(1, 0.8, 0.45, 0), Color(1, 0.8, 0.45, 0), Color(1, 0.8, 0.45, 0), Color(1, 0.8, 0.45, 0), Color(1, 0.8, 0.45, 0), Color(1, 0.8, 0.45, 0), Color(1, 0.8, 0.45, 0), Color(1, 0.8, 0.45, 0), Color(1, 0.8, 0.45, 0), Color(1, 0.8, 0.45, 0), Color(1, 0.8, 0.45, 0), Color(1, 0.8, 0.45, 0), Color(1, 0.8, 0.45, 0), Color(1, 0.8, 0.45, 0), Color(1, 0.8, 0.45, 0), Color(1, 0.8, 0.45, 0), Color(1, 0.8, 0.45, 0), Color(1, 0.8, 0.45, 0), Color(1, 0.8, 0.45, 0), Color(1, 0.8, 0.45, 0), Color(1, 0.8, 0.45, 0.92103785), Color(1, 0.8, 0.45, 0.7667997), Color(1, 0.8, 0.45, 0.93972576), Color(1, 0.8, 0.45, 0.8044551), Color(1, 0.8, 0.45, 0.6790912), Color(1, 0.8, 0.45, 0.7098847), Color(1, 0.8, 0.45, 0.7639183), Color(1, 0.8, 0.45, 0.77729046), Color(1, 0.8, 0.45, 0.71718293), Color(1, 0.8, 0.45, 0.6944224), Color(1, 0.8, 0.45, 0.9082737), Color(1, 0.8, 0.45, 0.8221066), Color(1, 0.8, 0.45, 0.8980497), Color(1, 0.8, 0.45, 0.7170429), Color(1, 0.8, 0.45, 0.64201325), Color(1, 0.8, 0.45, 0.9099544), Color(1, 0.8, 0.45, 0.8701288), Color(1, 0.8, 0.45, 0.9506173), Color(1, 0.8, 0.45, 0.8608303), Color(1, 0.8, 0.45, 0.7178843), Color(1, 0.8, 0.45, 0.66185755), Color(1, 0.8, 0.45, 0.76962924), Color(1, 0.8, 0.45, 0.65984017), Color(1, 0.8, 0.45, 0.6360001), Color(1, 0.8, 0.45, 0.850086), Color(1, 0.8, 0.45, 0.9735924), Color(1, 0.8, 0.45, 0.60748535), Color(1, 0.8, 0.45, 0.8591641), Color(1, 0.8, 0.45, 0.68861383), Color(1, 0.8, 0.45, 0.84090734), Color(1, 0.8, 0.45, 0.95509696), Color(1, 0.8, 0.45, 0.81010324), Color(1, 0.8, 0.45, 0.62284887), Color(1, 0.8, 0.45, 0.83122593), Color(1, 0.8, 0.45, 0.7810773)]
+}
+tracks/33/type = "value"
+tracks/33/imported = false
+tracks/33/enabled = true
+tracks/33/path = NodePath("Villaggio/Fuoco6/Alone:scale")
+tracks/33/interp = 1
+tracks/33/loop_wrap = true
+tracks/33/keys = {
+"times": PackedFloat32Array(0, 0.14, 0.28, 0.42, 0.56, 0.7, 0.84, 0.98, 1.12, 1.26, 1.4, 1.54, 1.68, 1.82, 1.96, 2.1, 2.24, 2.38, 2.52, 2.66, 2.8, 2.94, 3.08, 3.22, 3.36, 3.5, 3.64, 3.78, 3.92, 4.06, 4.2, 4.34, 4.48, 4.62, 4.76, 4.9, 5.04, 5.18, 5.32, 5.46, 5.6, 5.74, 5.88, 6.02, 6.16, 6.3, 6.44, 6.58, 6.72, 6.86, 7, 7.14, 7.28, 7.42, 7.56, 7.7, 7.84, 7.98, 8.12, 8.26, 8.4, 8.54, 8.68, 8.82, 8.96, 9.1, 9.24, 9.38, 9.52, 9.66, 9.8, 9.94, 10.08, 10.22, 10.36, 10.5, 10.64, 10.78, 10.92, 11.06, 11.2, 11.34, 11.48, 11.62, 11.76, 11.9),
+"transitions": PackedFloat32Array(1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1),
+"update": 0,
+"values": [Vector3(1.0397826, 1.0397826, 1.0397826), Vector3(1.0520922, 1.0520922, 1.0520922), Vector3(1.181492, 1.181492, 1.181492), Vector3(1.0809165, 1.0809165, 1.0809165), Vector3(0.9799961, 0.9799961, 0.9799961), Vector3(1.1739745, 1.1739745, 1.1739745), Vector3(1.0045143, 1.0045143, 1.0045143), Vector3(1.145953, 1.145953, 1.145953), Vector3(1.1039274, 1.1039274, 1.1039274), Vector3(0.98435915, 0.98435915, 0.98435915), Vector3(0.96348083, 0.96348083, 0.96348083), Vector3(0.8760074, 0.8760074, 0.8760074), Vector3(1.012355, 1.012355, 1.012355), Vector3(1.1020892, 1.1020892, 1.1020892), Vector3(1.1558051, 1.1558051, 1.1558051), Vector3(1.1919721, 1.1919721, 1.1919721), Vector3(1.1523652, 1.1523652, 1.1523652), Vector3(0.96612424, 0.96612424, 0.96612424), Vector3(0.86620086, 0.86620086, 0.86620086), Vector3(1.0808172, 1.0808172, 1.0808172), Vector3(1.1589377, 1.1589377, 1.1589377), Vector3(0.96361816, 0.96361816, 0.96361816), Vector3(1.1212575, 1.1212575, 1.1212575), Vector3(0.96489114, 0.96489114, 0.96489114), Vector3(0.9137447, 0.9137447, 0.9137447), Vector3(1.1508908, 1.1508908, 1.1508908), Vector3(0.96031934, 0.96031934, 0.96031934), Vector3(1.1467984, 1.1467984, 1.1467984), Vector3(1.1205506, 1.1205506, 1.1205506), Vector3(0.9834552, 0.9834552, 0.9834552), Vector3(1.0244393, 1.0244393, 1.0244393), Vector3(1.1539513, 1.1539513, 1.1539513), Vector3(1.0814205, 1.0814205, 1.0814205), Vector3(1.1402287, 1.1402287, 1.1402287), Vector3(0.89689875, 0.89689875, 0.89689875), Vector3(0.9295437, 0.9295437, 0.9295437), Vector3(1.1804549, 1.1804549, 1.1804549), Vector3(1.0145819, 1.0145819, 1.0145819), Vector3(0.9921151, 0.9921151, 0.9921151), Vector3(1.0463343, 1.0463343, 1.0463343), Vector3(1.0086262, 1.0086262, 1.0086262), Vector3(1.1544429, 1.1544429, 1.1544429), Vector3(1.1317692, 1.1317692, 1.1317692), Vector3(1.14003, 1.14003, 1.14003), Vector3(1.1643085, 1.1643085, 1.1643085), Vector3(0.87401557, 0.87401557, 0.87401557), Vector3(1.1931415, 1.1931415, 1.1931415), Vector3(1.1236501, 1.1236501, 1.1236501), Vector3(1.1970611, 1.1970611, 1.1970611), Vector3(1.1697234, 1.1697234, 1.1697234), Vector3(1.1861947, 1.1861947, 1.1861947), Vector3(1.0073836, 1.0073836, 1.0073836), Vector3(1.1664813, 1.1664813, 1.1664813), Vector3(0.8921737, 0.8921737, 0.8921737), Vector3(0.97378045, 0.97378045, 0.97378045), Vector3(1.1064279, 1.1064279, 1.1064279), Vector3(0.89234865, 0.89234865, 0.89234865), Vector3(1.1253142, 1.1253142, 1.1253142), Vector3(0.8513886, 0.8513886, 0.8513886), Vector3(0.89328176, 0.89328176, 0.89328176), Vector3(1.1629053, 1.1629053, 1.1629053), Vector3(0.95353365, 0.95353365, 0.95353365), Vector3(1.0143634, 1.0143634, 1.0143634), Vector3(0.9041924, 0.9041924, 0.9041924), Vector3(1.141911, 1.141911, 1.141911), Vector3(1.0542411, 1.0542411, 1.0542411), Vector3(0.9061604, 0.9061604, 0.9061604), Vector3(0.8937699, 0.8937699, 0.8937699), Vector3(1.1639991, 1.1639991, 1.1639991), Vector3(0.94525033, 0.94525033, 0.94525033), Vector3(1.1743165, 1.1743165, 1.1743165), Vector3(0.8856998, 0.8856998, 0.8856998), Vector3(1.086727, 1.086727, 1.086727), Vector3(0.8621633, 0.8621633, 0.8621633), Vector3(0.9555165, 0.9555165, 0.9555165), Vector3(1.0968646, 1.0968646, 1.0968646), Vector3(1.0773942, 1.0773942, 1.0773942), Vector3(0.9993353, 0.9993353, 0.9993353), Vector3(1.1274755, 1.1274755, 1.1274755), Vector3(1.1842523, 1.1842523, 1.1842523), Vector3(1.0825682, 1.0825682, 1.0825682), Vector3(0.9226437, 0.9226437, 0.9226437), Vector3(1.1965165, 1.1965165, 1.1965165), Vector3(1.1462371, 1.1462371, 1.1462371), Vector3(1.1058525, 1.1058525, 1.1058525), Vector3(0.98891175, 0.98891175, 0.98891175)]
+}
+tracks/34/type = "value"
+tracks/34/imported = false
+tracks/34/enabled = true
+tracks/34/path = NodePath("Villaggio/Fuoco6/Fumo:emitting")
+tracks/34/interp = 1
+tracks/34/loop_wrap = true
+tracks/34/keys = {
+"times": PackedFloat32Array(0, 7),
+"transitions": PackedFloat32Array(1, 1),
+"update": 1,
+"values": [false, true]
+}
+tracks/35/type = "value"
+tracks/35/imported = false
+tracks/35/enabled = true
+tracks/35/path = NodePath("Villaggio/Fuoco6/Scintille:emitting")
+tracks/35/interp = 1
+tracks/35/loop_wrap = true
+tracks/35/keys = {
+"times": PackedFloat32Array(0, 7.3),
+"transitions": PackedFloat32Array(1, 1),
+"update": 1,
+"values": [false, true]
+}
+tracks/36/type = "value"
+tracks/36/imported = false
+tracks/36/enabled = true
+tracks/36/path = NodePath("Villaggio/CieloRosso:material_override:albedo_color")
+tracks/36/interp = 1
+tracks/36/loop_wrap = true
+tracks/36/keys = {
+"times": PackedFloat32Array(0, 1, 3, 12),
+"transitions": PackedFloat32Array(1, 1, 1, 1),
+"update": 0,
+"values": [Color(1, 0.3, 0.1, 0), Color(1, 0.3, 0.1, 0), Color(1, 0.3, 0.1, 0.22), Color(1, 0.3, 0.1, 0.4)]
+}
+tracks/37/type = "value"
+tracks/37/imported = false
+tracks/37/enabled = true
+tracks/37/path = NodePath("Villaggio/Botto:material_override:albedo_color")
+tracks/37/interp = 1
+tracks/37/loop_wrap = true
+tracks/37/keys = {
+"times": PackedFloat32Array(0, 5.98, 6.04, 6.5, 7.6),
+"transitions": PackedFloat32Array(1, 1, 1, 1, 1),
+"update": 0,
+"values": [Color(1, 0.9, 0.7, 0), Color(1, 0.9, 0.7, 0), Color(1, 0.9, 0.7, 1), Color(1, 0.9, 0.7, 0.35), Color(1, 0.9, 0.7, 0)]
+}
+tracks/38/type = "value"
+tracks/38/imported = false
+tracks/38/enabled = true
+tracks/38/path = NodePath("Villaggio/Botto:scale")
+tracks/38/interp = 1
+tracks/38/loop_wrap = true
+tracks/38/keys = {
+"times": PackedFloat32Array(0, 6, 7.6),
+"transitions": PackedFloat32Array(1, 1, 1),
+"update": 0,
+"values": [Vector3(1, 1, 1), Vector3(1, 1, 1), Vector3(2.6, 2.6, 2.6)]
+}
+tracks/39/type = "value"
+tracks/39/imported = false
+tracks/39/enabled = true
+tracks/39/path = NodePath("Villaggio/Lampo:light_energy")
+tracks/39/interp = 1
+tracks/39/loop_wrap = true
+tracks/39/keys = {
+"times": PackedFloat32Array(0, 5.98, 6.04, 6.9, 8.2),
+"transitions": PackedFloat32Array(1, 1, 1, 1, 1),
+"update": 0,
+"values": [0.0, 0.0, 9.0, 1.0, 0.0]
+}
+tracks/40/type = "value"
+tracks/40/imported = false
+tracks/40/enabled = true
+tracks/40/path = NodePath("Villaggio/TreLuci/Luce1:material_override:albedo_color")
+tracks/40/interp = 1
+tracks/40/loop_wrap = true
+tracks/40/keys = {
+"times": PackedFloat32Array(0, 7.6, 8.6, 12),
+"transitions": PackedFloat32Array(1, 1, 1, 1),
+"update": 0,
+"values": [Color(0.75, 0.95, 1, 0), Color(0.75, 0.95, 1, 0), Color(0.75, 0.95, 1, 0.9), Color(0.75, 0.95, 1, 0.9)]
+}
+tracks/41/type = "value"
+tracks/41/imported = false
+tracks/41/enabled = true
+tracks/41/path = NodePath("Villaggio/TreLuci/Luce1:scale")
+tracks/41/interp = 1
+tracks/41/loop_wrap = true
+tracks/41/keys = {
+"times": PackedFloat32Array(8.6, 9.5, 10.4, 11.3),
+"transitions": PackedFloat32Array(1, 1, 1, 1),
+"update": 0,
+"values": [Vector3(1, 1, 1), Vector3(1.25, 1.25, 1.25), Vector3(1, 1, 1), Vector3(1.25, 1.25, 1.25)]
+}
+tracks/42/type = "value"
+tracks/42/imported = false
+tracks/42/enabled = true
+tracks/42/path = NodePath("Villaggio/TreLuci/Luce2:material_override:albedo_color")
+tracks/42/interp = 1
+tracks/42/loop_wrap = true
+tracks/42/keys = {
+"times": PackedFloat32Array(0, 8.3, 9.3, 12),
+"transitions": PackedFloat32Array(1, 1, 1, 1),
+"update": 0,
+"values": [Color(0.75, 0.95, 1, 0), Color(0.75, 0.95, 1, 0), Color(0.75, 0.95, 1, 0.9), Color(0.75, 0.95, 1, 0.9)]
+}
+tracks/43/type = "value"
+tracks/43/imported = false
+tracks/43/enabled = true
+tracks/43/path = NodePath("Villaggio/TreLuci/Luce2:scale")
+tracks/43/interp = 1
+tracks/43/loop_wrap = true
+tracks/43/keys = {
+"times": PackedFloat32Array(9.3, 10.2, 11.1, 12),
+"transitions": PackedFloat32Array(1, 1, 1, 1),
+"update": 0,
+"values": [Vector3(1, 1, 1), Vector3(1.25, 1.25, 1.25), Vector3(1, 1, 1), Vector3(1.25, 1.25, 1.25)]
+}
+tracks/44/type = "value"
+tracks/44/imported = false
+tracks/44/enabled = true
+tracks/44/path = NodePath("Villaggio/TreLuci/Luce3:material_override:albedo_color")
+tracks/44/interp = 1
+tracks/44/loop_wrap = true
+tracks/44/keys = {
+"times": PackedFloat32Array(0, 9, 10, 12),
+"transitions": PackedFloat32Array(1, 1, 1, 1),
+"update": 0,
+"values": [Color(0.75, 0.95, 1, 0), Color(0.75, 0.95, 1, 0), Color(0.75, 0.95, 1, 0.9), Color(0.75, 0.95, 1, 0.9)]
+}
+tracks/45/type = "value"
+tracks/45/imported = false
+tracks/45/enabled = true
+tracks/45/path = NodePath("Villaggio/TreLuci/Luce3:scale")
+tracks/45/interp = 1
+tracks/45/loop_wrap = true
+tracks/45/keys = {
+"times": PackedFloat32Array(10, 10.9, 11.8, 12.7),
+"transitions": PackedFloat32Array(1, 1, 1, 1),
+"update": 0,
+"values": [Vector3(1, 1, 1), Vector3(1.25, 1.25, 1.25), Vector3(1, 1, 1), Vector3(1.25, 1.25, 1.25)]
+}
+tracks/46/type = "value"
+tracks/46/imported = false
+tracks/46/enabled = true
+tracks/46/path = NodePath("Quota/Camera:position")
+tracks/46/interp = 1
+tracks/46/loop_wrap = true
+tracks/46/keys = {
+"times": PackedFloat32Array(0, 3.49, 3.5, 11.99),
+"transitions": PackedFloat32Array(1, 1, 1, 1),
+"update": 0,
+"values": [Vector3(0.2, 1.9, 0.6), Vector3(0.1, 3.2, 0.6), Vector3(0.1, 3.2, 0.6), Vector3(0, 19, 3)]
+}
+tracks/47/type = "value"
+tracks/47/imported = false
+tracks/47/enabled = true
+tracks/47/path = NodePath("Quota/Camera:rotation")
+tracks/47/interp = 1
+tracks/47/loop_wrap = true
+tracks/47/keys = {
+"times": PackedFloat32Array(0, 3.49, 3.5, 11.99),
+"transitions": PackedFloat32Array(1, 1, 1, 1),
+"update": 0,
+"values": [Vector3(0.06851855, 0.0065358547, 0), Vector3(0.058755506, 0.0032679623, 0), Vector3(0.058755506, 0.0032679623, 0), Vector3(-0.26625204, 0, 0)]
+}
+tracks/48/type = "value"
+tracks/48/imported = false
+tracks/48/enabled = true
+tracks/48/path = NodePath("Quota/Camera:fov")
+tracks/48/interp = 1
+tracks/48/loop_wrap = true
+tracks/48/keys = {
+"times": PackedFloat32Array(0, 3.49, 3.5, 11.99),
+"transitions": PackedFloat32Array(1, 1, 1, 1),
+"update": 0,
+"values": [55.0, 52.0, 52.0, 46.0]
+}
+tracks/49/type = "value"
+tracks/49/imported = false
+tracks/49/enabled = true
+tracks/49/path = NodePath("Schermo/NeroSchermo:modulate:a")
+tracks/49/interp = 1
+tracks/49/loop_wrap = true
+tracks/49/keys = {
+"times": PackedFloat32Array(0, 1.4, 10.8, 11.95),
+"transitions": PackedFloat32Array(1, 1, 1, 1),
+"update": 0,
+"values": [1.0, 0.0, 0.0, 1.0]
+}
+tracks/50/type = "method"
+tracks/50/imported = false
+tracks/50/enabled = true
+tracks/50/path = NodePath(".")
+tracks/50/interp = 1
+tracks/50/loop_wrap = true
+tracks/50/keys = {
+"times": PackedFloat32Array(0.4, 6, 7.1, 8),
+"transitions": PackedFloat32Array(1, 1, 1, 1),
+"values": [{
+"args": ["rumble"],
+"method": &"suono"
+}, {
+"args": ["boom_big"],
+"method": &"suono"
+}, {
+"args": ["rumble"],
+"method": &"suono"
+}, {
+"args": ["time_open"],
+"method": &"suono"
+}]
+}
+
+[sub_resource type="AnimationLibrary" id="AnimationLibrary_1k74l"]
+_data = {
+&"entrata": SubResource("Animation_rnmdt")
+}
+
+[node name="Luci" type="Node3D" unique_id=636169298]
+script = ExtResource("1_daklh")
+
+[node name="Cielo" type="WorldEnvironment" parent="." unique_id=455991677]
+environment = SubResource("Environment_mo4y2")
+
+[node name="Suolo" type="MeshInstance3D" parent="." unique_id=385235633]
+material_override = SubResource("StandardMaterial3D_uln6u")
+mesh = SubResource("PlaneMesh_cgdjr")
+
+[node name="Villaggio" type="Node3D" parent="." unique_id=485134821]
+
+[node name="Fuoco1" type="Node3D" parent="Villaggio" unique_id=2015082844]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -9, 0, -6)
+
+[node name="Alone" type="MeshInstance3D" parent="Villaggio/Fuoco1" unique_id=1721747106]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 6, 0)
+material_override = SubResource("StandardMaterial3D_rnko3")
+cast_shadow = 0
+mesh = SubResource("QuadMesh_ctixf")
+
+[node name="Nucleo" type="MeshInstance3D" parent="Villaggio/Fuoco1" unique_id=1899690948]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 3, 0)
+material_override = SubResource("StandardMaterial3D_lf26q")
+cast_shadow = 0
+mesh = SubResource("QuadMesh_d4sjm")
+
+[node name="Luce" type="OmniLight3D" parent="Villaggio/Fuoco1" unique_id=1981548291]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 3, 0)
+light_color = Color(1, 0.5411765, 0.22745098, 1)
+light_energy = 0.0
+omni_range = 16.0
+
+[node name="Fumo" type="GPUParticles3D" parent="Villaggio/Fuoco1" unique_id=200655312]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 2, 0)
+cast_shadow = 0
+amount = 26
+lifetime = 9.0
+preprocess = 9.0
+visibility_aabb = AABB(-30, -5, -30, 60, 80, 60)
+process_material = SubResource("ParticleProcessMaterial_7g0rh")
+draw_pass_1 = SubResource("QuadMesh_g4els")
+
+[node name="Scintille" type="GPUParticles3D" parent="Villaggio/Fuoco1" unique_id=1595237128]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 1.5, 0)
+cast_shadow = 0
+amount = 18
+lifetime = 2.2
+preprocess = 2.2
+visibility_aabb = AABB(-30, -5, -30, 60, 80, 60)
+process_material = SubResource("ParticleProcessMaterial_sipwi")
+draw_pass_1 = SubResource("QuadMesh_o24qa")
+
+[node name="Fuoco2" type="Node3D" parent="Villaggio" unique_id=1826861289]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 7, 0, -11)
+
+[node name="Alone" type="MeshInstance3D" parent="Villaggio/Fuoco2" unique_id=1293103458]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 7.2, 0)
+material_override = SubResource("StandardMaterial3D_isq8p")
+cast_shadow = 0
+mesh = SubResource("QuadMesh_b2tyi")
+
+[node name="Nucleo" type="MeshInstance3D" parent="Villaggio/Fuoco2" unique_id=2135241885]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 3.6, 0)
+material_override = SubResource("StandardMaterial3D_qv8ef")
+cast_shadow = 0
+mesh = SubResource("QuadMesh_ihk1h")
+
+[node name="Luce" type="OmniLight3D" parent="Villaggio/Fuoco2" unique_id=1287256705]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 3, 0)
+light_color = Color(1, 0.5411765, 0.22745098, 1)
+light_energy = 0.0
+omni_range = 16.0
+
+[node name="Fumo" type="GPUParticles3D" parent="Villaggio/Fuoco2" unique_id=886945663]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 2, 0)
+cast_shadow = 0
+amount = 26
+lifetime = 9.0
+preprocess = 9.0
+visibility_aabb = AABB(-30, -5, -30, 60, 80, 60)
+process_material = SubResource("ParticleProcessMaterial_q7df0")
+draw_pass_1 = SubResource("QuadMesh_nn167")
+
+[node name="Scintille" type="GPUParticles3D" parent="Villaggio/Fuoco2" unique_id=1513392130]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 1.5, 0)
+cast_shadow = 0
+amount = 18
+lifetime = 2.2
+preprocess = 2.2
+visibility_aabb = AABB(-30, -5, -30, 60, 80, 60)
+process_material = SubResource("ParticleProcessMaterial_w2w7u")
+draw_pass_1 = SubResource("QuadMesh_r6jxy")
+
+[node name="Fuoco3" type="Node3D" parent="Villaggio" unique_id=318456287]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 2, 0, 9)
+
+[node name="Alone" type="MeshInstance3D" parent="Villaggio/Fuoco3" unique_id=1561985255]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 5.4, 0)
+material_override = SubResource("StandardMaterial3D_7o1ld")
+cast_shadow = 0
+mesh = SubResource("QuadMesh_k4jy3")
+
+[node name="Nucleo" type="MeshInstance3D" parent="Villaggio/Fuoco3" unique_id=1406024698]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 2.7, 0)
+material_override = SubResource("StandardMaterial3D_tp153")
+cast_shadow = 0
+mesh = SubResource("QuadMesh_1g5ic")
+
+[node name="Luce" type="OmniLight3D" parent="Villaggio/Fuoco3" unique_id=33812845]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 3, 0)
+light_color = Color(1, 0.5411765, 0.22745098, 1)
+light_energy = 0.0
+omni_range = 16.0
+
+[node name="Fumo" type="GPUParticles3D" parent="Villaggio/Fuoco3" unique_id=36225997]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 2, 0)
+cast_shadow = 0
+amount = 26
+lifetime = 9.0
+preprocess = 9.0
+visibility_aabb = AABB(-30, -5, -30, 60, 80, 60)
+process_material = SubResource("ParticleProcessMaterial_dgt48")
+draw_pass_1 = SubResource("QuadMesh_ekya8")
+
+[node name="Scintille" type="GPUParticles3D" parent="Villaggio/Fuoco3" unique_id=1461705055]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 1.5, 0)
+cast_shadow = 0
+amount = 18
+lifetime = 2.2
+preprocess = 2.2
+visibility_aabb = AABB(-30, -5, -30, 60, 80, 60)
+process_material = SubResource("ParticleProcessMaterial_6wv80")
+draw_pass_1 = SubResource("QuadMesh_mrxlc")
+
+[node name="Fuoco4" type="Node3D" parent="Villaggio" unique_id=1044241213]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -12, 0, 8)
+
+[node name="Alone" type="MeshInstance3D" parent="Villaggio/Fuoco4" unique_id=27546971]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 6.6, 0)
+material_override = SubResource("StandardMaterial3D_52tn2")
+cast_shadow = 0
+mesh = SubResource("QuadMesh_alpi0")
+
+[node name="Nucleo" type="MeshInstance3D" parent="Villaggio/Fuoco4" unique_id=788592511]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 3.3, 0)
+material_override = SubResource("StandardMaterial3D_6cntl")
+cast_shadow = 0
+mesh = SubResource("QuadMesh_earwq")
+
+[node name="Luce" type="OmniLight3D" parent="Villaggio/Fuoco4" unique_id=721363665]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 3, 0)
+light_color = Color(1, 0.5411765, 0.22745098, 1)
+light_energy = 0.0
+omni_range = 16.0
+
+[node name="Fumo" type="GPUParticles3D" parent="Villaggio/Fuoco4" unique_id=1970832989]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 2, 0)
+cast_shadow = 0
+amount = 26
+lifetime = 9.0
+preprocess = 9.0
+visibility_aabb = AABB(-30, -5, -30, 60, 80, 60)
+process_material = SubResource("ParticleProcessMaterial_hvbxd")
+draw_pass_1 = SubResource("QuadMesh_7bp3v")
+
+[node name="Scintille" type="GPUParticles3D" parent="Villaggio/Fuoco4" unique_id=1441160146]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 1.5, 0)
+cast_shadow = 0
+amount = 18
+lifetime = 2.2
+preprocess = 2.2
+visibility_aabb = AABB(-30, -5, -30, 60, 80, 60)
+process_material = SubResource("ParticleProcessMaterial_3j8nf")
+draw_pass_1 = SubResource("QuadMesh_pjfde")
+
+[node name="Fuoco5" type="Node3D" parent="Villaggio" unique_id=1539434398]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 13, 0, 3)
+
+[node name="Alone" type="MeshInstance3D" parent="Villaggio/Fuoco5" unique_id=600434774]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 5.4, 0)
+material_override = SubResource("StandardMaterial3D_mb06c")
+cast_shadow = 0
+mesh = SubResource("QuadMesh_qww7n")
+
+[node name="Nucleo" type="MeshInstance3D" parent="Villaggio/Fuoco5" unique_id=779062498]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 2.7, 0)
+material_override = SubResource("StandardMaterial3D_7y2qh")
+cast_shadow = 0
+mesh = SubResource("QuadMesh_vuc4j")
+
+[node name="Luce" type="OmniLight3D" parent="Villaggio/Fuoco5" unique_id=472733650]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 3, 0)
+light_color = Color(1, 0.5411765, 0.22745098, 1)
+light_energy = 0.0
+omni_range = 16.0
+
+[node name="Fumo" type="GPUParticles3D" parent="Villaggio/Fuoco5" unique_id=518901685]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 2, 0)
+cast_shadow = 0
+amount = 26
+lifetime = 9.0
+preprocess = 9.0
+visibility_aabb = AABB(-30, -5, -30, 60, 80, 60)
+process_material = SubResource("ParticleProcessMaterial_o1heq")
+draw_pass_1 = SubResource("QuadMesh_fyjbj")
+
+[node name="Scintille" type="GPUParticles3D" parent="Villaggio/Fuoco5" unique_id=701110909]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 1.5, 0)
+cast_shadow = 0
+amount = 18
+lifetime = 2.2
+preprocess = 2.2
+visibility_aabb = AABB(-30, -5, -30, 60, 80, 60)
+process_material = SubResource("ParticleProcessMaterial_xftvx")
+draw_pass_1 = SubResource("QuadMesh_g2umb")
+
+[node name="Fuoco6" type="Node3D" parent="Villaggio" unique_id=609113103]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -3, 0, -1)
+
+[node name="Alone" type="MeshInstance3D" parent="Villaggio/Fuoco6" unique_id=1310713324]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 7.8, 0)
+material_override = SubResource("StandardMaterial3D_3ofpu")
+cast_shadow = 0
+mesh = SubResource("QuadMesh_7uem4")
+
+[node name="Nucleo" type="MeshInstance3D" parent="Villaggio/Fuoco6" unique_id=1962761907]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 3.9, 0)
+material_override = SubResource("StandardMaterial3D_4ekyo")
+cast_shadow = 0
+mesh = SubResource("QuadMesh_jkh7t")
+
+[node name="Luce" type="OmniLight3D" parent="Villaggio/Fuoco6" unique_id=1932847261]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 3, 0)
+light_color = Color(1, 0.5411765, 0.22745098, 1)
+light_energy = 0.0
+omni_range = 16.0
+
+[node name="Fumo" type="GPUParticles3D" parent="Villaggio/Fuoco6" unique_id=322574990]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 2, 0)
+cast_shadow = 0
+amount = 26
+lifetime = 9.0
+preprocess = 9.0
+visibility_aabb = AABB(-30, -5, -30, 60, 80, 60)
+process_material = SubResource("ParticleProcessMaterial_aqr5d")
+draw_pass_1 = SubResource("QuadMesh_08v8l")
+
+[node name="Scintille" type="GPUParticles3D" parent="Villaggio/Fuoco6" unique_id=130868247]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 1.5, 0)
+cast_shadow = 0
+amount = 18
+lifetime = 2.2
+preprocess = 2.2
+visibility_aabb = AABB(-30, -5, -30, 60, 80, 60)
+process_material = SubResource("ParticleProcessMaterial_foy5q")
+draw_pass_1 = SubResource("QuadMesh_vgtaf")
+
+[node name="CieloRosso" type="MeshInstance3D" parent="Villaggio" unique_id=1535193030]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 26, -10)
+material_override = SubResource("StandardMaterial3D_twcmc")
+cast_shadow = 0
+mesh = SubResource("QuadMesh_jftbe")
+
+[node name="Botto" type="MeshInstance3D" parent="Villaggio" unique_id=1221254655]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -1, 5, -3)
+material_override = SubResource("StandardMaterial3D_ow81h")
+cast_shadow = 0
+mesh = SubResource("QuadMesh_q436w")
+
+[node name="Lampo" type="OmniLight3D" parent="Villaggio" unique_id=884733250]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 14, 0)
+light_color = Color(1, 0.78431374, 0.5647059, 1)
+light_energy = 0.0
+omni_range = 110.0
+
+[node name="TreLuci" type="Node3D" parent="Villaggio" unique_id=2100126471]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 30, -4)
+
+[node name="Luce1" type="MeshInstance3D" parent="Villaggio/TreLuci" unique_id=883308981]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -14, 2, 0)
+material_override = SubResource("StandardMaterial3D_1701w")
+cast_shadow = 0
+mesh = SubResource("QuadMesh_0rln6")
+
+[node name="Luce2" type="MeshInstance3D" parent="Villaggio/TreLuci" unique_id=96791926]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 4, 7, -6)
+material_override = SubResource("StandardMaterial3D_yy3iu")
+cast_shadow = 0
+mesh = SubResource("QuadMesh_2bwi8")
+
+[node name="Luce3" type="MeshInstance3D" parent="Villaggio/TreLuci" unique_id=314490092]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 18, -1, 3)
+material_override = SubResource("StandardMaterial3D_lh805")
+cast_shadow = 0
+mesh = SubResource("QuadMesh_o8xf0")
+
+[node name="Quota" type="Node3D" parent="." unique_id=1602416997]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0, 40)
+
+[node name="Camera" type="Camera3D" parent="Quota" unique_id=1231837525]
+transform = Transform3D(0.999996, 8.4225656e-05, 0.0028315978, 0, 0.9995579, -0.029731773, -0.0028328502, 0.029731654, 0.9995539, 0.2, 1.9, 0.5999985)
+current = true
+fov = 52.0
+far = 300.0
+
+[node name="Schermo" type="CanvasLayer" parent="." unique_id=1668560648]
+
+[node name="Barra0" type="ColorRect" parent="Schermo" unique_id=426407831]
+anchors_preset = -1
+anchor_right = 1.0
+anchor_bottom = 0.097
+color = Color(0, 0, 0, 1)
+
+[node name="Barra1" type="ColorRect" parent="Schermo" unique_id=1113967805]
+anchors_preset = -1
+anchor_top = 0.903
+anchor_right = 1.0
+anchor_bottom = 1.0
+color = Color(0, 0, 0, 1)
+
+[node name="NeroSchermo" type="ColorRect" parent="Schermo" unique_id=2057175489]
+modulate = Color(1, 1, 1, 0)
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+mouse_filter = 2
+color = Color(0, 0, 0, 1)
+
+[node name="Regia" type="AnimationPlayer" parent="." unique_id=1332076538]
+libraries/ = SubResource("AnimationLibrary_1k74l")

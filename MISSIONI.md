@@ -31,7 +31,7 @@ gioca quindi **almeno 68 minuti**, più il prologo.
 
 | Minuto | Che cosa succede | Stato |
 |---|---|---|
-| 0:00 | Il fuggiasco corre incontro a Kilgore: il villaggio è invaso. | [c'è] |
+| 0:00 | Appena fuori dalle celle Kilgore vede in lontananza luci, fumo e un botto, e tre luci ferme in cielo (cutscene `scenes/luci`, `--lucitest`). Nessun paesano e nessun messaggio: non sa che laggiù c'è un villaggio. La freccia («LUCI») lo porta lì. | [modificato 13 dic] |
 | 2:00 | Sulla strada, primi resti dell'invasione: un carro rovesciato, un ferito che indica la via. | [nuovo] |
 | **4:00** | **Rapimento:** l'UFO arriva, viene abbattuto, il Cronotone cade. Oggi arriva dopo circa 60 s di cammino o vicino al villaggio. | [c'è], orario nuovo |
 | 5:00 | Raccolta del Cronotone: **singolarità**. | [c'è] |
