@@ -20,6 +20,20 @@ var dialogo := EditorFileDialog.new()
 var volumi: Dictionary = {}
 var nome_scelta := ""
 var cat_ids: Array = []
+var filtro_scena := OptionButton.new()
+var usi: Dictionary = {}          # scena -> {"suoni", "musica", "metodi"} (addons/suoni_editor/usi_scene.gd)
+var scene_ids: Array = []
+var ascolta := Button.new()
+var seq: Array = []
+var seq_t := 0.0
+var seq_i := 0
+var seq_on := false
+var ascolta := Button.new()
+var registro := TextEdit.new()
+var seq: Array = []
+var seq_t := 0.0
+var seq_i := 0
+var seq_on := false
 
 
 func _ready() -> void:
@@ -43,7 +57,25 @@ func _ready() -> void:
 	solo_vuoti.toggled.connect(func(_b: bool) -> void: _filtra())
 	t2.add_child(solo_vuoti)
 	add_child(t2)
-	info.add_theme_font_size_override("font_size", 11)
+	filtro_scena.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	filtro_scena.tooltip_text = "Mostra solo i suoni usati in una cutscene (e la sua musica)"
+	filtro_scena.item_selected.connect(func(_i: int) -> void: _filtra())
+	add_child(filtro_scena)
+	ascolta.text = "▶  Ascolta i suoni della scena in sequenza (ai loro secondi)"
+	ascolta.disabled = true
+	ascolta.pressed.connect(_sequenza)
+	add_child(ascolta)
+	ascolta.text = "▶  Ascolta i suoni della scena in sequenza (ai loro secondi)"
+	ascolta.disabled = true
+	ascolta.pressed.connect(_sequenza)
+	add_child(ascolta)
+	registro.editable = false
+	registro.custom_minimum_size = Vector2(0, 170)
+	registro.add_theme_font_size_override("font_size", 15)
+	registro.placeholder_text = "Qui resta l'elenco dei suoni dell'ultima riproduzione (secondo, nome, file, sintetizzato o muto)."
+	registro.tooltip_text = "Si puo' selezionare e copiare"
+	add_child(registro)
+	info.add_theme_font_size_override("font_size", 15)
 	info.modulate = Color(1, 1, 1, 0.65)
 	info.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 	add_child(info)
@@ -130,6 +162,37 @@ func _ricostruisci() -> void:
 	if not orfani.is_empty():
 		cats.append(["orfani", "File non collegati"])
 		voci_cat.append(orfani)
+	# dove si usano nelle cutscene (dalle timeline Regia)
+	usi = load("res://addons/suoni_editor/usi_scene.gd").leggi()
+	var dove := {}      # nome -> "scena 0.4s, 7.1s; altra 2s"
+	for sc: String in usi:
+		var per_nome := {}
+		for e in usi[sc]["suoni"]:
+			if str(e[1]) == "":
+				continue      # evento senza nome: non e' un suono (vedi SUONI_SCENE.md)
+			if not per_nome.has(e[1]):
+				per_nome[e[1]] = []
+			(per_nome[e[1]] as Array).append(str(snappedf(e[0], 0.1)) + "s")
+		for n: String in per_nome:
+			var parti: Array = per_nome[n]
+			dove[n] = str(dove.get(n, "")) + ("; " if dove.has(n) else "") + sc + " " + ", ".join(parti.slice(0, 4)) + ("…" if parti.size() > 4 else "")
+	var solo_cut: Array = []
+	for n: String in dove:
+		if not noti.has(n):
+			solo_cut.append([n, "usato solo nelle cutscene, non elencato in suoni.json", ""])
+	if not solo_cut.is_empty():
+		cats.append(["solo_cutscene", "Solo nelle cutscene (non elencati)"])
+		voci_cat.append(solo_cut)
+	var prec_scena: String = scene_ids[filtro_scena.selected] if filtro_scena.selected >= 0 and filtro_scena.selected < scene_ids.size() else ""
+	filtro_scena.clear()
+	scene_ids = [""]
+	filtro_scena.add_item("Tutte le scene")
+	for sc: String in usi:
+		var tot_s: int = (usi[sc]["suoni"] as Array).size()
+		var mus: int = (usi[sc]["musica"] as Array).size()
+		filtro_scena.add_item("Scena: %s  (%d suoni%s)" % [sc, tot_s, ", musica" if mus > 0 else ""])
+		scene_ids.append(sc)
+	filtro_scena.select(maxi(scene_ids.find(prec_scena), 0))
 	var prec := filtro_cat.selected
 	var prec_id: String = cat_ids[prec] if prec >= 0 and prec < cat_ids.size() else ""
 	filtro_cat.clear()
@@ -149,7 +212,7 @@ func _ricostruisci() -> void:
 			var r := Riga.new()
 			r.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 			elenco.add_child(r)
-			r.setup(self, str(e[0]), str(e[1]), str(e[2]))
+			r.setup(self, str(e[0]), str(e[1]) + ((" · SCENE: " + str(dove[e[0]])) if dove.has(e[0]) else ""), str(e[2]))
 			righe.append({"nome": e[0], "cat": cats[i][0], "nodo": r})
 			tot += 1
 			if r.file != "":
@@ -163,9 +226,27 @@ func _filtra() -> void:
 	var q := cerca.text.strip_edges().to_lower()
 	var cat: String = cat_ids[filtro_cat.selected] if filtro_cat.selected >= 0 and filtro_cat.selected < cat_ids.size() else ""
 	var visibili := {}
+	var scena: String = scene_ids[filtro_scena.selected] if filtro_scena.selected >= 0 and filtro_scena.selected < scene_ids.size() else ""
+	var in_scena := {}
+	if scena != "" and usi.has(scena):
+		for e in usi[scena]["suoni"]:
+			if str(e[1]) == "":
+				continue
+			in_scena[str(e[1])] = true
+		var mus: Array = []
+		for e in usi[scena]["musica"]:
+			mus.append("%ss %s" % [str(snappedf(e[0], 0.1)), str(e[1]).get_file()])
+		var met: Array = []
+		for e in usi[scena]["metodi"]:
+			if not met.has(str(e[1])):
+				met.append(str(e[1]))
+		info.text = "%s — musica: %s%s" % [scena, ", ".join(mus) if not mus.is_empty() else "nessuna", ("  |  il codice sceglie i suoni di: " + ", ".join(met)) if not met.is_empty() else ""]
+	if ascolta != null:      # dopo un ricaricamento a caldo del plugin il pulsante non esiste finche' non lo si riattiva
+		ascolta.disabled = scena == "" or not usi.has(scena)
+	ascolta.disabled = scena == "" or not usi.has(scena)
 	for r in righe:
 		var n: Riga = r["nodo"]
-		var ok: bool = (cat == "" or r["cat"] == cat) and (not solo_vuoti.button_pressed or n.file == "")
+		var ok: bool = (cat == "" or r["cat"] == cat) and (not solo_vuoti.button_pressed or n.file == "") and (scena == "" or in_scena.has(str(r["nome"])))
 		if ok and q != "":
 			ok = str(r["nome"]).to_lower().contains(q) or n.desc.to_lower().contains(q)
 		n.visible = ok
@@ -224,16 +305,46 @@ func rimuovi(nome: String) -> void:
 	EditorInterface.get_resource_filesystem().scan()
 
 
-func suona(nome: String) -> void:
+## dove sta il suono sintetizzato di una voce (scritto da scripts/esporta_sintetici.gd), "" se non ce n'e'
+func sintetico(nome: String) -> String:
+	var p := ProjectSettings.globalize_path("res://").path_join("../archivio audio/sintetici/%s.wav" % nome).simplify_path()
+	return p if FileAccess.file_exists(p) else ""
+
+
+## cosa si sente davvero per questa voce: {"tipo": "file"|"sintetico"|"riserva"|"muto", "path": ..., "nome": nome di chi suona}
+func risolvi(nome: String, riserva := "") -> Dictionary:
 	var p := file_di(nome)
+	if p != "":
+		return {"tipo": "file", "path": p, "nome": nome}
+	p = sintetico(nome)
+	if p != "":
+		return {"tipo": "sintetico", "path": p, "nome": nome}
+	if riserva != "":
+		var r := risolvi(riserva)
+		if r["tipo"] != "muto":
+			return {"tipo": "riserva", "path": r["path"], "nome": riserva}
+	return {"tipo": "muto", "path": "", "nome": nome}
+
+
+func suona(nome: String, riserva := "") -> void:
+	var r := risolvi(nome, riserva)
+	var p: String = r["path"]
 	if p == "":
+		info.text = "%s: nessun file e nessun suono sintetizzato, nel gioco non si sente niente" % nome
 		return
 	var st: AudioStream = null
-	if ResourceLoader.exists(p):
-		st = ResourceLoader.load(p) as AudioStream
+	if p.begins_with("res://"):
+		if ResourceLoader.exists(p):
+			st = ResourceLoader.load(p) as AudioStream
+	else:
+		st = AudioStreamWAV.load_from_file(p)
 	if st == null:
 		info.text = "%s non ancora importato: riprova tra un attimo" % p.get_file()
 		return
+	if r["tipo"] == "sintetico":
+		info.text = "%s: suona il SINTETIZZATO (non c'e' un file): e' questo che il tuo campione sostituira'" % nome
+	elif r["tipo"] == "riserva":
+		info.text = "%s: non ha file ne' sintetico, suona la riserva «%s»" % [nome, r["nome"]]
 	anteprima.stream = st
 	anteprima.volume_db = volume_di(nome)
 	anteprima.play()
@@ -293,6 +404,7 @@ class Riga extends PanelContainer:
 		v.add_child(h1)
 		var et := Label.new()
 		et.text = n
+		et.add_theme_font_size_override("font_size", 17)
 		et.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 		et.clip_text = true
 		et.mouse_filter = Control.MOUSE_FILTER_PASS
@@ -300,8 +412,8 @@ class Riga extends PanelContainer:
 		var b_play := Button.new()
 		b_play.text = "▶"
 		b_play.tooltip_text = "Anteprima"
-		b_play.disabled = file == ""
-		b_play.pressed.connect(func() -> void: pan.suona(nome))
+		b_play.disabled = p.risolvi(n, r)["tipo"] == "muto"
+		b_play.pressed.connect(func() -> void: pan.suona(nome, riserva))
 		h1.add_child(b_play)
 		var bs := Button.new()
 		bs.text = "Scegli…"
@@ -314,16 +426,17 @@ class Riga extends PanelContainer:
 		b_rimuovi.pressed.connect(func() -> void: pan.rimuovi(nome))
 		h1.add_child(b_rimuovi)
 		stato = Label.new()
-		stato.add_theme_font_size_override("font_size", 11)
+		stato.add_theme_font_size_override("font_size", 14)
 		stato.clip_text = true
 		stato.mouse_filter = Control.MOUSE_FILTER_PASS
 		if file != "":
 			stato.text = "● %s  —  %s" % [file.get_file(), d]
 			stato.add_theme_color_override("font_color", Color(0.55, 0.9, 0.55))
 		else:
-			var rs := ("riserva: " + r) if r != "" else "suono sintetizzato"
-			stato.text = "○ %s  —  %s" % [rs, d]
-			stato.add_theme_color_override("font_color", Color(0.62, 0.62, 0.66))
+			var ris: Dictionary = p.risolvi(n, r)
+			var rs: String = {"sintetico": "● SINTETIZZATO (ascoltabile con ▶): sostituiscilo con un campione", "riserva": "○ riserva: " + str(ris["nome"]), "muto": "✖ MUTO: nessun file e nessun sintetico"}[ris["tipo"]]
+			stato.text = "%s  —  %s" % [rs, d]
+			stato.add_theme_color_override("font_color", {"sintetico": Color(0.95, 0.75, 0.35), "riserva": Color(0.62, 0.62, 0.66), "muto": Color(0.95, 0.45, 0.4)}[ris["tipo"]])
 		v.add_child(stato)
 		var h2 := HBoxContainer.new()
 		v.add_child(h2)
@@ -369,3 +482,93 @@ class Riga extends PanelContainer:
 			if str(f).get_extension().to_lower() in ["ogg", "wav", "mp3"]:
 				pan.assegna(nome, str(f))
 				return
+
+
+# ---------------------------------------------------------------- ascolto di una scena
+
+## suona di seguito i suoni della scena scelta, ognuno al suo secondo; in alto si legge cosa entra e quando,
+## e nel registro qui sotto resta l'elenco completo anche a riproduzione finita
+func _sequenza() -> void:
+	if seq_on:
+		_ferma_seq("Fermato.")
+		return
+	var scena: String = scene_ids[filtro_scena.selected] if filtro_scena.selected >= 0 and filtro_scena.selected < scene_ids.size() else ""
+	if scena == "" or not usi.has(scena):
+		return
+	seq = (usi[scena]["suoni"] as Array).duplicate()
+	if seq.is_empty():
+		info.text = "%s: nessun suono sulla timeline (solo il codice)." % scena
+		return
+	seq_t = 0.0
+	seq_i = 0
+	seq_on = true
+	registro.text = "Scena: %s\n" % scena
+	ascolta.text = "■  Ferma"
+	set_process(true)
+
+
+func _ferma_seq(msg: String) -> void:
+	seq_on = false
+	ascolta.text = "▶  Ascolta i suoni della scena in sequenza (ai loro secondi)"
+	info.text = msg
+	set_process(false)
+
+
+func _process(dt: float) -> void:
+	if not seq_on:
+		return
+	seq_t += dt
+	while seq_i < seq.size() and float(seq[seq_i][0]) <= seq_t:
+		var nome := str(seq[seq_i][1])
+		var r := risolvi(nome)
+		var stato: String = {"file": "", "sintetico": "   (sintetizzato)", "riserva": "   (riserva)", "muto": "   (MUTO)"}[r["tipo"]]
+		suona(nome)
+		info.text = "%.1f s  →  %s%s" % [float(seq[seq_i][0]), nome, stato]
+		registro.text += "%6.1f s   %s%s\n" % [float(seq[seq_i][0]), nome, stato]
+		registro.scroll_vertical = 100000
+		seq_i += 1
+	if seq_i >= seq.size() and seq_t > float(seq[seq.size() - 1][0]) + 3.0:
+		registro.text += "— fine —\n"
+		_ferma_seq("Finito: l'elenco resta qui sotto.")
+
+
+# ---------------------------------------------------------------- ascolto di una scena
+
+## suona di seguito i suoni della scena scelta, ognuno al suo secondo; in alto si legge cosa entra e quando
+func _sequenza() -> void:
+	if seq_on:
+		_ferma_seq("Fermato.")
+		return
+	var scena: String = scene_ids[filtro_scena.selected] if filtro_scena.selected >= 0 and filtro_scena.selected < scene_ids.size() else ""
+	if scena == "" or not usi.has(scena):
+		return
+	seq = (usi[scena]["suoni"] as Array).duplicate()
+	if seq.is_empty():
+		info.text = "%s: nessun suono sulla timeline (solo il codice)." % scena
+		return
+	seq_t = 0.0
+	seq_i = 0
+	seq_on = true
+	ascolta.text = "■  Ferma"
+	set_process(true)
+
+
+func _ferma_seq(msg: String) -> void:
+	seq_on = false
+	ascolta.text = "▶  Ascolta i suoni della scena in sequenza (ai loro secondi)"
+	info.text = msg
+	set_process(false)
+
+
+func _process(dt: float) -> void:
+	if not seq_on:
+		return
+	seq_t += dt
+	while seq_i < seq.size() and float(seq[seq_i][0]) <= seq_t:
+		var nome := str(seq[seq_i][1])
+		var ha := file_di(nome) != ""
+		suona(nome)
+		info.text = "%.1f s  →  %s%s" % [float(seq[seq_i][0]), nome, "" if ha else "   (senza file)"]
+		seq_i += 1
+	if seq_i >= seq.size() and seq_t > float(seq[seq.size() - 1][0]) + 3.0:
+		_ferma_seq("Finito.")

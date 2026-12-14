@@ -143,6 +143,8 @@ func _libero(sk: W3DSkin, q: Vector2, verso: Vector2) -> bool:
 func suono(nome: String) -> void:
 	if gm != null:
 		gm.snd(nome)
+	else:
+		load("res://scripts/suono_prova.gd").suona(self, nome, ($Regia as AnimationPlayer).current_animation_position)
 
 
 func _attori(si: bool) -> void:

@@ -1578,42 +1578,42 @@ metadata/alfa = 0.3
 metadata/chiavi = 7
 
 [node name="cart" type="Node3D" parent="Attori" unique_id=879740369]
-metadata/ancora = "F1"
-metadata/scarto = Vector3(0, 18, 0)
+metadata/ancora = "P0"
+metadata/scarto = Vector3(0, 12, 0)
 metadata/curva = 0.0
 metadata/chiavi = 2
 
 [node name="device" type="Node3D" parent="Attori" unique_id=488147119]
 metadata/ancora = "Dv"
-metadata/scarto = Vector3(0, 0.35, 0)
-metadata/rotazione = Vector3(18.85, 29.1, 6.28)
-metadata/visibile = 1.0
+metadata/scarto = Vector3(0, 30, 0)
+metadata/rotazione = Vector3(0, 0, 0)
+metadata/visibile = 0.0
 metadata/curva = 2.0
 metadata/chiavi = 6
 
 [node name="hero" type="Node3D" parent="Attori" unique_id=1990519948]
-metadata/ancora = "H"
-metadata/scarto = Vector3(0, 0, 0)
-metadata/rotazione = Vector3(0, 0, 0)
-metadata/scala = 1.0
-metadata/curva = 1.0
+metadata/ancora = "P0"
+metadata/scarto = Vector3(0, 10.6, 0)
+metadata/rotazione = Vector3(0.54, 28, 0)
+metadata/scala = 1.1
+metadata/curva = 0.0
 metadata/chiavi = 9
-metadata/visibile = 1.0
+metadata/visibile = 0.0
 
 [node name="pillar" type="Node3D" parent="Attori" unique_id=1832138127]
 metadata/ancora = "Dv"
-metadata/scarto = Vector3(0, 0.35, 0)
-metadata/rotazione = Vector3(18.85, 29.1, 6.28)
-metadata/scala = 0.7
-metadata/visibile = 1.0
+metadata/scarto = Vector3(0, 30, 0)
+metadata/rotazione = Vector3(0, 0, 0)
+metadata/scala = 1.5
+metadata/visibile = 0.0
 metadata/curva = 2.0
 metadata/chiavi = 6
 
 [node name="pit" type="Node3D" parent="Attori" unique_id=1638885144]
 metadata/ancora = "Bw"
 metadata/scarto = Vector3(0, 0.06, 0)
-metadata/scala = 9.0
-metadata/visibile = 1.0
+metadata/scala = 0.5
+metadata/visibile = 0.0
 metadata/curva = 1.0
 metadata/chiavi = 3
 
@@ -1626,12 +1626,12 @@ metadata/curva = 1.0
 metadata/chiavi = 3
 
 [node name="ufo" type="Node3D" parent="Attori" unique_id=468156297]
-metadata/ancora = "Bw"
-metadata/scarto = Vector3(0, 0.5, 0)
-metadata/rotazione = Vector3(0.55, 49.466, -0.35)
+metadata/ancora = "cart"
+metadata/scarto = Vector3(0, 3.4, 0)
+metadata/rotazione = Vector3(0.1, 13, -0.22)
 metadata/visibile = 1.0
 metadata/scala = 1.0
-metadata/curva = 1.0
+metadata/curva = 0.0
 metadata/chiavi = 17
 
 [node name="vortice" type="Node3D" parent="Attori" unique_id=651152563]
@@ -1680,8 +1680,8 @@ metadata/chiavi = 4
 [node name="Effetti" type="Node3D" parent="." unique_id=532913256]
 
 [node name="cielo" type="Node3D" parent="Effetti" unique_id=1303512328]
-metadata/tempesta = 0.35
-metadata/chiarore = 0.1
+metadata/tempesta = 0.25
+metadata/chiarore = 0.22
 metadata/tempo_fermo = 0.0
 metadata/pietre = 0.0
 metadata/caduta = 1.0
@@ -1697,51 +1697,51 @@ metadata/dal_cielo = 0.0
 metadata/di_lato = 0.0
 metadata/sulla_bolla = 0.0
 metadata/nel_punto = 0.0
-metadata/sullo_scafo = 0.0
+metadata/sullo_scafo = 5.0
 metadata/sull_impronta = 0.0
 metadata/e = 0.0
 metadata/chiavi = 19
 
 [node name="Camera" type="Node3D" parent="." unique_id=1310195618]
 metadata/modo = 1.0
-metadata/ancora = "H"
-metadata/scarto = Vector3(0, 40, 0)
-metadata/rotazione = Vector3(-1.5708, 0, 0)
-metadata/fov = 38.6
+metadata/ancora = "cart"
+metadata/scarto = Vector3(9, 3.5, 15)
+metadata/rotazione = Vector3(0, 0, 0.08)
+metadata/fov = 58
 metadata/curva = 1.0
-metadata/stacco = 1.0
+metadata/stacco = 0
 metadata/taglio = 0.0
 metadata/auto = 0.0
-metadata/mira = ""
-metadata/mira_o = Vector3(0, 0.5, 0)
+metadata/mira = "ufo"
+metadata/mira_o = Vector3(0, -0.8, 0)
 metadata/chiavi = 36
 
 [node name="Ambiente" type="Node3D" parent="." unique_id=366780222]
 metadata/w = 1.0
-metadata/c = Vector3(1, 0.55, 0.3)
-metadata/e = 0.6
+metadata/c = Vector3(0.55, 0.62, 0.85)
+metadata/e = 1.15
 metadata/fog = 0.004
 metadata/sun = 1.5
 metadata/chiavi = 10
 
 [node name="Eventi" type="Node3D" parent="." unique_id=965354817]
-metadata/tipo = "fx"
-metadata/suono = "roar"
-metadata/volume = 4.0
-metadata/colore = Vector3(1, 0.72, 0.35)
-metadata/a = "ufo"
-metadata/valore = 9.0
+metadata/tipo = "shake"
+metadata/suono = "zap"
+metadata/volume = -1
+metadata/colore = Vector3(0.9, 0.97, 1)
+metadata/a = 0.5
+metadata/valore = 2
 metadata/dove = "terra"
-metadata/g = 0.7
-metadata/raggio = 22.0
-metadata/r = 17.0
-metadata/durata = 1.8
-metadata/w = 0.45
-metadata/o = Vector3(0, 1.2, 0)
-metadata/s = 1.6
-metadata/file = "fire"
-metadata/on = 0.0
-metadata/sp = 140.0
+metadata/g = 0.35
+metadata/raggio = 26.0
+metadata/r = 6.0
+metadata/durata = 0.9
+metadata/w = 0.3
+metadata/o = Vector3(2.2, 0.3, -1)
+metadata/s = 0.6
+metadata/file = "smoke"
+metadata/on = 1.0
+metadata/sp = 90.0
 metadata/chiavi = 84
 
 [node name="Musica" type="Node3D" parent="." unique_id=1608634323]
@@ -1753,7 +1753,7 @@ metadata/volume = 70.0
 metadata/chiavi = 1
 
 [node name="Attese" type="Node3D" parent="." unique_id=811936130]
-metadata/need = ["M", "H", "Bw"]
+metadata/need = ["F1"]
 metadata/chiavi = 3
 
 [node name="Anteprima" type="Node3D" parent="." unique_id=824068150]
@@ -1804,5 +1804,5 @@ gizmo_extents = 0.6
 metadata/fov = 38.6
 
 [node name="Inquadratura" type="Camera3D" parent="Anteprima" unique_id=1942683324]
-transform = Transform3D(1, 0, 0, 0, -3.6199901e-06, 1, 0, -1, -3.6199901e-06, 137.5, 37.598522, 577.5)
-fov = 38.6
+transform = Transform3D(0.36614296, -0.044906348, 0.9294744, 0.047573168, 0.9984321, 0.0294977, -0.9293418, 0.03341767, 0.3677052, 194.35957, 17.402199, 594.6429)
+fov = 57.074623

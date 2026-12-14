@@ -56,8 +56,16 @@ var _world := false
 static var _globals_added := false      # fuori dall'editor (prove) i valori globali si aggiungono una volta sola
 
 
+var _solo := false          # scena lanciata da sola (F6 / "Esegui scena attuale"): si guarda e si ascolta come nel gioco
+var _solo_prec := 0.0
+var _solo_musica: AudioStreamPlayer = null
+
+
 func _ready() -> void:
-	set_process(Engine.is_editor_hint())
+	_solo = not Engine.is_editor_hint() and get_parent() != null and get_parent().get_parent() == get_tree().root and get_parent().has_node(CineRegia.PLAYER)
+	set_process(Engine.is_editor_hint() or _solo)
+	if _solo:
+		_avvia_solo.call_deferred()
 
 
 func _touch() -> void:
@@ -82,6 +90,8 @@ func _process(_dt: float) -> void:
 	if player.assigned_animation == CineRegia.ANIM:
 		at = player.current_animation_position
 	_pose(at)
+	if _solo:
+		_suoni_solo(at)
 
 
 func _rebuild(root: Node) -> void:
@@ -347,3 +357,51 @@ func _pose(at: float) -> void:
 		cam.fov = 38.6
 		cam.position = Vector3(p2.x, float(c["oy"]) + _ground.elev_at(p2.x, p2.z), p2.z)
 		cam.rotation = Vector3(-PI * 0.5, 0.0, (c["rot"] as Vector3).z)
+
+
+# ---------------------------------------------------------------- scena lanciata da sola (F6)
+
+## camera e cielo come nel gioco, poi parte la timeline "Regia"
+func _avvia_solo() -> void:
+	var root := get_parent()
+	var cam := get_node_or_null("Inquadratura") as Camera3D
+	if cam != null:
+		cam.make_current()
+	if root.get_node_or_null("WorldEnvironment") == null and get_node_or_null("_cielo") == null:
+		var we := WorldEnvironment.new()
+		we.name = "_cielo"
+		var env := Environment.new()
+		env.background_mode = Environment.BG_COLOR
+		env.background_color = Color(0.1, 0.12, 0.2)
+		env.ambient_light_source = Environment.AMBIENT_SOURCE_COLOR
+		env.ambient_light_color = Color(0.45, 0.5, 0.62)
+		env.ambient_light_energy = 0.8
+		we.environment = env
+		add_child(we)
+	var player := root.get_node(CineRegia.PLAYER) as AnimationPlayer
+	player.play(CineRegia.ANIM)
+	_solo_prec = -1.0
+	print("ANTEPRIMA scena da sola: suoni e musica nella finestra Output, ai loro secondi")
+
+
+## suoni e musica della timeline, scritti in Output (secondo, nome, file o sintetico) e suonati
+func _suoni_solo(at: float) -> void:
+	if _cine == null:
+		return
+	for ev in _cine.cut.get("ev", []):
+		var te := float(ev["t"])
+		if te > _solo_prec and te <= at and str(ev.get("k", "")) == "snd":
+			load("res://scripts/suono_prova.gd").suona(self, str(ev.get("n", "")), te)
+	for ev in _cine.cut.get("mus", []):
+		var tm := float(ev["t"])
+		if tm > _solo_prec and tm <= at and str(ev.get("k", "music")) in ["music", ""]:
+			var f := str(ev.get("f", ""))
+			print("MUSICA %5.1f s  %s" % [tm, f])
+			if ResourceLoader.exists(f):
+				if _solo_musica == null:
+					_solo_musica = AudioStreamPlayer.new()
+					add_child(_solo_musica)
+				_solo_musica.stream = load(f)
+				_solo_musica.volume_db = linear_to_db(float(ev.get("vol", 70.0)) / 100.0)
+				_solo_musica.play(float(ev.get("from", 0.0)))
+	_solo_prec = at
