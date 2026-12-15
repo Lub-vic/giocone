@@ -4,7 +4,7 @@
 set -u
 PROJ="$1"; OUT="$2"; EVERY="$3"; shift 3
 HERE="$(cd "$(dirname "$0")" && pwd)"
-G=$(ls /c/Users/*/AppData/Local/Microsoft/WinGet/Packages/GodotEngine*/Godot_v4.7.2-stable_win64_console.exe | head -1)
+G=$(ls /c/Users/*/AppData/Local/Programs/Godot_4.8-stable/Godot_v4.8-stable_win64_console.exe | head -1)
 case "$(cd "$PROJ" && pwd -W 2>/dev/null || pwd)" in *Documents/game/godot) echo "serve una COPIA del progetto"; exit 1;; esac
 python -I "$HERE/prepara_copia.py" "$PROJ"
 cp "$HERE/trailer_director.gd" "$PROJ/scripts/trailer_director.gd"

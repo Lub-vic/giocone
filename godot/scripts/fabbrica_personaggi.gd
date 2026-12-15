@@ -30,6 +30,7 @@ var mats := {}
 var groups := {}         # nome -> [padre, perno]
 var order: Array = []
 var parts: Array = []    # [mesh, colore, posizione, rotazione, scala, gruppo]
+var zampe_riposo := {}   # zampe snodate: indice -> [anca/spalla, ginocchio/gomito, garretto/polso, cuscinetto, davanti]
 var cur := ""
 
 var slancio := 1.0        # ampiezza degli attacchi dell'umano
@@ -67,6 +68,7 @@ func costruisci(nm: String, base: String, prm: Dictionary) -> Node3D:
 	order.clear()
 	parts.clear()
 	hidden.clear()
+	zampe_riposo.clear()
 	rng.seed = hash(nm) + int(prm.get("seme", 0)) * 7919
 	slancio = float(prm.get("slancio", 1.0))
 	call("_" + base, prm)
@@ -1294,6 +1296,9 @@ func _umano(p: Dictionary) -> void:
 	P_(ball(big * 0.72, 4, 2), occ, face + Vector3(hr * 0.34, hr * 0.06 + j(0.01), 0), Vector3.ZERO, Vector3(1.3, 0.8, 0.5))
 	if tsel in ["tonda", "muso"]:
 		P_(box(Vector3(hr * 0.7, 0.02, 0.02)), "nero", face + Vector3(hr * 0.05, -hr * 0.45, -hr * 0.05), Vector3(0, 0, j(0.3)))
+	if bool(p.get("occhiali_neve", false)):      # occhiali da neve: fascia scura con una sola fessura orizzontale
+		P_(box(Vector3(hr * 1.9, hr * 0.42, hr * 0.3)), "nero", face + Vector3(0, hr * 0.1, hr * 0.05))
+		P_(box(Vector3(hr * 1.6, hr * 0.06, hr * 0.05)), "ghiaccio", face + Vector3(0, hr * 0.1, hr * 0.22))
 	if bool(p.get("zanne", false)):
 		for s in [-1.0, 1.0]:
 			P_(lo([Vector3(0, 0, 0), Vector3(0, hr * (0.35 if s > 0 else 0.25), 0)], [hr * 0.09, 0.0], 3), "denti", face + Vector3(hr * 0.3 * s, -hr * 0.55, -hr * 0.05))
@@ -1534,6 +1539,9 @@ func _quadrupede(p: Dictionary) -> void:
 		var lp: Vector3 = legs[i]
 		var top := Vector3(lp.x, H - R * 0.3, lp.z)
 		var ft := Vector3(lp.x * 1.1 + j(0.02), 0.02, lp.z + j(0.03))
+		if bool(p.get("zampe_snodate", false)):
+			_zampa_snodata(i, top, ft, R, i < 2, col2 if i % 2 == 0 else col)
+			continue
 		grp("Zampa_%d" % i, "Corpo", top)
 		var back := 1.0 if i >= 2 else -0.3
 		P_(lo([top, (top + ft) * 0.5 + Vector3(0, 0, -0.06 * back * H), ft], [R * 0.3, R * 0.22, R * 0.16], 3), col2 if i % 2 == 0 else col)
@@ -1581,6 +1589,135 @@ func _quadrupede(p: Dictionary) -> void:
 			P_(lo([a0 + Vector3(R * 0.3 * s, R * 0.6, -R * 0.2), a0 + Vector3(R * 1.0 * s, R * 1.0, R * 0.1)], [R * 0.05, 0.0], 3), "osso")
 
 
+## zampa a segmenti: Zampa_i (spalla/anca) > Z2_i (gomito/ginocchio) > Z3_i (polso/garretto).
+## Davanti il gomito punta indietro; dietro il ginocchio punta avanti e il garretto e' alto e punta indietro, come nei canidi
+func _zampa_snodata(i: int, top: Vector3, ft: Vector3, R: float, davanti: bool, col: String) -> void:
+	var h := top.y - ft.y
+	var x := top.x
+	var z := top.z
+	grp("Zampa_%d" % i, "Corpo", top)
+	var p1: Vector3
+	var p2: Vector3
+	if davanti:
+		p1 = Vector3(x, top.y - h * 0.46, z - R * 0.12)
+		p2 = Vector3(x * 1.05, top.y - h * 0.86, z + R * 0.02)
+	else:
+		p1 = Vector3(x, top.y - h * 0.4, z + R * 0.4)
+		p2 = Vector3(x * 1.05, top.y - h * 0.7, z - R * 0.25)
+	var cav := Vector3(p2.x, ft.y + R * 0.12, p2.z + R * 0.05)
+	var toe := Vector3(cav.x, 0.02, cav.z + R * 0.32)
+	zampe_riposo[i] = [top, p1, p2, cav, davanti]
+	P_(lo([top, p1], [R * 0.44, R * 0.3], 4), col)
+	grp("Z2_%d" % i, "Zampa_%d" % i, p1)
+	P_(lo([p1, p2], [R * 0.28, R * 0.19], 4), col)
+	grp("Z3_%d" % i, "Z2_%d" % i, p2)
+	P_(lo([p2, cav], [R * 0.19, R * 0.16], 4), col)
+	P_(lo([cav, toe], [R * 0.2, R * 0.13], 4, Vector2(1.2, 0.8)), col)
+
+
+## angolo di un segmento nel piano di lato: 0 = dritto in giu', positivo = l'estremo va indietro (come rotation.x)
+static func _ang(v: Vector3) -> float:
+	return atan2(-v.z, -v.y)
+
+
+static func _dir(a: float) -> Vector3:
+	return Vector3(0, -cos(a), -sin(a))
+
+
+## passo delle zampe snodate: il cuscinetto sta fermo a terra mentre la zampa spinge (il corpo avanza) e si alza ad arco
+## mentre torna avanti; gli angoli delle articolazioni li trova una cinematica inversa a due ossa (gomito indietro,
+## ginocchio avanti), poi si salvano come chiavi normali, modificabili nell'editor. Restituisce anche le tracce del corpo.
+func _passo_snodato(T: float, galoppo: bool, co: Vector3, H: float) -> Array:
+	var n := 16
+	var appoggio := 0.32 if galoppo else 0.58          # parte del ciclo con la zampa a terra
+	var falcata := H * (1.25 if galoppo else 0.62)
+	var alza := H * (0.32 if galoppo else 0.18)
+	# galoppo ruotato: posteriore sx, posteriore dx, anteriore dx, anteriore sx; trotto: diagonali insieme
+	var sfasa: Array = [0.5, 0.6, 0.0, 0.08] if galoppo else [0.0, 0.5, 0.5, 0.0]
+	var corpo_pos: Array = []
+	var corpo_rot: Array = []
+	var chiavi := {}
+	for q in n + 1:
+		var f := float(q) / float(n)
+		var t := f * T
+		var su: float
+		var beccheggio: float
+		if galoppo:
+			# in alto nelle due fasi in volo; muso su quando spingono le posteriori, giu' quando atterrano le anteriori
+			su = H * 0.09 * (0.5 + 0.5 * cos(TAU * 2.0 * (f - 0.42)))
+			beccheggio = -0.13 * cos(TAU * (f - 0.16))
+		else:
+			su = H * 0.03 * (0.5 + 0.5 * cos(TAU * 2.0 * (f - 0.25)))
+			beccheggio = 0.02 * sin(TAU * f)
+		var cpos := co + Vector3(0, su, 0)
+		corpo_pos.append([t, cpos])
+		corpo_rot.append([t, Vector3(beccheggio, 0, 0)])
+		var inv := Basis(Vector3.RIGHT, beccheggio).inverse()
+		for i: int in zampe_riposo:
+			var z: Array = zampe_riposo[i]
+			var top: Vector3 = z[0]
+			var p1: Vector3 = z[1]
+			var p2: Vector3 = z[2]
+			var cav: Vector3 = z[3]
+			var davanti: bool = z[4]
+			var L1 := Vector2(p1.y - top.y, p1.z - top.z).length()
+			var L2 := Vector2(p2.y - p1.y, p2.z - p1.z).length()
+			var L3 := Vector2(cav.y - p2.y, cav.z - p2.z).length()
+			var a1r := _ang(p1 - top)
+			var a2r := _ang(p2 - p1)
+			var a3r := _ang(cav - p2)
+			var fase := fposmod(f - float(sfasa[i]), 1.0)
+			var centro := cav.z + (H * 0.12 if galoppo and davanti else 0.0)
+			var piede: Vector3
+			var a3: float
+			if fase < appoggio:
+				var u := fase / appoggio
+				piede = Vector3(cav.x, cav.y, centro + falcata * (0.5 - u))
+				a3 = a3r + lerpf(-0.15, 0.4 if davanti else 0.3, u)
+			else:
+				var u := (fase - appoggio) / (1.0 - appoggio)
+				var e := u * u * (3.0 - 2.0 * u)
+				piede = Vector3(cav.x, cav.y + alza * sin(PI * u), centro + falcata * (e - 0.5))
+				# in volo il polso davanti si ripiega all'indietro, il garretto meno
+				a3 = a3r + lerpf(0.4 if davanti else 0.3, -0.15, e) + (1.3 if davanti else 0.45) * sin(PI * u)
+			# nel sistema del corpo fermo (togli il balzo e il beccheggio)
+			var pl := co + inv * (piede - cpos)
+			var w := pl - L3 * _dir(a3)                       # dove deve stare polso/garretto
+			var d := Vector2(w.y - top.y, w.z - top.z)
+			var D := clampf(d.length(), absf(L1 - L2) + 0.001, L1 + L2 - 0.001)
+			var base := _ang(Vector3(0, d.x, d.y))
+			var alfa := acos(clampf((L1 * L1 + D * D - L2 * L2) / (2.0 * L1 * D), -1.0, 1.0))
+			var a1 := base + alfa if davanti else base - alfa
+			var gom := top + L1 * _dir(a1)
+			var a2 := _ang(w - gom)
+			var r1 := a1 - a1r
+			var r2 := a2 - a2r - r1
+			var r3 := a3 - a3r - r1 - r2
+			for k in 3:
+				var nome: String = ["Corpo/Zampa_%d" % i, "Corpo/Zampa_%d/Z2_%d" % [i, i], "Corpo/Zampa_%d/Z2_%d/Z3_%d" % [i, i, i]][k]
+				if not chiavi.has(nome):
+					chiavi[nome] = []
+				(chiavi[nome] as Array).append([t, Vector3([r1, r2, r3][k], 0, 0)])
+	var out: Array = [["Corpo:position", corpo_pos], ["Corpo:rotation", corpo_rot]]
+	for nome: String in chiavi:
+		out.append([nome + ":rotation", chiavi[nome]])
+	return out
+
+
+## zampe snodate ferme nella posa di riposo (per le animazioni che non le muovono)
+func _zampe_a_riposo(lib: AnimationLibrary) -> void:
+	for nm: StringName in lib.get_animation_list():
+		var a := lib.get_animation(nm)
+		for i: int in zampe_riposo:
+			for nome: String in ["Corpo/Zampa_%d" % i, "Corpo/Zampa_%d/Z2_%d" % [i, i], "Corpo/Zampa_%d/Z2_%d/Z3_%d" % [i, i, i]]:
+				var path := NodePath("Verso/" + nome + ":rotation")
+				if a.find_track(path, Animation.TYPE_VALUE) >= 0:
+					continue
+				var ti := a.add_track(Animation.TYPE_VALUE)
+				a.track_set_path(ti, path)
+				a.track_insert_key(ti, 0.0, Vector3.ZERO)
+
+
 func _mosse_quadrupede(lib: AnimationLibrary, p: Dictionary) -> void:
 	var co := at("Corpo")
 	var T := float(p.get("passo", 0.5))
@@ -1599,6 +1736,8 @@ func _mosse_quadrupede(lib: AnimationLibrary, p: Dictionary) -> void:
 		for i in 4:
 			var s := 1.0 if i < 2 else -1.0
 			tr.append(["Corpo/Zampa_%d:rotation" % i, [[0.0, Vector3(0.4 * s, 0, 0)], [T * 0.4, Vector3(-0.7 * s, 0, 0)], [T * 0.8, Vector3(0.3 * s, 0, 0)], [T, Vector3(0.4 * s, 0, 0)]]])
+	elif not zampe_riposo.is_empty():
+		tr.append_array(_passo_snodato(T, false, co, H))      # trotto, con il corpo che segue le zampe
 	else:
 		tr.append(["Corpo:position", [[0.0, co], [T / 4.0, co + Vector3(0, H * 0.08, 0)], [T / 2.0, co], [T * 0.75, co + Vector3(0, H * 0.08, 0)], [T, co]]])
 		tr.append(["Corpo:rotation", [[0.0, Vector3(0.05, 0, 0.04)], [T / 2.0, Vector3(-0.05, 0, -0.04)], [T, Vector3(0.05, 0, 0.04)]]])
@@ -1606,6 +1745,13 @@ func _mosse_quadrupede(lib: AnimationLibrary, p: Dictionary) -> void:
 			var s := 1.0 if i in [0, 3] else -1.0
 			tr.append(["Corpo/Zampa_%d:rotation" % i, [[0.0, Vector3(0.55 * s, 0, 0)], [T / 2.0, Vector3(-0.55 * s, 0, 0)], [T, Vector3(0.55 * s, 0, 0)]]])
 	anim(lib, "cammina", T, true, tr)
+	if not zampe_riposo.is_empty():
+		# galoppo: balzo e beccheggio del corpo calcolati insieme alle zampe; testa e coda seguono
+		var G := 0.42
+		var tg: Array = _passo_snodato(G, true, co, H)
+		tg.append(["Corpo/Testa:rotation", [[0.0, Vector3(0.12, 0, 0)], [G * 0.16, Vector3(0.2, 0, 0)], [G * 0.66, Vector3(-0.12, 0, 0)], [G, Vector3(0.12, 0, 0)]]])
+		tg.append(["Corpo/Coda:rotation", [[0.0, Vector3(0.45, 0.08, 0)], [G * 0.5, Vector3(0.25, -0.08, 0)], [G, Vector3(0.45, 0.08, 0)]]])
+		anim(lib, "corre", G, true, tg)
 	anim(lib, "attacco", 0.6, false, [
 		["Corpo:position", [[0.0, co], [0.2, co + Vector3(0, 0.03, -0.08)], [0.3, co + Vector3(0, -0.02, 0.22)], [0.6, co]]],
 		["Corpo:rotation", [[0.0, Vector3.ZERO], [0.2, Vector3(-0.2, 0, 0)], [0.3, Vector3(0.15, 0, 0)], [0.6, Vector3.ZERO]]],

@@ -257,7 +257,7 @@ static func site_cell(m, kind: String) -> Vector2i:
 		var wreck: Vector2i = village + Vector2i(30, -18)
 		if f.has("dev_x"):
 			wreck = Vector2i(Vector2(float(f["dev_x"]), float(f["dev_y"])))
-		return m.free_near(wreck)
+		return _reachable_near(m, m.free_near(wreck))
 	var options: Array = []
 	if kind == "grande_struttura":
 		for big: Dictionary in m.world_plan.get("large", []):
@@ -278,7 +278,28 @@ static func site_cell(m, kind: String) -> Vector2i:
 	# il paesano e' vicino, le tracce piu' lontane (a circa un minuto e mezzo di cammino)
 	var want := 70.0 if kind == "paesano" else 130.0
 	options.sort_custom(func(a, c3): return absf(Vector2(a - village).length() - want) < absf(Vector2(c3 - village).length() - want))
-	return m.free_near(options[0])
+	return _reachable_near(m, m.free_near(options[0]))
+
+
+## una meta deve sempre essere raggiungibile a piedi (le tre luci non possono stare oltre un cancello ancora chiuso):
+## se la cella scelta non lo e', si prende la piu' vicina fra quelle raggiungibili dal villaggio
+static func _reachable_near(m, c: Vector2i) -> Vector2i:
+	if _can_reach(m, c):
+		return c
+	var r := _reachable(m)
+	var w: int = Game.MW / 2
+	var best: Vector2i = m.SEEDS[0]
+	var best_d := INF
+	for i in r.size():
+		if r[i] != 1:
+			continue
+		var cc := Vector2i((i % w) * 2, (i / w) * 2)
+		var d := Vector2(cc - c).length_squared()
+		if d < best_d:
+			best_d = d
+			best = cc
+	var spot: Vector2i = m.free_near(best)
+	return spot if _can_reach(m, spot) else best
 
 
 static func open_site(m, b: Dictionary, cell: Vector2i) -> void:
@@ -293,6 +314,12 @@ static func open_sites(m) -> Dictionary:
 
 static func site_pos(m, id: String) -> Vector2:
 	var c: Array = open_sites(m)[id]
+	# partite salvate con una meta oltre un cancello chiuso: la si porta nel punto raggiungibile piu' vicino
+	var here := Vector2i(int(c[0]), int(c[1]))
+	if not _can_reach(m, here):
+		here = _reachable_near(m, here)
+		c = [here.x, here.y]
+		open_sites(m)[id] = c
 	return m.cell_pos(Vector2i(int(c[0]), int(c[1])))
 
 

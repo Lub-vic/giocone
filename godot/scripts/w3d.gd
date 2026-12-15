@@ -117,11 +117,18 @@ static func add_globals() -> void:
 	if not ProjectSettings.has_setting("shader_globals/w3d_player"):    # dichiarato nel progetto (serve ai personaggi disegnati)
 		RenderingServer.global_shader_parameter_add("w3d_player", RenderingServer.GLOBAL_VAR_TYPE_VEC3, Vector3.ZERO)
 	var img := Image.create(1, 1, false, Image.FORMAT_RH)
-	RenderingServer.global_shader_parameter_add("w3d_elev", RenderingServer.GLOBAL_VAR_TYPE_SAMPLER2D, ImageTexture.create_from_image(img))
-	RenderingServer.global_shader_parameter_add("w3d_elev_info", RenderingServer.GLOBAL_VAR_TYPE_VEC4, Vector4(0, 0, 0, 0))
-	RenderingServer.global_shader_parameter_add("w3d_curve", RenderingServer.GLOBAL_VAR_TYPE_VEC3, Vector3(0.014, 27.0, 45.0))
-	RenderingServer.global_shader_parameter_add("w3d_side_cut", RenderingServer.GLOBAL_VAR_TYPE_VEC4, Vector4.ZERO)
-	RenderingServer.global_shader_parameter_add("w3d_trame", RenderingServer.GLOBAL_VAR_TYPE_SAMPLER2D, _trame_tex())
+	var vals := {
+		"w3d_elev": [RenderingServer.GLOBAL_VAR_TYPE_SAMPLER2D, ImageTexture.create_from_image(img)],
+		"w3d_elev_info": [RenderingServer.GLOBAL_VAR_TYPE_VEC4, Vector4(0, 0, 0, 0)],
+		"w3d_curve": [RenderingServer.GLOBAL_VAR_TYPE_VEC3, Vector3(0.014, 27.0, 45.0)],
+		"w3d_side_cut": [RenderingServer.GLOBAL_VAR_TYPE_VEC4, Vector4.ZERO],
+		"w3d_trame": [RenderingServer.GLOBAL_VAR_TYPE_SAMPLER2D, _trame_tex()],
+	}
+	for k: String in vals:    # dichiarati nel progetto (servono agli shader nell'editor): basta impostarli
+		if ProjectSettings.has_setting("shader_globals/" + k):
+			RenderingServer.global_shader_parameter_set(k, vals[k][1])
+		else:
+			RenderingServer.global_shader_parameter_add(k, vals[k][0], vals[k][1])
 	gp_added = true
 
 

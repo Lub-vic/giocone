@@ -9,10 +9,10 @@ extends RefCounted
 ## Editor: F6 (W3DCineEdit). Rivedere la sequenza: F10. Saltare: INVIO/SPAZIO/ESC.
 
 const FLAG := "ufo_cine"
-## il volo del rapimento (fra il lampo a 8,2 s e lo schianto) dura sempre uguale: deve essere lungo, altrimenti l'ufo
+## il volo del rapimento (fra il lampo a 13,1 s e lo schianto) dura sempre uguale: deve essere lungo, altrimenti l'ufo
 ## sembra fermo. Se il rapimento avviene vicino al villaggio, dopo il lampo il volo riparte da lontano (ancora "VOLO").
 const FLIGHT_MIN := 100.0
-const FLIGHT_CUT := 8.2
+const FLIGHT_CUT := 13.12      # = 8,2 s della regia originale x 1,6 (arrivo dalla bolla piu' lento)
 const DEFAULT_RATE := 0.85       # velocita' di tutte le cutscene (1 = tempi della timeline); ognuna puo' avere la sua "velocita"
 const USER_FILE := "user://cutscenes.json"     # solo nel gioco esportato (vedi load_all)
 const BASE_SC := {"ufo": 0.8, "device": 1.5, "hero": 1.0}
@@ -68,7 +68,31 @@ var dream: W3DDream             # "scena": "sogno" o "rituale": scene girate in 
 # ------------------------------------------------------------------ dati
 ## le cutscene sono scene di Godot (CineRegia.PATHS, timeline "Regia": vedi CineRegia). Nel gioco esportato,
 ## dove le scene non si possono riscrivere, l'editor F6 salva in user://cutscenes.json, che vale sopra le scene.
+## le scene si leggono una volta sola (a ogni avvio di una cutscene rileggerne sette bloccava il gioco per un istante);
+## chi le modifica (editor F6) svuota la copia con save_all. Si restituisce una copia: chi la usa la modifica.
+static var _cache := {}
+
+
+## chiamata appena il mondo e' pronto: le scene delle cutscene si caricano in un altro thread, cosi' quando servono ci sono gia'
+static func precarica() -> void:
+	if _cache.is_empty():
+		_cache = _read_all()      # le sette regie: si leggono ora, mentre il mondo si prepara
+	var paths: Array = []
+	paths.append_array(["res://scenes/rampino/cutscene.tscn", "res://scenes/campana/cutscene.tscn", "res://scenes/campana/torre.tscn",
+			"res://scenes/luci/cutscene.tscn", "res://scenes/bufere/cutscene.tscn", "res://scenes/svolta/cutscene.tscn",
+			"res://scenes/loggia/cutscene.tscn", "res://scenes/ufo/segni_relitto.tscn", "res://scenes/personaggi/eroe.tscn"])
+	for p: String in paths:
+		if ResourceLoader.exists(p) and ResourceLoader.load_threaded_get_status(p) == ResourceLoader.THREAD_LOAD_INVALID_RESOURCE:
+			ResourceLoader.load_threaded_request(p)
+
+
 static func load_all() -> Dictionary:
+	if _cache.is_empty():
+		_cache = _read_all()
+	return _cache.duplicate(true)
+
+
+static func _read_all() -> Dictionary:
 	var out := {}
 	for cid: String in CineRegia.ids():
 		var cut := CineRegia.read(cid)
@@ -77,11 +101,16 @@ static func load_all() -> Dictionary:
 	if FileAccess.file_exists(USER_FILE):
 		var d: Variant = JSON.parse_string(FileAccess.get_file_as_string(USER_FILE))
 		if d is Dictionary:
-			out.merge(d, true)
+			# un vecchio user://cutscenes.json (salvato da una versione precedente nel gioco esportato) NON deve coprire una cutscene
+			# che oggi e' una scena di Godot: regia e musica tornerebbero quelle vecchie. Vale solo per chi una scena non ce l'ha.
+			for cid: String in d:
+				if not out.has(cid):
+					out[cid] = d[cid]
 	return out
 
 
 static func save_all(d: Dictionary) -> String:
+	_cache = {}
 	var out := ""
 	var failed := {}
 	for cid: String in d:
@@ -125,7 +154,16 @@ func _tracks() -> Dictionary:
 
 
 # ------------------------------------------------------------------ partenza / fine
+## misura quanto dura la preparazione (stampata nel log: se supera ~50 ms c'e' un blocco da cercare)
 func start(skin, cid := "ufo", editing := false) -> bool:
+	var t0 := Time.get_ticks_msec()
+	var ok := _start(skin, cid, editing)
+	if ok:
+		print("CINE avvio ", cid, ": ", Time.get_ticks_msec() - t0, " ms")
+	return ok
+
+
+func _start(skin, cid := "ufo", editing := false) -> bool:
 	if active or skin == null or not skin.world_on:
 		return false
 	sk = skin
@@ -1072,6 +1110,7 @@ func _apply_cam(c: Dictionary) -> void:
 	var jx := randf_range(-1.0, 1.0) * shk * 0.12
 	var jz := randf_range(-1.0, 1.0) * shk * 0.12
 	if int(c["m"]) == 1:
+		p.y = maxf(p.y, sk.elev_at(p.x, p.z) + 1.4)      # mai sotto il terreno (partendo da un rialzo la camera finiva sottoterra)
 		sk.curve = 0.0
 		cm.fov = float(c["f"])
 		cm.near = 0.12

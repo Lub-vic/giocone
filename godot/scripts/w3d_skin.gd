@@ -2851,6 +2851,12 @@ func _sync_node2d(n: Node, is_player := false) -> void:
 		node3.visible = false
 	if not is_player and cine != null and cine.active and cine.stage == null and cine.id == "ufo":
 		node3.visible = false      # nel rapimento in scena c'e' solo la regia: niente ratti o paesani fermi accanto al raggio
+		d["cine_nascosto"] = true
+	elif bool(d.get("cine_nascosto", false)):
+		# finito il rapimento le figure disegnate tornano (prima restavano invisibili fino al cambio d'area)
+		d["cine_nascosto"] = false
+		if not bool(d.get("boom", false)):
+			node3.visible = true
 	d["seen"] = lamp_t
 
 
@@ -5694,6 +5700,7 @@ func _world_unstash() -> void:
 	room_theme.clear()
 	built_area = "world"
 	world_on = true
+	W3DCine.precarica()
 	_elev_set(true)
 	vp.size = Vector2i(960, 540)
 	post_mat.set_shader_parameter("px", Vector2(960, 540))
@@ -6351,6 +6358,7 @@ func _process_inner(dt: float) -> void:
 			room_theme.clear()
 			built_area = "world"
 			world_on = true
+			W3DCine.precarica()
 			_elev_build()
 			_elev_set(true)
 			vp.size = Vector2i(960, 540)      # stessa risoluzione degli interni: stesso aspetto grafico

@@ -29,6 +29,7 @@ static func play(m, done: Callable) -> Node3D:
 	c.position = Vector3(v.x, sk.elev_at(v.x, v.y), v.y)
 	c._prima = {"curve": sk.curve, "hud": m.hud.visible, "ora": m.day_t, "meteo": m.weather, "meteo_t": m.weather_t}
 	m.state = "fade"
+	m.sfx_node.tieni(true)      # uscendo dalla prigione la musica si interrompe: durante le luci c'e' solo il rombo lontano
 	m.hud.visible = false
 	m.day_t = 0.02      # la notte: i bagliori si vedono
 	m.set_weather("")
@@ -93,6 +94,8 @@ func _process(dt: float) -> void:
 func suono(nome: String) -> void:
 	if gm != null:
 		gm.snd(nome)
+	else:
+		load("res://scripts/suono_prova.gd").suona(self, nome, ($Regia as AnimationPlayer).current_animation_position)
 
 
 func _chiudi() -> void:
@@ -105,6 +108,7 @@ func _chiudi() -> void:
 	sk.curve = _prima["curve"]
 	sk.cam.make_current()
 	gm.hud.visible = _prima["hud"]
+	gm.sfx_node.tieni(false)      # la musica del mondo riparte a scena finita
 	gm.state = "play"
 	queue_free()
 	if fine.is_valid():

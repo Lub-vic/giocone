@@ -1,6 +1,6 @@
-[gd_scene format=3]
+[gd_scene format=3 uid="uid://cqt21u4y7bdjf"]
 
-[ext_resource type="Script" path="res://scripts/rampino_cine.gd" id="1_hguqe"]
+[ext_resource type="Script" uid="uid://ds1c5wxcxviev" path="res://scripts/rampino_cine.gd" id="1_hguqe"]
 [ext_resource type="PackedScene" path="res://scenes/personaggi/zombi.tscn" id="2_xa305"]
 [ext_resource type="PackedScene" path="res://scenes/personaggi/ghoul.tscn" id="3_5r3n7"]
 [ext_resource type="PackedScene" path="res://scenes/personaggi/scheletro.tscn" id="4_rtq1p"]
@@ -308,7 +308,7 @@ tracks/15/keys = {
 "times": PackedFloat32Array(0, 0.22, 0.44, 0.66, 0.88, 1.1, 1.32, 1.54, 1.76, 1.98, 2.2, 2.42, 2.64, 2.86, 3.08, 3.3, 3.52, 3.74, 3.96, 4.18, 4.4, 4.6, 8.19, 8.22, 8.3, 8.38, 8.48, 8.6),
 "transitions": PackedFloat32Array(1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1),
 "update": 0,
-"values": [0.0011506829410791396, -0.0034787764772772787, -0.006726767309010028, -0.002865648083388805, -0.005045368522405624, -0.0042954804, 0.0075930306687951084, 0.0050993173383176325, -0.006096814014017581, 0.0019819111563265323, 0.007715159188956022, 0.002212064433842897, 0.001043113227933645, -0.0013307468, -0.0004535962827503681, -0.005569658987224102, -7.022414356470107e-05, -0.007692468911409378, -0.0019721557386219502, -0.0007096844725310802, 0.0016782904043793677, 0.0, 0.0, -0.063, 0.049, -0.0315, 0.013999999999999999, 0.0]
+"values": [0.00115068294107913, -0.00347877647727727, -0.00672676730901002, -0.0028656480833888, -0.00504536852240562, -0.0042954804, 0.0075930306687951, 0.00509931733831763, -0.00609681401401758, 0.00198191115632653, 0.00771515918895602, 0.00221206443384289, 0.00104311322793364, -0.0013307468, -0.00045359628275036, -0.0055696589872241, -7.022414356470107e-05, -0.00769246891140937, -0.00197215573862195, -0.00070968447253108, 0.00167829040437936, 0.0, 0.0, -0.063, 0.049, -0.0315, 0.01399999999999999, 0.0]
 }
 tracks/16/type = "value"
 tracks/16/imported = false
@@ -656,7 +656,7 @@ tracks/44/keys = {
 "times": PackedFloat32Array(0, 4.6, 5.1, 5.5, 6.2, 7.15),
 "transitions": PackedFloat32Array(1, 1, 1, 1, 1, 1),
 "update": 0,
-"values": [0.0, 0.0, -5.026548245743669, -11.938052083641214, -24.504422698000386, -42.411500823462205]
+"values": [0.0, 0.0, -5.026548245743669, -11.938052083641214, -24.504422698000383, -42.411500823462205]
 }
 tracks/45/type = "value"
 tracks/45/imported = false
@@ -795,88 +795,90 @@ metadata/yaw = -1.52134
 
 [node name="Orda" type="Node3D" parent="." unique_id=470656902]
 
-[node name="Nemico0" type="Node3D" parent="Orda" unique_id=683884866 instance=ExtResource("2_xa305")]
+[node name="Nemico0" parent="Orda" unique_id=683884866 instance=ExtResource("2_xa305")]
 transform = Transform3D(-0.7498378, 0, 0.6616217, 0, 1, 0, -0.6616217, 0, -0.7498378, -1.5, 0, 7.7)
 
-[node name="Nemico1" type="Node3D" parent="Orda" unique_id=1165605168 instance=ExtResource("3_5r3n7")]
+[node name="Nemico1" parent="Orda" unique_id=1165605168 instance=ExtResource("3_5r3n7")]
 transform = Transform3D(-0.6616216, 0, -0.74983793, 0, 1, 0, 0.74983793, 0, -0.6616216, 1.7, 0, 7.5)
 
-[node name="Nemico2" type="Node3D" parent="Orda" unique_id=1935657195 instance=ExtResource("4_rtq1p")]
+[node name="Nemico2" parent="Orda" unique_id=1935657195 instance=ExtResource("4_rtq1p")]
 transform = Transform3D(0.42808643, 0, 0.9037378, 0, 1, 0, -0.9037378, 0, 0.42808643, -1.9, 0, 5.1)
 
-[node name="Nemico3" type="Node3D" parent="Orda" unique_id=1683380307 instance=ExtResource("2_xa305")]
+[node name="Nemico3" parent="Orda" unique_id=1683380307 instance=ExtResource("2_xa305")]
 transform = Transform3D(0.6823183, 0, -0.73105526, 0, 1, 0, 0.73105526, 0, 0.6823183, 1.5, 0, 4.6)
 
-[node name="Nemico4" type="Node3D" parent="Orda" unique_id=1106896226 instance=ExtResource("2_xa305")]
+[node name="Nemico4" parent="Orda" unique_id=1106896226 instance=ExtResource("2_xa305")]
 transform = Transform3D(0.9962406, 0, -0.08662962, 0, 1, 0, 0.08662962, 0, 0.9962406, 0.2, 0, 3.7)
 
-[node name="Nemico5" type="Node3D" parent="Orda" unique_id=2003394712 instance=ExtResource("5_jsxjd")]
+[node name="Nemico5" parent="Orda" unique_id=2003394712 instance=ExtResource("5_jsxjd")]
 transform = Transform3D(0.89442724, 0, 0.44721353, 0, 1, 0, -0.44721353, 0, 0.89442724, -0.9, 0, 4.2)
 
 [node name="Sopra" type="Node3D" parent="." unique_id=1023335243]
 visible = false
 
-[node name="Nemico0" type="Node3D" parent="Sopra" unique_id=1565056346 instance=ExtResource("2_xa305")]
+[node name="Nemico0" parent="Sopra" unique_id=1565056346 instance=ExtResource("2_xa305")]
 transform = Transform3D(0.87623024, 0.16253647, 0.72684413, 0, 1.122282, -0.25096405, -0.7447956, 0.19121939, 0.8551109, -0.85, 0, 5)
 
-[node name="Nemico1" type="Node3D" parent="Sopra" unique_id=79024642 instance=ExtResource("3_5r3n7")]
+[node name="Nemico1" parent="Sopra" unique_id=79024642 instance=ExtResource("3_5r3n7")]
 transform = Transform3D(0.85952073, -0.16673143, -0.74560356, 0, 1.122282, -0.25096405, 0.76401836, 0.18757288, 0.83880407, 0.8, 0, 5.1)
 
-[node name="Nemico2" type="Node3D" parent="Sopra" unique_id=2128045919 instance=ExtResource("4_rtq1p")]
+[node name="Nemico2" parent="Sopra" unique_id=2128045919 instance=ExtResource("4_rtq1p")]
 transform = Transform3D(1.1495029, -0.007378106, -0.03299403, 0, 1.122282, -0.25096405, 0.033808913, 0.2508556, 1.121797, 0.05, 0, 4.3)
 
-[node name="Nemico3" type="Node3D" parent="Sopra" unique_id=1891351082 instance=ExtResource("2_xa305")]
+[node name="Nemico3" parent="Sopra" unique_id=1891351082 instance=ExtResource("2_xa305")]
 transform = Transform3D(0.8834545, 0.16066326, 0.71846735, 0, 1.122282, -0.25096405, -0.73621196, 0.19279593, 0.862161, -1.5, 0, 4.2)
 
-[node name="Nemico4" type="Node3D" parent="Sopra" unique_id=1107505511 instance=ExtResource("2_xa305")]
+[node name="Nemico4" parent="Sopra" unique_id=1107505511 instance=ExtResource("2_xa305")]
 transform = Transform3D(0.87964785, -0.16165493, -0.722902, 0, 1.122282, -0.25096405, 0.7407561, 0.19196522, 0.85844606, 1.6, 0, 4.1)
 
 [node name="Mani" type="Node3D" parent="." unique_id=1698112608]
 visible = false
 
-[node name="Nemico0" type="Node3D" parent="Mani" unique_id=234983178 instance=ExtResource("2_xa305")]
+[node name="Nemico0" parent="Mani" unique_id=234983178 instance=ExtResource("2_xa305")]
 transform = Transform3D(-3.715468e-08, 0.25119218, -0.81203604, 0, 0.81203604, 0.25119218, 0.85, 1.0979959e-08, -3.5495226e-08, 1.1, 0, 6)
 
-[node name="Nemico1" type="Node3D" parent="Mani" unique_id=1393418847 instance=ExtResource("3_5r3n7")]
+[node name="Nemico1" parent="Mani" unique_id=1393418847 instance=ExtResource("3_5r3n7")]
 transform = Transform3D(-0.5463695, 0.19242437, -0.6220557, 0, 0.81203604, 0.25119218, 0.65113777, 0.16146323, -0.52196676, 0.84264886, 0, 6.7070665)
 
-[node name="Nemico2" type="Node3D" parent="Mani" unique_id=538697728 instance=ExtResource("4_rtq1p")]
+[node name="Nemico2" parent="Mani" unique_id=538697728 instance=ExtResource("4_rtq1p")]
 transform = Transform3D(-0.8370866, 0.043619037, -0.14100848, 0, 0.81203604, 0.25119218, 0.14760086, 0.24737602, -0.7996994, 0.191013, 0, 7.0832887)
 
-[node name="Nemico3" type="Node3D" parent="Mani" unique_id=1716187338 instance=ExtResource("2_xa305")]
+[node name="Nemico3" parent="Mani" unique_id=1716187338 instance=ExtResource("2_xa305")]
 transform = Transform3D(-0.7361217, -0.12559605, 0.40601787, 0, 0.81203604, 0.25119218, -0.42499986, 0.21753883, -0.7032439, -0.55, 0, 6.952628)
 
-[node name="Nemico4" type="Node3D" parent="Mani" unique_id=503982784 instance=ExtResource("3_5r3n7")]
+[node name="Nemico4" parent="Mani" unique_id=503982784 instance=ExtResource("3_5r3n7")]
 transform = Transform3D(-0.29071712, -0.23604344, 0.76306427, 0, 0.81203604, 0.25119218, -0.7987387, 0.08591279, -0.27773267, -1.0336618, 0, 6.376222)
 
-[node name="Nemico5" type="Node3D" parent="Mani" unique_id=66021702 instance=ExtResource("4_rtq1p")]
+[node name="Nemico5" parent="Mani" unique_id=66021702 instance=ExtResource("4_rtq1p")]
 transform = Transform3D(0.29071712, -0.23604344, 0.76306427, 0, 0.81203604, 0.25119218, -0.7987387, -0.085912794, 0.2777327, -1.0336618, 0, 5.623778)
 
-[node name="Nemico6" type="Node3D" parent="Mani" unique_id=691003704 instance=ExtResource("2_xa305")]
+[node name="Nemico6" parent="Mani" unique_id=691003704 instance=ExtResource("2_xa305")]
 transform = Transform3D(0.73612165, -0.12559608, 0.40601796, 0, 0.81203604, 0.25119218, -0.42499992, -0.21753883, 0.7032439, -0.55, 0, 5.047372)
 
-[node name="Nemico7" type="Node3D" parent="Mani" unique_id=962853019 instance=ExtResource("3_5r3n7")]
+[node name="Nemico7" parent="Mani" unique_id=962853019 instance=ExtResource("3_5r3n7")]
 transform = Transform3D(0.8370866, 0.043619063, -0.14100857, 0, 0.81203604, 0.25119218, 0.14760095, -0.24737601, 0.79969937, 0.191013, 0, 4.9167113)
 
-[node name="Nemico8" type="Node3D" parent="Mani" unique_id=930398856 instance=ExtResource("4_rtq1p")]
+[node name="Nemico8" parent="Mani" unique_id=930398856 instance=ExtResource("4_rtq1p")]
 transform = Transform3D(0.54636955, 0.19242437, -0.62205565, 0, 0.81203604, 0.25119218, 0.65113777, -0.16146325, 0.5219668, 0.84264886, 0, 5.2929335)
 
 [node name="Eroe" type="Node3D" parent="." unique_id=23370855]
 transform = Transform3D(0.85, 0, 0, 0, 0.85, 0, 0, 0, 0.85, 0, 0, 6)
 
-[node name="Corpo" type="Node3D" parent="Eroe" unique_id=1723467867 instance=ExtResource("6_vxnp1")]
+[node name="Corpo" parent="Eroe" unique_id=1723467867 instance=ExtResource("6_vxnp1")]
 
-[node name="Figura" type="Node3D" parent="." unique_id=75317270 instance=ExtResource("7_4qfgf")]
+[node name="Figura" parent="." unique_id=75317270 instance=ExtResource("7_4qfgf")]
 transform = Transform3D(1.0909858, 0, 0.36366192, 0, 1.15, 0, -0.36366192, 0, 1.0909858, 0, 5.45, 3.4)
 
 [node name="Mira" type="Marker3D" parent="." unique_id=13950492]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0.25, 1.75, 5.1)
 
 [node name="Punta" type="Marker3D" parent="." unique_id=528989842]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0.35354143, 6.071, 3.4276178)
 
 [node name="Corda" type="Node3D" parent="." unique_id=2047784269]
 
 [node name="Uncino" type="Node3D" parent="." unique_id=1930988783]
+transform = Transform3D(0, 0, 1.8, 0, -1.8, 0, 1.8, 0, 0, 0.35354143, 6.071, 3.4276178)
 
 [node name="Fusto" type="MeshInstance3D" parent="Uncino" unique_id=1308884866]
 transform = Transform3D(-1, 0, 0, 0, 1, 0, 0, 0, -1, 0, 0.125, 0)
@@ -1015,10 +1017,8 @@ light_energy = 0.0
 
 [node name="Anteprima" type="Node3D" parent="." unique_id=2045728327]
 
-[node name="Fienile" type="Node3D" parent="Anteprima" unique_id=467399004 instance=ExtResource("8_2gvao")]
+[node name="Fienile" parent="Anteprima" unique_id=467399004 instance=ExtResource("8_2gvao")]
 transform = Transform3D(0.049436156, 0, -0.9987773, 0, 1, 0, 0.9987773, 0, 0.049436156, 0, 0, 0)
-metadata/cols = [["b", Vector2(0, 0), Vector2(3.7, 2.6), 0.0]]
-metadata/lamps = []
 
 [node name="Terra" type="MeshInstance3D" parent="Anteprima" unique_id=1662175558]
 material_override = SubResource("StandardMaterial3D_4h5mr")

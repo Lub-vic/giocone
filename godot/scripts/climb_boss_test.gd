@@ -87,7 +87,7 @@ func _run() -> void:
 	b.target = Vector2(b.p["x"], b.p["z"])
 	b._go("slam_tel")
 	run_for(r, ClimbBoss.SLAM_TEL + 0.2)
-	check(has_event(r, "boss_fulmine", 1) and has_event(r, "male", 34), "chi resta nel cerchio viene folgorato")
+	check(has_event(r, "boss_fulmine", 1) and has_event(r, "male", ClimbBoss.HIT_SLAM), "chi resta nel cerchio viene folgorato")
 	r.events.clear()
 	r.h["inv"] = 0.0
 	b.chain = 0
@@ -125,7 +125,7 @@ func _run() -> void:
 			b.p["y"] = float(row[1])
 			b.p["vy"] = 0.0
 			b.step(1.0 / 60.0, still())
-			if has_event(r, "male", 30):
+			if has_event(r, "male", ClimbBoss.HIT_SWEEP):
 				hit = true
 				break
 		check(hit == bool(row[2]), "il pendolo " + ("prende chi sta nella fascia" if row[2] else ("non prende fuori dalla fascia" if float(row[0]) > 0.0 else "si salta")))
@@ -141,7 +141,7 @@ func _run() -> void:
 		b.p["y"] = 20.0 if high else 0.0
 		r.h["inv"] = 0.0
 		b._waves(0.065)
-		check(has_event(r, "male", 25) != high, "l'onda " + ("si salta" if high else "presa a terra ferisce"))
+		check(has_event(r, "male", ClimbBoss.HIT_WAVE) != high, "l'onda " + ("si salta" if high else "presa a terra ferisce"))
 	b.p["y"] = 0.0
 	b.waves.clear()
 	r.events.clear()
@@ -184,12 +184,12 @@ func _run() -> void:
 	check(b.state == "slam_tel" and not b.combo_sweep, "il pendolo della combinazione si concatena al fulmine")
 	check(ClimbBoss.SLAM_TEL / b._speed() >= 0.85, "il fulmine lascia almeno 0,85 secondi di avviso")
 
-	# rintocco di fase 2: quattro onde, ultima piu' veloce e ben segnalata
+	# rintocco di fase 2: da quattro a cinque onde (a caso), ultima piu' veloce e ben segnalata
 	b.phase = 2
 	b.fury_pending = false
 	b._go("toll_tel")
 	run_for(r, ClimbBoss.TOLL_TEL / b._speed() + 0.05)
-	check(b.waves.size() == 4, "il rintocco di fase 2 crea quattro onde")
+	check(b.waves.size() >= 4 and b.waves.size() <= 5, "il rintocco di fase 2 crea quattro o cinque onde")
 	var fast_wave: Dictionary = b.waves[b.waves.size() - 1]
 	var previous_wave: Dictionary = b.waves[b.waves.size() - 2]
 	check(is_equal_approx(float(fast_wave["speed"]), ClimbBoss.FURY_WAVE_SPEED) and float(fast_wave["delay"]) - float(previous_wave["delay"]) >= ClimbBoss.FURY_WAVE_GAP - 0.001, "l'ultima onda e' piu' veloce e distaccata")

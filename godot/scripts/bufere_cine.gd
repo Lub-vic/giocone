@@ -137,6 +137,7 @@ func _luce_figure() -> void:
 ## chiamata dalle tracce della regia
 func suono(nome: String) -> void:
 	if gm == null:
+		load("res://scripts/suono_prova.gd").suona(self, nome, ($Regia as AnimationPlayer).current_animation_position)
 		return
 	if nome == "uemando":      # il grido: il file audio/sfx/uemando.* se c'e', altrimenti il ruggito
 		gm.snd2(nome, "roar")

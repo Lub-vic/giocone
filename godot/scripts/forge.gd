@@ -214,8 +214,8 @@ static func _make_junk(v: Array) -> Dictionary:
 	var j: Dictionary = Chrono.JUNK[id]
 	var need: int = Chrono.forge_tier(id)
 	if Chrono.story_tier < need:
-		var when: String = ["", "DOPO L'ASSALTO AL FIENILE", "DOPO LA RADURA DELL'UFO", "DOPO IL PRIMO CUSTODE"][need]
-		return {"cost": {}, "lines": [str(j["n"]), "NON SAI ANCORA TRASFORMARLO", "SI SBLOCCA " + when], "item": {}, "err": "SI SBLOCCA " + when}
+		# niente anticipazioni su quando o come: solo che per ora non si sa
+		return {"cost": {}, "lines": [str(j["n"]), "NON SAI ANCORA COME USARLO"], "item": {}, "err": "NON SAI ANCORA COME USARLO"}
 	var o: Dictionary = j["out"]
 	var lines: Array = ["%s -> %s" % [j["n"], str(o.get("nm", o.get("n", ""))).to_upper()]]
 	var it := {}

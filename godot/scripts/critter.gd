@@ -26,6 +26,7 @@ var air := 0.0
 var gone_t := 0.0
 var flash := 0.0
 var radius := 3.0
+var flee_sound := "page"      # suono quando si alza in volo (i corvi del fienile ne hanno uno loro)
 
 
 func setup(m, k: String, pos: Vector2, tint := Color.WHITE) -> void:
@@ -128,7 +129,7 @@ func _bird(dt: float, dist: float, pl: Vector2) -> void:
 	if dist < float(d["flee"]):
 		state = "flee"
 		vel = (position - pl).normalized() * 55.0
-		main.snd("page")
+		main.snd2(flee_sound, "page")
 		return
 	st_t -= dt
 	if st_t <= 0.0:

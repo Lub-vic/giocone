@@ -50,7 +50,10 @@ const SWEEP_LOW := 8.0          # sotto questa quota le gambe prendono: si salta
 # il rintocco e la scarica
 const TOLL_TEL := 1.0
 const TOLL_TIME := 0.5
-const OPEN_TIME := 4.3
+const OPEN_TIME := 3.9           # la finestra per colpire (era 4,3)
+const HIT_SLAM := 38            # danno in percentuale (erano 34, 30, 25)
+const HIT_SWEEP := 34
+const HIT_WAVE := 28
 const LOWER := 46.0             # di quanto si cala sulle catene per suonare
 const WAVE_SPEED := 122.0
 const WAVE_FROM := Vector2(0.0, -66.0)
@@ -107,6 +110,8 @@ var chain := 0                  # attacchi ancora da fare di fila
 var tel_time := SWEEP_TEL       # l'avviso del pendolo cambia ogni volta: il salto non si impara a memoria
 var since_toll := 0
 var last_kind := ""
+var toll_gap := 2               # dopo quante mosse torna il rintocco: cambia ogni volta, cosi' la finestra non arriva a ritmo fisso
+var chain_gap := CHAIN_GAP      # la pausa fra due fulmini di fila, a caso
 var hero_vel := Vector2.ZERO
 var got_bolt := false
 var strikes: Array = []         # fulmini appena caduti, per la vista: [x, y, z, eta']
@@ -146,6 +151,8 @@ func reset() -> void:
 	got_bolt = false
 	chain = 0
 	since_toll = 0
+	toll_gap = 2
+	chain_gap = CHAIN_GAP
 	last_kind = ""
 	hero_vel = Vector2.ZERO
 	p = {"x": START.x, "z": START.y, "y": 0.0, "vy": 0.0, "face": 1.0, "walk": 0.0, "moving": false, "cast": 0.0, "cd": 0.0,
@@ -351,15 +358,16 @@ func step(dt: float, inp: Dictionary, vitals = null) -> void:
 			if state_t >= SLAM_FALL:
 				_strike(Vector3(target.x, 0.0, target.y), true)
 				if Vector2(p["x"], p["z"]).distance_to(target) < SLAM_RADIUS and float(p["y"]) < 14.0:
-					_hurt_hero(34)
+					_hurt_hero(HIT_SLAM)
 				if chain > 0:
 					chain -= 1
+					chain_gap = rng_range(0.2, 0.5)
 					_go("stuck")
 				else:
 					_after_attack(0.45 if last_kind == "sweep_bolt" else 0.4)
 		"stuck":      # fra un fulmine e l'altro
 			_settle(dt)
-			if state_t >= CHAIN_GAP:
+			if state_t >= chain_gap:
 				target = Vector2(p["x"], p["z"])
 				_go("slam_tel")
 				_emit("boss_carica", target.x, target.y)
@@ -380,7 +388,7 @@ func step(dt: float, inp: Dictionary, vitals = null) -> void:
 			var fz := feet_z()
 			if not swept and absf(float(p["x"]) - band_x) < BAND_W and absf(float(p["z"]) - fz) < FEET_HIT and float(p["y"]) < SWEEP_LOW and float(p["dash"]) <= 0.0:
 				swept = true
-				_hurt_hero(30)
+				_hurt_hero(HIT_SWEEP)
 			if k >= 1.0:
 				swing_v = 0.0
 				if combo_sweep:
@@ -399,9 +407,11 @@ func step(dt: float, inp: Dictionary, vitals = null) -> void:
 				# onde a distanze sempre diverse, ma mai tali da arrivare mentre si sta ancora ricadendo: ognuna ha il suo salto
 				waves = [{"r": 0.0, "delay": 0.1, "hit": false, "speed": 1.0, "warned": false}]
 				var after := 0.1
-				for i3 in (2 if phase == 1 else 3):
-					after += rng_range(0.9, 1.22)
-					var fast := phase == 2 and i3 == 2
+				# quante onde e a che distanza una dall'altra cambia a ogni rintocco (sempre col tempo di ricadere)
+				var extra := (2 if rng_range(0.0, 1.0) < 0.55 else 3) if phase == 1 else (3 if rng_range(0.0, 1.0) < 0.5 else 4)
+				for i3 in extra:
+					after += rng_range(0.9, 1.45)
+					var fast := phase == 2 and i3 == extra - 1
 					if fast:
 						after = maxf(after, float(waves[waves.size() - 1]["delay"]) + FURY_WAVE_GAP)
 					waves.append({"r": 0.0, "delay": after, "hit": false, "speed": FURY_WAVE_SPEED if fast else 1.0, "warned": false})
@@ -459,7 +469,7 @@ func _after_attack(pause: float) -> void:
 		_start_fury()
 		return
 	_go("idle")
-	cool = pause / _speed()
+	cool = pause * rng_range(0.6, 2.2) / _speed()      # a volte l'attacco dopo arriva quasi subito, a volte si respira
 
 
 ## a caso, ma il rintocco (l'unica occasione di colpire) torna almeno ogni tre mosse e non si ripete subito
@@ -471,12 +481,12 @@ func _choose() -> void:
 		force_combo = false
 	else:
 		if phase == 1:
-			kind = "slam" if roll < 0.45 else ("sweep" if roll < 0.78 else "toll")
+			kind = "slam" if roll < 0.40 else ("sweep" if roll < 0.66 else ("sweep_bolt" if roll < 0.78 and pattern >= 3 else "toll"))
 		else:
-			kind = "slam" if roll < 0.35 else ("sweep_bolt" if roll < 0.70 else "toll")
+			kind = "slam" if roll < 0.30 else ("sweep" if roll < 0.40 else ("sweep_bolt" if roll < 0.75 else "toll"))
 		if pattern == 0:
 			kind = "slam"
-		elif since_toll >= 2 and last_kind != "toll":
+		elif since_toll >= toll_gap and last_kind != "toll":
 			kind = "toll"
 		elif kind == "toll" and last_kind == "toll":
 			kind = "sweep" if phase == 1 else "slam"
@@ -485,16 +495,20 @@ func _choose() -> void:
 	pattern += 1
 	last_kind = kind
 	since_toll = 0 if kind == "toll" else since_toll + 1
+	if kind == "toll":
+		toll_gap = r.rng.randi_range(2, 3) if phase == 1 else r.rng.randi_range(2, 4)
 	chain = 0
 	combo_sweep = kind == "sweep_bolt"
 	match kind:
 		"slam":
-			chain = 2 if phase == 2 else (1 if r.rng.randf() < 0.5 else 0)
+			var dice: float = r.rng.randf()
+			chain = (2 if dice < 0.5 else 3) if phase == 2 else (0 if dice < 0.35 else (1 if dice < 0.75 else 2))
 			target = Vector2(p["x"], p["z"])
 			_go("slam_tel")
 			_emit("boss_carica", target.x, target.y)
 		"sweep", "sweep_bolt":
-			band_x = clampf(float(p["x"]) + rng_range(-10.0, 10.0), LEFT + BAND_W * 0.5, RIGHT - BAND_W * 0.5)
+			# la fascia anticipa dove l'eroe sta andando (e un po' a caso), non solo dov'e'
+			band_x = clampf(float(p["x"]) + hero_vel.x * rng_range(0.3, 0.7) + rng_range(-10.0, 10.0), LEFT + BAND_W * 0.5, RIGHT - BAND_W * 0.5)
 			if kind == "sweep_bolt":
 				tel_time = COMBO_FIRST_TEL if combo_first else COMBO_TEL
 				combo_first = false
@@ -519,7 +533,7 @@ func _waves(dt: float) -> void:
 		w["r"] = float(w["r"]) + WAVE_SPEED * _speed() * wave_speed * dt
 		if not bool(w["hit"]) and absf(Vector2(p["x"], p["z"]).distance_to(WAVE_FROM) - float(w["r"])) < 6.0 and float(p["y"]) < 9.0 and float(p["dash"]) <= 0.0:
 			w["hit"] = true
-			_hurt_hero(25)
+			_hurt_hero(HIT_WAVE)
 	waves = waves.filter(func(w2): return float(w2["r"]) < 200.0)
 
 

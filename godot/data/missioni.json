@@ -15,8 +15,19 @@
 	},
 	"radura": { "minuto": 60, "minimo_dopo_fienile_minuti": 22, "preavviso_prima_minuti": 3, "campana_dopo_secondi": 60 },
 	"distanza_minima_fra_momenti_secondi": 90,
+	"corvi_fienile": { "quanti": 7, "distanza_celle": 9.0 },
+	"carro_rovesciato": { "minuto": 2, "distanza_celle": 20.0 },
+	"battute": {
+		"_nota": "Le battute fisse del contadino al fienile e della campana. %d e' il numero calcolato dal gioco.",
+		"fienile_arrivo": { "chi": "IL CONTADINO", "testo": "AIUTO! I MOSTRI VANNO VERSO IL FIENILE, APPENA FUORI DAL VILLAGGIO. SE DISTRUGGONO LE SCORTE NON AVREMO CIBO PER L'INVERNO. SEGUI LA FRECCIA!" },
+		"fienile_pausa": { "chi": "IL CONTADINO", "testo": "SI SONO FERMATI! BEVI QUALCOSA, IO INCHIODO LE ASSI. TORNERANNO PIU' GROSSI." },
+		"fienile_fuoco": { "chi": "IL CONTADINO", "testo": "IL FUOCO! SUL LATO DEL FIENILE! CORRI ALLE FIAMME E RESTACI ACCANTO FINCHE' NON SI SPENGONO!" },
+		"fienile_perso": { "chi": "IL CONTADINO", "testo": "HANNO PORTATO VIA TUTTO... NO, ASPETTA: C'E' ANCORA IL SECONDO GRANAIO. TORNA AL FIENILE QUANDO SEI PRONTO." },
+		"fienile_salvo": { "chi": "IL CONTADINO", "testo": "ABBIAMO SALVATO %d PARTI SU CENTO. GUARDA SOPRA IL FUMO... CHE COSA SONO QUELLE LUCI?" },
+		"campana": { "chi": "UNA VOCE LONTANA", "testo": "LA CAMPANA DEI CONDANNATI SUONA DA SOLA, A NORD DEL VILLAGGIO." }
+	},
 	"momenti": [
-		{ "id": "ferito", "fase": "liberazione", "minuto": 3, "tipo": "messaggero",
+		{ "id": "ferito", "fase": "liberazione", "minuto": 2, "tipo": "messaggero",
 			"chi": "UN FERITO", "testo": "IL CARRO SI E' ROVESCIATO SULLA STRADA... SONO ARRIVATI IN TANTI. PRIMA LE STRADE, POI LA PIAZZA. IL FALO' E' LA' IN MEZZO." },
 		{ "id": "diario", "fase": "scorte", "minuto": 14, "tipo": "messaggero",
 			"chi": "L'ANZIANO", "testo": "NELLE CASE VUOTE C'E' ANCORA CHI SCRIVEVA UN DIARIO. CERCA LE PAGINE: DICONO COME COMINCIO' L'ULTIMA VOLTA." },

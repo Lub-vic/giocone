@@ -1066,6 +1066,8 @@ func try_parry(e: Enemy) -> bool:
 
 
 func hurt(d: float, dir: Vector2, slow := 0.0) -> void:
+	if main.debug_god:
+		return
 	if inv > 0.0 or main.state != "play":
 		if main.state == "play" and dash_t > 0.0 and riposta_cd <= 0.0:
 			main.riposta()
@@ -1107,6 +1109,8 @@ func hurt(d: float, dir: Vector2, slow := 0.0) -> void:
 
 ## danno continuo (nube velenosa): non da' invulnerabilita' ne' contraccolpo
 func dot(d: float, slow := 0.0) -> void:
+	if main.debug_god:
+		return
 	if main.state != "play" or dash_t > 0.0:
 		return
 	d *= max(0.3, 1.0 - 0.05 * r("armor") - 0.006 * a("fed"))

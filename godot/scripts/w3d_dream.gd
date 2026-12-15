@@ -221,6 +221,8 @@ func _build_set() -> void:
 			var m: StandardMaterial3D = (n as MeshInstance3D).material_override.duplicate()
 			(n as MeshInstance3D).material_override = m
 			glow_mats.append([m, m.albedo_color])
+	if level >= 3:      # dal terzo messaggio, davanti alla porta, a terra, il quadrante bruciato della radura
+		_burnt_dial()
 	var rng := RandomNumberGenerator.new()
 	rng.seed = 1985
 	for i in 6:      # (le stesse estrazioni di prima: il fumo resta com'era)
@@ -232,6 +234,33 @@ func _build_set() -> void:
 		var sm := _soft(root, p, Vector2.ONE * rng.randf_range(0.45, 0.95), col, bright)
 		smoke_mats.append([sm, col])
 		smoke.append([root.get_child(root.get_child_count() - 1), p, rng.randf_range(0.0, TAU)])
+
+
+## il quadrante bruciato (lo stesso che resta nel mondo dopo la radura: terra annerita, tacche e lancette ferme che
+## brillano appena). Sta sul terreno davanti al portone: la ripresa e' sempre la stessa, cosi' chi gioca lo riconosce.
+func _burnt_dial() -> void:
+	var dial := Node3D.new()
+	dial.name = "Quadrante"
+	dial.position = Vector3(0.0, 0.02, 1.7)
+	root.add_child(dial)
+	var char_col := _paint(Color(0.02, 0.015, 0.015))
+	var glow := _paint(Color(0.55, 0.9, 1.0, 0.55), true)
+	var disc := MeshInstance3D.new()
+	var cyl := CylinderMesh.new()
+	cyl.top_radius = 1.05
+	cyl.bottom_radius = 1.05
+	cyl.height = 0.01
+	cyl.radial_segments = 28
+	disc.mesh = cyl
+	disc.material_override = char_col
+	disc.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	dial.add_child(disc)
+	for i in 48:
+		var a := TAU * i / 48.0
+		var long := 0.2 if i % 4 == 0 else 0.1
+		_box(dial, Vector3(cos(a) * 0.92, 0.012, sin(a) * 0.92), Vector3(long, 0.004, 0.035), glow if i % 2 == 0 else char_col, Vector3(0.0, -a, 0.0))
+	_box(dial, Vector3(0.25, 0.013, -0.16), Vector3(0.62, 0.004, 0.05), glow, Vector3(0.0, 0.6, 0.0))
+	_box(dial, Vector3(-0.14, 0.013, -0.12), Vector3(0.4, 0.004, 0.06), glow, Vector3(0.0, 2.4, 0.0))
 
 
 ## i punti verso cui guarda la camera (le ancore della scena, Marker3D in "Ancore")

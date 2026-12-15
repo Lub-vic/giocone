@@ -10,7 +10,7 @@ const FLAG := "rampino_visto"
 const TRATTI := 28           # pezzi della corda
 const QUANDO := 0.4         # da che punto dell'assalto puo' succedere: quando Kilgore sta per essere sopraffatto
 const TARDI := 0.8          # se non e' mai stato in pericolo, basta che abbia dei nemici addosso
-const VICINO := 28.0        # celle dal fienile: la scena parte solo se si e' li' a difenderlo
+const VICINO := 11.0        # celle dal fienile: la scena e' girata li' (Kilgore vi viene portato dal rampino): parte solo se si e' a difenderlo da vicino
 
 ## quanta corda fa roteare (0: non rotea) e a che angolo e' l'uncino
 @export_range(0.0, 1.0) var roteo := 0.0

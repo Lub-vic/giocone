@@ -124,10 +124,10 @@ static func active(m, dt: float, near: bool) -> void:
 		m.clear_horde()
 		m.player.hp = minf(m.player.max_hp, m.player.hp + m.player.max_hp * 0.25)
 		f[STORES] = mini(int(f[STORES_MAX]), stores(m) + 10)
-		Story.say_line(m, "IL CONTADINO", "SI SONO FERMATI! BEVI QUALCOSA, IO INCHIODO LE ASSI. TORNERANNO PIU' GROSSI.")
+		Story.say_key(m, "fienile_pausa")
 	if now_wave >= 4 and int(f.get(FIRE, 0)) == 0:
 		f[FIRE] = 1
-		Story.say_line(m, "IL CONTADINO", "IL FUOCO! SUL LATO DEL FIENILE! CORRI ALLE FIAMME E RESTACI ACCANTO FINCHE' NON SI SPENGONO!")
+		Story.say_key(m, "fienile_fuoco")
 	if int(f.get(FIRE, 0)) == 1:
 		if (m.player.position / 16.0).distance_to(fire_pos(m)) < 3.5:
 			dousing += dt
@@ -209,7 +209,7 @@ static func fail(m) -> void:
 	prepare(m)
 	f[RETRY] = true
 	f[Story.BARN_ASSAULT] = "march"
-	Story.say_line(m, "IL CONTADINO", "HANNO PORTATO VIA TUTTO... NO, ASPETTA: C'E' ANCORA IL SECONDO GRANAIO. TORNA AL FIENILE QUANDO SEI PRONTO.")
+	Story.say_key(m, "fienile_perso")
 	m.save_game()
 
 
@@ -236,7 +236,7 @@ static func reward(m) -> void:
 	m.player.add_souls(souls)
 	m.add_item("arrosto", 1 + int(share >= 0.5) + int(share >= 0.85))
 	Story.flags(m).erase(RETRY)
-	Story.say_line(m, "IL CONTADINO", "ABBIAMO SALVATO %d PARTI SU CENTO. GUARDA SOPRA IL FUMO... CHE COSA SONO QUELLE LUCI?" % roundi(share * 100.0))
+	Story.say_key(m, "fienile_salvo", [roundi(share * 100.0)])
 
 
 ## chi arriva in ogni ondata

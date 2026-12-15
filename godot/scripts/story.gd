@@ -345,7 +345,8 @@ static func _start_barn_assault(m, p) -> void:
 	if p != null and is_instance_valid(p):
 		StoryBeats.leaving = p      # resta in vista finche' si parla
 	barn_runner = null
-	m.dlg = {"head": "IL CONTADINO", "text": "AIUTO! I MOSTRI VANNO VERSO IL FIENILE, APPENA FUORI DAL VILLAGGIO. SE DISTRUGGONO LE SCORTE NON AVREMO CIBO PER L'INVERNO. SEGUI LA FRECCIA!", "opts": ["..."], "sel": 0, "qs": "story", "qid": ""}
+	var arrivo := StoryClock.battuta("fienile_arrivo", "IL CONTADINO", "...")
+	m.dlg = {"head": arrivo[0], "text": arrivo[1], "opts": ["..."], "sel": 0, "qs": "story", "qid": ""}
 	m.state = "dialog"
 	m.save_game()
 
@@ -429,6 +430,8 @@ static func _barn_update(m, dt: float) -> void:
 			return
 		if m.state == "play":
 			barn_wait += dt
+		if StoryClock.on(m) and m.barn_pos.x >= 0.0 and StoryClock.warn(m, "fienile"):
+			_crows_on_barn(m)      # preavviso: corvi attorno al fienile, che si alzano se ci si avvicina
 		if StoryClock.on(m):      # finiti i preparativi il contadino arriva subito (solo, non nel mezzo di un guaio)
 			if not StoryClock.ready(m, "fienile", 0.0):
 				return
@@ -790,11 +793,17 @@ static func _bell_update(m) -> void:
 		f["campana_suonata"] = true
 		m.snd2("campana_radura", "roar")
 		m.shake(4.0)
-		say_line(m, "UNA VOCE LONTANA", "LA CAMPANA DEI CONDANNATI SUONA DA SOLA, A NORD DEL VILLAGGIO.")
+		say_key(m, "campana")
 
 
 static func say_line(m, who: String, text: String) -> void:
 	StoryBeats.speak(m, who, text)
+
+
+## una battuta fissa del copione (data/missioni.json); args riempie i %d del testo
+static func say_key(m, key: String, args: Array = []) -> void:
+	var b := StoryClock.battuta(key, "...", "...")
+	say_line(m, str(b[0]), str(b[1]) % args if not args.is_empty() else str(b[1]))
 
 
 ## invasione, apparecchio da recuperare o assalto al fienile: tutto il resto aspetta
@@ -857,3 +866,20 @@ static func objective(m) -> String:
 
 static func elder_line(m) -> String:
 	return "L'ANZIANO (SPAVENTATO): SONO ENTRATI DURANTE LA NOTTE! LIBERA IL VILLAGGIO E IL FALO' TORNERA' A BRUCIARE"
+
+
+## il preavviso del fienile: uccelli neri posati attorno ai muri. Sono vere creature del mondo (fuggono se ci si
+## avvicina, e anche di notte restano visibili)
+static func _crows_on_barn(m) -> void:
+	var n := int(StoryClock.cfg("corvi_fienile", "quanti", 7.0))
+	var radius := StoryClock.cfg("corvi_fienile", "distanza_celle", 9.0) * 16.0
+	var center: Vector2 = (m.barn_pos as Vector2) * 16.0
+	for i in n:
+		var a := TAU * (float(i) + randf_range(-0.3, 0.3)) / float(n)
+		var cr := Critter.new()
+		cr.setup(m, "bird", center + Vector2.from_angle(a) * (radius + randf_range(-10.0, 10.0)), Color(0.55, 0.55, 0.6))
+		cr.d = (Critter.KINDS["bird"] as Dictionary).duplicate()
+		cr.d["night"] = true
+		cr.flee_sound = "corvi_fienile_volo"
+		m.ents.add_child(cr)
+		m.critters.append(cr)

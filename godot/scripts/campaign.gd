@@ -932,16 +932,27 @@ static func grapple_gate(m, p: Prop, gate_x: float) -> bool:
 	if land.x < 0:
 		return false
 	grappling = true
-	m.snd("laser")
+	m.snd2("rampino_lancio", "laser")
 	m.player.inv = 2.0
 	var to: Vector2 = m.cell_pos(land)
+	var from: Vector2 = m.player.position
+	rope = {"from": from, "to": to, "t": 0.0}
 	var tw: Tween = m.create_tween()
-	tw.tween_property(m.player, "position", to, 0.7).set_trans(Tween.TRANS_QUAD).set_ease(Tween.EASE_IN_OUT)
+	tw.tween_method(func(t: float) -> void:
+		rope["t"] = t
+		m.player.position = from.lerp(to, smoothstep(0.3, 0.85, t)), 0.0, 1.0, GRAPPLE_TIME)
 	tw.tween_callback(func():
 		grappling = false
+		rope = {}
 		m.shake(3.0)
-		m.snd("slam"))
+		m.snd2("rampino_arrivo", "slam"))
 	return true
+
+
+## la fune del rampino: l'uncino parte (0-0,25), poi la fune si tende e tira l'eroe (0,3-0,85), infine si riavvolge.
+## La disegna W3DStoryMarks leggendo "rope" ("t" = avanzamento 0..1)
+const GRAPPLE_TIME := 1.25
+static var rope: Dictionary = {}
 
 
 # ------------------------------------------------------------------ segni nel mondo

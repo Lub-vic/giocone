@@ -710,14 +710,14 @@ func _edge_markers() -> void:
 	for tg in main.obj_targets():
 		if n >= (int(Story.INV_FEW) if tg.get("inv", false) else 3):
 			break
-		_edge_arrow(tg["p"] as Vector2, tg["c"] as Color)
+		_edge_arrow(tg["p"] as Vector2, tg["c"] as Color, bool(tg.get("ufo", false)))
 		n += 1
 	if main.area == "world" and main.ev_chest != null:
 		_edge_arrow(main.ev_pos, Color(0.4, 0.9, 1.0))
 
 
 ## freccia sul bordo dello schermo verso un bersaglio fuori inquadratura, con la distanza in celle
-func _edge_arrow(wp: Vector2, col: Color) -> void:
+func _edge_arrow(wp: Vector2, col: Color, ufo := false) -> void:
 	var sp: Vector2 = main.get_canvas_transform() * wp
 	var inner := Rect2(10, 10, size.x - 20, size.y - 20)
 	if inner.has_point(sp):
@@ -742,13 +742,41 @@ func _edge_arrow(wp: Vector2, col: Color) -> void:
 	var b := pt + perp * 4.0 - dir * 3.0
 	var c := pt - perp * 4.0 - dir * 3.0
 	var pulse := 0.65 + 0.35 * sin(Time.get_ticks_msec() / 250.0)
-	draw_colored_polygon(PackedVector2Array([a + dir * 1.5, b + perp * 1.5, c - perp * 1.5]), OUTLINE)
-	draw_colored_polygon(PackedVector2Array([a, b, c]), Color(col.r, col.g, col.b, pulse))
+	if ufo:
+		_edge_saucer(pt - dir * 10.0, pulse)      # l'ufo sospeso sulla radura: si riconosce anche da lontano
+	else:
+		draw_colored_polygon(PackedVector2Array([a + dir * 1.5, b + perp * 1.5, c - perp * 1.5]), OUTLINE)
+		draw_colored_polygon(PackedVector2Array([a, b, c]), Color(col.r, col.g, col.b, pulse))
 	var dist := int(wp.distance_to(main.player.position) / 16.0)
 	var lbl := "%d" % dist
 	var lp := pt - dir * 12.0 - Vector2(font.get_string_size(lbl, HORIZONTAL_ALIGNMENT_LEFT, -1, _fs(8)).x / 2.0, -3.0)
 	_txt(lbl, lp, Color(col.r, col.g, col.b, 0.9))
 
+
+## un disco volante con la cupola e la luce che pulsa, per l'ufo sospeso fuori inquadratura
+func _edge_saucer(c: Vector2, pulse: float) -> void:
+	var glow := Color(0.5, 0.88, 1.0)
+	var disc := PackedVector2Array()
+	var dome := PackedVector2Array()
+	for i in 14:
+		var ang := TAU * i / 14.0
+		disc.append(c + Vector2(cos(ang) * 11.0, sin(ang) * 3.6))
+		var up := PI + PI * i / 13.0
+		dome.append(c + Vector2(cos(up) * 5.0, sin(up) * 5.0 - 2.0))
+	var halo := PackedVector2Array()
+	for i in 14:
+		var ang2 := TAU * i / 14.0
+		halo.append(c + Vector2(cos(ang2) * 14.0, sin(ang2) * 6.4))
+	draw_colored_polygon(halo, Color(glow.r, glow.g, glow.b, 0.16 * pulse))
+	draw_colored_polygon(dome, OUTLINE)
+	draw_colored_polygon(disc, OUTLINE)
+	draw_colored_polygon(dome, Color(0.7, 0.95, 1.0, 0.9))
+	var body := PackedVector2Array()
+	for p in disc:
+		body.append(c + (p - c) * 0.82)
+	draw_colored_polygon(body, Color(0.62, 0.66, 0.78))
+	for k in 3:
+		draw_rect(Rect2(c.x - 6.0 + k * 5.0, c.y - 0.5, 2.0, 2.0), Color(glow.r, glow.g, glow.b, pulse))
 
 func _clock() -> void:
 	if main.area != "world":

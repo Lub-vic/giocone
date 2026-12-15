@@ -443,7 +443,22 @@ var tf := 0
 var world_ready := false            # il mondo aperto e' popolato: i blocchi si possono completare
 
 
+## una volta sola: la cartella dei dati si chiamava col nome vecchio del gioco; se quella di Temporama non ha ancora
+## salvataggio e impostazioni, ci si copiano i file (non le cache) da li', che resta intatta
+func _porta_dati_vecchi() -> void:
+	var nuova := OS.get_user_data_dir()
+	if FileAccess.file_exists(nuova.path_join("crypt_save.json")) or FileAccess.file_exists(nuova.path_join("settings.cfg")):
+		return
+	var vecchia := nuova.get_base_dir().path_join("Crypt of Embers")
+	var d := DirAccess.open(vecchia)
+	if d == null:
+		return
+	for f in d.get_files():
+		DirAccess.copy_absolute(vecchia.path_join(f), nuova.path_join(f))
+
+
 func _ready() -> void:
+	_porta_dati_vecchi()
 	Loc.initialize()
 	if OS.get_cmdline_user_args().has("--selftest"):
 		auto_doors = false      # la prova si sposta da sola e non deve entrare nelle case
@@ -489,6 +504,8 @@ func _ready() -> void:
 		DreamTest.run.call_deferred(self)
 	if OS.get_cmdline_user_args().has("--lucitest"):
 		load("res://scripts/luci_test.gd").run.call_deferred(self)
+	if OS.get_cmdline_user_args().has("--canetest"):
+		load("res://scripts/cane_test.gd").run.call_deferred(self)
 	if OS.get_cmdline_user_args().has("--cutscenebake"):
 		load("res://scripts/cutscene_bake.gd").run.call_deferred(self)
 
@@ -2597,6 +2614,7 @@ func _nemici_del_blocco(key: Vector2i, s0: int, _eager: bool) -> void:
 				nemici_scena["_on"] = true
 				print("NEMICI dalla scena di Godot: zone=", nemici_scena.size() - 1, " letti in ", Time.get_ticks_msec() - tn, " ms (file ", tl, " ms)")
 	if not nemici_scena.has("_on") or spawn_indexed > s0:
+		_dirada_gruppi(key, s0)
 		_paese_senza_mostri(s0)
 		return
 	spawns.resize(s0)
@@ -2604,7 +2622,51 @@ func _nemici_del_blocco(key: Vector2i, s0: int, _eager: bool) -> void:
 		var e2 := e.duplicate()
 		e2["fz"] = key
 		spawns.append(e2)
+	_dirada_gruppi(key, s0)
 	_paese_senza_mostri(s0)
+
+
+## MOMENTI DI RIPOSO: i nemici del mondo stavano troppo fitti, soprattutto vicino al villaggio. Dei gruppi nati in questo blocco
+## se ne tiene solo una parte (di piu' man mano che ci si allontana) e qualche blocco vicino resta del tutto libero.
+## Deterministico per mondo e blocco; i gruppi restano interi; i luoghi (POI) con un incarico non si toccano.
+const RIPOSO_GRUPPO := 7.0        # celle: i nemici a questa distanza fanno gruppo
+func _dirada_gruppi(key: Vector2i, s0: int) -> void:
+	if run_mode or spawn_indexed > s0 or spawns.size() - s0 < 2:
+		return
+	var home := Vector2(SEEDS[0])
+	var mid := (Vector2(key) + Vector2(0.5, 0.5)) * float(CH)
+	var dist := mid.distance_to(home)
+	var rng := RandomNumberGenerator.new()
+	rng.seed = hash([world_seed, key.x, key.y, "riposo"])
+	var tieni := 0.35 if dist < 50.0 else (0.55 if dist < 110.0 else 0.75)
+	var libero := dist < 110.0 and rng.randf() < 0.28      # un blocco intero senza nemici
+	# i gruppi: si unisce chi sta vicino al primo del gruppo
+	var gruppi: Array = []
+	for i in range(s0, spawns.size()):
+		var found := false
+		for g: Array in gruppi:
+			if (spawns[g[0]]["pos"] as Vector2).distance_to(spawns[i]["pos"]) / float(Game.TS) <= RIPOSO_GRUPPO:
+				g.append(i)
+				found = true
+				break
+		if not found:
+			gruppi.append([i])
+	var via := {}
+	for g: Array in gruppi:
+		var c := Vector2i((spawns[g[0]]["pos"] as Vector2) / float(Game.TS))
+		var intoccabile := false
+		for po: Dictionary in pois:
+			if Vector2(po["cell"] as Vector2i).distance_to(Vector2(c)) < 14.0:
+				intoccabile = true
+				break
+		if intoccabile:
+			continue
+		if libero or rng.randf() >= tieni:
+			for i: int in g:
+				via[i] = true
+	for i in range(spawns.size() - 1, s0 - 1, -1):
+		if via.has(i):
+			spawns.remove_at(i)
 
 
 ## nel paese sulle palafitte non nascono mostri
@@ -3711,6 +3773,8 @@ const DEBUG_FUNCTION_ACTIONS := [
 	["atto:a2_fulmine", "VAI ALLA TAPPA DELLA STORIA"],
 	["skip_prison", "SALTA LE CELLE (F5)"],
 	["clock:show", "OROLOGIO: CHE ORA E'"],
+	["clock:god", "INVINCIBILE: SI / NO"],
+	["clock:veloce", "TEMPO DI GIOCO x4: SI / NO"],
 	["clock:plus", "OROLOGIO: AVANTI DI 5 MINUTI"],
 	["clock:0.8", "OROLOGIO: PRIMA DEL RAPIMENTO (0:48)"],
 	["clock:8.5", "OROLOGIO: FINE DELLA SINGOLARITA' (8:30)"],
@@ -3733,6 +3797,7 @@ const DEBUG_FUNCTION_ACTIONS := [
 	["cine_svolta", "RIVEDI: LA DOMANDA DI KURT (FINE ATTO II)"],
 	["cine_loggia", "RIVEDI: TELEVISORE E STANZA ROSSA (TUTTA)"],
 	["cine_luci", "RIVEDI: LUCI SUL VILLAGGIO (INIZIO ATTO I)"],
+	["cine_cane", "RIVEDI: IL CANE E L'UOMO DELLA VETTA (TIRO IN PRIMA PERSONA)"],
 	["sogno:1", "SOGNO 1 (SOLO DISTURBO)"],
 	["sogno:2", "SOGNO 2"],
 	["sogno:3", "SOGNO 3"],
@@ -3828,6 +3893,8 @@ func journey_update() -> void:
 		if area == "world" and journey_step() >= JOURNEY_N:
 			Campaign.update(self, get_process_delta_time())
 		SvoltaCine.incontra(self)
+		if area == "world" and state == "play":
+			(load("res://scripts/cane_cine.gd") as GDScript).forse(self)
 		if persist.has(Cargo.KEY):
 			Cargo.place(self, get_process_delta_time())
 		if area != "world" and persist.has(Campaign.DEFENCE):
@@ -4146,6 +4213,11 @@ func _debug_activate_function(action: String) -> void:
 		if area == "world" and skin is W3DSkin:
 			LoggiaCine.play(self, 3, Callable(), true)
 		return
+	if action == "cine_cane":
+		state = "play"
+		if area == "world" and skin is W3DSkin:
+			(load("res://scripts/cane_cine.gd") as GDScript).play(self, Callable())
+		return
 	if action == "cine_luci":
 		state = "play"
 		if area == "world" and skin is W3DSkin:
@@ -4161,6 +4233,19 @@ func _debug_activate_function(action: String) -> void:
 		return
 	if action.begins_with("atto:"):
 		_debug_campaign(action.substr(5))
+		return
+	if action == "clock:god":
+		state = "play"
+		debug_god = not debug_god
+		if debug_god and player != null:
+			player.hp = player.max_hp
+		say("INVINCIBILE: " + ("SI" if debug_god else "NO"))
+		return
+	if action == "clock:veloce":
+		state = "play"
+		debug_speed = 1.0 if debug_speed > 1.0 else 4.0
+		Engine.time_scale = debug_speed
+		say("TEMPO DI GIOCO x%d" % int(debug_speed))
 		return
 	if action.begins_with("clock:"):
 		_debug_clock(action.substr(6))
@@ -7738,7 +7823,7 @@ func obj_targets() -> Array:
 				out.append({"p": cell_pos(SEEDS[0]), "c": gold, "n": "VILLAGGIO" if Story.is_done(self, W3DCine.FLAG) else "LUCI"})      # la freccia guida al villaggio invaso
 		elif jt != null:
 			if not (Story.barn_status(self) in ["march", "active", "final"]):      # il fienile ha gia' la sua freccia
-				out.append({"p": jt, "c": gold, "n": "OBIETTIVO"})
+				out.append({"p": jt, "c": gold, "n": "OBIETTIVO", "ufo": str(Missions.stage(self).get("id", "")) == "radura" and StoryClock.on(self)})
 		elif journey_step() >= JOURNEY_N and not Campaign.on(self):
 			var g := main_gate()
 			if g != "" and ENTR.has(g):
@@ -9250,8 +9335,16 @@ func enemy_died(e: Enemy) -> void:
 	e.queue_free()
 
 
+## modalita' debug (menu F2, gruppo STORIA E OROLOGIO): non si muore; il tempo di gioco puo' scorrere a x4
+var debug_god := false
+var debug_speed := 1.0
+
+
 func game_over(_win: bool) -> void:
 	if state == "dying":
+		return
+	if debug_god and not _win and player != null:
+		player.hp = player.max_hp      # modalita' debug: non si muore
 		return
 	if not _win and side_road == null and not side_scroll_active and ufo == null and Rewind.use(self):
 		return      # il riavvolgimento (premio del Falciatore) lo rimette in piedi qualche secondo prima

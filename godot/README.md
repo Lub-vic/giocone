@@ -13,7 +13,7 @@ La rete stradale collega biomi, ingressi, arene e POI nominati con sentieri seco
 ### Build Windows
 Da PowerShell nella root del repository:
 ```powershell
-$godot = Join-Path $env:LOCALAPPDATA 'Microsoft\WinGet\Packages\GodotEngine.GodotEngine_Microsoft.Winget.Source_8wekyb3d8bbwe\Godot_v4.7.2-stable_win64_console.exe'
+$godot = Join-Path $env:LOCALAPPDATA 'Programs\Godot_4.8-stable\Godot_v4.8-stable_win64_console.exe'
 & $godot --headless --path (Join-Path $PWD 'godot') --export-release 'Windows Desktop' (Join-Path $PWD 'build\Temporama.exe')
 ```
 

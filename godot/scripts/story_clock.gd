@@ -36,6 +36,16 @@ static func cfg(section: String, key: String, fallback := 0.0) -> float:
 	return float(d.get(key, fallback)) if d is Dictionary else fallback
 
 
+## una battuta fissa del copione (data/missioni.json, "battute"): [chi, testo]; se manca resta quella di riserva
+static func battuta(key: String, who: String, text: String) -> Array:
+	_load()
+	var all = data.get("battute", {})
+	var row = all.get(key, {}) if all is Dictionary else {}
+	if row is Dictionary:
+		return [str(row.get("chi", who)), str(row.get("testo", text))]
+	return [who, text]
+
+
 static func on(m) -> bool:
 	return not m.run_mode and (not m.testing or enforced)
 
@@ -126,13 +136,13 @@ static func _forget(m, id: String) -> void:
 
 
 ## un segnale nel mondo (suono e scossa, nessuna scritta), una volta sola
-static func _signal(m, key: String) -> bool:
+static func _signal(m, key: String, sound := "roar") -> bool:
 	var done: Array = m.persist.get(WARNED, [])
 	if done.has(key):
 		return false
 	done.append(key)
 	m.persist[WARNED] = done
-	m.snd("roar")
+	m.snd2(sound, "roar")      # un file con quel nome in audio/sfx lo sostituisce
 	m.shake(3.0)
 	return true
 
@@ -146,7 +156,7 @@ static func warn(m, id: String) -> bool:
 	var at := due_at(m, id)
 	if lead <= 0.0 or t < at - lead or t >= at:
 		return false
-	return _signal(m, id + ":preavviso")
+	return _signal(m, id + ":preavviso", "preavviso_" + id)
 
 
 ## salto di prova: porta l'orologio a un certo secondo della storia (la progressione non cambia)
