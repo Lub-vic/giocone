@@ -3332,9 +3332,9 @@ func rito_rect() -> Rect2i:
 	return Rect2i((SEEDS[2] as Vector2i) + RITO_OFF, RITO_FP)
 
 
-## dove si arriva: ai piedi della scalinata, sul piano
+## dove si arriva: davanti all'altare del libro, in cima alla scalinata
 func rito_cell() -> Vector2i:
-	return rito_rect().position + RITO_CIMA + Vector2i(0, 12)
+	return rito_rect().position + RITO_CIMA + Vector2i(0, 2)
 
 
 ## spiana il sito (come la cattedrale): niente alberi ne' macchie dove sorge la collina
@@ -3357,10 +3357,14 @@ func place_rito() -> void:
 		for y in RITO_FP.y:
 			for x in RITO_FP.x:
 				block.erase(c + Vector2i(x, y))
-		for y in range(-8, 9):
-			for x in range(-8, 9):
-				if Vector2(x, y).length() <= 7.5:
-					block[c + RITO_CIMA + Vector2i(x, y)] = true
+		# la collina si attraversa solo per la scalinata: i muri sono quelli del 3D (W3DLandmarks.RITO_MURI)
+		for y in range(-9, 22):
+			for x in range(-9, 9):
+				var centro := Vector2(x + 0.5, y + 0.5)
+				for muro: Rect2 in W3DLandmarks.RITO_MURI:
+					if muro.has_point(centro):
+						block[c + RITO_CIMA + Vector2i(x, y)] = true
+						break
 	else:
 		print("RITO: spazio occupato a ", c)
 

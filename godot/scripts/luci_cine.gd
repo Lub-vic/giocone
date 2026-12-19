@@ -86,7 +86,7 @@ func _process(dt: float) -> void:
 	($Quota/Camera as Camera3D).make_current()
 	if _pronta:
 		_t += dt
-		if _t > 1.5 and (Input.is_action_just_pressed("ui_cancel") or Input.is_action_just_pressed("ui_accept")):
+		if _t > 1.5 and CutSalta.chiesto():
 			_chiudi()
 
 

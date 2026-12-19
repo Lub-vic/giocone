@@ -65,7 +65,7 @@ func _process(dt: float) -> void:
 	($Rig/Camera as Camera3D).make_current()
 	if boss != null and boss._morte_scena:      # chiudendosi la frattura il mondo si ridisegna e il muro ricompare: via
 		boss._campo_libero()
-	if _t > 1.0 and (Input.is_action_just_pressed("ui_cancel") or Input.is_action_just_pressed("ui_accept")):
+	if _t > 1.0 and CutSalta.chiesto():
 		_salta()
 
 

@@ -3760,7 +3760,21 @@ func _elev_set(on: bool) -> void:
 func elev_at(cx: float, cz: float) -> float:
 	if not elev_ok or not world_on:
 		return 0.0
-	return _elev_raw(cx, cz)
+	var h := _elev_raw(cx, cz)
+	if gm.world_has_rito:      # la scalinata della collina del rito si sale davvero: la quota non e' quella del suolo piatto
+		var q := W3DLandmarks.rito_quota(cx - rito_c.x, cz - rito_c.y)
+		if q > h:
+			h = q
+	return h
+
+
+## la cima della collina del rito in coordinate 3D (cella d'angolo, come la posa la scena)
+var _rito_c := Vector2(1e9, 1e9)
+var rito_c: Vector2:
+	get:
+		if _rito_c.x > 1e8:
+			_rito_c = Vector2(gm.rito_rect().position + gm.RITO_CIMA) - world_off
+		return _rito_c
 
 
 ## la quota dalla mappa, anche mentre il mondo si sta ancora preparando
@@ -6547,15 +6561,17 @@ func _process_inner(dt: float) -> void:
 	if not world_on:
 		tilt_i = mini(tilt_i, 1)      # dentro case e sotterranei: dall'alto o al massimo il primo livello, mai di piu'
 	var in_conca := str(gm.area) == CosaBoss.AREA      # la conca della Cosa: sempre inclinata, come la vetta di Gigowatt
-	tilt_gradi = CosaBoss.CAMERA_GRADI if in_conca else 0.0      # quasi isometrica: bassa e con l'obiettivo stretto
-	fov_forzato = CosaBoss.CAMERA_FOV if in_conca else 0.0
+	var fcam := CosaBoss.fase_camera()
+	tilt_gradi = float(CosaBoss.CAMERA_GRADI_FASE[fcam]) if in_conca else 0.0      # quasi isometrica: bassa e con l'obiettivo stretto
+	fov_forzato = float(CosaBoss.CAMERA_FOV_FASE[fcam]) if in_conca else 0.0
 	if in_conca:
 		tilt_i = maxi(int(gm.settings.get("tilt", 0)), 2)
 	var colosso := (world_on or in_conca or str(gm.area) == "forge") and colosso_fuoco != Vector2.INF and gm.ufo == null and not fpv
 	_colosso_k = move_toward(_colosso_k, 1.0 if colosso else 0.0, dt * 0.6)
 	if colosso:
 		tilt_i = maxi(tilt_i, 2)
-		cam_off = cam_off.lerp((colosso_fuoco - gm.player.position) / 16.0 * 0.5 + Vector2(0, -2.0), 1.0 - exp(-dt * 2.0))      # il colosso e' alto: la camera guarda un po' piu' in la'
+		var lato := float(CosaBoss.CAMERA_LATO_FASE[fcam]) if in_conca else 0.0
+		cam_off = cam_off.lerp((colosso_fuoco - gm.player.position) / 16.0 * 0.5 + Vector2(lato, -2.0), 1.0 - exp(-dt * 2.0))      # il colosso e' alto: la camera guarda un po' piu' in la'
 	else:
 		cam_off = cam_off.lerp(Vector2.ZERO, 1.0 - exp(-dt * 2.0))
 	pos = ed.pos if (ed != null and ed.on) else gm.player.position / 16.0

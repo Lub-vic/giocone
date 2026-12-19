@@ -540,7 +540,11 @@ static func _meta(m, s: Dictionary) -> void:
 			_spawn(m, foes_left[i], at, 6.0, i, n, float(info2["mult"]), i == 0)
 		foes_left.clear()
 		return
-	var reach := REACH + (3.0 if str(s["tipo"]) == "rituale" else 0.0)      # il carro ferma l'eroe a qualche passo: il rituale parte anche da li'
+	var reach := REACH      # il carro ferma l'eroe a qualche passo: la tappa del carro si chiude anche da li'; il rito parte solo vicino all'altare
+	if str(s.get("fase", "")) == "carro":
+		reach += 3.0
+	elif str(s["tipo"]) == "rituale":
+		reach -= 0.5
 	if dist <= reach and foes.is_empty():
 		if str(s.get("fase", "")) == "carro":
 			_found(m, s0)

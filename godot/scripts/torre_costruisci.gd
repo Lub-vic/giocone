@@ -69,8 +69,8 @@ func _run() -> void:
 	# [da, a, posizione e mira all'inizio, fov, posizione e mira alla fine, fov]
 	var scatti := [
 		[0.0, 3.4, Vector3(4.0, 1.3, 11.0), Vector3(0, 2.0, 3.0), 58.0, Vector3(1.6, 1.4, 8.0), Vector3(0, 2.2, 3.0), 56.0],
-		[3.4, 7.2, Vector3(2.6, 1.0, 6.4), Vector3(0, 3.0, 3.0), 68.0, Vector3(3.2, 1.2, 7.0), Vector3(0, 24.0, 0.0), 74.0],
-		[7.2, 11.5, Vector3(5.0, 19.0, 9.5), Vector3(0, 24.0, 0.0), 66.0, Vector3(3.4, 27.0, 6.4), Vector3(0, 26.0, 0.0), 58.0],
+		[3.4, 7.2, Vector3(2.6, 1.0, 6.4), Vector3(0, 3.0, 3.0), 68.0, Vector3(3.2, 1.2, 7.0), Vector3(0, 30.0, 0.0), 74.0],
+		[7.2, 11.5, Vector3(4.5, 15.0, 9.0), Vector3(0, 30.0, 0.0), 66.0, Vector3(3.4, 24.0, 6.4), Vector3(0, 36.0, 0.0), 60.0],
 	]
 	var cam: Camera3D = _metti(Camera3D.new(), radice, "Camera")
 	for s: Array in scatti:

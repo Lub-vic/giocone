@@ -297,28 +297,31 @@ static func _railing(o: W3DBuilder, p: Vector2, horizontal: bool, iron: bool, r:
 	cols.append(["b", p, Vector2(0.5, 0.16) if horizontal else Vector2(0.16, 0.5), 0.0])
 
 
-## IL CAMPANILE ALTO, intero: fusto di pietra che si restringe, finestre ogivali, porta a sud, cella campanaria aperta con
-## la campana e tetto a piramide. L'origine e' l'angolo dell'ingombro 9x9; la porta guarda a sud (+z)
+## IL CAMPANILE ALTO: fusto di pietra che si restringe, finestre ogivali, porta a sud. La cima non si vede mai: sale e si perde
+## nelle nuvole (la vetta dello scontro con Gigowatt e' una scena a parte). L'origine e' l'angolo dell'ingombro 9x9; la porta guarda a sud (+z)
 static func _torre(o: W3DBuilder, origin: Vector2, cols: Array, lamps: Array) -> void:
 	var cx := origin.x + 4.5
 	var cz := origin.y + 4.5
 	var r := RandomNumberGenerator.new()
 	r.seed = 7731
-	# la torre sfuma in altezza: piu' sale, piu' la pietra si perde nella nebbia scura del cielo
+	# la cima non si vede: il fusto sale e si perde nelle nuvole, il colore della pietra diventa quello della nebbia
 	var nebbia := Color(0.09, 0.1, 0.15)
-	var vela := func(c: Color, y: float) -> Color: return c.lerp(nebbia, smoothstep(5.0, 31.0, y) * 0.94)
+	var vela := func(c: Color, y: float) -> Color: return c.lerp(nebbia, smoothstep(6.0, 33.0, y))
+	var larg := func(y: float) -> float: return 5.6 - 1.4 * (y - 0.9) / 33.1
 	o.parte("fusto")
+	o.mat = W3DBuilder.M_STONE      # la pietra a blocchi con i giunti, come i muri della salita
 	o.box(Transform3D(Basis.IDENTITY, Vector3(cx, 0.45, cz)), Vector3(6.6, 0.9, 6.6), STONE * 0.8, 0.06, 8)
 	var y0 := 0.9
-	while y0 < 21.5:
-		var y1 := minf(y0 + 1.8, 21.5)
-		var lar := 5.6 - 0.8 * (y0 - 0.9) / 20.6
+	while y0 < 34.0:
+		var y1 := minf(y0 + 1.8, 34.0)
 		var ym := (y0 + y1) * 0.5
+		var lar: float = larg.call(y0)
 		o.box(Transform3D(Basis.IDENTITY, Vector3(cx, ym, cz)), Vector3(lar, y1 - y0, lar), vela.call(STONE * r.randf_range(0.85, 1.0), ym), 0.05, 8)
 		y0 = y1
-	for y_cornice in [8.0, 15.0, 21.5]:
-		var lc: float = 5.6 - 0.8 * (y_cornice - 0.9) / 20.6 + 0.45
+	for y_cornice in [8.0, 15.0, 21.5, 28.0]:
+		var lc: float = float(larg.call(y_cornice)) + 0.45
 		o.box(Transform3D(Basis.IDENTITY, Vector3(cx, y_cornice + 0.12, cz)), Vector3(lc, 0.28, lc), vela.call(STONE * 1.15, y_cornice), 0.05, 8)
+	o.mat = W3DBuilder.M_NONE
 	o.parte("finestre")
 	for i in 4:
 		var rot := Basis(Vector3.UP, PI * 0.5 * i)
@@ -327,27 +330,33 @@ static func _torre(o: W3DBuilder, origin: Vector2, cols: Array, lamps: Array) ->
 			if i == 0 and alt[0] < 6.0:
 				continue      # sotto, sul lato sud, c'e' la porta
 			var lit := r.randf() < 0.35
-			_lancet(o, Vector3(cx, alt[0], cz) + dir * ((5.6 - 0.8 * (alt[0] - 0.9) / 20.6) * 0.5 + 0.02), rot, 0.8, alt[2], lit)
+			_lancet(o, Vector3(cx, alt[0], cz) + dir * (float(larg.call(alt[0])) * 0.5 + 0.02), rot, 0.8, alt[2], lit)
 	o.parte("porta")
 	o.box(Transform3D(Basis.IDENTITY, Vector3(cx, 1.5, cz + 2.82)), Vector3(1.7, 3.0, 0.3), DARK, 0.0, 8)
 	o.box(Transform3D(Basis.IDENTITY, Vector3(cx, 3.2, cz + 2.84)), Vector3(1.2, 1.2, 0.3), DARK, 0.0, 8)
+	o.mat = W3DBuilder.M_STONE
 	for sx in [-1.0, 1.0]:
 		o.box(Transform3D(Basis.IDENTITY, Vector3(cx + sx * 1.05, 1.6, cz + 2.86)), Vector3(0.4, 3.2, 0.34), STONE * 1.2, 0.06, 8)
 	lamps.append(Vector4(cx - 2.0, 2.6, cz + 3.4, 0.7))
 	lamps.append(Vector4(cx + 2.0, 2.6, cz + 3.4, 0.7))
-	o.parte("cella")
-	for sx in [-1.0, 1.0]:
-		for sz in [-1.0, 1.0]:
-			o.box(Transform3D(Basis.IDENTITY, Vector3(cx + sx * 2.1, 24.0, cz + sz * 2.1)), Vector3(0.8, 5.0, 0.8), vela.call(STONE * 1.05, 24.0), 0.05, 8)
-	o.box(Transform3D(Basis.IDENTITY, Vector3(cx, 21.8, cz)), Vector3(5.2, 0.5, 5.2), vela.call(STONE * 0.9, 21.8), 0.05, 8)
-	o.box(Transform3D(Basis.IDENTITY, Vector3(cx, 26.6, cz)), Vector3(5.2, 0.5, 5.2), vela.call(STONE, 26.6), 0.05, 8)
-	o.parte("campana")
-	o.cyl(Transform3D(Basis.IDENTITY, Vector3(cx, 23.0, cz)), 1.1, 0.55, 2.0, 10, vela.call(Color(0.42, 0.32, 0.16), 23.0), 0.06, true)
-	o.box(Transform3D(Basis.IDENTITY, Vector3(cx, 25.3, cz)), Vector3(3.6, 0.22, 0.22), vela.call(Color(0.14, 0.1, 0.07), 25.3), 0.04, 8)
-	o.parte("tetto")
-	o.cyl(Transform3D(Basis(Vector3.UP, PI * 0.25), Vector3(cx, 26.8, cz)), 4.1, 0.0, 6.2, 4, vela.call(SLATE, 30.0), 0.08, false)
-	o.box(Transform3D(Basis.IDENTITY, Vector3(cx, 33.4, cz)), Vector3(0.1, 1.8, 0.1), vela.call(IRON, 33.0), 0.0, 8)
+	o.mat = W3DBuilder.M_NONE
 	cols.append(["b", Vector2(cx, cz), Vector2(2.8, 2.8), 0.0])
+
+
+## i muri della collina del rito, in unita' relative alla cima (x, z; larghezza, lunghezza): la collina si sale solo per la scalinata
+## (x da -1.7 a 2.3, z da 4 a 20) fino alla piazzola dell'altare (x da -3 a 2, z da -1.9 a 4); dolmen e lati sono solidi
+const RITO_MURI: Array[Rect2] = [Rect2(-8.0, -8.0, 16.0, 6.1), Rect2(-8.0, -1.9, 5.0, 5.9), Rect2(-8.0, 4.0, 6.3, 3.6),
+	Rect2(-3.4, 7.6, 1.7, 12.9), Rect2(2.0, -1.9, 6.0, 5.9), Rect2(2.3, 4.0, 5.7, 3.6), Rect2(2.3, 7.6, 1.7, 12.9),
+	Rect2(-1.7, -1.9, 3.7, 2.8)]
+
+
+## la quota di chi cammina sulla collina del rito (dx, dz dalla cima): la scalinata sale da 0 a 4.95 fra z=20 e z=4, poi la piazzola
+static func rito_quota(dx: float, dz: float) -> float:
+	if dx < -3.2 or dx > 2.5 or dz < -2.2 or dz > 20.6:
+		return -1000.0
+	if dz <= 4.0:
+		return 5.0
+	return 4.95 * clampf((20.0 - dz) / 16.0, 0.0, 1.0)
 
 
 static var _rito_dati: Dictionary = {}
@@ -364,7 +373,8 @@ static func _rito(o: W3DBuilder, cima: Vector2, cols: Array, lamps: Array) -> vo
 		_rito_dati = OggettiScene.appiattisci(sc)
 		sc.free()
 	OggettiScene._aggiungi(o, _rito_dati, Transform3D(Basis.IDENTITY, Vector3(cima.x, 4.97, cima.y)), cols, lamps, Color(0.8, 0.82, 0.88))
-	cols.append(["c", cima, 7.6])      # la collina non si attraversa
+	for muro: Rect2 in RITO_MURI:      # la collina non si attraversa, tranne per la scalinata
+		cols.append(["b", cima + muro.get_center(), muro.size * 0.5, 0.0])
 
 
 ## cattedrale in rovina sull'ingombro della mappa: navata a cielo aperto, contrafforti, finestre ogivali, colonne,

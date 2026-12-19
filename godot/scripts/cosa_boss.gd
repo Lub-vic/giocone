@@ -32,6 +32,10 @@ const PASSO_K := 1.5               # la camminata della scena, piu' svelta nello
 const ALTO := 3.0                  # quanto si alza la camera durante lo scontro (poco: si sta addosso al colosso)
 const CAMERA_GRADI := 38.0         # la camera nella conca: gradi sull'orizzonte (quasi isometrica)
 const CAMERA_FOV := 24.0           # obiettivo stretto: le cose lontane non rimpiccioliscono, come in isometria
+# la camera nelle tre fasi, sempre alle spalle di Kilgore: la seconda con un angolo diverso (piu' bassa, obiettivo piu' largo, un po' di lato)
+const CAMERA_GRADI_FASE := [38.0, 27.0, 38.0]
+const CAMERA_FOV_FASE := [24.0, 31.0, 24.0]
+const CAMERA_LATO_FASE := [0.0, 2.2, 0.0]      # celle di lato rispetto all'eroe
 const CAMERA_LONTANA := 2.0        # quanto piu' lontana della camera dei sotterranei (lo stretto la riavvicina)
 ## lo scontro in tre fasi (vita sopra 2/3, fra 2/3 e 1/3, sotto 1/3), ognuna con la sua inquadratura; fra una e l'altra
 ## stacco netto. Le inquadrature girano con l'asse fra la Cosa e Kilgore:

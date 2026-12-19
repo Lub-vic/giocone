@@ -116,7 +116,7 @@ func _process(dt: float) -> void:
 	gm.skin.curve = 0.0
 	($Camera as Camera3D).make_current()
 	_attori(false)
-	if _t > 1.5 and (Input.is_action_just_pressed("ui_cancel") or Input.is_action_just_pressed("ui_accept")):
+	if _t > 1.5 and CutSalta.chiesto():
 		_chiudi()
 
 

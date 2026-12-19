@@ -60,7 +60,7 @@ func _process(dt: float) -> void:
 	sk.sun.visible = false      # la luna e' quella della scena
 	gm.state = "fade"
 	($Rig/Camera as Camera3D).make_current()
-	if _t > 1.0 and (Input.is_action_just_pressed("ui_cancel") or Input.is_action_just_pressed("ui_accept")):
+	if _t > 1.0 and CutSalta.chiesto():
 		_chiudi()
 
 

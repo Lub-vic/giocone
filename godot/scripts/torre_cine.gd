@@ -12,11 +12,10 @@ var dopo: Callable
 var _prima := {}
 
 
-## la prima volta che si arriva alla torre c'e' la scena, poi si sale direttamente; vero se e' partita
+## ogni volta che si arriva alla torre c'e' la scena (si salta con invio o esc), poi parte la scalata; vero se e' partita
 static func forse(m, dopo_: Callable) -> bool:
-	if Story.flags(m).has(FLAG) or not (m.skin is W3DSkin):
+	if not (m.skin is W3DSkin):
 		return false
-	Story.flags(m)[FLAG] = true
 	play(m, dopo_)
 	return true
 
@@ -65,7 +64,7 @@ func _process(_dt: float) -> void:
 	gm.skin.curve = 0.0
 	($Camera as Camera3D).make_current()
 	_attori(false)
-	if Input.is_action_just_pressed("ui_cancel") or Input.is_action_just_pressed("ui_accept"):
+	if CutSalta.chiesto():
 		_chiudi()
 
 
