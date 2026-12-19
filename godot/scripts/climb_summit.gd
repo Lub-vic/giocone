@@ -223,8 +223,8 @@ func _view_bolts() -> void:
 	while bolt_nodes.size() < b.bolts.size():
 		var n := Node3D.new()
 		node.add_child(n)
-		t._part(n, Vector3.ZERO, Vector3.ONE * 4.2, Color(0.75, 1.0, 0.9, 0.06))
-		var halo := ClimbSet.soft_quad(n, Vector2(1.8, 1.8), Color(0.5, 1.0, 0.75, 0.6), true)
+		t._part(n, Vector3.ZERO, Vector3.ONE * 4.2, Color(0.78, 0.55, 1.0, 0.06))
+		var halo := ClimbSet.soft_quad(n, Vector2(1.8, 1.8), Color(0.65, 0.4, 1.0, 0.6), true)
 		(halo[0] as Node3D).position = Vector3.ZERO
 		bolt_nodes.append(n)
 	for i in bolt_nodes.size():

@@ -21,7 +21,7 @@ const SLATE := Color(0.14, 0.15, 0.19)
 ## area in cui il motore 3D non mette nulla di suo: il recinto del cimitero e la cattedrale con il suo sagrato
 static func reserved_for_map(m, cell: Vector2i, margin := 0) -> bool:
 	var yard := Rect2i((m.SEEDS[1] as Vector2i) + Vector2i(-10, -8), Vector2i(21, 20))
-	return yard.grow(margin).has_point(cell) or (m.cathedral_rect() as Rect2i).grow(2 + margin).has_point(cell)
+	return yard.grow(margin).has_point(cell) or (m.cathedral_rect() as Rect2i).grow(2 + margin).has_point(cell) or (m.rito_rect() as Rect2i).grow(2 + margin).has_point(cell)
 
 
 ## zone dove l'aspetto e' quello del motore 3D: il villaggio (cinta di 28x22 celle) e la collina dell'uscita
@@ -37,7 +37,7 @@ static func keeps_3d_look(m, cell: Vector2i) -> bool:
 const PIECE_KINDS := [["fence_", "fence"], ["top_dead", "tree"], ["top_sick", "tree"], ["tbig_", "tree"], ["lamp_top", "lamp"],
 	["barrel_top", "barrel"], ["crate_top", "crate"], ["hay_top", "hay"], ["woodpile", "woodpile"], ["cart_top", "cart"],
 	["bush_", "bush"], ["log_top", "log"], ["grave_", "grave"], ["boulder", "rock"], ["mossy_rock", "rock"], ["well_top", "well"],
-	["gibbet", "gallows"], ["cathedral_top", "cathedral"]]
+	["gibbet", "gallows"], ["cathedral_top", "cathedral"], ["ritual_top", ""]]
 
 
 static func piece_kind(name: String) -> String:
@@ -62,7 +62,7 @@ static func _starts(name: String, prefixes: Array) -> bool:
 
 
 static func would_block_road(m, name: String, cell: Vector2i, footprint: Vector2i) -> bool:
-	if m.placing_scatter or keeps_3d_look(m, cell) or _starts(name, DOORED) or name.begins_with("cathedral_top"):
+	if m.placing_scatter or keeps_3d_look(m, cell) or _starts(name, DOORED) or name.begins_with("cathedral_top") or name.begins_with("ritual_top"):
 		return false
 	# tombe, massi e alberi in 3D sporgono dalla propria cella; i muretti no. Le cancellate lasciano un varco piu' largo:
 	# a filo della carreggiata i paletti ci finivano dentro
@@ -133,7 +133,9 @@ static func build(sk, entry: Dictionary, o: W3DBuilder, cols: Array, lamps: Arra
 	var r := RandomNumberGenerator.new()
 	r.seed = hash(Vector3i(cell.x, cell.y, foot.x * 31 + foot.y))
 	o.rn.seed = r.seed + 1
-	if name.begins_with("cathedral_top"):
+	if name.begins_with("ritual_top"):
+		_rito(o, Vector2(cell) - sk.world_off + Vector2(sk.gm.RITO_CIMA), cols, lamps)
+	elif name.begins_with("cathedral_top"):
 		_cathedral(o, Vector2(cell) - sk.world_off, Vector2(foot), transept_rows(sk.gm, cell, foot), r, cols, lamps)
 	elif name.begins_with("chapel_top"):
 		# la facciata cade sul lato sud dell'ingombro, dove si trova la porta; il campanile sta a nord
@@ -291,6 +293,23 @@ static func _railing(o: W3DBuilder, p: Vector2, horizontal: bool, iron: bool, r:
 		o.box(Transform3D(basis * lean, base + Vector3(0, top * 0.5, 0)), Vector3(0.07, top, 0.07), tone, 0.1, 8)
 		o.cyl(Transform3D(basis * lean, base + Vector3(0, top, 0)), 0.07, 0.0, 0.18, 4, tone * 1.7, 0.1, false)
 	cols.append(["b", p, Vector2(0.5, 0.16) if horizontal else Vector2(0.16, 0.5), 0.0])
+
+
+static var _rito_dati: Dictionary = {}
+
+
+## IL LUOGO DEL RITO nel mondo: la stessa scena della cutscene (scenes/rituale/scenario.tscn) senza cielo, orizzonte e
+## boschetti. La base della collina sta alla quota del suolo (la valle e' 5 sotto la cima)
+static func _rito(o: W3DBuilder, cima: Vector2, cols: Array, lamps: Array) -> void:
+	if _rito_dati.is_empty():
+		var sc := (load("res://scenes/rituale/scenario.tscn") as PackedScene).instantiate()
+		for nome: String in ["Cielo", "Paesaggio", "Boschi"]:
+			if sc.has_node(nome):
+				sc.get_node(nome).free()
+		_rito_dati = OggettiScene.appiattisci(sc)
+		sc.free()
+	OggettiScene._aggiungi(o, _rito_dati, Transform3D(Basis.IDENTITY, Vector3(cima.x, 4.97, cima.y)), cols, lamps, Color(0.8, 0.82, 0.88))
+	cols.append(["c", cima, 7.6])      # la collina non si attraversa
 
 
 ## cattedrale in rovina sull'ingombro della mappa: navata a cielo aperto, contrafforti, finestre ogivali, colonne,

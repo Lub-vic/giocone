@@ -153,6 +153,11 @@ static func _protection(m, targets: Array) -> PackedByteArray:
 		for x in range(cathedral.position.x, cathedral.end.x):
 			if m.inb(Vector2i(x, y)):
 				mask[y * Game.MW + x] = 1
+	var rito: Rect2i = m.rito_rect().grow(2)      # nemmeno nel luogo del rito passano sentieri
+	for y in range(rito.position.y, rito.end.y):
+		for x in range(rito.position.x, rito.end.x):
+			if m.inb(Vector2i(x, y)):
+				mask[y * Game.MW + x] = 1
 	for gate in m.gate_cell.values():
 		mask = _protect_disc(m, mask, gate, 7)
 	for passage in m.PASSAGES:

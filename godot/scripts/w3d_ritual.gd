@@ -972,12 +972,45 @@ func _listen() -> void:
 	_tone(0)
 
 
-## ogni parola ha il suo rintocco; le sillabe salgono di tono
+## ogni sillaba e' una nota del tema di "Incontri ravvicinati del terzo tipo" (re, mi, do, do un'ottava sotto, sol): il
+## tema ricomincia ogni cinque sillabe, cosi' la formula intera lo canta e il giocatore lo ripete con le scelte
+const MOTIVO := [293.66, 329.63, 261.63, 130.81, 196.0]
+const NOTA_DURATA := 0.85
+static var _note: Dictionary = {}
+
+
+## la nota come suono (organo morbido: fondamentale e tre armoniche, attacco rapido, caduta lenta); si fa una volta sola
+static func _nota(freq: float) -> AudioStreamWAV:
+	if _note.has(freq):
+		return _note[freq]
+	var rate := 22050
+	var n := int(float(rate) * NOTA_DURATA)
+	var data := PackedByteArray()
+	data.resize(n * 2)
+	for k in n:
+		var t := float(k) / float(rate)
+		var env := minf(t / 0.03, 1.0) * exp(-t * 2.4) * minf((NOTA_DURATA - t) / 0.08, 1.0)
+		var ph := TAU * freq * t
+		var v := (sin(ph) + 0.45 * sin(2.0 * ph) + 0.2 * sin(3.0 * ph) + 0.08 * sin(4.0 * ph)) / 1.73
+		data.encode_s16(k * 2, int(clampf(v * env, -1.0, 1.0) * 30000.0))
+	var w := AudioStreamWAV.new()
+	w.format = AudioStreamWAV.FORMAT_16_BITS
+	w.mix_rate = rate
+	w.stereo = false
+	w.data = data
+	_note[freq] = w
+	return w
+
+
+## ogni sillaba ha la sua nota del tema
 func _tone(i: int) -> void:
-	var place := place_of(i)
-	play_sound("res://audio/rituale/parola%d.wav" % (place.x + 1), -4.0)
-	if not sounds.is_empty() and is_instance_valid(sounds.back()):
-		(sounds.back() as AudioStreamPlayer).pitch_scale = 1.0 + 0.14 * place.y
+	var p := AudioStreamPlayer.new()
+	p.stream = _nota(float(MOTIVO[i % MOTIVO.size()]))
+	p.volume_db = -3.0
+	gm.add_child(p)
+	p.play()
+	sounds.append(p)
+	p.finished.connect(p.queue_free)
 
 
 ## quante sillabe hanno le prime "words" parole

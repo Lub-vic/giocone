@@ -10,6 +10,9 @@ const FLAG := "bufere_viste"
 const ORIGINE := Vector2(-32.0, -3.6)      # il punto della via principale (coordinate del mondo 3D)
 const GIRO := -PI / 2.0 + 0.18      # il fondo della scena guarda lungo la via, verso est
 const VICINO := 45.0        # celle: parte quando si gira per quella parte del villaggio
+const ATTESA_MS := 9000       # millisecondi di cielo che si chiude prima che le tre entrino
+static var _attesa_da := 0
+static var _lampo_t := 0
 
 var gm                       # Main (nullo con F6)
 var _t := 0.0
@@ -23,6 +26,22 @@ static func forse(m, tappa: String) -> bool:
 		return false
 	if (m.player.position / 16.0).distance_to(ORIGINE + (m.skin as W3DSkin).world_off) > VICINO:
 		return false
+	# la scena non arriva a freddo: dopo le parole dell'Anziano il cielo si chiude, lampi e tuoni si fanno piu' vicini,
+	# e solo allora si vedono le tre
+	var ora := Time.get_ticks_msec()
+	var sk: W3DSkin = m.skin
+	if _attesa_da == 0:
+		_attesa_da = ora
+		_lampo_t = ora + 1500
+		m.weather = "storm"
+		m.weather_forced = true
+		m.weather_t = 600.0
+	if ora >= _lampo_t and sk.weather3d != null:
+		sk.weather3d.strike()
+		_lampo_t = ora + int(2200 - mini(ora - _attesa_da, 6000) * 0.25)
+	if ora - _attesa_da < ATTESA_MS:
+		return false
+	_attesa_da = 0
 	Story.flags(m)[FLAG] = true
 	play(m)
 	return true

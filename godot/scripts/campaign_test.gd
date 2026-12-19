@@ -84,8 +84,17 @@ static func run(m) -> void:
 	check(m.state == "play", "dopo il cartello si torna a giocare")
 	m.phase = 0
 	var total := Campaign.list().size()
+	var solo := ""      # --solo=<id>: si gioca una sola tappa (le altre si saltano), per provare solo cio' che si e' toccato
+	for a in OS.get_cmdline_user_args():
+		if a.begins_with("--solo="):
+			solo = a.substr(7)
+	var solo_i := Campaign.list().find(Campaign.find(solo)) if solo != "" else 0
+	if solo != "":
+		m.persist[Campaign.STEP] = solo_i
 	check(Campaign.on(m) and total > 20, "gli atti cominciano dopo la campana: %d tappe" % total)
 	for i in total:
+		if i < solo_i:
+			continue
 		if bool(Campaign.list()[i].get("salta", false)):
 			continue
 		var s := Campaign.step(m)
@@ -153,7 +162,10 @@ static func run(m) -> void:
 			m.ufo_stop()
 			Campaign.complete(m)
 		m.state = "play"
-	check(not Campaign.on(m), "la catena arriva in fondo")
+		if solo != "" and id == solo:
+			break
+	if solo == "":
+		check(not Campaign.on(m), "la catena arriva in fondo")
 	print("ATTI ESITO=", "OK" if errors.is_empty() else "FALLITO (%d errori)" % errors.size())
 	for e in errors:
 		print("ATTI   - ", e)
@@ -222,7 +234,14 @@ static func _cargo(m, s: Dictionary, i: int) -> void:
 static func _ritual(m, s: Dictionary, i: int) -> void:
 	var id := str(s["id"])
 	W3DRitual.bot = func(_round: int, pos: int, options: Array) -> int: return options.find(W3DRitual.syllable(pos))
-	await _site(m, s, i, false)
+	await _site(m, s, i, false)      # prima fase: il carro
+	check(Campaign.index(m) == i and not (m.skin.cine != null and m.skin.cine.active), id + ": trovato il carro il rituale non parte")
+	var e := Campaign.eff(m, s)
+	check(bool(m.persist.get("rito_" + id, false)) and str(e["id"]) == id + "_rito", id + ": trovato il carro si apre il luogo del rito")
+	var d := Vector2(Campaign.site_cell(m, e) - Campaign.site_cell(m, s)).length()
+	check(d >= 30.0, id + ": il luogo del rito e' lontano dal carro (%.0f celle)" % d)
+	check(Campaign.target(m) != null and m.objective().begins_with(str(e["txt"]).substr(0, 12)), id + ": la freccia e l'obiettivo guidano al luogo del rito")
+	await _site(m, e, i, false)      # seconda fase: il rito
 	var sk: W3DSkin = m.skin
 	check(sk.cine != null and sk.cine.active and sk.cine.id == "rituale", id + ": liberato il posto, comincia il rituale")
 	check(Campaign.index(m) == i, id + ": la tappa non si chiude prima delle parole")

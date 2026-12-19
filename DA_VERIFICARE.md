@@ -28,3 +28,9 @@
 ## Altri aperti dai promemoria
 - Partita vera completa Atti II-V e campanile duro.
 - Esportare `build/Temporama.exe` solo su richiesta (eventuali export fatti durante le modifiche vanno rifatti).
+
+## Atto II: rifatto il 19/12 (sera)
+- **Tappa del carro a due fasi** (`a2_carro`): prima il carro (guardie), poi la freccia porta al **luogo del rito**, una collina fissa nella foresta a ovest del suo centro (`Main.rito_rect()`, `place_rito()`, `W3DLandmarks._rito`): la stessa scena della cutscene (scalinata, dolmen, obelischi, lapidi, albero). Provato con `--attitest --solo=a2_carro`; visto in uno scatto solo da una distanza.
+- Da guardare in gioco: luminosita' della pietra, collisioni (la collina non si attraversa, si arriva ai piedi della scalinata), che il bosco attorno sia davvero sgombro, che il cielo che si chiude prima delle tre bufere sia leggibile (9 s).
+- **Note del rituale**: tema di *Incontri ravvicinati* sulle sillabe (re, mi, do, do basso, sol), generato dal codice: da ascoltare.
+- **Torre**: cutscene breve all'arrivo e torre nel mondo con la cima sfumata: da fare. Spari viola e respawn al duello: da verificare.

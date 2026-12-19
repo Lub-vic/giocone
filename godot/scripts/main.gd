@@ -246,6 +246,10 @@ var boss_kind := ""
 var camp_locks: Array = []     # posizioni dei lucchetti delle catene del Campanaro
 var colossus: Colossus = null
 var world_has_cathedral := false
+var world_has_rito := false        # il luogo del rito (collina con scalinata, dolmen, lapidi): vedi place_rito
+const RITO_OFF := Vector2i(-39, 0)       # angolo alto a sinistra dell'ingombro, rispetto al centro della foresta
+const RITO_FP := Vector2i(26, 26)
+const RITO_CIMA := Vector2i(13, 10)      # dove sta la cima della collina dentro l'ingombro
 var boss_tint := Color.WHITE
 var sfx_node: Sfx = null
 var pages_found := 0
@@ -2394,6 +2398,7 @@ func gen_world() -> void:
 	_trail(SEEDS[3], ENTR["d5"])
 	_trail(SEEDS[5], ENTR["d6"])
 	clear_cathedral_site()
+	clear_rito_site()
 	_trail(SEEDS[1], ENTR["d7"] + Vector2i(9, 5))      # il sentiero arriva alla facciata da sud
 	_trail(ENTR["d7"] + Vector2i(9, 5), ENTR["d7"] + Vector2i(0, 1))
 	# le grandi strutture si vedono tutte: si decidono ora, e sono le strade a girarci intorno
@@ -2928,6 +2933,7 @@ func populate_world() -> void:
 	add_gate("d6", ENTR["d6"], Color(0.6, 0.9, 1.0))
 	add_gate("d7", ENTR["d7"], Color(1.0, 0.75, 0.4))
 	place_cathedral()
+	place_rito()
 	# falo' agli altri centri regione e lungo le strade
 	var fires: Array[Vector2i] = []
 	for si in range(1, SEEDS.size()):
@@ -3315,6 +3321,44 @@ func spawn_all() -> void:
 			colossus.setup(self, camp_locks)
 	elif boss_kind != "" and not persist["bosses"].has(boss_kind):
 		spawn_enemy(boss_kind, boss_pos, 1.0, false, boss_tint)
+
+
+## l'area del luogo del rito, nella foresta a ovest del suo centro
+func rito_rect() -> Rect2i:
+	return Rect2i((SEEDS[2] as Vector2i) + RITO_OFF, RITO_FP)
+
+
+## dove si arriva: ai piedi della scalinata, sul piano
+func rito_cell() -> Vector2i:
+	return rito_rect().position + RITO_CIMA + Vector2i(0, 12)
+
+
+## spiana il sito (come la cattedrale): niente alberi ne' macchie dove sorge la collina
+func clear_rito_site() -> void:
+	var site := rito_rect().grow(1)
+	for y in range(site.position.y, site.end.y):
+		for x in range(site.position.x, site.end.x):
+			var c := Vector2i(x, y)
+			if inb(c) and x > 2 and y > 2 and x < Game.MW - 3 and y < Game.MH - 3 and water[idx(c)] == 0:
+				grid[idx(c)] = 1
+				ovr[idx(c)] = 1
+
+
+## la collina del rito: nel 3D e' la scena scenes/rituale/scenario.tscn (W3DLandmarks._rito); per la logica la collina non
+## si attraversa, la piana attorno si'
+func place_rito() -> void:
+	var c := rito_rect().position
+	world_has_rito = try_place("ritual_top", c) != null
+	if world_has_rito:
+		for y in RITO_FP.y:
+			for x in RITO_FP.x:
+				block.erase(c + Vector2i(x, y))
+		for y in range(-8, 9):
+			for x in range(-8, 9):
+				if Vector2(x, y).length() <= 7.5:
+					block[c + RITO_CIMA + Vector2i(x, y)] = true
+	else:
+		print("RITO: spazio occupato a ", c)
 
 
 ## area occupata dalla cattedrale: l'ingresso (d7) e' davanti alla sua porta
@@ -7090,6 +7134,8 @@ func add_gate(dest: String, c: Vector2i, col: Color) -> void:
 
 # ------------------------------------------------------------------ arredo del mondo (vista dall'alto)
 func tex_fp(name: String) -> Vector2i:
+	if name == "ritual_top":
+		return RITO_FP
 	var t: Texture2D = Game.tex(name)
 	return Vector2i(maxi(1, ceili((t.get_width() - 4) / 16.0)), maxi(1, ceili((t.get_height() - 4) / 16.0)))
 

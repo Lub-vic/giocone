@@ -794,9 +794,9 @@ func _events() -> void:
 			"salto":
 				main.snd("page")
 			"magia":
-				main.snd("laser")
+				main.snd("swing")
 			"colpito":
-				_spark(u, y, Color(0.55, 1.0, 0.75, 0.4), 6)
+				_spark(u, y, Color(0.75, 0.5, 1.0, 0.4), 6)
 				main.snd("hit")
 			"abbattuto":
 				_spark(u, y, Color(0.82, 0.8, 0.72), 10)
@@ -916,7 +916,7 @@ func _summit_event(what: String, x: float, z: float, value: int) -> void:
 			main.shake(12.0)
 			shake = 2.0
 		"magia":
-			main.snd("laser")
+			main.snd("swing")
 		"male":
 			p.hp -= p.max_hp * value / 100.0
 			shake = 1.0
@@ -1060,8 +1060,14 @@ func _rise_again() -> void:
 	p.mana = p.max_mana
 	p.flasks = p.max_flasks
 	drink = 0.0
+	var duel: bool = rules.boss.state != "sleep"      # caduto durante il duello con Gigowatt: si rientra alla soglia della cella, non dieci metri piu' in basso
 	rules.restart(rules.checkpoint)
 	rules.reached = rules.checkpoint
+	if duel:
+		rules.h["f"] = rules.top
+		rules.h["u"] = float(rules.floors[rules.top]["a"]) + 14.0
+		rules.h["y"] = rules.floor_y(rules.top, float(rules.h["u"]))
+		rules.reached = rules.top
 	summit.node.visible = false
 	cam_set = false
 	say("RIPARTI DALL'INIZIO DEL TRATTO" + ("" if rules.stain.is_empty() else ": GLI ISTANTI SONO DOVE SEI CADUTO"))
@@ -1312,8 +1318,8 @@ func _view_bolts(_dt: float) -> void:
 		var n := Node3D.new()
 		root.add_child(n)
 		for i in 4:
-			_part(n, Vector3(-i * 2.4, 0, 0), Vector3.ONE * (3.0 - i * 0.55), Color(0.7, 1.0, 0.85, 0.15 + i * 0.12))
-		var halo := ClimbSet.soft_quad(n, Vector2(1.5, 1.5), Color(0.5, 1.0, 0.75, 0.55), true)
+			_part(n, Vector3(-i * 2.4, 0, 0), Vector3.ONE * (3.0 - i * 0.55), Color(0.75, 0.5, 1.0, 0.15 + i * 0.12))
+		var halo := ClimbSet.soft_quad(n, Vector2(1.5, 1.5), Color(0.65, 0.4, 1.0, 0.55), true)
 		(halo[0] as Node3D).position = Vector3.ZERO
 		var fire := Node3D.new()      # il colpo di fuoco, quando la frattura ha dato il calore
 		fire.name = "Fuoco"

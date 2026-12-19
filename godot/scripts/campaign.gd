@@ -122,6 +122,12 @@ static func site_cell(m, s: Dictionary) -> Vector2i:
 	var cell := Vector2i(-1, -1)
 	if spec.has("relitto"):
 		cell = StoryBeats.site_cell(m, "relitto")
+	elif spec.has("rito"):
+		cell = m.rito_cell()      # il luogo del rito e' fisso nel mondo (collina con la scalinata)
+	elif spec.has("lontano_dal_rito"):
+		cell = _place_far(m, int(spec["bioma"]), m.rito_cell(), float(spec["lontano_dal_rito"]))
+	elif spec.has("lontano_da"):
+		cell = _place_far(m, int(spec["bioma"]), site_cell(m, find(str(spec["lontano_da"]))), float(spec.get("distanza", 45.0)))
 	elif spec.has("porta"):
 		var off: Array = spec.get("spostamento", [0, 0])
 		cell = m.free_near((m.ENTR[str(spec["porta"])] as Vector2i) + Vector2i(int(off[0]), int(off[1])))
@@ -152,6 +158,58 @@ static func _place_in_biome(m, bio: int, want: float, used: Dictionary) -> Vecto
 			if m.inb(q) and m.biome_at(q.x, q.y) == bio and m.reach[m.idx(q)] == 1:
 				return m.free_near(q)
 	return m.free_near(centre)
+
+
+## un luogo del bioma a circa "want" celle da un altro (il luogo del rito, lontano dal carro)
+static func _place_far(m, bio: int, from: Vector2i, want: float) -> Vector2i:
+	var best := Vector2i(-1, -1)
+	var best_d := 1.0e9
+	for po: Dictionary in m.pois:
+		var c: Vector2i = po["cell"]
+		if m.biome_at(c.x, c.y) != bio or m.reach[m.idx(c)] != 1:
+			continue
+		var d := Vector2(c - from).length()
+		if d < want * 0.8:
+			continue
+		if absf(d - want) < best_d:
+			best_d = absf(d - want)
+			best = c
+	if best.x >= 0 and best_d <= 22.0:
+		return m.free_near(best)
+	for ring in 12:
+		for k in 24:
+			var q: Vector2i = from + Vector2i((Vector2.from_angle(TAU * k / 24.0) * (want + ring * 3.0)).round())
+			if m.inb(q) and m.biome_at(q.x, q.y) == bio and m.reach[m.idx(q)] == 1:
+				return m.free_near(q)
+	return m.free_near(from + Vector2i(int(want), 0))
+
+
+## la tappa a due fasi (chiave "rito"): prima si trova il carro (meta), poi la freccia porta al luogo del rito, lontano
+static func eff(m, s: Dictionary) -> Dictionary:
+	if s.is_empty() or not s.has("rito"):
+		return s
+	var r: Dictionary = s["rito"]
+	var e := s.duplicate()
+	e["orig"] = str(s["id"])
+	if bool(m.persist.get("rito_" + str(s["id"]), false)):
+		e["id"] = str(s["id"]) + "_rito"
+		e["luogo"] = {"bioma": int((s["luogo"] as Dictionary)["bioma"]), "rito": true}
+		e["guardie"] = int(r.get("guardie", 3))
+		e["txt"] = str(r["txt"])
+		e["segno"] = "reperto"
+	else:
+		e["tipo"] = "meta"
+		e["fase"] = "carro"
+	return e
+
+
+## trovato il carro: non parte il rito, si apre la strada verso il luogo dove si leggono le parole
+static func _found(m, s: Dictionary) -> void:
+	m.persist["rito_" + str(s["id"])] = true
+	reset_runtime()
+	m.snd("level")
+	StoryBeats.speak(m, "KILGORE", str((s["rito"] as Dictionary)["trovato"]))
+	m.save_game()
 
 
 static func site_pos(m, s: Dictionary) -> Variant:
@@ -186,7 +244,7 @@ static func missing_bosses(m, s: Dictionary) -> Array:
 
 ## bersaglio della freccia in pixel di gioco
 static func target(m) -> Variant:
-	var s := step(m)
+	var s := eff(m, step(m))
 	if s.is_empty() or m.area != "world":
 		return null
 	match str(s["tipo"]):
@@ -244,7 +302,7 @@ static func side_start(m, s := {}) -> Vector2i:
 
 
 static func text(m) -> String:
-	var s := step(m)
+	var s := eff(m, step(m))
 	if s.is_empty():
 		return ""
 	var t := str(s["txt"])
@@ -410,6 +468,8 @@ static func complete(m) -> void:
 	if next.has("atto"):
 		m.say(str(next["atto"]))
 	if str(s.get("testo", "")) != "":
+		if str(s["chi"]) == "L'ANZIANO" and str(s["tipo"]) != "parla":
+			_elder_comes(m)      # se parla da lontano (o e' ancora rintanato) arriva accanto a chi gioca: la sua figura si vede
 		StoryBeats.speak(m, str(s["chi"]), str(s["testo"]))
 	PlayLog.note(m, "tappa_chiusa", str(s["id"]))
 	m.save_game()
@@ -449,6 +509,8 @@ static func _collect_lost(m) -> void:
 
 
 static func _meta(m, s: Dictionary) -> void:
+	var s0 := s
+	s = eff(m, s)
 	var pos: Variant = site_pos(m, s)
 	if pos == null:
 		return
@@ -476,9 +538,12 @@ static func _meta(m, s: Dictionary) -> void:
 			_spawn(m, foes_left[i], at, 6.0, i, n, float(info2["mult"]), i == 0)
 		foes_left.clear()
 		return
-	if dist <= REACH and foes.is_empty():
-		if str(s["tipo"]) == "rituale":
-			_ritual(m, id)
+	var reach := REACH + (3.0 if str(s["tipo"]) == "rituale" else 0.0)      # il carro ferma l'eroe a qualche passo: il rituale parte anche da li'
+	if dist <= reach and foes.is_empty():
+		if str(s.get("fase", "")) == "carro":
+			_found(m, s0)
+		elif str(s["tipo"]) == "rituale":
+			_ritual(m, str(s0["id"]))
 		elif str(s["tipo"]) == "carico":
 			Cargo.pick_up(m)      # le fonderie sono libere: il cuore va sulle spalle
 		else:
@@ -499,7 +564,7 @@ static func _ritual(m, id: String) -> void:
 
 ## il terreno 3D si conosce solo da vicino: allora la meta si sposta nel punto sgombro piu' vicino (una volta sola)
 static func _clear_spot(m, s: Dictionary) -> bool:
-	if s.has("luogo_di") or not m.skin is W3DSkin:
+	if s.has("luogo_di") or not m.skin is W3DSkin or (s.get("luogo", {}) as Dictionary).has("rito"):
 		return false
 	var key := str(s["id"]) + ":sgombro"
 	var sites: Dictionary = m.persist.get(SITES, {})
@@ -978,13 +1043,41 @@ static var rope: Dictionary = {}
 # ------------------------------------------------------------------ segni nel mondo
 ## cio' che si vede adesso: id -> [genere, posizione in celle]
 static func marks(m, out: Dictionary) -> void:
-	var s := step(m)
+	var s := eff(m, step(m))
 	if str(s.get("tipo", "")) == "carico" and m.persist.has(Cargo.KEY):      # preso il cuore, si segna dove portarlo
 		var goal := Cargo.goal_cell(m, s)
 		out["atto_consegna"] = ["reperto", Vector2(goal) + Vector2(0.5, 0.5)]
 		return
+	if m.ufo == null and on(m) and str(s.get("segno", "")) != "carro":
+		var ia := list().find(find("a2_carro"))      # dopo il rituale il carro resta dov'e' fino all'inseguimento (non sparisce)
+		var ib := list().find(find("a2_fuga"))
+		if ia >= 0 and ib > ia and index(m) >= ia and index(m) < ib:
+			var cc := site_cell(m, find("a2_carro"))
+			if cc.x >= 0:
+				out["atto_carro"] = ["carro", Vector2(cc) + Vector2(0.5, 0.5)]
 	if s.is_empty() or not s.has("segno") or m.ufo != null:      # alla guida il carro fermo non c'e' piu'
 		return
 	var c := site_cell(m, s)
 	if c.x >= 0:
 		out["atto_" + str(s["segno"])] = [str(s["segno"]), Vector2(c) + Vector2(0.5, 0.5)]
+
+
+## l'Anziano che parla senza che lo si sia cercato: esce dal riparo e si mette accanto all'eroe, girato verso di lui
+static func _elder_comes(m) -> void:
+	if m.area != "world":
+		return
+	for p in m.props:
+		if p.kind != "elder":
+			continue
+		if p.has_meta("rintanato"):
+			p.remove_meta("rintanato")
+		p.visible = true
+		if p.position.distance_to(m.player.position) > 56.0:
+			var pc := Vector2i((m.player.position / 16.0).floor())
+			var to: Vector2i = m.free_near(pc + Vector2i(2, 0))
+			m.block.erase(p.cell)
+			p.cell = to
+			p.position = m.cell_pos(to) + Vector2(0, 5)
+			m.block[to] = true
+		p.spr.flip_h = m.player.position.x < p.position.x
+		return
