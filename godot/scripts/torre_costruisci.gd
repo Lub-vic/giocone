@@ -29,6 +29,39 @@ func _k(nodo: Node, prop: String, t: float, v: Variant) -> void:
 	(chiavi[path] as Array).append([t, v])
 
 
+## il cielo, la luna e il mondo attorno, per l'editor e per F6 (in gioco si tolgono: ci sono il mondo vero e la torre vera)
+func _anteprima() -> void:
+	var we := WorldEnvironment.new()
+	var e := Environment.new()
+	e.background_mode = Environment.BG_COLOR
+	e.background_color = Color("1c1b24")
+	e.ambient_light_source = Environment.AMBIENT_SOURCE_COLOR
+	e.ambient_light_color = Color("8a8698")
+	e.ambient_light_energy = 0.7
+	e.fog_enabled = true
+	e.fog_light_color = Color("23222d")
+	e.fog_density = 0.012
+	we.environment = e
+	_metti(we, radice, "Cielo")
+	var sole := DirectionalLight3D.new()
+	sole.light_energy = 0.7
+	_metti(sole, radice, "Luna")
+	sole.rotation = Vector3(-0.8, 0.5, 0)
+	var vista := VistaMondo.new()
+	vista.raggio_blocchi = 2
+	vista.nomi = false
+	_metti(vista, radice, "Anteprima")
+	# il campanile non e nei blocchi cotti: qui lo si ricostruisce solo per guardarlo (la stessa funzione del mondo)
+	var b := W3DBuilder.new()
+	W3DLandmarks._torre(b, Vector2(-4.5, -4.5), [], [])
+	var mi := MeshInstance3D.new()
+	mi.mesh = b.mesh()
+	var mt := StandardMaterial3D.new()
+	mt.vertex_color_use_as_albedo = true
+	mt.roughness = 1.0
+	mi.material_override = mt
+	_metti(mi, radice, "AnteprimaTorre")
+
 func _run() -> void:
 	radice = Node3D.new()
 	radice.name = "Arrivo"
@@ -50,6 +83,7 @@ func _run() -> void:
 			_k(cam, "fov", t, s[7] if fine == 1 else s[4])
 	cam.position = scatti[0][2]
 	cam.look_at(scatti[0][3])
+	_anteprima()
 	var schermo: CanvasLayer = _metti(CanvasLayer.new(), radice, "Schermo")
 	for v: Array in [["Lampo", Color(0.85, 0.92, 1.0)], ["Nero", Color.BLACK]]:
 		var r := ColorRect.new()
@@ -80,6 +114,9 @@ func _run() -> void:
 	lib.add_animation("arrivo", anim)
 	var regia: AnimationPlayer = _metti(AnimationPlayer.new(), radice, "Regia")
 	regia.add_animation_library("", lib)
+
+	# nel mondo vero la torre sta a ovest della cattedrale: centro (378.5, 557.5) meno lo scarto del mondo (179.07, 600.39)
+	radice.position = Vector3(199.43, 0.0, -42.89)
 
 	var ps := PackedScene.new()
 	ps.pack(radice)

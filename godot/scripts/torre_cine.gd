@@ -26,6 +26,10 @@ static func play(m, dopo_: Callable) -> TorreCine:
 	var c: TorreCine = (load(SCENA) as PackedScene).instantiate()
 	c.gm = m
 	c.dopo = dopo_
+	# in gioco la torre, il cielo e la luna sono quelli veri
+	for nome: String in ["Anteprima", "AnteprimaTorre", "Cielo", "Luna"]:
+		if c.has_node(nome):
+			c.get_node(nome).free()
 	var at: Vector2 = m.torre_centro() - sk.world_off
 	c.position = Vector3(at.x, sk.elev_at(at.x, at.y), at.y)
 	c._prima = {"curve": sk.curve, "hud": m.hud.visible, "pos": m.player.position}
@@ -35,6 +39,11 @@ static func play(m, dopo_: Callable) -> TorreCine:
 	sk.curve = 0.0
 	sk.vp.add_child(c)
 	return c
+
+
+func _enter_tree() -> void:
+	if gm == null:
+		VistaMondo.prova = true      # con F6 il mondo si vede anche fuori dall'editor
 
 
 func _ready() -> void:
