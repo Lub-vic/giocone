@@ -122,6 +122,8 @@ static func site_cell(m, s: Dictionary) -> Vector2i:
 	var cell := Vector2i(-1, -1)
 	if spec.has("relitto"):
 		cell = StoryBeats.site_cell(m, "relitto")
+	elif spec.has("campanile"):
+		cell = m.torre_cell()      # il campanile alto e fisso nel mondo, a ovest della cattedrale
 	elif spec.has("rito"):
 		cell = m.rito_cell()      # il luogo del rito e' fisso nel mondo (collina con la scalinata)
 	elif spec.has("lontano_dal_rito"):
@@ -564,7 +566,7 @@ static func _ritual(m, id: String) -> void:
 
 ## il terreno 3D si conosce solo da vicino: allora la meta si sposta nel punto sgombro piu' vicino (una volta sola)
 static func _clear_spot(m, s: Dictionary) -> bool:
-	if s.has("luogo_di") or not m.skin is W3DSkin or (s.get("luogo", {}) as Dictionary).has("rito"):
+	if s.has("luogo_di") or not m.skin is W3DSkin or ((s.get("luogo", {}) as Dictionary).has("rito") or (s.get("luogo", {}) as Dictionary).has("campanile")):
 		return false
 	var key := str(s["id"]) + ":sgombro"
 	var sites: Dictionary = m.persist.get(SITES, {})
@@ -894,7 +896,9 @@ static func _vehicle(m, s: Dictionary) -> void:
 	armed = false
 	match kind:
 		"scalata":
-			m.vehicle_mission_start(ClimbTower.new())
+			var sale := func() -> void: m.vehicle_mission_start(ClimbTower.new())
+			if not TorreCine.forse(m, sale):      # la prima volta una breve scena d arrivo, poi si sale
+				sale.call()
 		"scorrimento":
 			m.side_run_start(0.0, s)
 		"guida":

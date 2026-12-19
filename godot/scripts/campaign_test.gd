@@ -266,6 +266,12 @@ static func _climb(m, s: Dictionary, i: int) -> void:
 	Campaign.armed = true
 	await go(m, m.cell_pos(c), 2)
 	tick(m)
+	var cine_t := Time.get_ticks_msec()      # la prima volta c e la breve scena d arrivo: la scalata parte alla fine
+	var vista := false
+	while not m.ufo is ClimbTower and Time.get_ticks_msec() - cine_t < 30000:
+		vista = vista or m.get_tree().root.find_children("Arrivo", "TorreCine", true, false).size() > 0 or m.state == "fade"
+		await frames(m, 2)
+	check(vista, "la prima volta arriva la scena del campanile")
 	var tower = m.ufo
 	check(tower is ClimbTower and not tower.practice, "ai piedi del campanile comincia la scalata")
 	if not tower is ClimbTower:

@@ -1,0 +1,115 @@
+[gd_scene format=3]
+
+[ext_resource type="Script" path="res://scripts/torre_cine.gd" id="1_vmp7c"]
+
+[sub_resource type="Animation" id="Animation_x0e86"]
+length = 11.5
+tracks/0/type = "value"
+tracks/0/imported = false
+tracks/0/enabled = true
+tracks/0/path = NodePath("Camera:position")
+tracks/0/interp = 1
+tracks/0/loop_wrap = true
+tracks/0/keys = {
+"times": PackedFloat32Array(0, 3.39, 3.4, 7.19, 7.2, 11.49),
+"transitions": PackedFloat32Array(1, 1, 1, 1, 1, 1),
+"update": 0,
+"values": [Vector3(4, 1.3, 11), Vector3(1.6, 1.4, 8), Vector3(2.6, 1, 6.4), Vector3(3.2, 1.2, 7), Vector3(5, 19, 9.5), Vector3(3.4, 27, 6.4)]
+}
+tracks/1/type = "value"
+tracks/1/imported = false
+tracks/1/enabled = true
+tracks/1/path = NodePath("Camera:rotation")
+tracks/1/interp = 1
+tracks/1/loop_wrap = true
+tracks/1/keys = {
+"times": PackedFloat32Array(0, 3.39, 3.4, 7.19, 7.2, 11.49),
+"transitions": PackedFloat32Array(1, 1, 1, 1, 1, 1),
+"update": 0,
+"values": [Vector3(0.078103185, 0.4636476, 0), Vector3(0.15122446, 0.30970296, 0), Vector3(0.4371219, 0.65284663, 0), Vector3(1.2452316, 0.42877802, 0), Vector3(0.43587124, 0.48447794, 0), Vector3(-0.13712092, 0.48833397, 0)]
+}
+tracks/2/type = "value"
+tracks/2/imported = false
+tracks/2/enabled = true
+tracks/2/path = NodePath("Camera:fov")
+tracks/2/interp = 1
+tracks/2/loop_wrap = true
+tracks/2/keys = {
+"times": PackedFloat32Array(0, 3.39, 3.4, 7.19, 7.2, 11.49),
+"transitions": PackedFloat32Array(1, 1, 1, 1, 1, 1),
+"update": 0,
+"values": [58.0, 56.0, 68.0, 74.0, 66.0, 58.0]
+}
+tracks/3/type = "value"
+tracks/3/imported = false
+tracks/3/enabled = true
+tracks/3/path = NodePath("Schermo/NeroSchermo:modulate:a")
+tracks/3/interp = 1
+tracks/3/loop_wrap = true
+tracks/3/keys = {
+"times": PackedFloat32Array(0, 0.6, 10.6, 11.4),
+"transitions": PackedFloat32Array(1, 1, 1, 1),
+"update": 0,
+"values": [1.0, 0.0, 0.0, 1.0]
+}
+tracks/4/type = "value"
+tracks/4/imported = false
+tracks/4/enabled = true
+tracks/4/path = NodePath("Schermo/LampoSchermo:modulate:a")
+tracks/4/interp = 1
+tracks/4/loop_wrap = true
+tracks/4/keys = {
+"times": PackedFloat32Array(0, 5.4, 5.44, 5.9, 8.6, 8.64, 9.3),
+"transitions": PackedFloat32Array(1, 1, 1, 1, 1, 1, 1),
+"update": 0,
+"values": [0.0, 0.0, 0.55, 0.0, 0.0, 0.85, 0.0]
+}
+tracks/5/type = "method"
+tracks/5/imported = false
+tracks/5/enabled = true
+tracks/5/path = NodePath(".")
+tracks/5/interp = 1
+tracks/5/loop_wrap = true
+tracks/5/keys = {
+"times": PackedFloat32Array(5.4, 8.6),
+"transitions": PackedFloat32Array(1, 1),
+"values": [{
+"args": ["zap"],
+"method": &"suono"
+}, {
+"args": ["zap"],
+"method": &"suono"
+}]
+}
+
+[sub_resource type="AnimationLibrary" id="AnimationLibrary_0vmfd"]
+_data = {
+&"arrivo": SubResource("Animation_x0e86")
+}
+
+[node name="Arrivo" type="Node3D" unique_id=957367810]
+script = ExtResource("1_vmp7c")
+
+[node name="Camera" type="Camera3D" parent="." unique_id=1741054567]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 4, 1.3, 11)
+
+[node name="Schermo" type="CanvasLayer" parent="." unique_id=959437271]
+
+[node name="LampoSchermo" type="ColorRect" parent="Schermo" unique_id=446381927]
+modulate = Color(1, 1, 1, 0)
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+mouse_filter = 2
+color = Color(0.85, 0.92, 1, 1)
+
+[node name="NeroSchermo" type="ColorRect" parent="Schermo" unique_id=325123066]
+modulate = Color(1, 1, 1, 0)
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+mouse_filter = 2
+color = Color(0, 0, 0, 1)
+
+[node name="Regia" type="AnimationPlayer" parent="." unique_id=144297512]
+libraries/ = SubResource("AnimationLibrary_0vmfd")

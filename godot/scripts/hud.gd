@@ -128,10 +128,23 @@ func _bar(pos: Vector2, w: float, h: float, frac: float, col: Color, ghost := -1
 		draw_rect(Rect2(sx, y, 1, hi), Color(0, 0, 0, 0.35))
 
 
+## dove cade sullo schermo un punto del mondo (pixel del 2D): nel 3D si tiene conto della quota del terreno, altrimenti
+## mirino e rombi scivolano su e giu' sui pendii; "lift" e' l'altezza sopra il suolo in unita' del mondo
+func _proietta(wp: Vector2, lift := 0.0) -> Vector2:
+	var sk = main.skin
+	if sk is W3DSkin and (sk as W3DSkin).cam != null and (sk as W3DSkin).vp != null and main.area == "world":
+		var s3: W3DSkin = sk
+		var q := wp / float(Game.TS)
+		var p3 := Vector3(q.x, s3.elev_at(q.x, q.y) + lift, q.y)
+		if not s3.cam.is_position_behind(p3):
+			return s3.cam.unproject_position(p3) * Vector2(size.x / s3.vp.size.x, size.y / s3.vp.size.y)
+	return get_viewport().get_canvas_transform() * wp - position
+
+
 func _crosshair(p: Player) -> void:
 	var cp: Vector2 = get_viewport().get_canvas_transform() * p.aim_world - position
 	if p.lock != null and is_instance_valid(p.lock):   # nemico agganciato: parentesi rosse attorno
-		var lc: Vector2 = get_viewport().get_canvas_transform() * (p.lock.position + Vector2(0, -8)) - position
+		var lc: Vector2 = _proietta(p.lock.position, 0.5)
 		var r := 11.0 + p.lock.radius * 0.6 + sin(Time.get_ticks_msec() / 120.0)
 		var lcol := Color(1.0, 0.3, 0.25)
 		for sx in [-1.0, 1.0]:
@@ -795,7 +808,7 @@ func _edge_markers() -> void:
 
 ## freccia sul bordo dello schermo verso un bersaglio fuori inquadratura, con la distanza in celle
 func _edge_arrow(wp: Vector2, col: Color, ufo := false) -> void:
-	var sp: Vector2 = main.get_canvas_transform() * wp
+	var sp: Vector2 = _proietta(wp)
 	var inner := Rect2(10, 10, size.x - 20, size.y - 20)
 	if inner.has_point(sp):
 		if wp.distance_to(main.player.position) > 36.0:

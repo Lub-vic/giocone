@@ -247,6 +247,8 @@ var camp_locks: Array = []     # posizioni dei lucchetti delle catene del Campan
 var colossus: Colossus = null
 var world_has_cathedral := false
 var world_has_rito := false        # il luogo del rito (collina con scalinata, dolmen, lapidi): vedi place_rito
+var world_has_torre := false       # il campanile alto e intero a ovest della cattedrale (scalata Atto II)
+const TORRE_FP := Vector2i(9, 9)
 const RITO_OFF := Vector2i(-39, 0)       # angolo alto a sinistra dell'ingombro, rispetto al centro della foresta
 const RITO_FP := Vector2i(26, 26)
 const RITO_CIMA := Vector2i(13, 10)      # dove sta la cima della collina dentro l'ingombro
@@ -2399,6 +2401,7 @@ func gen_world() -> void:
 	_trail(SEEDS[5], ENTR["d6"])
 	clear_cathedral_site()
 	clear_rito_site()
+	clear_torre_site()
 	_trail(SEEDS[1], ENTR["d7"] + Vector2i(9, 5))      # il sentiero arriva alla facciata da sud
 	_trail(ENTR["d7"] + Vector2i(9, 5), ENTR["d7"] + Vector2i(0, 1))
 	# le grandi strutture si vedono tutte: si decidono ora, e sono le strade a girarci intorno
@@ -2934,6 +2937,7 @@ func populate_world() -> void:
 	add_gate("d7", ENTR["d7"], Color(1.0, 0.75, 0.4))
 	place_cathedral()
 	place_rito()
+	place_torre()
 	# falo' agli altri centri regione e lungo le strade
 	var fires: Array[Vector2i] = []
 	for si in range(1, SEEDS.size()):
@@ -7136,6 +7140,8 @@ func add_gate(dest: String, c: Vector2i, col: Color) -> void:
 func tex_fp(name: String) -> Vector2i:
 	if name == "ritual_top":
 		return RITO_FP
+	if name == "belltower_top":
+		return TORRE_FP
 	var t: Texture2D = Game.tex(name)
 	return Vector2i(maxi(1, ceili((t.get_width() - 4) / 16.0)), maxi(1, ceili((t.get_height() - 4) / 16.0)))
 
@@ -15802,3 +15808,42 @@ func _process(_dt: float) -> void:
 			(f[0] as PointLight2D).energy = f[1] * (1.0 + sin(f[2]) * 0.07 + sin(f[2] * 2.7) * 0.05 + randf() * 0.04)
 	if Engine.get_process_frames() % 6 == 0 and player != null:
 		cull_lights()
+
+
+## IL CAMPANILE ALTO, a ovest della cattedrale: intero, con la porta a sud. E' la torre della scalata dell'Atto II.
+func torre_rect() -> Rect2i:
+	var c := cathedral_rect()
+	return Rect2i(c.position + Vector2i(-14, c.size.y - TORRE_FP.y), TORRE_FP)
+
+
+func torre_centro() -> Vector2:
+	return Vector2(torre_rect().position) + Vector2(TORRE_FP) * 0.5
+
+
+## dove si arriva: davanti alla porta, a sud della torre
+func torre_cell() -> Vector2i:
+	return torre_rect().position + Vector2i(TORRE_FP.x / 2, TORRE_FP.y + 3)
+
+
+func clear_torre_site() -> void:
+	var site := torre_rect().grow(3)
+	for y in range(site.position.y, site.end.y):
+		for x in range(site.position.x, site.end.x):
+			var c := Vector2i(x, y)
+			if inb(c) and x > 2 and y > 2 and x < Game.MW - 3 and y < Game.MH - 3 and water[idx(c)] == 0:
+				grid[idx(c)] = 1
+				ovr[idx(c)] = 1
+
+
+func place_torre() -> void:
+	var c := torre_rect().position
+	world_has_torre = try_place("belltower_top", c) != null
+	if world_has_torre:
+		for y in TORRE_FP.y:
+			for x in TORRE_FP.x:
+				block.erase(c + Vector2i(x, y))
+		for y in range(2, 7):
+			for x in range(2, 7):
+				block[c + Vector2i(x, y)] = true
+	else:
+		print("TORRE: spazio occupato a ", c)

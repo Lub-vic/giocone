@@ -83,6 +83,8 @@ static func _fits(m, c: Vector2i, rad: float, taken: Array, ease: float) -> bool
 		return false
 	if (m.rito_rect() as Rect2i).grow(int(rad) + 6).has_point(c):
 		return false
+	if (m.torre_rect() as Rect2i).grow(int(rad) + 6).has_point(c):
+		return false
 	# asciutto e sull'isola, con lo spazio per la strada che le girera' attorno
 	for ring: float in [0.0, 0.5, 1.0]:
 		for a in 16:
@@ -274,6 +276,7 @@ static func terraces(m) -> Array:
 	add.call(Vector2(cathedral.get_center()), Vector2(cathedral.size).length() * 0.5 + 5.0)
 	var rito: Rect2i = m.rito_rect()      # la piana del luogo del rito: il suolo e' piano, la collina e' un oggetto
 	add.call(Vector2(rito.position + m.RITO_CIMA), 17.0)
+	add.call(m.torre_centro(), 9.0)
 	for big: Dictionary in m.world_plan.get("large", []):
 		add.call(Vector2(big["pos"] as Vector2i), float(big["r"]) + 4.0)
 	for c: Vector2i in m.world_plan.get("cemeteries", []):
