@@ -3768,12 +3768,12 @@ func elev_at(cx: float, cz: float) -> float:
 	return h
 
 
-## la cima della collina del rito in coordinate 3D (cella d'angolo, come la posa la scena)
+## la cima della collina del rito in coordinate di cella (quelle di elev_at)
 var _rito_c := Vector2(1e9, 1e9)
 var rito_c: Vector2:
 	get:
 		if _rito_c.x > 1e8:
-			_rito_c = Vector2(gm.rito_rect().position + gm.RITO_CIMA) - world_off
+			_rito_c = Vector2(gm.rito_rect().position + gm.RITO_CIMA)      # coordinate di cella, come elev_at
 		return _rito_c
 
 

@@ -4941,6 +4941,14 @@ func _ufo_input(ev: InputEvent) -> bool:
 		return false
 	var leave: bool = (ev is InputEventKey and ev.pressed and not ev.echo and ev.keycode == KEY_ESCAPE) \
 			or (ev is InputEventJoypadButton and ev.pressed and ev.button_index in [JOY_BUTTON_START, JOY_BUTTON_BACK])
+	# sulla torre ESC e START aprono la pausa (la scalata si ferma da sola); per scendere ci sono BACKSPACE e SELECT
+	if ufo is ClimbTower:
+		if (ev is InputEventKey and ev.pressed and not ev.echo and ev.keycode == KEY_ESCAPE) or (ev is InputEventJoypadButton and ev.pressed and ev.button_index == JOY_BUTTON_START):
+			state = "pause"
+			pause_sel = 0
+			snd("page")
+			return true
+		leave = (ev is InputEventKey and ev.pressed and not ev.echo and ev.keycode == KEY_BACKSPACE) or (ev is InputEventJoypadButton and ev.pressed and ev.button_index == JOY_BUTTON_BACK)
 	if leave:
 		if ufo is ClimbTower:      # la scalata si chiude da sola: rimette a posto vita, fiale e posizione
 			ufo.leave()

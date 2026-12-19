@@ -17,8 +17,8 @@ const DEAD_TIME := 2.2
 const WIN_TIME := 3.2
 const OUT_WALL := 7.0           # quanto Kilgore sta staccato dal muro; nel vento si allarga, davanti alle passerelle
 const OUT_WIND := 14.0
-const HINTS_KEYS := [["A D", "CORRI"], ["W S", "SCALE"], ["SPAZIO", "SALTA"], ["J / CLICK", "MAGIA"], ["Q", "FIALA"], ["ESC", "SCENDI"]]
-const HINTS_PAD := [["LS", "CORRI E SALI"], ["A", "SALTA"], ["RB", "MAGIA"], ["X", "FIALA"], ["START", "SCENDI"]]
+const HINTS_KEYS := [["A D", "CORRI"], ["W S", "SCALE"], ["SPAZIO", "SALTA"], ["J / CLICK", "MAGIA"], ["Q", "FIALA"], ["BACKSPACE", "SCENDI"]]
+const HINTS_PAD := [["LS", "CORRI E SALI"], ["A", "SALTA"], ["RB", "MAGIA"], ["X", "FIALA"], ["SELECT", "SCENDI"]]
 const CLOUD_BANDS := [[-4.0, 0.07, 6], [0.36, 0.035, 4], [0.68, 0.045, 5], [1.1, 0.03, 4]]
 
 # l'aggancio dei mezzi (main.ufo)
@@ -490,6 +490,10 @@ func _make_platforms() -> void:
 					var u := a + wide * (i + 0.5) / steps
 					var rail := _on_wall(u, rules.floor_y(f, u), 1.6)
 					_part(rail, Vector3(0, -5.4, 0), Vector3(wide / steps + 0.6, 1.4, 1.4), Color(0.2, 0.2, 0.25), wood)
+					# il binario in alto, a cui sono appese le catene (prima pendevano nel vuoto)
+					var alto := _on_wall(u, rules.floor_y(f, u), 2.0)
+					_part(alto, Vector3(0, 29.8, 0), Vector3(wide / steps + 0.6, 1.8, 1.8), Color(0.2, 0.2, 0.25), wood)
+					_part(alto, Vector3(0, 28.6, 0), Vector3(wide / steps + 0.6, 0.5, 3.0), Color(0.34, 0.34, 0.4), wood)
 				nodes.append(cart)
 			"marcia":      # assi annerite e storte
 				for i2 in ClimbRules.ROT_PLANKS:
@@ -581,6 +585,8 @@ func _input_now() -> Dictionary:
 	for pad in Input.get_connected_joypads():
 		held = held or Input.is_joy_button_pressed(pad, JOY_BUTTON_A)
 		fire = fire or Input.is_joy_button_pressed(pad, JOY_BUTTON_RIGHT_SHOULDER)
+	if main.player.st <= 0.5:      # la magia del bastone costa stamina come nel resto del gioco: a secco non parte
+		fire = false
 	var edge := held and not jump_held
 	jump_held = held
 	var key_e := Input.is_physical_key_pressed(KEY_E)
@@ -795,6 +801,8 @@ func _events() -> void:
 				main.snd("page")
 			"magia":
 				main.snd("swing")
+				var arma: Dictionary = p.weapon()
+				p.spend(float(Rpg.FAM[str(arma["f"])]["lc"]) * Rpg.st_mult(arma))
 			"colpito":
 				_spark(u, y, Color(0.75, 0.5, 1.0, 0.4), 6)
 				main.snd("hit")

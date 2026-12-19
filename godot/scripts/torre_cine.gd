@@ -29,7 +29,7 @@ static func play(m, dopo_: Callable) -> TorreCine:
 	for nome: String in ["Anteprima", "AnteprimaTorre", "Cielo", "Luna"]:
 		if c.has_node(nome):
 			c.get_node(nome).free()
-	var at: Vector2 = m.torre_centro() - sk.world_off
+	var at: Vector2 = m.torre_centro()      # le scene messe nel mondo usano le coordinate di cella (come bufere_cine)
 	c.position = Vector3(at.x, sk.elev_at(at.x, at.y), at.y)
 	c._prima = {"curve": sk.curve, "hud": m.hud.visible, "pos": m.player.position}
 	m.player.position = m.torre_centro() * 16.0

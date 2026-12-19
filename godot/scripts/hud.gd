@@ -1602,7 +1602,7 @@ func _climb_extra(c: ClimbTower) -> void:
 	if task != "":
 		_txt(task, Vector2(0, size.y - 58), Color(1.0, 0.9, 0.6), 7, HORIZONTAL_ALIGNMENT_CENTER, size.x)      # in basso: in alto si pesta con la vita
 	if c.hud_clock < 18.0:
-		var keys := "LS CORRI E SCALE  A SALTA  RB MAGIA  Y FRATTURA  X FIALA  START SCENDI" if main.use_pad else "A D CORRI  W S SCALE  SPAZIO SALTA  CLICK MAGIA  E FRATTURA  Q FIALA  ESC SCENDI"
+		var keys := "LS CORRI E SCALE  A SALTA  RB MAGIA  Y FRATTURA  X FIALA  SELECT SCENDI" if main.use_pad else "A D CORRI  W S SCALE  SPAZIO SALTA  CLICK MAGIA  E FRATTURA  Q FIALA  BACKSPACE SCENDI"
 		_txt(keys, Vector2(0, size.y - 46), Color(1.0, 0.95, 0.75), 7, HORIZONTAL_ALIGNMENT_CENTER, size.x)
 
 

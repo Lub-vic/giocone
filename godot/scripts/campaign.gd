@@ -510,6 +510,9 @@ static func _collect_lost(m) -> void:
 			foes.remove_at(i)
 
 
+static var _hint_t := 0
+
+
 static func _meta(m, s: Dictionary) -> void:
 	var s0 := s
 	s = eff(m, s)
@@ -545,6 +548,9 @@ static func _meta(m, s: Dictionary) -> void:
 		reach += 3.0
 	elif str(s["tipo"]) == "rituale":
 		reach -= 0.5
+	if dist <= reach and not foes.is_empty() and Time.get_ticks_msec() > _hint_t:      # senza un cenno sembra che non succeda niente
+		_hint_t = Time.get_ticks_msec() + 9000
+		m.say("PRIMA ABBATTI LE GUARDIE")
 	if dist <= reach and foes.is_empty():
 		if str(s.get("fase", "")) == "carro":
 			_found(m, s0)
@@ -658,6 +664,8 @@ static func _defend(m, s: Dictionary, dt: float) -> void:
 		_spawn(m, kind, m.player.position, randf_range(9.0, 13.0), randi() % 24, 24, float(s.get("forza", 1.0)), false)
 		var e := foes.back() as Enemy
 		rouse(e)
+		if e.armed and e.kind != "skel_archer":      # l'orda e' di corpo a corpo: niente armi moderne, i tiratori sono solo gli arcieri previsti
+			e.armed = false
 		if forced != "":
 			_fragile(m, e, s)
 
