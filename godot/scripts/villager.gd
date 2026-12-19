@@ -222,6 +222,74 @@ func _walk(dt: float) -> void:
 		st_t = 0.5
 
 
+
+# ------------------------------------------------------------------ i paesani ricordano
+## I fatti compiuti, dal piu' vecchio al piu' recente: come si riconoscono (dai dati gia' salvati) e cosa dice ogni mestiere.
+## "*" vale per tutti quelli che non hanno una frase propria. Chi parla racconta prima l'ultimo fatto, poi quelli prima.
+const DEEDS := [
+	{"id": "fienile", "key": "fienile_fine", "lines": {
+		"contadina": "IL RACCOLTO E' VIVO GRAZIE A TE. IL FIENILE NON SI TOCCA PIU'.",
+		"contadino": "SE NON ERI AL FIENILE, DOMANI NON AVREI PIU' UN CAMPO.",
+		"guardia": "AL FIENILE TI HO VISTO. TENEVI LA LINEA MEGLIO DI NOI.",
+		"bambino": "HAI SALVATO IL FIENILE! IO ERO NASCOSTO SOTTO IL FIENO E HO VISTO TUTTO!",
+		"*": "IL FIENILE E' ANCORA IN PIEDI. MERITO TUO."}},
+	{"id": "libero", "key": "liberazione_fine", "lines": {
+		"anziano": "IL VILLAGGIO RESPIRA ANCORA. NON LO DIMENTICHEREMO, KILGORE.",
+		"fabbro": "L'ENTRATA E' LIBERA. HO RIACCESO LA FORGIA PER TE.",
+		"guardia": "QUANDO PASSI, IO TENGO LA PORTA APERTA. CE L'HAI FATTA, NOI NO.",
+		"*": "ERAVAMO CHIUSI IN CASA. ORA SI PUO' USCIRE. GRAZIE."}},
+	{"id": "orda", "step": "a2_morti", "lines": {
+		"anziano": "I MORTI SONO TORNATI NELLA TERRA. L'HAI FATTO TU, CON QUEL FERRO ROTANTE.",
+		"bambino": "HAI FATTO A PEZZI I MORTI CON LA SEGA! ERA BELLISSIMO. E MI SONO SPAVENTATO.",
+		"guardia": "L'ORDA NON E' PASSATA. NON E' PASSATA PERCHE' C'ERI TU.",
+		"*": "L'ORDA E' FINITA. MI TREMANO ANCORA LE MANI, MA SIAMO VIVI."}},
+	{"id": "carro", "step": "a2_fuga", "lines": {
+		"fabbro": "IL CARRO A VESPRA! HO TOCCATO IL FERRO CON LE MIE MANI. NON HO MAI VISTO UN MOTORE.",
+		"bambino": "IL CARRO D'ARGENTO E' VERO! POSSO SALIRCI?",
+		"*": "IL CARRO D'ARGENTO E' TORNATO. LA PROFEZIA ERA VERA."}},
+	{"id": "falciatore", "boss": "boss_wraith", "lines": {
+		"monaco": "NEL CIMITERO I MORTI DORMONO MEGLIO. FORSE SIAMO IN DEBITO CON TE.",
+		"*": "IL FALCIATORE NON FA PIU' PAURA. ANCHE QUESTO E' MERITO TUO."}},
+	{"id": "gargoyle", "boss": "boss_gargoyle", "lines": {
+		"monaco": "LA GRONDAIA NON PIANGE PIU'. HAI SPEZZATO IL SUO CANTO.",
+		"*": "SULLA CATTEDRALE NON SENTO PIU' IL RUMORE DI PRIMA. GRAZIE."}},
+	{"id": "forge", "boss": "boss_forge", "lines": {
+		"fabbro": "SHAI-HULUD DELLA FORGIA E' CADUTO NELLA SUA LAVA. LA FORGIA E' NOSTRA, DI NUOVO.",
+		"*": "LA FORGIA SI E' SPENTA. QUALCUNO L'HA FATTA TACERE."}},
+	{"id": "relitto", "step": "a4_relitto", "lines": {
+		"fabbro": "HAI RIPARATO L'UFO CON LE TUE MANI. IO NON AVREI SAPUTO DA DOVE COMINCIARE.",
+		"anziano": "IL FERRO CHE VOLA NON E' PIU' UN RELITTO. E' LA PROFEZIA.",
+		"*": "SI DICE CHE IL RELITTO SIA RIPARATO. TU CHE NE DICI?"}},
+]
+
+
+## i fatti compiuti, dal piu' recente al piu' vecchio
+func deeds_done() -> Array:
+	var out: Array = []
+	var cur := int(main.persist.get(Campaign.STEP, 0))
+	for d: Dictionary in DEEDS:
+		var done := false
+		if d.has("key"):
+			done = main.persist.has(str(d["key"]))
+		elif d.has("step"):
+			var i := Campaign.list().find(Campaign.find(str(d["step"])))
+			done = i >= 0 and cur > i
+		elif d.has("boss"):
+			done = (main.persist.get("bosses", {}) as Dictionary).has(str(d["boss"]))
+		if done:
+			out.push_front(d)
+	return out
+
+
+## una frase che ricorda qualcosa che il giocatore ha fatto (vuota se non c'e' niente da ricordare)
+func memory_line(n: int) -> String:
+	var done := deeds_done()
+	if done.is_empty():
+		return ""
+	var d: Dictionary = done[n % done.size()]
+	var ls: Dictionary = d["lines"]
+	return str(ls.get(role, ls.get("*", "")))
+
 func chat_line() -> String:
 	var rd: Dictionary = ROLES[role]
 	var own: Array = rd["lines"]
@@ -244,5 +312,8 @@ func chat_line() -> String:
 			ln = str(ep[randi() % ep.size()])   # i paesani commentano la nuova era
 		else:
 			ln = own[(said / 2) % own.size()] if said % 2 == 0 else pool[(said / 2) % pool.size()]
+			var memo := memory_line(said / 4)      # ogni tanto, al posto della voce della zona, ricorda cosa hai fatto
+			if memo != "" and said % 4 == 1:
+				ln = memo
 		said += 1
 	return ln

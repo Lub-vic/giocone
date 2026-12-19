@@ -97,6 +97,9 @@ static func run(m) -> void:
 		finish(m)
 		return
 	var car: CarChase = m.ufo
+	if OS.get_cmdline_user_args().has("--rapido"):
+		await run_lampo(m, car)
+		return
 	var sealed_gate: bool = m.props.any(func(p): return p.kind == "gate_top" and p.dest == "g_cat")
 	car.autopilot = true
 	car.autopilot = false      # da qui comanda chi gioca
@@ -123,6 +126,7 @@ static func run(m) -> void:
 	var shots := {}
 	var stopped := {}
 	var forced := false
+	var jumped := false
 	var most_lost := 0
 	var t0 := Time.get_ticks_msec()
 	var last_clock := car.clock
@@ -180,12 +184,15 @@ static func run(m) -> void:
 			car.progress = keep_progress
 			line_ok[b3["k"]] = shielded and stopped_there and not_counted
 		most_lost = maxi(most_lost, car.lost_pieces())
-		if car.assisted() and not shots.has("lampo") and not car.lightnings.is_empty() and float(car.lightnings[0]["t"]) > 0.7:
+		if car.assisted() and not shots.has("lampo") and not car.lightnings.is_empty() and car.lightnings[0]["flash"] != null and float(car.lightnings[0]["t"]) > float(CarChase.BOLT_STRIKE["warn"]) + 0.03:
 			shots["lampo"] = true
 			await snap(m, "6_lampo_fulmini")
 		if car.lampo == "scoperto" and car.lampo_t > 1.0 and not shots.has("scoperto"):
 			shots["scoperto"] = true
+			Input.action_press("car_laser")
+			await frames(m, 10)
 			await snap(m, "7_lampo_scoperto")
+			Input.action_release("car_laser")
 		if car.lampo == "caduto":
 			shots["caduto"] = true
 		catapults_seen = maxi(catapults_seen, car.catapults.size())
@@ -215,6 +222,21 @@ static func run(m) -> void:
 				await frames(m, 1)
 			check(car.counts["ripartenze"] == restarts_before + 1 and car.hull == CarChase.HULL and absf(car.progress - saved_progress) < 6.0,
 					"si riparte dall'ultima barricata col carro rimesso in sesto (a %.0f celle)" % car.progress)
+		# oltre le 88 mph il carro salta nel tempo: sparisce, lascia il fuoco e riappare indietro
+		if forced and not jumped and car.stall_t <= 0.0 and car.reveal_t < 0.0 and not car.assisted() and car.salto == "":
+			jumped = true
+			car.autopilot = false
+			var p0 := car.progress
+			car.speed = 22.0
+			car.jump_charge = CarChase.JUMP_CHARGE
+			car._update_88(0.01)
+			check(car.salto != "" and not car.ship.visible and car.fire.size() == 2, "oltre le 88 mph il carro sparisce lasciando due strisce di fuoco (%s)" % car.salto)
+			await snap(m, "6_salto88")
+			var t2 := Time.get_ticks_msec()
+			while car.salto != "" and Time.get_ticks_msec() - t2 < 20000:
+				await frames(m, 1)
+			check(car.salto == "" and car.ship.visible and int(car.counts.get("salti", 0)) == 1, "dopo il salto il carro riappare")
+			car.autopilot = true
 		# se il pilota automatico muore di continuo, si va avanti senza danni e lo si segnala
 		if car.counts["ripartenze"] >= 5 and not car.invincible:
 			car.invincible = true
@@ -263,3 +285,57 @@ static func finish(m) -> void:
 	for e in errors:
 		print("CARRO   - ", e)
 	m.get_tree().quit(0 if errors.is_empty() else 1)
+
+
+## prova rapida (-- --inseguimentotest --rapido): niente percorso intero, si salta poco prima di Lampo e si guardano solo il
+## salto a 88 mph, i fulmini e gli scatti di Lampo, il laser
+static func run_lampo(m, car: CarChase) -> void:
+	car.progress = car.length * CarChase.LAMPO_FROM - (60.0 if not OS.get_cmdline_user_args().has("--vicino") else 28.0)
+	car.here = clampi(car.cum.bsearch(car.progress), 0, car.route.size() - 1)
+	m.ensure_area(car.point_at(car.progress) * 16.0, 2)
+	car.at = car._start_spot(car.point_at(car.progress + 3.0))
+	car.heading = car.way_at(car.progress + 3.0).angle()
+	car.checkpoint = {"progress": car.progress, "pos": car.at, "heading": car.heading, "taken": 0.0}
+	car.autopilot = false
+	await wait_s(m, 6.0)      # il mondo li' si costruisce a pezzi
+	# salto a 88 mph: sparisce, lascia il fuoco, riappare avanti (siamo oltre l'ultima barricata e lontani da Lampo)
+	var p0 := car.progress
+	car.speed = 22.0
+	car.jump_charge = CarChase.JUMP_CHARGE
+	car._update_88(0.01)
+	check(car.salto != "" and not car.ship.visible and car.fire.size() == 2, "oltre le 88 mph il carro sparisce lasciando due strisce di fuoco (%s)" % car.salto)
+	await frames(m, 50)
+	await snap(m, "L0_fuoco")
+	var t := Time.get_ticks_msec()
+	while car.salto != "" and Time.get_ticks_msec() - t < 15000:
+		await frames(m, 1)
+	check(car.ship.visible and (car.progress > p0 + 25.0 or OS.get_cmdline_user_args().has("--vicino")), "riappare nel tempo (%.0f -> %.0f)" % [p0, car.progress])
+	await wait_s(m, 6.0)
+	var ck := Vector2i(floori(car.at.x / m.CH), floori(car.at.y / m.CH))
+	print("DIAG chunk ", ck, " gen=", m.gen_chunks.get(ck, false), " area=", m.area, " world_on=", m.skin.world_on, " fade=", m.skin.fade_a)
+	print("DIAG jobs=", m.skin.jobs.size(), " player=", m.player.position / 16.0, " at=", car.at, " ufo=", m.ufo == car)
+	car.autopilot = true
+	# Lampo: scatti con scarica, fulmini del cerchio rosso, scariche attorno e sotto di lui
+	var dashed := false
+	var bolted := false
+	var found := false
+	t = Time.get_ticks_msec()
+	while Time.get_ticks_msec() - t < 40000 and not (bolted and found):
+		await frames(m, 1)
+		if not bolted and not car.lightnings.is_empty() and car.lightnings[0]["flash"] != null and float(car.lightnings[0]["t"]) > float(CarChase.BOLT_STRIKE["warn"]) + 0.03:
+			bolted = true
+			await snap(m, "L1_fulmine")
+		if not found and car.lampo == "scoperto" and car.lampo_t > 1.0:
+			found = true
+			Input.action_press("car_laser")
+			await frames(m, 10)
+			await snap(m, "L2_laser")
+			Input.action_release("car_laser")
+	check(bolted and found, "Lampo lancia fulmini e si scopre")
+	finish(m)
+
+
+static func wait_s(m, secs: float) -> void:
+	var t := Time.get_ticks_msec()
+	while Time.get_ticks_msec() - t < int(secs * 1000.0):
+		await frames(m, 1)

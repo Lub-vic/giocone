@@ -215,3 +215,16 @@ modifiche dell'editor e salvataggi.
 
 Rischi: togliendo o spostando edifici cambiano porte di case, oggetti di missione e modifiche fatte con l'editor
 (legate alla posizione); i salvataggi esistenti vanno controllati a ogni fase.
+
+## Per la sessione del 20/12
+1. **Volo in UFO nell'Atto IV** (`a4_volo`, vedi STORIA.md «Il volo in UFO»): scafo con danni e pezzo di ricambio; nemici a terra con armi
+   moderne e dal futuro; radici difese da gruppi; case distruggibili (nemici dentro, macerie con pezzi); vortice finale con
+   riavvolgimento (case che si rialzano) e Kilgore che scende a terra. Prova rapida solo di questa tappa.
+2. **Nemici con armi moderne/dal futuro ovunque nelle fasi avanzate:** oggi `arm_modern` e' solo 30% x `Chrono.eighties()` su
+   goblin/kobold/scheletri/orchi e `arm_future` solo dai nemici del Cronotone: dall'Atto III la quota deve salire molto e il plasma
+   deve comparire anche fuori dal Cronotone.
+3. **I paesani ricordano:** registro dei fatti in `persist` (fienile salvato, orda sconfitta, villaggio liberato, boss sconfitti, ...) e frasi
+   dei paesani che ne tengono conto (per mestiere: fabbro, guardia, bambino, anziano), piu' piccoli gesti (saluto della guardia).
+   Dopo il volo i paesani non ricordano le case distrutte (tempo riavvolto), al massimo un sogno strano.
+4. Ancora aperti da oggi: i giudizi di Lampo (scariche attorno e sotto, scatti), del laser con alone, del salto avanti a 88 mph (mondo
+   nero dopo il salto nella prova; per prudenza ridotto a 32 celle) e la prova rapida `--inseguimentotest --rapido`, da sistemare.

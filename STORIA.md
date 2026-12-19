@@ -465,3 +465,20 @@ Prova: `-- --sognotest`. Dal menu debug: «MESSAGGIO NEL SONNO 1–6».
 **Titoli delle fasi** (schermata a tutto schermo): 1 «PLAN 9 FROM OUTER TIME», uscendo dalle celle; 2 «ARMY OF DUMBNESS», quando parte l'Atto II (scelto il 30/11).
 
 **Cielo e meteo (30/11):** `w3d_weather.gd` + `w3d_sky.gdshader`: cielo cupo con stelle e luna; pioggia, temporale, neve (solo in Vetta) e nebbia in 3D. Prova `-- --meteotest`; dal menu debug le voci «METEO». Dal 30/11 le ore cambiano luce e cielo (sempre cupo anche di giorno; valori in cima a `w3d_weather.gd`) e i biomi hanno la loro foschia con banchi che scorrono.
+
+### Il volo in UFO (deciso il 19/12, Atto IV, tappa `a4_volo`)
+Kilgore e' **sempre Kilgore**: pilota l'ufo solo nell'Atto IV, nel presente, sul relitto che ha riparato (e' la sua unica via
+per tornare a casa, e le tre radici della Cenere stanno oltre le fratture, dove a piedi non si passa). Niente scene della
+Radura giocate dall'ufo: la Radura e il rapimento restano come sono (tempo lineare, niente versioni alternative).
+- Nemici a terra: creature delle epoche sbagliate con armi moderne; si abbattono col laser e con gli oggetti del Cronotone.
+- Lo scafo si danneggia; se cede si ricomincia la tappa.
+- Bruciata l'ultima radice si apre il vortice: Kilgore **scende a terra** e guarda l'ufo, riparato dal riavvolgimento, venire
+  risucchiato nel tempo. E' lo stesso ufo che arrivera' intatto alla Radura (e arrivera' ferito al rapimento: la ferita e'
+  quella della Radura, non un colpo del Kilgore del rapimento).
+- Scafo: si ripara solo con un **pezzo di ricambio** (oggetto di gioco, non del Cronotone: quelli restano sempre a caso), che cade dai
+  nemici piu' duri e dalle casse del villaggio.
+- Nemici a terra: una parte con armi moderne (anni '80), una parte con armi dal futuro (plasma).
+- Il villaggio si puo' distruggere durante il volo (divertimento): nelle case si nascondono nemici armati, dalle macerie cadono
+  pezzi di ricambio e anime. Gli abitanti sono fuori scena (notte, paura): niente morti civili. Quando il vortice risucchia l'ufo
+  il tempo si riavvolge **per tutto cio' che l'ufo ha toccato**: scafo riparato e case che si rialzano (nella scena del vortice, senza
+  testi). Solo Kilgore ricorda. Le case NON restano distrutte (tempo lineare).

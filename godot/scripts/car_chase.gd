@@ -28,8 +28,18 @@ const SPAWN_AHEAD := 52.0       # celle di strada: a che distanza compaiono gli 
 const SKIRMISH_EVERY := 42.0
 ## travestito il carro e' pesante: la velocita' massima cresce a ogni pezzo che perde
 const HEAVY_TOP := 10.0
-const HEAVY_TURBO := 13.5
+const HEAVY_TURBO := 25.0      # col turbo si puo' superare le 88 mph: per questo si sale piano (TURBO_RATE)
 const LIGHTER := 0.5
+## 88 MPH (Ritorno al futuro): oltre questa velocita' il carro sparisce lasciando due strisce di fuoco e riappare indietro nel tempo
+## (all'ultima barricata) o, fra l'ultima barricata e Lampo, avanti nel tempo
+const MPH_K := 4.4              # mph per cella al secondo: 88 mph = 20 celle al secondo
+const MPH_LIMIT := 88.0
+const MPH_SPARKS := 70.0        # da qui le ruote sprizzano scintille
+const TURBO_RATE := 6.0         # celle al secondo^2 oltre la velocita' normale col turbo
+const OVER_COAST := 12.0        # a turbo lasciato si rallenta piano: il tempo di rientrare sotto le 88
+const JUMP_CHARGE := 0.45       # secondi sopra le 88 prima del salto
+const JUMP_WAIT := 2.4          # secondi di fuoco sulla strada prima di riapparire
+const JUMP_AHEAD := 32.0        # celle guadagnate col salto avanti
 
 const ARROW := {"dmg": 4.0, "speed": 25.0, "life": 1.5, "range": 25.0, "wait": Vector2(2.2, 3.4)}
 const BOLT := {"dmg": 7.0, "speed": 13.0, "turn": 1.7, "life": 3.2, "range": 24.0, "wait": Vector2(3.4, 4.8)}
@@ -68,6 +78,11 @@ var checkpoint := {}
 var reveal_t := -1.0            # arrivo: i pezzi cadono, poi la missione si chiude
 var reveal_done := false
 var stall_t := 0.0              # il carro e' fermo dopo l'ultimo colpo
+var salto := ""                 # "" oppure "indietro"/"avanti": il carro e' sparito oltre le 88 mph
+var jump_charge := 0.0
+var spark_t := 0.0
+var told_88 := false
+var fire: Array = []            # le strisce di fuoco lasciate dal salto
 var counts := {"dardi": 0, "sfere": 0, "massi": 0, "colpi": 0, "ripartenze": 0, "fulmini": 0, "scoperte": 0}
 
 var lampo := ""                 # "" non ancora arrivato, "caccia", "scoperto", "caduto"
@@ -79,6 +94,10 @@ var lampo_y := 6.0              # quanto sta alto
 var lampo_node: Node3D
 var lampo_body: Node3D
 var lampo_aura: Node3D
+var aura_arcs: Array = []
+var aura_t := 0.0
+var lampo_goal := Vector2.ZERO     # dove sta fermo fra uno scatto e il successivo
+var dash_cd := 0.0
 var lampo_light: OmniLight3D
 var lane := 0.0                 # scarto di lato dal centro della strada
 var lightnings: Array = []      # {to, t, ring, fill, closing, flash}
@@ -241,6 +260,7 @@ func _process(dt: float) -> void:
 ## un passo dell'inseguimento (le prove lo possono chiamare da sole)
 func chase(dt: float) -> void:
 	shield_t -= dt
+	_update_88(dt)
 	_hold_line()
 	waypoint()
 	_smash_gates()
@@ -258,7 +278,10 @@ func chase(dt: float) -> void:
 		stall_t -= dt
 		speed = 0.0
 		if stall_t <= 0.0:
-			_restart()
+			if salto != "":
+				_salto_end()
+			else:
+				_restart()
 	elif reveal_t < 0.0 and _at_goal() and (lampo == "caduto" or lampo == ""):
 		reveal_t = 0.0
 		_say("IL CARRO E' A VESPRA")
@@ -299,10 +322,15 @@ func _fly(dt: float) -> void:
 	if autopilot:
 		_auto_drive(dt)
 		return
+	var prev := speed
 	super(dt)
-	var top := top_speed(Input.is_action_pressed("dash"))
-	if speed > top:
-		speed = move_toward(speed, top, CAR_BRAKE * 1.5 * dt)
+	var normal := top_speed(false)
+	var turbo := Input.is_action_pressed("dash") and Input.get_action_strength("car_gas") > 0.05
+	if speed > normal:
+		if turbo:      # il turbo sale piano, per poter lasciare in tempo prima delle 88
+			speed = minf(minf(speed, maxf(prev, normal) + TURBO_RATE * dt), top_speed(true))
+		else:
+			speed = move_toward(speed, normal, OVER_COAST * dt)
 
 
 func top_speed(turbo := false) -> float:
@@ -746,6 +774,7 @@ func _lampo_start() -> void:
 	var w := way_at(progress)
 	lampo_p = at - w * 18.0
 	lampo_y = 11.0
+	lampo_goal = lampo_p
 	if lampo_node == null or not is_instance_valid(lampo_node):
 		lampo_node = Node3D.new()
 		root.add_child(lampo_node)
@@ -765,20 +794,8 @@ func _lampo_start() -> void:
 		lampo_aura = Node3D.new()
 		lampo_aura.position = Vector3(0, 2.6, 0)
 		lampo_node.add_child(lampo_aura)
-		var spark := _glow(Color(0.7, 0.85, 1.0, 0.9))
-		for k in 7:
-			var ray := Node3D.new()
-			ray.rotation.y = TAU * k / 7.0
-			lampo_aura.add_child(ray)
-			var prev := Vector3(0, 0, 1.7)
-			for j in range(1, 4):
-				var next := Vector3(0.5 if j % 2 == 1 else -0.4, randf_range(-0.3, 0.3), 1.7 + j * 0.75)
-				var seg := BoxMesh.new()
-				seg.size = Vector3(0.14, 0.14, prev.distance_to(next))
-				var mi := _mesh(ray, seg, spark)
-				mi.position = (prev + next) * 0.5
-				mi.basis = Basis.looking_at((next - prev).normalized(), Vector3.UP)
-				prev = next
+		for k in 8:      # scariche vere, come la magia del Fulmine: si rifanno di continuo
+			aura_arcs.append(W3DFx._inst(W3DFx.bolt_mesh(Vector3.ZERO, Vector3(0, 0, 3), Color(0.62, 0.8, 1.0), k), lampo_aura))
 		lampo_light = OmniLight3D.new()
 		lampo_light.light_color = Color(0.7, 0.82, 1.0)
 		lampo_light.omni_range = 11.0
@@ -824,14 +841,23 @@ func _update_lampo(dt: float) -> void:
 			lampo = "caccia"
 			lampo_t = 0.0
 			lampo_next = 0.8
-	lampo_p = lampo_p.lerp(want, 1.0 - exp(-dt * 3.2))
+	# Lampo non scivola: scatta da un punto all'altro con una scarica orizzontale, poi resta fermo a mezz'aria
+	dash_cd -= dt
+	if dash_cd <= 0.0 and lampo_goal.distance_to(want) > (6.5 if lampo == "caccia" else 3.0):
+		dash_cd = 0.55
+		var from3 := Vector3(lampo_p.x, lampo_node.position.y - sk.elev_at(lampo_p.x, lampo_p.y), lampo_p.y)
+		var to3 := Vector3(want.x, 2.6 + high, want.y)
+		lampo_goal = want
+		var bolt := W3DFx.BoltFx.new(from3, to3, Color(0.62, 0.8, 1.0), sk.elev_at(want.x, want.y) + to3.y)
+		root.add_child(bolt)
+		main.snd("slam")
+	lampo_p = lampo_p.lerp(lampo_goal, 1.0 - exp(-dt * 16.0))
 	lampo_y = lerpf(lampo_y, high, 1.0 - exp(-dt * 4.0))
 	var node := lampo_node
 	node.position = Vector3(lampo_p.x, sk.elev_at(lampo_p.x, lampo_p.y) + lampo_y + sin(clock * 5.0) * 0.25, lampo_p.y)
 	var to := at - lampo_p
 	lampo_body.rotation.y = atan2(to.x, to.y)
-	lampo_aura.rotation.y += dt * (7.0 if lampo == "scoperto" else 3.0)
-	lampo_aura.scale = Vector3.ONE * (randf_range(0.8, 1.25) if lampo == "caccia" else randf_range(0.45, 0.65))
+	_aura(dt)
 	lampo_light.light_energy = (6.0 if lampo == "scoperto" else 2.0) + randf() * 1.5
 	if Engine.get_process_frames() % 9 == 0:
 		sk.burst3d(lampo_p * 16.0, Color(0.65, 0.8, 1.0), 4, 30.0, 0.35)
@@ -876,36 +902,24 @@ func _update_lightnings(dt: float) -> void:
 			if at.distance_to(to) < float(BOLT_STRIKE["radius"]) + 0.5:
 				hurt(float(BOLT_STRIKE["dmg"]))
 			(l["ring"] as Node3D).visible = false
-		elif float(l["t"]) > float(BOLT_STRIKE["warn"]) + 0.18:
+		elif float(l["t"]) > float(BOLT_STRIKE["warn"]) + 0.36:
 			_free(l["flash"])
 			_free(l["ring"])
 			lightnings.remove_at(i)
 
 
-## la saetta: una spezzata chiara che scende dal cielo, col suo lampo di luce
+## la saetta e' la stessa scarica della magia del Fulmine (W3DFx.BoltFx): parte da Lampo e colpisce il cerchio
 func _thunderbolt(to: Vector2) -> Node3D:
-	var node := Node3D.new()
-	root.add_child(node)
 	var ground_y := sk.elev_at(to.x, to.y)
-	var prev := Vector3(to.x, ground_y, to.y)
-	var core := _glow(Color(0.95, 0.98, 1.0))
-	var halo := _glow(Color(0.45, 0.6, 1.0, 0.35))
-	for k in range(1, 8):
-		var next := Vector3(to.x + randf_range(-1.1, 1.1), ground_y + k * 2.6, to.y + randf_range(-0.7, 0.7))
-		for layer: Array in [[0.28, core], [0.9, halo]]:
-			var seg := BoxMesh.new()
-			seg.size = Vector3(float(layer[0]), prev.distance_to(next), float(layer[0]))
-			var mi := _mesh(node, seg, layer[1])
-			mi.position = (prev + next) * 0.5
-			mi.basis = Basis(Quaternion(Vector3.UP, (next - prev).normalized()))
-		prev = next
-	var light := OmniLight3D.new()
-	light.light_color = Color(0.75, 0.85, 1.0)
-	light.light_energy = 9.0
-	light.omni_range = 14.0
-	light.position = Vector3(to.x, ground_y + 2.0, to.y)
-	node.add_child(light)
-	return node
+	# i materiali di W3DFx seguono il terreno: le quote vanno date rispetto al suolo, non assolute
+	var src := Vector3(to.x, 6.0, to.y - 6.0)
+	if lampo_node != null and is_instance_valid(lampo_node):
+		src = Vector3(lampo_node.position.x, lampo_node.position.y - sk.elev_at(lampo_node.position.x, lampo_node.position.z), lampo_node.position.z)
+	var fx := W3DFx.BoltFx.new(src, Vector3(to.x, 0.5, to.y), Color(0.62, 0.8, 1.0), ground_y + 1.6)
+	root.add_child(fx)
+	var fx2 := W3DFx.BoltFx.new(src + Vector3(0, -0.3, 0), Vector3(to.x + randf_range(-0.5, 0.5), 0.5, to.y + randf_range(-0.5, 0.5)), Color(0.75, 0.88, 1.0), ground_y + 1.6)
+	fx.add_child(fx2)
+	return fx
 
 
 func _lampo_fall() -> void:
@@ -1148,6 +1162,180 @@ func _restart() -> void:
 		c["wait"] = maxf(float(c["wait"]), 2.5)
 
 
+# ------------------------------------------------------------------ 88 miglia all'ora
+func mph() -> float:
+	return maxf(speed, 0.0) * MPH_K
+
+
+## sopra le 88 mph il carro sparisce lasciando due strisce di fuoco, e riappare nel tempo: indietro, all'ultima barricata
+## sfondata, oppure avanti se ha gia' passato l'ultima barricata e Lampo e' ancora lontano
+func _update_88(dt: float) -> void:
+	_update_fire(dt)
+	if not told_88 and reveal_t < 0.0:
+		told_88 = true
+		_say("NON SUPERARE LE 88 MPH")
+	if salto != "" or stall_t > 0.0 or reveal_t >= 0.0 or assisted() or rewinding:
+		jump_charge = 0.0
+		return
+	var m := mph()
+	spark_t -= dt
+	if m >= MPH_SPARKS and spark_t <= 0.0:
+		var k := clampf((m - MPH_SPARKS) / (MPH_LIMIT - MPH_SPARKS), 0.0, 1.2)
+		spark_t = lerpf(0.16, 0.04, clampf(k, 0.0, 1.0))
+		var fwd := Vector2.from_angle(heading)
+		var side := Vector2(-fwd.y, fwd.x)
+		for sd in [-1.0, 1.0]:
+			sk.burst3d((at - fwd * 1.1 + side * float(sd) * 0.95) * 16.0, Color(0.6, 0.82, 1.0).lerp(Color(1.0, 0.85, 0.5), clampf(k - 0.6, 0.0, 1.0)), 2 + int(k * 4.0), 45.0 + k * 40.0, 0.28)
+	if m >= MPH_LIMIT:
+		jump_charge += dt
+		if jump_charge >= JUMP_CHARGE:
+			_salto_start()
+	else:
+		jump_charge = maxf(0.0, jump_charge - dt * 2.0)
+
+
+func _salto_start() -> void:
+	var ahead: bool = (lampo == "" and progress > length * float(BLOCKS[BLOCKS.size() - 1]) + 6.0
+		and progress + JUMP_AHEAD < length * LAMPO_FROM - 20.0)
+	salto = "avanti" if ahead else "indietro"
+	if ahead:      # intanto che e' sparito il mondo piu' avanti si prepara
+		main.ensure_area(point_at(progress + JUMP_AHEAD) * 16.0, 2)
+	jump_charge = 0.0
+	counts["salti"] = int(counts.get("salti", 0)) + 1
+	stall_t = JUMP_WAIT
+	main.snd("level")
+	# le due strisce di fuoco: dalle ruote, lungo la strada appena fatta
+	var fwd := Vector2.from_angle(heading)
+	var side := Vector2(-fwd.y, fwd.x)
+	for sd in [-1.0, 1.0]:
+		var base := at + side * float(sd) * 0.95
+		var strip := _fire_strip(base, -fwd, atan2(-fwd.y, fwd.x) + PI * 0.5)
+		fire.append({"node": strip, "t": 0.0, "from": base, "back": -fwd})
+	for k in 14:
+		sk.burst3d((at - fwd * float(k) * 1.1) * 16.0, Color(1.0, 0.5, 0.1), 8, 60.0, 1.1)
+	sk.burst3d(at * 16.0, Color(0.7, 0.85, 1.0), 60, 160.0, 0.8)
+	ship.visible = false
+	speed = 0.0
+	vel = Vector2.ZERO
+
+
+func _salto_end() -> void:
+	var dir := salto
+	salto = ""
+	if dir == "avanti":
+		for s in shots:
+			_free(s["node"])
+		shots.clear()
+		for s2 in strikes:
+			_free(s2["node"])
+			_free(s2["ring"])
+		strikes.clear()
+		_clear_lightnings()
+		progress += JUMP_AHEAD
+		while not plan.is_empty() and float(plan[0]["d"]) < progress:
+			plan.pop_front()
+		here = clampi(cum.bsearch(progress), 0, route.size() - 1)
+		main.ensure_area(point_at(progress) * 16.0, 2)
+		at = _start_spot(point_at(progress + 3.0))
+		heading = way_at(progress + 3.0).angle()
+		car_y = sk.elev_at(at.x, at.y)
+		_say("AVANTI NEL TEMPO")
+	else:
+		_restart()
+		_say("INDIETRO NEL TEMPO")
+	ship.visible = true
+	speed = 0.0
+	vel = Vector2.ZERO
+	sk.burst3d(at * 16.0, Color(0.7, 0.85, 1.0), 50, 140.0, 0.7)
+	shield_t = 2.0
+
+
+## le strisce di fuoco: due file di fiamme vere (particelle che salgono e si consumano), un nucleo rovente a terra e il terreno annerito
+func _fire_strip(base: Vector2, back: Vector2, heading_y: float) -> Node3D:
+	var strip := Node3D.new()
+	root.add_child(strip)
+	strip.position = Vector3(base.x, car_y + 0.06, base.y)
+	strip.rotation.y = heading_y
+	var burn := BoxMesh.new()
+	burn.size = Vector3(0.9, 0.02, 16.0)
+	var burn_mat := StandardMaterial3D.new()
+	burn_mat.albedo_color = Color(0.02, 0.012, 0.01, 0.85)
+	burn_mat.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
+	burn_mat.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
+	var scorch := _mesh(strip, burn, burn_mat)
+	scorch.position = Vector3(0, 0, -8.0)
+	var core := BoxMesh.new()
+	core.size = Vector3(0.3, 0.06, 16.0)
+	var core_mat := _glow(Color(1.0, 0.7, 0.25, 0.95))
+	var coal := _mesh(strip, core, core_mat)
+	coal.position = Vector3(0, 0.05, -8.0)
+	var tex_mat := StandardMaterial3D.new()
+	tex_mat.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
+	tex_mat.blend_mode = BaseMaterial3D.BLEND_MODE_ADD
+	tex_mat.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
+	tex_mat.vertex_color_use_as_albedo = true
+	tex_mat.billboard_mode = BaseMaterial3D.BILLBOARD_PARTICLES
+	tex_mat.albedo_texture = W3DFx.halo_tex()
+	tex_mat.no_depth_test = false
+	var flames := CPUParticles3D.new()
+	flames.amount = 170
+	flames.lifetime = 1.1
+	flames.preprocess = 0.6
+	flames.local_coords = true
+	flames.emission_shape = CPUParticles3D.EMISSION_SHAPE_BOX
+	flames.emission_box_extents = Vector3(0.3, 0.05, 8.0)
+	flames.direction = Vector3(0, 1, 0)
+	flames.spread = 22.0
+	flames.initial_velocity_min = 1.2
+	flames.initial_velocity_max = 3.4
+	flames.gravity = Vector3(0, 1.4, 0)
+	flames.scale_amount_min = 0.7
+	flames.scale_amount_max = 1.7
+	var sc := Curve.new()
+	sc.add_point(Vector2(0.0, 0.5))
+	sc.add_point(Vector2(0.25, 1.0))
+	sc.add_point(Vector2(1.0, 0.1))
+	flames.scale_amount_curve = sc
+	var ramp := Gradient.new()
+	ramp.offsets = PackedFloat32Array([0.0, 0.3, 0.7, 1.0])
+	ramp.colors = PackedColorArray([Color(1.0, 0.9, 0.55, 0.9), Color(1.0, 0.5, 0.1, 0.8), Color(0.7, 0.14, 0.04, 0.45), Color(0.1, 0.03, 0.02, 0.0)])
+	flames.color_ramp = ramp
+	var quad := QuadMesh.new()
+	quad.size = Vector2(1.0, 1.0)
+	quad.material = tex_mat
+	flames.mesh = quad
+	flames.position = Vector3(0, 0.25, -8.0)
+	strip.add_child(flames)
+	var light := OmniLight3D.new()
+	light.light_color = Color(1.0, 0.5, 0.15)
+	light.omni_range = 13.0
+	light.light_energy = 3.2
+	light.position = Vector3(0, 1.2, -8.0)
+	strip.add_child(light)
+	strip.set_meta("fx", {"scorch": burn_mat, "coal": core_mat, "flames": flames, "light": light})
+	return strip
+
+
+## le strisce di fuoco restano qualche secondo e si spengono
+func _update_fire(dt: float) -> void:
+	for i in range(fire.size() - 1, -1, -1):
+		var f: Dictionary = fire[i]
+		f["t"] = float(f["t"]) + dt
+		var life := 7.0
+		var k := clampf(float(f["t"]) / life, 0.0, 1.0)
+		var fx: Dictionary = (f["node"] as Node3D).get_meta("fx")
+		var flick := 0.85 + 0.15 * sin(float(f["t"]) * 19.0)
+		var fade := 1.0 - smoothstep(0.55, 1.0, k)
+		(fx["coal"] as StandardMaterial3D).albedo_color = Color(1.0, lerpf(0.7, 0.3, k), 0.2, fade * flick)
+		(fx["scorch"] as StandardMaterial3D).albedo_color.a = 0.85 * (1.0 - smoothstep(0.8, 1.0, k))
+		(fx["light"] as OmniLight3D).light_energy = 3.2 * fade * flick
+		var fl := fx["flames"] as CPUParticles3D
+		fl.emitting = k < 0.6
+		if k >= 1.0:
+			_free(f["node"])
+			fire.remove_at(i)
+
+
 # ------------------------------------------------------------------ interfaccia
 func _fly_hints(pad: bool) -> Array:
 	if assisted():      # niente gas e freno: si scarta e si mira
@@ -1160,6 +1348,16 @@ func _draw_hud() -> void:
 	var size: Vector2 = ctl.size
 	var frac := hull / HULL
 	_meter(8.0, 34.0, "CARRO", frac, Color(0.4, 0.85, 0.35).lerp(Color(1.0, 0.28, 0.2), clampf((0.65 - frac) * 2.2, 0.0, 1.0)))
+	# il tachimetro: 88 mph e' il limite, oltre il carro salta nel tempo
+	var mp := mph()
+	var hot := clampf((mp - MPH_SPARKS) / (MPH_LIMIT - MPH_SPARKS), 0.0, 1.0)
+	var tcol := Color(0.85, 0.9, 0.95).lerp(Color(1.0, 0.25, 0.15), hot)
+	if mp >= MPH_LIMIT and int(clock * 10.0) % 2 == 0:
+		tcol = Color.WHITE
+	_text("%d MPH" % int(mp), Vector2(8.0, 58.0), tcol)
+	ctl.draw_rect(Rect2(8.0, 63.0, 74.0, 5.0), Color(0, 0, 0, 0.75))
+	ctl.draw_rect(Rect2(9.0, 64.0, 72.0 * clampf(mp / (MPH_LIMIT * 1.25), 0.0, 1.0), 3.0), tcol)
+	ctl.draw_rect(Rect2(9.0 + 72.0 / 1.25 - 1.0, 62.0, 2.0, 8.0), Color(1.0, 0.2, 0.15))
 	if assisted():
 		_meter(size.x * 0.5 - 37.0, 40.0, "LAMPO", lampo_hp / LAMPO_HP, Color(0.6, 0.78, 1.0))
 		if lampo == "scoperto":
@@ -1228,3 +1426,27 @@ func _draw_hud() -> void:
 		var s2 := _screen(Vector3(cp.x, sk.elev_at(cp.x, cp.y) + 3.4, cp.y))
 		ctl.draw_rect(Rect2(s2.x - 14.0, s2.y, 28.0, 4.0), Color(0, 0, 0, 0.8))
 		ctl.draw_rect(Rect2(s2.x - 13.0, s2.y + 1.0, 26.0 * float(c["hp"]) / CATA_HP, 2.0), Color(1.0, 0.65, 0.2))
+
+
+## le scariche attorno a Lampo: archi di fulmine che nascono dal suo corpo e cercano un punto vicino; piu' fitti quando caccia,
+## radi quando e' scoperto
+func _aura(dt: float) -> void:
+	lampo_aura.position.y = 2.6 - sk.elev_at(lampo_p.x, lampo_p.y)      # gli archi usano il materiale che segue il terreno: si toglie la quota che aggiunge
+	aura_t -= dt
+	var hunting := lampo == "caccia"
+	if aura_t <= 0.0:
+		aura_t = 0.07 if hunting else 0.13
+		for i in aura_arcs.size():
+			var arc := aura_arcs[i] as MeshInstance3D
+			arc.visible = hunting or i < 2 or i >= 6
+			if not arc.visible:
+				continue
+			var ang := randf() * TAU
+			var reach := randf_range(2.4, 4.6) if hunting else randf_range(1.6, 2.8)
+			var end := Vector3(cos(ang) * reach, randf_range(-1.4, 0.8), sin(ang) * reach)
+			if i >= 6:      # una serie di scariche sotto di lui, fino a terra
+				var drop := (lampo_node.position.y - sk.elev_at(lampo_p.x, lampo_p.y)) if lampo_node != null else 4.0
+				end = Vector3(cos(ang) * randf_range(0.4, 1.5), -(drop + 2.4), sin(ang) * randf_range(0.4, 1.5))
+			arc.mesh = W3DFx.bolt_mesh(Vector3(0, randf_range(-0.4, 0.4), 0), end, Color(0.62, 0.8, 1.0).lerp(Color.WHITE, randf() * 0.35), randi())
+	for arc: MeshInstance3D in aura_arcs:
+		W3DFx.set_fade(arc, 0.55 + randf() * 0.45)

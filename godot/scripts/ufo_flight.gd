@@ -76,6 +76,11 @@ var reticle: Node3D
 var beam: Node3D
 var beam_core: MeshInstance3D
 var beam_glow: MeshInstance3D
+var beam_halo: MeshInstance3D
+var beam_spot: MeshInstance3D
+var beam_beads: Array = []
+var beam_light: OmniLight3D
+var beam_arc_t := 0.0
 var ctl: Control
 var laser_on := false
 var heat := 0.0
@@ -256,18 +261,37 @@ func _build_models() -> void:
 	_mesh(reticle, dot, red)
 	beam = Node3D.new()
 	root.add_child(beam)
-	var thin := CylinderMesh.new()
-	thin.top_radius = 0.12
-	thin.bottom_radius = 0.12
-	thin.height = 1.0
-	thin.radial_segments = 6
-	beam_core = _mesh(beam, thin, _glow(Color(0.9, 1.0, 1.0)))
-	var wide := CylinderMesh.new()
-	wide.top_radius = 0.34
-	wide.bottom_radius = 0.34
-	wide.height = 1.0
-	wide.radial_segments = 8
-	beam_glow = _mesh(beam, wide, _glow(Color(0.25, 0.85, 1.0, 0.45)))
+	# un fascio con l'alone sfumato: tre cilindri senza bordo netto (l'opacita' cala dal centro verso i lati)
+	beam_core = _mesh(beam, _beam_cyl(0.16), _soft_beam(Color(1.0, 1.0, 1.0), 1.6, 1.4))
+	beam_glow = _mesh(beam, _beam_cyl(0.5), _soft_beam(Color(0.3, 0.9, 1.0), 1.8, 1.1))
+	beam_halo = _mesh(beam, _beam_cyl(1.25), _soft_beam(Color(0.15, 0.65, 1.0), 2.2, 0.8))
+	# l'alone sul bersaglio e' un quadro che guarda la camera con materiale normale: quelli del mondo seguono il terreno e sulle
+	# alture si staccavano dal mirino
+	var spot := QuadMesh.new()
+	spot.size = Vector2(1.0, 1.0)
+	var spot_mat := StandardMaterial3D.new()
+	spot_mat.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
+	spot_mat.blend_mode = BaseMaterial3D.BLEND_MODE_ADD
+	spot_mat.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
+	spot_mat.billboard_mode = BaseMaterial3D.BILLBOARD_ENABLED
+	spot_mat.albedo_texture = W3DFx.halo_tex()
+	spot_mat.albedo_color = Color(0.5, 0.92, 1.0, 0.9)
+	spot_mat.disable_receive_shadows = true
+	beam_spot = _mesh(beam, spot, spot_mat)
+	var bead := SphereMesh.new()
+	bead.radius = 0.26
+	bead.height = 0.52
+	bead.radial_segments = 8
+	bead.rings = 4
+	var bead_mat := _glow(Color(0.85, 1.0, 1.0, 0.9))
+	for i in 6:
+		beam_beads.append(_mesh(beam, bead, bead_mat))
+	beam_light = OmniLight3D.new()
+	beam_light.light_color = Color(0.5, 0.9, 1.0)
+	beam_light.omni_range = 7.0
+	beam_light.light_energy = 2.5
+	beam_light.shadow_enabled = false
+	beam.add_child(beam_light)
 	beam.visible = false
 
 
@@ -380,6 +404,22 @@ func _animate(dt: float) -> void:
 		# il fascio sta in coordinate assolute: lo si disegna con materiali che non seguono il terreno
 		_stretch(beam_core, from, a3, 1.0 + randf() * 0.3)
 		_stretch(beam_glow, from, a3, 0.9 + randf() * 0.35)
+		_stretch(beam_halo, from, a3, 0.9 + randf() * 0.25)
+		_beam_extras(dt, from, a3)
+
+
+## il raggio e' un laser vero: perline di luce che corrono verso il bersaglio, un lampo
+## e una macchia incandescente (con la sua luce) dove colpisce
+func _beam_extras(dt: float, from: Vector3, to: Vector3) -> void:
+	for i in beam_beads.size():
+		var f := fposmod(clock * 2.8 + float(i) / float(beam_beads.size()), 1.0)
+		var bead := beam_beads[i] as MeshInstance3D
+		bead.position = from.lerp(to, f)
+		bead.scale = Vector3.ONE * (0.6 + 0.7 * sin(f * PI))
+	beam_spot.position = to
+	beam_spot.scale = Vector3.ONE * (3.4 + randf() * 1.4)
+	beam_light.position = to + Vector3(0, 1.0, 0)
+	beam_light.light_energy = 2.2 + randf() * 1.6
 
 
 ## chiamata dal motore 3D: telecamera alta e inclinata, fra l'ufo e il mirino
@@ -927,3 +967,31 @@ func _draw_hud() -> void:
 	guns.append(["START" if pad else "ESC", "ESCI"])
 	_hint_row(fly, size.y - 31.0)
 	_hint_row(guns, size.y - 12.0)
+
+
+func _beam_cyl(r: float) -> CylinderMesh:
+	var c := CylinderMesh.new()
+	c.top_radius = r
+	c.bottom_radius = r
+	c.height = 1.0
+	c.radial_segments = 20
+	c.cap_top = false
+	c.cap_bottom = false
+	return c
+
+
+static var _soft_shader: Shader
+
+
+## materiale additivo senza bordo: l'opacita' segue il coseno fra la normale e lo sguardo, quindi e' massima al centro del
+## fascio e sfuma verso i lati (alone morbido, come un neon)
+func _soft_beam(col: Color, power: float, strength: float) -> ShaderMaterial:
+	if _soft_shader == null:
+		_soft_shader = Shader.new()
+		_soft_shader.code = "shader_type spatial;\nrender_mode unshaded, blend_add, cull_disabled, depth_draw_never, fog_disabled;\nuniform vec4 col : source_color = vec4(1.0);\nuniform float power = 2.0;\nuniform float strength = 1.0;\nvoid fragment() {\n\tfloat c = abs(dot(normalize(NORMAL), normalize(VIEW)));\n\tfloat a = pow(c, power) * strength;\n\tALBEDO = col.rgb * a;\n\tALPHA = clamp(a, 0.0, 1.0);\n}\n"
+	var m := ShaderMaterial.new()
+	m.shader = _soft_shader
+	m.set_shader_parameter("col", col)
+	m.set_shader_parameter("power", power)
+	m.set_shader_parameter("strength", strength)
+	return m
