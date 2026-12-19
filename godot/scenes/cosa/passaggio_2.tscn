@@ -1,0 +1,596 @@
+[gd_scene format=3]
+
+[ext_resource type="Script" path="res://scripts/cosa_passaggio.gd" id="1_hbov0"]
+[ext_resource type="PackedScene" path="res://scenes/cosa/cosa.tscn" id="2_1qbwp"]
+[ext_resource type="Script" path="res://scripts/cosa_tentacolo.gd" id="3_am5k2"]
+
+[sub_resource type="Animation" id="Animation_vnjip"]
+length = 9.0
+tracks/0/type = "value"
+tracks/0/imported = false
+tracks/0/enabled = true
+tracks/0/path = NodePath("Rig/Camera:position")
+tracks/0/interp = 1
+tracks/0/loop_wrap = true
+tracks/0/keys = {
+"times": PackedFloat32Array(0, 1.49, 1.5, 2.59, 2.6, 3.59, 3.6, 4.79, 4.8, 6.39, 6.4, 8.99),
+"transitions": PackedFloat32Array(1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1),
+"update": 0,
+"values": [Vector3(0.9, 1.3, 12.5), Vector3(0.85, 1.3, 12.35), Vector3(-0.2, 1.1, 12.2), Vector3(-0.25, 1.1, 12.15), Vector3(1.3, 1, 13.1), Vector3(1.4, 1, 13.4), Vector3(-0.6, 1.9, 14), Vector3(-0.55, 1.85, 13.9), Vector3(1.4, 1, 13.9), Vector3(1.3, 1, 13.7), Vector3(-0.5, 2, 13.5), Vector3(-0.45, 2, 13.1)]
+}
+tracks/1/type = "value"
+tracks/1/imported = false
+tracks/1/enabled = true
+tracks/1/path = NodePath("Rig/Camera:rotation")
+tracks/1/interp = 1
+tracks/1/loop_wrap = true
+tracks/1/keys = {
+"times": PackedFloat32Array(0, 1.49, 1.5, 2.59, 2.6, 3.59, 3.6, 4.79, 4.8, 6.39, 6.4, 8.99),
+"transitions": PackedFloat32Array(1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1),
+"update": 0,
+"values": [Vector3(0.03093939, 0.38050634, 0.06981316), Vector3(0.06849213, 0.38687563, 0.10471975), Vector3(0.438149, 2.2455373, -0.10471975), Vector3(0.47153768, 2.3006961, -0.13962635), Vector3(0.13055946, 0.40489173, 0.13962634), Vector3(0.083942935, 0.38831875, 0.2094395), Vector3(-0.03315576, 0.09966864, -0.05235988), Vector3(0.051306434, 0.120108746, -0.08726646), Vector3(0.30819178, 0.3805064, 0.17453294), Vector3(0.40010154, 0.3752708, 0.22689278), Vector3(0.07388858, -0.037020113, -0.06981316), Vector3(0.33318716, -0.01922839, -0.122173056)]
+}
+tracks/2/type = "value"
+tracks/2/imported = false
+tracks/2/enabled = true
+tracks/2/path = NodePath("Rig/Camera:fov")
+tracks/2/interp = 1
+tracks/2/loop_wrap = true
+tracks/2/keys = {
+"times": PackedFloat32Array(0, 1.49, 1.5, 2.59, 2.6, 3.59, 3.6, 4.79, 4.8, 6.39, 6.4, 8.99),
+"transitions": PackedFloat32Array(1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1),
+"update": 0,
+"values": [34.0, 30.0, 36.0, 32.0, 40.0, 44.0, 38.0, 36.0, 38.0, 34.0, 28.0, 24.0]
+}
+tracks/3/type = "value"
+tracks/3/imported = false
+tracks/3/enabled = true
+tracks/3/path = NodePath("Tentacolo0:punta")
+tracks/3/interp = 1
+tracks/3/loop_wrap = true
+tracks/3/keys = {
+"times": PackedFloat32Array(0, 0.4, 1.8, 2.6, 2.95),
+"transitions": PackedFloat32Array(1, 1, 1, 1, 1),
+"update": 0,
+"values": [Vector3(0.030000003, 0.029999973, 0.4199999), Vector3(0.10000001, 0.099999905, 1.3999996), Vector3(0.3, 0.19999993, 2.6000004), Vector3(0.3, 1.4, 2.0000005), Vector3(0.15, 0.099999964, 1.3000002)]
+}
+tracks/4/type = "value"
+tracks/4/imported = false
+tracks/4/enabled = true
+tracks/4/path = NodePath("Tentacolo0:uscita")
+tracks/4/interp = 1
+tracks/4/loop_wrap = true
+tracks/4/keys = {
+"times": PackedFloat32Array(0, 3),
+"transitions": PackedFloat32Array(1, 1),
+"update": 0,
+"values": [Vector3(0, 0.6, 1.2), Vector3(0, 0.6, 1.2)]
+}
+tracks/5/type = "value"
+tracks/5/imported = false
+tracks/5/enabled = true
+tracks/5/path = NodePath("Tentacolo0:arco")
+tracks/5/interp = 1
+tracks/5/loop_wrap = true
+tracks/5/keys = {
+"times": PackedFloat32Array(0, 1.8, 3),
+"transitions": PackedFloat32Array(1, 1, 1),
+"update": 0,
+"values": [Vector3(0, 0.8, 0), Vector3(0.8, 1.4, 0), Vector3(-0.6, 0.6, 0)]
+}
+tracks/6/type = "value"
+tracks/6/imported = false
+tracks/6/enabled = true
+tracks/6/path = NodePath("Tentacolo0:ondula")
+tracks/6/interp = 1
+tracks/6/loop_wrap = true
+tracks/6/keys = {
+"times": PackedFloat32Array(0, 3),
+"transitions": PackedFloat32Array(1, 1),
+"update": 0,
+"values": [0.6, 0.8]
+}
+tracks/7/type = "value"
+tracks/7/imported = false
+tracks/7/enabled = true
+tracks/7/path = NodePath("Tentacolo0:visible")
+tracks/7/interp = 1
+tracks/7/loop_wrap = true
+tracks/7/keys = {
+"times": PackedFloat32Array(0, 3),
+"transitions": PackedFloat32Array(1, 1),
+"update": 1,
+"values": [true, false]
+}
+tracks/8/type = "value"
+tracks/8/imported = false
+tracks/8/enabled = true
+tracks/8/path = NodePath("Tentacolo1:punta")
+tracks/8/interp = 1
+tracks/8/loop_wrap = true
+tracks/8/keys = {
+"times": PackedFloat32Array(0, 0.65, 1.8, 2.6, 2.95),
+"transitions": PackedFloat32Array(1, 1, 1, 1, 1),
+"update": 0,
+"values": [Vector3(-0.08999999, 0.17999998, 0.3), Vector3(-0.29999995, 0.5999999, 1), Vector3(-1.5, -0.60000014, 4), Vector3(-1.5, 0.5999999, 3.4), Vector3(-0.75, -0.30000007, 2)]
+}
+tracks/9/type = "value"
+tracks/9/imported = false
+tracks/9/enabled = true
+tracks/9/path = NodePath("Tentacolo1:uscita")
+tracks/9/interp = 1
+tracks/9/loop_wrap = true
+tracks/9/keys = {
+"times": PackedFloat32Array(0, 3),
+"transitions": PackedFloat32Array(1, 1),
+"update": 0,
+"values": [Vector3(0, 0.6, 1.2), Vector3(0, 0.6, 1.2)]
+}
+tracks/10/type = "value"
+tracks/10/imported = false
+tracks/10/enabled = true
+tracks/10/path = NodePath("Tentacolo1:arco")
+tracks/10/interp = 1
+tracks/10/loop_wrap = true
+tracks/10/keys = {
+"times": PackedFloat32Array(0, 1.8, 3),
+"transitions": PackedFloat32Array(1, 1, 1),
+"update": 0,
+"values": [Vector3(0, 0.8, 0), Vector3(0.8, 1.4, 0), Vector3(-0.6, 0.6, 0)]
+}
+tracks/11/type = "value"
+tracks/11/imported = false
+tracks/11/enabled = true
+tracks/11/path = NodePath("Tentacolo1:ondula")
+tracks/11/interp = 1
+tracks/11/loop_wrap = true
+tracks/11/keys = {
+"times": PackedFloat32Array(0, 3),
+"transitions": PackedFloat32Array(1, 1),
+"update": 0,
+"values": [0.6, 0.8]
+}
+tracks/12/type = "value"
+tracks/12/imported = false
+tracks/12/enabled = true
+tracks/12/path = NodePath("Tentacolo1:visible")
+tracks/12/interp = 1
+tracks/12/loop_wrap = true
+tracks/12/keys = {
+"times": PackedFloat32Array(0, 3),
+"transitions": PackedFloat32Array(1, 1),
+"update": 1,
+"values": [true, false]
+}
+tracks/13/type = "value"
+tracks/13/imported = false
+tracks/13/enabled = true
+tracks/13/path = NodePath("Tentacolo2:punta")
+tracks/13/interp = 1
+tracks/13/loop_wrap = true
+tracks/13/keys = {
+"times": PackedFloat32Array(0, 0.9, 1.8, 2.6, 2.95),
+"transitions": PackedFloat32Array(1, 1, 1, 1, 1),
+"update": 0,
+"values": [Vector3(0.18, 0.02999999, 0.36000025), Vector3(0.6, 0.099999964, 1.2000008), Vector3(0.099999994, 0, 4), Vector3(0.099999994, 1.2, 3.4), Vector3(0.049999997, 0, 2)]
+}
+tracks/14/type = "value"
+tracks/14/imported = false
+tracks/14/enabled = true
+tracks/14/path = NodePath("Tentacolo2:uscita")
+tracks/14/interp = 1
+tracks/14/loop_wrap = true
+tracks/14/keys = {
+"times": PackedFloat32Array(0, 3),
+"transitions": PackedFloat32Array(1, 1),
+"update": 0,
+"values": [Vector3(0, 0.6, 1.2), Vector3(0, 0.6, 1.2)]
+}
+tracks/15/type = "value"
+tracks/15/imported = false
+tracks/15/enabled = true
+tracks/15/path = NodePath("Tentacolo2:arco")
+tracks/15/interp = 1
+tracks/15/loop_wrap = true
+tracks/15/keys = {
+"times": PackedFloat32Array(0, 1.8, 3),
+"transitions": PackedFloat32Array(1, 1, 1),
+"update": 0,
+"values": [Vector3(0, 0.8, 0), Vector3(0.8, 1.4, 0), Vector3(-0.6, 0.6, 0)]
+}
+tracks/16/type = "value"
+tracks/16/imported = false
+tracks/16/enabled = true
+tracks/16/path = NodePath("Tentacolo2:ondula")
+tracks/16/interp = 1
+tracks/16/loop_wrap = true
+tracks/16/keys = {
+"times": PackedFloat32Array(0, 3),
+"transitions": PackedFloat32Array(1, 1),
+"update": 0,
+"values": [0.6, 0.8]
+}
+tracks/17/type = "value"
+tracks/17/imported = false
+tracks/17/enabled = true
+tracks/17/path = NodePath("Tentacolo2:visible")
+tracks/17/interp = 1
+tracks/17/loop_wrap = true
+tracks/17/keys = {
+"times": PackedFloat32Array(0, 3),
+"transitions": PackedFloat32Array(1, 1),
+"update": 1,
+"values": [true, false]
+}
+tracks/18/type = "value"
+tracks/18/imported = false
+tracks/18/enabled = true
+tracks/18/path = NodePath("Sfonda0:punta")
+tracks/18/interp = 1
+tracks/18/loop_wrap = true
+tracks/18/keys = {
+"times": PackedFloat32Array(0, 3, 3.28, 3.9, 4.5, 5.4, 6.1),
+"transitions": PackedFloat32Array(1, 1, 1, 1, 1, 1, 1),
+"update": 0,
+"values": [Vector3(0, 0.2, 0.15), Vector3(0, 0.2, 0.15), Vector3(0.39999998, 0.100000024, 4.8), Vector3(0.9, 0.70000005, 4.5), Vector3(0.29999998, 1.6750001, 2.8000002), Vector3(0.34, 0.08500002, 4.0800004), Vector3(0, 0.2, 0.15)]
+}
+tracks/19/type = "value"
+tracks/19/imported = false
+tracks/19/enabled = true
+tracks/19/path = NodePath("Sfonda0:uscita")
+tracks/19/interp = 1
+tracks/19/loop_wrap = true
+tracks/19/keys = {
+"times": PackedFloat32Array(0, 6.1),
+"transitions": PackedFloat32Array(1, 1),
+"update": 0,
+"values": [Vector3(0, 0.3, 1.6), Vector3(0, 0.3, 1.6)]
+}
+tracks/20/type = "value"
+tracks/20/imported = false
+tracks/20/enabled = true
+tracks/20/path = NodePath("Sfonda0:arco")
+tracks/20/interp = 1
+tracks/20/loop_wrap = true
+tracks/20/keys = {
+"times": PackedFloat32Array(0, 3.28, 4.5, 6.1),
+"transitions": PackedFloat32Array(1, 1, 1, 1),
+"update": 0,
+"values": [Vector3(0, 0, 0), Vector3(0, 0.5, 0), Vector3(-0.8, 1.6, 0), Vector3(0, 0, 0)]
+}
+tracks/21/type = "value"
+tracks/21/imported = false
+tracks/21/enabled = true
+tracks/21/path = NodePath("Sfonda0:ondula")
+tracks/21/interp = 1
+tracks/21/loop_wrap = true
+tracks/21/keys = {
+"times": PackedFloat32Array(0, 3.3, 3.6, 6.1),
+"transitions": PackedFloat32Array(1, 1, 1, 1),
+"update": 0,
+"values": [0.2, 0.2, 0.7, 0.5]
+}
+tracks/22/type = "value"
+tracks/22/imported = false
+tracks/22/enabled = true
+tracks/22/path = NodePath("Sfonda0:visible")
+tracks/22/interp = 1
+tracks/22/loop_wrap = true
+tracks/22/keys = {
+"times": PackedFloat32Array(0, 2.98, 6.15),
+"transitions": PackedFloat32Array(1, 1, 1),
+"update": 1,
+"values": [false, true, false]
+}
+tracks/23/type = "value"
+tracks/23/imported = false
+tracks/23/enabled = true
+tracks/23/path = NodePath("Sfonda1:punta")
+tracks/23/interp = 1
+tracks/23/loop_wrap = true
+tracks/23/keys = {
+"times": PackedFloat32Array(0, 3.07, 3.35, 3.97, 4.57, 5.47, 6.17),
+"transitions": PackedFloat32Array(1, 1, 1, 1, 1, 1, 1),
+"update": 0,
+"values": [Vector3(0, 0.2, 0.15), Vector3(0, 0.2, 0.15), Vector3(0.4000001, 0.29999995, 4.8), Vector3(0.9000001, 0.9, 4.5), Vector3(0.30000007, 1.825, 2.8000002), Vector3(0.3400001, 0.25499997, 4.0800004), Vector3(0, 0.2, 0.15)]
+}
+tracks/24/type = "value"
+tracks/24/imported = false
+tracks/24/enabled = true
+tracks/24/path = NodePath("Sfonda1:uscita")
+tracks/24/interp = 1
+tracks/24/loop_wrap = true
+tracks/24/keys = {
+"times": PackedFloat32Array(0, 6.17),
+"transitions": PackedFloat32Array(1, 1),
+"update": 0,
+"values": [Vector3(0, 0.3, 1.6), Vector3(0, 0.3, 1.6)]
+}
+tracks/25/type = "value"
+tracks/25/imported = false
+tracks/25/enabled = true
+tracks/25/path = NodePath("Sfonda1:arco")
+tracks/25/interp = 1
+tracks/25/loop_wrap = true
+tracks/25/keys = {
+"times": PackedFloat32Array(0, 3.35, 4.57, 6.17),
+"transitions": PackedFloat32Array(1, 1, 1, 1),
+"update": 0,
+"values": [Vector3(0, 0, 0), Vector3(0, 0.5, 0), Vector3(-0.8, 1.6, 0), Vector3(0, 0, 0)]
+}
+tracks/26/type = "value"
+tracks/26/imported = false
+tracks/26/enabled = true
+tracks/26/path = NodePath("Sfonda1:ondula")
+tracks/26/interp = 1
+tracks/26/loop_wrap = true
+tracks/26/keys = {
+"times": PackedFloat32Array(0, 3.37, 3.67, 6.17),
+"transitions": PackedFloat32Array(1, 1, 1, 1),
+"update": 0,
+"values": [0.2, 0.2, 0.7, 0.5]
+}
+tracks/27/type = "value"
+tracks/27/imported = false
+tracks/27/enabled = true
+tracks/27/path = NodePath("Sfonda1:visible")
+tracks/27/interp = 1
+tracks/27/loop_wrap = true
+tracks/27/keys = {
+"times": PackedFloat32Array(0, 3.05, 6.22),
+"transitions": PackedFloat32Array(1, 1, 1),
+"update": 1,
+"values": [false, true, false]
+}
+tracks/28/type = "value"
+tracks/28/imported = false
+tracks/28/enabled = true
+tracks/28/path = NodePath("Sfonda2:punta")
+tracks/28/interp = 1
+tracks/28/loop_wrap = true
+tracks/28/keys = {
+"times": PackedFloat32Array(0, 3.14, 3.42, 4.04, 4.64, 5.54, 6.24),
+"transitions": PackedFloat32Array(1, 1, 1, 1, 1, 1, 1),
+"update": 0,
+"values": [Vector3(0, 0.2, 0.15), Vector3(0, 0.2, 0.15), Vector3(-1, -0.20000005, 4.7000003), Vector3(-0.5, 0.39999998, 4.4), Vector3(-0.75, 1.45, 2.7250001), Vector3(-0.85, -0.17000005, 3.9950004), Vector3(0, 0.2, 0.15)]
+}
+tracks/29/type = "value"
+tracks/29/imported = false
+tracks/29/enabled = true
+tracks/29/path = NodePath("Sfonda2:uscita")
+tracks/29/interp = 1
+tracks/29/loop_wrap = true
+tracks/29/keys = {
+"times": PackedFloat32Array(0, 6.24),
+"transitions": PackedFloat32Array(1, 1),
+"update": 0,
+"values": [Vector3(0, 0.3, 1.6), Vector3(0, 0.3, 1.6)]
+}
+tracks/30/type = "value"
+tracks/30/imported = false
+tracks/30/enabled = true
+tracks/30/path = NodePath("Sfonda2:arco")
+tracks/30/interp = 1
+tracks/30/loop_wrap = true
+tracks/30/keys = {
+"times": PackedFloat32Array(0, 3.42, 4.64, 6.24),
+"transitions": PackedFloat32Array(1, 1, 1, 1),
+"update": 0,
+"values": [Vector3(0, 0, 0), Vector3(0, 0.5, 0), Vector3(-0.8, 1.6, 0), Vector3(0, 0, 0)]
+}
+tracks/31/type = "value"
+tracks/31/imported = false
+tracks/31/enabled = true
+tracks/31/path = NodePath("Sfonda2:ondula")
+tracks/31/interp = 1
+tracks/31/loop_wrap = true
+tracks/31/keys = {
+"times": PackedFloat32Array(0, 3.44, 3.74, 6.24),
+"transitions": PackedFloat32Array(1, 1, 1, 1),
+"update": 0,
+"values": [0.2, 0.2, 0.7, 0.5]
+}
+tracks/32/type = "value"
+tracks/32/imported = false
+tracks/32/enabled = true
+tracks/32/path = NodePath("Sfonda2:visible")
+tracks/32/interp = 1
+tracks/32/loop_wrap = true
+tracks/32/keys = {
+"times": PackedFloat32Array(0, 3.12, 6.29),
+"transitions": PackedFloat32Array(1, 1, 1),
+"update": 1,
+"values": [false, true, false]
+}
+tracks/33/type = "value"
+tracks/33/imported = false
+tracks/33/enabled = true
+tracks/33/path = NodePath("Sfonda3:punta")
+tracks/33/interp = 1
+tracks/33/loop_wrap = true
+tracks/33/keys = {
+"times": PackedFloat32Array(0, 3.21, 3.49, 4.11, 4.71, 5.61, 6.31),
+"transitions": PackedFloat32Array(1, 1, 1, 1, 1, 1, 1),
+"update": 0,
+"values": [Vector3(0, 0.2, 0.15), Vector3(0, 0.2, 0.15), Vector3(-0.39999998, -0.8000002, 4.2000003), Vector3(0.100000024, -0.20000017, 3.9000003), Vector3(-0.29999998, 0.9999999, 2.3500001), Vector3(-0.34, -0.6800002, 3.5700004), Vector3(0, 0.2, 0.15)]
+}
+tracks/34/type = "value"
+tracks/34/imported = false
+tracks/34/enabled = true
+tracks/34/path = NodePath("Sfonda3:uscita")
+tracks/34/interp = 1
+tracks/34/loop_wrap = true
+tracks/34/keys = {
+"times": PackedFloat32Array(0, 6.31),
+"transitions": PackedFloat32Array(1, 1),
+"update": 0,
+"values": [Vector3(0, 0.3, 1.6), Vector3(0, 0.3, 1.6)]
+}
+tracks/35/type = "value"
+tracks/35/imported = false
+tracks/35/enabled = true
+tracks/35/path = NodePath("Sfonda3:arco")
+tracks/35/interp = 1
+tracks/35/loop_wrap = true
+tracks/35/keys = {
+"times": PackedFloat32Array(0, 3.49, 4.71, 6.31),
+"transitions": PackedFloat32Array(1, 1, 1, 1),
+"update": 0,
+"values": [Vector3(0, 0, 0), Vector3(0, 0.5, 0), Vector3(-0.8, 1.6, 0), Vector3(0, 0, 0)]
+}
+tracks/36/type = "value"
+tracks/36/imported = false
+tracks/36/enabled = true
+tracks/36/path = NodePath("Sfonda3:ondula")
+tracks/36/interp = 1
+tracks/36/loop_wrap = true
+tracks/36/keys = {
+"times": PackedFloat32Array(0, 3.51, 3.81, 6.31),
+"transitions": PackedFloat32Array(1, 1, 1, 1),
+"update": 0,
+"values": [0.2, 0.2, 0.7, 0.5]
+}
+tracks/37/type = "value"
+tracks/37/imported = false
+tracks/37/enabled = true
+tracks/37/path = NodePath("Sfonda3:visible")
+tracks/37/interp = 1
+tracks/37/loop_wrap = true
+tracks/37/keys = {
+"times": PackedFloat32Array(0, 3.19, 6.36),
+"transitions": PackedFloat32Array(1, 1, 1),
+"update": 1,
+"values": [false, true, false]
+}
+tracks/38/type = "method"
+tracks/38/imported = false
+tracks/38/enabled = true
+tracks/38/path = NodePath(".")
+tracks/38/interp = 1
+tracks/38/loop_wrap = true
+tracks/38/keys = {
+"times": PackedFloat32Array(0.05, 0.1001, 1.0002, 1.6003, 1.7004, 2.2005, 2.6006, 3.0007, 3.0008, 3.001, 3.0509, 3.1011, 3.1012, 4.4013, 5.6014, 6.4015, 6.9016, 6.9017),
+"transitions": PackedFloat32Array(1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1),
+"values": [{
+"args": ["rumble"],
+"method": &"suono"
+}, {
+"args": [4.0],
+"method": &"scossa"
+}, {
+"args": [6.0],
+"method": &"scossa"
+}, {
+"args": ["impennata", 0.4],
+"method": &"mossa"
+}, {
+"args": ["rottura_legno"],
+"method": &"suono"
+}, {
+"args": [7.0],
+"method": &"scossa"
+}, {
+"args": ["roar"],
+"method": &"suono"
+}, {
+"args": [],
+"method": &"sfonda"
+}, {
+"args": ["rottura_legno"],
+"method": &"suono"
+}, {
+"args": [18.0],
+"method": &"scossa"
+}, {
+"args": ["slam"],
+"method": &"suono"
+}, {
+"args": ["cammina", 0.3],
+"method": &"mossa"
+}, {
+"args": [4.0, 2.6],
+"method": &"avanza"
+}, {
+"args": [6.0],
+"method": &"scossa"
+}, {
+"args": [6.0],
+"method": &"scossa"
+}, {
+"args": ["urlo", 0.3],
+"method": &"mossa"
+}, {
+"args": ["roar"],
+"method": &"suono"
+}, {
+"args": [14.0],
+"method": &"scossa"
+}]
+}
+
+[sub_resource type="AnimationLibrary" id="AnimationLibrary_m1acx"]
+_data = {
+&"passaggio": SubResource("Animation_vnjip")
+}
+
+[node name="CosaPassaggio" type="Node3D" unique_id=637048890]
+script = ExtResource("1_hbov0")
+
+[node name="Anteprima" type="Node3D" parent="." unique_id=1459362218 instance=ExtResource("2_1qbwp")]
+transform = Transform3D(2, 0, 0, 0, 2, 0, 0, 0, 2, 0, 0, 0)
+metadata/velocita_passo = 0.5341880341880342
+
+[node name="Rig" type="Node3D" parent="." unique_id=1988151513]
+
+[node name="Camera" type="Camera3D" parent="Rig" unique_id=118581687]
+transform = Transform3D(0.9284767, 0.011488767, 0.3712129, 0, 0.99952143, -0.030934457, -0.37139064, 0.028721921, 0.92803234, 0.9, 1.3, 12.5)
+current = true
+far = 150.0
+
+[node name="LuceRiempimento" type="OmniLight3D" parent="." unique_id=2054635849]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -7, 9, 16)
+light_color = Color(0.55, 0.65, 0.85, 1)
+light_energy = 2.2
+omni_range = 40.0
+omni_attenuation = 0.6
+
+[node name="Tentacolo0" type="Node3D" parent="." unique_id=1501527505]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0.2, 1.2, 9)
+script = ExtResource("3_am5k2")
+lunghezza = 7.0
+spessore = 0.5
+
+[node name="Tentacolo1" type="Node3D" parent="." unique_id=253531014]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 1.8, 3.2, 8.2)
+script = ExtResource("3_am5k2")
+lunghezza = 7.0
+spessore = 0.42
+
+[node name="Tentacolo2" type="Node3D" parent="." unique_id=1856509156]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -0.4, 0.8, 8.4)
+script = ExtResource("3_am5k2")
+lunghezza = 7.0
+spessore = 0.33999999999999997
+
+[node name="Sfonda0" type="Node3D" parent="." unique_id=112700985]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0.6, 1, 8)
+script = ExtResource("3_am5k2")
+spessore = 0.62
+
+[node name="Sfonda1" type="Node3D" parent="." unique_id=2049062209]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -2.2, 1.2, 7.2)
+script = ExtResource("3_am5k2")
+spessore = 0.55
+
+[node name="Sfonda2" type="Node3D" parent="." unique_id=1084857113]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0.8, 2.4, 7.4)
+script = ExtResource("3_am5k2")
+spessore = 0.48
+
+[node name="Sfonda3" type="Node3D" parent="." unique_id=1522884903]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -0.6, 3.4, 7.6)
+script = ExtResource("3_am5k2")
+spessore = 0.41
+
+[node name="Regia" type="AnimationPlayer" parent="." unique_id=142382151]
+libraries/ = SubResource("AnimationLibrary_m1acx")

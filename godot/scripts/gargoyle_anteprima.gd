@@ -159,6 +159,31 @@ static func scatti(m) -> void:
 	print("FINE ", n.fine, " TESTA PV ", n.testa_pv)
 	await m.get_tree().create_timer(1.5).timeout
 	await SideTest.shot(m, "gargoyle_b2")
+	# il premio: la via chiude il secondo sigillo, salta il vecchio custode e lascia la Pelle di pietra
+	m.persist["bosses"]["boss_jailer"] = true
+	m.persist["journey"] = m.JOURNEY_N
+	var i := 0
+	while str(Campaign.list()[i]["id"]) != "a3_via":
+		i += 1
+	m.persist[Campaign.STEP] = i
+	m.persist["bosses"].erase("boss_gargoyle")
+	m.persist.erase("pelle_di_pietra")
+	var prima: int = m.guardians
+	Campaign.side_won(m)
+	SideTest.check(m.guardians == prima + 1 and m.persist["bosses"].has("boss_gargoyle"), "il Barone vale il secondo sigillo")
+	SideTest.check(str(Campaign.step(m).get("id", "")) == "a3_fonderie", "dopo di lui le Fonderie: " + str(Campaign.step(m).get("id", "")))
+	SideTest.check(bool(m.persist.get("pelle_di_pietra", false)), "lascia la Pelle di pietra")
+	var pl: Player = m.player
+	m.side_run_stop(false)
+	m.state = "play"
+	pl.inv = 0.0
+	pl.pietra_cd = 0.0
+	var vita := pl.hp
+	pl.hurt(20.0, Vector2.RIGHT)
+	SideTest.check(pl.hp == vita and pl.pietra_cd > 0.0, "il primo colpo si rompe sulla pietra")
+	pl.inv = 0.0
+	pl.hurt(20.0, Vector2.RIGHT)
+	SideTest.check(pl.hp < vita, "il secondo passa")
 	SideTest._end(m)
 
 

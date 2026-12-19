@@ -15,7 +15,7 @@ const DATA := {
 	"plague_doc": {"n": "MEDICO DELLA PESTE", "mode": "aura", "dmg": 0.35, "cd": 1.0, "spr": "plague_doc"},
 	"abomination": {"n": "ABOMINIO", "mode": "slam", "dmg": 2.1, "cd": 2.4, "spr": "abomination"},
 	"boss_gargoyle": {"n": "GARGOYLE", "mode": "slam", "dmg": 2.6, "cd": 2.2, "spr": "gargoyle"},
-	"boss_forge": {"n": "COLOSSO DI BRACE", "mode": "slam", "dmg": 2.8, "cd": 2.0, "spr": "skeleton"},
+	"boss_forge": {"n": "SHAI-HULUD DELLA FORGIA", "mode": "slam", "dmg": 2.8, "cd": 2.0, "spr": "skeleton"},
 }
 
 var main

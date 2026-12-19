@@ -1308,7 +1308,8 @@ func update(dt: float) -> void:
 		var davanti := false
 		for g0 in cut.get("wait", []):
 			var wt0: float = float(g0["t"]) if g0 is Dictionary else float(g0)
-			if t < wt0 and not waited.has(wt0):
+			# solo se il terreno di quello stacco manca ancora: dare sempre piu' tempo alla costruzione rallentava tutta la scena
+			if t < wt0 and wt0 - t < 8.0 and not waited.has(wt0) and not _ready_at(g0.get("need", ["H"]) if g0 is Dictionary else ["H"], 40.0):
 				davanti = true
 		sk.job_boost = davanti
 		# prima di un taglio verso una zona lontana si aspetta che il terreno sia caricato (al massimo 30 s)

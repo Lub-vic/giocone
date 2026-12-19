@@ -1,0 +1,117 @@
+<!DOCTYPE html>
+<html lang="it">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Temporama - descrizione per itch.io</title>
+<style>
+  body { margin:0; background:#14120f; color:#e8e0d0; font:16px/1.5 system-ui,Segoe UI,Arial,sans-serif; }
+  .w { max-width:980px; margin:0 auto; padding:20px; }
+  h1 { color:#d9a441; font-size:24px; margin:0 0 6px; }
+  h2 { color:#d9a441; font-size:18px; margin:26px 0 6px; }
+  p.d { color:#9c9382; margin:4px 0 10px; }
+  .row { display:flex; justify-content:space-between; align-items:center; gap:10px; margin:12px 0 4px; }
+  button { background:#34301f; color:#e8e0d0; border:1px solid #d9a441; border-radius:7px; padding:5px 14px; font-size:14px; cursor:pointer; }
+  button.ok { background:#6aa56a; border-color:#6aa56a; color:#06150a; }
+  pre { margin:0; background:#0f0d0a; border:1px solid #3a3328; border-radius:8px; padding:12px; white-space:pre-wrap; word-break:break-word; font:14px/1.45 Consolas,ui-monospace,monospace; user-select:all; }
+  .prev { background:#000; color:#ddd; border:1px solid #3a3328; border-radius:8px; padding:6px 20px 14px; }
+  .prev h3 { margin:18px 0 6px; }
+  .warn { color:#e0a070; }
+</style>
+</head>
+<body>
+<div class="w">
+  <h1>Temporama: descrizione per itch.io</h1>
+  <p class="d">Incolla il testo nel campo <b>Description</b> di itch.io (Edit game). Il testo è in HTML semplice, senza asterischi: itch.io non interpreta il markdown.</p>
+
+  <h2>Come incollarlo</h2>
+  <p class="d">1. Prova prima l'opzione <b>HTML</b>: nell'editor di itch cerca il pulsante che mostra il codice sorgente (di solito un'icona con le parentesi angolari, oppure una voce «Source» o «HTML»). Incolla lì il codice e salva.<br>
+  2. Se l'editor non ha una vista del codice e le etichette <code>&lt;p&gt;</code> compaiono come testo, usa l'opzione <b>Testo semplice</b> qui sotto e metti il grassetto a mano con il pulsante <b>B</b>.<br>
+  3. Guarda sempre l'anteprima della pagina prima di salvare: se vedi simboli come <code>**</code> o <code>&lt;p&gt;</code>, hai incollato nel modo sbagliato.</p>
+
+  <div class="row"><b>Opzione HTML, inglese e italiano insieme</b><button data-k="html">Copia</button></div>
+  <pre id="html"></pre>
+
+  <div class="row"><b>Opzione testo semplice, inglese e italiano insieme</b><button data-k="txt">Copia</button></div>
+  <pre id="txt"></pre>
+
+  <h2>Anteprima (come dovrebbe apparire)</h2>
+  <div class="prev" id="prev"></div>
+
+  <h2 class="warn">Da controllare tu prima di salvare</h2>
+  <p class="d">Nel testo ci sono falò, tastiera e pad, notte e giorno e incantesimi: li ho visti nelle immagini della pagina. Non ho tolto niente di tuo senza dirtelo: ho tolto «circa un'ora» e «forgia», perché non li ho potuti verificare. Se la demo dura davvero circa un'ora o ha la forgia, puoi rimetterli.</p>
+</div>
+<script>
+const HTML = `<p><strong>Temporama</strong> is a dark top-down action RPG where the Middle Ages collide with a future that doesn't belong there.</p>
+<p>A necromancer tears open time. Now shotguns, chainsaws and a UFO have come to the village, and every choice has a price.</p>
+<h3>In this demo (Act I)</h3>
+<ul>
+<li>Explore a cursed village by night and by day</li>
+<li>Fight with staff spells, dodges and combos</li>
+<li>Rest at bonfires and level up</li>
+<li>Meet the villagers, and see what the night does to them</li>
+</ul>
+<p><strong>Controls:</strong> keyboard or gamepad.<br>
+<strong>Platform:</strong> Windows.</p>
+<p>The demo is free and will be updated from your feedback. Tell me what you think in the comments: it decides what gets built next.</p>
+<hr>
+<p><strong>Temporama</strong> è un action RPG dall'alto, cupo, dove il Medioevo si scontra con un futuro che non gli appartiene.</p>
+<p>Un negromante squarcia il tempo. Ora fucili a pompa, motoseghe e un UFO sono arrivati al villaggio, e ogni scelta ha un prezzo.</p>
+<h3>In questa demo (Atto I)</h3>
+<ul>
+<li>Esplora un villaggio maledetto, di notte e di giorno</li>
+<li>Combatti con incantesimi, schivate e combo</li>
+<li>Riposa ai falò e sali di livello</li>
+<li>Incontra gli abitanti e vedi cosa fa loro la notte</li>
+</ul>
+<p><strong>Comandi:</strong> tastiera o pad.<br>
+<strong>Piattaforma:</strong> Windows.</p>
+<p>La demo è gratuita e verrà aggiornata con i tuoi commenti. Dimmi che ne pensi nei commenti: decide cosa costruisco dopo.</p>`;
+
+const TXT = `Temporama is a dark top-down action RPG where the Middle Ages collide with a future that doesn't belong there.
+
+A necromancer tears open time. Now shotguns, chainsaws and a UFO have come to the village, and every choice has a price.
+
+In this demo (Act I)
+- Explore a cursed village by night and by day
+- Fight with staff spells, dodges and combos
+- Rest at bonfires and level up
+- Meet the villagers, and see what the night does to them
+
+Controls: keyboard or gamepad.
+Platform: Windows.
+
+The demo is free and will be updated from your feedback. Tell me what you think in the comments: it decides what gets built next.
+
+------
+
+Temporama è un action RPG dall'alto, cupo, dove il Medioevo si scontra con un futuro che non gli appartiene.
+
+Un negromante squarcia il tempo. Ora fucili a pompa, motoseghe e un UFO sono arrivati al villaggio, e ogni scelta ha un prezzo.
+
+In questa demo (Atto I)
+- Esplora un villaggio maledetto, di notte e di giorno
+- Combatti con incantesimi, schivate e combo
+- Riposa ai falò e sali di livello
+- Incontra gli abitanti e vedi cosa fa loro la notte
+
+Comandi: tastiera o pad.
+Piattaforma: Windows.
+
+La demo è gratuita e verrà aggiornata con i tuoi commenti. Dimmi che ne pensi nei commenti: decide cosa costruisco dopo.`;
+
+document.getElementById("html").textContent = HTML;
+document.getElementById("txt").textContent = TXT;
+document.getElementById("prev").innerHTML = HTML;
+const SRC = { html: HTML, txt: TXT };
+document.querySelectorAll("button[data-k]").forEach(b => {
+  b.onclick = () => {
+    const t = SRC[b.dataset.k];
+    const done = () => { const o = b.textContent; b.textContent = "Copiato"; b.classList.add("ok"); setTimeout(() => { b.textContent = o; b.classList.remove("ok"); }, 1400); };
+    const fb = () => { const ta = document.createElement("textarea"); ta.value = t; ta.style.position = "fixed"; ta.style.opacity = "0"; document.body.appendChild(ta); ta.select(); try { document.execCommand("copy"); done(); } catch (e) { alert("Copia non riuscita: seleziona il testo a mano."); } ta.remove(); };
+    if (navigator.clipboard) navigator.clipboard.writeText(t).then(done).catch(fb); else fb();
+  };
+});
+</script>
+</body>
+</html>

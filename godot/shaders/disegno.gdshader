@@ -8,13 +8,19 @@ shader_type spatial;
 render_mode cull_disabled, specular_disabled, diffuse_lambert;
 
 global uniform float disegno_stile;
+global uniform float cel_shading;           // 1 = cell shading (menu debug): tre toni netti, niente tratteggio
 global uniform float disegno_contorno;      // senza contorno il colore non esce dai bordi
 global uniform vec3 w3d_player;
+global uniform vec3 w3d_curve;                 // x = curvatura, y = inizio bolla, z = fine bolla (come lo shader del mondo)
+instance uniform float curva_i = 0.0;         // 1 = pezzo fermo del mondo (prigionieri): segue la curvatura del suolo come gli oggetti del mondo
 global uniform float disegno_contrasto;     // 1 = l'ombra con il suo colore pieno; meno = luce e ombra piu' vicine
 global uniform float disegno_saturazione;   // 1 = i colori della tavolozza; meno = piu' spenti, vicini allo scenario
 
 uniform vec4 col : source_color = vec4(1.0);          // parte in luce
 uniform vec4 col_s : source_color = vec4(0.4);        // parte in ombra
+uniform bool colori_vertici = false;                  // i colossi a pezzi (la Cosa): il colore e' nei vertici, l'ombra e' piu' scura
+uniform float colori_propri = 0.0;                    // nel mondo: i suoi colori pieni sempre leggibili (quanto), le luci vere sopra danno ombre e contrasto
+uniform vec3 bordo_luce = vec3(0.0);                  // filo di luce sui bordi della sagoma (la Cosa nel buio: si legge la forma); 0 = niente
 uniform bool luce = false;                            // occhi e cose accese: pieni, senza ombra ne tratteggio
 uniform float boil = 0.012;                           // quanto tremano i vertici
 uniform float fps = 7.0;                              // scatti al secondo del tremolio
@@ -32,6 +38,8 @@ uniform vec4 lamps[16];
 uniform vec3 lamp_col[16];
 
 // chiaroscuro da cinema (solo nelle cutscene che lo accendono): luce dura da un lato e un filo colorato dall'altro
+uniform float trama = 0.0;                          // la Cosa: pelle dipinta a pixel (vene e chiazze, niente punti luminosi); 0 = niente
+uniform float trama_scala = 22.0;                    // celle per unita
 uniform float dramma = 0.0;
 uniform vec3 chiave = vec3(1.0, 0.3, 0.3);             // verso la luce, nel mondo
 uniform vec3 filo = vec3(0.0);                         // colore del controluce
@@ -42,8 +50,10 @@ float vn(vec2 p) { vec2 i = floor(p); vec2 f = fract(p); f = f * f * (3.0 - 2.0 
 	return mix(mix(h1(i), h1(i + vec2(1, 0)), f.x), mix(h1(i + vec2(0, 1)), h1(i + vec2(1, 1)), f.x), f.y); }
 
 varying vec3 wpos;
+varying vec3 rpos;      // posizione a riposo (UV e UV2 della mesh): la trama resta ferma sulla pelle anche quando si muove
 
 void vertex() {
+	rpos = vec3(UV, UV2.x);
 	float fr = floor(TIME * fps);
 	VERTEX += (h3(VERTEX * 9.0 + fr * 3.1) - 0.5) * boil;
 	wpos = (MODEL_MATRIX * vec4(VERTEX, 1.0)).xyz;
@@ -58,6 +68,13 @@ void vertex() {
 		v.xy += fuori_bordo * vec2(1.0, -1.0) * sc * px;
 		VERTEX = (inverse(MODELVIEW_MATRIX) * v).xyz;
 	}
+	if (curva_i > 0.5) {
+		// i pezzi fermi del mondo scendono con la curvatura e la bolla del suolo: senza, restano in alto mentre il pavimento si piega
+		vec4 wv = MODEL_MATRIX * vec4(VERTEX, 1.0);
+		float dist = length(wv.xz - w3d_player.xz);
+		wv.y -= w3d_curve.x * dist * dist + smoothstep(w3d_curve.y, w3d_curve.z, dist) * 18.0;
+		VERTEX = (inverse(MODEL_MATRIX) * wv).xyz;
+	}
 }
 
 void fragment() {
@@ -70,17 +87,35 @@ void fragment() {
 	vec3 wn = (INV_VIEW_MATRIX * vec4(n, 0.0)).xyz;
 	float l = dot(wn, normalize(vec3(-0.5, 0.75, 0.45)));
 	float lit = step(0.2 + (vn(FRAGCOORD.xy * 0.03 / k + fr) - 0.5) * 0.3, l);
-	vec3 base = mix(mix(col.rgb, col_s.rgb, disegno_contrasto), col.rgb, lit);
-	base = mix(vec3(dot(base, vec3(0.3, 0.59, 0.11))), base, disegno_saturazione);
+	vec3 cl = colori_vertici ? COLOR.rgb : col.rgb;
+	vec3 cs = colori_vertici ? COLOR.rgb * 0.45 : col_s.rgb;
+	vec3 glow = vec3(0.0);
+	if (colori_vertici && trama > 0.0 && !luce) {
+		vec3 q = floor(rpos * trama_scala) / trama_scala;      // celle quadrate: pennellate a pixel
+		float a = (vn(q.xy * 7.0) + vn(q.yz * 7.0 + 3.1) + vn(q.zx * 7.0 + 7.7)) / 3.0;
+		float b = (vn(q.xy * 2.6) + vn(q.yz * 2.6 + 1.7) + vn(q.zx * 2.6 + 4.3)) / 3.0;
+		float vena = 1.0 - abs(2.0 * b - 1.0);
+		float carne = step(cl.b, cl.r * 1.15) * step(0.03, max(cl.r, cl.g));      // non gli occhi ne i denti chiari
+		cl *= 1.0 + (a - 0.5) * 0.5 * trama * carne;
+		cl = mix(cl, vec3(0.34, 0.03, 0.07), smoothstep(0.84, 0.93, vena) * 0.9 * trama * carne);
+		cs = cl * 0.45;
+	}
+	vec3 base = mix(mix(cl, cs, disegno_contrasto), cl, lit);
+	if (cel_shading > 0.5) {
+		// cell shading: tre toni netti (ombra, mezzo, luce) col confine fermo
+		float t3 = (step(0.1, l) + step(0.55, l)) * 0.5;
+		base = mix(cs, cl, t3);
+	}
+	if (colori_propri <= 0.0) base = mix(vec3(dot(base, vec3(0.3, 0.59, 0.11))), base, disegno_saturazione);
 	if (luce) {
 		base = col.rgb * 1.6;
-	} else if (st >= 1.0) {
+	} else if (st >= 1.0 && cel_shading < 0.5) {
 		float ang = 0.7 + h1(vec2(fr, 1.0)) * 0.6;
 		vec2 fc = FRAGCOORD.xy / k;
 		float s = (fc.x * cos(ang) + fc.y * sin(ang)) / 5.0 + vn(fc * 0.04 + fr) * 1.5;
 		float stroke = smoothstep(0.2, 0.55, fract(s)) * smoothstep(1.0, 0.75, fract(s));
 		float cover = mix(0.35, st == 2.0 ? 1.2 : 0.8, lit) + vn(fc * 0.02 - fr) * 0.3;
-		base = mix(col_s.rgb * 0.35, base, step(1.0 - cover, stroke));
+		base = mix(cs * 0.35, base, step(1.0 - cover, stroke));
 		float grain = st == 2.0 ? 0.1 : 0.15;
 		base *= 1.0 - grain + grain * 2.0 * vn(FRAGCOORD.xy * 0.7 / k);
 	}
@@ -90,7 +125,7 @@ void fragment() {
 		float c = smoothstep(-0.45, 0.7, dot(wn, k_dir));
 		float contro = smoothstep(0.35, 0.75, dot(wn, normalize(vec3(-k_dir.x, 0.25, -k_dir.z))));
 		ALBEDO = vec3(0.0);
-		EMISSION = mix(col_s.rgb * 0.55, col.rgb * vec3(1.0, 0.93, 0.82) * dramma, c) + filo * contro * 0.12;
+		EMISSION = mix(cs * 0.55, cl * vec3(1.0, 0.93, 0.82) * dramma, c) + filo * contro * 0.12;
 	} else if (mondo < 0.5 || luce) {
 		// a colori pieni: nessuna luce li cambia
 		ALBEDO = vec3(0.0);
@@ -124,7 +159,14 @@ void fragment() {
 		vec3 c2 = base * luce_k;
 		ALBEDO = c2 * floor_l * mix(1.0, lum, 0.55);
 		EMISSION = c2 * add * 0.62 * lum + c2 * 0.045 * (1.0 - smoothstep(fade_a * 0.5, fade_b, dist));
+		EMISSION += bordo_luce * pow(1.0 - clamp(dot(n, VIEW), 0.0, 1.0), 2.5);
+		if (colori_propri > 0.0) {
+			vec3 tinta = pow(base, vec3(1.8)) * 1.25;      // toni sporchi e cupi: l'osso non e' bianco, la carne non e' salmone
+			ALBEDO = tinta * luce_k;      // le luci vere (la luna di lato, la frattura, l'alone di Kilgore) con le ombre: chiaroscuro
+			EMISSION = tinta * colori_propri + bordo_luce * pow(1.0 - clamp(dot(n, VIEW), 0.0, 1.0), 2.5);
+		}
 	}
+	EMISSION += glow;
 }
 
 // le luci vere (il falo' e le fiamme piu' vicine), con lo stesso tetto del mondo

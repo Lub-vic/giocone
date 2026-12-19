@@ -9,7 +9,7 @@ const ACTIONS := [
 	["move_up", "MUOVI SU", false], ["move_down", "MUOVI GIU", false], ["move_left", "MUOVI SINISTRA", false], ["move_right", "MUOVI DESTRA", false],
 	["attack", "COLPO LEGGERO", true], ["heavy", "COLPO PESANTE", true], ["dash", "ROTOLATA", true], ["parry", "PARATA", true],
 	["flask", "FIALA", true], ["interact", "INTERAGISCI", true], ["swap", "CAMBIA ARMA", true],
-	["spell1", "MAGIA 1", true], ["spell2", "MAGIA 2", true], ["item_next", "OGGETTO: CAMBIA", true], ["item_use", "OGGETTO: USA", true],
+	["spell1", "MAGIA 1", true], ["spell2", "MAGIA 2", true], ["spell3", "MAGIA 3", true], ["item_next", "OGGETTO: CAMBIA", true], ["item_use", "OGGETTO: USA", true],
 	["summon", "CRONOTONE: BOLLA", true], ["view", "PRIMA PERSONA", true], ["zoom", "ZOOM ORDA / TATTICA", true], ["camera_zoom", "ZOOM CAMERA", true], ["lock", "AGGANCIA NEMICO", true],
 ]
 const RESERVED := [KEY_ESCAPE, KEY_F2, KEY_F3, KEY_F9, KEY_F10, KEY_F11, KEY_F12, KEY_M, KEY_B, KEY_I, KEY_T]

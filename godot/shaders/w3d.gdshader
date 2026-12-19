@@ -6,6 +6,7 @@ global uniform vec3 w3d_player;
 global uniform sampler2D w3d_elev : filter_linear;
 global uniform vec4 w3d_elev_info;   // xy = 1 / dimensioni della mappa (celle), z = scala delle quote (0 = spente: interni)
 global uniform vec4 w3d_side_cut;    // vista di fianco: xy = punto della strada, zw = verso la camera (zero = spenta)
+global uniform vec4 w3d_arena;       // lo scontro col Casellante: xy = centro, zw = via (lunga quanto la parte sostituita, 0..1)
 uniform float side_cut_exempt = 0.0;
 uniform float near_cut = 0.0;       // cutscene: cio' che sta fra la camera e l'azione si dissolve (distanza dalla camera; 0 = spento)
 uniform float hero_see = 1.0;       // trasparenza attorno all'eroe quando tetti, chiome e muri gli stanno davanti (0 = spenta)
@@ -48,6 +49,8 @@ uniform vec3 lamp_col[16];         // colore di ogni luce; (0,0,0) = calda di de
 // si disegnano come i personaggi: due toni piatti col bordo che trema, un poco storti e che tremano a scatti.
 // Gli edifici e il terreno restano come sono. disegno_oggetti (Impostazioni progetto > Shader Globals): 0 = spento
 global uniform float disegno_oggetti;
+global uniform float cel_shading;       // 1 = cell shading (menu debug): toni netti su oggetti e personaggi
+global uniform float w3d_sporco;       // prima persona: sporco sulle pareti (0 = spento)
 global uniform float disegno_contrasto;
 const float DIS_FPS = 7.0;          // scatti al secondo, come i personaggi
 const float DIS_BOIL = 0.035;        // quanto tremano i vertici
@@ -102,6 +105,17 @@ float paint(vec2 uv, int ch) {
 }
 
 void fragment() {
+	// nell autostrada del Casellante alberi ed erba del paese di prima spariscono (il terreno resta)
+	if (side_cut_exempt < 0.5 && dot(w3d_arena.zw, w3d_arena.zw) > 0.0001) {
+		float ak = length(w3d_arena.zw);
+		vec2 au = w3d_arena.zw / ak;
+		vec2 ad = wpos.xz - w3d_arena.xy;
+		float lungo = dot(ad, au);
+		float largo = dot(ad, vec2(-au.y, au.x));
+		if (lungo > -32.0 * ak && lungo < 22.0 * ak && largo > -7.0 && largo < 26.0 && wpos.y > elev(wpos.xz) + 0.12) {
+			discard;
+		}
+	}
 	// cio' che si alza davanti alla strada non si disegna: il terreno e le cose basse restano
 	if (side_cut_exempt < 0.5 && dot(w3d_side_cut.zw, w3d_side_cut.zw) > 0.5
 			&& dot(wpos.xz - w3d_side_cut.xy, w3d_side_cut.zw) > 1.5 && wpos.y > elev(wpos.xz) + 0.45) {
@@ -210,8 +224,41 @@ void fragment() {
 			col *= 0.93 + 0.14 * v;
 			// giunti morbidi, senza spigoli: solo un velo piu' scuro, in armonia con le facce piatte
 			float line = min(min(fy, 1.0 - fy) * 1.6, min(fx, 1.0 - fx) * 0.9);
-			col *= 1.0 - (1.0 - smoothstep(0.0, 0.16, line)) * (roof ? 0.28 : 0.22);
+			float giunto = (1.0 - smoothstep(0.0, 0.16, line)) * (roof ? 0.28 : 0.22);
+			if (w3d_sporco > 0.0) {
+				// niente file regolari: i giunti spariscono a tratti, le assise sono sfalsate e ogni blocco ha il suo tono
+				giunto *= 0.4 * smoothstep(0.45, 0.8, dvn(vec2(s * 1.7, wpos.y * 2.3) + row * 5.0));
+				col *= 1.0 + (hsh(floor(su) * 3.7 + row * 11.0) - 0.5) * 0.35 * w3d_sporco;
+			}
+			col *= 1.0 - giunto;
 		}
+	}
+	if (w3d_sporco > 0.0 && dis_v < 0.5 && vcol.a > 0.99 && gamma_in < 1.5) {
+		// prima persona: sporco uniforme sulle pareti (fuliggine, ruggine, colate verticali), ancorato al mondo
+		vec3 wg = normalize(cross(dFdx(wpos), dFdy(wpos)));
+		float vert = 1.0 - smoothstep(0.25, 0.85, abs(wg.y));
+		vec2 pp = vec2(wpos.x + wpos.z, wpos.y);
+		float n1 = dvn(pp * vec2(2.6, 0.55));
+		float n2 = dvn(pp * vec2(7.0, 1.3) + 3.7);
+		float n3 = dvn(pp * 1.1 + 9.1);
+		float colata = smoothstep(0.42, 0.85, n1 * 0.6 + n2 * 0.4);
+		float chiazza = smoothstep(0.35, 0.8, n3);
+		float basso = 1.0 - smoothstep(0.0, 1.6, wpos.y - base_y);
+		vec3 fumo = vec3(0.34, 0.31, 0.29);
+		vec3 rug = vec3(1.0, 0.62, 0.4);
+		float forza = w3d_sporco * (0.35 + 0.65 * vert);
+		col *= mix(vec3(1.0), fumo, clamp(colata * 0.8 + chiazza * 0.35 + basso * 0.3, 0.0, 1.0) * forza);
+		col *= mix(vec3(1.0), rug, chiazza * (1.0 - colata) * 0.35 * forza);
+		col *= 1.0 - 0.18 * forza * dvn(pp * 24.0);
+		// imperfezioni: variazioni larghe di tono, crepe sottili, scheggiature e puntini di ruggine
+		float larga = dvn(wpos.xz * 0.9 + wpos.y * 0.7) * 0.6 + dvn(wpos.xy * 2.1 + 5.0) * 0.4;
+		col *= 1.0 + (larga - 0.5) * 0.7 * forza;
+		float crepa = 1.0 - abs(dvn(pp * vec2(3.2, 2.4) + 1.3) * 2.0 - 1.0);
+		col *= 1.0 - smoothstep(0.95, 0.99, crepa) * 0.4 * forza * smoothstep(0.7, 0.95, vert);
+		float sch = smoothstep(0.8, 0.9, dvn(pp * 9.0 + 17.0));
+		col *= 1.0 - sch * 0.35 * forza;
+		float punti = smoothstep(0.84, 0.9, dvn(pp * 16.0 + 31.0));
+		col = mix(col, col * vec3(1.5, 0.8, 0.45), punti * 0.5 * forza);
 	}
 	if (dis_v > 0.5 && vcol.a > 0.99) {
 		// disegnati: luce e ombra in due toni, col confine che si muove a scatti (sopra le trame, leggere)
@@ -219,8 +266,24 @@ void fragment() {
 		float fr = floor(TIME * DIS_FPS);
 		float l = dot(wn, normalize(vec3(-0.5, 0.75, 0.45)));
 		float lit = step(0.2 + (dvn(FRAGCOORD.xy * 0.03 / kk + fr) - 0.5) * 0.3, l);
+		vec3 piena = col;
 		vec3 ombra = col * vec3(0.48, 0.47, 0.6);
 		col = mix(mix(col, ombra, disegno_contrasto), col, lit);
+		if (cel_shading > 0.5) {
+			// cell shading: tre toni netti (ombra, mezzo, luce), confini fermi, colori pieni
+			float t = (step(0.12, l) + step(0.55, l)) * 0.5;
+			vec3 chiaro = piena;
+			vec3 scuro = chiaro * vec3(0.42, 0.42, 0.58);
+			col = mix(scuro, chiaro, t);
+			col = mix(vec3(dot(col, vec3(0.3, 0.59, 0.11))), col, 1.25);
+		}
+	}
+	if (cel_shading > 0.5 && dis_v < 0.5 && vcol.a > 0.99) {
+		// cell shading anche su edifici e il resto: tre toni netti dalla luce di scena, prima di luci finte ed effetti
+		float l2 = dot(wn, normalize(vec3(-0.5, 0.75, 0.45)));
+		float t2 = (step(0.12, l2) + step(0.55, l2)) * 0.5;
+		col = mix(col * vec3(0.42, 0.42, 0.58), col, t2);
+		col = mix(vec3(dot(col, vec3(0.3, 0.59, 0.11))), col, 1.25);
 	}
 	float em = (1.0 - vcol.a) * 2.6;
 	vec3 add = vec3(0.0);

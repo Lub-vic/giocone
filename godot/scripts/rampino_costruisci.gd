@@ -68,33 +68,9 @@ func _luna(nome: String, occhio: Vector3, dietro: Vector3, raggio: float) -> voi
 	mi.position = occhio + (dietro - occhio).normalized() * 32.0
 
 
-## l'uncino a tre denti, con la punta verso +Y
+## l'uncino e' quello di tutto il gioco (rampino_uncino.gd)
 func _uncino() -> void:
-	var n := _gruppo("Uncino")
-	var mt := StandardMaterial3D.new()
-	mt.albedo_color = Color(0.62, 0.68, 0.82)
-	mt.metallic = 0.6
-	mt.emission_enabled = true
-	mt.emission = Color(0.09, 0.11, 0.16)
-	var asta := func(nome: String, a: Vector3, b: Vector3, r: float):
-		var c := CylinderMesh.new()
-		c.top_radius = r
-		c.bottom_radius = r
-		c.height = a.distance_to(b)
-		c.radial_segments = 6
-		var mi := MeshInstance3D.new()
-		mi.mesh = c
-		mi.material_override = mt
-		_metti(mi, n, nome)
-		var y := (b - a).normalized()
-		var x := y.cross(Vector3.FORWARD).normalized()
-		mi.transform = Transform3D(Basis(x, y, x.cross(y)), (a + b) * 0.5)
-	asta.call("Fusto", Vector3(0, -0.05, 0), Vector3(0, 0.3, 0), 0.035)
-	for i in 3:
-		var d := Vector3.RIGHT.rotated(Vector3.UP, i * TAU / 3.0)
-		var gomito := Vector3(0, 0.3, 0) + d * 0.2
-		asta.call("Braccio%d" % i, Vector3(0, 0.3, 0), gomito, 0.028)
-		asta.call("Dente%d" % i, gomito, gomito + Vector3(0, -0.17, 0) + d * 0.04, 0.02)
+	_metti((load(RampinoUncino.SCENA) as PackedScene).instantiate(PackedScene.GEN_EDIT_STATE_INSTANCE), radice, "Uncino")
 
 
 func _run() -> void:

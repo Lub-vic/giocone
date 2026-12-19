@@ -45,6 +45,97 @@ Un nome come `rumble` e' il file `godot/audio/sfx/rumble.(ogg|wav|mp3)`; se manc
 - 19.69 s: chiama `tuono` 1.5 (il suono lo sceglie il codice)
 - 19.79 s: chiama `tuono` 1.5 (il suono lo sceglie il codice)
 
+## cane/cutscene
+
+- 0.0 s: chiama `play` &"corre" (il suono lo sceglie il codice)
+- 5.0 s: suono `cock`
+- 6.6 s: suono `shot`
+- 7.6 s: suono `shot`
+- 8.6 s: suono `shot`
+- 9.6 s: suono `shot`
+
+## casellante/cutscene
+
+_nessun suono o musica sulla timeline (eventuali suoni sono nel codice)_
+
+## cosa/cutscene
+
+- 0.0 s: chiama `play` &"cammina" (il suono lo sceglie il codice)
+- 3.4 s: chiama `play` &"fermo" (il suono lo sceglie il codice)
+- 4.7 s: suono `rumble`
+- 4.8 s: chiama `scossa` 3.0 (il suono lo sceglie il codice)
+- 9.8 s: chiama `scossa` 4.0 (il suono lo sceglie il codice)
+- 12.9 s: chiama `scossa` 10.0 (il suono lo sceglie il codice)
+
+## cosa/morte
+
+- 0.05 s: suono `roar`
+- 0.05 s: chiama `agonia` 1.0, 0.5 (il suono lo sceglie il codice)
+- 0.1 s: chiama `scossa` 14.0 (il suono lo sceglie il codice)
+- 1.0 s: chiama `schizzi` 0.2, 2.6, 16 (il suono lo sceglie il codice)
+- 1.1 s: suono `slam`
+- 1.1 s: chiama `scossa` 8.0 (il suono lo sceglie il codice)
+- 1.9 s: suono `roar`
+- 1.9 s: chiama `schizzi` 1.8, 3.0, 24 (il suono lo sceglie il codice)
+- 2.2 s: chiama `schizzi` -0.4, 0.6, 14 (il suono lo sceglie il codice)
+- 3.0 s: chiama `schizzi` -2.0, 1.0, 20 (il suono lo sceglie il codice)
+- 3.8 s: suono `roar`
+- 3.8 s: chiama `scossa` 12.0 (il suono lo sceglie il codice)
+- 4.3 s: chiama `scossa` 8.0 (il suono lo sceglie il codice)
+- 5.9 s: suono `rumble`
+- 6.0 s: chiama `agonia` 0.6, 0.5 (il suono lo sceglie il codice)
+- 6.0 s: chiama `scossa` 6.0 (il suono lo sceglie il codice)
+- 7.55 s: suono `slam`
+- 7.55 s: suono `rottura_legno`
+- 7.55 s: chiama `scossa` 22.0 (il suono lo sceglie il codice)
+- 7.57 s: chiama `schizzi` 1.6, 0.6, 40 (il suono lo sceglie il codice)
+- 7.6 s: chiama `agonia` 0.3, 0.4 (il suono lo sceglie il codice)
+- 7.6 s: chiama `schizzi` 0.4, 2.8, 30 (il suono lo sceglie il codice)
+- 9.0 s: chiama `agonia` 0.85, 0.5 (il suono lo sceglie il codice)
+- 9.2 s: chiama `braccia_ferme` 2.0 (il suono lo sceglie il codice)
+- 9.4 s: suono `rumble`
+- 10.4 s: chiama `agonia` 0.0, 1.2 (il suono lo sceglie il codice)
+- 10.7 s: chiama `scossa` 7.0 (il suono lo sceglie il codice)
+- 11.2 s: chiama `affonda` 5.6, 3.3 (il suono lo sceglie il codice)
+- 11.4 s: chiama `cielo_muore` 3.0 (il suono lo sceglie il codice)
+- 11.5 s: suono `rumble`
+- 11.6 s: chiama `scossa` 4.0 (il suono lo sceglie il codice)
+
+## cosa/passaggio_2
+
+- 0.05 s: suono `rumble`
+- 0.1 s: chiama `scossa` 4.0 (il suono lo sceglie il codice)
+- 1.0 s: chiama `scossa` 6.0 (il suono lo sceglie il codice)
+- 1.6 s: chiama `mossa` "impennata", 0.4 (il suono lo sceglie il codice)
+- 1.7 s: suono `rottura_legno`
+- 2.2 s: chiama `scossa` 7.0 (il suono lo sceglie il codice)
+- 2.6 s: suono `roar`
+- 3.0 s: chiama `sfonda` (il suono lo sceglie il codice)
+- 3.0 s: suono `rottura_legno`
+- 3.0 s: chiama `scossa` 18.0 (il suono lo sceglie il codice)
+- 3.05 s: suono `slam`
+- 3.1 s: chiama `mossa` "cammina", 0.3 (il suono lo sceglie il codice)
+- 3.1 s: chiama `avanza` 4.0, 2.6 (il suono lo sceglie il codice)
+- 4.4 s: chiama `scossa` 6.0 (il suono lo sceglie il codice)
+- 5.6 s: chiama `scossa` 6.0 (il suono lo sceglie il codice)
+- 6.4 s: chiama `mossa` "urlo", 0.3 (il suono lo sceglie il codice)
+- 6.9 s: suono `roar`
+- 6.9 s: chiama `scossa` 14.0 (il suono lo sceglie il codice)
+
+## cosa/passaggio_3
+
+- 0.0 s: chiama `sfonda` (il suono lo sceglie il codice)
+- 0.1 s: suono `rumble`
+- 0.2 s: chiama `mossa` "impennata", 0.4 (il suono lo sceglie il codice)
+- 0.6 s: chiama `scossa` 8.0 (il suono lo sceglie il codice)
+- 1.5 s: suono `slam`
+- 1.5 s: chiama `scossa` 9.0 (il suono lo sceglie il codice)
+- 3.4 s: suono `rottura_legno`
+- 3.6 s: chiama `scossa` 6.0 (il suono lo sceglie il codice)
+- 5.0 s: chiama `mossa` "urlo", 0.3 (il suono lo sceglie il codice)
+- 5.6 s: suono `roar`
+- 5.6 s: chiama `scossa` 14.0 (il suono lo sceglie il codice)
+
 ## loggia/cutscene
 
 - 0.3 s: suono `static`
@@ -92,14 +183,25 @@ Un nome come `rumble` e' il file `godot/audio/sfx/rumble.(ogg|wav|mp3)`; se manc
 - 5.3 s: suono `swing`
 - 5.65 s: suono `swing`
 - 6.1 s: suono `swing`
+- 6.35 s: suono `urto_pietra`
 - 6.5 s: suono `swing`
 - 6.85 s: suono `swing`
 - 7.15 s: suono `roll`
 - 8.2 s: suono `hit`
 - 8.25 s: suono `roll`
+- 8.32 s: suono `hit`
 - 10.05 s: suono `slam`
 - 12.2 s: suono `level`
 - 13.6 s: suono `zap`
+
+## rampino/dente
+
+- 4.2 s: suono `urto_pietra`
+
+## rampino/rivelazione
+
+- 2.5 s: suono `swing`
+- 5.0 s: suono `time_open`
 
 ## rituale/cutscene
 
@@ -135,38 +237,45 @@ _nessun suono o musica sulla timeline (eventuali suoni sono nel codice)_
 
 - 0.0 s: MUSICA `res://audio/rapimento1.wav`
 - 0.0 s: suono `roar`
-- 0.2 s: suono `rumble`
-- 0.9 s: suono `zap`
-- 1.2 s: suono `time_open`
-- 1.2 s: suono `thunder`
-- 1.46 s: suono `boom_big`
-- 2.62 s: suono SENZA NOME (evento snd con il campo suono vuoto: nel gioco non suona)
-- 3.9 s: suono `rumble`
-- 5.2 s: suono `time_suck`
-- 6.0 s: suono `hit`
-- 9.4 s: suono `thunder`
-- 10.55 s: suono `zap`
-- 11.3 s: suono `thunder`
-- 11.9 s: suono `zap`
-- 12.9 s: suono `zap`
-- 13.55 s: suono `thunder`
-- 14.1 s: suono `thunder`
-- 14.1 s: suono `hit`
-- 14.7 s: suono `thunder`
-- 14.75 s: suono `alarm`
-- 15.2 s: suono `slam`
-- 15.2 s: suono `boom_big`
-- 17.0 s: suono `slam`
-- 17.3 s: suono `alarm`
-- 18.8 s: suono `slam`
-- 19.4 s: suono `time_open`
-- 19.4 s: suono `level`
-- 20.2 s: suono `time_suck`
-- 20.9 s: suono `alarm`
-- 21.2 s: suono `boom_big`
-- 21.2 s: suono `slam`
-- 21.25 s: suono `thunder`
-- 21.4 s: suono `roar`
+- 0.32 s: suono `rumble`
+- 1.0 s: suono `rumble`
+- 1.44 s: suono `zap`
+- 1.92 s: suono `time_open`
+- 1.92 s: suono `thunder`
+- 2.34 s: suono `boom_big`
+- 3.6 s: suono `thunder`
+- 4.19 s: suono SENZA NOME (evento snd con il campo suono vuoto: nel gioco non suona)
+- 5.2 s: suono `zap`
+- 6.1 s: suono `zap`
+- 6.24 s: suono `rumble`
+- 6.6 s: suono `time_open`
+- 7.5 s: suono `time_open`
+- 8.2 s: suono `rumble`
+- 8.32 s: suono `time_suck`
+- 9.6 s: suono `hit`
+- 14.32 s: suono `thunder`
+- 15.47 s: suono `zap`
+- 16.22 s: suono `thunder`
+- 16.82 s: suono `zap`
+- 17.82 s: suono `zap`
+- 18.47 s: suono `thunder`
+- 19.02 s: suono `thunder`
+- 19.02 s: suono `hit`
+- 19.62 s: suono `thunder`
+- 19.67 s: suono `alarm`
+- 20.12 s: suono `slam`
+- 20.12 s: suono `boom_big`
+- 21.92 s: suono `slam`
+- 22.22 s: suono `alarm`
+- 23.72 s: suono `slam`
+- 24.32 s: suono `time_open`
+- 24.32 s: suono `level`
+- 25.12 s: suono `time_suck`
+- 25.82 s: suono `alarm`
+- 26.12 s: suono `boom_big`
+- 26.12 s: suono `slam`
+- 26.17 s: suono `thunder`
+- 26.32 s: suono `roar`
 
 ## ufo_show/entrata
 

@@ -60,12 +60,23 @@ static func crypt_sealed(m) -> bool:
 
 
 static func index(m) -> int:
-	return int(m.persist.get(STEP, 0))
+	var i := int(m.persist.get(STEP, 0))
+	while i < list().size() and bool(list()[i].get("salta", false)):      # missioni tolte dalla storia
+		i += 1
+	return i
 
 
 ## le missioni degli atti sono in corso?
 static func on(m) -> bool:
 	return not m.run_mode and m.persist["bosses"].has("boss_jailer") and m.journey_step() >= m.JOURNEY_N and index(m) < list().size()
+
+
+## la tappa che viene dopo la i-esima, senza quelle tolte dalla storia
+static func after(i: int) -> int:
+	var j := i + 1
+	while j < list().size() and bool(list()[j].get("salta", false)):
+		j += 1
+	return j
 
 
 static func step(m) -> Dictionary:
@@ -377,6 +388,15 @@ static func complete(m) -> void:
 		m.persist[Rewind.KEY] = true
 		Rewind.charge = 1.0
 		m.popup(m.player.position + Vector2(0, -34), "L'APPARECCHIO SA RIAVVOLGERE IL TEMPO", Color(0.55, 0.85, 1.0))
+	if s.has("poi") and str(s["poi"]) == "rampino":
+		m.persist[RampinoStoria.DOVUTO] = true      # parte appena finite le parole (rampino_storia.gd)
+	if str(s.get("dono", "")) == "pietra":
+		m.persist["pelle_di_pietra"] = true
+		m.popup(m.player.position + Vector2(0, -34), "PELLE DI PIETRA", Color(0.8, 0.82, 0.86))
+	if str(s.get("sigillo", "")) != "" and not m.persist["bosses"].has(str(s["sigillo"])):
+		m.persist["bosses"][str(s["sigillo"])] = true
+		m.guardians += 1
+		m.say("CUSTODE SCONFITTO  %d / 3" % m.guardians)
 	if str(s.get("dono", "")) == "rampino":
 		m.persist[GRAPPLE] = true
 		m.popup(m.player.position + Vector2(0, -34), "HAI OTTENUTO IL RAMPINO", Color(0.75, 0.9, 1.0))

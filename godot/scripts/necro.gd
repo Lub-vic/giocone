@@ -41,7 +41,7 @@ static func reset() -> void:
 
 ## chi cade resta li' (niente scoppio): custodi e campioni no, quelli non obbediscono
 static func on_enemy_died(m, e: Enemy) -> void:
-	if not known(m) or e.is_boss or e.champ or m.side_road != null or not (m.skin is W3DSkin):
+	if not known(m) or e.is_boss or e.champ or m.side_road != null or not (m.skin is W3DSkin) or e.has_meta("assimilato") or e.has_meta("debito"):
 		return
 	var scene := Disegni.scena_nemico(str(e.kind))
 	if scene == "":

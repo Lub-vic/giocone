@@ -129,7 +129,7 @@ static func setup_input() -> void:
 	var m := {
 		"move_left": [KEY_A, KEY_LEFT], "move_right": [KEY_D, KEY_RIGHT],
 		"move_up": [KEY_W, KEY_UP], "move_down": [KEY_S, KEY_DOWN],
-		"attack": [KEY_SPACE, KEY_J], "dash": [KEY_SHIFT, KEY_K], "restart": [KEY_R, KEY_ENTER], "heavy": [KEY_L], "flask": [KEY_Q, KEY_F], "interact": [KEY_E], "zoom": [KEY_H], "view": [KEY_V], "camera_zoom": [KEY_U], "lock": [KEY_Y], "parry": [KEY_C], "swap": [KEY_TAB], "spell1": [KEY_1, KEY_R], "spell2": [KEY_2, KEY_G], "item_next": [KEY_Z], "item_use": [KEY_X], "summon": [KEY_N],
+		"attack": [KEY_SPACE, KEY_J], "dash": [KEY_SHIFT, KEY_K], "restart": [KEY_R, KEY_ENTER], "heavy": [KEY_L], "flask": [KEY_Q, KEY_F], "interact": [KEY_E], "zoom": [KEY_H], "view": [KEY_V], "camera_zoom": [KEY_U], "lock": [KEY_Y], "parry": [KEY_C], "swap": [KEY_TAB], "spell1": [KEY_1, KEY_R], "spell2": [KEY_2, KEY_G], "spell3": [KEY_3], "item_next": [KEY_Z], "item_use": [KEY_X], "summon": [KEY_N],
 		"aim_left": [], "aim_right": [], "aim_up": [], "aim_down": [],
 	}
 	for a in m:
@@ -173,6 +173,7 @@ static func setup_input() -> void:
 	_jbtn("swap", JOY_BUTTON_BACK)   # al rilascio: tenuto apre la borsa
 	_jbtn("spell1", JOY_BUTTON_LEFT_SHOULDER)
 	_jbtn("spell2", JOY_BUTTON_DPAD_UP)
+	_jbtn("spell3", JOY_BUTTON_DPAD_DOWN)   # la terza magia (dal livello 10); in Orda/Tattica la croce giu' resta lo zoom e lo slot e' spento
 	_jbtn("zoom", JOY_BUTTON_DPAD_DOWN)
 	_jbtn("lock", JOY_BUTTON_RIGHT_STICK)   # R3: aggancia il nemico (mira manuale), premuto di nuovo passa al successivo
 	_jaxis("parry", JOY_AXIS_TRIGGER_LEFT, 1.0)

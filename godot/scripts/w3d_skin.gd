@@ -236,6 +236,7 @@ func _rebuild_static() -> void:
 	ed_set_area(str(gm.area))
 	ed_apply_props()
 	for c in static_root.get_children():
+		static_root.remove_child(c)      # subito: i nodi nuovi con lo stesso nome (Gabbia, Monconi) non vengono rinominati
 		c.queue_free()
 	for k in dyn.keys():
 		_drop_dyn(k)
@@ -261,6 +262,32 @@ func _rebuild_static() -> void:
 	wb.con = 1.25
 	ob.sat = 1.2
 	ob.con = 1.2
+	if str(gm.area) == CosaBoss.AREA:
+		# la conca della Cosa: niente muri ne' pavimenti di pietra, la palude della scena dell'arena
+		CosaBoss.disegna_arena(self, fb, ob)
+		for pr in [[fb, false], [ob, true]]:
+			var bld0: W3DBuilder = pr[0]
+			if bld0.v.size() == 0:
+				continue
+			var mi0 := MeshInstance3D.new()
+			mi0.mesh = bld0.mesh()
+			mi0.material_override = mat
+			mi0.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_ON if pr[1] else GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+			static_root.add_child(mi0)
+		return
+	if str(gm.area) == ForgeColpo.AREA:
+		# le Forge del colpo: pavimento di ghisa, muri di mattone, forni e lava tutti loro (forge_colpo.gd)
+		ForgeColpo.disegna(self, fb, wb, ob)
+		for pr in [[fb, false], [wb, true], [ob, true]]:
+			var bld1: W3DBuilder = pr[0]
+			if bld1.v.size() == 0:
+				continue
+			var mi1 := MeshInstance3D.new()
+			mi1.mesh = bld1.mesh()
+			mi1.material_override = mat
+			mi1.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_ON if pr[1] else GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+			static_root.add_child(mi1)
+		return
 	var mw: int = Game.MW
 	var mh: int = Game.MH
 	var celle: bool = bool(gm.area_look.get("prigione", false))
@@ -1076,6 +1103,8 @@ func _prigioniero(vivo: bool, p: Vector2, yaw: float, seme: int, par: Dictionary
 			if bd != null:
 				bd.rotation.z = PI - float(par.get("braccia", 0.45)) + 0.05 - (seme % 4) * 0.08
 	vp.add_child(holder)
+	for mi in holder.find_children("*", "MeshInstance3D", true, false):
+		(mi as MeshInstance3D).set_instance_shader_parameter("curva_i", 1.0)
 	fig_fisse.append(holder)
 
 
@@ -1592,8 +1621,9 @@ func _real_lights(dt: float) -> void:
 	hero_light.position = Vector3(pos.x, 3.0 + elev_y, pos.y)
 	# nel mondo aperto: luce piu' fredda e desaturata, lampade piu' piccole (niente dominante arancione)
 	hero_light.light_color = _L("colore_eroe", Color(0.78, 0.84, 1.0) if world_on else Color(0.95, 0.85, 0.74)) as Color
-	hero_light.light_energy = float(_L("luce_eroe", 0.55 if world_on else 0.7))
-	env.ambient_light_energy = float(_L("luce_ambiente", 0.30 if world_on else 0.16))
+	var kamb := 1.0 if world_on else cupo_ambiente_k()      # fuori dal mondo aperto (dungeon, prigione) il meteo non lo fa
+	hero_light.light_energy = float(_L("luce_eroe", 0.55 if world_on else 0.7)) * (1.0 if world_on else cupo_eroe_k())
+	env.ambient_light_energy = float(_L("luce_ambiente", 0.30 if world_on else 0.16)) * kamb
 	env.ambient_light_color = _L("colore_ambiente", Color(0.40, 0.44, 0.58) if world_on else Color(0.36, 0.38, 0.52)) as Color
 
 
@@ -2747,6 +2777,8 @@ func _sync_node2d(n: Node, is_player := false) -> void:
 		elif n is Enemy:
 			var tp: Vector2 = gm.player.position - n2.position
 			face = tp if tp.length() > 1.0 else dirv
+		elif n is CaneAlleato and (n as CaneAlleato).fissa > 0.0:
+			face = (n as CaneAlleato).fissa_dir     # fermo a fissare il buio (cane_alleato.gd)
 		elif moving and str(d.get("disegno", "")) != "":
 			face = dirv           # paesani, animali e alleati disegnati guardano dove vanno
 		if gm.side_road != null and face.length() > 0.1:
@@ -2758,6 +2790,9 @@ func _sync_node2d(n: Node, is_player := false) -> void:
 		var sc := 1.0
 		if n is Enemy:
 			sc = (n as Enemy).scl
+			if n.has_meta("debito") and not d.has("velo_debito"):
+				Necro.veil(node3)        # i morti rialzati tornano col velo di quando stavano con Kilgore (debito.gd)
+				d["velo_debito"] = true
 		elif n is Ally:
 			sc = (n as Ally).scl
 			if n.has_meta("risorto"):
@@ -2780,6 +2815,13 @@ func _sync_node2d(n: Node, is_player := false) -> void:
 				_drive_actor(n, node3 as SideRigs.Rig, d, is_player, dirv.length() / 16.0)
 		elif str(d.get("disegno", "")) != "":
 			_drive_disegno(n, d, is_player)
+			if n is CaneAlleato and (n as CaneAlleato).scossa > 0.0:
+				# la scossa: qualcosa sotto la pelle che non e' un cane
+				var k := (n as CaneAlleato).scossa
+				node3.scale *= Vector3(1.0 + randf_range(-0.09, 0.12) * minf(k, 1.0), 1.0 + randf_range(-0.12, 0.08) * minf(k, 1.0), 1.0)
+				node3.rotation.z = randf_range(-0.12, 0.12) * minf(k, 1.0)
+			elif n is CaneAlleato:
+				node3.rotation.z = 0.0
 			if is_player and gm.side_road != null:
 				var spd2: SidePlay = gm.side_road.play
 				node3.scale.y *= 0.66 if spd2.crouch else (0.6 if spd2.rolling() else 1.0)
@@ -2870,6 +2912,9 @@ func _sync_fx() -> void:
 		var id: int = n.get_instance_id()
 		if n is Hazard:
 			var h: Hazard = n
+			if h.forma > 0:
+				_zona_rossa(h, id)
+				continue
 			if not dyn.has(id):
 				var hfx := W3DFx.HazardFx.new(h.col)
 				vp.add_child(hfx)
@@ -2915,8 +2960,8 @@ func _sync_fx() -> void:
 				var pm := MeshInstance3D.new()
 				var lcol: Variant = _light_proj_col(n)
 				if lcol != null:
-					pm.mesh = _core_mesh()
-					pm.add_child(W3DFx.halo(lcol as Color, 1.6))
+					pm.mesh = null
+					pm.add_child(W3DFx.DartVisual.new(lcol as Color))
 				else:
 					pm.mesh = _proj_mesh(n)
 				pm.material_override = mat_chr
@@ -4677,10 +4722,36 @@ func night_contour(k: float) -> void:
 
 
 ## contrasto ed esposizione di una scena a se' (la scalata); photo(1.0, 1.0) rimette tutto com'era
+## Il contrasto del mondo cupo (W3DWeather.CUPO) vale in tutto il gioco: la fotografia propria di una scena si somma
+## prendendo il contrasto piu' forte e la luce piu' bassa fra le due.
+var foto_own := Vector2(1.0, 1.0)
+var _foto_ult := Vector2(-1.0, -1.0)
+
+
 func photo(contrast: float, light: float) -> void:
-	if post_mat != null:
-		post_mat.set_shader_parameter("foto_contrasto", contrast)
-		post_mat.set_shader_parameter("foto_luce", light)
+	foto_own = Vector2(contrast, light)
+	foto_mostra()
+
+
+func foto_mostra() -> void:
+	if post_mat == null:
+		return
+	var cu: Array = W3DWeather.CUPO[W3DWeather.livello()]
+	var v := Vector2(maxf(foto_own.x, float(cu[2])), minf(foto_own.y, float(cu[3])))
+	if v == _foto_ult:
+		return
+	_foto_ult = v
+	post_mat.set_shader_parameter("foto_contrasto", v.x)
+	post_mat.set_shader_parameter("foto_luce", v.y)
+
+
+## fattori del mondo cupo per le luci delle aree chiuse (dungeon, prigione): piu' scuro, ma senza spegnere le torce
+func cupo_ambiente_k() -> float:
+	return lerpf(1.0, float(W3DWeather.CUPO[W3DWeather.livello()][1]), 0.6)
+
+
+func cupo_eroe_k() -> float:
+	return lerpf(1.0, float(W3DWeather.CUPO[W3DWeather.livello()][4]), 0.5)
 
 
 func apply_contour() -> void:
@@ -4689,6 +4760,27 @@ func apply_contour() -> void:
 	var on: bool = gm != null and bool(gm.settings.get("contorno", false))
 	post_mat.set_shader_parameter("outline", CONTOUR if on else 0.0)
 	post_mat.set_shader_parameter("notte", night_k if on else 0.0)
+	_apply_cel()
+
+
+## cell shading (menu debug): parametro globale letto dagli shader di personaggi e oggetti, dove si calcola la luce
+## (prima di luci finte ed effetti). Col cell shading il contorno dei personaggi e' acceso.
+var cel_attivo := false
+
+
+func _apply_cel() -> void:
+	var on: bool = gm != null and int(gm.settings.get("stile", 0)) == 1
+	var era := cel_attivo
+	if on == era:
+		return
+	cel_attivo = on
+	RenderingServer.global_shader_parameter_set("cel_shading", 1.0 if on else 0.0)
+	if on:
+		RenderingServer.global_shader_parameter_set("disegno_contorno", 1.0)
+	else:
+		RenderingServer.global_shader_parameter_set("disegno_contorno", 0.0)      # di base spento (Impostazioni progetto)
+
+
 var test_done := false
 var bub_shot_t := -1.0
 var bub_shot_n := 0
@@ -4843,7 +4935,7 @@ func _world_update() -> void:
 	if wframe % 5 == 1:
 		_stream(false)
 	_flush_rebuilds(get_process_delta_time())
-	_run_jobs(45.0 if job_boost else (12.0 if fpv else (7.0 if gm.ufo != null else (6.0 if not pins.is_empty() else 3.5))))
+	_run_jobs(45.0 if job_boost else (12.0 if fpv else (7.0 if gm.ufo != null else (6.0 if not pins.is_empty() or vasto.z > 0.0 else 3.5))))
 	pos = sp
 	for k in chunks:
 		var nd: Node3D = chunks[k]["node"]
@@ -5446,6 +5538,20 @@ func _rebuild_world_chunk(k: Vector2i) -> void:
 		j["gmap_done"] = true
 
 
+## materiale, resistenza e se e' "leggero" (cede al primo colpo con qualsiasi arma) di ogni pezzo del mondo: TUTTO si distrugge.
+## Case con porta (si entra) e campi (piatti) no. Materiali e efficienza delle armi: Destruct.
+const ROMPE := {
+	"fence": ["molle", 16.0, true], "barrel": ["molle", 16.0, true], "crate": ["molle", 16.0, true], "hay": ["molle", 16.0, true],
+	"bush": ["molle", 12.0, true], "veg": ["molle", 10.0, true], "scarecrow": ["molle", 20.0, false], "sign": ["legno", 24.0, false],
+	"woodpile": ["legno", 40.0, false], "log": ["legno", 45.0, false], "pyre": ["legno", 45.0, false], "cart": ["legno", 70.0, false],
+	"tree": ["legno", 90.0, false], "thing": ["legno", 40.0, false], "lamp": ["metallo", 80.0, false], "grave": ["pietra", 90.0, false],
+	"rock": ["pietra", 160.0, false], "ruin": ["pietra", 600.0, false], "house": ["legno", 400.0, false],
+}
+const NON_ROMPE := ["field"]
+# colpi che bastano a chi non ha l'arma giusta: una bacchetta o un arco non sono inutili contro un albero, solo lenti
+const DANNO_MIN := 4.0
+
+
 func hit_world_prop(hit_pos: Vector2, face: Vector2, reach: float, arc: float, mult: float, fam: String, rolling: bool) -> bool:
 	if not world_on:
 		return false
@@ -5459,23 +5565,30 @@ func hit_world_prop(hit_pos: Vector2, face: Vector2, reach: float, arc: float, m
 	var a0 := face.angle()
 	var broken: Dictionary = gm.persist.get("broken", {})
 	for ck in chunks:
-		for item in chunks[ck].get("breakables", []):
+		for item: Dictionary in chunks[ck].get("pieces", []):
 			var kind := str(item["kind"])
-			var key_pos: Vector2 = item["pos"]
+			if kind in NON_ROMPE or not (item.get("doors", []) as Array).is_empty():
+				continue
+			if rolling and not bool((ROMPE.get(kind, ["legno", 60.0, false]) as Array)[2]):
+				continue      # rotolando si travolge solo cio' che e' leggero
+			var key_pos: Vector2 = item["p"]
 			if broken.has(_world_prop_key(key_pos)):
 				continue
 			var p := key_pos
-			if kind == "fence":
+			var ingombro := 0.0
+			if kind == "fence" and item.has("a"):
 				var a: Vector2 = item["a"]
 				var b: Vector2 = item["b"]
 				var ab := b - a
 				var t := clampf((player_pos - a).dot(ab) / maxf(ab.length_squared(), 0.001), 0.0, 1.0)
 				p = a + ab * t
-			elif kind not in ["barrel", "crate", "hay"]:
-				continue
+			else:
+				ingombro = clampf(float(item.get("r", 0.0)), 0.0, 3.0)
 			var v := p - player_pos
-			var d := v.length()
-			if d > max_dist or d >= best or absf(angle_difference(a0, v.angle())) > arc + 0.2:
+			var d := maxf(v.length() - ingombro, 0.0)
+			if d > max_dist or d >= best or (ingombro < 0.01 and absf(angle_difference(a0, v.angle())) > arc + 0.2):
+				continue
+			if ingombro >= 0.01 and d > 0.05 and absf(angle_difference(a0, v.angle())) > arc + 0.6:
 				continue
 			best = d
 			target_pos = p
@@ -5484,6 +5597,9 @@ func hit_world_prop(hit_pos: Vector2, face: Vector2, reach: float, arc: float, m
 			target_kind = kind
 	if target_kind.is_empty():
 		return false
+	var info: Array = ROMPE.get(target_kind, ["legno", 60.0, false])
+	var mat: String = info[0]
+	var hp_tot: float = info[1]
 	var key := _world_prop_key(target_key_pos)
 	var hp_map: Dictionary = gm.persist.get("w3d_hp", {})
 	var hide_key := Vector2i(roundi(target_key_pos.x * 100.0), roundi(target_key_pos.y * 100.0))
@@ -5495,14 +5611,17 @@ func hit_world_prop(hit_pos: Vector2, face: Vector2, reach: float, arc: float, m
 			"hidden_key": hide_key,
 			"hidden": ed_hide_keys.has(hide_key),
 		}
-	var left := float(hp_map.get(key, 16.0))
+	var left := float(hp_map.get(key, hp_tot))
 	if rolling:
 		left = 0.0
 	else:
-		left -= maxf(16.0, 10.0 * mult * Destruct.eff(fam, "molle") * (1.0 + 0.04 * gm.player.a("for")))
+		var colpo: float = 10.0 * mult * Destruct.eff(fam, mat) * (1.0 + 0.04 * gm.player.a("for"))
+		if bool(info[2]):
+			colpo = maxf(colpo, 16.0)      # gli oggetti leggeri cedono al primo colpo con qualsiasi arma
+		left -= maxf(colpo, DANNO_MIN)
 	var cp := (target_pos + world_off) * Game.TS + Vector2(8, 8)
-	gm.burst(cp, Destruct.COL["molle"], 6, 38.0, 0.35)
-	gm.snd("hit")
+	gm.burst(cp, Destruct.COL[mat], 6, 38.0, 0.35)
+	gm.snd2("urto_" + mat, "hit")
 	gm.shake(1.2)
 	if left <= 0.0:
 		gm.persist["broken"][key] = true
@@ -5512,15 +5631,15 @@ func hit_world_prop(hit_pos: Vector2, face: Vector2, reach: float, arc: float, m
 		if gm.side_scroll_active:
 			side_scroll_dirty_chunks[target_chunk] = true
 		_queue_cut(target_chunk, target_kind, target_key_pos)
-		gm.burst(cp, Destruct.COL["molle"], 18, 70.0, 0.55)
+		gm.burst(cp, Destruct.COL[mat], 18, 70.0, 0.55)
 		gm.snd("kill")
 		gm.shake(2.5)
 		if randf() < 0.35:
-			gm.add_mat("erba" if target_kind == "hay" else "legna", 1)
+			gm.add_mat("erba" if (target_kind == "hay" or mat == "molle") else ("minerale" if mat in ["pietra", "metallo"] else "legna"), 1)
 	else:
 		hp_map[key] = left
 		gm.persist["w3d_hp"] = hp_map
-		gm.popup(cp + Vector2(0, -14), "%d%%" % int(ceil(100.0 * left / 16.0)), Color(1.0, 0.9, 0.7))
+		gm.popup(cp + Vector2(0, -14), "%d%%" % int(ceil(100.0 * left / hp_tot)), Color(1.0, 0.9, 0.7))
 	return true
 
 
@@ -6427,6 +6546,18 @@ func _process_inner(dt: float) -> void:
 	tilt_i = clampi(int(gm.settings.get("tilt", 0)), 0, TILTS.size() - 1)
 	if not world_on:
 		tilt_i = mini(tilt_i, 1)      # dentro case e sotterranei: dall'alto o al massimo il primo livello, mai di piu'
+	var in_conca := str(gm.area) == CosaBoss.AREA      # la conca della Cosa: sempre inclinata, come la vetta di Gigowatt
+	tilt_gradi = CosaBoss.CAMERA_GRADI if in_conca else 0.0      # quasi isometrica: bassa e con l'obiettivo stretto
+	fov_forzato = CosaBoss.CAMERA_FOV if in_conca else 0.0
+	if in_conca:
+		tilt_i = maxi(int(gm.settings.get("tilt", 0)), 2)
+	var colosso := (world_on or in_conca or str(gm.area) == "forge") and colosso_fuoco != Vector2.INF and gm.ufo == null and not fpv
+	_colosso_k = move_toward(_colosso_k, 1.0 if colosso else 0.0, dt * 0.6)
+	if colosso:
+		tilt_i = maxi(tilt_i, 2)
+		cam_off = cam_off.lerp((colosso_fuoco - gm.player.position) / 16.0 * 0.5 + Vector2(0, -2.0), 1.0 - exp(-dt * 2.0))      # il colosso e' alto: la camera guarda un po' piu' in la'
+	else:
+		cam_off = cam_off.lerp(Vector2.ZERO, 1.0 - exp(-dt * 2.0))
 	pos = ed.pos if (ed != null and ed.on) else gm.player.position / 16.0
 	if world_on:
 		var tw := Time.get_ticks_usec()
@@ -6531,6 +6662,10 @@ func _process_inner(dt: float) -> void:
 			gm.ufo.camera(dt)
 		else:
 			_update_cam()
+			if str(gm.area) == CosaBoss.AREA and not fpv:
+				_cam_cosa(dt)
+			else:
+				cine_giro = 0.0
 			if tilt_i > 0 and world_on and Engine.get_process_frames() % 20 == 0:
 				_tilt_cull(vp)
 	if fpv:
@@ -6543,21 +6678,22 @@ func _process_inner(dt: float) -> void:
 		cam.rotation_degrees = Vector3(-42, 0, 0)
 		cam.position.z += cam.position.y * 0.95
 	dust.position = Vector3(pos.x, 3.0 + elev_y, pos.y)
+	dust.visible = str(gm.area) != CosaBoss.AREA      # nella tana della Cosa niente pulviscolo bianco: solo buio e miasmi
 	RenderingServer.global_shader_parameter_set("w3d_player", Vector3(pos.x, 0, pos.y))
-	fade_a = lerpf(fade_a, ed.fade if (ed != null and ed.on) else ((gm.ufo.view_radius if gm.ufo != null else (46.0 if fpv or gm.side_road != null else 27.0 + cam_extra * 0.9 + (90.0 - float(TILTS[tilt_i])) * 0.25)) if world_on else 48.0), 0.15)
+	fade_a = lerpf(fade_a, ed.fade if (ed != null and ed.on) else ((gm.ufo.view_radius if gm.ufo != null else (46.0 if fpv or gm.side_road != null else 27.0 + (cam_extra + colosso_alto * _colosso_k) * 0.9 + (90.0 - float(TILTS[tilt_i])) * 0.25)) if world_on else (70.0 if str(gm.area) == CosaBoss.AREA else 48.0)), 0.15)
 	if not fixed_cam:
-		var target_cam_h := CAM_H_ROOM
+		var target_cam_h := (CAM_H_ROOM * CosaBoss.CAMERA_LONTANA + colosso_alto * _colosso_k) if str(gm.area) == CosaBoss.AREA else CAM_H_ROOM
 		if world_on:
-			target_cam_h = (CAM_H_WORLD_FAR if world_zoom_far else CAM_H_WORLD) + cam_extra
+			target_cam_h = (CAM_H_WORLD_FAR if world_zoom_far else CAM_H_WORLD) + cam_extra + colosso_alto * _colosso_k
 		cam_h = lerpf(cam_h, target_cam_h, 0.08)
 	if fwd:
 		env.ssao_enabled = not world_on
 		env.volumetric_fog_enabled = not world_on
 		env.glow_enabled = false   # niente alone sfumato
 		# nel mondo aperto: luce del motore originale (sole freddo con ombre + ambiente), niente tonemapping cinematografico
-		sun.visible = world_on
+		sun.visible = world_on or str(gm.area) == CosaBoss.AREA      # la conca della Cosa e' all'aperto: luna con le ombre
 		env.tonemap_mode = Environment.TONE_MAPPER_LINEAR if world_on else Environment.TONE_MAPPER_FILMIC
-		env.tonemap_exposure = (float(_L("esposizione_scorrimento", 1.45)) if gm.side_road != null else float(_L("esposizione", 1.0))) if world_on else float(_L("esposizione", 0.9))
+		env.tonemap_exposure = (float(_L("esposizione_scorrimento", 1.25)) if gm.side_road != null else float(_L("esposizione", 1.0))) if world_on else float(_L("esposizione", 0.9))
 		env.fog_enabled = true
 		env.fog_density = float(_L("fog_densita", 0.0035 if world_on else 0.012))
 		env.fog_light_color = _L("fog_colore", Color(0.10, 0.11, 0.14) if world_on else Color(0.05, 0.05, 0.08)) as Color
@@ -6586,6 +6722,20 @@ func _process_inner(dt: float) -> void:
 		weather3d.setup(self)
 	if weather3d != null:
 		weather3d.update(dt)      # cielo, pioggia, neve, nebbia e fulmini
+	foto_mostra()      # il contrasto del mondo cupo anche dove il meteo non gira (prigione, dungeon)
+	if str(gm.area) == CosaBoss.AREA:
+		# la conca della Cosa: luna bassa e di lato dietro la frattura, ombre lunghe; il resto lo fa il buio
+		sun.visible = true
+		_luna_conca = true
+		env.volumetric_fog_enabled = false      # la foschia schiariva tutto: qui buio vero
+		env.ssao_enabled = true
+		_cielo_conca(true)
+		_luci_conca(dt)
+		_luce_frattura()
+	elif _luna_conca:
+		_luna_conca = false
+		sun.rotation_degrees = Vector3(-36, -35, 0)      # fuori dalla conca la luna torna dov'era
+		_cielo_conca(false)
 	_cine_tick(dt)
 	if world_on:
 		if story_marks == null:
@@ -6593,19 +6743,19 @@ func _process_inner(dt: float) -> void:
 			story_marks.setup(self)
 	if story_marks != null:
 		story_marks.update(gm, dt)
-	var curva := curve * tilt_curve()
+	var curva := curve * tilt_curve() * (0.3 if str(gm.area) == CosaBoss.AREA else 1.0)      # la conca e' larga: poca curvatura
 	_mp("curve", curva)
 	_mp("fade_a", fade_a)
 	_mp("fade_b", fade_a + 18.0)
 	RenderingServer.global_shader_parameter_set("w3d_curve", Vector3(curva, fade_a, fade_a + 18.0))
-	_mp("floor_min", (0.04 if world_on else 0.34) if (not fwd or world_on) else 0.0)
+	_mp("floor_min", (0.04 if world_on or str(gm.area) == CosaBoss.AREA else 0.34) if (not fwd or world_on) else 0.0)
 	mat_chr.set_shader_parameter("gamma_in", 2.0)
 	mat_chr.set_shader_parameter("boost", 1.8)
 	mat_chr.set_shader_parameter("sat_k", 1.35)
 	mat_chr.set_shader_parameter("lamp_cap", CHAR_LAMP_CAP if world_on else 0.0)
 	if not fwd and not world_on:
 		_mp("hero_glow", 0.55)
-	mat.set_shader_parameter("patt", 1.0 if world_on else 0.0)
+	mat.set_shader_parameter("patt", 1.0 if world_on or str(gm.area) == CosaBoss.AREA or str(gm.area) == ForgeColpo.AREA else 0.0)      # le Forge del colpo: ghisa e mattoni con le trame dipinte del gioco
 	mat.set_shader_parameter("boost", 0.27 if world_on else 1.0)
 	mat.set_shader_parameter("sat_k", 1.25 if world_on else 1.0)
 	if mat_ground != null:
@@ -6615,7 +6765,7 @@ func _process_inner(dt: float) -> void:
 	mat_prop.set_shader_parameter("patt", 0.0)
 	mat_prop.set_shader_parameter("boost", 0.42 if world_on else 0.9)
 	mat_prop.set_shader_parameter("sat_k", 1.1)
-	mat_prop.set_shader_parameter("floor_min", (0.04 if world_on else 0.34) if (not fwd or world_on) else 0.0)
+	mat_prop.set_shader_parameter("floor_min", (0.04 if world_on or str(gm.area) == CosaBoss.AREA else 0.34) if (not fwd or world_on) else 0.0)
 	if want_shot:
 		_shot(dt)
 
@@ -6728,9 +6878,10 @@ var fpv_char_saved := 0
 func fpv_set(on: bool) -> void:
 	if on == fpv:
 		return
-	if on and (not world_on or (ed != null and ed.on) or str(gm.state) != "play"):
+	if on and (not (world_on or str(gm.area) == ForgeColpo.AREA) or (ed != null and ed.on) or str(gm.state) != "play"):      # nelle Forge del colpo la prima persona la comanda forge_colpo.gd
 		return
 	fpv = on
+	RenderingServer.global_shader_parameter_set("w3d_sporco", 1.0 if on else 0.0)
 	if on:
 		var fc: Vector2 = gm.player.face
 		fpv_yaw = atan2(-fc.x, -fc.y)
@@ -6748,7 +6899,8 @@ func fpv_set(on: bool) -> void:
 		for k in dyn.keys():
 			_drop_dyn(k)
 		Input.mouse_mode = Input.MOUSE_MODE_CAPTURED
-		gm.say("PRIMA PERSONA (%s PER TORNARE)" % gm.view_key())
+		if str(gm.area) != ForgeColpo.AREA:
+			gm.say("PRIMA PERSONA (%s PER TORNARE)" % gm.view_key())
 	else:
 		curve = fpv_curve_saved
 		char_mode = fpv_char_saved
@@ -6764,17 +6916,18 @@ func fpv_set(on: bool) -> void:
 
 ## la camera diventa gli occhi dell'eroe: altezza 1.75, direzione dal mouse, niente curvatura del mondo
 func _fpv_cam() -> void:
-	if not world_on or str(gm.state) != "play" or (ed != null and ed.on):
+	var forgia := str(gm.area) == ForgeColpo.AREA
+	if not (world_on or forgia) or str(gm.state) != "play" or (ed != null and ed.on):
 		fpv_set(false)
 		return
 	curve = 0.0
 	cam.fov = 78.0
 	cam.near = 0.12
 	cam.far = 260.0
-	cam.position = Vector3(pos.x, elev_at(pos.x, pos.y) + 1.75, pos.y)
+	cam.position = Vector3(pos.x, (elev_at(pos.x, pos.y) if world_on else 0.0) + 1.75, pos.y)
 	cam.rotation = Vector3(fpv_pitch, fpv_yaw, 0.0)
-	env.fog_density = 0.011
-	env.fog_light_color = Color(0.07, 0.08, 0.12)
+	env.fog_density = 0.03 if forgia else 0.011
+	env.fog_light_color = Color(0.12, 0.07, 0.05) if forgia else Color(0.07, 0.08, 0.12)
 
 
 # ------------------------------------------------------------------ arma in mano in prima persona
@@ -7060,6 +7213,58 @@ func _disegno_luce(fig: Node) -> void:
 		m.set_shader_parameter("luce_k", 1.0)
 
 
+## l avviso rosso a terra della Cosa (disco o scia), steso sul terreno
+func _zona_rossa(h: Hazard, id: int) -> void:
+	if not dyn.has(id):
+		var mi := MeshInstance3D.new()
+		mi.mesh = _zona_mesh(h)
+		var m := ShaderMaterial.new()
+		m.shader = load("res://shaders/zona_rossa.gdshader")
+		m.set_shader_parameter("scia", 1 if h.forma == 2 else 0)
+		m.render_priority = 2
+		mi.material_override = m
+		mi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+		vp.add_child(mi)
+		dyn[id] = {"node": mi, "model": false, "seen": 0.0, "last": Vector2.ZERO, "ph": 0.0, "flow": 0.0, "kind": "zona", "struck": false}
+	var mat_z := (dyn[id]["node"] as MeshInstance3D).material_override as ShaderMaterial
+	mat_z.set_shader_parameter("avanti", clampf(h.t / maxf(h.delay, 0.01), 0.0, 1.0))
+	mat_z.set_shader_parameter("colpo", clampf((h.t - h.delay) / (h.life + 0.25), 0.0, 1.0))
+	if h.t >= h.delay and not bool(dyn[id]["struck"]):
+		dyn[id]["struck"] = true
+		gm.shake(clampf(h.radius / 20.0, 1.0, 3.5))
+	dyn[id]["seen"] = lamp_t
+
+
+func _zona_mesh(h: Hazard) -> ArrayMesh:
+	var st := SurfaceTool.new()
+	st.begin(Mesh.PRIMITIVE_TRIANGLES)
+	var a := h.position / 16.0
+	var r := h.radius / 16.0
+	var punti: Array = []      # griglia di [posizione sul piano, uv]
+	var nu := 24
+	var nv := 8
+	for i in nu + 1:
+		var riga: Array = []
+		for j in nv + 1:
+			var u := float(i) / nu
+			var v := float(j) / nv * 2.0 - 1.0
+			if h.forma == 2:
+				var b := h.punta / 16.0
+				var lato := (b - a).normalized().orthogonal()
+				riga.append([a.lerp(b, u) + lato * v * r * (1.0 - 0.35 * u), Vector2(u, v)])
+			else:
+				var q := Vector2(u * 2.0 - 1.0, v)
+				riga.append([a + q * r, q])
+		punti.append(riga)
+	for i in nu:
+		for j in nv:
+			for k: Array in [punti[i][j], punti[i + 1][j], punti[i + 1][j + 1], punti[i][j], punti[i + 1][j + 1], punti[i][j + 1]]:
+				var p: Vector2 = k[0]
+				st.set_uv(k[1])
+				st.add_vertex(Vector3(p.x, _disegno_y(p.x, p.y) + 0.09, p.y))
+	return st.commit()
+
+
 ## gli oggetti moderni (nodi "Moderno") solo quando le anomalie temporali sono cominciate; prima quelli "Antico"
 func _disegno_epoca(fig: Node) -> void:
 	var modern := Chrono.eighties() >= 0.3
@@ -7072,7 +7277,7 @@ func _disegno_epoca(fig: Node) -> void:
 ## i personaggi disegnati non usano lo shader del mondo: la quota e la curvatura dell'orizzonte si aggiungono qui
 func _disegno_y(x: float, z: float) -> float:
 	var dd := Vector2(x - pos.x, z - pos.y).length()
-	return elev_at(x, z) - curve * dd * dd - smoothstep(fade_a, fade_a + 18.0, dd) * 18.0
+	return elev_at(x, z) - curve * (0.3 if str(gm.area) == CosaBoss.AREA else 1.0) * dd * dd - smoothstep(fade_a, fade_a + 18.0, dd) * 18.0
 
 
 func _drive_disegno(n: Node, d: Dictionary, is_player: bool) -> void:
@@ -7097,6 +7302,8 @@ func _drive_disegno(n: Node, d: Dictionary, is_player: bool) -> void:
 			atk_anim = "attacco_" + arma
 	elif n is Enemy:
 		atk = float((n as Enemy).tel) > 0.0 or float((n as Enemy).lunge) > 0.0
+	elif n is CaneAlleato:
+		atk = (n as CaneAlleato).morde > 0.0
 	if atk and not bool(d.get("atk_on", false)):
 		d["atk_on"] = true
 		ap.play(atk_anim)
@@ -7106,6 +7313,11 @@ func _drive_disegno(n: Node, d: Dictionary, is_player: bool) -> void:
 	if ap.current_animation.begins_with("attacco") and ap.is_playing():
 		return
 	var want := "cammina" if float(d["flow"]) > 0.5 else "fermo"
+	if want == "cammina" and n is CaneAlleato and ap.has_animation("corre"):
+		# al galoppo quando deve recuperare terreno o va addosso a un nemico, al trotto accanto a Kilgore
+		var gap := (n as Node2D).position.distance_to(gm.player.position)
+		if gap > 60.0 or (n as CaneAlleato).cd > -2.0:
+			want = "corre"
 	if ap.current_animation != want:
 		ap.play(want)
 
@@ -7346,7 +7558,141 @@ var cine: W3DCine
 var job_boost := false
 var cine_t0 := 0.0
 var cam_extra := 0.0            # vista piu' alta (assalto al fienile)
+## scontro con un colosso nel mondo (cosa_boss.gd): punto in px da tenere in quadro con l'eroe, INF = nessuno.
+## Intanto la camera si inclina almeno a 60 gradi e si alza di colosso_alto
+var colosso_fuoco := Vector2.INF
+var colosso_alto := 0.0
+var _colosso_k := 0.0
+var _luna_conca := false        # la luna e' girata per la conca della Cosa: uscendo torna com'era
+var _cielo_prima = null          # lo sfondo di prima, finche' si e' nella conca
+
+
+## il cielo della conca: notte blu cupa, foschia verdastra sull'orizzonte (la frattura), la luna; gli alberi morti
+## attorno (CosaBoss.disegna_arena) ci si stagliano contro. Uscendo torna lo sfondo di prima.
+func _cielo_conca(si: bool) -> void:
+	if si:
+		if _cielo_prima != null:
+			return
+		_cielo_prima = [env.background_mode, env.sky, env.reflected_light_source, env.fog_sky_affect]
+		env.reflected_light_source = Environment.REFLECTION_SOURCE_DISABLED      # il cielo non deve riflettersi: sembrava metallo
+		env.fog_sky_affect = 0.15      # la nebbia copriva il cielo e lo rendeva nero
+		var m := ShaderMaterial.new()
+		m.shader = load("res://shaders/cielo_conca.gdshader")
+		var s := Sky.new()
+		s.sky_material = m
+		s.process_mode = Sky.PROCESS_MODE_REALTIME      # si muove (nuvole, vene, battito)
+		env.sky = s
+		env.background_mode = Environment.BG_SKY
+		_cielo_mat = m
+		var f := DirectionalLight3D.new()      # riempimento freddo dal lato di Kilgore: senza, la Cosa era una macchia
+		f.name = "RiempimentoConca"
+		f.shadow_enabled = false
+		f.rotation_degrees = Vector3(-38, 0, 0)
+		vp.add_child(f)
+		_riempimento = f
+	elif _cielo_prima != null:
+		if is_instance_valid(_riempimento):
+			_riempimento.queue_free()
+		_riempimento = null
+		_cielo_mat = null
+		env.background_mode = _cielo_prima[0]
+		env.sky = _cielo_prima[1]
+		env.reflected_light_source = _cielo_prima[2]
+		env.fog_sky_affect = _cielo_prima[3]
+		_cielo_prima = null
+var _cielo_mat: ShaderMaterial
+var _riempimento: DirectionalLight3D
+var _lampo := 0.0
+
+
+## la luce della conca segue il cielo scelto (CosaBoss.CIELO / LUCI_CIELO): da dove viene, di che colore, quanto forte;
+## con la tempesta (la luna, tipo 2) ogni tanto un lampo schiarisce tutto
+func _luci_conca(dt: float) -> void:
+	var tipo: int = clampi(CosaBoss.cielo, 0, CosaBoss.LUCI_CIELO.size() - 1)
+	var l: Array = CosaBoss.LUCI_CIELO[tipo]
+	if tipo >= 2:
+		if _lampo <= 0.01 and randf() < dt * 0.15:
+			_lampo = 1.0
+		_lampo = move_toward(_lampo, 0.0, dt * (5.0 if _lampo > 0.5 else 1.6))
+	else:
+		_lampo = 0.0
+	sun.rotation_degrees = Vector3(float(l[0]), float(l[1]), 0)
+	sun.light_color = l[2] as Color
+	sun.light_energy = float(l[3]) * (1.0 + _lampo * 2.5)
+	if CosaBoss.morente > 0.0:      # muore la Cosa: la luce torna di luna fredda
+		sun.light_color = (l[2] as Color).lerp(Color(0.5, 0.62, 1.0), CosaBoss.morente)
+		sun.light_energy *= 1.0 - 0.4 * CosaBoss.morente
+	if is_instance_valid(_riempimento):
+		_riempimento.light_color = l[4] as Color
+		_riempimento.light_energy = float(l[5]) * (1.0 + _lampo)
+	if _cielo_mat != null:
+		_cielo_mat.set_shader_parameter("tipo", tipo)
+		_cielo_mat.set_shader_parameter("lampo", _lampo)
+		_cielo_mat.set_shader_parameter("morente", CosaBoss.morente)
+		_cielo_mat.set_shader_parameter("alto", l[6] as Color)
+		_cielo_mat.set_shader_parameter("orizzonte", l[7] as Color)
+
+
+var cine_giro := 0.0            # di quanto e' girata la camera dello scontro con la Cosa (radianti): i comandi la seguono
+var _cine_fase := -1
+var _cine_mira := Vector3.ZERO
+var _cine_occhio := Vector3.ZERO
 var cine_test := 0
+
+
+## la frattura nella tana della Cosa: respira piano e ogni 5-8 secondi lampeggia due o tre volte (vedo/non vedo)
+func _luce_frattura() -> void:
+	var l := static_root.get_node_or_null("LuceFrattura") as OmniLight3D if static_root != null else null
+	if l == null:
+		return
+	var ciclo := fmod(lamp_t, 6.5)
+	var e := 0.35 + 0.3 * (0.5 + 0.5 * sin(lamp_t * 1.3))
+	for lampo in [0.0, 0.22, 0.5]:
+		var dd: float = ciclo - float(lampo)
+		if dd >= 0.0 and dd < 0.12:
+			e = maxf(e, 6.0 * (1.0 - dd / 0.12))
+	l.light_energy = e
+
+
+## la camera dello scontro con la Cosa: una delle tre inquadrature (CosaBoss.INQUADRATURE), sghemba e bassa, che guarda
+## fra Kilgore e la Cosa. Al cambio di fase stacco netto; dentro la fase segue morbida.
+func _cam_cosa(dt: float) -> void:
+	var f := CosaBoss.fase_camera()
+	var c: Array = CosaBoss.INQUADRATURE[f]
+	var pl := Vector3(pos.x, elev_y, pos.y)
+	var co := pl + Vector3(0, 0, -8)
+	var cs := CosaBoss.istanza
+	if cs != null and is_instance_valid(cs):
+		var d: Vector2 = (cs.position - gm.player.position) / 16.0
+		co = pl + Vector3(d.x, 0, d.y)
+	var asse := Vector2(pl.x - co.x, pl.z - co.z)      # dalla Cosa verso Kilgore
+	var sep := asse.length()
+	if sep < 0.1:
+		asse = Vector2(0, 1)
+	if f < 2 and cs != null and is_instance_valid(cs):
+		# prima e seconda fase: camera fissa davanti al nido, guarda sempre a nord; di lato segue Kilgore solo un poco
+		var nido := Vector3(cs.nido.x / 16.0, pl.y, cs.nido.y / 16.0)
+		asse = Vector2(0, 1)
+		pl = Vector3(nido.x + (pl.x - nido.x) * CosaBoss.CAM_LATO, pl.y, pl.z)
+		co = Vector3(pl.x, co.y, nido.z + (co.z - nido.z))
+		sep = absf(pl.z - co.z)
+	var g := atan2(asse.x, asse.y) + deg_to_rad(float(c[0]))
+	var el := deg_to_rad(float(c[1]))
+	var dist := float(c[2]) + (sep * 0.3 if float(c[5]) > 0.0 else 0.0)
+	var occhio := pl.lerp(co, float(c[5])) + Vector3(sin(g) * cos(el), sin(el), cos(g) * cos(el)) * dist + Vector3(0, 0.9, 0)
+	occhio.y = maxf(occhio.y, elev_y + 0.6)
+	var mira := pl.lerp(co, float(c[6])) + Vector3(0, float(c[7]), 0)
+	var stacco := f != _cine_fase
+	_cine_fase = f
+	var k := 1.0 if stacco else 1.0 - exp(-dt * 3.0)
+	_cine_mira = _cine_mira.lerp(mira, k)
+	_cine_occhio = _cine_occhio.lerp(occhio, k)
+	cine_giro = atan2(_cine_occhio.x - _cine_mira.x, _cine_occhio.z - _cine_mira.z)
+	var scossa := Vector3(randf_range(-shake, shake), randf_range(-shake, shake), 0.0) * 0.25
+	cam.position = _cine_occhio + scossa
+	cam.look_at(_cine_mira)
+	cam.rotate_object_local(Vector3(0, 0, 1), deg_to_rad(float(c[4])))
+	cam.fov = float(c[3])
 
 
 var sing_stage := 0
@@ -7605,14 +7951,14 @@ func _disegno_shot() -> void:
 						get_viewport().get_texture().get_image().save_png("user://disegno_stile_%d.png" % st)
 					RenderingServer.global_shader_parameter_set("disegno_stile", 0.0)
 					if weather3d != null:          # la prova "cupo" sullo stesso istante
-						var cu0 := weather3d.cupo
+						var cu0 := W3DWeather.cupo
 						for c in W3DWeather.CUPO.size():
-							weather3d.cupo = c
+							W3DWeather.cupo = c
 							weather3d.update(0.0)
 							RenderingServer.force_draw(false)
 							RenderingServer.force_draw(false)
 							get_viewport().get_texture().get_image().save_png("user://cupo_%d.png" % c)
-						weather3d.cupo = cu0
+						W3DWeather.cupo = cu0
 						weather3d.update(0.0)
 					for ov in 2:                    # oggetti del mondo: com'erano / disegnati
 						RenderingServer.global_shader_parameter_set("disegno_oggetti", float(ov))
@@ -7675,3 +8021,15 @@ func _trame_shot() -> void:
 				Engine.time_scale = 1.0
 				print("TRAME punto ", spot, " a ", spots[spot])
 				trame_step += 1
+
+
+## incantesimi del giocatore: la Nova (centro, raggio in pixel) e la scarica del Fulmine (da punto a punto)
+func nova_fx(p2: Vector2, r_px: float, gr: int) -> void:
+	var f := W3DFx.NovaFx.new(r_px / 16.0, gr)
+	f.position = Vector3(p2.x / 16.0, elev_at(p2.x / 16.0, p2.y / 16.0) + 0.06, p2.y / 16.0)
+	vp.add_child(f)
+
+
+func bolt_fx(a2: Vector2, b2: Vector2) -> void:
+	var f := W3DFx.BoltFx.new(Vector3(a2.x / 16.0, 0.95, a2.y / 16.0), Vector3(b2.x / 16.0, 0.85, b2.y / 16.0), Color(0.62, 0.8, 1.0), 1.3 + elev_at(b2.x / 16.0, b2.y / 16.0))
+	vp.add_child(f)

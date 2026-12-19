@@ -200,6 +200,8 @@ func camera(sk: W3DSkin, dt: float) -> void:
 		_widen(sk.vp)
 	sweep += 1
 	var cam: Camera3D = sk.cam
+	cam.h_offset = 0.0
+	cam.v_offset = 0.0
 	cam.projection = Camera3D.PROJECTION_PERSPECTIVE
 	cam.fov = 38.0
 	cam.near = 0.3
@@ -212,6 +214,8 @@ func camera(sk: W3DSkin, dt: float) -> void:
 	over_hill = need if dt <= 0.0 or need > over_hill + 3.0 else lerpf(over_hill, need, 1.0 - exp(-dt * (5.0 if need > over_hill else 1.5)))
 	cam.position = Vector3(eye.x, base + over_hill, eye.y) + jitter
 	cam.look_at(Vector3(cam_at.x, cam_y + CAM_LOOK + lift + over_hill * 0.12, cam_at.y) + jitter, Vector3.UP)
+	if play != null and play.casellante != null:
+		play.casellante.camera(cam)
 	var here := point(s) / Game.TS
 	RenderingServer.global_shader_parameter_set("w3d_side_cut", Vector4(here.x, here.y, side.x, side.y))
 
@@ -254,6 +258,8 @@ func shutdown(sk: W3DSkin) -> void:
 	if sk != null:
 		sk.mat_prop.set_shader_parameter("side_cut_exempt", 1.0)
 		sk.cam.rotation_degrees = Vector3(-90, 0, 0)
+		sk.cam.h_offset = 0.0
+		sk.cam.v_offset = 0.0
 		sk.cam.near = 2.0
 		sk.cam.far = 120.0
 		sk.cam.fov = 38.6

@@ -37,8 +37,8 @@ static func press(m, action: String, n := 3) -> void:
 
 
 ## quanto si percorre in un secondo di gioco camminando (senza nemici attorno)
-static func walk_speed(m) -> float:
-	var best := 0.0
+static func walk_speed(m) -> Array:
+	var speeds: Array = []
 	for dir: String in ["move_right", "move_left", "move_down", "move_up"]:
 		var t := 0.0
 		var from: Vector2 = m.player.position
@@ -49,9 +49,9 @@ static func walk_speed(m) -> float:
 			t += m.get_process_delta_time()
 		Input.action_release(dir)
 		print("CUORE    passo %s: %.0f punti in %.2f s, sulle spalle %s" % [dir, from.distance_to(m.player.position), t, Cargo.holding(m)])
-		best = maxf(best, from.distance_to(m.player.position) / maxf(t, 0.01))
+		speeds.append(from.distance_to(m.player.position) / maxf(t, 0.01))
 		await frames(m, 3)
-	return best
+	return speeds
 
 
 static func calm(m) -> void:
@@ -108,16 +108,23 @@ static func run(m) -> void:
 	calm(m)
 	await frames(m, 150)
 	await snap(m, "1_in_spalla")
-	var heavy := await walk_speed(m)
+	var heavy: Array = await walk_speed(m)
 	check(Cargo.node != null and Cargo.node.visible, "il cuore si vede")
 	# l'attacco lo fa posare
 	await press(m, "attack")
 	check(not Cargo.holding(m) and str(Cargo.data(m).get("stato", "")) == "terra", "provando ad attaccare lo si posa")
 	check(m.objective().begins_with("RIPRENDI IL CUORE"), "l'obiettivo dice di riprenderlo")
 	await frames(m, 60)
-	var light := await walk_speed(m)
-	print("CUORE    velocita' col peso %.0f, senza %.0f (punti al secondo)" % [heavy, light])
-	check(heavy < light * 0.75 and heavy > light * 0.35, "col cuore si cammina piano")
+	var light: Array = await walk_speed(m)
+	# stessa direzione con e senza peso: i pendii e gli ingombri cambiano la velocita' ma non il rapporto
+	var ratios: Array = []
+	for k in mini(heavy.size(), light.size()):
+		if float(light[k]) > 20.0:      # una direzione murata non dice niente
+			ratios.append(float(heavy[k]) / float(light[k]))
+	ratios.sort()
+	var ratio: float = float(ratios[ratios.size() / 2]) if not ratios.is_empty() else 1.0
+	print("CUORE    velocita' col peso %s, senza %s (punti al secondo), rapporto mediano %.2f" % [heavy.map(func(v): return int(v)), light.map(func(v): return int(v)), ratio])
+	check(not ratios.is_empty() and ratio < 0.75 and ratio > 0.35, "col cuore si cammina piano")
 	await snap(m, "2_posato")
 	# lontano non si riprende, sopra si'
 	m.player.position = Cargo.ground_pos(m) + Vector2(5 * 16, 0)

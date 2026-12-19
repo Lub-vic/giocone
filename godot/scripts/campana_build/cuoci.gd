@@ -215,7 +215,7 @@ func _anima(_m, _cam: Camera3D, c: Vector2, verso: Vector2, viva: MeshInstance3D
 	_nodo(cine, "Torre", cine, anteprima)
 	anteprima.position = Vector3(PORTA.x, 0.0, PORTA.y)
 	_schermo(cine)
-	for voce: Array in [["Rintocco", "res://audio/sogno/campana.wav"], ["Tuono", "res://audio/meteo/tuono.wav"]]:
+	for voce: Array in [["Rintocco", "res://audio/sogno/campana.wav"], ["Tuono", "res://audio/meteo/tuono_2.mp3"]]:
 		var s := AudioStreamPlayer.new()
 		s.stream = load(voce[1])
 		s.max_polyphony = 5

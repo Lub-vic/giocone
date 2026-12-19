@@ -1,0 +1,116 @@
+[gd_scene format=3]
+
+[ext_resource type="Script" path="res://scripts/cosa_passaggio.gd" id="1_5jaf4"]
+[ext_resource type="PackedScene" path="res://scenes/cosa/cosa.tscn" id="2_7d6rs"]
+
+[sub_resource type="Animation" id="Animation_var01"]
+length = 7.0
+tracks/0/type = "value"
+tracks/0/imported = false
+tracks/0/enabled = true
+tracks/0/path = NodePath("Rig/Camera:position")
+tracks/0/interp = 1
+tracks/0/loop_wrap = true
+tracks/0/keys = {
+"times": PackedFloat32Array(0, 1.79, 1.8, 3.39, 3.4, 4.99, 5, 6.99),
+"transitions": PackedFloat32Array(1, 1, 1, 1, 1, 1, 1, 1),
+"update": 0,
+"values": [Vector3(3.2, 2.4, 10.2), Vector3(3, 2.3, 9.9), Vector3(-0.5, 1.6, 8.4), Vector3(-0.55, 1.6, 8.3), Vector3(-0.7, 1.7, 11), Vector3(-0.75, 1.65, 11.3), Vector3(0.8, 1.8, 8.8), Vector3(0.7, 1.8, 8.5)]
+}
+tracks/1/type = "value"
+tracks/1/imported = false
+tracks/1/enabled = true
+tracks/1/path = NodePath("Rig/Camera:rotation")
+tracks/1/interp = 1
+tracks/1/loop_wrap = true
+tracks/1/keys = {
+"times": PackedFloat32Array(0, 1.79, 1.8, 3.39, 3.4, 4.99, 5, 6.99),
+"transitions": PackedFloat32Array(1, 1, 1, 1, 1, 1, 1, 1),
+"update": 0,
+"values": [Vector3(-0.2780799, 0.2895037, 0.13962634), Vector3(-0.17364502, 0.26625207, 0.17453294), Vector3(0.11454114, 2.5748637, -0.10471976), Vector3(0.14551283, 2.6451697, -0.13962634), Vector3(0.25129712, -0.05708078, -0.052359883), Vector3(0.4845423, -0.061565932, -0.08726646), Vector3(0.33970058, 0.23783593, 0.17453294), Vector3(0.47903273, 0.22923194, 0.22689278)]
+}
+tracks/2/type = "value"
+tracks/2/imported = false
+tracks/2/enabled = true
+tracks/2/path = NodePath("Rig/Camera:fov")
+tracks/2/interp = 1
+tracks/2/loop_wrap = true
+tracks/2/keys = {
+"times": PackedFloat32Array(0, 1.79, 1.8, 3.39, 3.4, 4.99, 5, 6.99),
+"transitions": PackedFloat32Array(1, 1, 1, 1, 1, 1, 1, 1),
+"update": 0,
+"values": [38.0, 34.0, 36.0, 32.0, 48.0, 52.0, 36.0, 32.0]
+}
+tracks/3/type = "method"
+tracks/3/imported = false
+tracks/3/enabled = true
+tracks/3/path = NodePath(".")
+tracks/3/interp = 1
+tracks/3/loop_wrap = true
+tracks/3/keys = {
+"times": PackedFloat32Array(0, 0.1001, 0.2002, 0.6003, 1.5004, 1.5005, 3.4006, 3.6007, 5.0008, 5.6009, 5.601),
+"transitions": PackedFloat32Array(1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1),
+"values": [{
+"args": [],
+"method": &"sfonda"
+}, {
+"args": ["rumble"],
+"method": &"suono"
+}, {
+"args": ["impennata", 0.4],
+"method": &"mossa"
+}, {
+"args": [8.0],
+"method": &"scossa"
+}, {
+"args": ["slam"],
+"method": &"suono"
+}, {
+"args": [9.0],
+"method": &"scossa"
+}, {
+"args": ["rottura_legno"],
+"method": &"suono"
+}, {
+"args": [6.0],
+"method": &"scossa"
+}, {
+"args": ["urlo", 0.3],
+"method": &"mossa"
+}, {
+"args": ["roar"],
+"method": &"suono"
+}, {
+"args": [14.0],
+"method": &"scossa"
+}]
+}
+
+[sub_resource type="AnimationLibrary" id="AnimationLibrary_7mxok"]
+_data = {
+&"passaggio": SubResource("Animation_var01")
+}
+
+[node name="CosaPassaggio" type="Node3D" unique_id=404189602]
+script = ExtResource("1_5jaf4")
+
+[node name="Anteprima" type="Node3D" parent="." unique_id=1459362218 instance=ExtResource("2_7d6rs")]
+transform = Transform3D(2, 0, 0, 0, 2, 0, 0, 0, 2, 0, 0, 0)
+metadata/velocita_passo = 0.5341880341880342
+
+[node name="Rig" type="Node3D" parent="." unique_id=288387904]
+
+[node name="Camera" type="Camera3D" parent="Rig" unique_id=1222632854]
+transform = Transform3D(0.9583857, -0.07836613, 0.27450982, 0, 0.96158427, 0.27450982, -0.2854766, -0.2630863, 0.92156863, 3.2, 2.4, 10.2)
+current = true
+far = 150.0
+
+[node name="LuceRiempimento" type="OmniLight3D" parent="." unique_id=2101441327]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -7, 9, 16)
+light_color = Color(0.55, 0.65, 0.85, 1)
+light_energy = 2.2
+omni_range = 40.0
+omni_attenuation = 0.6
+
+[node name="Regia" type="AnimationPlayer" parent="." unique_id=331254979]
+libraries/ = SubResource("AnimationLibrary_7mxok")

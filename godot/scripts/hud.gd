@@ -12,6 +12,8 @@ const GOLD_D := Color(0.38, 0.27, 0.09)
 const GOLD_L := Color(0.95, 0.8, 0.4)
 
 
+var _gia := {}      # testi gia' tradotti in questo fotogramma
+var registro: Array = []      # solo nella prova dei menu: lista di {"t", "r"} (testi) e {"f"} (cornici) del fotogramma
 func _process(dt: float) -> void:
 	if main != null and main.player != null:
 		shown_hp = move_toward(shown_hp, main.player.hp, 60.0 * dt)
@@ -19,7 +21,9 @@ func _process(dt: float) -> void:
 
 
 func _k(k: String, p: String) -> String:
-	return Loc.t(p if main.use_pad else k)
+	var r := Loc.t(p if main.use_pad else k)
+	_gia[r] = true
+	return r
 
 
 # ---------------------------------------------------------------- testo
@@ -28,7 +32,7 @@ func _fs(sz: int) -> int:
 
 
 func _txt(s: String, pos: Vector2, c: Color, sz := 8, al := HORIZONTAL_ALIGNMENT_LEFT, w := -1.0) -> void:
-	var t := Loc.t(s).to_upper()
+	var t := (s if _gia.has(s) else Loc.t(s)).to_upper()      # le righe di _wrap e _k sono gia' tradotte: Loc.t non e' idempotente (MODIFICA -> MODIFICATION -> MODIFICATIONTION)
 	var fs := _fs(sz)
 	var x := roundf(pos.x)
 	var y := roundf(pos.y)
@@ -39,9 +43,24 @@ func _txt(s: String, pos: Vector2, c: Color, sz := 8, al := HORIZONTAL_ALIGNMENT
 		else:
 			x += roundf(w - tw)
 	var p := Vector2(x, y)
+	if registro != null:      # prova dei menu (menu_test.gd): dove finisce ogni testo
+		var asc := font.get_ascent(fs)
+		registro.append({"t": t, "r": Rect2(x, y - asc, font.get_string_size(t, HORIZONTAL_ALIGNMENT_LEFT, -1, fs).x, font.get_height(fs))})
 	for o in [Vector2(1, 0), Vector2(-1, 0), Vector2(0, 1), Vector2(0, -1), Vector2(1, 1)]:
 		draw_string(font, p + o, t, HORIZONTAL_ALIGNMENT_LEFT, -1, fs, OUTLINE)
 	draw_string(font, p, t, HORIZONTAL_ALIGNMENT_LEFT, -1, fs, c)
+
+
+## testo che sta in w pixel: se non ci sta si toglie in coda (con un punto se si perdono due o piu' lettere). Le schede e le
+## etichette hanno larghezza fissa e in inglese le parole sono piu' lunghe
+func _fit(s: String, w: float) -> String:
+	var t := Loc.t(s).to_upper()
+	if font.get_string_size(t, HORIZONTAL_ALIGNMENT_LEFT, -1, _fs(8)).x <= w:
+		return t
+	var n := t.length()
+	while n > 2 and font.get_string_size(t.substr(0, n), HORIZONTAL_ALIGNMENT_LEFT, -1, _fs(8)).x + (6.0 if t.length() - n >= 2 else 0.0) > w:
+		n -= 1
+	return t.substr(0, n) + ("." if t.length() - n >= 2 else "")
 
 
 func _wrap(s: String, n: int) -> Array:
@@ -56,11 +75,15 @@ func _wrap(s: String, n: int) -> Array:
 			cur = wd if cur == "" else cur + " " + wd
 	if cur != "":
 		lines.append(cur)
+	for ln: String in lines:
+		_gia[ln] = true
 	return lines
 
 
 # ---------------------------------------------------------------- elementi
 func _frame(r: Rect2, hot := true, dark := 0.96) -> void:
+	if registro != null:
+		registro.append({"f": r})
 	var x := int(r.position.x)
 	var y := int(r.position.y)
 	var w := int(r.size.x)
@@ -118,6 +141,7 @@ func _crosshair(p: Player) -> void:
 				draw_line(c, c - Vector2(0, sy * 4), Color(0, 0, 0, 0.8), 3.0)
 				draw_line(c, c - Vector2(sx * 4, 0), lcol, 1.0)
 				draw_line(c, c - Vector2(0, sy * 4), lcol, 1.0)
+		_lock_level(p, Vector2(cp.x, lc.y + r))
 	if cp.x < -10.0 or cp.x > size.x + 10.0 or cp.y < -10.0 or cp.y > size.y + 10.0:
 		return
 	var col := Color(1.0, 0.82, 0.42, 0.95)
@@ -159,6 +183,7 @@ func _fpv_crosshair(p: Player, sk: W3DSkin) -> void:
 			draw_line(corner, corner - Vector2(0.0, sy * 4.0), shadow, 3.0)
 			draw_line(corner, corner - Vector2(sx * 4.0, 0.0), lock_color, 1.0)
 			draw_line(corner, corner - Vector2(0.0, sy * 4.0), lock_color, 1.0)
+	_lock_level(p, Vector2(size.x * 0.5, marker.y + radius))
 
 
 func _fpv_weapon(p: Player) -> void:
@@ -311,6 +336,9 @@ const Tutorial = preload("res://scripts/tutorial.gd")
 
 
 func _draw() -> void:
+	_gia.clear()
+	if registro != null:
+		registro.clear()
 	_draw_base()
 	if main != null and main.player != null:
 		Tutorial.draw(self)
@@ -332,12 +360,12 @@ func _draw_base() -> void:
 		return
 	if main.state == "story":
 		draw_rect(Rect2(Vector2.ZERO, size), Color(0.02, 0.0, 0.04, 0.96))
-		_logo(10.0)
-		var sy := 66.0
+		_logo(16.0)
+		var sy := 85.0
 		for ln in main.STORY:
 			_txt(ln, Vector2(0, sy), Color(0.88, 0.84, 0.95), 9, HORIZONTAL_ALIGNMENT_CENTER, size.x)
 			sy += 12.0
-		_txt("PREMI UN TASTO PER INIZIARE", Vector2(0, size.y - 22), Color(1, 0.85, 0.5), 9, HORIZONTAL_ALIGNMENT_CENTER, size.x)
+		_txt("PREMI UN TASTO PER INIZIARE", Vector2(0, size.y - 19), Color(1, 0.85, 0.5), 9, HORIZONTAL_ALIGNMENT_CENTER, size.x)
 		return
 	if main.state == "results":
 		var rr: Dictionary = main.run_result
@@ -361,6 +389,8 @@ func _draw_base() -> void:
 		draw_rect(Rect2(Vector2.ZERO, size), Color(0.02, 0.0, 0.04, 1.0))
 		if main.state == "options":
 			_options()
+		elif main.state == "remap":
+			_remap()
 		else:
 			_controls()
 		return
@@ -388,6 +418,10 @@ func _draw_base() -> void:
 	var olines: Array = _wrap(obj, 52)
 	if _obj_t <= 0.0 and olines.size() > 1 and not Missions.guided(main):      # le tappe guidate restano intere
 		olines = [str(olines[0]) + "..."]
+	if main.boss != null and main.boss.awake and str(main.area) != CosaBoss.AREA:      # nome e barra del boss stanno al centro in alto: l'obiettivo si accorcia a una riga a sinistra
+		olines = _wrap(obj, 28)
+		if olines.size() > 1:
+			olines = [str(olines[0]) + "..."]
 	for ln in (olines if _show["obj"] else []):
 		if _hud_style() == 0:
 			_txt(ln, Vector2(5, oy + 7.0), Color(0.95, 0.8, 0.45, oa))
@@ -406,14 +440,14 @@ func _draw_base() -> void:
 		else:
 			_txt("CERCA UN'ARMA TEMPORALE", Vector2(0, size.y - 20), Color(0.88, 0.82, 0.62), 8, HORIZONTAL_ALIGNMENT_CENTER, size.x)
 	var ql: Array = main.quest_lines()
-	if ql.size() > 0 and _obj_t > 0.0 and _hud_style() == 0:
+	if ql.size() > 0 and _obj_t > 0.0 and _hud_style() == 0 and not (main.boss != null and main.boss.awake):
 		var qs: Array = _wrap(str(ql[0]), 52)
 		_txt(str(qs[0]), Vector2(5, oy + 9.0), Color(0.7, 0.92, 0.85, oa * 0.9))
 		if ql.size() > 1 or qs.size() > 1:
 			_txt("...", Vector2(5 + 6.0 * minf(52.0, str(qs[0]).length()), oy + 9.0), Color(0.7, 0.92, 0.85, oa * 0.9))
 	if p.zmode > 0:
 		_txt("MODALITA ORDA" if p.zmode == 1 else "MODALITA TATTICA", Vector2(0, 20), Color(1.0, 0.6, 0.9) if p.zmode == 1 else Color(0.6, 0.9, 1.0), 9, HORIZONTAL_ALIGNMENT_CENTER, size.x)
-	var overlay: bool = main.inv_open or main.state in ["menu", "pick", "travel", "pause", "options", "controls", "remap", "dialog", "craft", "map", "bestiary", "debug", "mission_test", "demo_end"]
+	var overlay: bool = main.inv_open or main.state in ["menu", "pick", "travel", "pause", "options", "controls", "remap", "dialog", "craft", "map", "bestiary", "journal", "debug", "mission_test", "demo_end"]
 	if not overlay and main.side_road != null:
 		_side_extra(main.side_road.play)
 	var tower: ClimbTower = main.ufo as ClimbTower if main.ufo is ClimbTower else null
@@ -436,6 +470,10 @@ func _draw_base() -> void:
 			_edge_markers()
 		if tower != null:
 			pass      # sulla torre non si mira col puntatore
+		elif ForgeColpo.senza_mirino(main):
+			pass      # davanti ai manometri delle Forge: niente arma ne' mirino
+		elif ForgeColpo.solo_mirino(main):
+			_fpv_crosshair(p, main.skin as W3DSkin)      # contro il Debito: solo il mirino del rampino
 		elif main.state == "play" and main.skin is W3DSkin and (main.skin as W3DSkin).fpv:
 			if (main.skin as W3DSkin).fp_temporal_family() == "":      # l'arma temporale si vede in 3D
 				_fpv_weapon(p)
@@ -462,8 +500,11 @@ func _draw_base() -> void:
 			_txt(main.prompt2, Vector2(0, size.y - 58), Color(0.82, 0.8, 0.92), 9, HORIZONTAL_ALIGNMENT_CENTER, size.x)
 	if main.boss != null and main.boss.awake:
 		var bx := size.x / 2 - 100
-		_txt(main.boss.nm, Vector2(0, 46), Color(1, 0.82, 0.82), 9, HORIZONTAL_ALIGNMENT_CENTER, size.x)
-		_bar(Vector2(bx, 50), 200, 7, main.boss.hp / main.boss.max_hp, Color(0.7, 0.08, 0.14))
+		var by := size.y - 20.0 if str(main.area) == CosaBoss.AREA else 50.0      # la Cosa e' alta: la barra sta in basso
+		_txt(main.boss.nm, Vector2(0, by - 4.0), Color(1, 0.82, 0.82), 9, HORIZONTAL_ALIGNMENT_CENTER, size.x)
+		_bar(Vector2(bx, by), 200, 7, main.boss.hp / main.boss.max_hp, Color(0.7, 0.08, 0.14))
+	if registro != null:
+		registro.append({"base": true})      # fin qui e' l'interfaccia di gioco, sotto le schermate
 	if main.inv_open and main.state == "play":
 		_inv(p)
 	match main.state:
@@ -471,6 +512,8 @@ func _draw_base() -> void:
 			_map()
 		"bestiary":
 			_bestiary()
+		"journal":
+			Journal.disegna(self)
 		"craft":
 			_craft(p)
 		"dialog":
@@ -488,6 +531,7 @@ func _draw_base() -> void:
 				_txt("Tieni livello e potenziamenti: mappa nuova, nemici piu' forti", Vector2(0, 182), Color(1, 0.7, 0.4), 9, HORIZONTAL_ALIGNMENT_CENTER, size.x)
 		"demo_end":
 			draw_rect(Rect2(Vector2.ZERO, size), Color(0, 0, 0, 1))
+			_demo_end_scenes()
 			_txt("To be continued..." if Loc.language() == Loc.EN else "Continua...", Vector2(0, 142), Color(1, 0.82, 0.3), 26, HORIZONTAL_ALIGNMENT_CENTER, size.x)
 			if Time.get_ticks_msec() / 1000.0 - main.demo_t0 > 3.0:
 				_txt("PREMI UN TASTO", Vector2(0, 176), Color(0.7, 0.68, 0.8), 9, HORIZONTAL_ALIGNMENT_CENTER, size.x)
@@ -501,12 +545,45 @@ func _draw_base() -> void:
 			_options()
 		"controls":
 			_controls()
+		"remap":
+			_remap()
 		"menu":
 			_menu(p)
 		"travel":
 			_travel()
 		"pick":
 			_pick(p)
+
+
+## fine della demo: scene dei capitoli futuri che affiorano dal nero e svaniscono una dopo l'altra, sotto "Continua..."
+## Le immagini sono quelle in res://assets/finale/ (png o jpg, in ordine alfabetico: 1.png, 2.png...). Se la cartella e' vuota non c'e' nulla.
+const FINALE_DIR := "res://assets/finale/"
+const FINALE_SECS := 3.6          # durata di ogni scena (sale, resta, scende)
+var finale_tex: Array = []
+var finale_loaded := false
+
+
+func _demo_end_scenes() -> void:
+	if not finale_loaded:
+		finale_loaded = true
+		var names := Array(ResourceLoader.list_directory(FINALE_DIR)) if DirAccess.dir_exists_absolute(FINALE_DIR) else []
+		names = names.filter(func(n): return str(n).get_extension().to_lower() in ["png", "jpg", "jpeg", "webp"])
+		names.sort()
+		for n in names:
+			finale_tex.append(load(FINALE_DIR + str(n)))
+	if finale_tex.is_empty():
+		return
+	var t: float = Time.get_ticks_msec() / 1000.0 - main.demo_t0 - 0.8
+	if t < 0.0:
+		return
+	var k: int = int(t / FINALE_SECS) % finale_tex.size()
+	var f: float = fmod(t, FINALE_SECS) / FINALE_SECS
+	var a: float = minf(smoothstep(0.0, 0.3, f), 1.0 - smoothstep(0.7, 1.0, f)) * 0.55      # mai piena: la scritta resta in primo piano
+	var tex: Texture2D = finale_tex[k]
+	var ts := tex.get_size()
+	var sc: float = maxf(size.x / ts.x, size.y / ts.y) * (1.0 + 0.06 * f)      # lenta spinta in avanti
+	var dsz := ts * sc
+	draw_texture_rect(tex, Rect2((size - dsz) * 0.5, dsz), false, Color(1, 1, 1, a))
 
 
 # ---------------------------------------------------------------- pannelli
@@ -603,7 +680,7 @@ func _menu(p: Player) -> void:
 	_txt(_k("INVIO", "A") + "  Sali di livello", Vector2(x, y + 96), Color(1, 1, 1) if ok else Color(0.5, 0.5, 0.58))
 	_txt(_k("ESC / E", "B") + "  Lascia il campo      " + _k("C", "X") + "  Artigianato", Vector2(x, y + 107), Color(0.88, 0.88, 0.98))
 	_txt(_k("T", "Y") + "  Viaggio rapido", Vector2(x, y + 118), Color(0.88, 0.88, 0.98))
-	_txt(_k("Z/X", "LB/RB") + "  " + Loc.t("Magie: ") + Loc.t(str(Rpg.SPELLS[p.spells[0]]["n"])) + " | " + Loc.t(str(Rpg.SPELLS[p.spells[1]]["n"])), Vector2(x, y + 129), Color(0.62, 0.82, 1.0))
+	_txt(_k("Z/X", "LB/RB") + "  " + Loc.t("Magie: ") + Loc.t(str(Rpg.SPELLS[p.spells[0]]["n"])) + " | " + Loc.t(str(Rpg.SPELLS[p.spells[1]]["n"])) + ((" | " + Loc.t(str(Rpg.SPELLS[p.spells[2]]["n"]))) if p.slot_count() > 2 and str(p.spells[2]) != "" else ""), Vector2(x, y + 129), Color(0.62, 0.82, 1.0))
 	draw_rect(Rect2(x, y + 137, r.size.x - 32, 1), GOLD_D)
 	_txt("ATTRIBUTI", Vector2(x, y + 149), GOLD_L)
 	var yy := y + 161.0
@@ -941,7 +1018,9 @@ func _map() -> void:
 				var sp: Vector2 = to_s.call(Vector2(sd))
 				if inside.call(sp):
 					var nm := str(Game.BIO[bi]["n"])
-					_txt(nm, sp + Vector2(-font.get_string_size(nm, HORIZONTAL_ALIGNMENT_LEFT, -1, _fs(8)).x / 2.0, 0), Color(0.86, 0.82, 0.95, 0.85))
+					var nw := font.get_string_size(Loc.t(nm).to_upper(), HORIZONTAL_ALIGNMENT_LEFT, -1, _fs(8)).x      # come lo disegna _txt
+					var nx := clampf(sp.x - nw / 2.0, dst.position.x + 3.0, maxf(dst.position.x + 3.0, dst.end.x - 3.0 - nw))      # vicino al bordo della mappa resta dentro il riquadro
+					_txt(nm, Vector2(nx, sp.y), Color(0.86, 0.82, 0.95, 0.85))
 		# ingressi dei dungeon scoperti
 		for g in main.ENTR:
 			var gc: Vector2i = main.ENTR[g]
@@ -982,23 +1061,21 @@ func _map() -> void:
 		draw_rect(Rect2(pp - Vector2(2, 2), Vector2(5, 5)), Color(1, 1, 1) if blink else Color(0.7, 0.9, 1.0))
 	# legenda
 	var ly := size.y - 14.0
-	draw_rect(Rect2(14, ly - 6, 5, 5), Color(1.0, 0.85, 0.25))
-	_txt("OBIETTIVO", Vector2(22, ly), Color(0.85, 0.8, 0.7))
-	draw_rect(Rect2(80, ly - 6, 5, 5), Color(0.45, 1.0, 0.7))
-	_txt("MISSIONI", Vector2(88, ly), Color(0.85, 0.8, 0.7))
-	draw_rect(Rect2(140, ly - 6, 5, 5), Color(1.0, 0.62, 0.2))
-	_txt("FALO'", Vector2(148, ly), Color(0.85, 0.8, 0.7))
-	draw_rect(Rect2(180, ly - 6, 5, 5), Color(0.85, 0.45, 1.0))
-	_txt("INGRESSI", Vector2(188, ly), Color(0.85, 0.8, 0.7))
+	var lx := 14.0      # le voci scorrono in base alla larghezza del testo (in inglese sono piu' lunghe)
+	for v: Array in [["OBIETTIVO", Color(1.0, 0.85, 0.25)], ["MISSIONI", Color(0.45, 1.0, 0.7)], ["FALO'", Color(1.0, 0.62, 0.2)], ["INGRESSI", Color(0.85, 0.45, 1.0)]]:
+		draw_rect(Rect2(lx, ly - 6, 5, 5), v[1])
+		_txt(str(v[0]), Vector2(lx + 8, ly), Color(0.85, 0.8, 0.7))
+		lx += 8.0 + font.get_string_size(Loc.t(str(v[0])).to_upper(), HORIZONTAL_ALIGNMENT_LEFT, -1, _fs(8)).x + 5.0
 	_txt(_k("E INGRANDISCI   WASD SCORRI   M CHIUDI", "A INGRANDISCI   STICK SCORRI   B CHIUDI"), Vector2(0, ly), Color(0.65, 0.65, 0.75), 9, HORIZONTAL_ALIGNMENT_RIGHT, size.x - 14)
 
 
 ## scritta accanto a un segno della mappa: a destra, oppure a sinistra se uscirebbe dal riquadro
 func _map_label(t: String, at: Vector2, col: Color, box: Rect2) -> void:
-	var w := font.get_string_size(t, HORIZONTAL_ALIGNMENT_LEFT, -1, _fs(8)).x
+	var w := font.get_string_size(Loc.t(t).to_upper(), HORIZONTAL_ALIGNMENT_LEFT, -1, _fs(8)).x      # come lo disegna _txt
 	var x := at.x + 7.0
 	if x + w > box.end.x - 2.0:
 		x = at.x - 7.0 - w
+	x = clampf(x, box.position.x + 3.0, maxf(box.position.x + 3.0, box.end.x - 3.0 - w))      # mai fuori dal riquadro, ne' a destra ne' a sinistra
 	_txt(t, Vector2(x, clampf(at.y + 3.0, box.position.y + 8.0, box.end.y - 2.0)), col)
 
 
@@ -1024,7 +1101,7 @@ var _logo_tex: Texture2D       # va tenuta: rilasciata subito, al suo posto esce
 func _logo(y: float) -> void:
 	if _logo_tex == null:
 		_logo_tex = load("res://assets/ui/titolo.png")
-	draw_texture(_logo_tex, Vector2(roundf((size.x - _logo_tex.get_width()) * 0.5), y))
+	draw_texture(_logo_tex, Vector2(roundf((size.x - _logo_tex.get_width()) * 0.5) + 3.0, y))      # +3: si centrano le lettere, l'ombra sporge a destra
 
 
 func _title() -> void:
@@ -1076,7 +1153,9 @@ func _craft(p: Player) -> void:
 		var tx := r.position.x + 14 + i * 62.0
 		if on:
 			draw_rect(Rect2(tx - 2, ty - 10, 60, 13), Color(0.35, 0.22, 0.08, 0.9 if main.craft_row == 0 else 0.55))
-		_txt(Forge.TABS[i], Vector2(tx, ty), GOLD_L if on else Color(0.6, 0.58, 0.7), 8, HORIZONTAL_ALIGNMENT_CENTER, 56)
+		var fl := _fit("UPGRADE" if (Forge.TABS[i] == "MODIFICA" and Loc.language() == Loc.EN) else str(Forge.TABS[i]), 58.0)
+		_gia[fl] = true
+		_txt(fl, Vector2(tx, ty), GOLD_L if on else Color(0.6, 0.58, 0.7), 8, HORIZONTAL_ALIGNMENT_CENTER, 56)
 	draw_rect(Rect2(x, ty + 5, r.size.x - 28, 1), GOLD_D)
 	# scelte (sinistra)
 	var sl: Array = Forge.slots(main.craft_tab)
@@ -1127,7 +1206,10 @@ func _craft(p: Player) -> void:
 			_txt(ln, Vector2(rx, ry), GOLD_L if li == 0 else Color(0.86, 0.86, 0.96))
 			ry += 10.0
 	if str(pv.get("err", "")) != "":
-		_txt(str(pv["err"]), Vector2(rx, ry + 4), Color(0.9, 0.45, 0.45))
+		ry += 4.0
+		for ln in _wrap(str(pv["err"]), 24):      # a capo come l'anteprima: da una riga sola usciva dal pannello
+			_txt(ln, Vector2(rx, ry), Color(0.9, 0.45, 0.45))
+			ry += 10.0
 	if main.craft_tab == 2 and p.armor.size() > 0:
 		ry += 6.0
 		_txt("INDOSSATI: %d / 3" % p.armor.size(), Vector2(rx, ry), Color(0.6, 0.8, 1.0))
@@ -1152,7 +1234,7 @@ func inv_layout() -> Dictionary:
 	var bx := lx + 170.0
 	var tabs: Array = []
 	for i in main.INV_TABS.size():
-		tabs.append(Rect2(bx + i * 47.0 - 2, 11, 45, 12))
+		tabs.append(Rect2(bx + i * 41.0 - 2, 11, 40, 12))
 	var cells: Array = []
 	for i in 36:
 		cells.append(Rect2(bx + (i % 12) * 23.0, 28 + (i / 12) * 23.0, 21, 21))
@@ -1206,7 +1288,12 @@ func _slot(r: Rect2, label: String, e, sel := false) -> void:
 	draw_rect(r.grow(1), OUTLINE)
 	draw_rect(r, Color(0.09, 0.06, 0.13, 0.95))
 	if e == null:
-		_txt(label, Vector2(r.position.x, r.position.y + r.size.y / 2 + 3), Color(0.36, 0.33, 0.45), 8, HORIZONTAL_ALIGNMENT_CENTER, r.size.x)
+		var lt := Loc.t(label).to_upper()      # l'etichetta non deve uscire dallo slot (in inglese WEAPON/HELMET sono piu' larghe)
+		var maxc := maxi(3, int((r.size.x + 5.0) / 6.0))
+		if lt.length() > maxc:
+			lt = lt.substr(0, maxc)
+		_gia[lt] = true
+		_txt(lt, Vector2(r.position.x, r.position.y + r.size.y / 2 + 3), Color(0.36, 0.33, 0.45), 8, HORIZONTAL_ALIGNMENT_CENTER, r.size.x)
 	else:
 		draw_rect(Rect2(r.position, Vector2(r.size.x, 1)), _rcol(e) * Color(1, 1, 1, 0.8))
 		_icon(e, Rect2(r.position + (r.size - Vector2(16, 16)) / 2, Vector2(16, 16)))
@@ -1262,7 +1349,9 @@ func _inv(p: Player) -> void:
 		var on: bool = i == main.inv_tab
 		if on:
 			draw_rect(tr, Color(0.35, 0.22, 0.08, 0.9))
-		_txt(main.INV_TABS[i], Vector2(tr.position.x, tr.position.y + 9), GOLD_L if on else Color(0.6, 0.58, 0.7), 8, HORIZONTAL_ALIGNMENT_CENTER, tr.size.x)
+		var tl := _fit(str(main.INV_TABS[i]), tr.size.x - 1.0)
+		_gia[tl] = true
+		_txt(tl, Vector2(tr.position.x, tr.position.y + 9), GOLD_L if on else Color(0.6, 0.58, 0.7), 8, HORIZONTAL_ALIGNMENT_CENTER, tr.size.x)
 	var lst: Array = main.inv_list(main.inv_tab)
 	for i in 36:
 		var cr: Rect2 = L["cells"][i]
@@ -1388,22 +1477,37 @@ func _dialog() -> void:
 	var d: Dictionary = main.dlg
 	if d.is_empty():
 		return
-	var r := Rect2(20, 158, size.x - 40, 96)
+	var lines: Array = _wrap(str(d["text"]), 66)
+	var opts: Array = d["opts"]
+	# le opzioni vanno a capo se non stanno in una riga (misurate sul testo, non a passo fisso)
+	var righe: Array = [[]]
+	var w_riga := 0.0
+	var larg := size.x - 40.0 - 24.0
+	for i in opts.size():
+		var tw := font.get_string_size("> " + Loc.t(str(opts[i])).to_upper(), HORIZONTAL_ALIGNMENT_LEFT, -1, _fs(8)).x + 14.0
+		if w_riga > 0.0 and w_riga + tw > larg:
+			righe.append([])
+			w_riga = 0.0
+		(righe[-1] as Array).append([i, w_riga, tw])
+		w_riga += tw
+	var h := maxf(96.0, 32.0 + lines.size() * 10.0 + 10.0 + righe.size() * 11.0)
+	var r := Rect2(20, 254.0 - h, size.x - 40, h)
 	_frame(r, true, 0.97)
 	_txt(str(d["head"]), Vector2(r.position.x + 12, r.position.y + 15), Color(1, 0.82, 0.4))
+	_txt(_k("INVIO CONFERMA  ESC CHIUDI", "A CONFERMA  B CHIUDI"), Vector2(r.end.x - 158, r.position.y + 15), Color(0.55, 0.55, 0.68))
 	draw_rect(Rect2(r.position.x + 10, r.position.y + 19, r.size.x - 20, 1), GOLD_D)
 	var ly := r.position.y + 32.0
-	for ln in _wrap(str(d["text"]), 66):
+	for ln in lines:
 		_txt(ln, Vector2(r.position.x + 12, ly), Color(0.9, 0.88, 0.98))
 		ly += 10.0
-	var opts: Array = d["opts"]
-	var ox := r.position.x + 12.0
-	for i in opts.size():
-		var sel: bool = i == int(d["sel"])
-		_txt(("> " if sel else "  ") + str(opts[i]), Vector2(ox, r.end.y - 12), Color(1, 0.92, 0.5) if sel else Color(0.65, 0.63, 0.78))
-		ox += 120.0
-	_txt(_k("INVIO CONFERMA  ESC CHIUDI", "A CONFERMA  B CHIUDI"), Vector2(r.end.x - 150, r.end.y - 12), Color(0.55, 0.55, 0.68))
-
+	var oy := r.end.y - 12.0 - (righe.size() - 1) * 11.0
+	for riga: Array in righe:
+		for o: Array in riga:
+			var sel: bool = int(o[0]) == int(d["sel"])
+			var otxt := ("> " if sel else "  ") + Loc.t(str(opts[int(o[0])]))
+			_gia[otxt] = true
+			_txt(otxt, Vector2(r.position.x + 12.0 + float(o[1]), oy), Color(1, 0.92, 0.5) if sel else Color(0.65, 0.63, 0.78))
+		oy += 11.0
 
 var _rel_sig := ""
 var _rel_t := 0.0
@@ -1498,6 +1602,8 @@ func _side_extra(s: SidePlay) -> void:
 		draw_rect(Rect2(Vector2.ZERO, size), Color(0.05, 0, 0.01, 0.78 * a))
 		_txt("GAME OVER", Vector2(0, 142), Color(0.85, 0.12, 0.16, a), 26, HORIZONTAL_ALIGNMENT_CENTER, size.x)
 		return
+	if s.casellante != null and s.casellante.locked():
+		return      # la trasformazione: niente scritte
 	if s.clock < 18.0:
 		var keys := "LS CAMMINA  A SALTA  B SCHIVA  RS MIRA  RB COLPISCI  RT PESANTE  X FIALA" if main.use_pad else "A D CAMMINA  SPAZIO SALTA  SHIFT SCHIVA  CLICK COLPISCI  DESTRO PESANTE  1 2 MAGIE  Q FIALA"
 		_txt(keys, Vector2(0, size.y - 46), Color(1.0, 0.95, 0.75), 7, HORIZONTAL_ALIGNMENT_CENTER, size.x)
@@ -1508,8 +1614,8 @@ func _side_extra(s: SidePlay) -> void:
 	var boss: Dictionary = s.boss_foe()
 	if not boss.is_empty():
 		var w := 170.0
-		var at := Vector2(size.x * 0.5 - w * 0.5, 26)
-		_txt("L'ULTIMO CUSTODE" if boss.get("last", false) else "CAVALIERE CADUTO", Vector2(0, at.y - 4), Color(1.0, 0.85, 0.65), 9, HORIZONTAL_ALIGNMENT_CENTER, size.x)
+		var at := Vector2(size.x * 0.5 - w * 0.5, 36)
+		_txt(str(boss.get("nome", "L'ULTIMO CUSTODE" if boss.get("last", false) else "CAVALIERE CADUTO")), Vector2(0, at.y - 4), Color(1.0, 0.85, 0.65), 9, HORIZONTAL_ALIGNMENT_CENTER, size.x)
 		_bar(at, w, 5, clampf(float(boss["hp"]) / float(boss["max"]), 0.0, 1.0), Color(0.85, 0.16, 0.14))
 
 
@@ -1535,7 +1641,7 @@ var _eq_t := 0.0
 ## arma e incantesimi senza riquadro: icona e due caselle che si riempiono; i nomi solo quando cambiano
 func _equip_panel(p: Player) -> void:
 	var w: Dictionary = p.weapon()
-	var sig := Rpg.wname(w) + str(p.spells)
+	var sig := Rpg.wname(w) + str(p.spells) + str(p.slot_count())
 	if sig != _eq_sig:
 		_eq_sig = sig
 		_eq_t = 3.0
@@ -1544,8 +1650,10 @@ func _equip_panel(p: Player) -> void:
 	draw_texture(Game.tex(Rpg.wicon(w)), Vector2(4, y - 1), Color(1, 1, 1, 0.95))
 	if p.wslots[1 - p.wcur] != null:
 		var w2: Dictionary = p.wslots[1 - p.wcur]
-		draw_texture_rect(Game.tex(Rpg.wicon(w2)), Rect2(58, y + 3, 9, 9), false, Color(1, 1, 1, 0.45))
-	for i in 2:
+		draw_texture_rect(Game.tex(Rpg.wicon(w2)), Rect2(58.0 + (17.0 if p.slot_count() > 2 else 0.0), y + 3, 9, 9), false, Color(1, 1, 1, 0.45))
+	for i in p.slot_count():
+		if str(p.spells[i]) == "":
+			continue
 		var sd: Dictionary = Rpg.SPELLS[p.spells[i]]
 		var bx := 22.0 + i * 17.0
 		var ready: bool = p.spell_cd[i] <= 0.0 and p.mana >= float(sd["cost"])
@@ -1558,7 +1666,9 @@ func _equip_panel(p: Player) -> void:
 	if _eq_t > 0.0:
 		var a := clampf(_eq_t, 0.0, 1.0)
 		var names := "%s  1 %s  2 %s" % [Rpg.wname(w), Loc.t(str(Rpg.SHORT[p.spells[0]])), Loc.t(str(Rpg.SHORT[p.spells[1]]))]
-		_txt(names, Vector2(72, size.y - 7), Color(Rpg.RARITY[int(w["r"])]["c"], a))
+		if p.slot_count() > 2 and str(p.spells[2]) != "":
+			names += "  3 " + Loc.t(str(Rpg.SHORT[p.spells[2]]))
+		_txt(names, Vector2(72.0 + (17.0 if p.slot_count() > 2 else 0.0), size.y - 7), Color(Rpg.RARITY[int(w["r"])]["c"], a))
 
 
 func _class_select() -> void:
@@ -1597,10 +1707,10 @@ func _class_select() -> void:
 
 func _pause() -> void:
 	draw_rect(Rect2(Vector2.ZERO, size), Color(0, 0, 0, 0.62))
-	var r := Rect2(size.x / 2 - 100, 58, 200, 164)
+	var r := Rect2(size.x / 2 - 100, 52, 200, 178)
 	_panel(r)
 	_txt("PAUSA", Vector2(r.position.x, r.position.y + 30), Color(1, 0.8, 0.4), 18, HORIZONTAL_ALIGNMENT_CENTER, r.size.x)
-	var items := ["RIPRENDI", "MAPPA", "BESTIARIO", "IMPOSTAZIONI", "CONTROLLI", "TORNA AL TITOLO", "ESCI DAL GIOCO"]
+	var items := ["RIPRENDI", "MAPPA", "MISSIONI E DIARIO", "BESTIARIO", "IMPOSTAZIONI", "CONTROLLI", "TORNA AL TITOLO", "ESCI DAL GIOCO"]
 	for i in items.size():
 		var sel: bool = i == main.pause_sel
 		_txt(("> " if sel else "  ") + items[i], Vector2(r.position.x + 28, r.position.y + 54 + i * 14),
@@ -1625,7 +1735,7 @@ func _options() -> void:
 	_panel(r)
 	_txt("IMPOSTAZIONI", Vector2(r.position.x, r.position.y + 24), Color(1, 0.8, 0.4), 16, HORIZONTAL_ALIGNMENT_CENTER, r.size.x)
 	var first := clampi(main.opt_sel - 7, 0, maxi(0, main.OPTIONS.size() - 15))
-	for row: int in main.OPTIONS.size():
+	for row: int in mini(15, main.OPTIONS.size()):      # quindici righe alla volta: le altre scorrono (^ e v)
 		var i: int = first + row
 		if i >= main.OPTIONS.size():
 			break
@@ -1709,7 +1819,7 @@ func _remap() -> void:
 	_txt("CONTROLLER", Vector2(x + 320, r.position.y + 46), GOLD_L)
 	var n: int = Keybinds.ACTIONS.size()
 	for i in n + 1:
-		var y := 65.0 + i * 9.6
+		var y := 62.0 + float(i) * minf(9.2, 180.0 / float(n))      # l ultima riga (ripristina) deve restare sopra la riga dei suggerimenti
 		var sel: bool = i == main.remap_sel
 		if sel:
 			draw_rect(Rect2(r.position.x + 6, y - 9, r.size.x - 12, 9), Color(0.4, 0.28, 0.1, 0.55))
@@ -1740,3 +1850,34 @@ func _remap() -> void:
 	elif main.remap_msg != "":
 		foot = main.remap_msg
 	_txt(foot, Vector2(r.position.x, r.end.y - 9), Color(1, 0.85, 0.5) if (main.remap_wait or main.remap_msg != "") else Color(0.6, 0.6, 0.72), 9, HORIZONTAL_ALIGNMENT_CENTER, r.size.x)
+
+
+## livello del nemico agganciato, piccolo sotto le parentesi: grigio molto piu' debole di te, verde piu' debole,
+## bianco pari, giallo piu' forte, rosso molto piu' forte (da +5)
+func _lock_level(p: Player, at: Vector2) -> void:
+	var e: Enemy = p.lock
+	if e == null or not is_instance_valid(e) or main.run_mode:
+		return
+	var nl := e.nivel()
+	var d := nl - p.lv
+	var c := Color(0.62, 0.62, 0.66) if d <= -5 else (Color(0.55, 0.9, 0.55) if d < 0 else (Color(0.95, 0.95, 0.95) if d == 0 else (Color(1.0, 0.82, 0.3) if d < 5 else Color(1.0, 0.35, 0.3))))
+	_cifre_mini(str(nl), at + Vector2(0.0, -2.0), Color(c.r, c.g, c.b, 0.75))
+
+
+## cifre minuscole 3x5 pixel (il font del gioco ha solo tre corpi: 9, 18 e 27), centrate in x, con ombra di un pixel
+const CIFRE := {"0": "111101101101111", "1": "010110010010111", "2": "111001111100111", "3": "111001111001111", "4": "101101111001001",
+		"5": "111100111001111", "6": "111100111101111", "7": "111001001010010", "8": "111101111101111", "9": "111101111001111"}
+
+
+func _cifre_mini(s: String, at: Vector2, c: Color) -> void:
+	var w := s.length() * 4 - 1
+	var x0 := roundf(at.x) - floorf(float(w) * 0.5)
+	var y0 := roundf(at.y)
+	for pass_i in 2:
+		var o := Vector2(1, 1) if pass_i == 0 else Vector2.ZERO
+		var col := Color(0.03, 0.01, 0.04, 0.8) if pass_i == 0 else c
+		for i in s.length():
+			var g: String = CIFRE[s[i]]
+			for k in 15:
+				if g[k] == "1":
+					draw_rect(Rect2(x0 + float(i * 4 + k % 3) + o.x, y0 + float(k / 3) + o.y, 1, 1), col)

@@ -14,8 +14,8 @@ const STAGES := [
 	{"id": "level", "txt": "SALI A LIVELLO %d RIPOSANDO AL FALO'", "n": 4},
 	{"id": "supplies", "txt": "RACCOGLI PROVVISTE PER L'INVERNO", "n": 18},
 	{"id": "barn", "txt": "DIFENDI LE RISERVE DI CIBO AL FIENILE"},
-	{"id": "scout", "txt": "STRANE LUCI DI NOTTE: BATTI LE TERRE LONTANE", "n": 6},
-	{"id": "pages", "txt": "RACCOGLI ALTRE PAGINE DI DIARIO", "n": 5},
+	{"id": "scout", "txt": "LE LUCI SONO SCESE LONTANO: BATTI LE TERRE E SCOPRI NUOVI LUOGHI", "n": 6},
+	{"id": "pages", "txt": "CERCA NEI DIARI QUANDO LE LUCI SONO GIA' VENUTE: PAGINE", "n": 5},
 	{"id": "level", "txt": "SALI A LIVELLO %d RIPOSANDO AL FALO'", "n": 6},
 	{"id": "radura", "txt": "RAGGIUNGI LA RADURA DOVE SONO CADUTE LE LUCI"},
 	{"id": "bell", "txt": "RAGGIUNGI LA CAMPANA DEI CONDANNATI"},
@@ -59,6 +59,18 @@ static func _seen_pois(m) -> Array:
 	return m.persist["poi_seen"]
 
 
+## i luoghi ancora da scoprire che si raggiungono a piedi dal villaggio con i cancelli chiusi (il rampino non e' richiesto:
+## le missioni del primo atto stanno tutte nelle regioni dove ci si muove)
+static func _luoghi_da_scoprire(m) -> Array:
+	var seen := _seen_pois(m)
+	var out: Array = []
+	for po in m.pois:
+		var c: Vector2i = po["cell"]
+		if not seen.has(int(po["id"])) and EARLY_BIOMES.has(m.biome_at(c.x, c.y)) and StoryBeats._can_reach(m, c):
+			out.append(po)
+	return out
+
+
 static func _mats_total(m) -> int:
 	var total := 0
 	for k in m.player.mats:
@@ -89,6 +101,8 @@ static func progress(m) -> Vector2i:
 			done = m.pages_found
 		"scout":
 			done = _seen_pois(m).size() - int(base["pois"])
+			# i luoghi oltre un cancello o un fiume non contano: se quelli raggiungibili finiscono prima, la tappa si chiude lo stesso
+			need = mini(need, done + _luoghi_da_scoprire(m).size())
 		"pages":
 			done = m.pages_found - int(base["pages"])
 		"supplies":
@@ -131,6 +145,9 @@ static func text(m) -> String:
 	var st := stage(m)
 	if st.is_empty():
 		return ""
+	var presidiati := StoryBeats.presidio(m)
+	if presidiati > 0:      # sul segno a terra, con i nemici ancora vivi: dire chiaro cosa fare
+		return "UCCIDI TUTTI I NEMICI NELL'AREA (%d RIMAST%s)" % [presidiati, "O" if presidiati == 1 else "I"]
 	if guided(m):
 		var g := _guide(m)
 		var at: Variant = target(m)
@@ -142,6 +159,15 @@ static func text(m) -> String:
 		return "PREPARATI: LE LUCI NON SONO ANCORA TORNATE. ESPLORA E CRESCI" + StoryBeats.quest_hint(m)
 	if str(st["id"]) == "bell" and not Gancio.fatto(m):
 		t = Gancio.testo(m)
+	if _cerca_tracce(m):
+		var quante := StoryBeats.tracce_trovate(m)
+		t = "TRE LUCI: TROVA LE TRACCE CHE HANNO LASCIATO (%d/3)" % quante
+		if not StoryBeats.done(m, "anziano_luci"):
+			t = "TRE LUCI: PARLANE CON L'ANZIANO, IN VILLAGGIO"
+		var tt: Variant = target(m)
+		if tt != null:
+			t += " (%s, %d M)" % [m.dir_hint(tt), int((tt as Vector2).distance_to(m.player.position) / 16.0)]
+		return t
 	match str(st["id"]):
 		"level":
 			t = t % int(st["n"])
@@ -152,6 +178,11 @@ static func text(m) -> String:
 	if tg != null:
 		t += " (%s, %d M)" % [m.dir_hint(tg), int((tg as Vector2).distance_to(m.player.position) / 16.0)]
 	return t
+
+
+## dopo il fienile la prima cosa sono le tre tracce; poi i luoghi e le pagine
+static func _cerca_tracce(m) -> bool:
+	return not m.run_mode and m.journey_step() == BARN_STAGE + 1 and StoryBeats.tracce_trovate(m) < 3
 
 
 static func _nearest(m, points: Array) -> Variant:
@@ -169,6 +200,11 @@ static func target(m) -> Variant:
 	var st := stage(m)
 	if st.is_empty():
 		return null
+	if _cerca_tracce(m):
+		for id in StoryBeats.TRACCE:
+			if StoryBeats.open_sites(m).has(id):
+				return StoryBeats.site_pos(m, id)
+		return m.cell_pos(m.SEEDS[0])
 	match str(st["id"]):
 		"elder":
 			for p in m.props:
@@ -185,12 +221,9 @@ static func target(m) -> Variant:
 				return m.cell_pos(m.SEEDS[0])
 			return _nearest(m, pages)
 		"scout":
-			var seen := _seen_pois(m)
 			var places: Array = []
-			for po in m.pois:
-				var c: Vector2i = po["cell"]
-				if not seen.has(int(po["id"])) and EARLY_BIOMES.has(m.biome_at(c.x, c.y)):
-					places.append(m.cell_pos(c))
+			for po in _luoghi_da_scoprire(m):
+				places.append(m.cell_pos(po["cell"]))
 			return _nearest(m, places)
 		"supplies":
 			var res: Array = []
@@ -306,6 +339,9 @@ static func update(m) -> void:
 	_base(m)
 	_note_places(m)
 	var st := stage(m)
+	# il paesaggio preparato per la campana serve solo su quella tappa: con un altra partita o dopo la scena si libera
+	if m.skin is W3DSkin and str(st.get("id", "")) != "bell" and (m.skin as W3DSkin).vasto.z > 0.0:
+		(m.skin as W3DSkin).vasto = Vector3.ZERO
 	if st.is_empty() or m.area != "world":
 		return
 	match str(st["id"]):
@@ -318,7 +354,7 @@ static func update(m) -> void:
 				m.journey_advance("UNA PAGINA PARLA DI LUOGHI DIMENTICATI. ESPLORA I DINTORNI", 60, 0, 0)
 		"scout":
 			var p := progress(m)
-			if p.x >= p.y:
+			if p.x >= p.y and not _cerca_tracce(m):
 				var first: bool = m.journey_step() < BARN_STAGE
 				m.journey_advance("ORA CONOSCI LA VALLE. TORNA PIU' FORTE" if first else "LE LUCI CADONO SEMPRE NELLO STESSO PUNTO. SERVONO ALTRE PAGINE", 120 if first else 200, 1, 0)
 		"level":
@@ -348,6 +384,8 @@ static func update(m) -> void:
 				if c.x >= 0 and m.state == "play" and not m.side_scroll_active and m.player.position.distance_to(m.cell_pos(c)) < RADURA_TRIGGER * 16.0:
 					m.start_story_clearing(m.cell_pos(c))
 		"bell":
+			if m.loading_enabled() and m.skin is W3DSkin:
+				CampanaCine.prepara(m)
 			Gancio.update(m)
 			if not Gancio.fatto(m):
 				return

@@ -48,9 +48,9 @@ var crit := 0.05
 var slow_t := 0.0
 var wslots: Array = [null, null]
 var wcur := 0
-var spells: Array = ["", ""]
+var spells: Array = ["", "", ""]
 var known: Array = []
-var spell_cd: Array = [0.0, 0.0]
+var spell_cd: Array = [0.0, 0.0, 0.0]
 var shield := 0.0
 var shield_t := 0.0
 var regen_t := 0.0
@@ -232,9 +232,9 @@ func set_class(id: String) -> void:
 	spr.texture = Game.tex(str(c["spr"]) + "_b")
 	wslots = [Rpg.make_weapon(0, c["weapon"]), null]
 	wcur = 0
-	spells = [c["spells"][0], c["spells"][1]]
+	spells = [c["spells"][0], c["spells"][1], ""]
 	known = [c["spells"][0], c["spells"][1]]
-	spell_cd = [0.0, 0.0]
+	spell_cd = [0.0, 0.0, 0.0]
 	apply_stats()
 	hp = max_hp
 	st = max_st
@@ -485,7 +485,13 @@ func _veh_draw() -> void:
 
 
 ## ricariche, stamina, mana, tempi delle magie ed effetti a tempo: le stesse regole nel mondo e nello scorrimento laterale
+## la Pelle di pietra (dono del Barone Aracron): agisce da sola, un colpo si rompe sulla pietra e poi si ricarica
+const PIETRA_OGNI := 18.0
+var pietra_cd := 0.0
+
+
 func tick_vitals(dt: float) -> void:
+	pietra_cd = maxf(0.0, pietra_cd - dt)
 	atk_t = max(0.0, atk_t - dt)
 	atk_cd = max(0.0, atk_cd - dt)
 	dash_cd = max(0.0, dash_cd - dt)
@@ -502,6 +508,7 @@ func tick_vitals(dt: float) -> void:
 	mana = min(max_mana, mana + 1.3 * float(Rpg.CLASSES[cls]["regen"]) * (1.0 + 0.1 * r("mente") + 0.02 * a("int")) * dt)
 	spell_cd[0] = max(0.0, spell_cd[0] - dt)
 	spell_cd[1] = max(0.0, spell_cd[1] - dt)
+	spell_cd[2] = max(0.0, spell_cd[2] - dt)
 	if shield_t > 0.0:
 		shield_t -= dt
 		if shield_t <= 0.0:
@@ -556,6 +563,8 @@ func _process(dt: float) -> void:
 	var in_fpv: bool = fsk is W3DSkin and (fsk as W3DSkin).fpv
 	if in_fpv:
 		dir = dir.rotated(-(fsk as W3DSkin).fpv_yaw)       # prima persona: avanti e' dove guardi
+	elif fsk is W3DSkin and (fsk as W3DSkin).cine_giro != 0.0:
+		dir = dir.rotated(-(fsk as W3DSkin).cine_giro)     # scontro con la Cosa: la camera e' girata, su resta "lontano dalla camera"
 	if main.manual_aim() or in_fpv:
 		if act("lock"):
 			cycle_lock()
@@ -569,6 +578,8 @@ func _process(dt: float) -> void:
 	elif main.manual_aim():
 		if main.use_pad:
 			var aim := Input.get_vector("aim_left", "aim_right", "aim_up", "aim_down")
+			if fsk is W3DSkin:
+				aim = aim.rotated(-(fsk as W3DSkin).cine_giro)      # zero ovunque tranne nello scontro con la Cosa
 			if aim.length() > 0.4:
 				var strength := clampf((aim.length() - 0.4) / 0.6, 0.0, 1.0)
 				var step := (4.0 + 8.0 * strength * strength) * dt
@@ -630,6 +641,8 @@ func _process(dt: float) -> void:
 		cast(0)
 	if act("spell2"):
 		cast(1)
+	if act("spell3"):
+		cast(2)
 	# rotolata
 	if act("dash") and dash_cd <= 0.0 and dash_t <= 0.0 and drink_t <= 0.0 and spend(22.0):
 		dash_t = 0.28
@@ -903,11 +916,47 @@ func on_hit(e: Enemy, dealt: float, w: Dictionary) -> void:
 					chain_from(e, dealt * 0.5)
 
 
+## grado delle magie: sale coi livelli (1, 6, 12, 18, 25) e cambia COSA fanno, non solo quanto
+const GRADI_LV := [1, 6, 12, 18, 25]
+
+
+func stier() -> int:
+	var t := 0
+	for l: int in GRADI_LV:
+		if lv >= l:
+			t += 1
+	return maxi(1, t)
+
+
+## quanti incantesimi si possono tenere pronti: 2, il terzo dal livello 10
+func slot_count() -> int:
+	return 3 if lv >= SLOT3_LV and not main.run_mode and not main.testing else 2
+
+
+## dal livello 10 la terza casella: se e' vuota ci va la prima magia conosciuta che non e' gia' equipaggiata
+func ensure_slot3() -> void:
+	while spells.size() < 3:
+		spells.append("")
+	while spell_cd.size() < 3:
+		spell_cd.append(0.0)
+	if lv < SLOT3_LV or str(spells[2]) != "":
+		return
+	for k in known:
+		if not spells.has(k):
+			spells[2] = k
+			return
+
+
+const SLOT3_LV := 10
+
+
 func cast(slot: int) -> void:
 	if Cargo.refuses(main, "spell1"):
 		return
 	if not forced_w.is_empty():
 		main.say("SENZA BASTONE NIENTE INCANTESIMI")
+		return
+	if slot >= slot_count():
 		return
 	var id: String = spells[slot]
 	if id == "" or spell_cd[slot] > 0.0 or drink_t > 0.0 or dash_t > 0.0 or heavy_t > 0.0:
@@ -916,8 +965,9 @@ func cast(slot: int) -> void:
 	if mana < float(sd["cost"]):
 		main.say("MANA INSUFFICIENTE")
 		return
+	var gr := stier()
 	mana -= float(sd["cost"])
-	spell_cd[slot] = float(sd["cd"])
+	spell_cd[slot] = float(sd["cd"]) * (1.0 - 0.04 * float(gr - 1))
 	cast_t = 0.3
 	var sp := spell_pow()
 	var aim := face
@@ -927,62 +977,120 @@ func cast(slot: int) -> void:
 		face = aim
 	match id:
 		"dardo":
-			main.spawn_parrow(position + Vector2(0, -6), aim, 210.0, bd() * 2.0 * sp, 0.9, 3, Color(0.7, 0.4, 1.0), {}, 0.0, true, true)
+			# grado 2: due dardi, 4: tre; ogni grado fa passare il dardo attraverso un nemico in piu'
+			var nd := 1 + (1 if gr >= 2 else 0) + (1 if gr >= 4 else 0)
+			for k in nd:
+				var off := (float(k) - float(nd - 1) * 0.5) * 0.22
+				main.spawn_parrow(position + Vector2(0, -6), aim.rotated(off), 210.0, bd() * 2.0 * sp * (1.0 if nd == 1 else 0.8), 0.9, 2 + gr, Color(0.7, 0.4, 1.0), {}, 0.0, true, true)
 			main.snd2("incantesimo_dardo", "swing")
 		"nova":
-			for e in main.enemies.duplicate():
-				if e.position.distance_to(position) < 58.0 + e.radius:
-					e.hurt(bd() * 2.2 * sp, (e.position - position).normalized(), 130.0, false)
-					e.apply_status("burn", 3.0, bd() * 0.25 * sp)
-			main.light_break(position, 58.0, 5)
-			main.burst(position, Color(1.0, 0.5, 0.15), 50, 95.0, 0.6)
-			shock(position, 60, Color(1.0, 0.55, 0.2))
-			shock(position, 40, Color(1.0, 0.85, 0.4))
+			# il raggio cresce; dal grado 3 l'esplosione si ripete (onde), dal 5 sono tre
+			var rad := 58.0 + 7.0 * float(gr - 1)
+			_nova(rad, 1.0, gr)
 			main.shake(3.0)
 			main.snd2("incantesimo_nova", "slam")
+			for w in (0 if gr < 3 else (1 if gr < 5 else 2)):
+				var ww: int = w
+				main.get_tree().create_timer(0.45 * float(ww + 1)).timeout.connect(func() -> void:
+					if is_instance_valid(self) and main.state == "play":
+						_nova(rad * (1.0 + 0.12 * float(ww + 1)), 0.55, gr)
+						main.snd2("incantesimo_nova", "slam"))
 		"fulmine":
+			# il primo colpo va al nemico piu' vicino, poi l'arco salta di nemico in nemico: 1 + (grado) salti,
+			# il danno cala un poco a ogni salto; dal grado 3 stordisce, dal 5 la portata e' lunga
 			var list: Array = main.enemies.duplicate()
 			list.sort_custom(func(a, b): return a.position.distance_to(position) < b.position.distance_to(position))
-			var n := 0
 			var lightning_level := int(run_w.get("catena", 0))
-			var targets := maxi(1, lightning_level)
-			for e in list:
-				if e.position.distance_to(position) > 150.0:
+			var targets: int = maxi(1, lightning_level) + int([0, 1, 2, 3, 5][gr - 1])
+			var reach := 150.0 + 12.0 * float(gr - 1)
+			var hit: Array = []
+			var from := position
+			var n := 0
+			var mult := 1.0
+			while n < targets:
+				var best: Enemy = null
+				var bd2 := INF
+				var maxd := reach if n == 0 else 85.0 + 8.0 * float(gr)
+				for e in list:
+					if e in hit or not is_instance_valid(e) or not e.awake or e.dying:
+						continue
+					var d2: float = e.position.distance_squared_to(from)
+					if d2 < bd2 and d2 <= maxd * maxd:
+						bd2 = d2
+						best = e
+				if best == null:
 					break
-				main.add_bolt(position + Vector2(0, -6), e.position + Vector2(0, -8))
-				e.hurt(bd() * 1.8 * sp, (e.position - position).normalized(), 60.0, false)
+				main.add_bolt(from + Vector2(0, -6), best.position + Vector2(0, -8))
+				best.hurt(bd() * 1.8 * sp * mult, (best.position - from).normalized(), 60.0, false)
+				if gr >= 3:
+					best.stun = maxf(best.stun, 0.35 + 0.1 * float(gr - 3))
+				hit.append(best)
+				from = best.position
+				mult *= 0.88
 				n += 1
-				if n >= targets:
-					break
 			main.snd2("incantesimo_fulmine", "roar" if n > 0 else "swing")
 		"gelo":
+			# cono piu' lungo e largo; dal grado 3 congela (stordisce) per un attimo, dal 5 colpisce anche dietro
+			var rng_g := 72.0 + 9.0 * float(gr - 1)
+			var wide := 0.7 + 0.1 * float(gr - 1)
 			for e in main.enemies.duplicate():
 				var v: Vector2 = e.position - position
-				if v.length() < 72.0 and abs(angle_difference(aim.angle(), v.angle())) < 0.7:
+				if v.length() < rng_g and (abs(angle_difference(aim.angle(), v.angle())) < wide or (gr >= 5 and v.length() < 40.0)):
 					e.hurt(bd() * 1.2 * sp, v.normalized(), 40.0, false)
-					e.apply_status("slow", 3.5, 0.0)
+					e.apply_status("slow", 3.5 + 0.5 * float(gr - 1), 0.0)
+					if gr >= 3:
+						e.stun = maxf(e.stun, 0.5 + 0.15 * float(gr - 3))
 			main.light_break(position + aim * 36.0, 30.0, 3)
-			main.burst(position + aim * 36.0, Color(0.6, 0.9, 1.0), 30, 60.0, 0.5)
-			shock(position + aim * 36.0, 30, Color(0.6, 0.9, 1.0))
+			main.burst(position + aim * 36.0, Color(0.6, 0.9, 1.0), 30 + 8 * gr, 60.0 + 10.0 * gr, 0.5)
+			shock(position + aim * 36.0, 30 + 4 * gr, Color(0.6, 0.9, 1.0))
 			main.snd2("incantesimo_gelo", "swing")
 		"cura":
+			# piu' cura e piu' cura agli alleati; dal grado 3 lascia uno scudo breve, dal 5 rinfresca la stamina
 			for al in main.allies:
-				al.heal(0.3)
-			hp = min(max_hp, hp + max_hp * 0.24 * (0.8 + 0.2 * sp) * (1.0 + 0.03 * a("fed")))
+				al.heal(0.3 + 0.06 * float(gr - 1))
+			hp = min(max_hp, hp + max_hp * (0.24 + 0.04 * float(gr - 1)) * (0.8 + 0.2 * sp) * (1.0 + 0.03 * a("fed")))
+			if gr >= 3:
+				shield = maxf(shield, 10.0 * float(gr - 2))
+				shield_t = maxf(shield_t, 6.0)
+			if gr >= 5:
+				st = max_st
 			main.burst(position, Color(0.4, 1.0, 0.5), 24, 40.0, 0.6)
 			main.popup(position + Vector2(0, -16), "+", Color(0.4, 1.0, 0.5))
 			main.snd2("incantesimo_cura", "drink")
 		"rigenera":
-			regen_t = 8.0
-			regen_rate = max_hp * 0.2 * (0.8 + 0.2 * sp) * (1.0 + 0.03 * a("fed")) / 8.0
+			# dura di piu' e, dal grado 3, rigenera anche mana
+			regen_t = 8.0 + 1.5 * float(gr - 1)
+			regen_rate = max_hp * (0.2 + 0.03 * float(gr - 1)) * (0.8 + 0.2 * sp) * (1.0 + 0.03 * a("fed")) / 8.0
+			if gr >= 3:
+				mana = min(max_mana, mana + 6.0 * float(gr - 2))
 			main.burst(position, Color(0.4, 1.0, 0.5), 16, 30.0, 0.5)
 			main.snd2("incantesimo_rigenera", "drink")
 		"scudo":
-			shield = 30.0 * sp * (1.0 + 0.03 * a("fed")) + 2.0 * lv
-			shield_t = 10.0
+			# piu' forte e piu' lungo; dal grado 3 la cupola respinge i vicini, dal 5 e' doppia
+			shield = (30.0 * sp * (1.0 + 0.03 * a("fed")) + 2.0 * lv) * (1.0 + 0.25 * float(gr - 1))
+			shield_t = 10.0 + 2.0 * float(gr - 1)
+			if gr >= 3:
+				for e in main.enemies.duplicate():
+					if e.position.distance_to(position) < 48.0 + 6.0 * float(gr):
+						e.kb = (e.position - position).normalized() * (110.0 + 20.0 * float(gr))
+				shock(position, 44 + 4 * gr, Color(0.7, 0.9, 1.0))
 			main.burst(position, Color(0.7, 0.9, 1.0), 20, 40.0, 0.5)
 			main.snd2("incantesimo_scudo", "bonfire")
 
+
+## un'onda della Nova di fuoco: danno e fuoco ai vicini, con scoppio e onde d'urto
+func _nova(rad: float, mult: float, gr: int) -> void:
+	for e in main.enemies.duplicate():
+		if is_instance_valid(e) and e.position.distance_to(position) < rad + e.radius:
+			e.hurt(bd() * 2.2 * spell_pow() * mult, (e.position - position).normalized(), 130.0 * mult, false)
+			e.apply_status("burn", 3.0 + 0.5 * float(gr - 1), bd() * 0.25 * spell_pow())
+	main.light_break(position, rad, 5)
+	if main.skin is W3DSkin and (main.skin as W3DSkin).active:
+		(main.skin as W3DSkin).nova_fx(position, rad * (0.75 + 0.25 * mult), gr)
+		return
+	main.burst(position, Color(1.0, 0.5, 0.15), int(50.0 * mult) + 6 * gr, 95.0, 0.6)
+	shock(position, int(rad) + 2, Color(1.0, 0.55, 0.2))
+	shock(position, int(rad * 0.7), Color(1.0, 0.85, 0.4))
 
 ## onda d'urto in pixel art degli incantesimi
 func shock(pos: Vector2, r: int, c: Color) -> void:
@@ -1074,6 +1182,13 @@ func hurt(d: float, dir: Vector2, slow := 0.0) -> void:
 		return
 	if slow > 0.0:
 		slow_t = max(slow_t, slow)
+	if pietra_cd <= 0.0 and bool(main.persist.get("pelle_di_pietra", false)):
+		pietra_cd = PIETRA_OGNI
+		inv = 0.8
+		main.snd("hit")
+		main.popup(position + Vector2(0, -16), "PIETRA", Color(0.8, 0.82, 0.86))
+		main.burst(position, Color(0.55, 0.56, 0.6), 16, 60.0, 0.6)
+		return
 	main.chain_break()
 	if boost:
 		d *= 0.08
@@ -1124,6 +1239,13 @@ func dot(d: float, slow := 0.0) -> void:
 	flash = 0.06
 	if slow > 0.0:
 		slow_t = max(slow_t, slow)
+	if pietra_cd <= 0.0 and bool(main.persist.get("pelle_di_pietra", false)):
+		pietra_cd = PIETRA_OGNI
+		inv = 0.8
+		main.snd("hit")
+		main.popup(position + Vector2(0, -16), "PIETRA", Color(0.8, 0.82, 0.86))
+		main.burst(position, Color(0.55, 0.56, 0.6), 16, 60.0, 0.6)
+		return
 	if d > 0.0:
 		main.popup(position + Vector2(0, -16), "-%d" % int(round(d)), Color(0.5, 1.0, 0.4))
 	if hp <= 0.0:

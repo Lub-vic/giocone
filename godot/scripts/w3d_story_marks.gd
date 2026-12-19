@@ -1,14 +1,13 @@
 class_name W3DStoryMarks
 extends RefCounted
-## I segni della storia nel mondo 3D: terra bruciata delle tracce, il fratello scomparso, l'incendio al fienile, l'UFO
-## sospeso sulla radura, il quadrante che vi resta e il primo oggetto del futuro in piazza. Nessuna scritta.
+## I segni della storia nel mondo 3D: terra bruciata delle tracce, il fratello scomparso, l'incendio al fienile,
+## il quadrante che resta nella radura e il primo oggetto del futuro in piazza. Nessuna scritta.
 
 var sk: W3DSkin
 var root: Node3D
 var nodes := {}          # id -> Node3D
 var mat: ShaderMaterial
 var far_mat: ShaderMaterial
-var sky_mat: ShaderMaterial      # l'ufo sospeso: ne' piegato dalla curvatura ne' dissolto dalla distanza, cosi' si vede appena entra in vista
 var t := 0.0
 
 
@@ -18,8 +17,7 @@ func setup(skin: W3DSkin) -> void:
 	root.name = "SegniStoria"
 	sk.vp.add_child(root)
 	mat = sk.mat_prop.duplicate() as ShaderMaterial
-	far_mat = sk.mat_prop.duplicate() as ShaderMaterial      # l'ufo si deve vedere da lontano
-	sky_mat = sk.mat_prop.duplicate() as ShaderMaterial
+	far_mat = sk.mat_prop.duplicate() as ShaderMaterial      # i segni luminosi si devono vedere da lontano
 	_follow_world()
 
 
@@ -31,15 +29,9 @@ func _follow_world() -> void:
 		if value != null:
 			mat.set_shader_parameter(key, value)
 			far_mat.set_shader_parameter(key, value)
-			sky_mat.set_shader_parameter(key, value)
 	# cio' che deve farsi notare resta piu' chiaro del resto
 	far_mat.set_shader_parameter("boost", 1.1)
 	far_mat.set_shader_parameter("floor_min", 0.75)
-	sky_mat.set_shader_parameter("boost", 1.25)
-	sky_mat.set_shader_parameter("floor_min", 0.85)
-	sky_mat.set_shader_parameter("curve", 0.0)
-	sky_mat.set_shader_parameter("fade_a", 400.0)
-	sky_mat.set_shader_parameter("fade_b", 420.0)
 
 
 ## cio' che deve esserci adesso: id -> [genere, posizione in celle]
@@ -56,12 +48,18 @@ func _wanted(m) -> Dictionary:
 		var c := Vector2(float(spot[0]) + 0.5, float(spot[1]) + 0.5)
 		if Story.is_done(m, "radura_done"):
 			out["quadrante"] = ["quadrante", c]
-		elif Missions.stage(m).get("id", "") == "radura" and StoryClock.on(m) and not Missions.radura_waiting(m):
-			out["ufo"] = ["ufo", c]
 	# i primi resti dell'invasione: un carro rovesciato sulla strada verso il villaggio (resta per sempre)
 	var wreck := _cart_cell(m)
 	if wreck.x >= 0.0:
 		out["carro_rov"] = ["carro_rovesciato", wreck]
+	# la meta appena raggiunta: cerchio e fascio di luce per qualche secondo
+	for id in StoryBeats.flash.keys():
+		var f: Array = StoryBeats.flash[id]
+		if Time.get_ticks_msec() > int(f[1]):
+			StoryBeats.flash.erase(id)
+			continue
+		var c: Array = f[0]
+		out["esito_" + str(id)] = ["esito", Vector2(float(c[0]) + 0.5, float(c[1]) + 0.5)]
 	Campaign.marks(m, out)
 	if bool(m.persist.get("futuro_in_piazza", false)):
 		out["cabina"] = ["cabina", Vector2((m.SEEDS[0] as Vector2i) + Vector2i(-6, 4)) + Vector2(0.5, 0.5)]
@@ -106,11 +104,7 @@ func update(m, dt: float) -> void:
 			root.add_child(nodes[id])
 		var n: Node3D = nodes[id]
 		n.position = Vector3(cell.x, 0.0, cell.y)      # la vista lavora in celle di gioco
-		if kind == "ufo":
-			var ship: Node3D = n.get_node("nave")
-			ship.position.y = 4.2 + sin(t * 1.4) * 0.3
-			ship.rotation.y = t * 0.8
-		elif kind == "fuoco":
+		if kind == "fuoco":
 			_burn(m, n, cell)
 
 
@@ -159,7 +153,14 @@ func _rope(m) -> void:
 			var y := z.cross(x)
 			o.box(Transform3D(Basis(x, y, z), (at + prev) * 0.5), Vector3(d.length() * 1.05, 0.09, 0.09), rope_col, 0.05)
 		prev = at
-	o.box(Transform3D(Basis(Vector3.UP, k * 20.0), head), Vector3(0.3, 0.3, 0.3), Color(0.16, 0.16, 0.2), 0.1)      # l'uncino
+	# l'uncino e' quello di tutto il gioco, piu' grande perche' si veda dall'alto
+	var volo := (head - hand).normalized() if head.distance_to(hand) > 0.05 else Vector3.UP
+	var lato := volo.cross(Vector3.UP)
+	lato = lato.normalized() if lato.length() > 0.05 else Vector3.RIGHT
+	var giro := Basis(lato, volo, lato.cross(volo))
+	if throw_k < 1.0:
+		giro = Basis(volo, k * 30.0) * giro      # in volo gira su se stesso
+	RampinoUncino.disegna(o, Transform3D(giro.scaled_local(Vector3.ONE * 2.2), head))
 	rope_node.mesh = o.mesh()
 
 
@@ -230,6 +231,15 @@ func _make(kind: String) -> Node3D:
 			if kind == "quadrante":      # le lancette ferme
 				o.box(Transform3D(Basis(Vector3.UP, 0.6), Vector3(1.4, 0.36, -0.9)), Vector3(3.6, 0.1, 0.3), Color(0.6, 0.9, 1.0, 0.25), 0.05, 8)
 				o.box(Transform3D(Basis(Vector3.UP, 2.4), Vector3(-0.8, 0.36, -0.7)), Vector3(2.3, 0.1, 0.34), Color(0.6, 0.9, 1.0, 0.25), 0.05, 8)
+		"esito":
+			o.cyl(Transform3D(Basis.IDENTITY, Vector3(0, 0.24, 0)), 3.6, 3.6, 0.03, 24, Color(0.5, 1.0, 0.85, 0.3), 0.1)
+			o.cyl(Transform3D(Basis.IDENTITY, Vector3(0, 0.26, 0)), 2.6, 2.6, 0.03, 24, Color(0.03, 0.05, 0.05), 0.1)
+			for i in 24:
+				var a3 := TAU * i / 24.0
+				o.box(Transform3D(Basis(Vector3.UP, -a3), Vector3(cos(a3) * 3.6, 0.4, sin(a3) * 3.6)), Vector3(0.9, 0.15, 0.3), Color(0.6, 1.0, 0.9, 0.3), 0.1, 8)
+			for i in 6:
+				var a4 := TAU * i / 6.0
+				o.cyl(Transform3D(Basis.IDENTITY, Vector3(cos(a4) * 1.4, 0.1, sin(a4) * 1.4)), 0.2, 0.08, 9.0, 5, Color(0.6, 1.0, 0.9, 0.16), 0.05, false)
 		"fuoco":
 			# terra annerita e assi crollate ai piedi della parete
 			o.cyl(Transform3D(Basis.IDENTITY, Vector3(0, 0.2, 0)), 2.0, 2.0, 0.03, 14, Color(0.03, 0.02, 0.02), 0.2)
@@ -259,13 +269,6 @@ func _make(kind: String) -> Node3D:
 			light.position = Vector3(0, 1.8, 0.8)
 			n.add_child(light)
 			n.add_child(sk._make_smoke(Vector3(0, 2.4, -0.3)))
-		"ufo":
-			var ship := Node3D.new()
-			ship.name = "nave"
-			n.add_child(ship)
-			_mesh(ship, W3DCine.ufo_mesh(), sky_mat).scale = Vector3.ONE * 0.8
-			for i in 10:      # la colonna di luce che lo fa trovare
-				o.cyl(Transform3D(Basis.IDENTITY, Vector3(cos(TAU * i / 10.0) * 1.6, 0.1, sin(TAU * i / 10.0) * 1.6)), 0.1, 0.05, 3.6, 4, Color(0.5, 0.88, 1.0, 0.12), 0.05, false)
 		"carro_rovesciato":
 			_overturned_cart(n, r)
 		"cabina":
@@ -284,5 +287,5 @@ func _make(kind: String) -> Node3D:
 				var a2 := TAU * i / 6.0
 				o.cyl(Transform3D(Basis.IDENTITY, Vector3(cos(a2) * 1.2, 0.1, sin(a2) * 1.2)), 0.11, 0.04, 5.0, 4, Color(1.0, 0.86, 0.4, 0.12), 0.05, false)
 	if o.v.size() > 0:
-		_mesh(n, o.mesh(), sky_mat if kind == "ufo" else far_mat if kind in ["quadrante", "fuoco", "carro", "reperto"] else mat)
+		_mesh(n, o.mesh(), far_mat if kind in ["quadrante", "fuoco", "carro", "reperto", "esito"] else mat)
 	return n

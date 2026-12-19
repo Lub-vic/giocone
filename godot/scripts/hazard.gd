@@ -11,6 +11,8 @@ var dmg := 10.0
 var tick := 0.0
 var col := Color(1.0, 0.3, 0.2)
 var slow := 0.0
+var forma := 0          # 0 pentacolo; 1 disco rosso; 2 scia rossa fino a "punta" (gli avvisi della Cosa)
+var punta := Vector2.ZERO
 var t := 0.0
 var tick_t := 0.0
 var fired := false
@@ -71,11 +73,14 @@ func _process(dt: float) -> void:
 
 func _check() -> void:
 	var p: Player = main.player
-	if p.position.distance_to(position) < radius + 3.0:
+	var vicino := position
+	if forma == 2:
+		vicino = Geometry2D.get_closest_point_to_segment(p.position, position, punta)
+	if p.position.distance_to(vicino) < radius + 3.0:
 		if tick > 0.0:
 			p.dot(dmg, slow)
 		else:
-			p.hurt(dmg, (p.position - position).normalized(), slow)
+			p.hurt(dmg, (p.position - vicino).normalized(), slow)
 
 
 func _draw() -> void:

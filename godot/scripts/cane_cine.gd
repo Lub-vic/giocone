@@ -433,6 +433,9 @@ func _chiudi() -> void:
 		return
 	fase = "fine"
 	var sk: W3DSkin = gm.skin
+	if str(Story.flags(gm).get(FLAG, "")) == "salvato":
+		var dove := ($Husky as Node3D).global_position
+		CaneAlleato.dopo_la_scena(gm, Vector2(dove.x, dove.z) * 16.0)      # da qui segue Kilgore (cane_alleato.gd)
 	sk.curve = _prima["curve"]
 	gm.day_t = _prima["ora"]
 	gm.set_weather(_prima["meteo"])

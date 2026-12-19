@@ -328,7 +328,7 @@ static func _loop(st: AudioStream) -> void:
 ## Il passaggio da un brano all'altro NON e' una dissolvenza: il brano in corso finisce il suo giro e il nuovo parte nello stesso
 ## istante, senza tagli (un'unica colonna sonora continua). Fanno eccezione i cambi urgenti (morte, titolo, vittoria, fine,
 ## silenzio, cutscene): quelli sono una dissolvenza veloce. Un brano resta almeno MUS_HOLD_MIN secondi.
-const URGENTI := ["titolo", "morte", "vittoria", "fine", "freevillage"]
+const URGENTI := ["titolo", "morte", "vittoria", "fine", "freevillage", "radura"]
 
 
 func musica(chain: Array, force := false) -> void:

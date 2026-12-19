@@ -14,6 +14,8 @@ static var _templates: Array = []
 static var _segments: Array = []
 static var _words: Array = []        # parole singole (direzioni, anime...) tradotte ovunque compaiano in un testo composto
 static var _inner: Array = []        # modelli con segnaposto cercati anche DENTRO un testo piu' lungo
+static var _short: Array = []        # frasi brevi (4-7 lettere: ACCETTO, GUARDIA...) cercate come parole intere dentro un testo composto
+static var _cache := {}              # testo italiano -> inglese gia' calcolato (si svuota cambiando lingua)
 
 
 static func initialize() -> void:
@@ -37,6 +39,10 @@ static func initialize() -> void:
 		var target := str(exact[source])
 		_translation.add_message(source, target)
 		# Frammenti lunghi aiutano i testi composti da piu' parti.
+		if source.length() >= 4 and source.length() < 8 and not source.contains("%") and source != target and source == source.to_upper():
+			var rs := RegEx.new()
+			rs.compile("(?<![A-Za-zÀ-ÿ'])" + _regex_escape(source) + "(?![A-Za-zÀ-ÿ])")
+			_short.append({"source": source, "target": target, "regex": rs})
 		if source.length() >= 8 and not source.contains("%"):
 			_segments.append(source)
 	TranslationServer.add_translation(_translation)
@@ -44,6 +50,7 @@ static func initialize() -> void:
 	for source: String in templates.keys():
 		_templates.append({"source": source, "target": str(templates[source]), "regex": _template_regex(source)})
 	_segments.sort_custom(func(a: String, b: String): return a.length() > b.length())
+	_short.sort_custom(func(a, b): return str(a["source"]).length() > str(b["source"]).length())
 	# prima i modelli piu' precisi: "IN BORSA: %s" non deve mangiarsi "IN BORSA: %s   (I PER INDOSSARE)"
 	_templates.sort_custom(func(a, b): return str(a["source"]).length() > str(b["source"]).length())
 	var words: Dictionary = data.get("words", {})
@@ -56,7 +63,7 @@ static func initialize() -> void:
 		var lit := str(row["source"])
 		for ph in ["%s", "%d", "%f", "%i", "%x"]:
 			lit = lit.replace(ph, "")
-		if lit.strip_edges().length() >= 8:
+		if lit.strip_edges().length() >= 6:
 			row["inner"] = _template_regex(str(row["source"]), false)
 			_inner.append(row)
 
@@ -64,6 +71,7 @@ static func initialize() -> void:
 static func set_language(lang: String) -> void:
 	initialize()
 	var code := EN if lang == EN else IT
+	_cache.clear()
 	TranslationServer.set_locale(code)
 
 
@@ -76,6 +84,15 @@ static func language_name() -> String:
 
 
 static func t(source: String) -> String:
+	if language() == EN and _cache.has(source):
+		return _cache[source]
+	var res := _t(source)
+	if language() == EN and _cache.size() < 20000:
+		_cache[source] = res
+	return res
+
+
+static func _t(source: String) -> String:
 	if source == "":
 		return source
 	if language() != EN:
@@ -87,8 +104,12 @@ static func t(source: String) -> String:
 		var regex: RegEx = row["regex"]
 		var found := regex.search(source)
 		if found != null:
-			var formatted := _fill_placeholders(str(row["target"]), found.get_strings().slice(1))
-			return _translate_segments(formatted)
+			# si traducono i valori inseriti nei segnaposto, non il testo inglese gia' pronto: la sostituzione per parole
+			# (MODIFICA -> MODIFICATION) su "MODIFICATIONS MADE" lo rendeva "MODIFICATIONTIONS MADE"
+			var vals := PackedStringArray()
+			for v: String in found.get_strings().slice(1):
+				vals.append(_translate_segments(v))
+			return _fill_placeholders(str(row["target"]), vals)
 	return _translate_segments(source)
 
 
@@ -100,6 +121,9 @@ static func _translate_segments(source: String) -> String:
 			var translated := TranslationServer.translate(segment)
 			if translated != segment:
 				out = out.replace(segment, translated)
+	for row: Dictionary in _short:
+		if out.contains(str(row["source"])):
+			out = (row["regex"] as RegEx).sub(out, str(row["target"]), true)
 	for row: Dictionary in _inner:
 		var rr: RegEx = row["inner"]
 		var guard := 0

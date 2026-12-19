@@ -472,7 +472,7 @@ static func _clearing(m) -> void:
 	await frames(m, 3)
 	var sk: W3DSkin = m.skin
 	await go(m, m.cell_pos(spot + Vector2i(0, 9)), 240)
-	check(shown(sk, "ufo"), "con i requisiti l'UFO resta sospeso sulla radura")
+	check(not shown(sk, "ufo"), "con i requisiti non c'e' un ufo fermo: arriva con la cutscene")
 	m.get_viewport().get_texture().get_image().save_png("user://missione_ufo_sospeso.png")
 	m.player.chrono = 0.0
 	m.player.position = m.cell_pos(spot)

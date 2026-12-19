@@ -86,6 +86,8 @@ static func run(m) -> void:
 	var total := Campaign.list().size()
 	check(Campaign.on(m) and total > 20, "gli atti cominciano dopo la campana: %d tappe" % total)
 	for i in total:
+		if bool(Campaign.list()[i].get("salta", false)):
+			continue
 		var s := Campaign.step(m)
 		if s.is_empty():
 			break
@@ -146,7 +148,7 @@ static func run(m) -> void:
 				check(Campaign.index(m) == i + 1, id + ": abbattuti i custodi, si chiude")
 			"volo":
 				await _flight(m, s, i)
-		if Campaign.index(m) != i + 1:
+		if Campaign.index(m) != Campaign.after(i):
 			check(false, id + ": FERMA, la forzo per continuare la prova")
 			m.ufo_stop()
 			Campaign.complete(m)
@@ -401,18 +403,52 @@ static func _blocked_road(m, route: Array) -> Array:
 		await frames(m, 2)
 		var ahead: Vector2 = (route[mini(k + 3, route.size() - 1)] - route[maxi(k - 3, 0)]).normalized()
 		var free := false
-		for off: float in [0.0, 1.0, -1.0, 2.0, -2.0, 3.0, -3.0]:
-			var side := Vector2(-ahead.y, ahead.x) * off
-			var ok := true
-			for lon: float in [1.35, 0.0, -1.35]:
-				if not sk.world_free((q + side + ahead * lon) * 16.0, 15.0):
-					ok = false
-			if ok:
-				free = true
+		for attempt in 2:      # il terreno 3D si costruisce poco alla volta: un punto e' bloccato solo se lo resta dopo un'attesa piu' lunga
+			if attempt == 1:
+				await frames(m, 30)
+			for off: float in [0.0, 1.0, -1.0, 2.0, -2.0, 3.0, -3.0]:
+				var side := Vector2(-ahead.y, ahead.x) * off
+				var ok := true
+				for lon: float in [1.35, 0.0, -1.35]:
+					if not sk.world_free((q + side + ahead * lon) * 16.0, 15.0):
+						ok = false
+				if ok:
+					free = true
+					break
+			if free:
 				break
-		if not free:
+		# l'auto dell'inseguimento attraversa tutto cio' che sta entro 1,4 celle dalla strada (CarChase._free_car): qui
+		# conta solo un ostacolo proprio sull'asse, dove nemmeno un tronco stretto lascia passare
+		if not free and not sk.world_free(q * 16.0, 8.0):
 			blocked.append(Vector2i(q))
 	return blocked
+
+
+## dal punto in cui si sale sul carro c'e' una via libera fino alla strada (cerca a larghezza fra celle libere per l'auto)
+static func _reach_road(m, start: Vector2, route: Array) -> int:
+	var sk: W3DSkin = m.skin
+	var from := Vector2i(floori(start.x / 16.0), floori(start.y / 16.0))
+	m.ensure_area(start, 2)
+	await frames(m, 30)
+	var goals := {}
+	for k in mini(8, route.size()):
+		goals[Vector2i(floori((route[k] as Vector2).x), floori((route[k] as Vector2).y))] = true
+	var seen := {from: 0}
+	var queue: Array[Vector2i] = [from]
+	while not queue.is_empty():
+		var c: Vector2i = queue.pop_front()
+		if goals.has(c):
+			return int(seen[c])
+		if int(seen[c]) >= 40:
+			continue
+		for d: Vector2i in [Vector2i(1, 0), Vector2i(-1, 0), Vector2i(0, 1), Vector2i(0, -1), Vector2i(1, 1), Vector2i(-1, 1), Vector2i(1, -1), Vector2i(-1, -1)]:
+			var n := c + d
+			if seen.has(n):
+				continue
+			if goals.has(n) or sk.world_free((Vector2(n) + Vector2(0.5, 0.5)) * 16.0, 12.0):
+				seen[n] = int(seen[c]) + 1
+				queue.append(n)
+	return -1
 
 
 static func _drive(m, s: Dictionary, i: int) -> void:
@@ -427,12 +463,16 @@ static func _drive(m, s: Dictionary, i: int) -> void:
 	if not car is CarTrip:
 		return
 	await frames(m, 20)
+	var car_start: Vector2 = car.start_pos
 	await shot(m, str(s["id"]) + "_guida")
 	# scendere non chiude la tappa
 	Campaign.trip_left(m, car.start_pos)
 	await frames(m, 5)
 	check(m.ufo == null and Campaign.index(m) == i and not Campaign.armed, "scendendo la tappa resta aperta")
 	var route: Array = Campaign.chase_route(m, s["tratte"], c) if s.has("tratte") else Campaign.road_route(m, s["strade"])
+	var steps := await _reach_road(m, car_start, route)
+	print("ATTI    dal carro alla strada: ", steps, " celle (", car_start / 16.0, " -> ", route[0], ")")
+	check(steps >= 0, "%s: dal carro si raggiunge la strada con l'auto" % s["id"])
 	var blocked: Array = await _blocked_road(m, route)
 	if s.has("tratte"):      # i cancelli l'inseguimento li sfonda (lo verifica --inseguimentotest)
 		blocked = blocked.filter(func(q): return not m.gate_cell.values().any(func(g): return Vector2(q - g).length() < 4.0))
@@ -470,7 +510,7 @@ static func _side(m, s: Dictionary, i: int) -> void:
 	m.state = "play"
 	m.side_run_stop(true)
 	await frames(m, 20)
-	check(Campaign.index(m) == i + 1, "in fondo alla via la tappa si chiude")
+	check(Campaign.index(m) == Campaign.after(i), "in fondo alla via la tappa si chiude")
 	if not s.has("tratte"):
 		var pc := Vector2i((m.player.position / 16.0).floor())
 		check(m.biome_at(pc.x, pc.y) == 4, "si resta alla cattedrale (bioma %d)" % m.biome_at(pc.x, pc.y))

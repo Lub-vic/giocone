@@ -112,6 +112,9 @@ static func run(m) -> void:
 	tutto = _check(_cine(sk) == null, "la scena si chiude") and tutto
 	tutto = _check(m.state == "play", "il gioco e' tornato (stato %s)" % m.state) and tutto
 	tutto = _check(str(Story.flags(m).get("cane_vetta", "")) == "salvato", "segnato come salvato") and tutto
+	var dog = CaneAlleato.cane
+	tutto = _check(dog != null and m.allies.has(dog) and dog.position.distance_to(m.player.position) < 12.0 * 16.0, "il cane segue Kilgore nel mondo") and tutto
+	CaneAlleato.reset()
 
 	# colpi vicini: dopo sei si ricomincia dalla mira senza morire
 	Story.flags(m).erase("cane_vetta")

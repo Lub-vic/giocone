@@ -98,8 +98,14 @@ static func run(m) -> void:
 		await frames(m, 1)
 	m.state = "play"
 	m.player.hp = m.player.max_hp
+	if OS.get_cmdline_user_args().has("--sidecasellante"):
+		await Casellante.scatti(m)
+		return
 	if OS.get_cmdline_user_args().has("--sidegargoyle"):
 		await GargoyleAnteprima.scatti(m)
+		return
+	if OS.get_cmdline_user_args().has("--sidesegni"):
+		await ViaSegni.scatti(m)
 		return
 	if OS.get_cmdline_user_args().has("--lineup"):
 		await _lineup(m)

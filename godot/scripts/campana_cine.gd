@@ -18,15 +18,34 @@ var gm                       # Main (nullo nell'editor)
 var fine := Callable()
 var _t := 0.0
 var _prima := {}
+const ATTESA_MAX_MS := 2000      # al nero non piu' di cosi': il paesaggio lontano finisce di costruirsi durante la scena
 var _pronta := false
+var _gia_pronto := false     # il paesaggio era gia' costruito quando la scena e' partita
+
+
+## dove sorge la torre, in celle (senza l'arena: dove si trova l'eroe)
+static func centro_torre(m) -> Vector2:
+	for a in m.arenas:
+		if a["def"]["id"] == "a_vil":
+			return (a["pos"] as Vector2) / 16.0 + CENTRO
+	return m.player.position / 16.0
+
+
+## chiamata mentre si va alla campana: il paesaggio fino all'orizzonte si costruisce un po' per volta, cosi' quando la
+## scena parte c'e' gia' e il gioco non si ferma
+static func prepara(m) -> void:
+	var sk: W3DSkin = m.skin
+	if sk.vasto.z > 0.0 or m.area != "world" or not sk.world_on:
+		return
+	var at := centro_torre(m)
+	m.ensure_area(at * 16.0, 3)
+	var c := at - sk.world_off
+	sk.vasto = Vector3(c.x, c.y, VISTA + 55.0)
 
 
 static func play(m, done: Callable) -> CampanaCine:
 	var sk: W3DSkin = m.skin
-	var at: Vector2 = m.player.position / 16.0
-	for a in m.arenas:
-		if a["def"]["id"] == "a_vil":
-			at = (a["pos"] as Vector2) / 16.0 + CENTRO
+	var at := centro_torre(m)
 	var c: CampanaCine = (load(SCENA) as PackedScene).instantiate()
 	c.gm = m
 	c.fine = done
@@ -41,6 +60,8 @@ static func play(m, done: Callable) -> CampanaCine:
 	m.set_weather("")
 	m.weather_t = 9999.0
 	sk.curve = 0.0
+	# pronto = si stava costruendo in anticipo e i blocchi ci sono quasi tutti (i rifacimenti in coda non contano)
+	c._gia_pronto = sk.vasto.z > 0.0 and sk.chunks.size() >= int(PI * sk.vasto.z * sk.vasto.z / (W3D.CHS * W3D.CHS) * 0.9)
 	sk.vp.add_child(c)
 	return c
 
@@ -64,11 +85,17 @@ func _ready() -> void:
 	for i in 3:
 		await get_tree().process_frame
 	gm.ensure_area(gm.player.position, 3)
-	sk.fade_a = VISTA
-	var qui: Vector2 = sk.pos
-	sk.pos = gm.player.position / 16.0 - sk.world_off      # il caricamento ragiona in coordinate del mondo 3D
-	sk._stream(true)
-	sk.pos = qui
+	# niente costruzioni in un colpo solo (fermavano il gioco): se ci si e' arrivati camminando il paesaggio c'e' gia'
+	# (vedi prepara) e si parte subito; altrimenti si aspetta dietro al nero, un po' per fotogramma
+	if not _gia_pronto:
+		sk.job_boost = true
+		var inizio := Time.get_ticks_msec()
+		for i in 8:
+			await get_tree().process_frame
+		while not sk.jobs.is_empty() and Time.get_ticks_msec() - inizio < ATTESA_MAX_MS:
+			await get_tree().process_frame
+		# la scena parte con il paesaggio vicino; il resto arriva nei fotogrammi (budget normale del paesaggio preparato)
+		sk.job_boost = false
 	_pronta = true
 	($Quota/Camera as Camera3D).make_current()
 	regia.play("finale")
@@ -122,6 +149,8 @@ func _chiudi() -> void:
 	if gm == null or is_queued_for_deletion():
 		return
 	var sk: W3DSkin = gm.skin
+	sk.vasto = Vector3.ZERO
+	sk.job_boost = false
 	_mondo(true, true)
 	gm.player.position = _prima["pos"]
 	gm.day_t = _prima["ora"]

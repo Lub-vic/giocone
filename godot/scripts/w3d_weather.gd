@@ -29,7 +29,19 @@ const BIO_HAZE := [Color(0.55, 0.57, 0.66), Color(0.46, 0.56, 0.78), Color(0.47,
 # Ogni riga: sole, luce diffusa, contrasto, esposizione, alone dell'eroe
 const CUPO := [[1.0, 1.0, 1.0, 1.0, 1.0], [2.4, 0.4, 1.3, 1.0, 0.45], [3.4, 0.18, 1.55, 0.95, 0.22]]
 const CUPO_NOMI := ["COM'ERA PRIMA", "MEDIO (NORMALE)", "FORTE"]
-var cupo := 1
+# il livello vale per tutto il gioco (mondo, scorrimento, boss, torre, dungeon, prigione): statico, letto dagli argomenti una volta
+static var cupo := 2                  # 17 dic: il gioco parte sul livello FORTE
+static var _cupo_args := false
+
+
+static func livello() -> int:
+	if not _cupo_args:
+		_cupo_args = true
+		var args := OS.get_cmdline_user_args()
+		var ic := args.find("--cupo")
+		if ic >= 0 and ic + 1 < args.size():
+			cupo = clampi(int(args[ic + 1]), 0, CUPO.size() - 1)
+	return cupo
 const WISPS := 46
 const WISP_AREA := Vector2(52.0, 40.0)             # riquadro attorno a cio' che si guarda; chi esce rientra dall'altra parte
 
@@ -57,6 +69,7 @@ var thunder_t := -1.0
 var hush := 0.0                # la palude del duello porta la sua pioggia: quella del mondo sfuma
 var rain_snd: AudioStreamPlayer
 var thunder_snd: AudioStreamPlayer
+var thunders: Array = []      # i campioni audio/meteo/tuono_1, tuono_2...: a ogni fulmine uno a caso
 var using_sky := false
 var daylight := 0.0            # 0 notte fonda, 1 mezzogiorno
 var twilight := 0.0            # quanto si e' all'alba o al tramonto
@@ -69,10 +82,7 @@ var rng := RandomNumberGenerator.new()
 
 
 func setup(skin) -> void:
-	var args := OS.get_cmdline_user_args()
-	var ic := args.find("--cupo")
-	if ic >= 0 and ic + 1 < args.size():
-		cupo = clampi(int(args[ic + 1]), 0, CUPO.size() - 1)
+	livello()
 	sk = skin
 	gm = skin.gm
 	rng.randomize()
@@ -96,8 +106,15 @@ func setup(skin) -> void:
 	flake.size = Vector3(0.085, 0.085, 0.085)
 	snow = _particles(flake, _flat(Color(0.93, 0.96, 1.0, 0.9)), 900, 6.0, Vector3(22.0, 3.0, 18.0), Vector3(0.28, -1.0, 0.14), 28.0, 1.5, 2.8)
 	_make_wisps()
-	rain_snd = _sound("res://audio/meteo/pioggia.wav", -60.0)
-	thunder_snd = _sound("res://audio/meteo/tuono.wav", -6.0 + _db_meteo("tuono"))
+	rain_snd = _sound(_meteo_file("pioggia"), -60.0)
+	if rain_snd.stream is AudioStreamMP3 or rain_snd.stream is AudioStreamOggVorbis:
+		rain_snd.stream.loop = true
+	thunder_snd = _sound(_meteo_file("tuono_1"), -6.0 + _db_meteo("tuono"))
+	thunder_snd.max_polyphony = 3      # un tuono lungo non viene troncato dal successivo
+	for i in range(1, 10):
+		var p := _meteo_file("tuono_%d" % i)
+		if p != "":
+			thunders.append(load(p))
 
 
 func _flat(col: Color) -> StandardMaterial3D:
@@ -147,6 +164,15 @@ static func _db_meteo(nome: String) -> float:
 			if j is Dictionary and (j as Dictionary).get("meteo") is Dictionary:
 				_volumi_meteo = (j as Dictionary)["meteo"]
 	return float(_volumi_meteo.get(nome, 0.0))
+
+
+## audio/meteo/<nome>.(ogg|mp3|wav): il primo che c'e', oppure ""
+static func _meteo_file(nome: String) -> String:
+	for e in ["ogg", "mp3", "wav"]:
+		var p := "res://audio/meteo/%s.%s" % [nome, e]
+		if ResourceLoader.exists(p):
+			return p
+	return ""
 
 
 func _sound(path: String, vol: float) -> AudioStreamPlayer:
@@ -237,7 +263,7 @@ func update(dt: float) -> void:
 	if gm.ufo is ClimbTower:      # sulla torre la foschia del bioma velerebbe pietre e figure
 		sk.env.fog_density = 0.0024 + mist * 0.006
 	sk.env.fog_light_color = tinted.lerp(Color(0.17, 0.19, 0.23) * lerpf(0.65, 1.1, d), mist).lerp(Color(0.2, 0.23, 0.31), white * 0.5)
-	sk.env.tonemap_exposure = (1.45 if gm.side_road != null else 1.0) * _mix3(EXPOSURE, d, tw) * dark * (1.0 + flash * 1.6)
+	sk.env.tonemap_exposure = (1.25 if gm.side_road != null else 1.0) * _mix3(EXPOSURE, d, tw) * dark * (1.0 + flash * 1.6)
 
 
 func cycle_cupo() -> void:
@@ -245,12 +271,9 @@ func cycle_cupo() -> void:
 	gm.say("MONDO CUPO: " + str(CUPO_NOMI[cupo]))
 
 
-## la curva di contrasto della prova "cupo" (non sulla scalata, che ha la sua fotografia)
+## la curva di contrasto del mondo cupo vale ovunque; chi ha una fotografia sua (scalata, Tuono) tiene la piu' forte
 func _cupo_foto() -> void:
-	if gm.ufo is ClimbTower:
-		return
-	var cu: Array = CUPO[cupo]
-	sk.photo(float(cu[2]), float(cu[3]))
+	sk.foto_mostra()
 
 
 ## i banchi di foschia: macchie morbide, larghe e basse, che scorrono piano
@@ -351,7 +374,8 @@ func _lightning(dt: float, w: String) -> void:
 		thunder_t -= dt
 		if thunder_t < 0.0:
 			if str(gm.state) == "play" and thunder_snd.stream != null:
-				thunder_snd.pitch_scale = rng.randf_range(0.8, 1.15)
+				thunder_snd.stream = thunders[rng.randi() % thunders.size()]
+				thunder_snd.pitch_scale = rng.randf_range(0.92, 1.08)
 				thunder_snd.play()
 			sk.shake = maxf(sk.shake, 0.5)
 	if w != "storm" or str(gm.state) != "play":

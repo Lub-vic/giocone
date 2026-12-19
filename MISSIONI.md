@@ -169,7 +169,7 @@ Simulando gli orari, l'attesa più lunga senza un evento programmato fino alla r
 | Atto | Percorso | Zone nuove |
 |---|---|---|
 | II — Il Carro d'Argento | anziano → solchi nella foresta → carro e rituale sbagliato → difesa di Vespra (3 ondate) → fulmine al Campanile → ruota e **rampino** nella palude → fiume → cuore del carro → guida dalla foresta a Vespra | foresta, cimitero, palude, fonderie |
-| III — I tre sigilli | livello 7 → carte nel cimitero → Falciatore → Via della Cenere (scorrimento) → cattedrale → Gargoyle → fonderie → Colosso di Brace | cattedrale |
+| III — I tre sigilli | livello 7 → carte nel cimitero → Falciatore → Via della Cenere (scorrimento) → cattedrale → Gargoyle → fonderie → Shai-Hulud della Forgia | cattedrale |
 | IV — Le terre sbagliate | vetta → tre fratture in ordine libero (Impiccato, Melma, Gigante) → relitto → volo: tre radici | vetta |
 | V — Il primo debito | anziano → Cripta del Signore | |
 

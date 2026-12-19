@@ -4,6 +4,7 @@ shader_type spatial;
 render_mode cull_disabled, world_vertex_coords, specular_disabled, diffuse_lambert;
 
 global uniform vec3 w3d_player;
+global uniform float cel_shading;       // 1 = cell shading (menu debug)
 global uniform sampler2D w3d_elev : filter_linear;
 global uniform vec4 w3d_elev_info;
 global uniform vec4 w3d_side_cut;
@@ -304,11 +305,15 @@ void fragment() {
 		sand = mix(sand, vec3(0.2, 0.19, 0.19) * (0.7 + 0.5 * peb.z), peb.x * 0.7);
 		sand *= 1.0 - 0.35 * smoothstep(-0.18, 0.0, wd);      // bagnato vicino all'acqua
 		col = mix(col, sand, shore);
-		float wn = vnoise(w * 0.9);
-		float wv = sin(w.x * 3.1 + w.y * 1.7) * sin(w.y * 2.3 - w.x * 1.1) * 0.5 + 0.5;
-		// acqua ferma: macchie larghe e irregolari (le onde incrociate davano una griglia a scacchi)
-		vec2 ws = w * 0.23 + vec2(vnoise(w * 0.11 + 3.0), vnoise(w * 0.11 + 19.0)) * 2.5;
-		float still = vnoise(ws) * 0.65 + vnoise(ws * 2.3 + 11.0) * 0.35;
+		// niente seni incrociati ne' rumore sul reticolo fisso: entrambi disegnavano una scacchiera di macchie tonde.
+		// Si usa rumore deformato e con ottave ruotate di angoli diversi, che spezza la griglia
+		mat2 rot1 = mat2(vec2(0.8, 0.6), vec2(-0.6, 0.8));
+		mat2 rot2 = mat2(vec2(0.5, -0.866), vec2(0.866, 0.5));
+		vec2 warp = vec2(vnoise(w * 0.37 + 5.0), vnoise(w * 0.37 + 41.0)) - 0.5;
+		float wn = vnoise(rot1 * (w + warp * 3.0) * 0.9);
+		float wv = vnoise(rot2 * (w + warp * 4.0) * 1.7 + 9.0) * 0.6 + vnoise(rot1 * (w - warp * 2.0) * 3.9 + 31.0) * 0.4;
+		vec2 ws = rot1 * (w * 0.23 + warp * 2.5);
+		float still = vnoise(ws) * 0.65 + vnoise(rot2 * ws * 2.3 + 11.0) * 0.35;
 		vec3 sea_c = mix(vec3(0.025, 0.055, 0.08), vec3(0.05, 0.1, 0.14), smoothstep(0.2, 0.85, still));
 		vec3 river_c = mix(vec3(0.06, 0.17, 0.27), vec3(0.22, 0.45, 0.58), smoothstep(0.35, 0.85, wn * 0.45 + wv * 0.55));
 		vec3 water = mix(sea_c, river_c, flow);
@@ -333,6 +338,12 @@ void fragment() {
 	{
 		float ll = dot(col, vec3(0.3, 0.59, 0.11));
 		col = mix(vec3(ll), col, sat_k) * boost;
+	}
+	if (cel_shading > 0.5) {
+		// cell shading: la chiarezza del suolo a gradini netti (prima di luci ed effetti), colori piu' pieni
+		float cl = max(dot(col, vec3(0.3, 0.59, 0.11)), 0.004);
+		col *= exp2(floor(log2(cl) * 1.6 + 0.5) / 1.6) / cl;      // gradini a passo costante in "stop": il suolo scuro non si schiarisce
+		col = mix(vec3(dot(col, vec3(0.3, 0.59, 0.11))), col, 1.15);
 	}
 	vec3 add = vec3(0.0);
 	for (int i = 0; i < 16; i++) {

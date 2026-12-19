@@ -1,0 +1,733 @@
+[gd_scene format=3]
+
+[ext_resource type="Script" path="res://scripts/cosa_passaggio.gd" id="1_j7abb"]
+[ext_resource type="PackedScene" path="res://scenes/cosa/cosa.tscn" id="2_km0ne"]
+[ext_resource type="Script" path="res://scripts/cosa_tentacolo.gd" id="3_5oikd"]
+
+[sub_resource type="Animation" id="Animation_bo0ld"]
+length = 15.0
+tracks/0/type = "value"
+tracks/0/imported = false
+tracks/0/enabled = true
+tracks/0/path = NodePath("Rig/Camera:position")
+tracks/0/interp = 1
+tracks/0/loop_wrap = true
+tracks/0/keys = {
+"times": PackedFloat32Array(0, 2.29, 2.3, 4.69, 4.7, 5.79, 5.8, 8.59, 8.6, 10.99, 11, 14.99),
+"transitions": PackedFloat32Array(1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1),
+"update": 0,
+"values": [Vector3(7.5, 7, 15.5), Vector3(6.6, 6.4, 13.8), Vector3(-10.5, 6.5, 14.5), Vector3(-9, 6, 12.8), Vector3(-0.2, 2.1, 10.4), Vector3(-0.3, 2.1, 10.6), Vector3(12.5, 2.4, 10.5), Vector3(11.5, 2.2, 9.8), Vector3(5.6, 2.3, 9), Vector3(5, 2.1, 8.4), Vector3(-2, 3.2, 14.6), Vector3(-2.2, 4.2, 15.6)]
+}
+tracks/1/type = "value"
+tracks/1/imported = false
+tracks/1/enabled = true
+tracks/1/path = NodePath("Rig/Camera:rotation")
+tracks/1/interp = 1
+tracks/1/loop_wrap = true
+tracks/1/keys = {
+"times": PackedFloat32Array(0, 2.29, 2.3, 4.69, 4.7, 5.79, 5.8, 8.59, 8.6, 10.99, 11, 14.99),
+"transitions": PackedFloat32Array(1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1),
+"update": 0,
+"values": [Vector3(-0.21042232, 0.5465244, 0.15707964), Vector3(-0.21558727, 0.56931317, 0.2268928), Vector3(0.005585744, -0.6267429, -0.17453294), Vector3(0.08923433, -0.6128202, -0.2443461), Vector3(-0.12827186, 2.6971736, -0.08726646), Vector3(-0.118357055, 2.6992183, -0.122173056), Vector3(0.19494072, 0.92092586, 0.10471976), Vector3(0.021767149, 0.92439246, 0.15707964), Vector3(0.04408429, 0.6287963, -0.13962634), Vector3(-0.12795956, 0.62879634, -0.06981316), Vector3(-0.04681078, -0.18055181, 0.052359883), Vector3(-0.05073598, -0.14010172, 0)]
+}
+tracks/2/type = "value"
+tracks/2/imported = false
+tracks/2/enabled = true
+tracks/2/path = NodePath("Rig/Camera:fov")
+tracks/2/interp = 1
+tracks/2/loop_wrap = true
+tracks/2/keys = {
+"times": PackedFloat32Array(0, 2.29, 2.3, 4.69, 4.7, 5.79, 5.8, 8.59, 8.6, 10.99, 11, 14.99),
+"transitions": PackedFloat32Array(1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1),
+"update": 0,
+"values": [38.0, 31.0, 42.0, 40.0, 34.0, 32.0, 48.0, 46.0, 36.0, 30.0, 48.0, 46.0]
+}
+tracks/3/type = "method"
+tracks/3/imported = false
+tracks/3/enabled = true
+tracks/3/path = NodePath(".")
+tracks/3/interp = 1
+tracks/3/loop_wrap = true
+tracks/3/keys = {
+"times": PackedFloat32Array(0.05, 0.0501, 0.101, 1.0011, 1.1012, 1.1013, 1.9006, 1.9007, 2.2014, 3.0008, 3.8015, 3.8016, 4.3009, 5.9017, 6.0005, 6.0018, 7.5519, 7.552, 7.5521, 7.5722, 7.6002, 7.6023, 9.0003, 9.2024, 9.4025, 10.4004, 10.7027, 11.2027, 11.4028, 11.5029, 11.603),
+"transitions": PackedFloat32Array(1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1),
+"values": [{
+"args": ["roar"],
+"method": &"suono"
+}, {
+"args": [1.0, 0.5],
+"method": &"agonia"
+}, {
+"args": [14.0],
+"method": &"scossa"
+}, {
+"args": [0.2, 2.6, 16],
+"method": &"schizzi"
+}, {
+"args": ["slam"],
+"method": &"suono"
+}, {
+"args": [8.0],
+"method": &"scossa"
+}, {
+"args": ["roar"],
+"method": &"suono"
+}, {
+"args": [1.8, 3.0, 24],
+"method": &"schizzi"
+}, {
+"args": [-0.4, 0.6, 14],
+"method": &"schizzi"
+}, {
+"args": [-2.0, 1.0, 20],
+"method": &"schizzi"
+}, {
+"args": ["roar"],
+"method": &"suono"
+}, {
+"args": [12.0],
+"method": &"scossa"
+}, {
+"args": [8.0],
+"method": &"scossa"
+}, {
+"args": ["rumble"],
+"method": &"suono"
+}, {
+"args": [0.6, 0.5],
+"method": &"agonia"
+}, {
+"args": [6.0],
+"method": &"scossa"
+}, {
+"args": ["slam"],
+"method": &"suono"
+}, {
+"args": ["rottura_legno"],
+"method": &"suono"
+}, {
+"args": [22.0],
+"method": &"scossa"
+}, {
+"args": [1.6, 0.6, 40],
+"method": &"schizzi"
+}, {
+"args": [0.3, 0.4],
+"method": &"agonia"
+}, {
+"args": [0.4, 2.8, 30],
+"method": &"schizzi"
+}, {
+"args": [0.85, 0.5],
+"method": &"agonia"
+}, {
+"args": [2.0],
+"method": &"braccia_ferme"
+}, {
+"args": ["rumble"],
+"method": &"suono"
+}, {
+"args": [0.0, 1.2],
+"method": &"agonia"
+}, {
+"args": [7.0],
+"method": &"scossa"
+}, {
+"args": [5.6, 3.3],
+"method": &"affonda"
+}, {
+"args": [3.0],
+"method": &"cielo_muore"
+}, {
+"args": ["rumble"],
+"method": &"suono"
+}, {
+"args": [4.0],
+"method": &"scossa"
+}]
+}
+tracks/4/type = "value"
+tracks/4/imported = false
+tracks/4/enabled = true
+tracks/4/path = NodePath("Schermo/Nero:modulate:a")
+tracks/4/interp = 1
+tracks/4/loop_wrap = true
+tracks/4/keys = {
+"times": PackedFloat32Array(0, 13.9, 14.85),
+"transitions": PackedFloat32Array(1, 1, 1),
+"update": 0,
+"values": [0.0, 0.0, 1.0]
+}
+tracks/5/type = "value"
+tracks/5/imported = false
+tracks/5/enabled = true
+tracks/5/path = NodePath("Agonia0:punta")
+tracks/5/interp = 2
+tracks/5/loop_wrap = true
+tracks/5/keys = {
+"times": PackedFloat32Array(0, 0.6415414, 1.2479758, 1.844543, 2.3830051, 2.9821565, 3.4695318, 4.021566, 4.635203, 5.2720327, 5.937989, 6.4578376, 7.203517, 7.979452, 8.600189, 9.091363, 10.6, 13),
+"transitions": PackedFloat32Array(1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1),
+"update": 0,
+"values": [Vector3(1.6275092, 4.7405663, -1.0246053), Vector3(2.2779453, 5.8363533, -0.46127558), Vector3(-1.7140635, 1.5094392, -1.4499462), Vector3(0.20366484, 3.1411073, 2.0006385), Vector3(2.5595286, 4.9929657, 0.08719531), Vector3(0.06709793, 1.2147346, -0.603058), Vector3(0.0686205, 4.7406836, 2.1540275), Vector3(1.5087029, 2.9382257, -0.22766495), Vector3(2.8620443, 6.296046, 0.093453646), Vector3(2.6071587, 6.1352687, 1.7674611), Vector3(-0.70828307, 2.5105867, -0.9457123), Vector3(0.7696238, 1.4654129, 2.906743), Vector3(-2.0188942, 2.2581837, 0.22340328), Vector3(-0.15225849, 3.5240197, -0.34556586), Vector3(-0.48464516, 2.2240124, 0.6245314), Vector3(-1.8550419, 3.620621, 0.83567923), Vector3(-0.8830424, 0.1, 3.901312), Vector3(-0.06622818, -1, 0.29259843)]
+}
+tracks/6/type = "value"
+tracks/6/imported = false
+tracks/6/enabled = true
+tracks/6/path = NodePath("Agonia0:arco")
+tracks/6/interp = 2
+tracks/6/loop_wrap = true
+tracks/6/keys = {
+"times": PackedFloat32Array(0, 0.6415414, 1.2479758, 1.844543, 2.3830051, 2.9821565, 3.4695318, 4.021566, 4.635203, 5.2720327, 5.937989, 6.4578376, 7.203517, 7.979452, 8.600189, 9.091363, 10.6),
+"transitions": PackedFloat32Array(1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1),
+"update": 0,
+"values": [Vector3(-2.7228286, 0.48582298, 0.8145086), Vector3(1.2032315, 2.6111932, 0.16097657), Vector3(0.08801103, 1.9144597, 1.3673754), Vector3(-0.2768541, 1.2010407, 1.3673111), Vector3(1.0217981, 2.3460464, 0.42908973), Vector3(0.32404175, 0.87857205, 0.0991426), Vector3(-2.0672302, 0.14688666, -0.5792275), Vector3(0.5986713, 0.5921953, -0.9149261), Vector3(-1.653149, 2.9701486, -0.9770311), Vector3(-1.6182156, 2.5359755, -0.57000613), Vector3(1.4662577, 2.2795181, 1.0857713), Vector3(0.48138106, 2.1941433, 0.52723324), Vector3(0.77677476, 1.2229807, -1.1488147), Vector3(-1.7029846, 0.32747385, -1.061183), Vector3(0.33286965, 2.3920808, -0.8553201), Vector3(-2.6641197, 1.2284049, 0.5644745), Vector3(0, 0.3, 0)]
+}
+tracks/7/type = "value"
+tracks/7/imported = false
+tracks/7/enabled = true
+tracks/7/path = NodePath("Agonia0:ondula")
+tracks/7/interp = 2
+tracks/7/loop_wrap = true
+tracks/7/keys = {
+"times": PackedFloat32Array(0, 0.6415414, 1.2479758, 1.844543, 2.3830051, 2.9821565, 3.4695318, 4.021566, 4.635203, 5.2720327, 5.937989, 6.4578376, 7.203517, 7.979452, 8.600189, 9.091363, 10.6),
+"transitions": PackedFloat32Array(1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1),
+"update": 0,
+"values": [1.3403071, 1.4660634, 1.2315259, 0.9354035, 1.1962078, 1.2219455, 0.8837818, 1.0023866, 1.4620347, 0.9889175, 1.3091946, 0.86919975, 1.0743794, 0.9161988, 1.4249796, 1.4297476, 0.15]
+}
+tracks/8/type = "value"
+tracks/8/imported = false
+tracks/8/enabled = true
+tracks/8/path = NodePath("Agonia0:uscita")
+tracks/8/interp = 2
+tracks/8/loop_wrap = true
+tracks/8/keys = {
+"times": PackedFloat32Array(0, 0.6415414, 1.2479758, 1.844543, 2.3830051, 2.9821565, 3.4695318, 4.021566, 4.635203, 5.2720327, 5.937989, 6.4578376, 7.203517, 7.979452, 8.600189, 9.091363),
+"transitions": PackedFloat32Array(1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1),
+"update": 0,
+"values": [Vector3(-0.19598289, 1.6, -0.044359744), Vector3(-0.6841608, 1.6, -0.15485637), Vector3(-0.18479045, 1.6, -0.04182639), Vector3(-0.6667784, 1.6, -0.15092194), Vector3(0.464924, 1.6, 0.10523321), Vector3(0.52533615, 1.6, 0.11890719), Vector3(0.966831, 1.6, 0.21883735), Vector3(-0.7286985, 1.6, -0.16493724), Vector3(0.4735868, 1.6, 0.10719399), Vector3(-0.47118673, 1.6, -0.10665075), Vector3(-0.4608742, 1.6, -0.10431656), Vector3(-0.052585416, 1.6, -0.011902444), Vector3(-0.40464738, 1.6, -0.091589905), Vector3(-0.49054047, 1.6, -0.111031376), Vector3(0.9496057, 1.6, 0.21493848), Vector3(0.20918211, 1.6, 0.047347322)]
+}
+tracks/9/type = "value"
+tracks/9/imported = false
+tracks/9/enabled = true
+tracks/9/path = NodePath("Agonia0:visible")
+tracks/9/interp = 1
+tracks/9/loop_wrap = true
+tracks/9/keys = {
+"times": PackedFloat32Array(0, 0.2, 13),
+"transitions": PackedFloat32Array(1, 1, 1),
+"update": 1,
+"values": [false, true, false]
+}
+tracks/10/type = "value"
+tracks/10/imported = false
+tracks/10/enabled = true
+tracks/10/path = NodePath("Agonia1:punta")
+tracks/10/interp = 2
+tracks/10/loop_wrap = true
+tracks/10/keys = {
+"times": PackedFloat32Array(0, 0.7917602, 1.4023838, 2.0488348, 2.5434768, 3.0145192, 3.7346678, 4.4134593, 5.111602, 5.739215, 6.3625045, 7.0508513, 7.5984006, 8.084702, 8.6310835, 9.360031, 10.6, 13),
+"transitions": PackedFloat32Array(1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1),
+"update": 0,
+"values": [Vector3(-0.435245, 5.426249, -0.8143919), Vector3(3.85924, 4.583045, 1.6552567), Vector3(-0.87574995, 1.4269958, 0.8208084), Vector3(0.5002055, 1.1136742, 2.4291615), Vector3(-0.7562718, 6.2278314, 2.5823216), Vector3(1.3792994, 5.9681864, 1.1407622), Vector3(-0.41022408, 2.879768, 0.046615705), Vector3(0.17323697, 6.0574455, 3.5514963), Vector3(1.7222333, 1.6833626, -0.6161815), Vector3(0.68100756, 4.0174103, -1.6471231), Vector3(0.6773082, 3.6440492, -0.45919335), Vector3(1.0862563, 4.56301, 1.8893038), Vector3(1.5648074, 5.9828973, 0.37120044), Vector3(0.22577792, 2.5316615, -0.8710396), Vector3(0.42712793, 3.5193217, 1.1889766), Vector3(-1.1654207, 3.5421057, 0.15201288), Vector3(2.0744517, 0.1, 3.4200366), Vector3(0.15558389, -1, 0.25650275)]
+}
+tracks/11/type = "value"
+tracks/11/imported = false
+tracks/11/enabled = true
+tracks/11/path = NodePath("Agonia1:arco")
+tracks/11/interp = 2
+tracks/11/loop_wrap = true
+tracks/11/keys = {
+"times": PackedFloat32Array(0, 0.7917602, 1.4023838, 2.0488348, 2.5434768, 3.0145192, 3.7346678, 4.4134593, 5.111602, 5.739215, 6.3625045, 7.0508513, 7.5984006, 8.084702, 8.6310835, 9.360031, 10.6),
+"transitions": PackedFloat32Array(1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1),
+"update": 0,
+"values": [Vector3(-0.29331747, 0.76783943, -0.37042123), Vector3(1.1766999, 0.22247368, -1.5134192), Vector3(-1.3723341, 0.57631826, 0.91944474), Vector3(0.20842764, 1.6766853, -1.0368471), Vector3(0.37140918, 0.51470757, 0.5018755), Vector3(-0.102632046, 1.4756005, -1.4925745), Vector3(0.44279456, 0.37729174, 0.88546884), Vector3(-0.7437868, 1.4684405, -0.23989603), Vector3(-2.219323, 2.9470541, 1.1035188), Vector3(0.34515592, 1.2125672, -1.3026245), Vector3(-1.6424458, 1.2483535, 0.078879654), Vector3(-0.3689736, 1.0054669, 0.6321831), Vector3(0.6681292, 0.044861395, 0.49375817), Vector3(-1.4283725, 2.39403, 0.9683183), Vector3(0.06601757, 2.286839, 1.3948239), Vector3(-1.2396945, 0.4576196, 0.5052941), Vector3(0, 0.3, 0)]
+}
+tracks/12/type = "value"
+tracks/12/imported = false
+tracks/12/enabled = true
+tracks/12/path = NodePath("Agonia1:ondula")
+tracks/12/interp = 2
+tracks/12/loop_wrap = true
+tracks/12/keys = {
+"times": PackedFloat32Array(0, 0.7917602, 1.4023838, 2.0488348, 2.5434768, 3.0145192, 3.7346678, 4.4134593, 5.111602, 5.739215, 6.3625045, 7.0508513, 7.5984006, 8.084702, 8.6310835, 9.360031, 10.6),
+"transitions": PackedFloat32Array(1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1),
+"update": 0,
+"values": [1.1868997, 1.16928, 1.2875693, 0.804401, 1.1053205, 1.4118395, 0.8645467, 0.9028473, 1.4808336, 1.2556739, 0.97228056, 1.2697849, 1.4836382, 1.2721035, 0.8841296, 0.86441606, 0.15]
+}
+tracks/13/type = "value"
+tracks/13/imported = false
+tracks/13/enabled = true
+tracks/13/path = NodePath("Agonia1:uscita")
+tracks/13/interp = 2
+tracks/13/loop_wrap = true
+tracks/13/keys = {
+"times": PackedFloat32Array(0, 0.7917602, 1.4023838, 2.0488348, 2.5434768, 3.0145192, 3.7346678, 4.4134593, 5.111602, 5.739215, 6.3625045, 7.0508513, 7.5984006, 8.084702, 8.6310835, 9.360031),
+"transitions": PackedFloat32Array(1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1),
+"update": 0,
+"values": [Vector3(0.4427681, 1.6, -0.26856467), Vector3(0.74555373, 1.6, -0.45222184), Vector3(-0.33923343, 1.6, 0.20576486), Vector3(-0.14525805, 1.6, 0.08810748), Vector3(0.3274523, 1.6, -0.19861893), Vector3(-0.6902087, 1.6, 0.41865185), Vector3(0.47819036, 1.6, -0.29005036), Vector3(0.24417247, 1.6, -0.14810485), Vector3(0.31466198, 1.6, -0.19086085), Vector3(-0.4808975, 1.6, 0.29169238), Vector3(0.74006265, 1.6, -0.4488912), Vector3(-0.80826104, 1.6, 0.49025747), Vector3(0.4627746, 1.6, -0.2806998), Vector3(0.782034, 1.6, -0.47434923), Vector3(-0.33832097, 1.6, 0.20521142), Vector3(0.5742598, 1.6, -0.34832206)]
+}
+tracks/14/type = "value"
+tracks/14/imported = false
+tracks/14/enabled = true
+tracks/14/path = NodePath("Agonia1:visible")
+tracks/14/interp = 1
+tracks/14/loop_wrap = true
+tracks/14/keys = {
+"times": PackedFloat32Array(0, 0.45, 13),
+"transitions": PackedFloat32Array(1, 1, 1),
+"update": 1,
+"values": [false, true, false]
+}
+tracks/15/type = "value"
+tracks/15/imported = false
+tracks/15/enabled = true
+tracks/15/path = NodePath("Agonia2:punta")
+tracks/15/interp = 2
+tracks/15/loop_wrap = true
+tracks/15/keys = {
+"times": PackedFloat32Array(0, 0.67811286, 1.324282, 1.9224705, 2.4776974, 3.1655397, 3.6764474, 4.401589, 5.1866393, 5.966789, 6.560719, 7.272927, 7.7944517, 8.250969, 8.969438, 10.6, 13),
+"transitions": PackedFloat32Array(1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1),
+"update": 0,
+"values": [Vector3(-1.3187207, 6.020703, -0.19746318), Vector3(-0.9186075, 1.3674409, 1.4740739), Vector3(1.9992619, 4.3737216, -1.7069733), Vector3(3.236438, 2.7187216, 0.4828184), Vector3(-0.17829815, 3.7812076, 0.6497851), Vector3(-0.4802844, 2.5199413, -2.929019), Vector3(0.26433524, 2.4772408, -1.0737882), Vector3(2.0992815, 2.7985086, 1.8644114), Vector3(0.6374435, 5.7819576, -1.461158), Vector3(1.9798045, 1.516741, 1.5690665), Vector3(1.5201824, 1.7866645, -2.6096747), Vector3(0.6906535, 2.2065763, -2.138133), Vector3(0.12623838, 1.881847, -1.6144851), Vector3(1.2943394, 1.4846597, 1.077166), Vector3(1.068332, 2.5895302, -1.7178681), Vector3(3.9745138, 0.1, -0.45082146), Vector3(0.29808855, -1, -0.03381161)]
+}
+tracks/16/type = "value"
+tracks/16/imported = false
+tracks/16/enabled = true
+tracks/16/path = NodePath("Agonia2:arco")
+tracks/16/interp = 2
+tracks/16/loop_wrap = true
+tracks/16/keys = {
+"times": PackedFloat32Array(0, 0.67811286, 1.324282, 1.9224705, 2.4776974, 3.1655397, 3.6764474, 4.401589, 5.1866393, 5.966789, 6.560719, 7.272927, 7.7944517, 8.250969, 8.969438, 10.6),
+"transitions": PackedFloat32Array(1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1),
+"update": 0,
+"values": [Vector3(0.6681417, 2.478611, 2.1803343), Vector3(-1.4069092, 1.556921, 0.05476342), Vector3(1.0456914, 2.6899056, 0.23782606), Vector3(-0.8024434, 1.4331313, 2.2942133), Vector3(-0.52757776, 1.3371602, 1.9592016), Vector3(-1.4348621, 2.3301654, -1.525043), Vector3(-0.87051386, 2.2910676, -2.389525), Vector3(-0.0094950795, 2.634869, 1.8454909), Vector3(-0.63812506, 2.2341065, 1.7118301), Vector3(-1.2715536, 2.1682377, -0.04452716), Vector3(-1.2015744, 1.7849958, 1.5751228), Vector3(-0.6712273, 0.37634283, -0.16517718), Vector3(-0.5289559, 0.80431956, 1.6570885), Vector3(-0.99269074, 1.2320441, 2.1527748), Vector3(-0.8320532, 2.736878, 1.603299), Vector3(0, 0.3, 0)]
+}
+tracks/17/type = "value"
+tracks/17/imported = false
+tracks/17/enabled = true
+tracks/17/path = NodePath("Agonia2:ondula")
+tracks/17/interp = 2
+tracks/17/loop_wrap = true
+tracks/17/keys = {
+"times": PackedFloat32Array(0, 0.67811286, 1.324282, 1.9224705, 2.4776974, 3.1655397, 3.6764474, 4.401589, 5.1866393, 5.966789, 6.560719, 7.272927, 7.7944517, 8.250969, 8.969438, 10.6),
+"transitions": PackedFloat32Array(1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1),
+"update": 0,
+"values": [0.89748824, 1.2890048, 0.9036677, 0.97619593, 0.91968554, 1.3682363, 1.2871011, 1.3485425, 1.0112168, 1.261219, 1.1870443, 1.1106589, 1.4524386, 1.1270849, 1.3830935, 0.15]
+}
+tracks/18/type = "value"
+tracks/18/imported = false
+tracks/18/enabled = true
+tracks/18/path = NodePath("Agonia2:uscita")
+tracks/18/interp = 2
+tracks/18/loop_wrap = true
+tracks/18/keys = {
+"times": PackedFloat32Array(0, 0.67811286, 1.324282, 1.9224705, 2.4776974, 3.1655397, 3.6764474, 4.401589, 5.1866393, 5.966789, 6.560719, 7.272927, 7.7944517, 8.250969, 8.969438),
+"transitions": PackedFloat32Array(1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1),
+"update": 0,
+"values": [Vector3(0.016829932, 1.6, 0.14837536), Vector3(0.08270297, 1.6, 0.7291226), Vector3(0.06703929, 1.6, 0.59102905), Vector3(0.009710352, 1.6, 0.08560801), Vector3(0.06520326, 1.6, 0.5748423), Vector3(0.039742973, 1.6, 0.35038036), Vector3(-0.08013933, 1.6, -0.7065211), Vector3(-0.032652315, 1.6, -0.287868), Vector3(0.010230697, 1.6, 0.09019545), Vector3(0.019192288, 1.6, 0.16920225), Vector3(0.074915275, 1.6, 0.660465), Vector3(-0.06592653, 1.6, -0.5812188), Vector3(-0.003999239, 1.6, -0.035257928), Vector3(0.09701914, 1.6, 0.85533625), Vector3(-0.0896184, 1.6, -0.7900901)]
+}
+tracks/19/type = "value"
+tracks/19/imported = false
+tracks/19/enabled = true
+tracks/19/path = NodePath("Agonia2:visible")
+tracks/19/interp = 1
+tracks/19/loop_wrap = true
+tracks/19/keys = {
+"times": PackedFloat32Array(0, 0.7, 13),
+"transitions": PackedFloat32Array(1, 1, 1),
+"update": 1,
+"values": [false, true, false]
+}
+tracks/20/type = "value"
+tracks/20/imported = false
+tracks/20/enabled = true
+tracks/20/path = NodePath("Agonia3:punta")
+tracks/20/interp = 2
+tracks/20/loop_wrap = true
+tracks/20/keys = {
+"times": PackedFloat32Array(0, 0.59963536, 1.2013675, 1.9148617, 2.5374882, 3.1415656, 3.919485, 4.5763917, 5.3608704, 5.945777, 6.7433505, 7.2724676, 7.749685, 8.48654, 9.281634, 10.6, 13),
+"transitions": PackedFloat32Array(1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1),
+"update": 0,
+"values": [Vector3(3.5119514, 1.8063737, -0.9123467), Vector3(-3.242375, 3.3389463, -0.45700097), Vector3(-0.6588594, 3.0567677, -3.606852), Vector3(3.1882997, 4.0399446, 0.064983726), Vector3(1.7021627, 5.232828, -3.0587602), Vector3(0.9991646, 4.810608, -3.4902627), Vector3(1.1422704, 5.4943075, -0.8324325), Vector3(1.5178137, 1.186053, -1.5675226), Vector3(0.2248717, 2.7523546, 0.2426956), Vector3(1.5510771, 1.4796524, -1.7757351), Vector3(1.8569043, 2.1234174, 0.9424026), Vector3(0.953075, 3.6240728, 2.3345592), Vector3(0.66395026, 2.40555, -0.6603851), Vector3(0.93016905, 2.1171746, 0.6082679), Vector3(-0.56572205, 1.6901202, 0.3057061), Vector3(2.3025825, 0.1, -3.270797), Vector3(0.1726937, -1, -0.24530979)]
+}
+tracks/21/type = "value"
+tracks/21/imported = false
+tracks/21/enabled = true
+tracks/21/path = NodePath("Agonia3:arco")
+tracks/21/interp = 2
+tracks/21/loop_wrap = true
+tracks/21/keys = {
+"times": PackedFloat32Array(0, 0.59963536, 1.2013675, 1.9148617, 2.5374882, 3.1415656, 3.919485, 4.5763917, 5.3608704, 5.945777, 6.7433505, 7.2724676, 7.749685, 8.48654, 9.281634, 10.6),
+"transitions": PackedFloat32Array(1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1),
+"update": 0,
+"values": [Vector3(-2.530448, 0.4469493, -0.26823688), Vector3(-1.791811, 2.8440034, 0.12801743), Vector3(-1.2087581, 1.339035, -2.0329852), Vector3(-1.054021, 2.983339, -2.2574263), Vector3(-0.4448948, 1.8903189, -0.09378868), Vector3(1.723043, 2.3527832, 0.6419996), Vector3(-0.2930051, 1.628559, -1.4957447), Vector3(-2.3030977, 2.3042614, -0.036201596), Vector3(0.07631186, 1.5324216, 0.59908104), Vector3(0.044641286, 2.9218402, -0.78030926), Vector3(1.0997813, 1.110742, -0.37074047), Vector3(0.93808144, 1.3910094, -0.81366825), Vector3(1.9148749, 2.6076396, 1.3993453), Vector3(1.0979698, 1.2396032, 1.5503218), Vector3(-0.5122447, 0.95585704, -0.2289017), Vector3(0, 0.3, 0)]
+}
+tracks/22/type = "value"
+tracks/22/imported = false
+tracks/22/enabled = true
+tracks/22/path = NodePath("Agonia3:ondula")
+tracks/22/interp = 2
+tracks/22/loop_wrap = true
+tracks/22/keys = {
+"times": PackedFloat32Array(0, 0.59963536, 1.2013675, 1.9148617, 2.5374882, 3.1415656, 3.919485, 4.5763917, 5.3608704, 5.945777, 6.7433505, 7.2724676, 7.749685, 8.48654, 9.281634, 10.6),
+"transitions": PackedFloat32Array(1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1),
+"update": 0,
+"values": [1.3534803, 1.3430542, 0.8468587, 0.8225704, 1.3413959, 0.9972612, 1.2506095, 1.4474933, 1.3821044, 1.1994214, 1.1196718, 1.4308522, 1.3141649, 1.1578509, 1.1838579, 0.15]
+}
+tracks/23/type = "value"
+tracks/23/imported = false
+tracks/23/enabled = true
+tracks/23/path = NodePath("Agonia3:uscita")
+tracks/23/interp = 2
+tracks/23/loop_wrap = true
+tracks/23/keys = {
+"times": PackedFloat32Array(0, 0.59963536, 1.2013675, 1.9148617, 2.5374882, 3.1415656, 3.919485, 4.5763917, 5.3608704, 5.945777, 6.7433505, 7.2724676, 7.749685, 8.48654, 9.281634),
+"transitions": PackedFloat32Array(1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1),
+"update": 0,
+"values": [Vector3(-0.32711443, 1.6, -0.2302827), Vector3(0.35950074, 1.6, 0.2530821), Vector3(-0.019840589, 1.6, -0.013967418), Vector3(0.38420695, 1.6, 0.27047482), Vector3(0.08696802, 1.6, 0.061223928), Vector3(0.2473821, 1.6, 0.17415257), Vector3(-0.7696659, 1.6, -0.541831), Vector3(0.40397567, 1.6, 0.28439164), Vector3(0.74496156, 1.6, 0.5244396), Vector3(0.1305057, 1.6, 0.09187367), Vector3(-0.0732205, 1.6, -0.051545918), Vector3(-0.5378788, 1.6, -0.37865707), Vector3(-0.5348282, 1.6, -0.37650946), Vector3(-0.39260668, 1.6, -0.27638808), Vector3(0.8073925, 1.6, 0.56838983)]
+}
+tracks/24/type = "value"
+tracks/24/imported = false
+tracks/24/enabled = true
+tracks/24/path = NodePath("Agonia3:visible")
+tracks/24/interp = 1
+tracks/24/loop_wrap = true
+tracks/24/keys = {
+"times": PackedFloat32Array(0, 0.95, 13),
+"transitions": PackedFloat32Array(1, 1, 1),
+"update": 1,
+"values": [false, true, false]
+}
+tracks/25/type = "value"
+tracks/25/imported = false
+tracks/25/enabled = true
+tracks/25/path = NodePath("Agonia4:punta")
+tracks/25/interp = 2
+tracks/25/loop_wrap = true
+tracks/25/keys = {
+"times": PackedFloat32Array(0, 0.6786758, 1.1834278, 1.8570338, 2.3188453, 3.0085359, 3.731419, 4.48061, 5.000651, 5.572166, 6.3049135, 6.980196, 7.4639506, 8.129021, 8.713404, 9.376456, 10.6, 13),
+"transitions": PackedFloat32Array(1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1),
+"update": 0,
+"values": [Vector3(0.17444591, 2.571128, 1.2529514), Vector3(-1.8118482, 1.7933838, 0.8643426), Vector3(0.4641863, 4.388048, -2.6781094), Vector3(-2.7976072, 4.3385935, -1.5247521), Vector3(-1.4474099, 3.4720979, 1.109091), Vector3(2.6127853, 3.3820324, -0.64319533), Vector3(-2.8580215, 6.2395034, -2.4018295), Vector3(-0.490123, 1.4320779, 0.16057058), Vector3(0.27550358, 4.4329696, -2.098886), Vector3(1.6500992, 6.3742843, -2.75807), Vector3(2.1124525, 4.7705374, 0.6294662), Vector3(-0.40083736, 3.7909923, -2.0839298), Vector3(-2.240979, 3.272125, -1.7628757), Vector3(-0.100589074, 1.5304023, 0.4470735), Vector3(-1.4439937, 2.1982396, 0.50030875), Vector3(-1.4150748, 2.8548586, -1.3574241), Vector3(-0.8210529, 0.1, -3.914827), Vector3(-0.06157897, -1, -0.29361203)]
+}
+tracks/26/type = "value"
+tracks/26/imported = false
+tracks/26/enabled = true
+tracks/26/path = NodePath("Agonia4:arco")
+tracks/26/interp = 2
+tracks/26/loop_wrap = true
+tracks/26/keys = {
+"times": PackedFloat32Array(0, 0.6786758, 1.1834278, 1.8570338, 2.3188453, 3.0085359, 3.731419, 4.48061, 5.000651, 5.572166, 6.3049135, 6.980196, 7.4639506, 8.129021, 8.713404, 9.376456, 10.6),
+"transitions": PackedFloat32Array(1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1),
+"update": 0,
+"values": [Vector3(0.81328785, 2.867686, -0.37597817), Vector3(2.233674, 2.1481378, -0.75145596), Vector3(2.3758903, 0.7544843, 0.5588256), Vector3(-0.34513426, 1.341722, 0.090183236), Vector3(1.0170043, 0.6322374, -0.31925917), Vector3(2.2039876, 0.5172878, 1.007807), Vector3(-1.6145302, 2.9968598, 0.47640407), Vector3(-0.1910074, 2.0588498, 0.06491513), Vector3(2.1830983, 2.3753278, -0.39125112), Vector3(-2.0689757, 0.69259113, -0.029635727), Vector3(-0.85200006, 1.5152643, 0.93522614), Vector3(-1.7890772, 1.9670638, -0.8340249), Vector3(2.0102139, 0.31700417, -0.80014837), Vector3(-1.8697478, 0.70671445, 1.0082637), Vector3(-0.08304208, 0.6638932, -0.3864481), Vector3(-1.4486439, 1.2309866, -0.85200167), Vector3(0, 0.3, 0)]
+}
+tracks/27/type = "value"
+tracks/27/imported = false
+tracks/27/enabled = true
+tracks/27/path = NodePath("Agonia4:ondula")
+tracks/27/interp = 2
+tracks/27/loop_wrap = true
+tracks/27/keys = {
+"times": PackedFloat32Array(0, 0.6786758, 1.1834278, 1.8570338, 2.3188453, 3.0085359, 3.731419, 4.48061, 5.000651, 5.572166, 6.3049135, 6.980196, 7.4639506, 8.129021, 8.713404, 9.376456, 10.6),
+"transitions": PackedFloat32Array(1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1),
+"update": 0,
+"values": [1.2271844, 1.2849883, 0.8179681, 0.8986565, 0.8438699, 0.9382349, 1.314491, 1.1152109, 1.457706, 1.0703938, 0.9049046, 1.2515944, 1.1043711, 1.3841692, 1.1043856, 1.3215563, 0.15]
+}
+tracks/28/type = "value"
+tracks/28/imported = false
+tracks/28/enabled = true
+tracks/28/path = NodePath("Agonia4:uscita")
+tracks/28/interp = 2
+tracks/28/loop_wrap = true
+tracks/28/keys = {
+"times": PackedFloat32Array(0, 0.6786758, 1.1834278, 1.8570338, 2.3188453, 3.0085359, 3.731419, 4.48061, 5.000651, 5.572166, 6.3049135, 6.980196, 7.4639506, 8.129021, 8.713404, 9.376456),
+"transitions": PackedFloat32Array(1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1),
+"update": 0,
+"values": [Vector3(-0.7297604, 1.6, 0.15305194), Vector3(0.042747416, 1.6, -0.008965374), Vector3(0.3423348, 1.6, -0.07179755), Vector3(-0.35648066, 1.6, 0.07476434), Vector3(0.3476115, 1.6, -0.07290422), Vector3(0.7092892, 1.6, -0.14875853), Vector3(-0.32935634, 1.6, 0.06907559), Vector3(0.77906847, 1.6, -0.16339327), Vector3(-0.27048984, 1.6, 0.056729574), Vector3(-0.8067203, 1.6, 0.16919267), Vector3(0.7575444, 1.6, -0.15887906), Vector3(-0.49391976, 1.6, 0.10358932), Vector3(-0.8872724, 1.6, 0.18608679), Vector3(0.29277942, 1.6, -0.061404347), Vector3(-0.42902663, 1.6, 0.08997934), Vector3(0.22030541, 1.6, -0.046204444)]
+}
+tracks/29/type = "value"
+tracks/29/imported = false
+tracks/29/enabled = true
+tracks/29/path = NodePath("Agonia4:visible")
+tracks/29/interp = 1
+tracks/29/loop_wrap = true
+tracks/29/keys = {
+"times": PackedFloat32Array(0, 1.2, 13),
+"transitions": PackedFloat32Array(1, 1, 1),
+"update": 1,
+"values": [false, true, false]
+}
+tracks/30/type = "value"
+tracks/30/imported = false
+tracks/30/enabled = true
+tracks/30/path = NodePath("Agonia5:punta")
+tracks/30/interp = 2
+tracks/30/loop_wrap = true
+tracks/30/keys = {
+"times": PackedFloat32Array(0, 0.6103554, 1.0813258, 1.6997961, 2.3531995, 2.8607476, 3.5453315, 4.0728636, 4.848337, 5.3461533, 6.0127096, 6.570004, 7.1560154, 7.7744923, 8.559338, 9.051028, 10.6, 13),
+"transitions": PackedFloat32Array(1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1),
+"update": 0,
+"values": [Vector3(0.6852604, 4.3730454, 0.63799787), Vector3(-0.19654793, 1.3554219, -0.56556535), Vector3(-1.0444334, 1.5968366, -0.10074666), Vector3(0.32526278, 4.459421, -3.2226672), Vector3(-3.6074772, 2.9198833, 0.10312736), Vector3(-0.8111036, 5.0311623, 0.23067161), Vector3(-3.9084277, 2.532768, -0.66419923), Vector3(1.6458526, 4.0237746, -0.03915924), Vector3(0.18504404, 1.2857132, -0.5861035), Vector3(-1.1994038, 2.4577396, 2.0816002), Vector3(-0.7236974, 2.9080706, 1.5922463), Vector3(-0.09969804, 2.0289223, 0.38702697), Vector3(-3.1152368, 1.2067993, -0.53723097), Vector3(-0.4537162, 1.7526081, -0.50806695), Vector3(-0.8214153, 2.8950813, 0.40623796), Vector3(-0.95014304, 2.9608727, -1.4556139), Vector3(-2.6427143, 0.1, -3.0026755), Vector3(-0.19820358, -1, -0.22520067)]
+}
+tracks/31/type = "value"
+tracks/31/imported = false
+tracks/31/enabled = true
+tracks/31/path = NodePath("Agonia5:arco")
+tracks/31/interp = 2
+tracks/31/loop_wrap = true
+tracks/31/keys = {
+"times": PackedFloat32Array(0, 0.6103554, 1.0813258, 1.6997961, 2.3531995, 2.8607476, 3.5453315, 4.0728636, 4.848337, 5.3461533, 6.0127096, 6.570004, 7.1560154, 7.7744923, 8.559338, 9.051028, 10.6),
+"transitions": PackedFloat32Array(1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1),
+"update": 0,
+"values": [Vector3(0.765981, 0.8651843, 0.25799298), Vector3(-0.12750128, 2.3787324, 0.40134066), Vector3(-1.5685174, 2.332759, -0.2715782), Vector3(0.95541674, 2.5794404, 1.0435774), Vector3(1.307941, 2.9210522, 0.6886123), Vector3(0.2191455, 1.0258732, 0.62786984), Vector3(-0.10707569, 1.9933952, -1.8263167), Vector3(1.3648201, 2.4488251, -0.964542), Vector3(0.75987434, 1.5087383, 0.40492916), Vector3(0.55042726, 0.4033097, -0.54358715), Vector3(-0.447789, 0.9744047, -1.1829274), Vector3(-1.6564004, 0.9769139, 1.468854), Vector3(-0.6479037, 2.1291673, 1.2159775), Vector3(0.9967039, 2.9258723, -2.4738235), Vector3(2.3524866, 1.7605906, -0.7342831), Vector3(-2.0776644, 1.2958521, 1.0013816), Vector3(0, 0.3, 0)]
+}
+tracks/32/type = "value"
+tracks/32/imported = false
+tracks/32/enabled = true
+tracks/32/path = NodePath("Agonia5:ondula")
+tracks/32/interp = 2
+tracks/32/loop_wrap = true
+tracks/32/keys = {
+"times": PackedFloat32Array(0, 0.6103554, 1.0813258, 1.6997961, 2.3531995, 2.8607476, 3.5453315, 4.0728636, 4.848337, 5.3461533, 6.0127096, 6.570004, 7.1560154, 7.7744923, 8.559338, 9.051028, 10.6),
+"transitions": PackedFloat32Array(1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1),
+"update": 0,
+"values": [1.0250982, 0.98037106, 1.0483414, 1.0659664, 0.80650187, 1.2937906, 0.81605154, 1.2838733, 1.2705064, 1.1993512, 1.493257, 1.3286079, 1.0399215, 0.81045824, 0.92128456, 1.410224, 0.15]
+}
+tracks/33/type = "value"
+tracks/33/imported = false
+tracks/33/enabled = true
+tracks/33/path = NodePath("Agonia5:uscita")
+tracks/33/interp = 2
+tracks/33/loop_wrap = true
+tracks/33/keys = {
+"times": PackedFloat32Array(0, 0.6103554, 1.0813258, 1.6997961, 2.3531995, 2.8607476, 3.5453315, 4.0728636, 4.848337, 5.3461533, 6.0127096, 6.570004, 7.1560154, 7.7744923, 8.559338, 9.051028),
+"transitions": PackedFloat32Array(1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1),
+"update": 0,
+"values": [Vector3(-0.037236404, 1.6, 0.032772496), Vector3(-0.07583788, 1.6, 0.06674642), Vector3(0.06602311, 1.6, -0.058108248), Vector3(-0.15627739, 1.6, 0.13754283), Vector3(0.5131547, 1.6, -0.45163763), Vector3(0.55430716, 1.6, -0.4878567), Vector3(-0.0697671, 1.6, 0.06140341), Vector3(0.65420264, 1.6, -0.57577676), Vector3(-0.022719825, 1.6, 0.019996168), Vector3(-0.55537635, 1.6, 0.48879772), Vector3(-0.28947762, 1.6, 0.254775), Vector3(0.04173132, 1.6, -0.03672856), Vector3(-0.56349444, 1.6, 0.49594265), Vector3(-0.569469, 1.6, 0.501201), Vector3(0.6832181, 1.6, -0.60131377), Vector3(-0.2408689, 1.6, 0.2119935)]
+}
+tracks/34/type = "value"
+tracks/34/imported = false
+tracks/34/enabled = true
+tracks/34/path = NodePath("Agonia5:visible")
+tracks/34/interp = 1
+tracks/34/loop_wrap = true
+tracks/34/keys = {
+"times": PackedFloat32Array(0, 1.45, 13),
+"transitions": PackedFloat32Array(1, 1, 1),
+"update": 1,
+"values": [false, true, false]
+}
+tracks/35/type = "value"
+tracks/35/imported = false
+tracks/35/enabled = true
+tracks/35/path = NodePath("Agonia6:punta")
+tracks/35/interp = 2
+tracks/35/loop_wrap = true
+tracks/35/keys = {
+"times": PackedFloat32Array(0, 0.6647667, 1.3777798, 2.0257535, 2.534224, 3.115346, 3.8432426, 4.624713, 5.3063917, 5.794933, 6.347714, 6.912918, 7.648713, 8.250373, 8.776305, 9.486981, 10.6, 13),
+"transitions": PackedFloat32Array(1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1),
+"update": 0,
+"values": [Vector3(-2.0850017, 1.9015138, -1.4177923), Vector3(-1.6118109, 5.937448, 0.13133675), Vector3(-2.0429668, 1.9349039, 2.3225534), Vector3(-3.2615275, 1.0230356, 1.6884894), Vector3(-2.2566016, 6.005792, -0.2784358), Vector3(-1.4293392, 2.2985559, -3.3371577), Vector3(-0.28239954, 4.511425, -0.9199045), Vector3(-2.1698472, 2.8755054, 0.9894787), Vector3(0.74042296, 1.6877927, -0.09758252), Vector3(-2.5136304, 1.1152413, -3.667052), Vector3(-0.8505096, 4.5616016, 0.074292496), Vector3(-3.0529952, 5.0778933, 0.027214587), Vector3(0.0072226347, 1.327684, -0.7195246), Vector3(-1.3281462, 2.149067, 1.3553984), Vector3(-1.3642292, 1.4664717, 1.3949544), Vector3(0.18954057, 1.1498268, 1.5865726), Vector3(-3.8798072, 0.1, -0.9731887), Vector3(-0.29098555, -1, -0.07298916)]
+}
+tracks/36/type = "value"
+tracks/36/imported = false
+tracks/36/enabled = true
+tracks/36/path = NodePath("Agonia6:arco")
+tracks/36/interp = 2
+tracks/36/loop_wrap = true
+tracks/36/keys = {
+"times": PackedFloat32Array(0, 0.6647667, 1.3777798, 2.0257535, 2.534224, 3.115346, 3.8432426, 4.624713, 5.3063917, 5.794933, 6.347714, 6.912918, 7.648713, 8.250373, 8.776305, 9.486981, 10.6),
+"transitions": PackedFloat32Array(1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1),
+"update": 0,
+"values": [Vector3(0.2780392, 1.7999418, 0.60085934), Vector3(-1.6018142, 0.4156075, 0.96919554), Vector3(0.8411999, 1.7487702, -2.3024602), Vector3(0.36023957, 2.909593, 0.7985768), Vector3(1.6989808, 2.7317646, -1.395702), Vector3(-0.10087557, 1.6576068, 0.3530354), Vector3(0.01772499, 1.3106, 2.15229), Vector3(1.5619013, 1.5165206, -2.1818612), Vector3(1.1566554, 1.4239987, 0.6699343), Vector3(-0.34814426, 0.62932986, -1.7700452), Vector3(0.61387074, 1.441301, -2.2760072), Vector3(-0.40026504, 2.0421686, -0.32973856), Vector3(0.31629097, 2.3422072, 0.29066932), Vector3(0.55725944, 0.9030803, -1.0806537), Vector3(-1.1610078, 2.8573723, 1.8443651), Vector3(0.5351104, 2.3594341, -1.4698956), Vector3(0, 0.3, 0)]
+}
+tracks/37/type = "value"
+tracks/37/imported = false
+tracks/37/enabled = true
+tracks/37/path = NodePath("Agonia6:ondula")
+tracks/37/interp = 2
+tracks/37/loop_wrap = true
+tracks/37/keys = {
+"times": PackedFloat32Array(0, 0.6647667, 1.3777798, 2.0257535, 2.534224, 3.115346, 3.8432426, 4.624713, 5.3063917, 5.794933, 6.347714, 6.912918, 7.648713, 8.250373, 8.776305, 9.486981, 10.6),
+"transitions": PackedFloat32Array(1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1),
+"update": 0,
+"values": [1.0687692, 1.3958333, 0.8059086, 1.3704709, 1.1638895, 1.3064234, 1.3940026, 0.90795594, 1.4687307, 1.4637282, 1.123935, 1.0719575, 1.3088129, 1.1913096, 1.2059987, 0.85463274, 0.15]
+}
+tracks/38/type = "value"
+tracks/38/imported = false
+tracks/38/enabled = true
+tracks/38/path = NodePath("Agonia6:uscita")
+tracks/38/interp = 2
+tracks/38/loop_wrap = true
+tracks/38/keys = {
+"times": PackedFloat32Array(0, 0.6647667, 1.3777798, 2.0257535, 2.534224, 3.115346, 3.8432426, 4.624713, 5.3063917, 5.794933, 6.347714, 6.912918, 7.648713, 8.250373, 8.776305, 9.486981),
+"transitions": PackedFloat32Array(1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1),
+"update": 0,
+"values": [Vector3(0.14238144, 1.6, -0.5676315), Vector3(-0.16522913, 1.6, 0.6587182), Vector3(0.23757654, 1.6, -0.94714534), Vector3(0.102094315, 1.6, -0.40701896), Vector3(0.14494437, 1.6, -0.5778491), Vector3(-0.111413576, 1.6, 0.44417202), Vector3(-0.12367725, 1.6, 0.49306357), Vector3(0.21757837, 1.6, -0.86741877), Vector3(0.22313261, 1.6, -0.88956183), Vector3(0.0004840938, 1.6, -0.0019299347), Vector3(0.0910286, 1.6, -0.36290336), Vector3(0.20504811, 1.6, -0.8174644), Vector3(0.004077282, 1.6, -0.016254881), Vector3(-0.021924684, 1.6, 0.087407045), Vector3(0.13091348, 1.6, -0.5219122), Vector3(-0.13927504, 1.6, 0.55524725)]
+}
+tracks/39/type = "value"
+tracks/39/imported = false
+tracks/39/enabled = true
+tracks/39/path = NodePath("Agonia6:visible")
+tracks/39/interp = 1
+tracks/39/loop_wrap = true
+tracks/39/keys = {
+"times": PackedFloat32Array(0, 1.7, 13),
+"transitions": PackedFloat32Array(1, 1, 1),
+"update": 1,
+"values": [false, true, false]
+}
+tracks/40/type = "value"
+tracks/40/imported = false
+tracks/40/enabled = true
+tracks/40/path = NodePath("Agonia7:punta")
+tracks/40/interp = 2
+tracks/40/loop_wrap = true
+tracks/40/keys = {
+"times": PackedFloat32Array(0, 0.75910807, 1.4299511, 2.1802242, 2.661631, 3.1518366, 3.7519994, 4.5247626, 5.0561237, 5.8180304, 6.431645, 7.169566, 7.671343, 8.315931, 8.983524, 10.6, 13),
+"transitions": PackedFloat32Array(1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1),
+"update": 0,
+"values": [Vector3(-0.6354154, 1.3502787, -2.4959838), Vector3(-0.38610846, 3.9864218, -1.6147082), Vector3(0.8521589, 3.8311763, 2.0795398), Vector3(0.14247882, 3.5595405, 3.5405407), Vector3(-3.4448617, 5.7308035, 1.1745099), Vector3(-1.4560779, 4.1809955, 2.031264), Vector3(-0.27729917, 2.9437525, 3.3129268), Vector3(0.04789132, 6.430983, -1.5872545), Vector3(0.14585651, 3.833197, 0.16834363), Vector3(-3.7072606, 2.0433524, -0.3893944), Vector3(-1.3727446, 6.4868126, 2.1948323), Vector3(-2.7028475, 2.7453418, 0.2488389), Vector3(-0.8199709, 2.2381232, 1.9098983), Vector3(-1.2961982, 2.5121052, 1.1813978), Vector3(-1.2475022, 2.5435765, 0.5466751), Vector3(-2.9945588, 0.1, 2.6519084), Vector3(-0.22459193, -1, 0.19889314)]
+}
+tracks/41/type = "value"
+tracks/41/imported = false
+tracks/41/enabled = true
+tracks/41/path = NodePath("Agonia7:arco")
+tracks/41/interp = 2
+tracks/41/loop_wrap = true
+tracks/41/keys = {
+"times": PackedFloat32Array(0, 0.75910807, 1.4299511, 2.1802242, 2.661631, 3.1518366, 3.7519994, 4.5247626, 5.0561237, 5.8180304, 6.431645, 7.169566, 7.671343, 8.315931, 8.983524, 10.6),
+"transitions": PackedFloat32Array(1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1),
+"update": 0,
+"values": [Vector3(-1.3899832, 2.090904, -1.7183137), Vector3(0.5448905, 2.9600105, 1.174376), Vector3(-1.4205623, 1.9358451, 0.034288764), Vector3(-1.1832732, 2.1399066, -2.2537012), Vector3(0.9227938, 2.60946, -0.08242315), Vector3(1.5069851, 2.2450643, 1.6867406), Vector3(0.07687962, 1.7253953, -1.041519), Vector3(-0.31131503, 2.8883612, -1.2467988), Vector3(1.6867782, 1.0480951, 1.7198733), Vector3(-0.95466363, 1.6827388, 0.73577005), Vector3(0.7680577, 1.7697814, -0.24466385), Vector3(0.3801943, 0.96271825, -0.074986964), Vector3(1.3321586, 0.83441716, 1.5482547), Vector3(-1.1974406, 0.37867552, -2.2603967), Vector3(1.0082067, 2.5101824, 0.8306224), Vector3(0, 0.3, 0)]
+}
+tracks/42/type = "value"
+tracks/42/imported = false
+tracks/42/enabled = true
+tracks/42/path = NodePath("Agonia7:ondula")
+tracks/42/interp = 2
+tracks/42/loop_wrap = true
+tracks/42/keys = {
+"times": PackedFloat32Array(0, 0.75910807, 1.4299511, 2.1802242, 2.661631, 3.1518366, 3.7519994, 4.5247626, 5.0561237, 5.8180304, 6.431645, 7.169566, 7.671343, 8.315931, 8.983524, 10.6),
+"transitions": PackedFloat32Array(1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1),
+"update": 0,
+"values": [1.3383137, 1.2688353, 1.2407353, 0.9745621, 1.2260458, 1.1264307, 1.249161, 1.4517759, 1.1146947, 1.0876447, 1.3615423, 1.0184135, 1.1458361, 1.0408325, 1.0491438, 0.15]
+}
+tracks/43/type = "value"
+tracks/43/imported = false
+tracks/43/enabled = true
+tracks/43/path = NodePath("Agonia7:uscita")
+tracks/43/interp = 2
+tracks/43/loop_wrap = true
+tracks/43/keys = {
+"times": PackedFloat32Array(0, 0.75910807, 1.4299511, 2.1802242, 2.661631, 3.1518366, 3.7519994, 4.5247626, 5.0561237, 5.8180304, 6.431645, 7.169566, 7.671343, 8.315931, 8.983524),
+"transitions": PackedFloat32Array(1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1),
+"update": 0,
+"values": [Vector3(-0.19167976, 1.6, -0.2164465), Vector3(-0.15829699, 1.6, -0.17875038), Vector3(-0.35835543, 1.6, -0.40465817), Vector3(0.48274946, 1.6, 0.54512507), Vector3(-0.5621883, 1.6, -0.63482815), Vector3(0.39728355, 1.6, 0.44861615), Vector3(0.6441416, 1.6, 0.7273705), Vector3(0.527761, 1.6, 0.59595245), Vector3(-0.00951858, 1.6, -0.0107484665), Vector3(-0.492834, 1.6, -0.5565126), Vector3(0.24855484, 1.6, 0.28067037), Vector3(-0.16354147, 1.6, -0.18467249), Vector3(0.018486023, 1.6, 0.020874584), Vector3(0.119966134, 1.6, 0.13546683), Vector3(0.3360822, 1.6, 0.37950704)]
+}
+tracks/44/type = "value"
+tracks/44/imported = false
+tracks/44/enabled = true
+tracks/44/path = NodePath("Agonia7:visible")
+tracks/44/interp = 1
+tracks/44/loop_wrap = true
+tracks/44/keys = {
+"times": PackedFloat32Array(0, 1.95, 13),
+"transitions": PackedFloat32Array(1, 1, 1),
+"update": 1,
+"values": [false, true, false]
+}
+
+[sub_resource type="AnimationLibrary" id="AnimationLibrary_e2ecy"]
+_data = {
+&"passaggio": SubResource("Animation_bo0ld")
+}
+
+[node name="CosaPassaggio" type="Node3D" unique_id=1293916998]
+script = ExtResource("1_j7abb")
+
+[node name="Anteprima" type="Node3D" parent="." unique_id=1258405554 instance=ExtResource("2_km0ne")]
+transform = Transform3D(2, 0, 0, 0, 2, 0, 0, 0, 2, 0, 0, 0)
+metadata/velocita_passo = 0.5341880341880342
+
+[node name="Rig" type="Node3D" parent="." unique_id=1185402092]
+
+[node name="Camera" type="Camera3D" parent="Rig" unique_id=1327620213]
+transform = Transform3D(0.85433596, -0.108555675, 0.5082575, 0, 0.97794276, 0.20887294, -0.5197211, -0.17844766, 0.83549166, 7.5, 7, 15.5)
+current = true
+far = 150.0
+
+[node name="LuceRiempimento" type="OmniLight3D" parent="." unique_id=285852502]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -7, 9, 16)
+light_color = Color(0.55, 0.65, 0.85, 1)
+light_energy = 2.2
+omni_range = 40.0
+omni_attenuation = 0.6
+
+[node name="LuceVolto" type="OmniLight3D" parent="." unique_id=1831320891]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -0.3, 3, 11.1)
+light_color = Color(1, 0.62, 0.66, 1)
+light_energy = 1.8
+omni_range = 3.5
+
+[node name="Schermo" type="CanvasLayer" parent="." unique_id=1366493584]
+
+[node name="Nero" type="ColorRect" parent="Schermo" unique_id=260833010]
+modulate = Color(1, 1, 1, 0)
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+mouse_filter = 2
+color = Color(0, 0, 0, 1)
+
+[node name="Agonia0" type="Node3D" parent="." unique_id=1413208440]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -1.133216, 0.1, 5.006588)
+script = ExtResource("3_5oikd")
+lunghezza = 8.518115
+spessore = 0.38151875
+
+[node name="Agonia1" type="Node3D" parent="." unique_id=1027387535]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 1.9804541, 0.1, 3.2650678)
+script = ExtResource("3_5oikd")
+lunghezza = 9.664934
+spessore = 0.5309191
+
+[node name="Agonia2" type="Node3D" parent="." unique_id=429461709]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 4.5442314, 0.1, -0.51544344)
+script = ExtResource("3_5oikd")
+lunghezza = 9.254494
+spessore = 0.40522036
+
+[node name="Agonia3" type="Node3D" parent="." unique_id=578984069]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 2.9008553, 0.1, -4.120638)
+script = ExtResource("3_5oikd")
+lunghezza = 8.863914
+spessore = 0.49411488
+
+[node name="Agonia4" type="Node3D" parent="." unique_id=2138648938]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -0.7765006, 0.1, -3.7023993)
+script = ExtResource("3_5oikd")
+lunghezza = 9.787649
+spessore = 0.5167028
+
+[node name="Agonia5" type="Node3D" parent="." unique_id=414116287]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -3.3261724, 0.1, -3.7792268)
+script = ExtResource("3_5oikd")
+lunghezza = 9.708005
+spessore = 0.5261615
+
+[node name="Agonia6" type="Node3D" parent="." unique_id=549338288]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -4.534825, 0.1, -1.1374897)
+script = ExtResource("3_5oikd")
+lunghezza = 8.663487
+spessore = 0.4827616
+
+[node name="Agonia7" type="Node3D" parent="." unique_id=1417594655]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -2.8493135, 0.1, 2.5232828)
+script = ExtResource("3_5oikd")
+lunghezza = 9.669347
+spessore = 0.4588411
+
+[node name="Regia" type="AnimationPlayer" parent="." unique_id=1960972944]
+libraries/ = SubResource("AnimationLibrary_e2ecy")

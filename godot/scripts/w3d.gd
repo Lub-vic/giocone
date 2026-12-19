@@ -442,7 +442,33 @@ var pins: Array = []            # Vector2 (coordinate del generatore): zone da t
 const PIN_R := 40.0
 
 
+## paesaggio VASTO da costruire in anticipo, a poco a poco mentre si gioca (la cutscene della campana): x, y = centro in
+## coordinate del generatore, z = raggio (0 = niente). Serve a non fermare il gioco quando la scena parte.
+var vasto := Vector3.ZERO
+const VASTO_CODA := 3      # blocchi lontani in coda insieme: quelli vicini all'eroe non aspettano mai dietro a questi
+
+
+func _vasto_enqueue() -> void:
+	if vasto.z <= 0.0 or jobs.size() >= VASTO_CODA:
+		return
+	var c := Vector2(vasto.x, vasto.y)
+	var pc := Vector2i(floori(c.x / CHS), floori(c.y / CHS))
+	var rad := int(ceil(vasto.z / CHS))
+	var want: Array = []
+	for dz in range(-rad, rad + 1):
+		for dx in range(-rad, rad + 1):
+			var k := pc + Vector2i(dx, dz)
+			var d := Vector2((k.x + 0.5) * CHS, (k.y + 0.5) * CHS).distance_to(c)
+			if d < vasto.z and not chunks.has(k) and not job_keys.has(k):
+				want.append([d, k])
+	want.sort_custom(func(a, b): return a[0] < b[0])
+	for i in mini(want.size(), VASTO_CODA - jobs.size()):
+		_enqueue(want[i][1])
+
+
 func _pinned(c: Vector2) -> bool:
+	if vasto.z > 0.0 and c.distance_to(Vector2(vasto.x, vasto.y)) < vasto.z + CHS * 0.7:
+		return true
 	for p in pins:
 		if c.distance_to(p) < PIN_R + CHS * 0.7:
 			return true
@@ -477,6 +503,8 @@ func _stream(all: bool) -> void:
 			_enqueue(w[1])
 	if all:
 		_run_jobs(1e9)
+	else:
+		_vasto_enqueue()
 	for k in chunks.keys():
 		var ctr2 := Vector2((k.x + 0.5) * CHS, (k.y + 0.5) * CHS)
 		if ctr2.distance_to(pos) > fade_a + stream_drop and not _pinned(ctr2):
@@ -638,8 +666,9 @@ func _nel_paese(_p: Vector2) -> bool:
 	return false
 
 
-func _cotto_prepara(j: Dictionary) -> void:
-	j["cotto_ok"] = true
+## Mette nel blocco gli oggetti della sua scena cotta, A FETTE: tutti insieme fermavano il gioco per un istante
+## (un blocco di bosco o di paese ne ha centinaia). Vero quando ha finito; si richiama finche' e' falso.
+func _cotto_prepara(j: Dictionary) -> bool:
 	var k: Vector2i = j["k"]
 	var o: W3DBuilder = j["o"]
 	var v: W3DBuilder = j["v"]
@@ -651,14 +680,15 @@ func _cotto_prepara(j: Dictionary) -> void:
 				b.registra = true
 				b.registro = reg
 			j["registro"] = reg
-		return
+		j["cotto_ok"] = true
+		return true
 	for b: W3DBuilder in [o, v]:
 		b.cotto_on = true
 		b.cotto_tipi = blocchi_tipi.get(k, {})
 	# i nodi dello stesso pezzo (un recinto: pali e assi) si mettono uno dopo l'altro: il pezzo e' una fetta sola
-	var gruppi := {}
-	var ordine: Array = []
-	for e: Dictionary in voci:
+	var gruppi: Dictionary = j.get("cp_gruppi", {})
+	var ordine: Array = j.get("cp_ordine", [])
+	for e: Dictionary in (voci if not j.has("cp_i") else []):
 		var pz: Dictionary = e.get("pezzo", {})
 		var gid := str(pz.get("id", "")) if not pz.is_empty() else ""
 		if gid == "":
@@ -669,7 +699,16 @@ func _cotto_prepara(j: Dictionary) -> void:
 		(gruppi[gid] as Array).append(e)
 	var cols: Array = j["cols"]
 	var lamps: Array = j["lamps"]
-	for gid: String in ordine:
+	j["cp_gruppi"] = gruppi
+	j["cp_ordine"] = ordine
+	var i: int = j.get("cp_i", 0)
+	var t0 := Time.get_ticks_usec()
+	while i < ordine.size():
+		if Time.get_ticks_usec() - t0 > 4000:
+			j["cp_i"] = i
+			return false
+		var gid: String = ordine[i]
+		i += 1
 		var lst: Array = gruppi[gid]
 		var e0: Dictionary = lst[0]
 		var pz: Dictionary = e0.get("pezzo", {})
@@ -706,6 +745,8 @@ func _cotto_prepara(j: Dictionary) -> void:
 			b.breakables.append(br)
 			piece["breakables"] = [br]
 		b.pieces.append(piece)
+	j["cotto_ok"] = true
+	return true
 
 
 ## da qui in poi (fine del blocco, modifiche del json dell'editor F12) il codice mette di nuovo gli oggetti come sempre
@@ -880,9 +921,17 @@ func _bg_next(threaded: bool) -> int:
 	if not threaded:
 		return 0
 	for i in mini(jobs.size(), BG_LOOKAHEAD):
-		if not is_same(jobs[i], bg_job) and _bg_phase(jobs[i]) == "":
+		if not is_same(jobs[i], bg_job) and _bg_phase(jobs[i]) == "" and not _in_lettura(jobs[i]):
 			return i
 	return -1
+
+
+## il blocco ha una scena cotta che sta ancora arrivando dal disco: usarla adesso fermerebbe il gioco finche' non c'e'
+## (nel gioco si passa al blocco dopo; nei caricamenti, dove tutto va fatto subito, si aspetta)
+func _in_lettura(j: Dictionary) -> bool:
+	if int(j["step"]) < 2 or j.has("cotto_ok") or not blocchi_attesa.has(j["k"]) or blocchi_dati.has(j["k"]):
+		return false
+	return ResourceLoader.load_threaded_get_status(blocchi_attesa[j["k"]]) == ResourceLoader.THREAD_LOAD_IN_PROGRESS
 
 
 func _run_jobs(budget_ms: float) -> void:
@@ -923,8 +972,8 @@ func _run_jobs(budget_ms: float) -> void:
 func _job_step(j: Dictionary) -> bool:
 	var s: int = j["step"]
 	var n := int(CHS / GS)
-	if s >= 2 and not j.has("cotto_ok"):
-		_cotto_prepara(j)
+	if s >= 2 and not j.has("cotto_ok") and not _cotto_prepara(j):
+		return false
 	if s == 0:
 		# altezze del terreno ai vertici, a fette di 8 righe
 		if not j.has("vc"):
@@ -3737,6 +3786,9 @@ var elev_y := 0.0          # quota del terreno sotto il giocatore (la camera la 
 # prova della camera inclinata (F4): gradi sull'orizzonte, 90 = dall'alto a piombo
 const TILTS := [90.0, 72.0, 60.0, 48.0]
 var tilt_i := 0
+var cam_off := Vector2.ZERO     # la camera guarda piu' in la' dell'eroe (scontri coi colossi: tutti e due in quadro)
+var tilt_gradi := 0.0         # > 0: inclinazione decisa da chi la chiede (la conca della Cosa: quasi isometrica), al posto di TILTS
+var fov_forzato := 0.0        # > 0: obiettivo diverso dal solito (stretto = piu' isometrico)
 
 
 func _update_cam() -> void:
@@ -3746,18 +3798,19 @@ func _update_cam() -> void:
 		ufo_cam_target_h = 55.0
 		ufo_cam_target_fov = 45.0
 	else:
-		ufo_cam_target_rot_x = -float(TILTS[tilt_i])
-		ufo_cam_target_h = cam_h * sin(deg_to_rad(float(TILTS[tilt_i])))      # l'eroe resta alla stessa distanza
-		ufo_cam_target_fov = 38.6
+		var ang := tilt_gradi if tilt_gradi > 0.0 else float(TILTS[tilt_i])
+		ufo_cam_target_rot_x = -ang
+		ufo_cam_target_h = cam_h * sin(deg_to_rad(ang))      # l'eroe resta alla stessa distanza
+		ufo_cam_target_fov = fov_forzato if fov_forzato > 0.0 else 38.6
 
 	# Smooth interpolation
 	cam.rotation_degrees.x = lerp(cam.rotation_degrees.x, ufo_cam_target_rot_x, 1.0 - exp(-get_process_delta_time() * ufo_cam_transition_speed))
 	cam.position.y = lerp(cam.position.y, ufo_cam_target_h + elev_y, 1.0 - exp(-get_process_delta_time() * ufo_cam_transition_speed))
 	cam.fov = lerp(cam.fov, ufo_cam_target_fov, 1.0 - exp(-get_process_delta_time() * ufo_cam_transition_speed))
 
-	cam.position.x = pos.x + randf_range(-shake, shake) * 0.25
+	cam.position.x = pos.x + cam_off.x + randf_range(-shake, shake) * 0.25
 
-	cam.position.z = pos.y + randf_range(-shake, shake) * 0.25
+	cam.position.z = pos.y + cam_off.y + randf_range(-shake, shake) * 0.25
 	if not ufo_cam_active:
 		# arretra verso sud di quanto serve a tenere l'eroe al centro (a 90 gradi e' zero)
 		cam.position.z += cam_h * maxf(cos(deg_to_rad(-cam.rotation_degrees.x)), 0.0)

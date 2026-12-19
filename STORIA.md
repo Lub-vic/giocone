@@ -56,13 +56,22 @@ muore: sparisce e ricompare allo stesso modo.)
 Le fratture si chiudono in ordine libero, quindi la Cosa è il boss della **terza**: il cane scappa verso la frattura da
 cui è uscito (la palude) e il duello è lì. *(Proposta mia, da confermare.)*
 
+**Fatto il 15/12 (`scripts/cane_alleato.gd`, prova `--canealleatotest`):** finita la scena l'husky segue Kilgore nel
+mondo (trotto accanto, galoppo quando recupera o attacca) e morde i nemici. A volte il morso finale **assimila**: il
+nemico sparisce senza lasciare niente (annotato in `persist["cane_assimilati"]`, servirà alla Cosa). Segnali: si ferma a
+fissare il buio ringhiando, una scossa gli attraversa il corpo; sempre più spessi quanti più nemici ha preso e quante
+più fratture sono chiuse. Abbattuto, troppo lontano o al ritorno da un interno sparisce e ricompare dopo 18-55 secondi,
+di lato o alle spalle. Chiusa la seconda frattura si scuote un'ultima volta e se ne va (`cane_vetta` = «andato»).
+Nel codice il boss della palude è ancora la Melma: **la Cosa è da fare** (forma da approvare prima).
+
 **Ancora aperto:**
 - Testi, disegno dell'uomo e forma della Cosa devono essere nostri, non copiati dal film.
+- I nemici non lo attaccano mai (lo evitano). Manca il segnale nel sonno: toccherebbe la cutscene del sogno, da decidere.
 
 ## Boss colossali previsti (06/12/2026)
 Almeno 3-4 come Gigowatt: ora sono **5** con la Cosa.
 - Gigowatt (Atto II, campanile): **fatto**.
-- **Il Debito** (ex Colosso di Brace, Atto III, forge): **forma scelta il 6/12.** Un gigante fatto di tutto ciò che
+- **Shai-Hulud della Forgia** (ex Colosso di Brace, ex Debito, Atto III, forge): **forma scelta il 6/12.** Un gigante fatto di tutto ciò che
   Kilgore ha evocato dal futuro e che ha preso fuoco (frigoriferi, televisori, neon, pezzi di auto, insegne), fuso in
   una sagoma umana bruciata e arrugginita. La cenere è tempo bruciato: il debito del Cronotone diventa un corpo. Gli
   oggetti che porta addosso dipendono da quelli che il giocatore ha usato di più. Niente lava né roccia.
@@ -251,8 +260,8 @@ Risveglio, la voce, il Carceriere. Si esce solo sconfiggendolo.
 3. Singolarità: potere assoluto per liberare il villaggio. **[c'è]**
    È un assaggio di ciò che diventerà il Signore.
 4. Anziano, primi diari, esplorazione, assalto al fienile. **[c'è]**
-   Qui, in un momento ancora da scegliere (candidato: l'assalto al fienile), la figura incappucciata salva Kilgore
-   con il rampino. Al primo riposo dopo il villaggio liberato arriva il primo messaggio nel sonno. **[nuovo]**
+   Durante l'assalto al fienile, quando Kilgore e' accerchiato, la figura incappucciata lo salva
+   con il rampino (**[c'è]**, `scenes/rampino/cutscene.tscn`). Al primo riposo dopo il villaggio liberato arriva il primo messaggio nel sonno. **[nuovo]**
 5. La radura: Kilgore affronta «un altro» ufo, e il tempo lo riprende. **[c'è]**
 
 **Gancio:** nel punto in cui sparisce resta un quadrante bruciato, e l'anziano lo riconosce da una profezia. Tornando
@@ -270,9 +279,18 @@ al relitto, Kilgore capisce che quell'ufo e questo sono **lo stesso**.
 4. **La ruota, nella palude**, e **il cuore del motore, nelle fonderie**. Qui arriva il **rampino**, che apre i percorsi.
 5. Viaggio di ritorno al volante: inseguimento, con le Furie e Lampo. **[c'è]**
 
+**Perché Kilgore vuole il Carro (deciso il 18/12):** la profezia dell'Anziano è solo la conferma. Il motivo di Kilgore è
+suo: quel carro è **l'unico mezzo per tornare indietro**, la sua via di casa. Per questo ricostruisce i tre pezzi
+(ruota, cuore del motore, fulmine di Gigowatt, il «1,21 gigowatt» di *Ritorno al futuro*) e non si fida di nessun altro
+per farlo. Lo dice Kilgore, non l'Anziano, in due punti: davanti al carro che non si muove («l'unica strada per casa»)
+e quando ha in mano il cuore («se corre, torno a casa»). Il desiderio di partire resta il filo fino all'Atto IV, dove il
+relitto riparato e rimandato indietro chiude il cerchio dell'UFO. **[fatto il 18/12 in atti.json e en.json]**
+
 **Incantesimo del libro (fatto l'11/12, `scripts/necro.gd`):** dalla fine dell'Atto II i nemici abbattuti restano a terra;
 tenendo premuto Interagisci si rialzano come alleati. Da 2 a 5 secondo il livello, deboli, per 20 secondi, poi 30 di attesa.
-Ogni morto rialzato aumenta il debito, e quei morti si ritrovano contro nell'Atto V **[il ritorno è da fare]**.
+Ogni morto rialzato aumenta il debito, e quei morti si ritrovano contro nell'Atto V **[c'è dal 15/12,
+`scripts/debito.gd`, prova `--debitotest`: mentre il Signore combatte tornano a ondate di 4 ogni 22 s, col velo viola,
+ognuno una volta sola, fino a 24; oltre, il debito si paga in forza]**.
 
 **Svolta (fatta l'11/12, `scenes/svolta/cutscene.tscn`): nasce il Signore.**
 1. Kilgore legge il nuovo incantesimo per rimediare al disastro, e i caduti si rialzano.
@@ -290,7 +308,7 @@ I tre custodi **[ci sono come boss]**, ognuno raggiunto con un genere diverso. L
 |---|---|---|
 | Cimitero, il Falciatore | **Furtività** *(alla Metal Gear)* nel Sanatorio di Vetro **[c'è, 11/12]**: ronde, coni visivi, allarmi, una cassa di cartone in cui nascondersi. Dentro, le cartelle di chi ha già usato il Cronotone | **Riavvolgimento** |
 | Cattedrale sommersa, il Gargoyle | **Scorrimento laterale** *(alla Ghosts'n Goblins)* **[base c'è]**: zombi dalla terra, un boss a metà strada (il Casellante); in fondo lo scontro con **il Barone Aracron** (il Gargoyle colossale: voto spezzato, otto tubi-zampa, occhio-telecamera; cammina come un ragno). Niente armatura che salta via (deciso l'11/12) | oggetto a scelta |
-| Forge profonde, Il Debito (ex Colosso di Brace) | **Colpo al deposito:** con rampino e riavvolgimento si ruba il carburante del tempo | potenziamento del Cronotone |
+| Forge profonde, Shai-Hulud della Forgia (ex Colosso di Brace, ex Debito) | **Colpo al deposito:** con rampino e riavvolgimento si ruba il carburante del tempo | potenziamento del Cronotone |
 
 **Primo sigillo, fatto l'11/12** (`scripts/sigillo_falciatore.gd`, `scripts/furtivo.gd`, `scripts/riavvolgimento.gd`;
 prova `--sigillotest`, menu debug «FURTIVITA AL SANATORIO»):
@@ -309,7 +327,21 @@ prova `--sigillotest`, menu debug «FURTIVITA AL SANATORIO»):
 
 **Qui si rigioca la scena della figura incappucciata**, dall'altra parte.
 
-**Svolta di metà gioco:** *da decidere.*
+**Svolta di metà gioco (deciso il 16/12):** è proprio questa: la figura incappucciata è Kilgore.
+
+**Il dente di ferro (approvato il 16/12):** la scena si arriva a orologeria.
+- Atto I: il rampino dello sconosciuto si scheggia e lascia un dente di ferro, che Kilgore raccoglie e tiene; un colpo
+  raggiunge l'incappucciato, che non sanguina (suono di pietra).
+- Atto II: Kilgore riceve il rampino, intero.
+- Atto III, subito dopo il Barone: l'ultimo colpo di Aracron scheggia il rampino, e il dente combacia con quello in tasca.
+  Ha appena avuto la Pelle di pietra e ha il riavvolgimento: sono i tre strumenti dello sconosciuto. Il dente a terra
+  al fienile non c'è ancora: se non va, nessuno lo salva. Punta il Cronotone su quella notte e alza il cappuccio.
+- Sul tetto: avvicinarsi senza essere visto, lanciare al momento giusto, sparire (se sbaglia, il tempo si riavvolge);
+  poi la scena dell'Atto I, identica, vista da dietro, con il cappuccio che cade alla fine.
+
+**Deciso il 16/12:** il Barone Aracron lascia la **Pelle di pietra** (agisce da sola, come gli altri doni del Cronotone). Forge:
+da definire; proposta: dall'alto con rampino e furto del carburante, prima persona solo in pochi momenti (manometri,
+tubo da seguire, punto debole del Debito).
 
 ### Atto IV — Le terre sbagliate (2 h)
 Il mondo è cambiato in base a **quanto hai evocato**. Tre fratture, con i boss **[ci sono]** che diventano tre

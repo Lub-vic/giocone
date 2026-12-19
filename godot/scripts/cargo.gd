@@ -12,7 +12,7 @@ const MAX_FOES := 6
 const GRAB := 1.7               # celle: da quanto vicino si riprende
 const DELIVER := 3.6            # celle dal punto di consegna
 const JUMP := 6.0               # uno spostamento di colpo cosi' (rinascita, viaggio, interni): il cuore resta indietro
-const BLOCKED := ["attack", "heavy", "dash", "spell1", "spell2", "summon"]
+const BLOCKED := ["attack", "heavy", "dash", "spell1", "spell2", "spell3", "summon"]
 
 static var node: Node3D
 static var core: MeshInstance3D

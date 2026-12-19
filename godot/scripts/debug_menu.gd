@@ -30,11 +30,11 @@ static func group_of(m, id: String) -> int:
 		return 0
 	if a.begins_with("clock:") or a == "skip_prison":
 		return 1
-	if a.begins_with("atto:") or a == "rituale:prova":
+	if a.begins_with("atto:") or a in ["rituale:prova", "boss_cosa", "colpo_forge"]:
 		return 2
 	if a.begins_with("cine") or a.begins_with("sogno:") or a == "world_editor":
 		return 6
-	if a.begins_with("meteo:") or a in ["contorno", "anni80", "char_mode", "disegno_stile", "disegno_contorno", "cupo", "disegno_oggetti"]:
+	if a.begins_with("meteo:") or a in ["contorno", "anni80", "char_mode", "disegno_stile", "disegno_contorno", "cupo", "disegno_oggetti", "cel_shading"]:
 		return 7
 	if a in ["fps", "fpv", "fullscreen", "mission_list"]:
 		return 8

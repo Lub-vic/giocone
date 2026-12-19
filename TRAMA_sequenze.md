@@ -67,7 +67,7 @@ Tempi indicativi: Prologo 20 min, Atto I 1h20, II 1h40, III 3h, IV 2h, V 1h. Tot
 | II | **Gigowatt** (colosso) | duello sul campanile | c'è |
 | III | Falciatore | furtività col visore | da fare |
 | III | Gargoyle | scorrimento laterale | da fare |
-| III | **Il Debito** (colosso, ex Colosso di Brace) | prima persona stile *Doom* | da fare |
+| III | **Shai-Hulud della Forgia** (colosso, ex Colosso di Brace) | prima persona stile *Doom* | da fare |
 | IV | Impiccato | la notte si ripete | da fare |
 | IV | **La Cosa** (colosso, il cane) | duello contro il colosso | da fare |
 | IV | **Gigante di Ghiaccio** (colosso, forma da decidere) | scalata col rampino | da fare |

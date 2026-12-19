@@ -36,8 +36,9 @@ const DEFS := {
 	"boss_gargoyle": ["gargoyle", 520.0, 28.0, "boss", 12.0, 1400, 32, 2.4, "GARGOYLE COLOSSALE"],
 	"boss_hanged": ["ghoul", 420.0, 40.0, "boss", 10.0, 1500, 28, 2.2, "L'IMPICCATO"],
 	"boss_ooze": ["ooze", 520.0, 26.0, "boss", 12.0, 1500, 26, 2.6, "MADRE DELLE MELME"],
+	"boss_cosa": ["ooze", 1600.0, 0.0, "part", 40.0, 2600, 30, 1.0, "ASSIMILAZIONE"],     # il colosso della palude (cosa_boss.gd): solo il corpo colpibile
 	"boss_yeti": ["ghoul", 600.0, 34.0, "boss", 11.0, 1800, 30, 2.7, "IL GIGANTE DI GHIACCIO"],
-	"boss_forge": ["skeleton", 640.0, 32.0, "boss", 12.0, 1900, 36, 2.8, "COLOSSO DI BRACE"],
+	"boss_forge": ["skeleton", 640.0, 32.0, "boss", 12.0, 1900, 36, 2.8, "SHAI-HULUD DELLA FORGIA"],
 	# il Campanaro: la testa porta la vita del boss, il resto lo gestisce Colossus
 	"boss_campanaro": ["camp_rest", 900.0, 0.0, "part", 14.0, 2600, 30, 1.0, "GIGOWATT"],
 	"camp_part": ["camp_rest", 999.0, 0.0, "part", 10.0, 0, 0],
@@ -190,6 +191,8 @@ var is_boss := false
 var champ := false
 var elite := false
 var souls_mult := 1.0
+var zmult := 1.0           # forza della zona in cui e' nato (hp_mult): da qui il livello del nemico
+var cyc_n := 0
 var pattern := 0
 var atk := ""
 var summoner: Enemy = null
@@ -227,6 +230,8 @@ func setup(m, k: String, hp_mult := 1.0, is_elite := false, tint := Color.WHITE)
 		k = str(vr["b"])
 	kind = k
 	var cyc: int = m.cycle
+	zmult = hp_mult
+	cyc_n = cyc
 	var sprite_name := ""
 	if CHAMPS.has(k):
 		var c: Dictionary = CHAMPS[k]
@@ -1036,3 +1041,25 @@ func _hit_target(tgt: Node2D, u: Vector2, slow: float) -> void:
 			hurt(dmg * th, -u, 30.0)   # spine dell'armatura
 	else:
 		(tgt as Ally).hurt(dmg * 0.8)
+
+
+## livello del nemico: la forza viene dalla zona (come in un souls), non dal livello del giocatore. Zona iniziale ~2,
+## ogni passo di zona piu' dura ~+6; campioni +3, elite +2, boss +8; ogni ciclo di gioco +8
+func nivel() -> int:
+	var l := 1.0 + (zmult - 1.0) * 12.0 + 8.0 * float(cyc_n)
+	if is_boss:
+		l += 8.0
+	elif champ:
+		l += 3.0
+	elif elite:
+		l += 2.0
+	return clampi(roundi(l), 1, 60)
+
+
+## le anime dipendono dal livello: chi e' molto piu' forte di te paga fino al +40%, chi e' molto piu' debole poco (almeno il 20%)
+## (cosi' non conviene fare grinding nelle zone gia' superate)
+func fattore_livello(plv: int) -> float:
+	var d := nivel() - plv
+	if d >= 0:
+		return 1.0 + 0.04 * float(mini(d, 10))
+	return clampf(1.0 + 0.12 * float(d), 0.2, 1.0)

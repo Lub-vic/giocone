@@ -93,6 +93,7 @@ var meetings: Array = []           # incontri fissi lungo la strada: sempre negl
 var stormo: Stormo = null          # lo stormo a meta' della Via (stormo.gd): una volta sola
 var duello: Duello = null          # il picchiaduro in fondo alla pista della ruota (duello.gd)
 var custode: GargoyleAnteprima = null   # il Gargoyle in fondo alla via (atto III)
+var casellante: Casellante = null    # il gabelliere a due terzi della via (casellante.gd)
 var tuono: Tuono = null            # le fonderie col cuore sul carretto (tuono.gd)
 var knights_down := {}
 var looks_made := {}                # per alternare le due figure approvate di lupo e scheletro
@@ -125,6 +126,7 @@ func setup(r: SideRoad) -> void:
 	_lay_fires()
 	_lay_blocks()
 	_lay_urns()
+	ViaSegni.posa(self)
 	_plan_meetings()
 	if not road.spec.has("tratte") and not bool(main.persist.get("stormo", false)):
 		stormo = Stormo.new()
@@ -138,6 +140,9 @@ func setup(r: SideRoad) -> void:
 	reticle = _cube_node(Vector3(0.14, 0.14, 0.14), Color(1.0, 0.95, 0.6, 0.15))
 	if str(road.spec.get("custode", "")) == "gargoyle" and not quiet and not use_auto:
 		custode = GargoyleAnteprima.metti(self, length - 10.0 - x)
+	if Casellante.vuole(self):
+		casellante = Casellante.new()
+		casellante.setup(self)
 
 
 ## in fondo alla via, piantata nel fango, la ruota da recuperare
@@ -236,6 +241,8 @@ func _free(n: Node3D) -> void:
 
 
 func shutdown() -> void:
+	if casellante != null:
+		casellante.shutdown()
 	if tuono != null:
 		tuono.shutdown()
 	if duello != null:
@@ -626,7 +633,7 @@ func _meet(m: Dictionary) -> void:
 
 
 func _spawn() -> void:
-	if quiet or (stormo != null and stormo.active()):
+	if quiet or (stormo != null and stormo.active()) or (casellante != null and casellante.active()):
 		return
 	for m: Dictionary in meetings:
 		if not m["done"] and x + SIGHT >= float(m["x"]) and x < float(m["x"]) + 6.0:
@@ -638,6 +645,8 @@ func _spawn() -> void:
 
 ## il cavaliere in campo, per la sua barra della vita
 func boss_foe() -> Dictionary:
+	if casellante != null and not casellante.barra().is_empty():
+		return casellante.barra()
 	for f: Dictionary in foes:
 		if f.has("meeting") and absf(float(f["x"]) - x) < 24.0:
 			return f
@@ -749,6 +758,11 @@ func step(dt: float) -> void:
 		_place_hero()
 		return
 	p.tick_vitals(dt)
+	if casellante != null and casellante.locked():      # la trasformazione: tutto fermo
+		casellante.step(dt)
+		_update_debris(dt)
+		_place_hero()
+		return
 	if tuono != null:
 		tuono.step(dt)
 		_update_flashes(dt)
@@ -774,6 +788,8 @@ func step(dt: float) -> void:
 	_spawn()
 	if stormo != null and over == "":
 		stormo.step(dt)
+	if casellante != null and over == "":
+		casellante.step(dt)
 	_update_foes(dt)
 	if over == "":
 		_update_bolts(dt)
@@ -894,6 +910,9 @@ func _move(inp: Dictionary, dt: float) -> void:
 	if stormo != null and stormo.penned():
 		back = stormo.center - Stormo.HALF
 		far = stormo.center + Stormo.HALF
+	if casellante != null and casellante.active():
+		back = maxf(back, casellante.indietro())
+		far = minf(far, casellante.avanti())
 	x = clampf(_blocked_x(x, x + vx * dt, h), back, far)
 	if grounded:
 		var under := floor_under(x, h + 0.3)
@@ -1334,6 +1353,8 @@ func _restart_at(at: float) -> void:
 	_clear_enemies()
 	if stormo != null:
 		stormo.reset()
+	if casellante != null:
+		casellante.reset()
 	over = ""
 	x = at
 	h = 0.0

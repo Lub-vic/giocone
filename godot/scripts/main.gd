@@ -267,7 +267,7 @@ var doors: Array = []
 var carved: Array = []
 var use_pad := false
 var show_fps := false
-var settings := {"full": false, "language": "it", "master": 8, "sfx": 8, "amb": 8, "shake": true, "bright": 2, "fps": false, "aim_manual": false, "aim_manual_pad": true, "auto_fire": false, "contorno": false, "gigowatt_lowpoly": true, "antialias": 0, "hud": 0, "tilt": 0}
+var settings := {"full": false, "language": "it", "master": 8, "sfx": 8, "amb": 8, "shake": true, "bright": 2, "fps": false, "aim_manual": false, "aim_manual_pad": true, "auto_fire": false, "contorno": false, "gigowatt_lowpoly": true, "antialias": 0, "hud": 0, "tilt": 0, "stile": 0}
 var opt_sel := 0
 var pause_sel := 0
 const DebugMenu := preload("res://scripts/debug_menu.gd")
@@ -475,7 +475,17 @@ func _ready() -> void:
 
 	if OS.get_cmdline_user_args().has("--necrotest"):
 		NecroTest.run.call_deferred(self)
+	if OS.get_cmdline_user_args().has("--debitotest"):
+		DebitoTest.run.call_deferred(self)
+	if OS.get_cmdline_user_args().has("--canealleatotest"):
+		CaneAlleatoTest.run.call_deferred(self)
+	if OS.get_cmdline_user_args().has("--cosatest") or OS.get_cmdline_user_args().has("--cosa"):
+		CosaTest.run.call_deferred(self)
+	if OS.get_cmdline_user_args().has("--colpotest") or OS.get_cmdline_user_args().has("--colpo"):
+		ForgeColpoTest.run.call_deferred(self)
 
+	if OS.get_cmdline_user_args().has("--menutest"):
+		MenuTest.run.call_deferred(self)
 	if OS.get_cmdline_user_args().has("--sigillotest"):
 		SealTest.run.call_deferred(self)
 	if OS.get_cmdline_user_args().has("--furtivotest") or OS.get_cmdline_user_args().has("--furtivo"):
@@ -514,6 +524,17 @@ func _ready() -> void:
 
 	if OS.get_cmdline_user_args().has("--scalatatest"):
 		ClimbTest.run.call_deferred(self)
+	if OS.get_cmdline_user_args().has("--taglietest"):
+		load("res://scripts/taglie_test.gd").run.call_deferred(self)
+	if OS.get_cmdline_user_args().has("--magietest"):
+		load("res://scripts/magie_test.gd").run.call_deferred(self)
+	if OS.get_cmdline_user_args().has("--rotturetest"):
+		load("res://scripts/rotture_test.gd").run.call_deferred(self)
+	if OS.get_cmdline_user_args().has("--campanatest"):
+		load("res://scripts/campana_test.gd").run.call_deferred(self)
+	for promo_arg in OS.get_cmdline_user_args():
+		if promo_arg.begins_with("--promoclip="):
+			load("res://scripts/promo_clip.gd").run.call_deferred(self, promo_arg.substr(12))
 	if OS.get_cmdline_user_args().has("--campanaroshot"):
 		var boss_preview = load("res://scripts/climb_boss_preview.gd")
 		boss_preview.run.call_deferred(self)
@@ -1129,10 +1150,11 @@ func start_game(ld: Dictionary, cls_id := "negromante") -> void:
 				var wv = ld["wslots"][i]
 				player.wslots[i] = Rpg.clean(wv) if wv != null else null
 			player.wcur = int(ld.get("wcur", 0))
-			player.spells = [str(ld["spells"][0]), str(ld["spells"][1])]
+			player.spells = [str(ld["spells"][0]), str(ld["spells"][1]), str(ld["spells"][2]) if (ld["spells"] as Array).size() > 2 else ""]
 			player.known = []
 			for sp in ld["known"]:
 				player.known.append(str(sp))
+			player.ensure_slot3()
 		player.apply_stats()
 		player.hp = player.max_hp
 		player.st = player.max_st
@@ -1411,6 +1433,16 @@ func build_area(a: String) -> void:
 			populate_interior()
 		amb_target = dun["amb"]
 		sfx_node.ambient("dun")
+	elif a == ForgeColpo.AREA:
+		# il colpo alle Forge (forge_colpo.gd, scena scenes/aree/forge.tscn): tre piani fino al deposito del carburante
+		ForgeColpo.genera(self)
+		amb_target = dun["amb"]
+		sfx_node.ambient("dun")
+	elif a == CosaBoss.AREA:
+		# la conca della Cosa, oltre la frattura delle Caverne (cosa_boss.gd, scena scenes/cosa/arena.tscn)
+		CosaBoss.genera(self)
+		amb_target = dun["amb"]
+		sfx_node.ambient("world")
 	elif a == "temporal_clearing":
 		# Radura Temporale: arena piatta circolare, niente tilemap complessa
 		gen_temporal_clearing()
@@ -2922,6 +2954,7 @@ func populate_world() -> void:
 	place_arenas()
 	quest_defs.clear()
 	Story.world_setup(self)
+	Taglie.world_setup(self)
 	place_villagers()
 	for qid2 in quest_defs:
 		if quest_state(qid2) == "active" and (quest_defs[qid2]["type"] == "fetch" or quest_defs[qid2]["type"] == "poi_fetch"):
@@ -3229,6 +3262,8 @@ func spawn_tick() -> void:
 				elif e["alive"] and d2 < 490000.0 and spawn_present(e) and not Story.spawn_locked(self, e):
 					var en := spawn_enemy(e["k"], e["pos"], e["mult"], e["elite"], e["tint"])
 					en.sref = e
+					if e.has("nome"):
+						en.nm = str(e["nome"])
 					e["node"] = en
 
 
@@ -3237,6 +3272,8 @@ func spawn_tick() -> void:
 func spawn_present(e: Dictionary) -> bool:
 	if e.has("story") and Story.is_dead(self, e):
 		return false    # i mostri dell'evento gia' uccisi non tornano al riposo
+	if e.has("taglia") and Taglie.fatte(self).has(str(e["taglia"])):
+		return false
 	if run_mode or e.get("force", false):
 		return true
 	var keep := clampf(0.5 + 0.06 * float(journey_step()), 0.5, 1.0)
@@ -3798,6 +3835,8 @@ const DEBUG_FUNCTION_ACTIONS := [
 	["cine_loggia", "RIVEDI: TELEVISORE E STANZA ROSSA (TUTTA)"],
 	["cine_luci", "RIVEDI: LUCI SUL VILLAGGIO (INIZIO ATTO I)"],
 	["cine_cane", "RIVEDI: IL CANE E L'UOMO DELLA VETTA (TIRO IN PRIMA PERSONA)"],
+	["boss_cosa", "SCONTRO: ASSIMILAZIONE (IL CANE DIVENUTO COLOSSO, CON LA SCENA)"],
+	["colpo_forge", "MISSIONE: IL COLPO ALLE FORGE (TRE PIANI, DEPOSITO, FUGA)"],
 	["sogno:1", "SOGNO 1 (SOLO DISTURBO)"],
 	["sogno:2", "SOGNO 2"],
 	["sogno:3", "SOGNO 3"],
@@ -3823,6 +3862,7 @@ const DEBUG_FUNCTION_ACTIONS := [
 	["disegno_stile", "PERSONAGGI DISEGNATI: A / C / A+C (MAIUSC+F8)"],
 	["disegno_contorno", "PERSONAGGI DISEGNATI: CONTORNO SI / NO (CTRL+F8)"],
 	["cupo", "MONDO CUPO: PRIMA / MEDIO / FORTE (ALT+F8)"],
+	["cel_shading", "CELL SHADING: SI / NO"],
 	["disegno_oggetti", "OGGETTI DEL MONDO DISEGNATI: SI / NO"],
 	["fps", "CONTATORE FPS: SI / NO (F3)"],
 	["fpv", "PRIMA PERSONA: SI / NO (F7)"],
@@ -3893,6 +3933,7 @@ func journey_update() -> void:
 		if area == "world" and journey_step() >= JOURNEY_N:
 			Campaign.update(self, get_process_delta_time())
 		SvoltaCine.incontra(self)
+		RampinoStoria.forse(self)
 		if area == "world" and state == "play":
 			(load("res://scripts/cane_cine.gd") as GDScript).forse(self)
 		if persist.has(Cargo.KEY):
@@ -4038,6 +4079,8 @@ func _mission_test_build_entries() -> void:
 	mission_test_entries.append({"kind": "mode", "id": "necro", "label": "INCANTESIMO - I CADUTI SI RIALZANO"})
 	mission_test_entries.append({"kind": "mode", "id": "furtivo", "label": "ATTO III - FURTIVITA AL SANATORIO DI VETRO"})
 	mission_test_entries.append({"kind": "mode", "id": "gargoyle", "label": "ATTO III - ANTEPRIMA DEL BARONE ARACRON"})
+	mission_test_entries.append({"kind": "mode", "id": "casellante", "label": "ATTO III - IL CASELLANTE SULLA VIA DELLA CENERE"})
+	mission_test_entries.append({"kind": "mode", "id": "rampino", "label": "ATTO III - IL RAMPINO, LA SECONDA VOLTA"})
 	mission_test_entries.append({"kind": "mode", "id": "duello", "label": "MODALITA - PICCHIADURO CONTRO PIOGGIA"})
 	mission_test_entries.append({"kind": "mode", "id": "car_drive", "label": "MODALITA - GUIDA IN AUTO: BOMBARDA IL MONDO"})
 	mission_test_entries.append({"kind": "mode", "id": "car_drive_time", "label": "MODALITA - GUIDA IN AUTO CON L'APPARECCHIO (RIAVVOLGIMENTO)"})
@@ -4072,6 +4115,7 @@ func _debug_build_list() -> void:
 		["debug_mode:necro", "AVVIA TEST - INCANTESIMO DEI CADUTI"],
 		["debug_mode:furtivo", "AVVIA TEST - FURTIVITA AL SANATORIO (O = VISORE)"],
 		["debug_mode:gargoyle", "ANTEPRIMA - IL BARONE ARACRON IN FONDO ALLA VIA"],
+		["debug_mode:casellante", "PROVA - IL CASELLANTE SULLA VIA"],
 		["debug_mode:duello", "AVVIA TEST - PICCHIADURO CONTRO PIOGGIA"],
 		["debug_mode:car_drive", "AVVIA TEST - GUIDA IN AUTO"],
 		["debug_mode:car_drive_time", "AVVIA TEST - GUIDA IN AUTO CON APPARECCHIO"],
@@ -4213,6 +4257,21 @@ func _debug_activate_function(action: String) -> void:
 		if area == "world" and skin is W3DSkin:
 			LoggiaCine.play(self, 3, Callable(), true)
 		return
+	if action == "colpo_forge":      # le Forge del colpo dall ingresso, come la prima volta
+		state = "play"
+		(persist["bosses"] as Dictionary).erase("boss_forge")
+		persist.erase(ForgeColpo.KEY)
+		returns[ForgeColpo.AREA] = ENTR["d3"]
+		change_area(ForgeColpo.AREA)
+		return
+	if action == "boss_cosa":      # lo scontro con la Cosa: cane gia' andato, la scena di nuovo, nella tana
+		state = "play"
+		Story.flags(self)[CaneAlleato.FLAG] = "andato"
+		Story.flags(self).erase("cosa_vista")
+		(persist["bosses"] as Dictionary).erase("boss_cosa")
+		returns[CosaBoss.AREA] = ENTR["d5"]
+		change_area(CosaBoss.AREA)
+		return
 	if action == "cine_cane":
 		state = "play"
 		if area == "world" and skin is W3DSkin:
@@ -4315,6 +4374,11 @@ func _debug_activate_function(action: String) -> void:
 				say("CONTORNO PERSONAGGI NON DISPONIBILE")
 				return
 			(skin as W3DSkin).cycle_disegno_contorno()
+		"cel_shading":
+			settings["stile"] = 0 if int(settings.get("stile", 0)) == 1 else 1
+			apply_settings()
+			save_settings()
+			say("CELL SHADING: " + ("SI" if int(settings["stile"]) == 1 else "NO"))
 		"disegno_oggetti":
 			var on := float(RenderingServer.global_shader_parameter_get("disegno_oggetti")) < 0.5
 			RenderingServer.global_shader_parameter_set("disegno_oggetti", 1.0 if on else 0.0)
@@ -4530,6 +4594,13 @@ func _mission_test_begin_pending() -> void:
 		return
 	elif str(entry["kind"]) == "mode" and str(entry["id"]) == "furtivo":
 		StealthTest.play_here(self)
+		return
+	elif str(entry["kind"]) == "mode" and str(entry["id"]) == "rampino":
+		state = "play"
+		RampinoStoria.avvia(self)
+		return
+	elif str(entry["kind"]) == "mode" and str(entry["id"]) == "casellante":
+		Casellante.prova(self)
 		return
 	elif str(entry["kind"]) == "mode" and str(entry["id"]) == "gargoyle":
 		GargoyleAnteprima.prova(self)
@@ -5135,6 +5206,7 @@ func _side_scroll_spawn_wave() -> int:
 	var count := randi_range(2, 4)
 	for _i in count:
 		_side_scroll_spawn_drop()
+	snd2("ufo_materializza", "")
 	return count
 
 
@@ -5217,7 +5289,7 @@ func _side_scroll_update_temporal(dt: float) -> void:
 					if player.position.distance_to(impact_position) < player.radius + 42.0:
 						player.hurt(26.0, (player.position - impact_position).normalized())
 					burst(impact_position, Color(1.0, 0.48, 0.16), 18, 56.0, 0.45)
-					snd("slam")
+					snd2("ufo_esplosione", "slam")
 					_side_scroll_remove_drop(index)
 			elif float(drop["age"]) > 4.0:
 				_side_scroll_remove_drop(index)
@@ -5268,7 +5340,7 @@ func _side_scroll_update_temporal(dt: float) -> void:
 					_side_scroll_remove_drop(index)
 			else:
 				burst(impact_position, Color(0.5, 0.85, 1.0), 8, 32.0, 0.25)
-				snd("slam")
+				snd2("ufo_impatto", "slam")
 				if not bool(drop.get("explosive", false)) and player.position.distance_to(impact_position) < player.radius + float(drop["radius"]):
 					player.hurt(14.0, (player.position - impact_position).normalized())
 	for index in range(side_scroll_temporal_shots.size() - 1, -1, -1):
@@ -5324,7 +5396,7 @@ func _side_scroll_update_laser(dt: float) -> void:
 		if side_scroll_laser_charge <= 0.0:
 			side_scroll_laser_t = TEMPORAL_LASER_DURATION
 			side_scroll_laser_damage_cd = 0.0
-			snd("laser")
+			snd2("ufo_laser", "laser")
 	elif side_scroll_laser_t > 0.0:
 		side_scroll_laser_t = maxf(0.0, side_scroll_laser_t - dt)
 		side_scroll_laser_target = side_scroll_laser_target.move_toward(hero_target, TEMPORAL_LASER_TRACK_SPEED * dt).clamp(bounds_min, bounds_max)
@@ -5344,7 +5416,7 @@ func _side_scroll_update_laser(dt: float) -> void:
 			side_scroll_laser_charge = TEMPORAL_LASER_CHARGE_DURATION
 			side_scroll_laser_damage_cd = 0.0
 			say("L'UFO CARICA IL LASER: SPOSTATI!")
-			snd("laser_charge")
+			snd2("ufo_carica_laser", "laser_charge")
 	var charging := side_scroll_laser_charge > 0.0
 	var active := side_scroll_laser_t > 0.0
 	if not charging and not active:
@@ -5392,6 +5464,7 @@ func ufo_damage_frac() -> float:
 func _side_scroll_register_ufo_hit(family: String = "rocket") -> void:
 	if side_scroll_ufo_escape_t > 0.0 or side_scroll_ufo_hits >= TEMPORAL_UFO_HITS_TO_ESCAPE:
 		return
+	snd2("ufo_colpito", "")
 	var before := side_scroll_ufo_hits
 	side_scroll_ufo_damage = mini(side_scroll_ufo_damage + int(TEMPORAL_DAMAGE.get(family, TEMPORAL_FULL_HIT)), TEMPORAL_UFO_HITS_TO_ESCAPE * TEMPORAL_FULL_HIT)
 	side_scroll_ufo_hits = side_scroll_ufo_damage / TEMPORAL_FULL_HIT
@@ -5399,6 +5472,7 @@ func _side_scroll_register_ufo_hit(family: String = "rocket") -> void:
 		side_scroll_ufo_escape_t = TEMPORAL_UFO_ESCAPE_DURATION
 		side_scroll_spawn_t = INF
 		side_scroll_defeat_pending = _ufo_shows_enabled()
+		snd2("ufo_fuga", "")
 		say("UFO COLPITO! SI DA' ALLA FUGA")
 	else:
 		if side_scroll_ufo_hits != before and side_scroll_ufo_hits % 2 == 0:
@@ -6204,7 +6278,7 @@ func chrono_gain(n: float) -> void:
 
 
 # ------------------------------------------------------------------ borsa ed equipaggiamento (il mondo non si ferma)
-const INV_TABS := ["TUTTO", "ARMI", "ARMAT.", "POZIONI", "MATER.", "RELIQ."]
+const INV_TABS := ["TUTTO", "ARMI", "ARMAT.", "POZIONI", "MATER.", "RELIQ.", "DIARIO"]      # l'ultima apre journal.gd
 const ITEM_COL := {"infuso": "erba", "arrosto": "carne", "forza": "fungo", "pelle": "osso", "fuoco": "carne"}
 var inv_open := false
 var inv_tab := 0
@@ -6540,11 +6614,16 @@ func inv_input(ev: InputEvent) -> bool:
 		inv_side = 1 - inv_side
 	elif (key and not ev.echo and ev.keycode == KEY_Q) or (pad and ev.button_index == JOY_BUTTON_LEFT_SHOULDER):
 		inv_tab = (inv_tab + INV_TABS.size() - 1) % INV_TABS.size()
+		if inv_tab == INV_TABS.size() - 1:
+			inv_tab -= 1
 		inv_cell = 0
 		inv_scroll = 0
 		inv_side = 1
 	elif (key and not ev.echo and ev.keycode == KEY_E) or (pad and ev.button_index == JOY_BUTTON_RIGHT_SHOULDER):
 		inv_tab = (inv_tab + 1) % INV_TABS.size()
+		if inv_tab == INV_TABS.size() - 1:
+			inv_tab = 0
+			Journal.apri(self, 0)
 		inv_cell = 0
 		inv_scroll = 0
 		inv_side = 1
@@ -6554,6 +6633,9 @@ func inv_input(ev: InputEvent) -> bool:
 			return true
 		match str(hit[0]):
 			"tab":
+				if int(hit[1]) == INV_TABS.size() - 1:
+					Journal.apri(self, 0)
+					return true
 				inv_tab = int(hit[1])
 				inv_cell = 0
 				inv_scroll = 0
@@ -7539,7 +7621,7 @@ const NPCS := {
 			"ANACORETA: Insegno a respirare nel freddo: 450 istanti."]},
 	"fabbro": {"n": "IL FABBRO", "spr": "hero", "tint": Color(1.3, 0.9, 0.7), "cost": 600, "up": "forza",
 		"lines": ["FABBRO: Le forge non si spengono mai. Qualcosa sotto di loro le nutre.",
-			"FABBRO: Il Colosso di Brace fu forgiato per custodire il secondo sigillo.",
+			"FABBRO: Shai-Hulud della Forgia fu forgiato per custodire il secondo sigillo.",
 			"FABBRO: Affilo la tua lama per 600 istanti. Il ferro non mente."]},
 	"kurt": {"n": "KURT, LO SPEZIALE", "spr": "villager_a", "tint": Color(0.7, 0.95, 0.8)},      # sara' il Signore (STORIA.md)
 	"messaggero": {"n": "UN PAESANO", "spr": "villager_c", "tint": Color(0.9, 0.85, 0.7)},
@@ -7560,7 +7642,7 @@ const PAGES := [
 	"CRONACA: La cattedrale crollo' quando il vescovo benedisse il Signore.",
 	"PREGHIERA INCISA: Dio, se ci ascolti, perdona chi dorme fra i morti.",
 	"FABBRO: Le forge non si spengono. Qualcosa sotto di loro le alimenta.",
-	"APPUNTI: Il Colosso di Brace custodisce il secondo sigillo.",
+	"APPUNTI: Shai-Hulud della Forgia custodisce il secondo sigillo.",
 	"LETTERA DAL GHIACCIO: Il Gigante veglia il trono. Nessuno e' tornato.",
 	"PAGINA BRUCIATA: ...il Signore conosceva il tuo nome prima che nascessi...",
 	"ULTIMA PAGINA: Chi legge ha gia' perso piu' di quanto creda. Brucia, ma non fermarti.",
@@ -7713,6 +7795,7 @@ func place_npcs_and_pages() -> void:
 	add_npc("pensiero", SEEDS[1] + Vector2i(-9, 5))
 	# pagine di diario: due per regione
 	var i := 0
+	var placed: Array[Vector2i] = []      # mai due pagine vicine (17 dic: comparivano a pochi passi una dall'altra)
 	for si in SEEDS.size():
 		for k in 2:
 			var hidden := si == 0 and area == "world"      # le pagine del villaggio: nascoste e lontane dalla piazza, vanno cercate
@@ -7723,6 +7806,13 @@ func place_npcs_and_pages() -> void:
 					var dv := Vector2(c - SEEDS[0]).length()
 					if dv < 24.0 or dv > 46.0 or in_barn(c) or (att < 150 and not _page_hidden_ok(c)):
 						continue
+				var too_near := false
+				for pc in placed:
+					if Vector2(pc - c).length() < (30.0 if hidden else 16.0):
+						too_near = true
+						break
+				if too_near and att < (190 if hidden else 35):      # negli ultimi tentativi ci si accontenta
+					continue
 				if not is_floor(c) or reach[idx(c)] != 1 or block.has(c) or cobble[idx(c)] == 1 or road[idx(c)] == 1:
 					continue
 				if persist["opened"].has(key(c)):
@@ -7731,6 +7821,7 @@ func place_npcs_and_pages() -> void:
 				pr.setup_top("page_top", c, Vector2i(1, 1))
 				pr.kind = "page"
 				pr.page_i = i
+				placed.append(c)
 				ents.add_child(pr)
 				props.append(pr)
 				Game.make_light(pr, Vector2(6, -6), Color(1.0, 0.9, 0.6), 0.5, 0.5)
@@ -7757,6 +7848,7 @@ func collect_pages() -> void:
 			props.erase(p)
 			persist["opened"][key(p.cell)] = true
 			pages_found += 1
+			Journal.note(self, "PAGINA DI DIARIO", PAGES[p.page_i % PAGES.size()])
 			snd("page")
 			say(PAGES[p.page_i % PAGES.size()] + page_hint())
 			msg_t = 9.0
@@ -7833,13 +7925,13 @@ func obj_targets() -> Array:
 		if Story.urgent(self):
 			return out      # una cosa alla volta: niente frecce degli incarichi finche' c'e' un'urgenza
 		for site_id in StoryBeats.open_sites(self):
-			out.append({"p": StoryBeats.site_pos(self, site_id), "c": green, "n": "IL FRATELLO SCOMPARSO" if site_id == "paesano" else "TRACCIA"})
+			out.append({"id": site_id, "p": StoryBeats.site_pos(self, site_id), "c": green, "n": "IL FRATELLO SCOMPARSO" if site_id == "paesano" else "TRACCIA"})
 		if StoryBeats.waiting(self):
 			var offers: Array = StoryBeats.offered_quests(self)
 			offers.sort_custom(func(a, b): return player.position.distance_squared_to(a.position) < player.position.distance_squared_to(b.position))
 			for v in offers.slice(0, 3):
 				if v.visible:
-					out.append({"p": v.position, "c": green, "n": "INCARICO: " + str(v.nm)})
+					out.append({"id": "offerta:" + str(v.nm), "p": v.position, "c": green, "n": "INCARICO: " + str(v.nm)})
 		var q: Dictionary = qp()
 		for qid in q:
 			if q[qid]["st"] != "active" or not quest_defs.has(qid):
@@ -7866,11 +7958,11 @@ func obj_targets() -> Array:
 				var tn := str(d["giver"]) if quest_complete(qid) else str(d["txt"])
 				if not quest_complete(qid) and d["type"] == "poi_clear" and pois[int(d["poi_id"])].get("built", false):
 					tn += " (RIMASTI %d)" % poi_left(pois[int(d["poi_id"])])
-				out.append({"p": tp, "c": green, "n": tn})
+				out.append({"id": qid, "p": tp, "c": green, "n": tn})
 	elif DUNS.has(area):
 		if boss_kind != "" and not persist["bosses"].has(boss_kind):
 			out.append({"p": boss_pos, "c": gold, "n": "CUSTODE"})
-	return out
+	return Journal.metti_davanti(self, out)
 
 
 ## il dungeon dell'obiettivo principale (stesso ordine del testo dell'obiettivo)
@@ -9245,6 +9337,7 @@ func enemy_died(e: Enemy) -> void:
 	BarnMission.on_kill(self, e)
 	if not e.sref.is_empty():
 		Story.on_kill(self, e.sref)
+		Taglie.riscossa(self, e)
 		e.sref["alive"] = false
 		e.sref["node"] = null
 	quest_event("kill", e.kind, e.champ)
@@ -9268,7 +9361,8 @@ func enemy_died(e: Enemy) -> void:
 		say("SERIE x%d!" % chain)
 		burst(player.position, Color(1.0, 0.75, 0.3), 24, 60.0, 0.6)
 		snd("level")
-	var gain0 := int(round(e.xp * e.souls_mult * (1.0 + 0.1 * player.r("fortuna") + 0.02 * player.a("fort") + 0.06 * player.rl("moneta")) * chain_mult() * (2.0 if player.zmode == 1 else 1.0)))
+	var fl := 1.0 if (run_mode or e.is_boss) else e.fattore_livello(player.lv)
+	var gain0 := int(round(e.xp * e.souls_mult * fl * (1.0 + 0.1 * player.r("fortuna") + 0.02 * player.a("fort") + 0.06 * player.rl("moneta")) * chain_mult() * (2.0 if player.zmode == 1 else 1.0)))
 	if e.horde and Story.barn_assault_active(self):
 		gain0 = Story.barn_horde_soul_reward(gain0)
 	run_souls_total += gain0
@@ -9665,8 +9759,15 @@ func choose(i: int) -> void:
 		return
 	var u: Dictionary = picks[i]
 	player.souls -= Upgrades.cost(player.lv)
+	var grado_prima := player.stier()
+	var slot_prima := player.slot_count()
 	player.lv += 1
 	PlayLog.note(self, "livello", str(player.lv))
+	player.ensure_slot3()
+	if player.slot_count() > slot_prima:
+		say("NUOVA CASELLA DI MAGIA: PREMI 3")
+	elif player.stier() > grado_prima:
+		say("LE MAGIE SI FANNO PIU' POTENTI: GRADO %d" % player.stier())
 	player.attr[u["id"]] = player.a(u["id"]) + 1
 	player.apply_stats()
 	player.hp = player.max_hp
@@ -9719,6 +9820,10 @@ func spawn_parrow(pos: Vector2, dir: Vector2, spd: float, d: float, lf: float, p
 
 
 func add_bolt(a: Vector2, b: Vector2) -> void:
+	if skin is W3DSkin and (skin as W3DSkin).active:
+		(skin as W3DSkin).bolt_fx(a, b)
+		burst(b, Color(0.8, 0.9, 1.0), 8, 40.0, 0.3)
+		return
 	var l := Line2D.new()
 	l.width = 2.0
 	l.default_color = Color(0.8, 0.9, 1.0)
@@ -9851,6 +9956,7 @@ func take_item(p: Prop) -> void:
 		var sp: String = it["s"]
 		if not player.known.has(sp):
 			player.known.append(sp)
+		player.ensure_slot3()
 		say("MAGIA APPRESA: %s   (al campo: Z / X per assegnarla)" % Loc.t(str(Rpg.SPELLS[sp]["n"])))
 		snd("level")
 	elif it["k"] == "a":
@@ -9881,11 +9987,10 @@ func cycle_spell(slot: int) -> void:
 	var k: Array = player.known
 	if k.size() < 2:
 		return
-	var other: String = player.spells[1 - slot]
 	var i := k.find(player.spells[slot])
 	for n in k.size():
 		i = (i + 1) % k.size()
-		if k[i] != other:
+		if not player.spells.has(k[i]):
 			player.spells[slot] = k[i]
 			break
 	snd("page")
@@ -9935,6 +10040,8 @@ func pick_target(pos: Vector2) -> Node2D:
 	var best: Node2D = player
 	var bd2 := pos.distance_squared_to(player.position)
 	for a in allies:
+		if not is_instance_valid(a) or a is CaneAlleato:
+			continue      # il cane della vetta i nemici lo evitano: un segnale (cane_alleato.gd)
 		var d2 := pos.distance_squared_to(a.position)
 		if d2 < bd2 and d2 < 4900.0:
 			best = a
@@ -10159,6 +10266,14 @@ func interact(p) -> void:
 			if p.dest == "dF" and guardians < 3:
 				say("SIGILLATO: SCONFIGGI I TRE CUSTODI  (%d / 3)" % guardians)
 			else:
+				if p.dest == "d3" and ForgeColpo.deve_esserci(self):      # la tappa del Colosso: le Forge del colpo al deposito
+					returns[ForgeColpo.AREA] = p.cell
+					change_area(ForgeColpo.AREA)
+					return
+				if p.dest == "d5" and CosaBoss.deve_esserci(self):      # il cane e' passato di qui: oltre la frattura c'e' la Cosa
+					returns[CosaBoss.AREA] = p.cell
+					change_area(CosaBoss.AREA)
+					return
 				change_area(p.dest)
 
 
@@ -10203,6 +10318,12 @@ func _do_change(dest: String) -> void:
 		say(Game.BIO[biome[idx(c)]]["n"])
 		if prev == "d0":
 			Story.on_prison_exit(self)
+	elif dest == CosaBoss.AREA:
+		player.position = cell_pos(exit_cell) + Vector2(0, -24)
+		say(dun["n"])
+	elif dest == ForgeColpo.AREA:
+		player.position = cell_pos(exit_cell) + Vector2(0, -24)
+		say(dun["n"])
 	elif dest.begins_with("int|"):
 		player.position = cell_pos(exit_cell) + Vector2(0, -20)
 		say(dun["n"])
@@ -10232,13 +10353,30 @@ func save_settings() -> void:
 	cfg.save("user://settings.cfg")
 
 
+## lo splash dell'avvio e' disegnato dal motore nella finestra: cambiare modo di finestra prima del primo fotogramma lo
+## lascia a meta' (bande o bordi non coperti). Si passa a schermo intero quando il gioco ha gia' disegnato i suoi fotogrammi.
+var _fs_pronto := false
+var _fs_atteso := false
+
+
+func _fs_dopo_splash() -> void:
+	for i in 3:
+		await get_tree().process_frame
+	_fs_pronto = true
+	apply_settings()
+
+
 func apply_settings() -> void:
 	W3D.aa_livello = clampi(int(settings.get("antialias", 0)), 0, 3)
 	if skin is W3DSkin:
 		(skin as W3DSkin).apply_contour()
 		(skin as W3D).apply_aa()
 	if OS.get_cmdline_user_args().size() == 0:
-		DisplayServer.window_set_mode(DisplayServer.WINDOW_MODE_FULLSCREEN if settings["full"] else DisplayServer.WINDOW_MODE_WINDOWED)
+		if _fs_pronto:
+			DisplayServer.window_set_mode(DisplayServer.WINDOW_MODE_FULLSCREEN if settings["full"] else DisplayServer.WINDOW_MODE_WINDOWED)
+		elif not _fs_atteso:
+			_fs_atteso = true
+			_fs_dopo_splash()
 	var mv: float = float(settings["master"]) / 10.0
 	AudioServer.set_bus_volume_db(0, linear_to_db(maxf(mv, 0.0001)))
 	AudioServer.set_bus_mute(0, mv <= 0.0)
@@ -10343,16 +10481,18 @@ func _activate_pause_selection() -> void:
 			state = "play"
 			open_map()
 		2:
-			open_bestiary()
+			Journal.apri(self, 0)
 		3:
+			open_bestiary()
+		4:
 			opt_from = "pause"
 			opt_sel = 0
 			in_title_menu = false
 			state = "options"
-		4:
+		5:
 			ctrl_from = "pause"
 			state = "controls"
-		5:
+		6:
 			save_game()
 			Engine.time_scale = 1.0
 			get_tree().reload_current_scene()
@@ -10458,8 +10598,8 @@ func _handle_menu_click(pos: Vector2) -> bool:
 			opt_activate()
 		return true
 	if state == "pause":
-		var row := floori((pos.y - 106.0) / 14.0)
-		if pos.x < 130.0 or pos.x > 350.0 or row < 0 or row >= 7 or pos.y >= 122.0 + row * 14.0:
+		var row := floori((pos.y - 100.0) / 14.0)
+		if pos.x < 130.0 or pos.x > 350.0 or row < 0 or row >= 8 or pos.y >= 116.0 + row * 14.0:
 			return false
 		pause_sel = row
 		_activate_pause_selection()
@@ -10709,6 +10849,9 @@ func _unhandled_input(ev: InputEvent) -> void:
 			state = "play"
 			snd("page")
 		return
+	if state == "journal":
+		Journal.input(self, ev)
+		return
 	if state == "bestiary":
 		var n := Bestiary.ENTRIES.size()
 		if ev.is_action_pressed("ui_right"):
@@ -10750,12 +10893,14 @@ func _unhandled_input(ev: InputEvent) -> void:
 			open_map()
 		elif ev is InputEventKey and ev.pressed and not ev.echo and ev.keycode == KEY_B and not inv_open:
 			open_bestiary()
+		elif ev is InputEventKey and ev.pressed and not ev.echo and ev.keycode == KEY_J and not inv_open:
+			Journal.apri(self, 0)
 		return
 	if state == "pause":
 		if ev.is_action_pressed("ui_down"):
-			pause_sel = (pause_sel + 1) % 7
+			pause_sel = (pause_sel + 1) % 8
 		elif ev.is_action_pressed("ui_up"):
-			pause_sel = (pause_sel + 6) % 7
+			pause_sel = (pause_sel + 7) % 8
 		elif ev.is_action_pressed("ui_cancel") or (ev is InputEventJoypadButton and ev.pressed and ev.button_index == JOY_BUTTON_START):
 			state = "play"
 		elif ev.is_action_pressed("ui_accept") and not (ev is InputEventMouseButton):
@@ -13509,6 +13654,18 @@ func _process(_dt: float) -> void:
 			player.spell_cd = [0.0, 0.0]
 			player.cast(0)
 			print("AOE mana=", int(player.mana), " cd=", player.spell_cd, " shock=", fx.get_children().filter(func(x): return x is Hazard.Shock).size(), " drink=", player.drink_t, " dash=", player.dash_t, " heavy=", player.heavy_t)
+	if OS.get_cmdline_user_args().has("--segnishot"):
+		tgs += 1
+		if tgs == 3:
+			state = "play"
+			player.max_hp = 99999.0
+			player.hp = 99999.0
+			var cs := [Color(0.9, 0.3, 0.2), Color(0.8, 0.1, 0.2), Color(1.0, 0.5, 0.2), Color(0.5, 0.9, 1.0), Color(0.6, 0.85, 1.0), Color(0.4, 0.9, 0.3), Color(0.7, 0.35, 1.0)]
+			for i in cs.size():
+				spawn_hazard(player.position + Vector2(-96 + (i % 4) * 64, -40 + (i / 4) * 80), 28.0, 60.0, 0.15, 0.0, 0.0, cs[i])
+		if tgs == 150:
+			get_viewport().get_texture().get_image().save_png("user://segni.png")
+			get_tree().quit()
 	if OS.get_cmdline_user_args().has("--optsnap") and Engine.get_process_frames() == 60:
 		state = "options"
 		settings["auto_fire"] = true
@@ -15412,6 +15569,9 @@ func _process(_dt: float) -> void:
 		if Campaign.at_staff(self):      # il bastone piantato ha la precedenza su chi sta li' intorno
 			near_obj = null
 			prompt = ("A  " if use_pad else "E  ") + "RIPRENDI IL BASTONE"
+		if ForgeColpo.azione(self) != "":      # rampino, manometri, deposito: il colpo alle Forge
+			near_obj = null
+			prompt = ("A  " if use_pad else "E  ") + ForgeColpo.azione(self)
 		if near_obj != null:
 			match near_obj.kind:
 				"bonfire":
@@ -15476,6 +15636,10 @@ func _process(_dt: float) -> void:
 			if Input.is_action_just_pressed("interact"):
 				interact(near_obj)
 		Necro.step(self, dt_necro, near_obj == null and prompt == "")
+		CaneAlleato.step(self, dt_necro)
+		CosaBoss.step(self, dt_necro)
+		ForgeColpo.step(self, dt_necro)
+		Debito.step(self, dt_necro)
 		Stealth.step(self, dt_necro)
 		SealOne.update(self, dt_necro)
 		Rewind.step(self, dt_necro)

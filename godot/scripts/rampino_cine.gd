@@ -228,5 +228,5 @@ func _chiudi() -> void:
 	gm.fade.color.a = 1.0
 	gm.state = "play"
 	gm.create_tween().tween_property(gm.fade, "color:a", 0.0, 0.6)
-	Story.say_line(gm, "KILGORE", "UN RAMPINO... QUALCUNO MI HA TIRATO FUORI DALLA MISCHIA, E NON HO VISTO CHI. CI PENSERO' DOPO: IL FIENILE!")
+	Story.say_line(gm, "KILGORE", "UN RAMPINO... QUALCUNO MI HA TIRATO FUORI DALLA MISCHIA, E NON HO VISTO CHI. A TERRA C'E' UN DENTE DI FERRO, SPEZZATO DAL SUO UNCINO: LO TENGO. IL FIENILE!")
 	queue_free()

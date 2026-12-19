@@ -7,7 +7,7 @@ extends RefCounted
 ## Ritorna null quando il brano in corso deve continuare (caricamento, dissolvenze, cartelli di storia).
 
 ## stati in cui si gioca (o si sta in un menu sopra il gioco): la musica segue il luogo e gli eventi
-const ATTIVI := ["play", "dialog", "menu", "craft", "map", "pause", "bestiary", "options", "controls", "remap", "debug", "travel"]
+const ATTIVI := ["play", "dialog", "menu", "craft", "map", "pause", "bestiary", "journal", "options", "controls", "remap", "debug", "travel"]
 ## modalita' che prendono il comando (main.ufo): classe -> nome del brano
 const MODI := {"UfoFlight": "volo_ufo", "CarDrive": "guida_auto", "CarChase": "inseguimento", "Cargo": "carico", "ClimbTower": "scalata_campanile"}
 
@@ -22,6 +22,9 @@ static func chain(m) -> Variant:
 			return ["vittoria"]
 		"results", "demo_end":
 			return ["fine"]
+	# lo scontro con l ufo nella radura: la musica del rapimento (audio/musica/radura), dalla cutscene d entrata in poi
+	if m.side_scroll_active and str(m.side_scroll_mode) == "temporal_clearing":
+		return ["radura"]
 	if not ATTIVI.has(str(m.state)):
 		return null
 	var out: Array = []
@@ -35,6 +38,13 @@ static func chain(m) -> Variant:
 			out.append("modalita_" + cn.to_snake_case())
 		out.append("modalita")
 	if m.side_road != null:
+		var via = m.side_road.play
+		if via != null and via.casellante != null and via.casellante.active():
+			out.append("casellante")
+			out.append("boss")
+		elif via != null and via.custode != null and is_instance_valid(via.custode) and not via.custode.fine and via.x >= via.length - GargoyleAnteprima.ARENA_DA:
+			out.append("boss_gargoyle")
+			out.append("boss")
 		out.append("scorrimento")
 	# 2. eventi di gameplay: boss, orda, arena della campana
 	if m.boss != null and is_instance_valid(m.boss) and m.boss.awake and m.boss.hp > 0.0:

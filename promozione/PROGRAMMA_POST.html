@@ -1,0 +1,311 @@
+<!DOCTYPE html>
+<html lang="it">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Temporama - programma dei post</title>
+<style>
+  :root { --bg:#14120f; --card:#1e1b16; --line:#3a3328; --txt:#e8e0d0; --dim:#9c9382; --acc:#d9a441; --ok:#6aa56a; --box:#0f0d0a; }
+  * { box-sizing:border-box; }
+  body { margin:0; background:var(--bg); color:var(--txt); font:16px/1.5 system-ui,Segoe UI,Arial,sans-serif; }
+  header { padding:24px 20px 8px; max-width:980px; margin:0 auto; }
+  h1 { margin:0 0 6px; font-size:26px; color:var(--acc); }
+  header p { margin:4px 0; color:var(--dim); }
+  .rules { background:var(--card); border:1px solid var(--line); border-radius:10px; padding:12px 16px; margin:14px 0; }
+  .rules li { margin:4px 0; }
+  main { max-width:980px; margin:0 auto; padding:8px 20px 80px; }
+  .post { background:var(--card); border:1px solid var(--line); border-radius:12px; margin:18px 0; padding:16px 18px; }
+  .post.done { opacity:.55; }
+  .post.next { border-color:var(--acc); box-shadow:0 0 0 1px var(--acc); }
+  .head { display:flex; flex-wrap:wrap; gap:8px 14px; align-items:center; }
+  .num { background:var(--acc); color:#1a1408; font-weight:700; border-radius:6px; padding:2px 9px; }
+  .when { font-weight:700; font-size:18px; }
+  .plat { display:inline-block; background:#2c2720; border:1px solid var(--line); border-radius:999px; padding:1px 10px; font-size:13px; color:var(--txt); }
+  .title { margin:8px 0 4px; font-size:17px; color:var(--acc); }
+  .check { margin-left:auto; color:var(--dim); font-size:14px; user-select:none; cursor:pointer; }
+  .media { display:flex; flex-wrap:wrap; gap:10px; margin:10px 0; }
+  .media figure { margin:0; }
+  .media img, .media video { max-height:180px; max-width:300px; border-radius:6px; border:1px solid var(--line); display:block; background:#000; }
+  .media figcaption { font-size:12px; color:var(--dim); margin-top:3px; word-break:break-all; }
+  .blk { margin:12px 0; }
+  .lab { display:flex; justify-content:space-between; align-items:center; gap:10px; margin-bottom:4px; }
+  .lab b { font-size:14px; }
+  .where { font-size:13px; color:var(--acc); }
+  pre { margin:0; background:var(--box); border:1px solid var(--line); border-radius:8px; padding:10px 12px; white-space:pre-wrap; word-break:break-word; font:15px/1.45 Consolas,ui-monospace,monospace; user-select:all; }
+  button { background:#34301f; color:var(--txt); border:1px solid var(--acc); border-radius:7px; padding:4px 12px; font-size:14px; cursor:pointer; white-space:nowrap; }
+  button:hover { background:#4a4228; }
+  button.copied { background:var(--ok); border-color:var(--ok); color:#06150a; }
+  .note { font-size:14px; color:var(--dim); margin:8px 0 0; }
+  .warn { color:#e0a070; }
+  nav { position:sticky; top:0; background:rgba(20,18,15,.95); border-bottom:1px solid var(--line); padding:8px 20px; z-index:5; }
+  nav .in { max-width:980px; margin:0 auto; display:flex; gap:6px; flex-wrap:wrap; align-items:center; }
+  nav a { color:var(--txt); text-decoration:none; background:#2c2720; border:1px solid var(--line); border-radius:6px; padding:1px 8px; font-size:13px; }
+  nav a:hover { border-color:var(--acc); }
+  nav span { color:var(--dim); font-size:13px; }
+</style>
+</head>
+<body>
+<nav><div class="in"><span>Vai a:</span><div id="idx" style="display:contents"></div></div></nav>
+<header>
+  <h1>Temporama: programma dei post</h1>
+  <p>Demo gratuita: <b>https://lubvic.itch.io/temporama</b> &nbsp; Orari: ora italiana, da venerdì 18/12/2026 a mercoledì 6/1/2027.</p>
+  <p>Ogni riquadro ha i testi pronti da copiare con il pulsante <b>Copia</b>. L'etichetta dorata dice <b>dove</b> incollare il testo: nel post, nel primo commento, nel titolo. Spunta <b>Fatto</b> a ogni post pubblicato: la spunta resta salvata in questo browser.</p>
+  <div class="rules"><b>Regole che valgono sempre</b>
+    <ul>
+      <li>Rispondi a ogni commento nelle prime due ore dopo ogni post: è la cosa che fa crescere di più un post.</li>
+      <li>Su X e Instagram il link va nel primo commento, non nel post, perché i link riducono la diffusione. Su Bluesky e Reddit (dove la regola lo dice) va nel post.</li>
+      <li><b>Reddit, account nuovo:</b> fino al 25/12 iscriviti ai subreddit dei post, commenta in modo utile post di altri e leggi le regole di ognuno. I post su Reddit partono solo dal 26/12.</li>
+      <li>Su Reddit leggi le regole del subreddit prima di pubblicare, e non mettere mai lo stesso testo in due subreddit nello stesso giorno.</li>
+      <li>Le clip sono senza audio: aggiungi la musica dall'app (TikTok, Reels, Shorts).</li>
+      <li>I file indicati si trovano in <b>promozione/immagini</b> e <b>promozione/clip</b>, accanto a questa pagina.</li>
+    </ul>
+  </div>
+</header>
+<main id="main"></main>
+
+<script>
+const LINK = "https://lubvic.itch.io/temporama";
+
+const POSTS = [
+{ id:"p0", when:"Venerdì 18/12, prima delle 12:30", iso:"2026-12-18T11:30", plat:["itch.io"], titolo:"Sistema la pagina del gioco (15 minuti)",
+  media:[{f:"immagini/01_torre_campana.png"},{f:"immagini/02_raggio_ufo.png"},{f:"immagini/03_ufo_sul_cimitero.png"},{f:"immagini/04_combattimento_dardi.png"}],
+  blocks:[
+   {l:"Tag (inseriscili uno alla volta)", w:"itch.io, Edit game, Metadata, Tags", t:"Top-Down\nPixel Art\nDark Fantasy\nTime Travel\nAction RPG\nSouls-like\nSingleplayer\nAtmospheric\nGamepad\nGodot"},
+   {l:"Descrizione breve in inglese", w:"itch.io, campo Short description", t:"Dark top-down action RPG where the Middle Ages collide with a future that doesn't belong there."},
+   {l:"Descrizione breve in italiano", w:"itch.io, se vuoi tenerla in italiano", t:"Action RPG dall'alto, cupo, dove il Medioevo si scontra con un futuro che non gli appartiene."},
+   {l:"Descrizione lunga in inglese", w:"itch.io, campo Description", t:"Temporama is a dark top-down action RPG where the Middle Ages collide with a future that doesn't belong there.\n\nA necromancer tears open time. Now shotguns, chainsaws and a UFO have come to the village, and every choice has a price.\n\nIn this demo (Act I):\n- Explore a cursed village by night and by day\n- Fight with staff spells, dodges and combos\n- Rest at bonfires and level up\n- Meet the villagers, and see what the night does to them\n\nControls: keyboard or gamepad.\nPlatform: Windows. The demo is free and will be updated from your feedback.\n\nTell me what you think in the comments: it decides what gets built next."},
+   {l:"Descrizione lunga in italiano", w:"itch.io, sotto quella inglese", t:"Temporama è un action RPG dall'alto, cupo, dove il Medioevo si scontra con un futuro che non gli appartiene.\n\nUn negromante squarcia il tempo. Ora fucili a pompa, motoseghe e un UFO sono arrivati al villaggio, e ogni scelta ha un prezzo.\n\nIn questa demo (Atto I):\n- Esplora un villaggio maledetto, di notte e di giorno\n- Combatti con incantesimi, schivate e combo\n- Riposa ai falò e sali di livello\n- Incontra gli abitanti e vedi cosa fa loro la notte\n\nComandi: tastiera o pad.\nPiattaforma: Windows. La demo è gratuita e verrà aggiornata con i tuoi commenti.\n\nDimmi che ne pensi nei commenti: decide cosa costruisco dopo."}
+  ],
+  note:"Carica le 4 immagini come screenshot, con la torre per prima: è quella che si vede nella griglia di itch. Aggiungi anche i link ai tuoi social nel profilo. Controlla di persona che falò e comandi da pad siano davvero nella demo, io non l'ho potuto verificare." },
+
+{ id:"p1", when:"Venerdì 18/12, 12:30", iso:"2026-12-18T12:30", plat:["X"], titolo:"Post di lancio",
+  media:[{f:"immagini/01_torre_campana.png"}],
+  blocks:[
+   {l:"Testo del post", w:"nel post", t:"A medieval necromancer tears a hole in time. Now shotguns, chainsaws and a UFO have crashed the Middle Ages.\n\nTemporama is a dark top-down action RPG. The free Windows demo is out now.\n\n#indiegame #gamedev"},
+   {l:"Primo commento (risposta al tuo post)", w:"come risposta, subito dopo aver pubblicato", t:"Free demo for Windows: " + LINK}
+  ] },
+
+{ id:"p2", when:"Venerdì 18/12, 12:35", iso:"2026-12-18T12:35", plat:["Bluesky"], titolo:"Stesso lancio su Bluesky",
+  media:[{f:"immagini/01_torre_campana.png"}],
+  blocks:[
+   {l:"Testo del post (con il link)", w:"nel post", t:"A medieval necromancer tears a hole in time. Now shotguns, chainsaws and a UFO have crashed the Middle Ages.\n\nTemporama is a dark top-down action RPG. The free Windows demo is out now:\n" + LINK + "\n\n#indiegames #gamedev #pixelart"}
+  ],
+  note:"Scrivi nel campo del testo alternativo dell'immagine: Night view of a stone bell tower above a dark pine forest, with a village in the distance." },
+
+{ id:"p3", when:"Venerdì 18/12, 13:00", iso:"2026-12-18T13:00", plat:["Instagram"], titolo:"Post e storia di lancio",
+  media:[{f:"immagini/01_torre_campana.png"},{f:"immagini/02_raggio_ufo.png"}],
+  blocks:[
+   {l:"Didascalia del post (immagine della torre)", w:"nella didascalia", t:"Notte, una torre, una campana che non dovrebbe suonare.\n\nTemporama è un action RPG dall'alto in un Medioevo cupo, dove il futuro continua a spuntare dove non dovrebbe. Un negromante squarcia il tempo e arrivano fucili a pompa, motoseghe e un UFO.\n\nLa demo gratuita per Windows è online. Link nella bio."},
+   {l:"Hashtag", w:"nel primo commento, dopo aver pubblicato", t:"#temporama #indiegame #indiegamedev #pixelart #darkfantasy #godotengine #gamedev #videogiochi #giochiindipendenti"},
+   {l:"Testo sulla storia (immagine del raggio UFO)", w:"sulla storia, con l'adesivo Link", t:"La demo è online. Gratis."},
+   {l:"Link da mettere nell'adesivo della storia e nella bio", w:"adesivo Link, e Modifica profilo, Link", t:LINK}
+  ],
+  note:"Prima di pubblicare, metti il link nella bio, altrimenti «link nella bio» non porta da nessuna parte." },
+
+{ id:"p4", when:"Venerdì 18/12, 17:30", iso:"2026-12-18T17:30", plat:["itch.io"], titolo:"Devlog 1: la demo è online",
+  media:[{f:"immagini/02_raggio_ufo.png"}],
+  blocks:[
+   {l:"Titolo del devlog", w:"itch.io, Devlog, New post, Title", t:"The free demo is out: what you'll find"},
+   {l:"Testo in inglese", w:"corpo del devlog", t:"Temporama is now playable in a free demo. It covers the first act: the cursed village, your first fights, a night that goes wrong, and the bell.\n\nThings to try: staff spells and combos, dodging through the horde, the day and night cycle, and the villagers.\n\nI'd love to know where you stopped, what wasn't clear and what you liked. A comment below is worth more than you think. Thanks for playing."},
+   {l:"Testo in italiano", w:"corpo del devlog, sotto quello inglese", t:"Temporama è ora giocabile in una demo gratuita. Copre il primo atto: il villaggio maledetto, i primi scontri, una notte che finisce male e la campana.\n\nCosa provare: gli incantesimi del bastone e le combo, le schivate tra le orde, il ciclo di giorno e notte, e gli abitanti.\n\nMi interessa sapere dove ti sei fermato, cosa non era chiaro e cosa ti è piaciuto. Un commento qui sotto vale più di quanto pensi. Grazie per aver giocato."}
+  ],
+  note:"Immagine di copertina del devlog: il raggio UFO." },
+
+{ id:"p5", when:"Sabato 19/12, 10:00", iso:"2026-12-19T10:00", plat:["X","Bluesky"], titolo:"Thread #ScreenshotSaturday (4 messaggi)",
+  media:[{f:"immagini/01_torre_campana.png"},{f:"immagini/04_combattimento_dardi.png"},{f:"immagini/02_raggio_ufo.png"},{f:"immagini/03_ufo_sul_cimitero.png"}],
+  blocks:[
+   {l:"Messaggio 1 (con l'immagine della torre)", w:"nel post iniziale del thread", t:"#ScreenshotSaturday: the Temporama demo has been out since yesterday. Four shots from the game."},
+   {l:"Messaggio 2 (con il combattimento)", w:"risposta al messaggio 1", t:"The village at night, under the rain. Staff spells, combos, and too many things trying to kill you."},
+   {l:"Messaggio 3 (con il raggio UFO)", w:"risposta al messaggio 2", t:"The future keeps showing up where it shouldn't. This one came with a beam of light."},
+   {l:"Messaggio 4 (con l'UFO sul cimitero e il link)", w:"risposta al messaggio 3, il link va qui", t:"The demo is free on Windows. Tell me what you think:\n" + LINK + "\n\n#indiegame"}
+  ],
+  note:"Pubblicalo prima su X, poi su Bluesky con gli stessi testi." },
+
+{ id:"p6", when:"Sabato 2/1, 16:00", iso:"2027-01-02T16:00", plat:["Reddit: r/IndieDev"], titolo:"Post Screenshot Saturday",
+  media:[{f:"immagini/04_combattimento_dardi.png"}],
+  blocks:[
+   {l:"Titolo", w:"campo Title", t:"A medieval necromancer rips open time and the future spills in. Free demo of my top-down action RPG (Screenshot Saturday)"},
+   {l:"Testo", w:"corpo del post, se il subreddit lo permette", t:"Temporama is a dark top-down action RPG where the Middle Ages get invaded by a future that doesn't belong there. I'm making it in Godot. The Windows demo is free, and I'd love to hear what worked and what didn't."},
+   {l:"Primo commento con il link", w:"commento al tuo post", t:"Free demo (Windows): " + LINK}
+  ],
+  note:"Se il subreddit ha il flair Screenshot Saturday, sceglilo. Rileggi le regole prima: r/IndieDev ammette l'autopromozione solo in certi giorni." },
+
+{ id:"p7", when:"Sabato 26/12, 17:00", iso:"2026-12-26T17:00", plat:["Reddit: r/playmygame"], titolo:"Richiesta di feedback sulla demo",
+  media:[{f:"immagini/02_raggio_ufo.png"}],
+  blocks:[
+   {l:"Titolo", w:"campo Title", t:"[Windows] Temporama - free demo of a dark top-down action RPG about a rift in time"},
+   {l:"Testo (con il link)", w:"corpo del post", t:"What it is: a top-down action RPG with staff spells, bonfires and a story that keeps bending time.\n\nWhat to try: the first village at night, the combat with the staff spells, the first big scene.\n\nWhat I'm after: where you got stuck, what felt unclear, and how long it took you.\n\nFree demo for Windows: " + LINK}
+  ],
+  note:"Qui il link va nel corpo del testo: la regola del subreddit lo richiede. L'immagine è facoltativa." },
+
+{ id:"p8", when:"Lunedì 21/12, 18:30", iso:"2026-12-21T18:30", plat:["TikTok","Reels","YouTube Shorts"], titolo:"Clip A: il rapimento UFO",
+  media:[{f:"clip/A_rapimento_ufo_9x16.mp4",v:1}],
+  blocks:[
+   {l:"TikTok: didascalia", w:"nella didascalia", t:"A rift in time opens over a medieval graveyard. Free demo, link in bio.\n\n#indiegame #gamedev #pixelart #darkfantasy #godot"},
+   {l:"Instagram Reels: didascalia", w:"nella didascalia", t:"Uno squarcio nel tempo si apre sopra un cimitero medievale. Demo gratuita, link nella bio.\n\n#temporama #indiegame #pixelart #darkfantasy #gamedev"},
+   {l:"YouTube Shorts: titolo", w:"campo Titolo", t:"A rift in time opens over a medieval graveyard | Temporama"},
+   {l:"YouTube Shorts: descrizione", w:"campo Descrizione", t:"Free demo for Windows: " + LINK + "\n\n#indiegame #gamedev #shorts"},
+   {l:"YouTube Shorts: commento da fissare", w:"primo commento, poi Fissa", t:"Free demo for Windows: " + LINK}
+  ],
+  note:"File verticale: promozione/clip/A_rapimento_ufo_9x16.mp4. Su TikTok e Reels il link va nella bio del profilo." },
+
+{ id:"p9", when:"Lunedì 28/12, 17:00", iso:"2026-12-28T17:00", plat:["Reddit: r/godot"], titolo:"Made with Godot",
+  media:[{f:"clip/B_combattimento_villaggio_16x9.mp4",v:1}],
+  blocks:[
+   {l:"Titolo", w:"campo Title", t:"Made with Godot: a top-down action RPG with a low-poly 3D world and pixel-art shaders"},
+   {l:"Testo", w:"corpo del post", t:"I'm making Temporama in Godot 4. The world is low-poly 3D seen from above, rendered with shaders to get a pixel-art look, with dynamic lights, weather and a day and night cycle. There's a free demo if you want to see it running. Happy to answer questions about how it's done."},
+   {l:"Primo commento con il link", w:"commento al tuo post", t:"Free demo (Windows): " + LINK}
+  ],
+  note:"Controlla che la descrizione tecnica sia esatta e aggiungi due righe tue su cosa ti è costato di più: su r/godot vengono apprezzate. Flair: Showcase, se c'è." },
+
+{ id:"p10", when:"Mercoledì 23/12, 18:00", iso:"2026-12-23T18:00", plat:["Instagram"], titolo:"Carosello con una domanda",
+  media:[{f:"immagini/01_torre_campana.png"},{f:"immagini/04_combattimento_dardi.png"},{f:"immagini/02_raggio_ufo.png"},{f:"immagini/03_ufo_sul_cimitero.png"}],
+  blocks:[
+   {l:"Didascalia", w:"nella didascalia", t:"Quale scena ti ha colpito di più? Scorri e dimmelo nei commenti.\n\nLa demo di Temporama è gratuita, link nella bio."},
+   {l:"Hashtag", w:"nel primo commento", t:"#temporama #indiegame #indiegamedev #pixelart #darkfantasy #godotengine #gamedev #videogiochi"}
+  ],
+  note:"Carica le immagini in quest'ordine: torre, combattimento, raggio UFO, UFO sul cimitero." },
+
+{ id:"p11", when:"Giovedì 24/12, 12:00", iso:"2026-12-24T12:00", plat:["X","Bluesky"], titolo:"Auguri, senza link",
+  media:[{f:"immagini/03_ufo_sul_cimitero.png"}],
+  blocks:[
+   {l:"Testo", w:"nel post", t:"Merry Christmas from the village. May your night be quieter than theirs."}
+  ],
+  note:"Niente link e niente hashtag: è solo un segnale che il progetto è vivo." },
+
+{ id:"p12", when:"Sabato 26/12, 11:00", iso:"2026-12-26T11:00", plat:["TikTok","Reels","YouTube Shorts"], titolo:"Clip B: combattimento nel villaggio",
+  media:[{f:"clip/B_combattimento_villaggio_9x16.mp4",v:1}],
+  blocks:[
+   {l:"TikTok: didascalia", w:"nella didascalia", t:"Lightning, darts and a nova against the horde. Free demo, link in bio.\n\n#indiegame #gamedev #pixelart #darkfantasy #godot"},
+   {l:"Instagram Reels: didascalia", w:"nella didascalia", t:"Fulmini, dardi e una nova contro l'orda. Demo gratuita, link nella bio.\n\n#temporama #indiegame #pixelart #darkfantasy #gamedev"},
+   {l:"YouTube Shorts: titolo", w:"campo Titolo", t:"Lightning, darts and a nova against the horde | Temporama"},
+   {l:"YouTube Shorts: descrizione", w:"campo Descrizione", t:"Free demo for Windows: " + LINK + "\n\n#indiegame #gamedev #shorts"}
+  ],
+  note:"Nella versione verticale la riga dell'obiettivo in alto è tagliata a metà: è un difetto noto della clip." },
+
+{ id:"p13", when:"Domenica 3/1, 18:00", iso:"2027-01-03T18:00", plat:["Reddit: r/itchio"], titolo:"Demo gratuita",
+  media:[{f:"immagini/01_torre_campana.png"}],
+  blocks:[
+   {l:"Titolo", w:"campo Title", t:"Free demo: Temporama, a dark top-down action RPG (Windows)"},
+   {l:"Testo (con il link)", w:"corpo del post", t:"A medieval necromancer tears a hole in time and the future spills into the village. This is the free Windows demo, and I'd really like feedback on what to improve.\n\n" + LINK}
+  ],
+  note:"Leggi le regole del subreddit: alcuni post di promozione devono usare un flair preciso." },
+
+{ id:"p14", when:"Martedì 29/12, 18:00", iso:"2026-12-29T18:00", plat:["X","Bluesky"], titolo:"Dietro le quinte, con video",
+  media:[{f:"clip/A_rapimento_ufo_16x9.mp4",v:1}],
+  blocks:[
+   {l:"Testo del post", w:"nel post", t:"The rift over the graveyard. Built in Godot, with lots of lightning and a bit of patience. The free demo has it.\n\n#gamedev #godot"},
+   {l:"Link", w:"X: primo commento. Bluesky: in fondo al post", t:"Free demo for Windows: " + LINK}
+  ],
+  note:"Questa è la versione orizzontale della clip A." },
+
+{ id:"p14b", when:"Mercoledì 30/12, 17:00", iso:"2026-12-30T17:00", plat:["Reddit: r/IndieGaming"], titolo:"Clip del combattimento, senza chiedere feedback",
+  media:[{f:"clip/B_combattimento_villaggio_16x9.mp4",v:1}],
+  blocks:[
+   {l:"Titolo", w:"campo Title", t:"Lightning, darts and a nova against the horde: combat from my dark top-down action RPG, Temporama"},
+   {l:"Testo", w:"corpo del post, se il subreddit lo permette", t:"Temporama is a dark top-down action RPG where the Middle Ages get invaded by a future that doesn't belong there. This is the village combat from the free Windows demo."},
+   {l:"Primo commento con il link", w:"commento al tuo post", t:"Free demo (Windows): " + LINK}
+  ],
+  note:"Qui non chiedere feedback: su questo subreddit il post deve essere una presentazione del gioco. Le guide avvertono che rende poco (poche decine di voti), quindi non aspettarti molto. È la stessa clip B di r/godot: va bene perché sono due pubblici diversi, ma non rispondere con lo stesso testo." },
+
+{ id:"p15", when:"Venerdì 1/1, 12:00", iso:"2027-01-01T12:00", plat:["X","Bluesky","Instagram"], titolo:"Auguri di buon anno",
+  media:[{f:"immagini/01_torre_campana.png"}],
+  blocks:[
+   {l:"Testo in inglese (X e Bluesky)", w:"nel post", t:"Happy New Year. The Temporama demo is still free, and I'm still listening: tell me what you'd change."},
+   {l:"Link per il primo commento su X, o in fondo al post su Bluesky", w:"commento", t:"Free demo for Windows: " + LINK},
+   {l:"Testo in italiano (Instagram)", w:"nella didascalia", t:"Buon anno. La demo di Temporama è ancora gratuita e io sono ancora qui ad ascoltarti: dimmi cosa cambieresti. Link nella bio."}
+  ] },
+
+{ id:"p16", when:"Sabato 2/1, 10:00", iso:"2027-01-02T10:00", plat:["X","Bluesky"], titolo:"Screenshot Saturday con una scena nuova",
+  media:[{f:"immagini/04_combattimento_dardi.png"}],
+  blocks:[
+   {l:"Testo", w:"nel post", t:"#ScreenshotSaturday. Another night in the village. Free demo on Windows.\n\n#indiegame"},
+   {l:"Link", w:"X: primo commento. Bluesky: in fondo al post", t:LINK}
+  ],
+  note:"Se hai una scena che non hai ancora mostrato, usa quella al posto dell'immagine proposta: la novità conta." },
+
+{ id:"p17", when:"Lunedì 4/1, 18:30", iso:"2027-01-04T18:30", plat:["TikTok","Reels","YouTube Shorts"], titolo:"Clip C: la torre e la campana",
+  media:[{f:"clip/C_torre_e_campana_9x16.mp4",v:1}],
+  blocks:[
+   {l:"TikTok: didascalia", w:"nella didascalia", t:"A bell rings where it shouldn't, and the future answers. From the free demo, link in bio.\n\n#indiegame #gamedev #pixelart #darkfantasy #godot"},
+   {l:"Instagram Reels: didascalia", w:"nella didascalia", t:"Una campana suona dove non dovrebbe, e il futuro risponde. Dalla demo gratuita, link nella bio.\n\n#temporama #indiegame #pixelart #darkfantasy #gamedev"},
+   {l:"YouTube Shorts: titolo", w:"campo Titolo", t:"A bell rings where it shouldn't, and the future answers | Temporama"},
+   {l:"YouTube Shorts: descrizione", w:"campo Descrizione", t:"Free demo for Windows: " + LINK + "\n\n#indiegame #gamedev #shorts"}
+  ],
+  note:"Questa clip mostra il finale della demo: non pubblicarla prima di questa data." },
+
+{ id:"p17b", when:"Martedì 5/1, 17:00", iso:"2027-01-05T17:00", plat:["Reddit: r/DestroyMyGame"], titolo:"Critica dura sulla demo",
+  media:[{f:"immagini/01_torre_campana.png"},{f:"immagini/04_combattimento_dardi.png"}],
+  blocks:[
+   {l:"Titolo", w:"campo Title", t:"Destroy my game: free demo of a dark top-down action RPG (Windows)"},
+   {l:"Testo (con il link)", w:"corpo del post", t:"Temporama is a dark top-down action RPG about a rift in time. I want honest criticism, not politeness.\n\nWhat I'd like torn apart:\n- the first five minutes: is it clear what to do?\n- the combat: does it feel good and is it readable?\n- the look: does the mix of low-poly 3D and pixel shaders work?\n- the interface\n\nFree demo for Windows: " + LINK}
+  ],
+  note:"Su questo subreddit le risposte sono spesso dure: è proprio lo scopo. Non rispondere sulla difensiva, ringrazia e prendi nota. Usalo dopo aver letto i commenti di r/playmygame, così puoi dire cosa hai già corretto." },
+
+{ id:"p18", when:"Mercoledì 6/1, 17:00", iso:"2027-01-06T17:00", plat:["itch.io"], titolo:"Devlog 2: cosa è cambiato dopo i tuoi commenti",
+  media:[],
+  blocks:[
+   {l:"Titolo", w:"itch.io, Devlog, New post", t:"Demo update: what changed after your feedback"},
+   {l:"Testo, da completare tra le parentesi quadre", w:"corpo del devlog", t:"Thank you to everyone who played the demo and wrote to me. Here is what changed:\n\n- [PRIMO CAMBIAMENTO]\n- [SECONDO CAMBIAMENTO]\n- [TERZO CAMBIAMENTO]\n\nThe new version is already on the download page. Keep the feedback coming: it decides what gets built next."}
+  ],
+  note:"<span class='warn'>Da completare tu</span>: dipende da quello che ti scriveranno. Rimpiazza le tre voci tra parentesi quadre prima di pubblicare." }
+];
+
+POSTS.sort((a, b) => a.iso.localeCompare(b.iso));
+const $ = (s, r=document) => r.querySelector(s);
+const done = JSON.parse(localStorage.getItem("temporama_done") || "{}");
+const main = $("#main"), idx = $("#idx");
+
+function copy(text, btn) {
+  const ok = () => { const o = btn.textContent; btn.textContent = "Copiato"; btn.classList.add("copied"); setTimeout(() => { btn.textContent = o; btn.classList.remove("copied"); }, 1400); };
+  if (navigator.clipboard && window.isSecureContext !== false) {
+    navigator.clipboard.writeText(text).then(ok).catch(() => fallback(text, ok));
+  } else fallback(text, ok);
+}
+function fallback(text, ok) {
+  const ta = document.createElement("textarea"); ta.value = text; ta.style.position = "fixed"; ta.style.opacity = "0";
+  document.body.appendChild(ta); ta.select(); try { document.execCommand("copy"); ok(); } catch (e) { alert("Copia non riuscita: seleziona il testo a mano."); }
+  ta.remove();
+}
+function el(tag, cls, txt) { const e = document.createElement(tag); if (cls) e.className = cls; if (txt !== undefined) e.textContent = txt; return e; }
+
+const now = new Date();
+let nextId = null;
+for (const p of POSTS) { if (!done[p.id]) { nextId = p.id; break; } }
+
+POSTS.forEach((p, i) => {
+  const a = el("a", "", String(i)); a.href = "#" + p.id; idx.appendChild(a);
+  const card = el("section", "post" + (done[p.id] ? " done" : "") + (p.id === nextId ? " next" : "")); card.id = p.id;
+  const head = el("div", "head");
+  head.appendChild(el("span", "num", "Post " + i));
+  head.appendChild(el("span", "when", p.when));
+  p.plat.forEach(x => head.appendChild(el("span", "plat", x)));
+  const lab = el("label", "check"); const cb = el("input"); cb.type = "checkbox"; cb.checked = !!done[p.id];
+  cb.onchange = () => { done[p.id] = cb.checked; localStorage.setItem("temporama_done", JSON.stringify(done)); card.classList.toggle("done", cb.checked); };
+  lab.appendChild(cb); lab.appendChild(document.createTextNode(" Fatto")); head.appendChild(lab);
+  card.appendChild(head);
+  card.appendChild(el("div", "title", p.titolo));
+  if (p.media.length) {
+    const m = el("div", "media");
+    p.media.forEach(x => {
+      const f = el("figure");
+      if (x.v) { const v = el("video"); v.src = x.f; v.controls = true; v.muted = true; v.preload = "metadata"; f.appendChild(v); }
+      else { const im = el("img"); im.src = x.f; im.loading = "lazy"; f.appendChild(im); }
+      f.appendChild(el("figcaption", "", "File: " + x.f));
+      m.appendChild(f);
+    });
+    card.appendChild(m);
+  }
+  p.blocks.forEach(b => {
+    const w = el("div", "blk"); const l = el("div", "lab");
+    const left = el("div"); left.appendChild(el("b", "", b.l)); left.appendChild(document.createElement("br")); left.appendChild(el("span", "where", "Dove: " + b.w));
+    const btn = el("button", "", "Copia"); btn.onclick = () => copy(b.t, btn);
+    l.appendChild(left); l.appendChild(btn); w.appendChild(l); w.appendChild(el("pre", "", b.t)); card.appendChild(w);
+  });
+  if (p.note) { const n = el("p", "note"); n.innerHTML = p.note; card.appendChild(n); }
+  main.appendChild(card);
+});
+const nx = document.querySelector(".next"); if (nx) nx.scrollIntoView({block:"start"});
+</script>
+</body>
+</html>

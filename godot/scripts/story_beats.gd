@@ -55,6 +55,8 @@ static func next_due(m) -> Dictionary:
 	for b: Dictionary in list():
 		if str(b["fase"]) != here or done(m, b["id"]):
 			continue
+		if here == "luci" and str(b["tipo"]) == "traccia":
+			continue      # le apre _traccia
 		if here != "luci" and now < float(b["minuto"]) * 60.0:      # le tracce non aspettano l'orologio
 			continue
 		return b
@@ -84,6 +86,8 @@ static func update(m, dt: float) -> void:
 	# prima del rapimento, e finche' l'apparecchio e' a terra, non arriva nessuno
 	if not Story.village_free(m) and not (Story.is_done(m, W3DCine.FLAG) and Story.has_chrono(m)):
 		return
+	if _traccia(m):
+		return
 	var b := next_due(m)
 	if b.is_empty():
 		return
@@ -98,6 +102,33 @@ static func update(m, dt: float) -> void:
 	if StoryClock.busy(m):
 		return
 	fire(m, b)
+
+
+## le tre tracce sono obbligatorie e in fila: dopo l'Anziano, una alla volta (vedi Missions, "TRE LUCI")
+const TRACCE := ["traccia1", "traccia2", "traccia3"]
+
+
+static func _traccia(m) -> bool:
+	if phase(m) != "luci" or not done(m, "anziano_luci") or StoryClock.busy(m):      # mai nel mezzo di uno scontro
+		return false
+	for id in TRACCE:
+		if open_sites(m).has(id):
+			return false
+	for id in TRACCE:
+		if done(m, id):
+			continue
+		var b := beat(id)
+		var marks: Dictionary = m.persist.get(DONE, {})
+		marks[id] = StoryClock.now(m)
+		m.persist[DONE] = marks
+		deliver(m, b)
+		speak(m, str(b["chi"]), str(b["testo"]))
+		return true
+	return false
+
+
+static func tracce_trovate(m) -> int:
+	return TRACCE.filter(func(id): return done(m, id) and not open_sites(m).has(id)).size()
 
 
 ## chi porta una notizia lo fa solo se l'eroe e' dalle parti del villaggio
@@ -133,6 +164,7 @@ static func _recall(m) -> void:
 
 
 static func speak(m, who: String, text: String) -> void:
+	Journal.note(m, who, text)
 	m.dlg = {"head": who, "text": text, "opts": ["..."], "sel": 0, "qs": "story", "qid": ""}
 	m.state = "dialog"
 	m.snd("page")
@@ -348,8 +380,26 @@ static func _sites(m) -> void:
 		if not guards.has(id):
 			guards[id] = _spawn_guards(m, b, at)
 		var alive: Array = (guards[id] as Array).filter(func(e): return is_instance_valid(e) and not e.dying and m.enemies.has(e))
+		if dist <= REACH and not alive.is_empty() and not arrived.has(id):
+			# arrivati sul posto ma presidiato: si dice chiaro cosa manca
+			arrived[id] = true
+			m.shake(2.0)
+			m.snd("level")
+			m.say("SEI SUL SEGNO: UCCIDI TUTTI I NEMICI NELL'AREA PER COMPLETARE LA TRACCIA")
+			m.msg_t = 8.0
 		if dist <= REACH and alive.is_empty():
 			complete(m, b)
+
+
+## quanti nemici presidiano la meta dove l'eroe e' arrivato (-1 se non e' su nessun segno presidiato)
+static func presidio(m) -> int:
+	for id in arrived.keys():
+		if not open_sites(m).has(id) or not guards.has(id):
+			continue
+		var alive: Array = (guards[id] as Array).filter(func(e): return is_instance_valid(e) and not e.dying and m.enemies.has(e))
+		if not alive.is_empty():
+			return alive.size()
+	return -1
 
 
 static func _spawn_guards(m, b: Dictionary, at: Vector2) -> Array:
@@ -369,6 +419,11 @@ static func _spawn_guards(m, b: Dictionary, at: Vector2) -> Array:
 
 
 static func complete(m, b: Dictionary) -> void:
+	# il segno a terra: un cerchio di luce con un fascio, per qualche secondo (lo disegna W3DStoryMarks)
+	flash[str(b["id"])] = [open_sites(m).get(b["id"], [0, 0]), Time.get_ticks_msec() + 7000]
+	m.shake(4.0)
+	m.say("TRACCIA SEGUITA: " + ("PAESANO SALVATO" if str(b["tipo"]) == "paesano" else "OGGETTO RECUPERATO"))
+	m.msg_t = 6.0
 	_close(m, b["id"])
 	if str(b["tipo"]) == "paesano":
 		give(m, "paesano")
@@ -395,9 +450,16 @@ static func _close(m, id: String) -> void:
 	sites.erase(id)
 	m.persist[SITES] = sites
 	guards.erase(id)
+	arrived.erase(id)
+
+
+static var arrived := {}      # mete dove l'eroe e' gia' arrivato (guardie ancora vive)
+static var flash := {}        # id -> [cella, scadenza in ms]: il segno di luce dopo il completamento
 
 
 static func reset_runtime() -> void:
+	arrived.clear()
+	flash.clear()
 	messenger = null
 	messenger_beat = {}
 	leaving = null
