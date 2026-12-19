@@ -228,3 +228,8 @@ Rischi: togliendo o spostando edifici cambiano porte di case, oggetti di mission
    Dopo il volo i paesani non ricordano le case distrutte (tempo riavvolto), al massimo un sogno strano.
 4. Ancora aperti da oggi: i giudizi di Lampo (scariche attorno e sotto, scatti), del laser con alone, del salto avanti a 88 mph (mondo
    nero dopo il salto nella prova; per prudenza ridotto a 32 celle) e la prova rapida `--inseguimentotest --rapido`, da sistemare.
+
+## Deciso il 19/12 (sera): il Signore è Kilgore
+Vedi STORIA.md (sezione 19/12). Da fare: indizi della rivelazione (riflessi, voce, mano col Cronotone, frase di Kurt), boss
+Signore con l'aspetto di Kilgore invecchiato, tre finali legati al debito, rilettura della scena di Kurt, Loggia in puntate.
+Aperto: ruolo di Marty/videocamera, chi detta le parole giuste a Kurt nell'Atto V.

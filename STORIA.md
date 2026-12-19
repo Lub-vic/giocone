@@ -5,12 +5,32 @@
 
 ---
 
+## Deciso il 19/12/2026 — Il Signore è Kilgore (vale più di tutto il resto, dove non coincide)
+- **Il Signore è Kilgore**, il Kilgore che ha pagato troppo debito: l'ultimo anello dell'anello (UFO senza inizio, Cronotone
+  senza origine, figura incappucciata). «Il Signore conosceva il tuo nome prima che nascessi» e la voce della cella sono
+  vere alla lettera. In Cripta usa gli oggetti del Cronotone che il giocatore ha usato di più: si combatte contro il proprio stile.
+- **Kurt non è il Signore: è il primo debito.** Alla svolta dell'Atto II chiede «Allora si può non morire?» e Kilgore, distratto,
+  gli dà le parole giuste. Il suo errore è il primo morto che si rialza (da qui «Il primo debito»). La scena non si rifà:
+  cambia solo come la si rilegge. Il Signore ripete al giocatore la stessa frase, con la stessa voce.
+- **I messaggi nel sonno non esistono più** (sostituiti l'8/12 dal televisore e dalla stanza rossa della Loggia, con l'omino
+  che balla). Niente più «chi trasmette» né sagoma finale: restano solo televisore, Loggia, Kilgore in poltrona e statua.
+  La Loggia è il luogo dove va il debito non pagato: il finale alto mostra Kilgore in quella poltrona (in `a5_sogno`
+  lo dice già: «In quella poltrona c'ero io»).
+- **Finali: il debito pesa davvero, tre esiti** (da realizzare): *basso*, Kilgore capisce e rompe l'anello togliendo il
+  Cronotone al Signore senza ucciderlo; *medio*, il Signore sparisce ma l'anello continua e il villaggio resta com'è;
+  *alto*, perde e diventa il Signore (il più duro e il più coerente).
+- **Da preparare con indizi** (altrimenti la rivelazione sembra uno scherzo): specchi/riflessi, voce, mano che usa il
+  Cronotone, stessa frase di Kurt. Il boss «vampiro» deve sembrare Kilgore invecchiato dal debito.
+- **Ancora da decidere:** il ruolo di Marty 1985 e della sua videocamera (la «seconda legge: è successo solo ciò che
+  qualcuno ha visto») ora che i messaggi non ci sono; chi detta le parole giuste a Kurt nell'Atto V (Gigowatt?); come si
+  spezza la Loggia in puntate.
+
 ## Deciso il 29/11/2026 (vale più di quanto scritto sotto, dove non coincide)
 La mappa completa, con i diagrammi dei paradossi, è in `TRAMA_diagramma.html`.
 
-- **Il Signore è Kurt**, lo speziale di Vespra (in onore di Kurt Vonnegut). Nell'Atto V Kilgore gli appare, gli dice il
+- ~~Il Signore è Kurt~~ (SUPERATO il 19/12: il Signore è Kilgore, Kurt è il primo debito), lo speziale di Vespra (in onore di Kurt Vonnegut). Nell'Atto V Kilgore gli appare, gli dice il
   suo nome e gli mostra il Cronotone: Kilgore crea il suo nemico senza esserlo.
-- **I messaggi nel sonno li trasmette Marty**, un ragazzo della Vespra del **1985** con la videocamera (richiamo a
+- ~~I messaggi nel sonno li trasmette Marty~~ (SUPERATO: via i messaggi, vedi 19/12), un ragazzo della Vespra del **1985** con la videocamera (richiamo a
   *Ritorno al futuro*: nome e gesto, non il personaggio). La sagoma è il Signore che esce nel suo mondo.
 - **Seconda legge del tempo, l'unica eccezione:** è «successo» solo ciò che qualcuno ha visto. Quando la batteria di
   Marty muore, il dopo è libero. Nel finale si tiene la camera in prima persona.
@@ -96,7 +116,7 @@ Il gioco dice già alcune cose, che questa bozza collega:
 - «Il Signore conosceva il tuo nome prima che nascessi.» **[c'è]**
 - «Il Signore non volle morire, e la cenere fu il suo debito.» **[c'è]**
 
-### I messaggi nel sonno (idea tua)
+### I messaggi nel sonno (idea tua) — SUPERATO: sostituiti dalla Loggia, vedi 19/12
 *Omaggio: Il signore del male, di John Carpenter (1987).*
 
 Quando Kilgore **riposa** (falò o letto), a volte qualcuno dal futuro gli trasmette un messaggio nel sonno. Si apre
@@ -297,7 +317,7 @@ ognuno una volta sola, fino a 24; oltre, il debito si paga in forza]**.
 2. Kurt, lo speziale, ha visto tutto e chiede soltanto: «Allora si può non morire?»
 3. Kilgore, distratto, risponde: «Con le parole giuste.» E se ne va con il Carro.
 
-Il giocatore può intuire chi diventerà Kurt, Kilgore no. Nessuno muore e niente del futuro viene fissato in anticipo.
+(Dal 19/12: Kurt non diventa il Signore ma il primo debito; il giocatore intuisce il Signore solo alla fine.) Nessuno muore e niente del futuro viene fissato in anticipo.
 Kurt va fatto incontrare prima, anche solo con due battute al villaggio, perché il giocatore lo riconosca.
 
 
@@ -355,7 +375,7 @@ omaggi:
 **Gancio:** ogni frattura disturba le trasmissioni e ne rivela un frammento.
 
 ### Atto V — Il primo debito (1 h)
-La Cripta del Signore **[c'è]**. *Chi è il Signore resta aperto.* In combattimento usa oggetti del Cronotone, a partire
+La Cripta del Signore **[c'è]**. *Il Signore è Kilgore (deciso il 19/12).* In combattimento usa oggetti del Cronotone, a partire
 da quelli che il giocatore ha usato di più.
 
 **Finali** (da definire quando sarà deciso chi trasmette): l'ultima trasmissione e il «debito» accumulato dovrebbero
@@ -411,8 +431,8 @@ La bolla resta la sorpresa che fa scoprire. Un oggetto importante, una volta ott
   pubblicato, quelli sarebbero un problema.
 
 ## Da decidere strada facendo
-1. Chi trasmette i messaggi, da quale epoca, e chi è la sagoma.
-2. Chi è il Signore della Cripta, e le svolte degli atti II e III.
+1. (chiuso il 19/12: niente messaggi; il Signore è Kilgore)
+2. Le svolte degli atti II e III (Kurt = primo debito).
 3. Il «debito» deve avere effetti veri (finali, nemici, villaggio) o restare solo racconto?
 4. L'ordine degli atti II e III va bene?
 
@@ -438,7 +458,7 @@ e logica sono in buona parte nel codice. Non ancora iniziato.
 
 ---
 
-## I messaggi nel sonno: fatti (30/11/2026)
+## I messaggi nel sonno: fatti (30/11/2026) — SOSTITUITI dalla Loggia e dal televisore (8/12), tolti del tutto il 19/12
 Cutscene `sogno` in `cutscenes.json`, modificabile con **F6**. Scenografia, filtro del nastro e regole: `w3d_dream.gd`.
 - **Niente voce** (scelta tua): il messaggio si legge nei sottotitoli. Restano fruscio del nastro e campana.
 - La sagoma è **a cubi**, come gli altri personaggi.

@@ -50,8 +50,8 @@ flowchart TD
   A4 --> A5
   subgraph A5["ATTO V · Il primo debito"]
     direction TB
-    q1["Sogno finale: Marty, la ripresa"] --> q2["Cripta: il SIGNORE = Kurt<br/>Kilgore gli rivela il nome e il Cronotone"]
-    q2 --> q3["Gigowatt detta le parole giuste"]
+    q1["Loggia: Kilgore nella poltrona"] --> q2["Cripta: il SIGNORE = Kilgore<br/>Kurt è il primo debito"]
+    q2 --> q3["tre finali: il debito decide"]
   end
   A5 --> FIN["FINALE: il cerchio si chiude<br/>il debito decide quale Vespra resta"]
 ```
@@ -71,7 +71,7 @@ Tempi indicativi: Prologo 20 min, Atto I 1h20, II 1h40, III 3h, IV 2h, V 1h. Tot
 | IV | Impiccato | la notte si ripete | da fare |
 | IV | **La Cosa** (colosso, il cane) | duello contro il colosso | da fare |
 | IV | **Gigante di Ghiaccio** (colosso, forma da decidere) | scalata col rampino | da fare |
-| V | Signore (Kurt) | usa gli oggetti più usati dal giocatore | c'è la cripta |
+| V | Signore (Kilgore) | usa gli oggetti più usati dal giocatore | c'è la cripta |
 
 ---
 
@@ -84,7 +84,7 @@ flowchart LR
   E --> D["DEBITO del tempo si accumula"]
   D --> FR["le fratture dell'Atto IV<br/>dipendono da quanto hai evocato"]
   D --> FI["il debito decide il finale"]
-  S --> SIG["Kilgore crea il suo nemico:<br/>il SIGNORE è Kurt, senza che Kilgore lo sappia"]
+  S --> SIG["Kilgore crea il suo nemico:<br/>il SIGNORE è Kilgore stesso; Kurt è il primo debito"]
   SIG --> CER["il cerchio si chiude<br/>UFO riparato → rimanda Cronotone → radura"]
 ```
 
@@ -102,7 +102,7 @@ flowchart LR
   M["MARTY, Vespra 1985, videocamera"] -->|trasmette| SO["messaggi nel sonno di Kilgore"]
   SO --> SA["sagoma = il Signore<br/>che esce nel suo mondo"]
   SA --> R["ogni frattura disturba la trasmissione<br/>e ne rivela un frammento"]
-  R --> FS["Atto V: la ripresa completa<br/>Kurt = Signore"]
+  R --> FS["Atto V: la ripresa completa<br/>il Signore è Kilgore"]
 ```
 
 ## 4. Il cane e la Cosa (deciso il 06/12)
