@@ -137,6 +137,12 @@ func _draw() -> void:
 	draw_set_transform(Vector2(0, 1), 0.0, Vector2(1, 0.4))
 	draw_circle(Vector2.ZERO, 6.0, Color(0, 0, 0, 0.45))
 	draw_set_transform(Vector2.ZERO, 0.0, Vector2.ONE)
+	if greet_t > 0.0:      # la mano alzata (saluto militare per la guardia)
+		var hx := 5.0 if not spr.flip_h else -6.0
+		var hy := -19.0 if role == "guardia" else -22.0 - absf(sin(greet_t * 9.0)) * 2.0
+		draw_rect(Rect2(hx, hy, 2, 5), Color(0.95, 0.8, 0.65))
+		if role == "guardia":
+			draw_rect(Rect2(hx - 2, hy - 1, 5, 2), Color(0.75, 0.75, 0.8))
 	var qs := last_qs
 	if qs == "new" or qs == "ready":
 		var col := Color(1.0, 0.85, 0.3) if qs == "new" else Color(0.5, 1.0, 0.6)
@@ -171,6 +177,9 @@ func _process(dt: float) -> void:
 	match state:
 		"work":
 			visible = true
+			_greet(dt)
+			if greet_t > 0.0:
+				return
 			if light < 0.3 and not echo:
 				state = "home"
 				goal = home_door
@@ -222,6 +231,36 @@ func _walk(dt: float) -> void:
 		st_t = 0.5
 
 
+
+
+# ------------------------------------------------------------------ piccoli gesti
+const GREET_NEAR := 46.0      # px: da qui, chi ha qualcosa da ricordare ti saluta
+const GREET_EVERY := 30.0     # secondi fra un saluto e il successivo
+var greet_t := 0.0
+var greet_cd := 0.0
+
+
+## chi sa cosa hai fatto per il villaggio ti saluta quando passi vicino: si gira verso di te e alza la mano (la guardia fa il
+## saluto militare, il bambino salta); poi per un po' non ripete
+func _greet(dt: float) -> void:
+	greet_cd -= dt
+	if greet_t > 0.0:
+		greet_t -= dt
+		var jump := 3.5 if role == "bambino" else 1.2
+		spr.offset.y = -8.0 - absf(sin(greet_t * 9.0)) * jump
+		queue_redraw()
+		if greet_t <= 0.0:
+			queue_redraw()
+		return
+	if echo or greet_cd > 0.0 or main.player == null:
+		return
+	var d: float = position.distance_to(main.player.position)
+	if d > GREET_NEAR or deeds_done().is_empty():
+		return
+	greet_t = 1.3
+	greet_cd = GREET_EVERY
+	spr.flip_h = main.player.position.x < position.x
+	main.burst(position + Vector2(0, -14), Color(1.0, 0.9, 0.55), 4, 14.0, 0.5)
 
 # ------------------------------------------------------------------ i paesani ricordano
 ## I fatti compiuti, dal piu' vecchio al piu' recente: come si riconoscono (dai dati gia' salvati) e cosa dice ogni mestiere.
