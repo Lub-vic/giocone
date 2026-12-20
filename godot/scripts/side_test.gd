@@ -44,7 +44,7 @@ static func put(m, at: float, settle := 0) -> SidePlay:
 	pl.inv = 0.0
 	pl.souls = 0
 	pl.shield = 0.0
-	pl.spell_cd = [0.0, 0.0]
+	pl.spell_cd = [0.0, 0.0, 0.0]
 	p.knights_down.clear()
 	p.aim = Vector2.RIGHT
 	p.auto = {}

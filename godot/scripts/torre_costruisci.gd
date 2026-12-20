@@ -51,16 +51,10 @@ func _anteprima() -> void:
 	vista.raggio_blocchi = 2
 	vista.nomi = false
 	_metti(vista, radice, "Anteprima")
-	# il campanile non e nei blocchi cotti: qui lo si ricostruisce solo per guardarlo (la stessa funzione del mondo)
-	var b := W3DBuilder.new()
-	W3DLandmarks._torre(b, Vector2(-4.5, -4.5), [], [])
-	var mi := MeshInstance3D.new()
-	mi.mesh = b.mesh()
-	var mt := StandardMaterial3D.new()
-	mt.vertex_color_use_as_albedo = true
-	mt.roughness = 1.0
-	mi.material_override = mt
-	_metti(mi, radice, "AnteprimaTorre")
+	# il campanile non e nei blocchi cotti: lo costruisce uno script, solo per guardarlo nell editor
+	var torre := MeshInstance3D.new()
+	torre.set_script(load("res://scripts/torre_anteprima.gd"))
+	_metti(torre, radice, "AnteprimaTorre")
 
 func _run() -> void:
 	radice = Node3D.new()

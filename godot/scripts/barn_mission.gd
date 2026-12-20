@@ -108,6 +108,7 @@ static func active(m, dt: float, near: bool) -> void:
 		return
 	var f := Story.flags(m)
 	_ally(m)
+	VillageMind.tally(m)
 	if not near:
 		_lose(m, dt / v("secondi_per_scorta_persa_da_assente"))
 		return
@@ -130,7 +131,7 @@ static func active(m, dt: float, near: bool) -> void:
 		Story.say_key(m, "fienile_fuoco")
 	if int(f.get(FIRE, 0)) == 1:
 		if (m.player.position / 16.0).distance_to(fire_pos(m)) < 3.5:
-			dousing += dt
+			dousing += dt * (1.0 + 0.5 * VillageMind.douse_help)      # i contadini accanto al fuoco aiutano a soffocarlo
 			if dousing >= v("secondi_per_spegnere"):
 				f[FIRE] = 2
 				m.popup(m.player.position + Vector2(0, -30), "FUOCO SPENTO", Color(0.7, 0.9, 1.0))
@@ -184,6 +185,7 @@ static func _drop_ally(m) -> void:
 
 
 static func _lose(m, amount: float) -> void:
+	amount *= VillageMind.loss_factor()      # i paesani al loro posto reggono parte del peso
 	loss += amount
 	if loss < 1.0:
 		return
@@ -220,6 +222,8 @@ static func cleanup(m) -> void:
 		boss.queue_free()
 	boss = null
 	_drop_ally(m)
+	VillageMind.support = 0.0
+	VillageMind.douse_help = 0.0
 
 
 ## tempo scaduto: si vince solo se il capobranco e' caduto

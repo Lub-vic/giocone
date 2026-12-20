@@ -491,7 +491,7 @@ func _draw_base() -> void:
 			if (main.skin as W3DSkin).fp_temporal_family() == "":      # l'arma temporale si vede in 3D
 				_fpv_weapon(p)
 			_fpv_crosshair(p, main.skin as W3DSkin)
-		elif main.manual_aim() and main.state == "play":
+		elif main.manual_aim() and main.state == "play" and main.side_road == null:
 			_crosshair(p)
 	if main.chain >= 2:
 		_txt("SERIE x%d   ISTANTI x%.1f" % [main.chain, main.chain_mult()], Vector2(0, 78), Color(1, 0.78, 0.3), 9, HORIZONTAL_ALIGNMENT_CENTER, size.x)
@@ -792,7 +792,7 @@ func _pick(p: Player) -> void:
 
 
 func _edge_markers() -> void:
-	if main.side_road != null and main.side_road.play.tuono != null:      # una sola via: niente frecce di altre mete
+	if main.side_road != null:      # nello scorrimento la via e' una sola: niente frecce, ne' per tornare indietro
 		return
 	if main.state != "play":
 		return

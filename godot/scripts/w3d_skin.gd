@@ -7831,7 +7831,7 @@ func _cine_tick(dt: float) -> void:
 		if wreck_cine == null:
 			wreck_cine = W3DCine.new()
 		wreck_cine.restore_wreck(self)      # i resti ricompaiono se il mondo viene ricostruito (morte, cambio zona, nuova partita)
-	var trame_test := OS.get_cmdline_user_args().has("--trameshot") or OS.get_cmdline_user_args().has("--disegnoshot")
+	var trame_test := OS.get_cmdline_user_args().has("--trameshot") or OS.get_cmdline_user_args().has("--disegnoshot") or OS.get_cmdline_user_args().has("--torrescatti")
 	if cine == null and not (OS.get_cmdline_user_args().has("--cinetest") or OS.get_cmdline_user_args().has("--cinereal") or OS.get_cmdline_user_args().has("--cineedit") or OS.get_cmdline_user_args().has("--singtest") or OS.get_cmdline_user_args().has("--barnshot") or trame_test):
 		return
 	var real := OS.get_cmdline_user_args().has("--cinereal")
@@ -7864,6 +7864,9 @@ func _cine_tick(dt: float) -> void:
 		_sing_test()
 		return
 	if trame_test and cine_test >= 2 and world_on and lamp_t > 5.0:
+		if OS.get_cmdline_user_args().has("--torrescatti"):
+			_torre_scatti()
+			return
 		if OS.get_cmdline_user_args().has("--disegnoshot"):
 			_disegno_shot()
 		else:
@@ -8049,3 +8052,32 @@ func nova_fx(p2: Vector2, r_px: float, gr: int) -> void:
 func bolt_fx(a2: Vector2, b2: Vector2) -> void:
 	var f := W3DFx.BoltFx.new(Vector3(a2.x / 16.0, 0.95, a2.y / 16.0), Vector3(b2.x / 16.0, 0.85, b2.y / 16.0), Color(0.62, 0.8, 1.0), 1.3 + elev_at(b2.x / 16.0, b2.y / 16.0))
 	vp.add_child(f)
+
+
+## prova (--torrescatti): foto del campanile alto e della scalinata del rito, per controllare a occhio come si vedono nel gioco
+## (cartella in --scatti=<percorso>)
+var torre_step := 0
+var torre_t := 0.0
+func _torre_scatti() -> void:
+	var dir := "user://"
+	for a in OS.get_cmdline_user_args():
+		if str(a).begins_with("--scatti="):
+			dir = str(a).substr(9) + "/"
+	var t0: Vector2i = gm.torre_rect().position
+	var cima: Vector2i = gm.rito_rect().position + gm.RITO_CIMA
+	var spots: Array = [Vector2(t0) + Vector2(4.5, 17.0), Vector2(t0) + Vector2(4.5, 12.0), Vector2(cima) + Vector2(0.5, 18.5), Vector2(cima) + Vector2(0.5, 12.5), Vector2(cima) + Vector2(0.5, 6.5), Vector2(cima) + Vector2(0.5, 1.5)]
+	var spot := torre_step / 2
+	if spot >= spots.size():
+		get_tree().quit()
+		return
+	var now := Time.get_ticks_msec() / 1000.0
+	if torre_step % 2 == 0:
+		gm.player.max_hp = 99999.0
+		gm.player.hp = 99999.0
+		gm.player.position = (spots[spot] as Vector2) * 16.0
+		torre_t = now + 5.0
+		torre_step += 1
+	elif now > torre_t:
+		get_viewport().get_texture().get_image().save_png("%storre_%d.png" % [dir, spot])
+		print("TORRESCATTI ", spot, " a ", spots[spot], " quota=", snappedf(elev_at(gm.player.position.x / 16.0, gm.player.position.y / 16.0), 0.01))
+		torre_step += 1

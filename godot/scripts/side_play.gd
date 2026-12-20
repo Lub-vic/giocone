@@ -145,10 +145,14 @@ func setup(r: SideRoad) -> void:
 		casellante.setup(self)
 
 
+const WHEEL := 0.65      # la ruota in fondo alla via: grande quanto una ruota di carro accanto a Kilgore
+
+
 ## in fondo alla via, piantata nel fango, la ruota da recuperare
 func _lay_wheel(at: float) -> void:
 	var node := _prop("ruota")
-	node.position = node_pos(at, 0.62)
+	node.scale = Vector3.ONE * WHEEL
+	node.position = node_pos(at, 0.62 * WHEEL + 0.12)
 	var way := road.heading(at * PX)
 	node.rotation = Vector3(0.18, atan2(-way.x, -way.y) + 0.35, 0.12)      # di tre quarti, un po' affondata e storta
 
@@ -1915,7 +1919,7 @@ func _place_hero() -> void:
 	p.aim_world = p.position + p.face * 80.0
 	p.kb = Vector2.ZERO
 	p.spr.visible = over != "dead" and not (p.inv > 0.0 and p.inv < 0.4 and int(clock * 20.0) % 2 == 0 and not rolling())
-	reticle.visible = over == "" and not (stormo != null and stormo.active())
+	reticle.visible = false      # niente mirino giallo nello scorrimento
 	reticle.position = node_pos(x, h + chest_height()) + _dir3(x, aim) * 2.4
 	reticle.rotation.y += 0.06
 

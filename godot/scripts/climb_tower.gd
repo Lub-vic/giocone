@@ -90,6 +90,7 @@ func setup(m, _with_device: bool) -> void:
 	start_pos = m.player.position
 	layer = 70
 	rules.intro_needed = not m.testing      # nelle prove automatiche non c'e'
+	fade = 1.0      # la scalata comincia con un fade in dal nero
 
 
 func _ready() -> void:

@@ -2947,7 +2947,7 @@ func populate_world() -> void:
 		for k in range(45, pth.size(), 55):
 			fires.append(pth[k])
 	for fc in fires:
-		var ok := true
+		var ok := not (world_has_rito and reserved.has(fc))      # mai sulla collina del rito o sulla sua scalinata
 		for g in props:
 			if g.kind == "bonfire" and Vector2(g.cell).distance_to(Vector2(fc)) < 18.0:
 				ok = false
@@ -3357,6 +3357,10 @@ func place_rito() -> void:
 		for y in RITO_FP.y:
 			for x in RITO_FP.x:
 				block.erase(c + Vector2i(x, y))
+		# la scalinata scende oltre l'ingombro della collina: niente oggetti ne' falo' sul corridoio e sulla piazzola
+		for y in range(-10, 26):
+			for x in range(-10, 10):
+				reserved[c + RITO_CIMA + Vector2i(x, y)] = true
 		# la collina si attraversa solo per la scalinata: i muri sono quelli del 3D (W3DLandmarks.RITO_MURI)
 		for y in range(-9, 22):
 			for x in range(-9, 9):
@@ -6819,12 +6823,14 @@ func place_fauna() -> void:
 
 func place_villagers() -> void:
 	var qgiven := {}
-	var sets := [[0, 9, 22], [2, 3, 9], [3, 4, 10], [5, 3, 8]]
+	# i caduti non tornano (village_mind.gd): per questo gli abitanti sono piu' numerosi di un tempo
+	var sets := [[0, 18, 22], [2, 5, 9], [3, 6, 10], [5, 4, 8]]
 	var rosters := {
-		0: ["contadino", "contadina", "anziano", "fabbro", "guardia", "guardia", "bambino", "monaco", "cacciatore"],
-		2: ["cacciatore", "cacciatore", "contadina"],
-		3: ["contadino", "anziano", "contadina", "contadino"],
-		5: ["cacciatore", "anziano", "contadina"],
+		0: ["contadino", "contadina", "anziano", "fabbro", "guardia", "guardia", "bambino", "monaco", "cacciatore",
+			"guardia", "contadino", "contadina", "bambino", "cacciatore", "contadina", "guardia", "contadino", "fabbro"],
+		2: ["cacciatore", "cacciatore", "contadina", "cacciatore", "contadino"],
+		3: ["contadino", "anziano", "contadina", "contadino", "cacciatore", "contadina"],
+		5: ["cacciatore", "anziano", "contadina", "contadino"],
 	}
 	for se in sets:
 		var si: int = se[0]
@@ -6850,7 +6856,11 @@ func place_villagers() -> void:
 		if pts.is_empty():
 			continue
 		for i in int(se[1]):
+			var vid := "%d_%d" % [si, i]
+			if VillageMind.is_dead(self, vid):
+				continue      # e' caduto in una battaglia: non torna
 			var v := Villager.new()
+			v.vid = vid
 			var sp: Vector2 = pts[randi() % pts.size()]
 			var vdoor := door
 			var best2 := 1e9
@@ -10099,10 +10109,19 @@ func order_follow() -> void:
 
 ## chi attaccano i nemici: il giocatore, o un alleato vicino
 func pick_target(pos: Vector2) -> Node2D:
-	if allies.is_empty():
-		return player
 	var best: Node2D = player
 	var bd2 := pos.distance_squared_to(player.position)
+	# i paesani si fanno attaccare: chi combatte da 70 px, chiunque altro solo se gli si e' a un passo
+	if area == "world":
+		for v in villagers:
+			if not is_instance_valid(v) or v.dead or not v.visible or v.echo:
+				continue
+			var vd2 := pos.distance_squared_to(v.position)
+			if vd2 < bd2 and vd2 < (4900.0 if v.state == "fight" else 900.0):
+				best = v
+				bd2 = vd2
+	if allies.is_empty():
+		return best
 	for a in allies:
 		if not is_instance_valid(a) or a is CaneAlleato:
 			continue      # il cane della vetta i nemici lo evitano: un segnale (cane_alleato.gd)
@@ -11519,7 +11538,7 @@ func _spike() -> void:
 			e.set_process(true)
 	if tsp > 30 and tsp % 15 == 0:
 		player.spells = ["nova", "fulmine"]
-		player.spell_cd = [0.0, 0.0]
+		player.spell_cd = [0.0, 0.0, 0.0]
 		player.cast(tsp / 15 % 2)
 	if tsp > 30 and tsp % 7 == 0:
 		player.atk_cd = 0.0
@@ -13715,7 +13734,7 @@ func _process(_dt: float) -> void:
 		if tgs == 20 or tgs == 21:
 			player.mana = 999.0
 			player.spells = ["nova", "gelo"]
-			player.spell_cd = [0.0, 0.0]
+			player.spell_cd = [0.0, 0.0, 0.0]
 			player.cast(0)
 			print("AOE mana=", int(player.mana), " cd=", player.spell_cd, " shock=", fx.get_children().filter(func(x): return x is Hazard.Shock).size(), " drink=", player.drink_t, " dash=", player.dash_t, " heavy=", player.heavy_t)
 	if OS.get_cmdline_user_args().has("--segnishot"):
@@ -14211,6 +14230,48 @@ func _process(_dt: float) -> void:
 			chrono_gain(10.0)
 			print("ANOM diluvio: carica con +10 = ", player.chrono, " (attesa 30)")
 			Anomalie.cur = ""
+			get_tree().quit()
+	if OS.get_cmdline_user_args().has("--mentetest"):
+		tgs += 1
+		var guard: Villager = null
+		var farmer: Villager = null
+		for v in villagers:
+			if v.region == 0 and v.role == "guardia" and guard == null:
+				guard = v
+			if v.region == 0 and v.role == "contadina" and v.qid == "" and farmer == null:
+				farmer = v
+		if tgs == 3:
+			state = "play"
+			player.max_hp = 99999.0
+			player.hp = 99999.0
+			day_t = 0.5
+			print("MENTE abitanti=", villagers.size(), " morti=", VillageMind.dead_count(self), " fiducia=", snappedf(VillageMind.trust(self), 0.01))
+			player.position = guard.position + Vector2(140, 60)
+			for p in 2:
+				var e := spawn_enemy("goblin", guard.position + Vector2(60 + p * 8, 0), 1.0)
+				e.awake = true
+			var e2 := spawn_enemy("goblin", farmer.position + Vector2(50, 0), 1.0)
+			e2.awake = true
+		if tgs == 100:
+			player.position = farmer.position + Vector2(90, 40)
+			var e3 := spawn_enemy("goblin", farmer.position + Vector2(25, 0), 1.0)
+			e3.awake = true
+		if tgs in [30, 90, 130, 200]:
+			print("MENTE t=", tgs, " guardia ", guard.state if guard else "-", " hp=", snappedf(guard.hp, 0.1) if guard else 0, " paura=", snappedf(guard.fear, 0.01) if guard else 0,
+				" | contadina ", farmer.state if farmer else "-", " paura=", snappedf(farmer.fear, 0.01) if farmer else 0,
+				" | area=", area, " svegli vicini=", enemies.filter(func(x): return is_instance_valid(x) and x.awake and x.position.distance_to(guard.position) < 120.0).size(), " nemici vivi=", enemies.filter(func(x): return is_instance_valid(x) and not x.dying).size())
+		if tgs == 210:
+			# morte definitiva: un contadino senza incarico
+			var victim: Villager = null
+			for v in villagers:
+				if v.qid == "" and v.role == "contadino":
+					victim = v
+					break
+			var vid := victim.vid
+			victim.hurt(9999.0)
+			print("MENTE caduto ", vid, " morti=", VillageMind.dead_count(self), " e' morto? ", VillageMind.is_dead(self, vid), " abitanti=", villagers.size())
+			print("MENTE lutto: ", guard.mood_line() if guard else "-")
+			print("MENTE guardia difende? ", VillageMind.defends(self, guard) if guard else false, " rally=", VillageMind.rally_px(self))
 			get_tree().quit()
 	if OS.get_cmdline_user_args().has("--lifetest"):
 		tgs += 1

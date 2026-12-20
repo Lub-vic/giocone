@@ -647,7 +647,9 @@ func _process(dt: float) -> void:
 				recover_t -= dt
 			else:
 				main.move_body(self, u * speed * dt, radius)
-				if d < 40.0 and cd <= 0.0:
+				# nelle orde (assalti e tappe della campagna) niente cerchi a terra: con venti zombi insieme non si poteva
+				# piu' schivare nulla. Colpiscono al contatto, come gli altri
+				if d < 40.0 and cd <= 0.0 and not (horde or has_meta("tappa")):
 					tel = 0.8
 					cd = 2.4
 					main.spawn_hazard(position, 32.0, 0.8, 0.15, dmg, 0.0, Color(0.9, 0.3, 0.2))
@@ -1039,6 +1041,8 @@ func _hit_target(tgt: Node2D, u: Vector2, slow: float) -> void:
 		var th: float = main.player.arm("th")
 		if th > 0.0 and not dying:
 			hurt(dmg * th, -u, 30.0)   # spine dell'armatura
+	elif tgt is Villager:
+		(tgt as Villager).hurt(dmg * 1.6)
 	else:
 		(tgt as Ally).hurt(dmg * 0.8)
 

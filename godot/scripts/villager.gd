@@ -110,6 +110,18 @@ var qid := ""
 var last_qs := ""
 var echo := false            # eco del Cronotone (echoes.gd): sempre in giro, mai a casa, battute a caso
 var last_line := ""
+# mente (village_mind.gd)
+var vid := ""                # identita' stabile (area_posto): per ricordare chi e' caduto
+var hp := 20.0
+var max_hp := 20.0
+var dead := false
+var fear := 0.0
+var threat: Enemy = null
+var scan_t := 0.0
+var atk_cd := 0.0
+var calm_t := 0.0
+var post := Vector2.ZERO     # il posto assegnato durante l'assalto al fienile
+var hurt_flash := 0.0
 
 
 func setup(m, role_id: String, pos: Vector2, door: Vector2, points: Array, reg: int) -> void:
@@ -121,7 +133,9 @@ func setup(m, role_id: String, pos: Vector2, door: Vector2, points: Array, reg: 
 	pts = points
 	region = reg
 	var names: Array = M_NAMES if rd["g"] == "m" else (F_NAMES if rd["g"] == "f" else K_NAMES)
-	nm = names[randi() % names.size()]
+	nm = names[absi(hash(vid) if vid != "" else randi()) % names.size()]
+	max_hp = float(VillageMind.traits(role_id)["hp"])
+	hp = max_hp
 	spr = Sprite2D.new()
 	spr.texture = Game.tex(str(rd["spr"]))
 	spr.offset = Vector2(0, -8)
@@ -166,14 +180,16 @@ func _process(dt: float) -> void:
 			last_qs = qs
 			queue_redraw()
 	var light: float = main.day_light()
-	if Campaign.sheltering(main):      # i morti marciano sul paese: tutti in casa
-		if state == "work":
+	if Campaign.sheltering(main) and not VillageMind.defends(main, self):      # i morti marciano sul paese: in casa tutti tranne chi combatte
+		if state in ["work", "flee", "fight", "post"]:
 			state = "home"
 			goal = home_door
 			stuck_t = 0.0
 		elif state == "inside":
 			visible = false
 			return
+	if _mind(dt):
+		return
 	match state:
 		"work":
 			visible = true
@@ -212,11 +228,11 @@ func _process(dt: float) -> void:
 				st_t = 1.0
 
 
-func _walk(dt: float) -> void:
+func _walk(dt: float, mult := 1.0) -> void:
 	var to := goal - position
 	if to.length() < 3.0:
 		return
-	var sp := 26.0
+	var sp := 26.0 * mult
 	main.move_body(self, to.normalized() * sp * dt, radius)
 	spr.flip_h = to.x < 0.0
 	spr.offset.y = -8.0 - abs(sin(t * 8.0)) * 0.9
@@ -352,7 +368,185 @@ func chat_line() -> String:
 		else:
 			ln = own[(said / 2) % own.size()] if said % 2 == 0 else pool[(said / 2) % pool.size()]
 			var memo := memory_line(said / 4)      # ogni tanto, al posto della voce della zona, ricorda cosa hai fatto
+			var mood := mood_line() if said % 3 == 0 else ""      # il lutto e la fiducia pesano su cio' che dicono
+			if mood != "":
+				ln = mood
 			if memo != "" and said % 4 == 1:
 				ln = memo
 		said += 1
 	return ln
+
+
+# ------------------------------------------------------------------ mente: paura, coraggio, aiuto (village_mind.gd)
+
+
+## lutto e fiducia: cio' che dicono dipende da chi e' caduto e da quanto il villaggio si fida di Kilgore ("" = niente di speciale)
+func mood_line() -> String:
+	var fallen: Array = (VillageMind.data(main)["morti"] as Dictionary).values()
+	var tr := VillageMind.trust(main)
+	if not fallen.is_empty():
+		var who := str(fallen[randi() % fallen.size()])
+		if tr < 0.25:
+			return ["NON TI ACCUSO, KILGORE. MA %s NON TORNERA', E TU ERI LI'." % who,
+				"%s ERA DEI NOSTRI. ORA DIMMI PERCHE' DOVREMMO ANCORA FIDARCI." % who,
+				"ABBIAMO SEPPELLITO %d DEI NOSTRI. NON PARLARMI DI SPERANZA." % fallen.size()][randi() % 3]
+		match role:
+			"guardia":
+				return "%s HA TENUTO LA LINEA FINO ALLA FINE. LA TERREMO ANCHE NOI." % who
+			"bambino":
+				return "%s NON GIOCA PIU' CON NOI. DOV'E' ANDATO?" % who
+			"anziano":
+				return "HO VISTO %d DEI NOSTRI CADERE. IL VILLAGGIO RICORDA I NOMI, KILGORE." % fallen.size()
+			"monaco":
+				return "HO DETTO UNA PREGHIERA PER %s. ANCHE SE I DEI QUI NON ASCOLTANO." % who
+		return "%s NON C'E' PIU'. LA CASA E' VUOTA, ADESSO." % who
+	if tr >= 0.7:
+		return ["CON TE QUI VICINO CI SENTIAMO AL SICURO.", "SE SERVE UNA MANO, BASTA CHIAMARE: CI SIAMO."][randi() % 2]
+	return ""
+
+
+func hurt(d: float) -> void:
+	if dead:
+		return
+	hp -= d
+	hurt_flash = 0.15
+	fear = 1.0
+	main.burst(position + Vector2(0, -8), Color(0.8, 0.12, 0.1), 4, 24.0, 0.3)
+	if hp > 0.0:
+		return
+	if qid != "":
+		hp = 1.0      # chi ha un incarico da dare non muore: crolla ferito e si rialza
+		return
+	_die()
+
+
+func _die() -> void:
+	dead = true
+	VillageMind.mark_dead(main, vid, nm)
+	main.villagers.erase(self)
+	main.burst(position + Vector2(0, -8), Color(0.75, 0.1, 0.1), 14, 46.0, 0.5)
+	main.say("%s E' CADUTO." % nm)
+	main.snd("hurt")
+	queue_free()
+
+
+## coraggio di adesso: mestiere, fiducia in Kilgore, non essere solo; chi e' ferito o vede un colosso ne ha meno
+func _courage() -> float:
+	var c := float(VillageMind.traits(role)["c"]) + 0.2 * VillageMind.trust(main)
+	if main.player != null and position.distance_to(main.player.position) < 110.0:
+		c += 0.2
+	if hp < max_hp * 0.35:
+		c -= 0.5
+	if threat != null and (threat.is_boss or threat.champ):
+		c -= 0.3
+	return c
+
+
+## guarda attorno: il nemico piu' vicino, la paura che sale o scende (anche per contagio), poi decide cosa fare
+func _look() -> void:
+	var best: Enemy = null
+	var bd := VillageMind.SEE
+	for e in main.enemies:
+		if not is_instance_valid(e) or not e.awake or e.dying or e.col != null:
+			continue
+		var d := position.distance_to(e.position)
+		if d < bd:
+			bd = d
+			best = e
+	threat = best
+	var gap := VillageMind.SEE
+	if state == "inside" or state == "home":
+		fear = move_toward(fear, 0.0, 0.08)
+		return
+	for v in main.villagers:
+		if v != self and is_instance_valid(v) and v.state == "flee" and position.distance_to(v.position) < 55.0:
+			fear = minf(1.0, fear + 0.2)
+	if threat == null:
+		fear = move_toward(fear, 0.0, 0.06)
+		calm_t += 0.3
+		if (state == "flee" or state == "fight") and calm_t > 3.0 and fear < 0.3:
+			state = "work"
+			goal = Vector2.ZERO
+			st_t = 1.0
+		return
+	calm_t = 0.0
+	fear = move_toward(fear, clampf((1.0 - bd / gap) * 1.2, 0.0, 1.0), 0.2)
+	var c := _courage()
+	if bool(VillageMind.traits(role)["fight"]) and fear <= c:
+		state = "fight"
+	elif fear > c * 0.55 or bd < 30.0:
+		state = "flee"
+
+
+## true se la mente comanda questo fotogramma (fugge, combatte, sta al suo posto); false: vale la giornata di sempre
+func _mind(dt: float) -> bool:
+	if echo or dead or main.area != "world":
+		return false
+	hurt_flash = maxf(0.0, hurt_flash - dt)
+	spr.self_modulate = Color(3, 3, 3) if hurt_flash > 0.0 else Color.WHITE
+	atk_cd -= dt
+	scan_t -= dt
+	if scan_t <= 0.0:
+		scan_t = randf_range(0.25, 0.4)
+		_look()
+	var tr := VillageMind.traits(role)
+	if threat == null and hp < max_hp:
+		hp = minf(max_hp, hp + 0.6 * dt)
+	var barn: bool = VillageMind.mobilized(main) and VillageMind.will_help(main, self) and (VillageMind.barn_on(main) or bool(tr["fight"]))
+	if barn and (state == "work" or state == "post" or state == "home" or (state == "inside" and st_t <= 0.0)):
+		if state != "post":
+			visible = true
+			if state == "inside":
+				position = home_door
+			state = "post"
+			stuck_t = 0.0
+			var a := float(absi(hash(vid)) % 628) / 100.0
+			post = VillageMind.rally_px(main) + Vector2.from_angle(a) * ((84.0 if VillageMind.barn_on(main) else 60.0) if tr["fight"] else 72.0)
+	elif not barn and state == "post":
+		state = "work"
+		goal = Vector2.ZERO
+		st_t = 1.0
+	match state:
+		"flee":
+			visible = true
+			if is_instance_valid(threat):
+				var away := (position - threat.position).normalized()
+				goal = home_door if home_door.distance_to(threat.position) > 40.0 else position + away * 60.0
+			_walk(dt, 1.7)
+			if position.distance_to(home_door) < 8.0:
+				state = "inside"
+				visible = false
+				position = home_door
+				st_t = randf_range(6.0, 14.0)
+				fear *= 0.5
+			return true
+		"fight":
+			visible = true
+			if not is_instance_valid(threat) or threat.dying:
+				state = "post" if barn else "work"
+				goal = Vector2.ZERO
+				return false
+			var to := threat.position - position
+			spr.flip_h = to.x < 0.0
+			if to.length() > threat.radius + radius + 7.0:
+				main.move_body(self, to.normalized() * 32.0 * dt, radius)
+				spr.offset.y = -8.0 - absf(sin(t * 8.0)) * 0.9
+			elif atk_cd <= 0.0:
+				atk_cd = float(tr["rate"])
+				main.burst(threat.position + Vector2(0, -8), Color(1.0, 0.85, 0.5), 3, 22.0, 0.25)
+				threat.hurt(float(tr["dmg"]), to.normalized(), 30.0, false)
+			return true
+		"post":
+			visible = true
+			var fire := int(Story.flags(main).get(BarnMission.FIRE, 0)) == 1 and not bool(tr["fight"])
+			var spot := BarnMission.fire_pos(main) * 16.0 + Vector2(0, 18) if fire else post
+			if stuck_t > 3.0:
+				post = position
+				spot = position
+			goal = spot
+			if position.distance_to(spot) > 5.0:
+				_walk(dt)
+			else:
+				spr.offset.y = -8.0 + sin(t * 2.0) * 0.5
+			return true
+	return false

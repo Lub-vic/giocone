@@ -372,7 +372,7 @@ func _new_round(walked_in := false) -> void:
 	_clear_things()
 	var p: Player = play.main.player
 	p.mana = p.max_mana
-	p.spell_cd = [0.0, 0.0]
+	p.spell_cd = [0.0, 0.0, 0.0]
 	ai = {"think": 0.5, "go": 0.0, "hold": 0.0, "blades": 3.5, "column": 6.0, "vanish": 5.0}
 	state = "intro"
 	t = 0.0
@@ -1185,9 +1185,8 @@ func step(dt: float, inp: Dictionary) -> void:
 			round_n += 1
 			_new_round()
 	if state == "finale":
-		if play.rng.randf() < 0.8 and t > 1.0 and t < 3.8:
-			view.splash(rival.x, 3, 3.0, play.rng.randf_range(0.1, 1.8) * clampf((t - 1.0) / 2.8, 0.1, 1.0))
-			view.puff(rival.x, 0.2, 1, 0.4, 5.0, Color(0.5, 0.75, 1.0, 0.7), 0.35, 1.0)
+		if play.rng.randf() < 0.08 and t > 1.6 and t < 4.0:      # qualche increspatura dove affonda
+			view.splash(rival.x, 2, 1.5)
 		if t > 5.0:
 			if play.main.testing:      # le prove tirano dritto
 				_victory()
@@ -1396,11 +1395,10 @@ func _pose(f: Fighter, dt: float) -> void:
 	var look := (way + toward() * 0.4).normalized()
 	var size := Vector3.ONE * W3DSkin.DISEGNO_SCALA
 	var lift := 0.0
-	if state == "finale" and f == rival:
-		# si disfa in pioggia, dai piedi in su, e va con essa
-		var u := clampf((t - 1.0) / 2.8, 0.0, 1.0)
-		size *= Vector3(1.0 - u * u, 1.0 - u, 1.0 - u * u)
-		lift = u * 2.0
+	if (state == "finale" or state == "acclama") and f == rival:
+		# sconfitta, resta distesa e affonda piano nell'acqua della palude: non torna piu' (niente vapore)
+		var u := 1.0 if state == "acclama" else clampf((t - 1.6) / 2.6, 0.0, 1.0)
+		lift = -u * 1.1
 		f.node.visible = u < 0.99
 	else:
 		f.node.visible = f.gone <= 0.0

@@ -292,13 +292,10 @@ func _drop(h: float) -> void:
 
 func _rain(dt: float) -> void:
 	var frozen_air := duel.round_n >= 3 and duel.state != "finale" and duel.state != "done"
-	var rising := duel.state == "finale"
 	var storm := duel.storm()
-	if rising:
-		for i in 2:
-			drops.append({"p": Vector3(duel.center + play.rng.randf_range(-13.0, 13.0), 0.1, play.rng.randf_range(-4.0, 3.0)),
-					"v": -play.rng.randf_range(6.0, 12.0), "len": play.rng.randf_range(0.3, 0.6)})
-	elif not frozen_air and duel.state != "done":
+	# a duello vinto la pioggia smette e basta: quella che sale dal basso faceva un muro di vapore
+	var fermata := duel.state == "finale"
+	if not frozen_air and not fermata and duel.state != "done":
 		var want := int(RAIN * storm)
 		for i in 3:
 			if drops.size() < want:
@@ -315,8 +312,6 @@ func _rain(dt: float) -> void:
 					drops.remove_at(i)
 					break
 			continue
-		if rising:
-			d["v"] = lerpf(float(d["v"]), -9.0, minf(1.0, dt * 1.6))
 		p.y -= float(d["v"]) * dt
 		p.x += float(d["v"]) * slant * dt
 		d["p"] = p
