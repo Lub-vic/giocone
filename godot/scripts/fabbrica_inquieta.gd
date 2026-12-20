@@ -11,23 +11,61 @@ const FORME := {
 	"contadina": {"curva": 0.2, "gobba": 0.07, "braccia": 1.45, "collo": 0.08, "sbieco": 0.06, "w": 0.8, "naso": "storto", "mento": true},
 	"anziano": {"curva": 0.24, "gobba": 0.12, "braccia": 1.4, "collo": 0.07, "sbieco": -0.04, "w": 0.82, "naso": "adunco"},
 	"monaco": {"curva": 0.14, "gobba": 0.04, "braccia": 1.7, "collo": 0.07, "sbieco": -0.1, "w": 0.7, "alto": 1.2, "naso": "niente"},
-	"ogre": {"curva": 0.18, "gobba": 0.14, "braccia": 1.65, "collo": 0.1, "sbieco": 0.07, "w": 1.5, "naso": "patata", "tronco": [0.58, 0.72, 1.75]},
+	"ogre": {"curva": 0.18, "gobba": 0.14, "braccia": 1.65, "collo": 0.1, "sbieco": 0.07, "w": 1.5, "naso": "patata", "tronco_orlo": 0.58, "tronco_pancia": 0.72, "tronco_spalle": 1.75},
 }
 const NASI := ["adunco", "patata", "storto", "schiacciato", "niente"]
+## le regolazioni fatte nel laboratorio delle figure inquietanti (Laboratorio_Inquieti.bat)
+const REGOLAZIONI := "res://data/inquieti.json"
+## i valori di chi non dice niente
+const PIANA := {"curva": 0.0, "gobba": 0.0, "braccia": 1.0, "collo": 0.0, "sbieco": 0.0, "alto": 1.0, "naso": "niente", "mento": false,
+	"testa_avanti": 0.14, "testa_storta": 0.2, "occhio_sx": 2.1, "occhio_dx": 1.5, "luce": 1.0,
+	"tronco_orlo": 1.0, "tronco_pancia": 1.0, "tronco_spalle": 1.0}
 var chi := ""
 var forma := {}
+var prova = null          # il laboratorio: valori non ancora salvati, al posto di quelli del file
 
 
-func _forma(p: Dictionary) -> Dictionary:
+static func regolazioni() -> Dictionary:
+	if not FileAccess.file_exists(REGOLAZIONI):
+		return {}
+	var d: Variant = JSON.parse_string(FileAccess.get_file_as_string(REGOLAZIONI))
+	return d if d is Dictionary else {}
+
+
+## la forma di serie di una figura, senza le regolazioni del laboratorio
+func di_serie(p: Dictionary) -> Dictionary:
+	var out := PIANA.duplicate()
+	out["w"] = float(p.get("w", 1.0))
 	if FORME.has(chi):
-		return FORME[chi]
+		out.merge(FORME[chi], true)
+		return out
 	var r := RandomNumberGenerator.new()
 	r.seed = hash(chi)
 	var rigido := str(p.get("testa", "tonda")) == "elmo"      # sotto la corazza si piega meno
 	var k := 0.5 if rigido else 1.0
-	return {"curva": r.randf_range(0.06, 0.22) * k, "gobba": r.randf_range(0.0, 0.11) * k, "braccia": r.randf_range(1.2, 1.6),
+	out.merge({"curva": r.randf_range(0.06, 0.22) * k, "gobba": r.randf_range(0.0, 0.11) * k, "braccia": r.randf_range(1.2, 1.6),
 		"collo": r.randf_range(0.02, 0.08) * k, "sbieco": r.randf_range(-0.08, 0.08), "w": float(p.get("w", 1.0)) * r.randf_range(0.84, 1.06),
-		"naso": NASI[r.randi() % NASI.size()], "mento": r.randf() < 0.35}
+		"naso": NASI[r.randi() % NASI.size()], "mento": r.randf() < 0.35}, true)
+	return out
+
+
+func _forma(p: Dictionary) -> Dictionary:
+	var out := di_serie(p)
+	var mie: Variant = prova if prova != null else regolazioni().get(chi, {})
+	out.merge(mie, true)
+	return out
+
+
+## costruisce e salva la scena che usa il gioco (scenes/personaggi/inquieti/<nome>.tscn)
+func salva_inquieta(nm: String, base: String, prm: Dictionary) -> int:
+	var dir := DIR + "inquieti/"
+	DirAccess.make_dir_recursive_absolute(ProjectSettings.globalize_path(dir))
+	var root := costruisci(nm, base, prm)
+	var ps := PackedScene.new()
+	ps.pack(root)
+	var err := ResourceSaver.save(ps, dir + nm + ".tscn")
+	root.free()
+	return err
 
 
 # piu' anelli e piu' lati, stesse misure
@@ -37,8 +75,8 @@ func lo(pts: Array, r: Array, sides: int, sq := Vector2.ONE, drop: Array = [], c
 	if not drop.is_empty():
 		for k in lati:
 			d2.append(drop[(k * sides / lati) % drop.size()])
-	if pts.size() == 3 and drop.size() == 5 and forma.has("tronco"):
-		r = [r[0] * forma["tronco"][0], r[1] * forma["tronco"][1], r[2] * forma["tronco"][2]]
+	if pts.size() == 3 and drop.size() == 5 and not forma.is_empty():
+		r = [r[0] * float(forma["tronco_orlo"]), r[1] * float(forma["tronco_pancia"]), r[2] * float(forma["tronco_spalle"])]
 	if pts.size() < 3 or r.min() <= 0.0:
 		return loft(pts, r, lati, sq, d2, cap, tw)
 	var p2: Array = []
@@ -74,14 +112,15 @@ func _occhiaie(occ: String) -> void:
 	for q: Array in occhi:
 		var r := (q[0] as SphereMesh).radius
 		var pos: Vector3 = q[2]
-		var g := 2.1 if i == 0 else 1.5
+		var g := float(forma.get("occhio_sx" if i == 0 else "occhio_dx", 2.1 if i == 0 else 1.5))
+		var lume := float(forma.get("luce", 1.0))
 		if occ == "nero":
 			q[4] = Vector3(g, g * 1.15, 0.22)
 			q[2] = pos + Vector3(0, 0, -r * 0.45)
-			P_(ball(r * (0.42 if i == 0 else 0.3), 8, 4), "occhi", pos + Vector3(0, -r * 0.15, -r * 0.3))
+			P_(ball(r * (0.42 if i == 0 else 0.3) * lume, 8, 4), "occhi", pos + Vector3(0, -r * 0.15, -r * 0.3))
 		else:
 			P_(ball(r * g, 10, 5), "nero", pos + Vector3(0, 0, -r * 1.0), Vector3.ZERO, Vector3(1.0, 1.15, 0.22))
-			q[4] = (q[4] as Vector3) * Vector3(0.75, 0.75, 0.4)
+			q[4] = (q[4] as Vector3) * Vector3(0.75, 0.75, 0.4) * lume
 			q[2] = pos + Vector3(0, 0, -r * 0.55)
 		i += 1
 
@@ -249,7 +288,7 @@ func costruisci(nm: String, base: String, prm: Dictionary) -> Node3D:
 		var figli := testa.get_children()
 		testa.add_child(storta)
 		storta.owner = root
-		storta.rotation = Vector3(0.14, 0.0, 0.2)
+		storta.rotation = Vector3(float(forma.get("testa_avanti", 0.14)), 0.0, float(forma.get("testa_storta", 0.2)))
 		for c in figli:
 			c.owner = null
 			testa.remove_child(c)

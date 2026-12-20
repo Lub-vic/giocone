@@ -662,6 +662,8 @@ func _salva() -> void:
 	ricette[nome] = {"base": base, "param": prm.duplicate(true)}
 	FabbricaPersonaggi.salva_ricette(ricette)
 	var err := fab.salva(nome, base, prm)
+	if err == OK and base in ["umano", "eroe"]:      # anche la versione inquietante, che e quella di base nel gioco
+		err = load("res://scripts/fabbrica_inquieta.gd").new().salva_inquieta(nome, base, prm)
 	if err != OK:
 		stato.text = "ERRORE NEL SALVARE LA SCENA (%d)" % err
 		return

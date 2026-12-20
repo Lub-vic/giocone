@@ -4,20 +4,12 @@ extends SceneTree
 
 
 func _init() -> void:
-	var dir := FabbricaPersonaggi.DIR + "inquieti/"
-	DirAccess.make_dir_recursive_absolute(ProjectSettings.globalize_path(dir))
 	var ric := FabbricaPersonaggi.ricette()
-	var fab: FabbricaPersonaggi = load("res://scripts/fabbrica_inquieta.gd").new()
+	var fab = load("res://scripts/fabbrica_inquieta.gd").new()
 	var fatte := 0
 	for nm: String in ric:
 		var base := str(ric[nm]["base"])
-		if not base in ["umano", "eroe"]:
-			continue
-		var root := fab.costruisci(nm, base, ric[nm]["param"])
-		var ps := PackedScene.new()
-		ps.pack(root)
-		if ResourceSaver.save(ps, dir + nm + ".tscn") == OK:
+		if base in ["umano", "eroe"] and fab.salva_inquieta(nm, base, ric[nm]["param"]) == OK:
 			fatte += 1
-		root.free()
 	print("INQUIETI ", fatte)
 	quit(0)
