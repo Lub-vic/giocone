@@ -9,6 +9,7 @@ render_mode cull_disabled, specular_disabled, diffuse_lambert;
 
 global uniform float disegno_stile;
 global uniform float cel_shading;           // 1 = cell shading (menu debug): tre toni netti, niente tratteggio
+global uniform float disegno_inquieto;      // 1 = figure inquietanti (menu debug): luce tagliata dal basso, ombre fredde
 global uniform float disegno_contorno;      // senza contorno il colore non esce dai bordi
 global uniform vec3 w3d_player;
 global uniform vec3 w3d_curve;                 // x = curvatura, y = inizio bolla, z = fine bolla (come lo shader del mondo)
@@ -83,6 +84,11 @@ void fragment() {
 	float fr = floor(TIME * fps);
 	vec3 n = normalize(cross(dFdx(VERTEX), dFdy(VERTEX)));
 	if (dot(n, VIEW) < 0.0) n = -n;
+	if (disegno_inquieto > 0.5 && !colori_vertici) {
+		// bande di luce sfumate sulla forma, non sui poligoni
+		vec3 ns = normalize(NORMAL);
+		n = dot(ns, n) < 0.0 ? -ns : ns;
+	}
 	NORMAL = n;
 	vec3 wn = (INV_VIEW_MATRIX * vec4(n, 0.0)).xyz;
 	float l = dot(wn, normalize(vec3(-0.5, 0.75, 0.45)));
@@ -106,10 +112,23 @@ void fragment() {
 		float t3 = (step(0.1, l) + step(0.55, l)) * 0.5;
 		base = mix(cs, cl, t3);
 	}
+	if (disegno_inquieto > 0.5 && !colori_vertici) {
+		// luce di taglio dal basso (rispetto allo schermo, cosi vale a ogni inclinazione), ombre fredde, filo verdastro
+		float li = dot(n, normalize(vec3(-0.9, -0.2, 0.4)));
+		float tc = step(0.05, li) * 0.4 + step(0.6, li) * 0.6;
+		vec3 ombra = cs * vec3(0.38, 0.42, 0.6);
+		if (mondo > 0.5) {
+			// nel mondo si guarda dall alto e al buio: ombra piu chiara e mezzi toni piu larghi, se no restano macchie nere
+			tc = step(-0.35, li) * 0.55 + step(0.35, li) * 0.45;
+			ombra = mix(cs, cl, 0.25) * vec3(0.72, 0.8, 1.0);
+		}
+		base = mix(ombra, cl * mix(vec3(0.92, 0.93, 0.9), vec3(1.12, 1.12, 1.08), mondo), tc);
+		if (dot(n, normalize(vec3(0.95, 0.25, -0.1))) > 0.72) base = mix(base, vec3(0.3, 0.46, 0.44), 0.6);
+	}
 	if (colori_propri <= 0.0) base = mix(vec3(dot(base, vec3(0.3, 0.59, 0.11))), base, disegno_saturazione);
 	if (luce) {
 		base = col.rgb * 1.6;
-	} else if (st >= 1.0 && cel_shading < 0.5) {
+	} else if (st >= 1.0 && cel_shading < 0.5 && disegno_inquieto < 0.5) {
 		float ang = 0.7 + h1(vec2(fr, 1.0)) * 0.6;
 		vec2 fc = FRAGCOORD.xy / k;
 		float s = (fc.x * cos(ang) + fc.y * sin(ang)) / 5.0 + vn(fc * 0.04 + fr) * 1.5;
@@ -165,6 +184,9 @@ void fragment() {
 			ALBEDO = tinta * luce_k;      // le luci vere (la luna di lato, la frattura, l'alone di Kilgore) con le ombre: chiaroscuro
 			EMISSION = tinta * colori_propri + bordo_luce * pow(1.0 - clamp(dot(n, VIEW), 0.0, 1.0), 2.5);
 		}
+	}
+	if (disegno_inquieto > 0.5 && mondo > 0.5 && !luce && !colori_vertici) {
+		EMISSION += base * 0.12;      // al buio la figura resta leggibile: mai una macchia nera
 	}
 	EMISSION += glow;
 }

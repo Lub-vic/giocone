@@ -34,7 +34,7 @@ static func group_of(m, id: String) -> int:
 		return 2
 	if a.begins_with("cine") or a.begins_with("sogno:") or a == "world_editor":
 		return 6
-	if a.begins_with("meteo:") or a in ["contorno", "anni80", "char_mode", "disegno_stile", "disegno_contorno", "cupo", "disegno_oggetti", "cel_shading"]:
+	if a.begins_with("meteo:") or a in ["contorno", "anni80", "char_mode", "disegno_stile", "disegno_contorno", "cupo", "disegno_oggetti", "cel_shading", "inquieto"]:
 		return 7
 	if a in ["fps", "fpv", "fullscreen", "mission_list"]:
 		return 8

@@ -4775,11 +4775,27 @@ func apply_contour() -> void:
 	post_mat.set_shader_parameter("outline", CONTOUR if on else 0.0)
 	post_mat.set_shader_parameter("notte", night_k if on else 0.0)
 	_apply_cel()
+	_apply_inquieto()
 
 
 ## cell shading (menu debug): parametro globale letto dagli shader di personaggi e oggetti, dove si calcola la luce
 ## (prima di luci finte ed effetti). Col cell shading il contorno dei personaggi e' acceso.
 var cel_attivo := false
+
+
+var inquieto := false
+
+
+## le figure inquietanti (menu debug): shader senza contorno e le scene di scenes/personaggi/inquieti
+func _apply_inquieto() -> void:
+	var on: bool = gm != null and bool(gm.settings.get("inquieto", true))
+	if on == inquieto:
+		return
+	inquieto = on
+	RenderingServer.global_shader_parameter_set("disegno_inquieto", 1.0 if on else 0.0)
+	RenderingServer.global_shader_parameter_set("disegno_contorno", 1.0 if cel_attivo else 0.0)
+	for id in dyn.keys():      # le figure gia in scena si rifanno
+		_drop_dyn(id)
 
 
 func _apply_cel() -> void:
@@ -7203,11 +7219,13 @@ func _make_disegno(nm: String) -> Node3D:
 ## un personaggio disegnato girato come i modelli del gioco (guarda il -Z), con l'epoca e la luce del mondo;
 ## da mettere dove serve (anche nelle figure snodate: SideRigs.Rig)
 func disegno_figura(nm: String) -> Node3D:
+	if inquieto and ResourceLoader.exists("res://scenes/personaggi/inquieti/%s.tscn" % nm.get_file()):
+		nm = "inquieti/" + nm
 	if not disegno_scene.has(nm):
 		disegno_scene[nm] = load("res://scenes/personaggi/%s.tscn" % nm)
 	var fig: Node3D = (disegno_scene[nm] as PackedScene).instantiate()
 	fig.rotation.y = PI       # le scene guardano verso +Z, i modelli del gioco verso -Z
-	if not (nm in Disegni.SENZA_ALTEZZA):
+	if not (nm.get_file() in Disegni.SENZA_ALTEZZA):
 		fig.scale.y = Disegni.ALTEZZA      # piu' bassi del 15%, larghezza e profondita' invariate
 	_disegno_epoca(fig)
 	_disegno_luce(fig)
