@@ -314,6 +314,8 @@ func _make_wisps() -> void:
 
 func _drift_wisps(dt: float, open_air: bool) -> void:
 	drift += dt
+	if sk.vp.has_node("Arrivo"):      # arrivo al campanile: camera a terra, i banchi affetterebbero la porta
+		open_air = false
 	var amount := clampf(haze + mist * 0.55, 0.0, 1.0) if open_air else 0.0
 	if gm.ufo != null:
 		amount *= 0.35      # dall'alto del volo coprirebbero tutto

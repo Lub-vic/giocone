@@ -10,6 +10,7 @@ global uniform vec4 w3d_arena;       // lo scontro col Casellante: xy = centro, 
 uniform float side_cut_exempt = 0.0;
 uniform float near_cut = 0.0;       // cutscene: cio' che sta fra la camera e l'azione si dissolve (distanza dalla camera; 0 = spento)
 uniform float hero_see = 1.0;       // trasparenza attorno all'eroe quando tetti, chiome e muri gli stanno davanti (0 = spenta)
+uniform float hero_su = 0.0;        // di quanto l eroe sta sopra il terreno (la scalinata del rito): il buco si misura da li, non da terra
 uniform float near_cut_y = 2.5;     // solo sopra questa quota: terreno ed eroe restano
 uniform float base_y = 0.0;         // quota del suolo per chi sta fuori dal mondo (la collina del rituale): da qui si misura quanto e' alto un oggetto disegnato
 uniform float ground_follow = 1.0;  // 0 = oggetti in volo: non seguono il terreno vertice per vertice (si deformerebbero)
@@ -62,8 +63,13 @@ varying vec4 vcol;
 varying vec4 mat_v;
 varying float dis_v;
 
+// la scena dell arrivo al campanile alto: (x, z del centro, quota dove inizia, quota dove sparisce); w = 0 spento
+uniform vec4 torre_nube = vec4(0.0);
+
 vec3 dh3(vec3 p) { p = fract(p * vec3(.1031, .1030, .0973)); p += dot(p, p.yxz + 33.33); return fract((p.xxy + p.yxx) * p.zyx); }
 float dh1(vec2 p) { return fract(sin(dot(p, vec2(127.1, 311.7))) * 43758.5453); }
+float nube_vn(vec2 p) { vec2 i = floor(p); vec2 f = fract(p); f = f * f * (3.0 - 2.0 * f);
+	return mix(mix(dh1(i), dh1(i + vec2(1.0, 0.0)), f.x), mix(dh1(i + vec2(0.0, 1.0)), dh1(i + vec2(1.0, 1.0)), f.x), f.y); }
 float dvn(vec2 p) { vec2 i = floor(p); vec2 f = fract(p); f = f * f * (3.0 - 2.0 * f);
 	return mix(mix(dh1(i), dh1(i + vec2(1, 0)), f.x), mix(dh1(i + vec2(0, 1)), dh1(i + vec2(1, 1)), f.x), f.y); }
 
@@ -105,6 +111,12 @@ float paint(vec2 uv, int ch) {
 }
 
 void fragment() {
+	if (torre_nube.w > torre_nube.z && wpos.y > torre_nube.z - 4.0 && distance(wpos.xz, torre_nube.xy) < 8.0) {
+		float n = nube_vn(vec2(wpos.x + wpos.z, wpos.y * 1.6) * 0.45 + vec2(TIME * 0.12, 0.0));
+		if (smoothstep(torre_nube.z, torre_nube.w, wpos.y + (n - 0.5) * 9.0) > fract(52.9829189 * fract(dot(floor(FRAGCOORD.xy), vec2(0.06711056, 0.00583715))))) {
+			discard;
+		}
+	}
 	// nell autostrada del Casellante alberi ed erba del paese di prima spariscono (il terreno resta)
 	if (side_cut_exempt < 0.5 && dot(w3d_arena.zw, w3d_arena.zw) > 0.0001) {
 		float ak = length(w3d_arena.zw);
@@ -133,7 +145,7 @@ void fragment() {
 	}
 	// l'eroe sotto un albero, un tetto o dietro un muro: attorno a lui, cio' che gli sta davanti alla camera si dissolve
 	if (hero_see > 0.0 && side_cut_exempt < 0.5 && near_cut <= 0.0 && dot(w3d_side_cut.zw, w3d_side_cut.zw) < 0.5) {
-		float hg = elev(w3d_player.xz);
+		float hg = elev(w3d_player.xz) + hero_su;
 		if (wpos.y > hg + 1.5) {
 			vec3 hv = (VIEW_MATRIX * vec4(w3d_player.x, hg + 1.0, w3d_player.z, 1.0)).xyz;
 			float fd = -VERTEX.z;

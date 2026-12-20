@@ -390,7 +390,7 @@ const RITO_MURI: Array[Rect2] = [Rect2(-8.0, -8.0, 16.0, 6.1), Rect2(-8.0, -1.9,
 const RITO_CIMA_Y := 4.97      # dove la scena posa la cima della collina
 
 
-## la quota di chi cammina sulla collina del rito (dx, dz dalla cima): la scalinata e' quella della scena (gradini da 0.14 ogni
+## la quota di chi cammina sulla collina del rito (dx, dz dalla cima), SOPRA il terreno su cui e' posata (elev_at li somma): la scalinata e' quella della scena (gradini da 0.14 ogni
 ## 0.5 fra z=4 e z=20, W3DRitual.stair_y), poi la piazzola. Deve combaciare coi gradini: se e' piu' bassa l'eroe affonda nella pietra
 static func rito_quota(dx: float, dz: float) -> float:
 	if dx < -3.2 or dx > 2.5 or dz < -2.2 or dz > 20.6:

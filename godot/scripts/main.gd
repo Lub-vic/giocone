@@ -7203,6 +7203,8 @@ func try_place(name: String, c: Vector2i, fx := false) -> Prop:
 		return null
 	if area == "world" and persist["broken"].has(key(c)):
 		return null   # distrutto dal giocatore
+	if area == "world" and name != "belltower_top" and Rect2i(torre_rect().position + Vector2i(1, TORRE_FP.y), Vector2i(7, 8)).intersects(Rect2i(c, f)):
+		return null   # niente massi o arredi davanti alla porta del campanile alto
 	if name.begins_with("tent"):
 		tent_cells.append(c)
 	if area == "world":

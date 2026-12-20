@@ -8,7 +8,6 @@ func _ready() -> void:
 	var b := W3DBuilder.new()
 	W3DLandmarks._torre(b, Vector2(-4.5, -4.5), [], [])
 	mesh = b.mesh()
-	var mt := StandardMaterial3D.new()
-	mt.vertex_color_use_as_albedo = true
-	mt.roughness = 1.0
+	var mt := ShaderMaterial.new()
+	mt.shader = load("res://shaders/torre_anteprima.gdshader")
 	material_override = mt

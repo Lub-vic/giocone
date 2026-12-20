@@ -10,6 +10,7 @@ const FLAG := "torre_vista"
 var gm                       # Main (nullo con F6)
 var dopo: Callable
 var _prima := {}
+var _spente := {}
 
 
 ## ogni volta che si arriva alla torre c'e' la scena (si salta con invio o esc), poi parte la scalata; vero se e' partita
@@ -52,6 +53,8 @@ func _ready() -> void:
 	if gm != null:
 		process_priority = 1000      # dopo il motore del mondo, che riaccenderebbe eroe e nemici
 		($Schermo/NeroSchermo as Control).modulate.a = 1.0
+		gm.skin._mp("torre_nube", Vector4(gm.torre_centro().x, gm.torre_centro().y, position.y + 25.0, position.y + 36.0))
+		gm.skin._mp("hero_see", 0.0)      # l eroe e dentro la torre: senza, lo shader apre un buco nella porta per mostrarlo
 		for i in 8:      # nero finche' i blocchi attorno alla torre non sono pronti
 			await get_tree().process_frame
 	regia.play("arrivo")
@@ -64,6 +67,10 @@ func _process(_dt: float) -> void:
 	gm.skin.curve = 0.0
 	($Camera as Camera3D).make_current()
 	_attori(false)
+	for p: CPUParticles3D in gm.skin.vp.find_children("*", "CPUParticles3D", true, false):      # fiocchi e cenere davanti alla camera
+		if p.visible:
+			p.visible = false
+			_spente[p] = true
 	if CutSalta.chiesto():
 		_chiudi()
 
@@ -87,7 +94,12 @@ func _chiudi() -> void:
 	if gm == null or is_queued_for_deletion():
 		return
 	var sk: W3DSkin = gm.skin
+	sk._mp("torre_nube", Vector4.ZERO)
+	sk._mp("hero_see", 1.0)
 	_attori(true)
+	for p: Variant in _spente:
+		if is_instance_valid(p):
+			(p as CPUParticles3D).visible = true
 	gm.player.position = _prima["pos"]
 	sk.curve = _prima["curve"]
 	sk.cam.make_current()

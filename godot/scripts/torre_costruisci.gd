@@ -55,6 +55,9 @@ func _anteprima() -> void:
 	var torre := MeshInstance3D.new()
 	torre.set_script(load("res://scripts/torre_anteprima.gd"))
 	_metti(torre, radice, "AnteprimaTorre")
+	var aria := Node3D.new()
+	aria.set_script(load("res://scripts/torre_atmosfera.gd"))
+	_metti(aria, radice, "Atmosfera")
 
 func _run() -> void:
 	radice = Node3D.new()

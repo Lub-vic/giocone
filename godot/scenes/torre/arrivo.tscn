@@ -3,6 +3,7 @@
 [ext_resource type="Script" path="res://scripts/torre_cine.gd" id="1_x0e86"]
 [ext_resource type="Script" path="res://scripts/vista_mondo.gd" id="2_0vmfd"]
 [ext_resource type="Script" path="res://scripts/torre_anteprima.gd" id="9_torre"]
+[ext_resource type="Script" path="res://scripts/torre_atmosfera.gd" id="10_aria"]
 
 [sub_resource type="Environment" id="Environment_jwws1"]
 background_mode = 1
@@ -120,6 +121,9 @@ nomi = false
 
 [node name="AnteprimaTorre" type="MeshInstance3D" parent="." unique_id=1922711260]
 script = ExtResource("9_torre")
+
+[node name="Atmosfera" type="Node3D" parent="."]
+script = ExtResource("10_aria")
 
 [node name="Schermo" type="CanvasLayer" parent="." unique_id=305804966]
 

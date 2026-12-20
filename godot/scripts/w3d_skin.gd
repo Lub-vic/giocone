@@ -3763,8 +3763,8 @@ func elev_at(cx: float, cz: float) -> float:
 	var h := _elev_raw(cx, cz)
 	if gm.world_has_rito:      # la scalinata della collina del rito si sale davvero: la quota non e' quella del suolo piatto
 		var q := W3DLandmarks.rito_quota(cx - rito_c.x, cz - rito_c.y)
-		if q > h:
-			h = q
+		if q > 0.0:      # la scena sta sopra il terreno, che li' non e' a zero: senza sommarlo si camminava dentro la pietra
+			h += q
 	return h
 
 
@@ -6712,6 +6712,10 @@ func _process_inner(dt: float) -> void:
 	dust.position = Vector3(pos.x, 3.0 + elev_y, pos.y)
 	dust.visible = str(gm.area) != CosaBoss.AREA      # nella tana della Cosa niente pulviscolo bianco: solo buio e miasmi
 	RenderingServer.global_shader_parameter_set("w3d_player", Vector3(pos.x, 0, pos.y))
+	if world_on and elev_ok:      # sulla scalinata del rito il buco attorno all eroe parte dai suoi piedi, o si mangia i gradini
+		_mp("hero_su", elev_at(pos.x, pos.y) - _elev_raw(pos.x, pos.y))
+	else:
+		_mp("hero_su", 0.0)
 	fade_a = lerpf(fade_a, ed.fade if (ed != null and ed.on) else ((gm.ufo.view_radius if gm.ufo != null else (46.0 if fpv or gm.side_road != null else 27.0 + (cam_extra + colosso_alto * _colosso_k) * 0.9 + (90.0 - float(TILTS[tilt_i])) * 0.25)) if world_on else (70.0 if str(gm.area) == CosaBoss.AREA else 48.0)), 0.15)
 	if not fixed_cam:
 		var target_cam_h := (CAM_H_ROOM * CosaBoss.CAMERA_LONTANA + colosso_alto * _colosso_k) if str(gm.area) == CosaBoss.AREA else CAM_H_ROOM
