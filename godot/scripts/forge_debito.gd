@@ -83,6 +83,14 @@ func start() -> void:
 	for mt: ShaderMaterial in gb.solid_mats:      # la gobba e le braccia piu' scure, cosi' il muso si stacca
 		mt.set_shader_parameter("tinta", Vector3(0.62, 0.6, 0.6))
 	_caverna()
+	# la lava illumina di giallo tutto cio' che guarda in basso: pance, mandibole e sporgenze del Debito (luce che va verso l'alto, niente ombre)
+	var calore := DirectionalLight3D.new()
+	calore.light_color = Color(1.0, 0.72, 0.18)
+	calore.light_energy = 1.8
+	calore.rotation_degrees = Vector3(68, 15, 0)
+	calore.shadow_enabled = false
+	f.vista.add_child(calore)
+	breccia.append(calore)
 	muro = (sk as W3DSkin).static_root.get_node_or_null("MuroDebito") as Node3D
 	_cavi()
 	var cm := MeshInstance3D.new()
@@ -583,8 +591,10 @@ func _breccia() -> void:
 	var luce := OmniLight3D.new()
 	luce.light_color = Color(1.0, 0.4, 0.1)
 	luce.light_energy = 0.0
-	luce.omni_range = 16.0
+	luce.omni_range = 28.0
 	luce.position = Vector3(39.5, 4.0, 45.0)
+	luce.shadow_enabled = true
+	luce.shadow_bias = 0.1
 	f.vista.add_child(luce)
 	luce.create_tween().tween_property(luce, "light_energy", 3.0, 5.0)
 	breccia.append(luce)
@@ -596,7 +606,7 @@ func _caverna() -> void:
 	var rng := RandomNumberGenerator.new()
 	rng.seed = 91
 	var cv: W3DBuilder = f._bld()
-	var roccia := Color(0.07, 0.04, 0.035)
+	var roccia := Color(0.03, 0.018, 0.016)
 	var x0 := 20.0
 	var x1 := 59.0
 	var zf := 33.0

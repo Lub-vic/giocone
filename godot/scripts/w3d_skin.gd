@@ -1619,6 +1619,14 @@ func _real_lights(dt: float) -> void:
 		ol.light_energy = ce * fl
 		ol.visible = ce > 0.02
 	hero_light.position = Vector3(pos.x, 3.0 + elev_y, pos.y)
+	# nella Forge la luce dell'eroe e' spostata in alto di lato e proietta ombre: Kilgore e i blocchi hanno la loro ombra sul pavimento
+	var forgia_om := str(gm.area) == "forge"
+	if forgia_om:
+		hero_light.position += Vector3(-1.5, 1.5, 1.7)
+		hero_light.shadow_bias = 0.08
+		hero_light.shadow_normal_bias = 1.0
+		hero_light.omni_range = 11.0
+	hero_light.shadow_enabled = forgia_om and not OS.get_cmdline_user_args().has("--noshadow")
 	# nel mondo aperto: luce piu' fredda e desaturata, lampade piu' piccole (niente dominante arancione)
 	hero_light.light_color = _L("colore_eroe", Color(0.78, 0.84, 1.0) if world_on else Color(0.95, 0.85, 0.74)) as Color
 	var kamb := 1.0 if world_on else cupo_ambiente_k()      # fuori dal mondo aperto (dungeon, prigione) il meteo non lo fa
@@ -6026,6 +6034,7 @@ func _gcol_hit(p: Vector2, r: float) -> bool:
 
 var unstick_t := 0.0
 var _forge_hero_see := false
+var _luna_forge := false
 var world_real := 0 if OS.get_cmdline_user_args().has("--noreal") else 4
 var world_light_k := 30.0
 
@@ -6775,6 +6784,19 @@ func _process_inner(dt: float) -> void:
 		_cielo_conca(true)
 		_luci_conca(dt)
 		_luce_frattura()
+	elif str(gm.area) == "forge" and not OS.get_cmdline_user_args().has("--noshadow"):
+		# la Forge: una luce rossastra dall'alto e di lato con le ombre vere, cosi' Kilgore, i muri e i pezzi proiettano ombre sul ferro
+		sun.visible = true
+		sun.rotation_degrees = Vector3(-62, 28, 0)
+		sun.light_color = Color(1.0, 0.7, 0.5)
+		sun.light_energy = 0.5
+		sun.shadow_enabled = true
+		sun.shadow_bias = 0.06
+		sun.shadow_normal_bias = 1.2
+		_luna_forge = true
+	elif _luna_forge:
+		_luna_forge = false
+		sun.rotation_degrees = Vector3(-36, -35, 0)
 	elif _luna_conca:
 		_luna_conca = false
 		sun.rotation_degrees = Vector3(-36, -35, 0)      # fuori dalla conca la luna torna dov'era
