@@ -131,7 +131,7 @@ func _saetta(padre: Node, m: Material, a: Vector3, b: Vector3, sp: float, scarto
 
 
 func _figura(tipo: String, padre: Node, nome: String) -> Node3D:
-	var n: Node3D = (load("res://scenes/personaggi/%s.tscn" % tipo) as PackedScene).instantiate()
+	var n: Node3D = (load("res://scenes/personaggi/inquieti/%s.tscn" % tipo) as PackedScene).instantiate()
 	_metti(n, padre, nome)
 	return n
 

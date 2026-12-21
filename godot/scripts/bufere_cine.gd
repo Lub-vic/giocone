@@ -12,6 +12,7 @@ const GIRO := -PI / 2.0 + 0.18      # il fondo della scena guarda lungo la via, 
 const VICINO := 45.0        # celle: parte quando si gira per quella parte del villaggio
 const ATTESA_MS := 9000       # millisecondi di cielo che si chiude prima che le tre entrino
 static var _attesa_da := 0
+static var pura := false      # prova: la scena senza cielo, orizzonte e luci aggiunti dopo
 static var _lampo_t := 0
 
 var gm                       # Main (nullo con F6)
@@ -54,6 +55,9 @@ static func play(m) -> BufereCine:
 	# in gioco la via, il cielo e la luna sono quelli veri
 	for nome: String in ["Anteprima", "Cielo", "Luna"]:
 		c.get_node(nome).free()
+	for v in sk.vp.get_children():      # la scena delle luci sul villaggio (cielo rosso, fuochi arancioni) non deve restare accesa sotto la bufera
+		if v.get_script() != null and str((v.get_script() as Script).resource_path).ends_with("luci_cine.gd"):
+			v.queue_free()
 	var at: Vector2 = ORIGINE + sk.world_off
 	c.position = Vector3(at.x, sk.elev_at(at.x, at.y), at.y)
 	c.rotation.y = GIRO
@@ -88,6 +92,17 @@ func _ready() -> void:
 	else:
 		process_priority = 1000      # dopo il motore del mondo, che riaccenderebbe eroe e nemici
 	_chiaroscuro()
+	if not pura:
+		_cielo_e_orizzonte()
+	_trova_gomiti()
+	_trova_discepoli()
+	_ombre_tutto()
+	for l: Light3D in find_children("Bagliore", "Light3D", true, false):
+		l.shadow_enabled = true      # il bagliore del fulmine proietta ombre nette sulle figure
+	if has_node("Schermo/Pellicola"):      # aloni freddi: col lampo lo schermo quasi bianco virava all arancione, come un incendio
+		var film := ($Schermo/Pellicola as ColorRect).material as ShaderMaterial
+		film.set_shader_parameter("tinta_alone", Vector3(0.75, 0.9, 1.3))
+		film.set_shader_parameter("ingiallisci", 0.0)
 	if gm != null:
 		# schermo nero finche' il mondo attorno non ha finito di caricarsi: uno scatto lento non deve mangiare l'inizio
 		($Schermo/NeroSchermo as Control).modulate.a = 1.0
@@ -98,6 +113,10 @@ func _ready() -> void:
 
 func _process(dt: float) -> void:
 	_t += dt
+	_piega_gomiti(dt)
+	_fuga_varia()
+	if has_node("Schermo/LampoSchermo"):
+		($Schermo/LampoSchermo as Control).modulate.a *= 0.3      # il lampo non schiarisce tutto lo schermo
 	_luce_figure()
 	for g: Node3D in $Pioggia_gocce.get_children():
 		g.position.y -= dt * 17.0
@@ -116,6 +135,10 @@ func _process(dt: float) -> void:
 	gm.skin.curve = 0.0
 	($Camera as Camera3D).make_current()
 	_attori(false)
+	if not pura and not OS.get_cmdline_user_args().has("--senzatempesta"):
+		_tempesta()
+	_prova()
+	_prova_nodi()
 	if _t > 1.5 and CutSalta.chiesto():
 		_chiudi()
 
@@ -177,6 +200,12 @@ func _chiudi() -> void:
 		return
 	var sk: W3DSkin = gm.skin
 	_attori(true)
+	sk.fade_cine = 0.0
+	_ombre_ripristina()
+	if sk.weather3d != null:
+		sk.weather3d.sky_mat.set_shader_parameter("tempesta", 0.0)
+		sk.env.fog_sky_affect = W3DWeather.SKY_FOG
+		sk.env.background_energy_multiplier = 1.0
 	gm.player.position = _prima["pos"]
 	sk.curve = _prima["curve"]
 	sk.cam.make_current()
@@ -185,3 +214,306 @@ func _chiudi() -> void:
 	gm.state = "play"
 	gm.create_tween().tween_property(gm.fade, "color:a", 0.0, 0.6)
 	queue_free()
+
+
+# ------------------------------------------------------------------ cielo, orizzonte e luci della tempesta
+var _lampo_luce: OmniLight3D
+var _sfondo_lontano: Array = []
+
+
+## cielo coperto e minaccioso, colline scure oltre il villaggio con qualche luce lontana, luci cariche di temporale
+func _cielo_e_orizzonte() -> void:
+	if gm == null:
+		RenderingServer.global_shader_parameter_set("disegno_inquieto", 1.0)      # con F6 le figure sono comunque quelle inquietanti
+	else:
+		(gm.skin as W3DSkin).fade_cine = 75.0      # il villaggio si vede lontano, non sprofonda a pochi passi
+	var rng := RandomNumberGenerator.new()
+	rng.seed = 4242
+	var o := Node3D.new()
+	o.name = "Orizzonte"
+	add_child(o)
+	# due file di colline: la piu' lontana alta e piu' chiara nella foschia, la vicina bassa e nera
+	for fila: Array in [[150.0, 34.0, Color(0.055, 0.07, 0.12), 0.9], [105.0, 17.0, Color(0.02, 0.025, 0.045), 1.7]]:
+		var raggio: float = fila[0]
+		var alto: float = fila[1]
+		var n := 120
+		var v := PackedVector3Array()
+		var cols := PackedColorArray()
+		var h: Array = []
+		for i in n + 1:
+			var a := float(i % n) / float(n) * TAU
+			h.append(alto * (0.25 + 0.75 * (0.5 + 0.5 * sin(a * 3.0 + fila[3] * 7.0) * 0.6 + 0.4 * sin(a * 8.0 + 2.0))) * rng.randf_range(0.7, 1.15))
+		for i in n:
+			var a0 := float(i) / float(n) * TAU
+			var a1 := float(i + 1) / float(n) * TAU
+			var p0 := Vector3(cos(a0) * raggio, 0, sin(a0) * raggio)
+			var p1 := Vector3(cos(a1) * raggio, 0, sin(a1) * raggio)
+			var t0 := p0 + Vector3(0, h[i], 0)
+			var t1 := p1 + Vector3(0, h[i + 1], 0)
+			var b0 := p0 + Vector3(0, -45.0, 0)
+			var b1 := p1 + Vector3(0, -45.0, 0)
+			var chiaro: Color = (fila[2] as Color) * 1.5
+			for q: Array in [[b0, t0, t1, b0, t1, b1]]:
+				for pt: Vector3 in q:
+					v.append(pt)
+					cols.append(chiaro if pt.y > -1.0 else fila[2])
+		var arr := []
+		arr.resize(Mesh.ARRAY_MAX)
+		arr[Mesh.ARRAY_VERTEX] = v
+		arr[Mesh.ARRAY_COLOR] = cols
+		var m := ArrayMesh.new()
+		m.add_surface_from_arrays(Mesh.PRIMITIVE_TRIANGLES, arr)
+		var mat := StandardMaterial3D.new()
+		mat.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
+		mat.vertex_color_use_as_albedo = true
+		mat.cull_mode = BaseMaterial3D.CULL_DISABLED
+		mat.disable_fog = true
+		var mi := MeshInstance3D.new()
+		mi.mesh = m
+		mi.material_override = mat
+		mi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+		o.add_child(mi)
+	# finestre e torce lontane: il mondo continua oltre le case
+	var lume := StandardMaterial3D.new()
+	lume.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
+	lume.albedo_color = Color(1.0, 0.66, 0.3)
+	lume.disable_fog = true
+	var bx := BoxMesh.new()
+	bx.size = Vector3(0.7, 0.55, 0.2)
+	for i in 70:
+		var a := rng.randf() * TAU
+		var r := rng.randf_range(62.0, 98.0)
+		var mi2 := MeshInstance3D.new()
+		mi2.mesh = bx
+		mi2.material_override = lume
+		mi2.position = Vector3(cos(a) * r, rng.randf_range(0.2, 3.5), sin(a) * r)
+		mi2.rotation.y = -a + PI / 2.0
+		mi2.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+		o.add_child(mi2)
+		_sfondo_lontano.append(mi2)
+	# controluce freddo dietro le tre: le stacca dal buio e porta le ombre verso la camera
+	var dietro := OmniLight3D.new()
+	dietro.name = "Controluce"
+	dietro.light_color = Color(0.45, 0.6, 1.0)
+	dietro.light_energy = 0.4
+	dietro.omni_range = 16.0
+	dietro.shadow_enabled = true
+	add_child(dietro)
+	dietro.position = Vector3(0, 4.0, -5.0)
+	_lampo_luce = OmniLight3D.new()
+	_lampo_luce.omni_range = 6.5      # luce del fulmine: estrema ma solo vicino a lui, sui fianchi delle figure
+	_lampo_luce.omni_attenuation = 2.2
+	_lampo_luce.name = "LuceLampo"
+	_lampo_luce.light_color = Color(0.75, 0.85, 1.0)
+	_lampo_luce.shadow_opacity = 1.0
+	_lampo_luce.light_energy = 0.0
+	_lampo_luce.shadow_enabled = true
+	add_child(_lampo_luce)
+
+
+## a ogni fotogramma: il cielo si carica, la luce segue i lampi del meteo
+func _tempesta() -> void:
+	var sk: W3DSkin = gm.skin
+	if sk.weather3d == null:
+		return
+	var w: W3DWeather = sk.weather3d
+	if not OS.get_cmdline_user_args().has("--noA"):
+		w.sky_mat.set_shader_parameter("tempesta", 1.0)
+	if not OS.get_cmdline_user_args().has("--noA"):
+		w.sky_mat.set_shader_parameter("nuvole", 1.0)
+	if not OS.get_cmdline_user_args().has("--noB"):
+		sk.env.fog_sky_affect = 0.06
+	# qualunque ora sia nel gioco, qui e notte di tempesta: niente brace dell alba ne sole caldo (sembrava un incendio)
+	if not OS.get_cmdline_user_args().has("--noA"):
+		w.sky_mat.set_shader_parameter("crepuscolo", 0.0)
+	if not OS.get_cmdline_user_args().has("--noA"):
+		w.sky_mat.set_shader_parameter("giorno", 0.0)
+	if not OS.get_cmdline_user_args().has("--noB"):
+		sk.env.fog_light_color = Color(0.13, 0.16, 0.25)
+	if not OS.get_cmdline_user_args().has("--noC1"):
+		sk.env.ambient_light_color = Color(0.34, 0.4, 0.62)
+	if not OS.get_cmdline_user_args().has("--noC2"):
+		sk.sun.light_color = Color(0.55, 0.65, 1.0)
+	sk.env.background_energy_multiplier = 2.2      # il cielo resta ben visibile anche con la scena scura
+	sk.env.ambient_light_energy *= 0.3      # ombre piu profonde
+	sk.sun.light_energy *= 0.3
+	if not OS.get_cmdline_user_args().has("--noC3"):
+		sk.env.tonemap_exposure = 0.85      # il lampo del meteo moltiplica l esposizione fino a 2.6 volte: le pareti calde virano all arancione
+	if not OS.get_cmdline_user_args().has("--noD"):
+		w.haze_col = Color(0.3, 0.36, 0.56)      # i banchi di nebbia del meteo hanno la tinta del bioma (qui arancione): erano loro il rosso alle spalle
+	if _lampo_luce != null:
+		var bolt := 1.0 if has_node("Fulmine") and (get_node("Fulmine") as Node3D).visible else 0.0
+		_lampo_luce.light_energy = bolt * 60.0
+		if has_node("Fulmine"):      # la luce viene dal fulmine: illumina solo il lato delle figure rivolto verso di lui
+			var da: Vector3 = (get_node("Fulmine") as Node3D).global_position + Vector3(0, 5.0, 0)
+			var a: Vector3 = Vector3.ZERO
+			var n := 0
+			for nome: String in ["Tuono", "Pioggia", "Lampo"]:
+				if has_node(nome):
+					a += (get_node(nome) as Node3D).global_position
+					n += 1
+			if n > 0 and da.distance_to(a / n) > 0.5:
+				_lampo_luce.global_position = (get_node("Fulmine") as Node3D).global_position + Vector3(0, 2.2, 0)
+	for i in _sfondo_lontano.size():      # le luci lontane tremano appena
+		(_sfondo_lontano[i] as Node3D).visible = fposmod(_t * 0.7 + float(i) * 1.37, 9.0) > 0.25
+
+
+# ------------------------------------------------------------------ gomiti
+var _gomiti: Array = []      # [braccio, avambraccio]
+
+
+func _trova_gomiti() -> void:
+	for lato: String in ["sx", "dx"]:
+		for b: Node3D in find_children("Braccio_" + lato, "Node3D", true, false):
+			var av := b.get_node_or_null("Avambraccio_" + lato) as Node3D
+			if av != null:
+				_gomiti.append([b, av])
+
+
+## la regia muove solo le spalle: il gomito si piega da solo, poco a braccio disteso lungo il fianco e molto quando
+## la spalla alza il braccio (come chi si protegge, chi carica un pugno, chi lancia le braccia al cielo)
+func _piega_gomiti(dt: float) -> void:
+	var k := 1.0 - exp(-dt * 14.0)
+	for g: Array in _gomiti:
+		var b: Node3D = g[0]
+		var av: Node3D = g[1]
+		var alzato := clampf(-b.rotation.x, 0.0, 3.2)
+		var voluto := -(0.28 + alzato * 0.34)      # rotazione negativa = l'avambraccio sale verso il braccio
+		av.rotation.x = lerpf(av.rotation.x, voluto, k)
+
+
+## prova (solo da riga di comando): spegne un elemento alla volta per capire cosa colora la scena
+func _prova() -> void:
+	var a := OS.get_cmdline_user_args()
+	if a.has("--v_luci"):
+		for l: Light3D in find_children("*", "Light3D", true, false):
+			if l.name != "LuceLampo":
+				l.visible = false
+	if a.has("--v_fulmine"):
+		$Fulmine.visible = false
+		$Scariche.visible = false
+	if a.has("--v_film"):
+		$Schermo/Pellicola.visible = false
+	if a.has("--v_lamposchermo"):
+		$Schermo/LampoSchermo.visible = false
+	if a.has("--v_sole"):
+		gm.skin.sun.visible = false
+	if a.has("--v_mondoluci"):
+		for l: Light3D in gm.skin.vp.find_children("*", "Light3D", true, false):
+			if not is_ancestor_of(l):
+				l.visible = false
+	if a.has("--v_cielo"):
+		gm.skin.env.background_mode = Environment.BG_COLOR
+		gm.skin.env.background_color = Color(0.05, 0.06, 0.12)
+
+
+## le luci arancioni del mondo (torce e lanterne del villaggio fuori dalla prigione) coloravano tutta la scena di rosso:
+## durante la cutscene si abbassano, alla fine tornano come prima
+var _luci_mondo: Array = []      # [luce, energia originale]
+
+
+func _spegni_luci_mondo() -> void:
+	if _luci_mondo.is_empty() or Engine.get_process_frames() % 60 == 0:
+		for l: Light3D in gm.skin.vp.find_children("*", "Light3D", true, false):
+			if l is DirectionalLight3D or is_ancestor_of(l) or l.name == "LuceLampo":
+				continue
+			var visto := false
+			for r: Array in _luci_mondo:
+				if r[0] == l:
+					visto = true
+			if not visto:
+				_luci_mondo.append([l, l.light_energy])
+	for r: Array in _luci_mondo:
+		if is_instance_valid(r[0]):
+			(r[0] as Light3D).light_energy = float(r[1]) * 0.08
+
+
+func _ripristina_luci_mondo() -> void:
+	for r: Array in _luci_mondo:
+		if is_instance_valid(r[0]):
+			(r[0] as Light3D).light_energy = float(r[1])
+	_luci_mondo.clear()
+
+
+func _prova_nodi() -> void:
+	var a := OS.get_cmdline_user_args()
+	for k: String in ["Foschia", "FumoVerde", "FumoGrigio", "Polvere", "Crepa", "Sporco", "Orizzonte", "Pioggia_gocce"]:
+		if a.has("--n_" + k) and has_node(k):
+			get_node(k).visible = false
+
+
+# ------------------------------------------------------------------ ombre per tutti, fuga dei paesani
+var _ombre_prima: Array = []      # [mesh, impostazione originale]
+
+
+## ogni oggetto della scena e del mondo attorno riceve luce e proietta ombra (a scena finita tutto torna com'era)
+func _ombre_tutto() -> void:
+	var escludi := ["Fulmine", "Scariche", "Pioggia_gocce", "Foschia", "FumoVerde", "FumoGrigio", "Orizzonte", "Polvere", "Sporco", "Schermo"]
+	var radici: Array = [gm.skin.static_root] if gm != null else []
+	for ch in get_children():
+		if not escludi.has(str(ch.name)):
+			radici.append(ch)
+	for r: Node in radici:
+		if r == null:
+			continue
+		for m: MeshInstance3D in r.find_children("*", "MeshInstance3D", true, false):
+			if m.cast_shadow == GeometryInstance3D.SHADOW_CASTING_SETTING_OFF and m.get_aabb().size.length() > 0.15:
+				_ombre_prima.append([m, m.cast_shadow])
+				m.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_ON
+
+
+func _ombre_ripristina() -> void:
+	for r: Array in _ombre_prima:
+		if is_instance_valid(r[0]):
+			(r[0] as MeshInstance3D).cast_shadow = r[1]
+	_ombre_prima.clear()
+
+
+var _disc: Array = []      # [verso, braccio sinistro, stile, fase]
+
+
+func _trova_discepoli() -> void:
+	if not has_node("Rissa"):
+		return
+	var i := 0
+	for n: Node3D in $Rissa.get_children():
+		var v := n.get_node_or_null("Verso") as Node3D
+		if v != null:
+			_disc.append([v, n.find_child("Braccio_sx", true, false), i % 4, float(i) * 1.37])
+			i += 1
+
+
+## chi scappa lo fa a modo suo: zigzag, saltelli, corsa china con le braccia a pompare, barcollando con le braccia al cielo
+func _fuga_varia() -> void:
+	var T: float = ($Regia as AnimationPlayer).current_animation_position
+	var u := T - 21.15
+	for d: Array in _disc:
+		var v: Node3D = d[0]
+		var bs := d[1] as Node3D
+		var s: float = d[3]
+		if u < 0.0:
+			v.position = Vector3.ZERO
+			v.rotation = Vector3.ZERO
+			continue
+		var k := minf(u * 3.0, 1.0)
+		match int(d[2]):
+			0:
+				v.position = Vector3(sin(u * 7.0 + s) * 0.7, 0, 0.5 * u) * k
+				v.rotation = Vector3(0, 0, cos(u * 7.0 + s) * 0.22) * k
+				if bs != null:
+					bs.rotation.x = (-2.3 + sin(u * 9.0 + s) * 0.5) * k
+			1:
+				v.position = Vector3(sin(u * 2.0 + s) * 0.5, absf(sin(u * 9.0 + s)) * 0.4, -0.6 * u) * k
+				v.rotation = Vector3(0, sin(u * 2.0 + s) * 0.6, 0) * k
+				if bs != null:
+					bs.rotation.x = (-1.2 + sin(u * 11.0) * 0.9) * k
+			2:
+				v.rotation = Vector3(-0.35, 0, sin(u * 12.0 + s) * 0.08) * k
+				v.position = Vector3(0, absf(sin(u * 12.0 + s)) * 0.1, 1.2 * u) * k
+				if bs != null:
+					bs.rotation.x = sin(u * 12.0 + s) * 1.3 * k
+			_:
+				v.rotation = Vector3(0, 0, sin(u * 5.0 + s) * 0.38) * k
+				v.position = Vector3(sin(u * 3.0 + s) * 0.6, 0, -1.0 * u) * k
+				if bs != null:
+					bs.rotation.x = (-2.7 + sin(u * 10.0) * 0.35) * k

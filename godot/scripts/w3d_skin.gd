@@ -4792,6 +4792,7 @@ var cel_attivo := false
 
 
 var inquieto := false
+var fade_cine := 0.0      # > 0: una cutscene allarga la visibilita del mondo (celle)
 
 
 ## le figure inquietanti (menu debug): shader senza contorno e le scene di scenes/personaggi/inquieti
@@ -6732,7 +6733,7 @@ func _process_inner(dt: float) -> void:
 	elif _forge_hero_see:
 		_mp("hero_see", 1.0)
 		_forge_hero_see = false
-	fade_a = lerpf(fade_a, ed.fade if (ed != null and ed.on) else ((gm.ufo.view_radius if gm.ufo != null else (46.0 if fpv or gm.side_road != null else 27.0 + (cam_extra + colosso_alto * _colosso_k) * 0.9 + (90.0 - float(TILTS[tilt_i])) * 0.25)) if world_on else (70.0 if str(gm.area) == CosaBoss.AREA else 48.0)), 0.15)
+	fade_a = lerpf(fade_a, fade_cine if fade_cine > 0.0 else ed.fade if (ed != null and ed.on) else ((gm.ufo.view_radius if gm.ufo != null else (46.0 if fpv or gm.side_road != null else 27.0 + (cam_extra + colosso_alto * _colosso_k) * 0.9 + (90.0 - float(TILTS[tilt_i])) * 0.25)) if world_on else (70.0 if str(gm.area) == CosaBoss.AREA else 48.0)), 0.15)
 	if not fixed_cam:
 		var target_cam_h := (CAM_H_ROOM * CosaBoss.CAMERA_LONTANA + colosso_alto * _colosso_k) if str(gm.area) == CosaBoss.AREA else CAM_H_ROOM
 		if world_on:

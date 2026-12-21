@@ -265,6 +265,7 @@ func setup(c) -> bool:
 	bone_mat = _moody(ClimbSet.make_material(2.2, 1.7, 0.8), 0.14, 0.1, 0.2, 1.3)
 	_build_set()
 	_set_look.call_deferred()
+	_build_lights()
 	var anchors := {"S": Vector3.ZERO, "ALTARE": Vector3(1.45, 1.05, 0.25), "KILGORE": Vector3(-1.0, 0.0, 0.6),
 			"PORTALE": Vector3(0.6, 1.4, -2.7), "SCALE": Vector3(0.3, -1.4, 9.0)}
 	c.anchors.clear()
@@ -315,6 +316,7 @@ func _mat_for(strength: float) -> ShaderMaterial:
 
 ## notte fonda: poca luce di fronte, un filo dall'alto e il chiarore blu alle spalle che disegna i contorni
 func _moody(m: ShaderMaterial, base_l: float, front: float, top: float, rim: float) -> ShaderMaterial:
+	m.shader = load("res://shaders/rituale_luci.gdshader")      # luci vere (luna, fiamme, lampi) con le ombre
 	ClimbSet.night(m, base_l, front, top, rim)
 	lit_mats.append(m)
 	return m
@@ -329,7 +331,7 @@ func _add_mesh(m: ClimbSet.Mesher, parent: Node3D, strength := 3.1) -> MeshInsta
 	mi.mesh = m.mesh()
 	mi.material_override = _mat_for(strength)
 	mi.set_meta("mat", "set%.1f" % strength)      # nel gioco prende il materiale vivo (fulmine, superfici dipinte)
-	mi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	mi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_ON
 	parent.add_child(mi)
 	return mi
 
@@ -361,6 +363,7 @@ func _build_set() -> void:
 		fixed = (load(SCENE) as PackedScene).instantiate()
 		root.add_child(fixed)
 		SceneBake.live_materials(fixed, {"set3.1": _mat_for(3.1), "set3.0": _mat_for(3.0)})
+		_ombre_scena(fixed)
 		_oggetti_mondo(fixed)
 	else:
 		push_error("manca la scena del rituale: " + SCENE)
@@ -837,6 +840,7 @@ func apply(T: float, dt: float) -> void:
 	bolt.visible = cine.flash_a > 0.12
 	for lm in lit_mats:
 		(lm as ShaderMaterial).set_shader_parameter("lampo", cine.flash_a * 1.3)
+	_update_lights(T)
 	_pose_kilgore(T)
 	_shadow_book()
 	var grab := value("presa", T, 0.0)
@@ -1234,3 +1238,59 @@ func _draw_panel() -> void:
 		"tosse":      # qui solo il colpo di tosse: la formula, storpiata, la pronuncia Kilgore subito dopo nella scena
 			var jit := sin(phase_t * 60.0) * h * 0.004 * clampf(1.2 - phase_t, 0.0, 1.0)
 			_text("*COFF* *COFF*", h * 0.84 + jit, int(big * 0.75), Color(0.85, 0.92, 1.0))
+
+
+# ------------------------------------------------------------------ luci vere e ombre
+var moon_light: DirectionalLight3D
+var portal_light: OmniLight3D
+var bolt_light: OmniLight3D
+var book_light: OmniLight3D
+var hero_fill: OmniLight3D
+
+
+## le pietre e il dolmen proiettano ombre vere (le mesh del cielo no)
+func _ombre_scena(n: Node) -> void:
+	if n is MeshInstance3D and n.has_meta("mat"):
+		(n as MeshInstance3D).cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_ON
+	for ch in n.get_children():
+		_ombre_scena(ch)
+
+
+func _omni_r(at: Vector3, col: Color, energy: float, reach: float, shadow: bool) -> OmniLight3D:
+	var l := OmniLight3D.new()
+	l.light_color = col
+	l.light_energy = energy
+	l.omni_range = reach
+	l.omni_attenuation = 1.2
+	l.shadow_enabled = shadow
+	l.shadow_bias = 0.04
+	l.position = at
+	root.add_child(l)
+	return l
+
+
+## luna fredda alta e radente da dietro, bagliore del portale, candela sul libro, lampo, un filo di luce su chi recita
+func _build_lights() -> void:
+	moon_light = DirectionalLight3D.new()
+	moon_light.light_color = Color(0.5, 0.62, 1.0)
+	moon_light.light_energy = 3.0
+	moon_light.rotation_degrees = Vector3(-33, -45, 0)
+	moon_light.shadow_enabled = true
+	moon_light.shadow_bias = 0.01
+	moon_light.shadow_normal_bias = 0.0
+	moon_light.directional_shadow_mode = DirectionalLight3D.SHADOW_ORTHOGONAL
+	moon_light.directional_shadow_max_distance = 40.0
+	root.add_child(moon_light)
+	portal_light = _omni_r(Vector3(0.6, 1.3, -2.4), Color(0.35, 0.7, 1.0), 0.0, 9.0, true)
+	book_light = _omni_r(Vector3(1.45, 1.7, 0.6), Color(1.0, 0.62, 0.3), 2.4, 9.0, true)
+	bolt_light = _omni_r(Vector3(-1.0, 9.0, -2.0), Color(0.8, 0.88, 1.0), 0.0, 24.0, true)
+	hero_fill = _omni_r(Vector3(-1.0, 2.2, 2.6), Color(0.6, 0.68, 0.95), 0.45, 6.0, false)
+
+
+func _update_lights(T: float) -> void:
+	if portal_light == null:
+		return
+	var glow := value("portale", T, 0.12) * (0.9 + 0.1 * sin(t * 21.0) * sin(t * 6.3))
+	portal_light.light_energy = glow * 5.0
+	bolt_light.light_energy = cine.flash_a * 14.0
+	book_light.light_energy = 2.4 * (0.9 + 0.1 * sin(t * 13.0) * sin(t * 4.1))

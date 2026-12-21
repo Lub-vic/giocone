@@ -479,6 +479,8 @@ func _ready() -> void:
 	if OS.get_cmdline_user_args().has("--clocktest"):
 		ClockTest.run.call_deferred(self)
 
+	if OS.get_cmdline_user_args().has("--buferetest"):
+		BufereTest.run.call_deferred(self)
 	if OS.get_cmdline_user_args().has("--necrotest"):
 		NecroTest.run.call_deferred(self)
 	if OS.get_cmdline_user_args().has("--debitotest"):

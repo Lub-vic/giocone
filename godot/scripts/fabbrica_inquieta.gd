@@ -129,9 +129,13 @@ func _umano(p: Dictionary) -> void:
 	forma = _forma(p)
 	var q2 := p.duplicate()
 	q2["w"] = forma.get("w", p.get("w", 1.0))
+	if str(chi).begins_with("furia_"):      # niente palle sulle spalle: spallacci e pelliccia tonda
+		q2.erase("spallacci")
+		q2.erase("pelliccia")
 	super._umano(q2)
 	_occhiaie(str(p.get("occhi", "nero")))
 	_storci(q2)
+	_gomiti(q2)
 	_sfere()
 
 
@@ -301,3 +305,80 @@ func _mio(n: Node, root: Node) -> void:
 	n.owner = root
 	for c in n.get_children():
 		_mio(c, root)
+
+
+## il GOMITO: l'avambraccio e la mano passano in un gruppo figlio "Avambraccio_<lato>" con il perno a meta' del braccio,
+## cosi' le mosse possono piegarlo. A riposo (rotazione zero) la figura e' identica a prima. Il braccio si taglia a
+## meta' per triangoli; una sfera sul perno copre la giuntura quando si piega
+func _gomiti(p: Dictionary) -> void:
+	if bool(p.get("moncherini", false)):
+		return
+	var h := float(p.get("h", 1.0))
+	for lato: String in ["sx", "dx"]:
+		var g := "Braccio_" + lato
+		if not groups.has(g):
+			continue
+		var perno: Vector3 = groups[g][1]
+		var mano := perno
+		for q: Array in parts:
+			if q[5] == g and q[0] is SphereMesh:
+				mano = q[2]
+		if mano.distance_to(perno) < 0.1:
+			continue
+		var asse := (mano - perno).normalized()
+		var gomito := perno.lerp(mano, 0.5)
+		var nome := "Avambraccio_" + lato
+		groups[nome] = [g, gomito]
+		order.insert(order.find(g) + 1, nome)
+		for gg: String in groups.keys():      # armi e oggetti in mano seguono l'avambraccio
+			if gg != nome and str(groups[gg][0]) == g:
+				groups[gg][0] = nome
+		var armata := false
+		for gg: String in groups.keys():
+			if str(groups[gg][0]) == nome and (gg.begins_with("Arma") or gg == "Antico") and not hidden.has(gg):
+				armata = true
+		var nuovi: Array = []
+		var mat_braccio := ""
+		for q: Array in parts.duplicate():
+			if q[5] != g:
+				continue
+			if q[0] is SphereMesh:
+				parts.erase(q)      # niente palmo ne palla sulla mano: restano le dita
+				continue
+			elif q[0] is ArrayMesh:
+				var a := (q[0] as ArrayMesh).surface_get_arrays(0)
+				var v: PackedVector3Array = a[Mesh.ARRAY_VERTEX]
+				var idx: PackedInt32Array = a[Mesh.ARRAY_INDEX] if a[Mesh.ARRAY_INDEX] != null else PackedInt32Array()
+				if idx.is_empty():
+					continue
+				var su := PackedInt32Array()
+				var giu := PackedInt32Array()
+				for i in range(0, idx.size(), 3):
+					var c := (v[idx[i]] + v[idx[i + 1]] + v[idx[i + 2]]) / 3.0
+					var dest := giu if (c - gomito).dot(asse) > 0.0 else su
+					dest.append(idx[i])
+					dest.append(idx[i + 1])
+					dest.append(idx[i + 2])
+				if giu.is_empty():
+					continue
+				var m2 := _mesh_da(a, giu)
+				nuovi.append([m2, q[1], q[2], q[3], q[4], nome])
+				if su.is_empty():
+					parts.erase(q)
+				else:
+					q[0] = _mesh_da(a, su)
+				if not su.is_empty():
+					mat_braccio = str(q[1])
+		parts.append_array(nuovi)
+		if mat_braccio != "":
+			parts.append([ball(0.05 * h, 6, 3), mat_braccio, gomito, Vector3.ZERO, Vector3.ONE, g])
+
+
+func _mesh_da(a: Array, idx: PackedInt32Array) -> ArrayMesh:
+	var arr := []
+	arr.resize(Mesh.ARRAY_MAX)
+	arr[Mesh.ARRAY_VERTEX] = a[Mesh.ARRAY_VERTEX]
+	arr[Mesh.ARRAY_INDEX] = idx
+	var am := ArrayMesh.new()
+	am.add_surface_from_arrays(Mesh.PRIMITIVE_TRIANGLES, arr)
+	return am
