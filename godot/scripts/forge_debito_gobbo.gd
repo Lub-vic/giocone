@@ -697,7 +697,7 @@ func frigo(c: Vector3, s: Vector3, rot: Vector3) -> void:
 	box(c + bs * Vector3(0, -s.y * 0.0, s.z * 0.5 + 1.8), Vector3(s.x - 6.0, 1.4, 0.8), "ember", rot)      # la fessura fra gli sportelli: brace
 	box(c + bs * Vector3(s.x * 0.36, s.y * 0.12, s.z * 0.5 + 3.0), Vector3(2.2, s.y * 0.3, 2.0), "iron", rot)
 	for k in 3:      # bruciature e colature di ruggine
-		box(c + bs * Vector3((hash3(k, s.x, 1.0) - 0.5) * s.x * 0.7, (hash3(k, s.y, 2.0) - 0.5) * s.y * 0.7, s.z * 0.5 + 1.8), Vector3(8.0 + k * 3.0, 12.0 + k * 5.0, 0.4), "dark", rot)
+		box(c + bs * Vector3((hash3(k, s.x, 1.0) - 0.5) * s.x * 0.7, (hash3(k, s.y, 2.0) - 0.5) * s.y * 0.7, s.z * 0.5 + 1.8), Vector3(6.0 + k * 2.0, 9.0 + k * 3.0, 0.2), "tv", rot)
 		box(c + bs * Vector3((hash3(k, s.z, 3.0) - 0.5) * s.x * 0.7, -s.y * 0.2, s.z * 0.5 + 1.8), Vector3(1.6, 24.0, 0.4), "rust", rot)
 
 

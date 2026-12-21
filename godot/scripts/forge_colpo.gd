@@ -427,9 +427,7 @@ static func disegna(skin, fb: W3DBuilder, wb: W3DBuilder, ob: W3DBuilder) -> voi
 				for s in [-0.3, 0.0, 0.3]:
 					var rp := bordo + Vector3(s if vv.x == 0 else 0.0, 0.08, s if vv.y == 0 else 0.0)
 					wq.box(Transform3D(Basis.IDENTITY, rp), Vector3(0.06, 0.04, 0.06), Color(0.32, 0.29, 0.26), 0.03, 8)
-				# la faccia sul pavimento: corsi di mattone (si vedono con la camera inclinata)
-				for hy in [0.45, 0.95, 1.45, 1.95, 2.45]:
-					wq.box(Transform3D(Basis.IDENTITY, Vector3(x + 0.5 + vv.x * 0.5, hy, y + 0.5 + vv.y * 0.5)), Vector3(1.0 if vv.x == 0 else 0.03, 0.04, 1.0 if vv.y == 0 else 0.03), MATTONE_SCURO * 0.6, 0.0, 8)
+				_faccia(wq, x, y, vv, h)      # la faccia sul pavimento: mattoni, lamiere o pietra (da vicino, in prima persona)
 				# a tratti, sulla faccia: tubi, cavi e scatole (ogni muro e' diverso)
 				var pr := _h(x * 7 + vv.x * 3 + 1, y * 11 + vv.y * 5 + 2)
 				var nv := Vector3(vv.x, 0, vv.y)
@@ -452,15 +450,15 @@ static func disegna(skin, fb: W3DBuilder, wb: W3DBuilder, ob: W3DBuilder) -> voi
 				elif pr < 0.44:      # un fascio di cavi che cala a festone
 					var cy0 := 1.6 + _h(x + 8, y + 3) * 1.2
 					for ci in 3:
-						var cc := Color(0.05, 0.045, 0.04) if ci != 1 else Color(0.2, 0.05, 0.03)
-						for sg in 6:
-							var u0 := -0.45 + sg * 0.15
-							var u1 := u0 + 0.15
-							var y0 := cy0 - 0.22 * (1.0 - pow(u0 / 0.45, 2.0)) - ci * 0.05
-							var y1 := cy0 - 0.22 * (1.0 - pow(u1 / 0.45, 2.0)) - ci * 0.05
+						var cc := Color(0.07, 0.065, 0.06) if ci != 1 else Color(0.16, 0.045, 0.03)
+						for sg in 12:
+							var u0 := -0.45 + sg * 0.075
+							var u1 := u0 + 0.075
+							var y0 := cy0 - 0.15 * (1.0 - pow(u0 / 0.45, 2.0)) - ci * 0.05
+							var y1 := cy0 - 0.15 * (1.0 - pow(u1 / 0.45, 2.0)) - ci * 0.05
 							var mid := fc + nv * (0.04 + ci * 0.025) + lat * ((u0 + u1) * 0.5) + Vector3(0, (y0 + y1) * 0.5, 0)
-							var ang := atan2(y1 - y0, 0.15)
-							wq.box(Transform3D(Basis(nv, -ang if (vv.x + vv.y) > 0 else ang), mid), sz.call(0.17, 0.035, 0.035), cc, 0.0, 8)
+							var ang := atan2(y1 - y0, 0.075)
+							wq.box(Transform3D(Basis(nv, -ang if (vv.x + vv.y) > 0 else ang), mid), sz.call(0.085, 0.02, 0.02), cc, 0.0, 8)
 				elif pr < 0.52:      # scatola di derivazione con la griglia
 					var bc := fc + lat * off + nv * 0.1 + Vector3(0, 1.4 + _h(x + 1, y + 6) * 1.0, 0)
 					wq.box(Transform3D(Basis.IDENTITY, bc), sz.call(0.42, 0.34, 0.2), Color(0.17, 0.17, 0.16), 0.02, 8)
@@ -549,6 +547,83 @@ static func _scala(ob: W3DBuilder, q: Vector2, nome: String) -> void:
 
 static func _h(x: int, y: int) -> float:
 	return fposmod(sin(float(x) * 12.9898 + float(y) * 78.233) * 43758.5453, 1.0)
+
+
+## la faccia di un muro che guarda il pavimento (la si vede da vicino in prima persona). Tre fatture a zone di 3 x 3 celle,
+## cosi' le pareti non sono tutte uguali: mattoni sfalsati col rilievo, lamiere ribattute con colature di ruggine, blocchi di
+## pietra sbrecciata. Ogni pezzo e' una lastra sottile col solo lato in vista (2 triangoli); la malta e' il muro dietro.
+static func _faccia(wq: W3DBuilder, x: int, y: int, vv: Vector2i, h: float) -> void:
+	var nv := Vector3(vv.x, 0, vv.y)
+	var lat := Vector3(absf(float(vv.y)), 0, absf(float(vv.x)))
+	var fc := Vector3(x + 0.5, 0, y + 0.5) + nv * 0.5
+	var lato := 0 if vv.x > 0 else (1 if vv.x < 0 else (4 if vv.y > 0 else 5))
+	var skip := 63 & ~(1 << lato)
+	var seme := x * 31 + y * 17 + vv.x * 5 + vv.y * 7
+	var tipo := _h(int(floorf(x / 3.0)) + 11, int(floorf(y / 3.0)) + 5)
+	var pz := func(u: float, yy: float, lu: float, hh: float, dp: float, col: Color) -> void:
+		var c := fc + lat * u + Vector3(0, yy, 0) + nv * (dp * 0.5)
+		var sz := Vector3(dp if vv.x != 0 else lu, hh, lu if vv.x != 0 else dp)
+		wq.box(Transform3D(Basis.IDENTITY, c), sz, col, 0.03, skip)
+	if tipo < 0.55:      # mattoni: corsi sfalsati, ogni mattone col suo tono e il suo rilievo, qualcuno mancante o sbrecciato
+		var righe := int(h / 0.25)
+		for r in righe:
+			var yy := 0.125 + r * 0.25
+			var sfal := 0.25 if r % 2 == 1 else 0.0
+			var fuliggine := lerpf(1.05, 0.5, clampf(yy / h, 0.0, 1.0))      # il fumo annerisce verso l'alto
+			for k in range(-1, 3):
+				var cx := -0.25 + sfal + k * 0.5
+				var lo := maxf(cx - 0.235, -0.5)
+				var hi := minf(cx + 0.235, 0.5)
+				if hi - lo < 0.1:
+					continue
+				var n := _h(seme + r * 13 + k * 7, r * 3 + k + 40)
+				var col := MATTONE.lerp(MATTONE_SCURO, n) * (0.78 + 0.4 * _h(seme + k, r * 5 + 3)) * fuliggine
+				col.a = 1.0
+				var dp := 0.03 + 0.035 * _h(seme + r, k * 9 + 1)
+				if n > 0.975:      # mattone caduto: resta il buco scuro
+					col = MATTONE_SCURO * 0.3
+					col.a = 1.0
+					dp = 0.004
+				elif n < 0.05:      # mattone annerito dal fuoco
+					col = Color(0.07, 0.055, 0.05)
+				pz.call((lo + hi) * 0.5, yy, hi - lo, 0.215 + 0.02 * _h(seme + k, r), dp, col)
+	elif tipo < 0.8:      # lamiere ribattute: pannelli 1 x 1,1 con 4 ribattini e colate di ruggine
+		var pannelli := int(ceilf(h / 1.1))
+		for r in pannelli:
+			var yy := 0.55 + r * 1.1
+			var n := _h(seme + r * 5, r + 90)
+			var col := Color(0.2, 0.2, 0.22).lerp(RUGGINE, 0.15 + 0.5 * n * n) * (0.7 + 0.4 * _h(seme + r, 7))
+			col.a = 1.0
+			pz.call(0.0, yy, 0.95, 1.05, 0.03, col)
+			for sx in [-0.4, 0.4]:
+				for sy in [-0.45, 0.45]:
+					pz.call(sx, yy + sy, 0.055, 0.055, 0.055, Color(0.34, 0.31, 0.28))
+			if _h(seme + r * 3, 61) < 0.5:      # colata di ruggine dal ribattino in alto
+				var u := (_h(seme, r + 33) - 0.5) * 0.7
+				var lg := 0.3 + 0.55 * _h(seme + r, 71)
+				pz.call(u, yy + 0.45 - lg * 0.5, 0.05 + 0.05 * _h(seme, r), lg, 0.04, Color(0.2, 0.09, 0.045))
+	else:      # blocchi di pietra: assise alte 0,36 con giunti irregolari e qualche scheggiatura
+		var assise := int(h / 0.36)
+		for r in assise:
+			var yy := 0.18 + r * 0.36
+			var taglio := (_h(seme + r * 11, 17) - 0.5) * 0.5
+			for pezzo in 2:
+				var lo := -0.5 if pezzo == 0 else taglio + 0.02
+				var hi := taglio - 0.02 if pezzo == 0 else 0.5
+				if hi - lo < 0.12:
+					continue
+				var n := _h(seme + r * 7 + pezzo * 3, 23)
+				var col := Color(0.3, 0.25, 0.22).lerp(Color(0.18, 0.15, 0.14), n) * lerpf(1.0, 0.55, clampf(yy / h, 0.0, 1.0))
+				col.a = 1.0
+				pz.call((lo + hi) * 0.5, yy, hi - lo, 0.34, 0.035 + 0.04 * _h(seme + pezzo, r + 5), col)
+				if n > 0.8:      # una scheggiatura scura sullo spigolo
+					pz.call(lo + 0.06, yy + 0.1, 0.1, 0.1, 0.06, Color(0.09, 0.075, 0.07))
+	# fuliggine: una striscia scura che cola dall'alto, su meta' delle facce
+	if _h(seme, 55) < 0.5:
+		var lg := 0.7 + 1.3 * _h(seme, 56)
+		pz.call((_h(seme, 57) - 0.5) * 0.7, h - lg * 0.5, 0.07 + 0.13 * _h(seme, 58), lg, 0.05, Color(0.1, 0.085, 0.08))
+	# lo zoccolo: una fascia bassa annerita e arrugginita
+	pz.call(0.0, 0.1, 1.0, 0.2, 0.08, Color(0.1, 0.07, 0.06))
 
 
 ## un pezzo in coordinate locali di t (z avanti = lontano dal muro)

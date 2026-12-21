@@ -29,6 +29,10 @@ static func run(m) -> void:
 		return
 	f.ciechi = true      # le ronde si provano a parte, sotto
 	var d := ForgeColpo.carica()
+	if OS.get_cmdline_user_args().has("--colpofoto"):      # prova veloce: solo prima persona sul tubo e qualche piano dall'alto
+		await _foto(m, f, d)
+		m.get_tree().quit(0)
+		return
 	print("COLPO lava ", (d["lava"] as Dictionary).size(), " presse ", (d["presse"] as Array).size(), " nastri ", (d["nastri"] as Array).size(),
 		" punti ", (d["punti"] as Array).size(), " tubo ", (d["tubo"] as Array).size(), " Kilgore ", m.player.position / 16.0)
 	_check(errors, not m.solid(Vector2i((m.player.position / 16.0).floor())), "si entra su un pavimento")
@@ -310,3 +314,21 @@ static func _fine(m, errors: Array, gioca: bool) -> void:
 		return
 	print("COLPO ESITO=", "OK" if errors.is_empty() else "FAIL %d" % errors.size())
 	m.get_tree().quit(0 if errors.is_empty() else 1)
+
+
+static func _foto(m, f: ForgeColpo, d: Dictionary) -> void:
+	for p: Array in [[0, Vector2(11.5, 27.6), "f0"], [1, Vector2(10.5, 8.5), "f1"], [2, Vector2(10.5, 8.5), "f2"]]:
+		_metti(m, p[0], p[1])
+		await _wait(m, 40)
+		await _shot(m, p[2])
+	_metti(m, 2, Vector2(7.5, 22.3))
+	await _wait(m, 15)
+	f._azione()
+	await _wait(m, 20)
+	var via: Array = d["tubo"]
+	for k in via.size():
+		m.player.position = (via[k] as Vector2) * 16.0
+		(m.skin as W3DSkin).fpv_yaw = 0.0 if k % 2 == 1 else (-PI * 0.5 if k % 4 == 0 else PI * 0.5)
+		(m.skin as W3DSkin).fpv_pitch = -0.1
+		await _wait(m, 8)
+		await _shot(m, "ft%d" % k)

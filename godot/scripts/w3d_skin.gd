@@ -6025,6 +6025,7 @@ func _gcol_hit(p: Vector2, r: float) -> bool:
 
 
 var unstick_t := 0.0
+var _forge_hero_see := false
 var world_real := 0 if OS.get_cmdline_user_args().has("--noreal") else 4
 var world_light_k := 30.0
 
@@ -6716,6 +6717,12 @@ func _process_inner(dt: float) -> void:
 		_mp("hero_su", elev_at(pos.x, pos.y) - _elev_raw(pos.x, pos.y))
 	else:
 		_mp("hero_su", 0.0)
+	if str(gm.area) == ForgeColpo.AREA:      # nelle Forge i muri non si bucano attorno all'eroe: il buco a puntini sembrava un difetto
+		_mp("hero_see", 0.0)
+		_forge_hero_see = true
+	elif _forge_hero_see:
+		_mp("hero_see", 1.0)
+		_forge_hero_see = false
 	fade_a = lerpf(fade_a, ed.fade if (ed != null and ed.on) else ((gm.ufo.view_radius if gm.ufo != null else (46.0 if fpv or gm.side_road != null else 27.0 + (cam_extra + colosso_alto * _colosso_k) * 0.9 + (90.0 - float(TILTS[tilt_i])) * 0.25)) if world_on else (70.0 if str(gm.area) == CosaBoss.AREA else 48.0)), 0.15)
 	if not fixed_cam:
 		var target_cam_h := (CAM_H_ROOM * CosaBoss.CAMERA_LONTANA + colosso_alto * _colosso_k) if str(gm.area) == CosaBoss.AREA else CAM_H_ROOM
@@ -6724,7 +6731,7 @@ func _process_inner(dt: float) -> void:
 		cam_h = lerpf(cam_h, target_cam_h, 0.08)
 	if fwd:
 		env.ssao_enabled = not world_on
-		env.volumetric_fog_enabled = not world_on
+		env.volumetric_fog_enabled = not world_on and str(gm.area) != "forge"      # nella Forge la foschia volumetrica lavava i contrasti (lava e torce la illuminano)
 		env.glow_enabled = false   # niente alone sfumato
 		# nel mondo aperto: luce del motore originale (sole freddo con ombre + ambiente), niente tonemapping cinematografico
 		sun.visible = world_on or str(gm.area) == CosaBoss.AREA      # la conca della Cosa e' all'aperto: luna con le ombre
