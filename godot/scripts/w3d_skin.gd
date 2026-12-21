@@ -6789,13 +6789,15 @@ func _process_inner(dt: float) -> void:
 		sun.visible = true
 		sun.rotation_degrees = Vector3(-62, 28, 0)
 		sun.light_color = Color(1.0, 0.7, 0.5)
-		sun.light_energy = 0.5
+		sun.light_energy = 0.7
+		sun.light_cull_mask = 0xFFFFF & ~2      # il Debito (solo livello 2) non prende la luce dall'alto: la sua parte alta resta scura
 		sun.shadow_enabled = true
 		sun.shadow_bias = 0.06
 		sun.shadow_normal_bias = 1.2
 		_luna_forge = true
 	elif _luna_forge:
 		_luna_forge = false
+		sun.light_cull_mask = 0xFFFFF
 		sun.rotation_degrees = Vector3(-36, -35, 0)
 	elif _luna_conca:
 		_luna_conca = false

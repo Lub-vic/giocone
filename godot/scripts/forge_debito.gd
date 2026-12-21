@@ -80,13 +80,15 @@ func start() -> void:
 	nodo.position = Vector3(d["pos"].x / 16.0, FONDO, d["pos"].y / 16.0 + DZ)
 	nodo.scale = Vector3(1.0, 1.0, PROF)
 	cuore = gb.cuore
+	for mi: Node in nodo.find_children("*", "MeshInstance3D", true, false):
+		(mi as MeshInstance3D).layers = 2      # fuori dal livello 1: la luce dall'alto della Forge non lo tocca, lo illuminano la lava da sotto e le luci locali
 	for mt: ShaderMaterial in gb.solid_mats:      # la gobba e le braccia piu' scure, cosi' il muso si stacca
 		mt.set_shader_parameter("tinta", Vector3(0.62, 0.6, 0.6))
 	_caverna()
 	# la lava illumina di giallo tutto cio' che guarda in basso: pance, mandibole e sporgenze del Debito (luce che va verso l'alto, niente ombre)
 	var calore := DirectionalLight3D.new()
 	calore.light_color = Color(1.0, 0.72, 0.18)
-	calore.light_energy = 1.8
+	calore.light_energy = 2.2
 	calore.rotation_degrees = Vector3(68, 15, 0)
 	calore.shadow_enabled = false
 	f.vista.add_child(calore)
@@ -230,9 +232,25 @@ static func _kf(keys: Array, tt: float) -> Vector3:
 		if tt <= float(keys[i][0]):
 			var a: Array = keys[i - 1]
 			var b: Array = keys[i]
-			var k := smoothstep(0.0, 1.0, (tt - float(a[0])) / maxf(float(b[0]) - float(a[0]), 0.001))
-			return (a[1] as Vector3).lerp(b[1], k)
+			# curva di Catmull-Rom: la velocita' non si azzera a ogni posa chiave, il gesto scorre e supera un poco la posa (seguito del movimento)
+			var p0: Vector3 = keys[maxi(i - 2, 0)][1]
+			var p3: Vector3 = keys[mini(i + 1, keys.size() - 1)][1]
+			var ta := float(a[0])
+			var tb := float(b[0])
+			var kk := clampf((tt - ta) / maxf(tb - ta, 0.001), 0.0, 1.0)
+			var d0 := maxf(ta - float(keys[maxi(i - 2, 0)][0]), 0.001) if i >= 2 else maxf(tb - ta, 0.001)
+			var d1 := maxf(float(keys[mini(i + 1, keys.size() - 1)][0]) - tb, 0.001) if i + 1 < keys.size() else maxf(tb - ta, 0.001)
+			return (a[1] as Vector3).cubic_interpolate_in_time(b[1], p0, p3, kk, maxf(tb - ta, 0.001), -d0, maxf(tb - ta, 0.001) + d1)
 	return keys[keys.size() - 1][1]
+
+
+var _filtro := false
+var _f_lean := Vector3.ZERO
+var _f_head := Vector3.ZERO
+var _f_nod := Vector3.ZERO
+var _f_open := 0.0
+var _f_tilt := Vector3.ZERO
+var _f_polsi: Array = []
 
 
 func _anima(dt: float) -> void:
@@ -297,8 +315,27 @@ func _anima(dt: float) -> void:
 		head += Vector3(0, 8.0 * e, -10.0 * e)
 		nod.x -= 0.55 * e
 		open = maxf(open, 0.75 * e)
-	nodo.rotation = tilt
-	gb.anima(t, dt, {"lean": lean, "head": head, "nod": nod, "open": open, "polsi": polsi, "direct": false})
+	# morbidezza: ogni valore insegue il suo obiettivo con un ritardo (peso e inerzia), cosi' i cambi di stato non scattano; nella morte, con le convulsioni, passa tutto diretto
+	if stato == "muore" or not _filtro:
+		_f_lean = lean
+		_f_head = head
+		_f_nod = nod
+		_f_open = open
+		_f_tilt = tilt
+		_f_polsi = polsi.duplicate()
+		_filtro = true
+	else:
+		var kf := 1.0 - exp(-dt * 6.5)
+		var kl := 1.0 - exp(-dt * 4.5)
+		_f_lean = _f_lean.lerp(lean, kl)
+		_f_head = _f_head.lerp(head, kl)
+		_f_nod = _f_nod.lerp(nod, kf)
+		_f_open = lerpf(_f_open, open, 1.0 - exp(-dt * 9.0))
+		_f_tilt = _f_tilt.lerp(tilt, kl)
+		for pi in polsi.size():
+			_f_polsi[pi] = (_f_polsi[pi] as Vector3).lerp(polsi[pi], 1.0 - exp(-dt * 8.0))
+	nodo.rotation = _f_tilt
+	gb.anima(t, dt, {"lean": _f_lean, "head": _f_head, "nod": _f_nod, "open": _f_open, "polsi": _f_polsi, "direct": false})
 	gb.aggiorna_cavi(t)
 
 
@@ -606,7 +643,7 @@ func _caverna() -> void:
 	var rng := RandomNumberGenerator.new()
 	rng.seed = 91
 	var cv: W3DBuilder = f._bld()
-	var roccia := Color(0.03, 0.018, 0.016)
+	var roccia := Color(0.012, 0.008, 0.007)
 	var x0 := 20.0
 	var x1 := 59.0
 	var zf := 33.0
