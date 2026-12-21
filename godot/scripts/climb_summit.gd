@@ -245,47 +245,94 @@ func _view_strikes(dt: float) -> void:
 		row["life"] = float(row["life"]) - dt
 		var n: Node3D = row["node"]
 		n.visible = float(row["life"]) > 0.0 and fmod(float(row["life"]), 0.08) > 0.025
+		var vita := clampf(float(row["life"]) / 0.4, 0.0, 1.0)
+		if row.has("flare"):      # il lampo al suolo e la luce si spengono piano, il filo sfarfalla
+			(row["flare"] as StandardMaterial3D).albedo_color.a = 0.9 * vita
+			(row["core"] as StandardMaterial3D).albedo_color.a = 0.95 * vita * vita
+			(row["light"] as OmniLight3D).light_energy = 14.0 * vita
 		if float(row["life"]) <= 0.0:
 			n.queue_free()
 	bolts3d = bolts3d.filter(func(x): return float(x["life"]) > 0.0)
 
 
+## un tratto luminoso fra due punti (unita' del duello): scatola sottile, additiva se "add"
+func _seg(parent: Node3D, a: Vector3, c: Vector3, w: float, mat: Material) -> void:
+	var mi := MeshInstance3D.new()
+	var bar := BoxMesh.new()
+	bar.size = Vector3(w, a.distance_to(c), w) * V
+	mi.mesh = bar
+	mi.material_override = mat
+	var y := (c - a).normalized()
+	var x := y.cross(Vector3.BACK).normalized()
+	if x.length() < 0.01:
+		x = Vector3.RIGHT
+	mi.transform = Transform3D(Basis(x, y, x.cross(y)), (a + c) * 0.5 * V)
+	mi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	parent.add_child(mi)
+
+
+func _luce_mat(col: Color, add: bool) -> StandardMaterial3D:
+	var m := StandardMaterial3D.new()
+	m.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
+	m.albedo_color = col
+	m.disable_fog = true
+	m.cull_mode = BaseMaterial3D.CULL_DISABLED
+	if col.a < 1.0:
+		m.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
+	if add:
+		m.blend_mode = BaseMaterial3D.BLEND_MODE_ADD
+	return m
+
+
+## il fulmine: dal cielo al punto, a zig-zag fitto con tre rami laterali; nucleo bianco, guaina azzurra e alone largo (additivi),
+## lampo al suolo e scintille. Dura un attimo e sfarfalla.
 func _make_strike(at: Vector3) -> void:
 	var n := Node3D.new()
 	node.add_child(n)
+	var top := at + Vector3(randf_range(-70.0, 70.0), 540.0, randf_range(-80.0, -20.0))
 	var pts: Array = []
-	var top := at + Vector3(randf_range(-60.0, 60.0), 520.0, randf_range(-80.0, -20.0))
-	for k in 13:
-		var f := k / 12.0
+	var steps := 22
+	var drift := 0.0
+	for k in steps + 1:
+		var f := float(k) / steps
 		var q := top.lerp(at, f)
-		if k > 0 and k < 12:
-			q += Vector3(randf_range(-22.0, 22.0), 0.0, randf_range(-10.0, 10.0))
+		if k > 0 and k < steps:
+			drift = clampf(drift * 0.55 + randf_range(-20.0, 20.0), -34.0, 34.0)      # il filo si piega e torna: niente scala regolare
+			q += Vector3(drift, 0.0, randf_range(-9.0, 9.0))
 		pts.append(q)
-	var glow := StandardMaterial3D.new()
-	glow.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
-	glow.albedo_color = Color(0.85, 0.95, 1.0)
-	glow.disable_fog = true
-	for k2 in 12:
+	var nucleo := _luce_mat(Color(1.0, 1.0, 1.0), false)
+	var guaina := _luce_mat(Color(0.55, 0.8, 1.0, 0.55), true)
+	var alone := _luce_mat(Color(0.35, 0.55, 1.0, 0.16), true)
+	for k2 in steps:
 		var a: Vector3 = pts[k2]
 		var c: Vector3 = pts[k2 + 1]
-		var mi := MeshInstance3D.new()
-		var bar := BoxMesh.new()
-		bar.size = Vector3(4.5, a.distance_to(c), 4.5) * V
-		mi.mesh = bar
-		mi.material_override = glow
-		var y := (c - a).normalized()
-		var x := y.cross(Vector3.BACK).normalized()
-		mi.transform = Transform3D(Basis(x, y, x.cross(y)), (a + c) * 0.5 * V)
-		mi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
-		n.add_child(mi)
+		_seg(n, a, c, 2.2, nucleo)
+		_seg(n, a, c, 5.6, guaina)
+		_seg(n, a, c, 13.0, alone)
+	# i rami: partono da un punto a meta' e scendono di traverso, sempre piu' sottili
+	for rami in 3:
+		var from_k := randi_range(5, 15)
+		var p: Vector3 = pts[from_k]
+		var side := -1.0 if rami % 2 == 0 else 1.0
+		for k3 in randi_range(3, 5):
+			var nxt := p + Vector3(side * randf_range(8.0, 22.0), -randf_range(14.0, 30.0), randf_range(-6.0, 6.0))
+			var w := 1.6 - 0.25 * k3
+			_seg(n, p, nxt, w, nucleo)
+			_seg(n, p, nxt, w * 3.0, guaina)
+			p = nxt
+	# lampo al suolo e luce
+	var flare := ClimbSet.soft_quad(n, Vector2(150.0, 150.0) * V, Color(0.7, 0.88, 1.0, 0.9), true)
+	(flare[0] as Node3D).position = (at + Vector3(0, 6.0, 4.0)) * V
+	var core := ClimbSet.soft_quad(n, Vector2(46.0, 46.0) * V, Color(1.0, 1.0, 1.0, 0.95), true)
+	(core[0] as Node3D).position = (at + Vector3(0, 6.0, 6.0)) * V
 	var light := OmniLight3D.new()
-	light.light_color = Color(0.75, 0.88, 1.0)
-	light.light_energy = 10.0
-	light.omni_range = 260.0 * V
+	light.light_color = Color(0.7, 0.85, 1.0)
+	light.light_energy = 14.0
+	light.omni_range = 300.0 * V
 	light.position = (at + Vector3(0, 40.0, 0)) * V
 	n.add_child(light)
-	bolts3d.append({"node": n, "life": 0.34})
-	burst(at + Vector3(0, 3.0, 0), Color(0.7, 0.9, 1.0, 0.25), 24)
+	bolts3d.append({"node": n, "life": 0.4, "flare": flare[1], "core": core[1], "light": light})
+	burst(at + Vector3(0, 3.0, 0), Color(0.75, 0.92, 1.0, 0.3), 38)
 
 
 func burst(at: Vector3, col: Color, count: int) -> void:

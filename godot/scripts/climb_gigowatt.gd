@@ -37,6 +37,7 @@ var collision_xf := Transform3D.IDENTITY     # trasformazione usata nel frame co
 ## mossa e' un'animazione di TUTTO il modello nella timeline (nodo "Mosse", libreria MOSSE: corpo-campana, batacchio,
 ## gambe, braccia, occhi, cuore), registrata il 4 dic dai vecchi movimenti calcolati (ora tolti). Nel codice resta il
 ## gameplay e cio' che dipende dal duello: catene e isolatori (si rompono), asta che si carica, lampi, segno del bersaglio.
+const USURA := {"iron": 1.0, "gbronze": 0.8, "gverd": 0.4, "limb": 0.4, "claw": 0.25}      # quanta ruggine e sporco (0 = nessuna)
 const SCENE := "res://scenes/gigowatt/gigowatt.tscn"
 const MOSSE := "res://scenes/gigowatt/mosse.tres"
 const ARM_BLEND := 0.25          # secondi di dissolvenza fra una mossa e l'altra
@@ -70,6 +71,7 @@ func _load_scene(parent: Node3D) -> Node3D:
 	root.name = "Gigowatt"
 	parent.add_child(root)
 	rig_root = root
+	GigowattDettaglio.applica(root)      # mesh con piu' poligoni (scenes/gigowatt/dettaglio/), stesse ossa e stesse mosse
 	var live := {}
 	var queue: Array = [root]
 	while not queue.is_empty():
@@ -79,6 +81,9 @@ func _load_scene(parent: Node3D) -> Node3D:
 			var key := str(n.get_meta("mat"))
 			live[key] = materials[_material(key.get_slice("|", 0), int(key.get_slice("|", 1)))]
 	SceneBake.live_materials(root, live)
+	for key: String in materials:      # metallo vecchio: ruggine, graffi e sporco, piu' sul ferro e sul bronzo che sul cuoio
+		if materials[key] is ShaderMaterial and USURA.has(key.get_slice("|", 0)):
+			(materials[key] as ShaderMaterial).set_shader_parameter("usura", USURA[key.get_slice("|", 0)])
 	torus(Vector3.ZERO, Basis.IDENTITY, 5.0, 1.6, "iron", 9, 5)
 	var sample := _flush(root, "maglia")
 	link_mesh = (sample.get_child(0) as MeshInstance3D).mesh
@@ -143,6 +148,7 @@ func _load_scene(parent: Node3D) -> Node3D:
 	head = bell_node
 	inner_eyes = []
 	_weak_ring(root)
+	_luci(root)
 	return root
 
 
@@ -519,6 +525,7 @@ func _pose_duel(b: ClimbBoss, xf: Transform3D, t: float, dt: float, shown: bool)
 		(ins["stub"] as Node3D).visible = not whole
 		var open := 1.0 if b.state == "open" else 0.0
 		(ins["mat"] as StandardMaterial3D).emission_energy_multiplier = open * (1.6 + 1.4 * sin(t * 10.0 + i)) + (2.5 if b.hurt_flash > 0.0 and b.side == i else 0.0)
+	_luci_anima(b, t, dt, charge)
 	_pose_chains(b, xf, t, shown)
 	# il lampo: a caso nel temporale, e sempre quando cade un fulmine
 	next_flash -= dt
@@ -584,3 +591,116 @@ func _pose_chains(b: ClimbBoss, xf: Transform3D, t: float, shown: bool) -> void:
 		var at2 := anchor2.lerp(low, k2) + Vector3(randf_range(-9, 9), randf_range(-9, 9), randf_range(-9, 9))
 		bit.position = at2 * v
 		bit.rotation = Vector3(randf() * 3.0, randf() * 3.0, randf() * 3.0)
+
+
+# ------------------------------------------------------------------ le luci: occhi, cuore, asta e isolatori (aloni morbidi che pulsano)
+var eye_halos: Array = []        # [{node, quad, base}]
+var eye_base: Array = []         # luce propria di partenza di ogni occhio
+var heart_halo: Array = []
+var heart_base := 1.0
+var heart_light_base := 1.0
+var rod_halo: Array = []
+var rod_arcs: Array = []
+var ins_halos: Array = []
+
+
+## un alone morbido e additivo agganciato a un pezzo (segue le mosse): si accende e si spegne col pezzo
+func _alone(parent: Node3D, at: Vector3, size: float, col: Color) -> Array:
+	var q := ClimbSet.soft_quad(parent, Vector2.ONE * size, col, true)
+	(q[0] as Node3D).position = at
+	return q
+
+
+func _centro(mi: Node) -> Vector3:
+	var best := Vector3.ZERO
+	for ch in mi.get_children():
+		if ch is MeshInstance3D and (ch as MeshInstance3D).mesh != null:
+			return (ch as MeshInstance3D).transform * (ch as MeshInstance3D).mesh.get_aabb().get_center()
+	if mi is MeshInstance3D and (mi as MeshInstance3D).mesh != null:
+		return (mi as MeshInstance3D).mesh.get_aabb().get_center()
+	return best
+
+
+func _luci(root: Node3D) -> void:
+	eye_halos.clear()
+	eye_base.clear()
+	for i in mask_eyes.size():
+		var e: MeshInstance3D = mask_eyes[i]
+		var big := i < 2
+		var m := e.material_override as StandardMaterial3D
+		eye_base.append(m.emission_energy_multiplier if m != null else 1.0)
+		var span := e.mesh.get_aabb().size.x * maxf(e.scale.x, 0.01) if e.mesh != null else 1.0
+		var dim := span * (2.6 if big else 1.7)
+		var sul := e.transform * (e.mesh.get_aabb().get_center() if e.mesh != null else Vector3.ZERO)
+		var fuori := Vector3(sul.x, 0.0, sul.z).normalized()      # lo stacco dalla campana: un quadrato piatto affondato nella curva ci farebbe un taglio netto
+		var q := _alone(e.get_parent() as Node3D, sul + fuori * dim * 0.55, dim, Color(1.0, 0.82, 0.35, 0.2 if big else 0.12))
+		eye_halos.append({"eye": e, "quad": q[0], "mat": q[1], "base": dim})
+	heart_base = heart_mat.emission_energy_multiplier
+	heart_light_base = heart_light.light_energy
+	var cuore: Node3D = clapper.get_node("cuore")
+	heart_halo = _alone(cuore, _centro(cuore), 9.0, Color(1.0, 0.18, 0.08, 0.38))
+	rod_halo = _alone(root, Vector3.ZERO, 30.0 * v, Color(0.6, 0.92, 1.0, 0.0))
+	rod_arcs.clear()
+	var glow := _glow_mat(Color(0.75, 0.96, 1.0), 3.0)
+	for n in 6:
+		var bit := MeshInstance3D.new()
+		var cube := BoxMesh.new()
+		cube.size = Vector3(1.1, 1.1, 1.0) * v
+		bit.mesh = cube
+		bit.material_override = glow
+		bit.visible = false
+		root.add_child(bit)
+		rod_arcs.append(bit)
+	ins_halos.clear()
+	for i in ClimbBoss.INS_N:
+		var whole: Node3D = insulators[i]["whole"]
+		ins_halos.append(_alone(whole, _centro(whole), 11.0, Color(0.5, 0.95, 1.0, 0.0)))
+
+
+func _luci_anima(b: ClimbBoss, t: float, dt: float, charge: float) -> void:
+	var furia := 1.0 if b.state in ["collapse", "fury"] else 0.0
+	# occhi: respirano piano, guizzano ogni tanto, e si accendono quando carica un fulmine
+	for i in eye_halos.size():
+		var row: Dictionary = eye_halos[i]
+		var e: MeshInstance3D = row["eye"]
+		var guizzo := 1.0 + 0.35 * maxf(0.0, sin(t * 17.0 + i * 2.3) * sin(t * 3.1 + i)) + flash * 0.5
+		var forza := (0.85 + 0.15 * sin(t * 2.2 + i * 1.7)) * guizzo * (1.0 + 0.7 * charge + 0.5 * furia)
+		var m := e.material_override as StandardMaterial3D
+		if m != null:
+			m.emission_energy_multiplier = float(eye_base[i]) * forza
+		(row["quad"] as Node3D).visible = e.is_visible_in_tree()
+		(row["quad"] as MeshInstance3D).mesh.set("size", Vector2.ONE * float(row["base"]) * (1.0 + 0.25 * charge))
+		(row["mat"] as StandardMaterial3D).albedo_color.a = clampf(0.16 * forza, 0.0, 0.45) * (1.0 if i < 2 else 0.6)
+	# cuore: lub-dub, piu' in fretta quando carica e alla fine
+	var hz := 1.0 + 0.9 * charge + 0.9 * furia
+	var ph := fposmod(t * hz, 1.0)
+	var battito := exp(-ph * 9.0) + (0.65 * exp(-(ph - 0.27) * 11.0) if ph > 0.27 else 0.0)
+	heart_mat.emission_energy_multiplier = heart_base * (0.65 + 1.5 * battito)
+	heart_light.light_energy = heart_light_base * (0.6 + 1.3 * battito + 0.3 * flash)
+	var hq := heart_halo[0] as MeshInstance3D
+	hq.visible = clapper.visible
+	(hq.mesh as QuadMesh).size = Vector2.ONE * 9.0 * (0.9 + 0.45 * battito)
+	(heart_halo[1] as StandardMaterial3D).albedo_color.a = 0.22 + 0.3 * battito
+	# asta: un bagliore in cima che cresce con la carica, e scintille che saltano attorno
+	var tip := rod_tip_at * v
+	var rq := rod_halo[0] as MeshInstance3D
+	rq.position = tip
+	rq.visible = charge > 0.02 and bell_node.visible
+	(rq.mesh as QuadMesh).size = Vector2.ONE * 30.0 * v * (0.5 + 0.9 * charge) * (1.0 + 0.1 * sin(t * 40.0))
+	(rod_halo[1] as StandardMaterial3D).albedo_color.a = clampf(charge * 0.8 + flash * 0.2, 0.0, 0.9)
+	for n in rod_arcs.size():
+		var bit: MeshInstance3D = rod_arcs[n]
+		bit.visible = charge > 0.3 and bell_node.visible and randf() < 0.55 * charge
+		if bit.visible:
+			var dir := Vector3(randf_range(-1.0, 1.0), randf_range(-0.6, 1.0), randf_range(-0.5, 0.5)).normalized()
+			var len := randf_range(6.0, 20.0) * charge
+			var y := dir
+			var x := y.cross(Vector3.BACK).normalized()
+			bit.transform = Transform3D(Basis(x, y, x.cross(y)).scaled(Vector3(1.0, len, 1.0)), tip + dir * len * 0.5 * v)
+	# isolatori: quando si possono colpire il vetro splende e pulsa
+	for i in ins_halos.size():
+		var open := 1.0 if (b.state == "open" and b.insulator_whole(i)) else 0.0
+		var hit := 1.0 if (b.hurt_flash > 0.0 and b.side == i) else 0.0
+		var q := ins_halos[i][0] as MeshInstance3D
+		q.visible = (open + hit) > 0.0
+		(ins_halos[i][1] as StandardMaterial3D).albedo_color.a = open * (0.3 + 0.2 * sin(t * 10.0 + i)) + hit * 0.6
