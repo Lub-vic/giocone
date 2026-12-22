@@ -111,7 +111,34 @@ void fragment() {
 	uv.x += scatti * blk * glitch * 0.1 * (fract(sin(tk * 5.7 + floor(uv.y * 11.0) * 3.1) * 733.1) - 0.5);
 	uv.x += (fract(sin(tk * 33.1) * 4375.8) - 0.5) * 0.012 * glitch * scatti;
 	vec3 c = texture(TEXTURE, uv).rgb;
-	if (pennellata == 4) {
+	if (pennellata == 5) {
+		// miniatura ad acquerello: campiture morbide con il pigmento che si raccoglie ai bordi, nessun nero pieno (si schiarisce verso la carta), grana della carta
+		vec3 bs = c;
+		for (int k5 = 0; k5 < 8; k5++) {
+			float a5 = float(k5) * 0.785398;
+			bs += texture(TEXTURE, uv + vec2(cos(a5), sin(a5)) * o * 1.8).rgb;
+		}
+		vec3 w5 = mix(c, bs / 9.0, 0.9);
+		w5 = mix(w5, pennello(TEXTURE, uv, o, 2), 0.35);
+		w5 *= 1.7;
+		w5 = w5 / (1.0 + 0.3 * w5);
+		float lw5 = luma(w5);
+		w5 = mix(vec3(lw5), w5, 1.5);
+		// pigmento ai bordi: dove la luce cambia in fretta si scurisce un poco
+		float g5 = abs(luma(texture(TEXTURE, uv + vec2(o.x * 2.0, 0.0)).rgb) - luma(texture(TEXTURE, uv - vec2(o.x * 2.0, 0.0)).rgb))
+				+ abs(luma(texture(TEXTURE, uv + vec2(0.0, o.y * 2.0)).rgb) - luma(texture(TEXTURE, uv - vec2(0.0, o.y * 2.0)).rgb));
+		w5 *= 1.0 - clamp(g5 * 1.6, 0.0, 0.28);
+		// l'acquerello non ha neri: le ombre si alzano verso un blu-viola chiaro
+		w5 = mix(w5, vec3(0.20, 0.21, 0.30), 0.12 * (1.0 - smoothstep(0.0, 0.4, luma(w5))));
+		w5 = (w5 - 0.3) * 1.4 + 0.32;
+		// carta: macchie larghe e grana fine
+		vec2 pg = floor(uv * px * 0.5);
+		float carta = 0.97 + 0.03 * hsh(floor(uv * px * 0.12) + 3.7);
+		w5 = mix(vec3(0.96, 0.94, 0.88), w5, 0.97) * carta;
+		vec2 q5 = uv - 0.5;
+		w5 *= max(1.0 - 0.55 * dot(q5, q5), 0.0);
+		c = clamp(w5, 0.0, 1.0);
+	} else if (pennellata == 4) {
 		// notte gotica: buio sporco, colori quasi spenti, ombre verde-blu e luci calde, foschia e grana uguali su tutto
 		vec3 orig = c;
 		vec3 c0 = mix(orig, pennello(TEXTURE, uv, o, 1), 0.45);

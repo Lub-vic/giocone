@@ -77,8 +77,14 @@ func _ready() -> void:
 		var player_position: Vector2 = gm.player.position
 		var p3d: Vector2 = player_position / Game.TS
 		cam.position = Vector3(p3d.x, cam_h + 10.0, p3d.y)  # well above ground
-	vp.size = Vector2i(960, 540)
-	post_mat.set_shader_parameter("px", Vector2(960, 540))
+	var mini: bool = load("res://scripts/miniatura.gd").attiva()
+	var ris := Vector2i(960, 540)
+	if mini:
+		ris = load("res://scripts/miniatura.gd").risoluzione()
+		cam_extra = load("res://scripts/miniatura.gd").extra()
+		cam.far = 700.0
+	vp.size = ris
+	post_mat.set_shader_parameter("px", Vector2(ris))
 	apply_contour()
 	static_root = Node3D.new()
 	vp.add_child(static_root)
@@ -4787,11 +4793,15 @@ func apply_contour() -> void:
 	for a in OS.get_cmdline_user_args():
 		if a.begins_with("--pennellata="):
 			pen = int(a.substr(13))
+	if load("res://scripts/miniatura.gd").attiva():
+		pen = 5
 	post_mat.set_shader_parameter("pennellata", pen)
 	var tl: int = int(gm.settings.get("tiltshift", 0)) if gm != null else 0
 	for a in OS.get_cmdline_user_args():
 		if a.begins_with("--tiltshift="):
 			tl = int(a.substr(12))
+	if load("res://scripts/miniatura.gd").attiva():
+		tl = 0
 	tilt_liv = tl
 	(tilt_rect.material as ShaderMaterial).set_shader_parameter("amount", [0.0, 0.5, 0.8, 1.0][clampi(tl, 0, 3)])
 	(tilt_rect.material as ShaderMaterial).set_shader_parameter("raggio", [0.0, 3.5, 5.5, 8.0][clampi(tl, 0, 3)])
