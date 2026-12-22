@@ -540,6 +540,8 @@ func _ready() -> void:
 		load("res://scripts/magie_test.gd").run.call_deferred(self)
 	if OS.get_cmdline_user_args().has("--rotturetest"):
 		load("res://scripts/rotture_test.gd").run.call_deferred(self)
+	if OS.get_cmdline_user_args().has("--rampinofoto"):
+		load("res://scripts/rampino_foto.gd").run.call_deferred(self)
 	if OS.get_cmdline_user_args().has("--campanatest"):
 		load("res://scripts/campana_test.gd").run.call_deferred(self)
 	for promo_arg in OS.get_cmdline_user_args():

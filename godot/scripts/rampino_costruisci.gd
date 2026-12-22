@@ -27,7 +27,7 @@ func _gruppo(nome: String) -> Node3D:
 
 
 func _figura(tipo: String, padre: Node, nome: String, p: Vector3, guarda: Vector3, k := 0.85) -> Node3D:
-	var n: Node3D = (load("res://scenes/personaggi/%s.tscn" % tipo) as PackedScene).instantiate()
+	var n: Node3D = (load("res://scenes/personaggi/inquieti/%s.tscn" % tipo if ResourceLoader.exists("res://scenes/personaggi/inquieti/%s.tscn" % tipo) else "res://scenes/personaggi/%s.tscn" % tipo) as PackedScene).instantiate()
 	_metti(n, padre, nome)
 	n.scale = Vector3.ONE * k
 	n.position = p

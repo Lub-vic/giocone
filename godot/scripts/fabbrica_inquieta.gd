@@ -8,10 +8,12 @@ extends "res://scripts/fabbrica_personaggi.gd"
 ## sbieco = di lato, w = larghezza, alto = busto stirato, naso, mento, tronco = [orlo, pancia, spalle].
 ## Chi non e nella tabella ne ha una sua, sempre la stessa, sorteggiata dal nome. Kilgore non si tocca.
 const FORME := {
-	"contadina": {"curva": 0.2, "gobba": 0.07, "braccia": 1.45, "collo": 0.08, "sbieco": 0.06, "w": 0.8, "naso": "storto", "mento": true},
-	"anziano": {"curva": 0.24, "gobba": 0.12, "braccia": 1.4, "collo": 0.07, "sbieco": -0.04, "w": 0.82, "naso": "adunco"},
-	"monaco": {"curva": 0.14, "gobba": 0.04, "braccia": 1.7, "collo": 0.07, "sbieco": -0.1, "w": 0.7, "alto": 1.2, "naso": "niente"},
-	"ogre": {"curva": 0.18, "gobba": 0.14, "braccia": 1.65, "collo": 0.1, "sbieco": 0.07, "w": 1.5, "naso": "patata", "tronco_orlo": 0.58, "tronco_pancia": 0.72, "tronco_spalle": 1.75},
+	"contadina": {"curva": 0.2, "gobba": 0.07, "braccia": 1.45, "collo": 0.08, "sbieco": 0.06, "w": 0.8, "naso": "storto", "mento": true, "piani": "scarna"},
+	"anziano": {"curva": 0.24, "gobba": 0.12, "braccia": 1.4, "collo": 0.07, "sbieco": -0.04, "w": 0.82, "naso": "adunco", "piani": "scarna"},
+	"monaco": {"curva": 0.14, "gobba": 0.04, "braccia": 1.7, "collo": 0.07, "sbieco": -0.1, "w": 0.7, "alto": 1.2, "naso": "niente", "piani": "lunga"},
+	"ghoul": {"curva": 0.55, "gobba": 0.2, "braccia": 1.9, "collo": 0.14, "sbieco": -0.1, "w": 0.95, "naso": "niente", "piani": "scarna", "tronco_orlo": 0.8, "tronco_pancia": 0.85, "tronco_spalle": 1.3, "alto": 1.1},
+	"zombi": {"curva": 0.3, "gobba": 0.12, "braccia": 1.55, "collo": 0.13, "sbieco": 0.09, "w": 1.1, "naso": "niente", "piani": "zombi", "occhio_sx": 1.6, "occhio_dx": 1.1, "luce": 0.55},
+	"ogre": {"curva": 0.18, "gobba": 0.14, "braccia": 1.65, "collo": 0.1, "sbieco": 0.07, "w": 1.5, "piani": "pesante", "naso": "patata", "tronco_orlo": 0.58, "tronco_pancia": 0.72, "tronco_spalle": 1.75},
 }
 const NASI := ["adunco", "patata", "storto", "schiacciato", "niente"]
 ## le regolazioni fatte nel laboratorio delle figure inquietanti (Laboratorio_Inquieti.bat)
@@ -46,6 +48,13 @@ func di_serie(p: Dictionary) -> Dictionary:
 	out.merge({"curva": r.randf_range(0.06, 0.22) * k, "gobba": r.randf_range(0.0, 0.11) * k, "braccia": r.randf_range(1.2, 1.6),
 		"collo": r.randf_range(0.02, 0.08) * k, "sbieco": r.randf_range(-0.08, 0.08), "w": float(p.get("w", 1.0)) * r.randf_range(0.84, 1.06),
 		"naso": NASI[r.randi() % NASI.size()], "mento": r.randf() < 0.35}, true)
+	if str(p.get("testa", "tonda")) == "tonda" and not p.has("cappuccio"):
+		out["piani"] = TIPI_TESTA[r.randi() % TIPI_TESTA.size()]
+	# il corpo: spalle, pancia e orlo diversi per ognuno (ognuno ha il suo, sempre lo stesso)
+	out["tronco_orlo"] = r.randf_range(0.8, 1.25)
+	out["tronco_pancia"] = r.randf_range(0.8, 1.3)
+	out["tronco_spalle"] = r.randf_range(0.85, 1.35)
+	out["alto"] = r.randf_range(0.96, 1.14)
 	return out
 
 
@@ -134,7 +143,9 @@ func _umano(p: Dictionary) -> void:
 		q2.erase("pelliccia")
 	super._umano(q2)
 	_occhiaie(str(p.get("occhi", "nero")))
+	_testa_piani()
 	_storci(q2)
+	_piedi(q2)
 	_gomiti(q2)
 	_sfere()
 
@@ -382,3 +393,179 @@ func _mesh_da(a: Array, idx: PackedInt32Array) -> ArrayMesh:
 	var am := ArrayMesh.new()
 	am.add_surface_from_arrays(Mesh.PRIMITIVE_TRIANGLES, arr)
 	return am
+
+
+## PROFILI DELLE TESTE A PIANI: anelli [avanti (z), quota (y), larghezza, altezza] dalla nuca al mento, in unita' del
+## raggio della testa. Pochi lati: i piani si vedono, niente palle. Le facce sono sempre in +z.
+const TIPI_TESTA := ["lunga", "scarna", "quadra", "pesante", "storta"]
+const TESTE := {
+	"lunga": {"lati": 6, "anelli": [[-0.9, 0.25, 0.32, 0.4], [-0.65, 0.3, 0.72, 0.85], [-0.2, 0.28, 0.9, 1.0], [0.3, 0.1, 0.82, 1.0], [0.7, -0.3, 0.62, 0.9], [0.88, -0.85, 0.42, 0.7], [0.72, -1.4, 0.26, 0.45]]},
+	"scarna": {"lati": 5, "anelli": [[-0.9, 0.2, 0.3, 0.38], [-0.62, 0.22, 0.7, 0.82], [-0.15, 0.18, 0.86, 0.95], [0.3, 0.05, 0.8, 0.92], [0.68, -0.25, 0.58, 0.8], [0.85, -0.75, 0.38, 0.6], [0.7, -1.2, 0.2, 0.34]]},
+	"quadra": {"lati": 6, "anelli": [[-0.9, 0.12, 0.4, 0.45], [-0.65, 0.15, 0.9, 0.92], [-0.1, 0.12, 1.05, 1.0], [0.4, 0.0, 1.0, 0.98], [0.8, -0.3, 0.95, 0.85], [0.92, -0.72, 0.82, 0.55], [0.78, -0.98, 0.62, 0.3]]},
+	"pesante": {"lati": 6, "anelli": [[-0.9, 0.1, 0.4, 0.45], [-0.6, 0.12, 0.95, 0.95], [-0.05, 0.18, 1.12, 1.0], [0.45, 0.1, 1.08, 0.9], [0.85, -0.2, 0.95, 0.78], [1.0, -0.62, 0.78, 0.55], [0.82, -0.95, 0.5, 0.3]]},
+	"storta": {"lati": 5, "anelli": [[-0.9, 0.2, 0.34, 0.4], [-0.62, 0.3, 0.8, 0.85], [-0.15, 0.2, 0.98, 1.0], [0.32, 0.06, 0.78, 0.98], [0.72, -0.3, 0.6, 0.85], [0.9, -0.78, 0.5, 0.58], [0.74, -1.12, 0.3, 0.34]]},
+	"zombi": {"lati": 6, "anelli": [[-0.95, 0.2, 0.3, 0.35], [-0.7, 0.25, 0.8, 0.85], [-0.2, 0.22, 1.0, 1.0], [0.3, 0.1, 0.9, 0.95],
+		[0.72, -0.2, 0.66, 0.82], [0.9, -0.62, 0.5, 0.7], [0.78, -1.15, 0.34, 0.52]]},
+}
+
+
+## sostituisce la palla della testa con una testa a piani (solo per chi ha "piani" nella forma)
+func _testa_piani() -> void:
+	var tipo := str(forma.get("piani", ""))
+	if tipo == "" or not TESTE.has(tipo):
+		return
+	var grande: Array = []
+	var r_max := 0.0
+	for q: Array in parts:
+		if q[5] == "Testa" and q[0] is SphereMesh and (q[0] as SphereMesh).radius > r_max and (q[0] as SphereMesh).radius > 0.07:
+			r_max = (q[0] as SphereMesh).radius
+			grande = q
+	if grande.is_empty():
+		print("TESTA PIANI: nessuna testa per ", chi)
+		return
+	var def: Dictionary = TESTE[tipo]
+	grande[0] = _anelli(def["anelli"], r_max, int(def["lati"]), Transform3D.IDENTITY)
+	# gli occhi stanno sui piani della faccia: sul bordo non ci sono, dentro la testa spariscono
+	var centro: Vector3 = grande[2]
+	var facce: PackedVector3Array = (grande[0] as Mesh).get_faces()
+	var z_min := INF
+	for q: Array in parts:
+		if q[5] == "Testa" and q[0] is SphereMesh and (q[0] as SphereMesh).radius < 0.06:
+			z_min = minf(z_min, (q[2] as Vector3).z)
+	for q: Array in parts:
+		if q[5] == "Testa" and q[0] is SphereMesh and (q[0] as SphereMesh).radius < 0.06:
+			var pe: Vector3 = q[2]
+			var xe := centro.x + (pe.x - centro.x) * 0.8
+			var rel := Vector2(xe - centro.x, pe.y - centro.y)
+			var z_sfera := sqrt(maxf(r_max * r_max - rel.length_squared(), 0.0))
+			var sopra := centro + Vector3(rel.x, rel.y, 3.0 * r_max)
+			var zhit := -INF
+			for k in range(0, facce.size(), 3):
+				var h: Variant = Geometry3D.ray_intersects_triangle(sopra, Vector3(0, 0, -1), facce[k] + centro, facce[k + 1] + centro, facce[k + 2] + centro)
+				if h != null:
+					zhit = maxf(zhit, (h as Vector3).z)
+			var dz := 0.0
+			if zhit > -INF:
+				dz = zhit + 0.004 - z_min
+			q[2] = Vector3(xe, pe.y, pe.z + dz)
+	_bocca(centro, r_max, facce, tipo)
+
+
+## la bocca sulla faccia a piani: al posto della sbarra nera, un taglio storto con denti irregolari (aperta e grande nello zombi)
+func _bocca(centro: Vector3, r: float, facce: PackedVector3Array, tipo: String) -> void:
+	for q: Array in parts.duplicate():      # la vecchia sbarra
+		if q[5] == "Testa" and q[0] is BoxMesh and q[1] == "nero" and (q[0] as BoxMesh).size.x > r * 0.5:
+			parts.erase(q)
+	var rg := RandomNumberGenerator.new()
+	rg.seed = hash(chi) + 77
+	var zom := tipo == "zombi"
+	var y := centro.y - r * (0.62 if zom else 0.5)
+	var x := (rg.randf() - 0.5) * r * 0.2
+	var sopra := Vector3(centro.x + x, y, centro.z + 3.0 * r)
+	var zhit := -INF
+	for k in range(0, facce.size(), 3):
+		var h: Variant = Geometry3D.ray_intersects_triangle(sopra, Vector3(0, 0, -1), facce[k] + centro, facce[k + 1] + centro, facce[k + 2] + centro)
+		if h != null:
+			zhit = maxf(zhit, (h as Vector3).z)
+	if zhit == -INF:
+		return
+	cur = "Testa"
+	var larg := r * (0.62 if zom else 0.42)
+	var alt := r * (0.4 if zom else 0.1)
+	var storta := rg.randf_range(-0.25, 0.25)
+	var pos := Vector3(centro.x + x, y, zhit + 0.003)
+	P_(ball(larg, 8, 4), "nero", pos, Vector3(0, 0, storta), Vector3(1.0, alt / larg, 0.2))
+	var n := 6 if zom else 4
+	for i in n:
+		var t := (float(i) + 0.5) / float(n) - 0.5
+		var px := pos.x + t * larg * 1.7 * cos(storta)
+		var py := pos.y + t * larg * 1.7 * sin(storta)
+		var lungo := r * rg.randf_range(0.14, 0.3 if zom else 0.22)
+		P_(lo([Vector3.ZERO, Vector3(0, -lungo, 0)], [r * 0.065, 0.0], 3), "denti", Vector3(px, py + alt * 0.7, pos.z + 0.004))
+		if zom and i % 2 == 0:
+			P_(lo([Vector3.ZERO, Vector3(0, lungo * 0.8, 0)], [r * 0.06, 0.0], 3), "denti", Vector3(px + 0.004, py - alt * 0.7, pos.z + 0.004))
+
+
+## PIEDI: al posto della pallina nera, un piede a piani con tallone, collo e punta. Stivali con la punta in su, o piedi
+## nudi con dita lunghe (chi ha i piedi dello stesso colore della pelle). Ognuno ha il suo, sempre lo stesso.
+func _piedi(p: Dictionary) -> void:
+	var h := float(p.get("h", 1.0))
+	var w := float(p.get("w", 1.0)) * h
+	var nudo := str(p.get("piedi", "nero")) == str(p.get("pelle", "carne")) or str(p.get("piedi", "nero")) in ["zombi", "ghoul", "carne"]
+	var rg := RandomNumberGenerator.new()
+	rg.seed = hash(chi) + 31
+	var lungo := rg.randf_range(0.9, 1.35)
+	var punta := rg.randf_range(0.0, 0.12) if not nudo else 0.0
+	for q: Array in parts:
+		if not (q[0] is SphereMesh) or absf((q[0] as SphereMesh).radius - 0.075 * w) > 0.002 or (q[4] as Vector3).y > 0.7:
+			continue
+		var L := 0.075 * w * 1.6 * lungo
+		var s := 0.075 * w
+		var pts: Array = [Vector3(0, 0.0, -L * 0.55), Vector3(0, 0.0, -L * 0.2), Vector3(0, 0.0, L * 0.35), Vector3(0, punta * w, L * 0.9)]
+		q[0] = lo(pts, [s * 0.55, s * 0.9, s * 0.75, s * 0.18], 3, Vector2(1.0, 0.55))
+		q[3] = (q[3] as Vector3)
+		q[4] = Vector3.ONE
+		if nudo:
+			var base_pos: Vector3 = q[2]
+			var gruppo: String = q[5]
+			cur = gruppo
+			for i in 3:
+				var dx := (i - 1) * s * 0.45
+				var dl := L * (0.95 + 0.12 * (1 - absi(i - 1)))
+				P_(lo([Vector3(0, 0, 0), Vector3(0, -s * 0.05, dl * 0.4), Vector3(0, -s * 0.18, dl * 0.62)], [s * 0.2, s * 0.15, 0.0], 3), str(q[1]),
+					base_pos + Vector3(dx, s * 0.1, L * 0.3), q[3])
+
+
+## SCHELETRO INQUIETO: teschio a piani con orbite diverse e luci fredde, mascella lunga e storta con denti, una spalla piu' alta
+func _scheletro(p: Dictionary = {}) -> void:
+	super._scheletro(p)
+	forma = {}
+	var teschio: Array = []
+	for q: Array in parts:
+		if q[5] == "Testa" and q[0] is SphereMesh and absf((q[0] as SphereMesh).radius - 0.17) < 0.002:
+			teschio = q
+	if teschio.is_empty():
+		return
+	var R := 0.17
+	var centro: Vector3 = teschio[2]
+	var anelli: Array = [[-0.95, 0.2, 0.36, 0.42], [-0.62, 0.26, 0.82, 0.9], [-0.1, 0.2, 1.02, 1.0], [0.4, 0.08, 0.92, 0.96], [0.8, -0.18, 0.72, 0.82], [0.92, -0.5, 0.55, 0.45]]
+	teschio[0] = _anelli(anelli, R, 5, Transform3D.IDENTITY)
+	teschio[3] = Vector3(0, 0.1, 0.18)
+	teschio[4] = Vector3.ONE
+	var facce: PackedVector3Array = (teschio[0] as Mesh).get_faces()
+	var b := Basis.from_euler(teschio[3] as Vector3)
+	# orbite: una enorme, una piccola, sulla faccia
+	var orbite: Array = []
+	for q: Array in parts:
+		if q[5] == "Testa" and q[0] is SphereMesh and q[1] in ["nero", "occhi_m"] and (q[0] as SphereMesh).radius < 0.06 and (q[2] as Vector3).y > 1.3:
+			orbite.append(q)
+	for q: Array in orbite:
+		var pe: Vector3 = q[2]
+		var loc := b.inverse() * (pe - centro)
+		var sopra := Vector3(loc.x, loc.y, 3.0 * R)
+		var zhit := -INF
+		for k in range(0, facce.size(), 3):
+			var hh: Variant = Geometry3D.ray_intersects_triangle(sopra, Vector3(0, 0, -1), facce[k], facce[k + 1], facce[k + 2])
+			if hh != null:
+				zhit = maxf(zhit, (hh as Vector3).z)
+		if zhit > -INF:
+			var fuori := b * Vector3(loc.x, loc.y, zhit + (0.006 if q[1] == "nero" else 0.012))
+			q[2] = centro + fuori
+			if q[1] == "nero":
+				q[4] = (q[4] as Vector3) * (Vector3(1.45, 1.5, 1.0) if (q[2] as Vector3).x < centro.x else Vector3(1.0, 1.0, 1.0))
+				q[3] = b.get_euler()
+	# mascella lunga e storta, con i denti
+	for q: Array in parts:
+		if q[5] == "Mascella" and q[0] is BoxMesh:
+			q[0] = _anelli([[-0.15, 0.0, 0.75, 0.16], [0.4, 0.0, 0.66, 0.15], [0.95, -0.12, 0.3, 0.12]], R, 4, Transform3D.IDENTITY)
+			q[2] = (q[2] as Vector3) + Vector3(0.0, -0.05, 0.0)
+			q[3] = Vector3(0.5, 0.0, 0.22)
+			q[4] = Vector3.ONE
+			cur = "Mascella"
+			for i in 5:
+				var t := float(i) / 4.0
+				P_(lo([Vector3.ZERO, Vector3(0, 0.035 + 0.02 * ((i * 7) % 3), 0)], [0.011, 0.0], 3), "osso", (q[2] as Vector3) + Vector3(-0.075 + 0.04 * i, 0.03, 0.08 + 0.05 * sin(t * 3.0)))
+	# una spalla piu' alta: la clavicola storta
+	for q: Array in parts:
+		if q[5] == "Corpo" and q[0] is BoxMesh and absf((q[0] as BoxMesh).size.x - 0.36) < 0.01:
+			q[3] = Vector3(0, 0, -0.3)

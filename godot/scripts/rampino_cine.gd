@@ -69,6 +69,9 @@ func _ready() -> void:
 	# l'eroe della scena e' quello della classe scelta
 	if gm != null:
 		var scena := "res://scenes/personaggi/%s.tscn" % str(Disegni.CLASSI.get(str(gm.player.cls), "eroe"))
+		var inq := scena.replace("personaggi/", "personaggi/inquieti/")
+		if gm.skin.inquieto and ResourceLoader.exists(inq):
+			scena = inq
 		if ResourceLoader.exists(scena):
 			$Eroe/Corpo.free()
 			var corpo: Node = (load(scena) as PackedScene).instantiate()
@@ -89,6 +92,7 @@ func _ready() -> void:
 	riposo.stop()
 	riposo.active = false
 	process_priority = 1000      # dopo il motore del mondo, che riaccenderebbe eroe e nemici
+	_chiaroscuro()
 	var regia: AnimationPlayer = $Regia
 	regia.animation_finished.connect(func(_n): _chiudi())
 	($Camera as Camera3D).make_current()
@@ -104,6 +108,8 @@ func _process(dt: float) -> void:
 	gm.skin.curve = 0.0
 	($Camera as Camera3D).make_current()
 	_attori(false)
+	_luce_figure()
+	_sfondo_cupo()
 	_t += dt
 	if _t > 1.5 and (Input.is_action_just_pressed("ui_cancel") or Input.is_action_just_pressed("ui_accept")):
 		_chiudi()
@@ -212,6 +218,7 @@ func _chiudi() -> void:
 		return
 	var sk: W3DSkin = gm.skin
 	_attori(true)
+	_chiaroscuro_ripristina()
 	# ci si ritrova di lato al fienile, fuori dalla mischia e con un po' di vita ripresa
 	var fuori: Vector3 = transform * Vector3(-10.0, 0.0, 3.0)
 	var cella: Vector2i = gm.free_near(Vector2i(floori(fuori.x), floori(fuori.z)))
@@ -230,3 +237,145 @@ func _chiudi() -> void:
 	gm.create_tween().tween_property(gm.fade, "color:a", 0.0, 0.6)
 	Story.say_line(gm, "KILGORE", "UN RAMPINO... QUALCUNO MI HA TIRATO FUORI DALLA MISCHIA, E NON HO VISTO CHI. A TERRA C'E' UN DENTE DI FERRO, SPEZZATO DAL SUO UNCINO: LO TENGO. IL FIENILE!")
 	queue_free()
+
+
+# ------------------------------------------------------------------ luci e ombre da cinema (solo in gioco)
+var _mat_ombre: Array = []
+var _luce_bolla: OmniLight3D
+var _alone_luna: MeshInstance3D
+var _ombre_prima: Array = []
+var _ambiente_prima := {}
+
+
+## ombre per tutti, luce dura da un lato e filo freddo dall'altro, notte piu' buia; tutto torna com'era a fine scena
+func _chiaroscuro() -> void:
+	if gm == null:
+		return
+	var fili := {"Orda": Color(0.4, 0.6, 0.35), "Sopra": Color(0.4, 0.6, 0.35), "Mani": Color(0.4, 0.6, 0.35),
+		"Eroe": Color(0.5, 0.6, 0.9), "Figura": Color(0.9, 0.6, 0.35)}
+	for nome: String in fili:
+		for mi: MeshInstance3D in get_node(nome).find_children("*", "MeshInstance3D", true, false):
+			var m := mi.material_override as ShaderMaterial
+			if m == null or m.shader == null or not m.shader.code.contains("dramma"):
+				continue
+			m = m.duplicate()
+			mi.material_override = m
+			m.set_shader_parameter("filo", fili[nome])
+			m.set_meta("filo0", fili[nome])
+			_mat_ombre.append(m)
+	var sk: W3DSkin = gm.skin
+	var radici: Array = [sk.static_root]
+	for ch in get_children():
+		if not ["Schermo", "Camera", "Regia", "Corda", "Uncino", "Luna3", "Luna6", "Bolla", "Giro0", "Giro1", "Onda"].has(str(ch.name)):
+			radici.append(ch)
+	for r: Node in radici:
+		if r == null:
+			continue
+		for m: MeshInstance3D in r.find_children("*", "MeshInstance3D", true, false):
+			if m.cast_shadow == GeometryInstance3D.SHADOW_CASTING_SETTING_OFF and m.get_aabb().size.length() > 0.15:
+				_ombre_prima.append([m, m.cast_shadow])
+				m.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_ON
+	for l: Light3D in find_children("*", "Light3D", true, false):
+		l.shadow_enabled = true
+	_ambiente_prima = {"amb": sk.env.ambient_light_energy, "amb_col": sk.env.ambient_light_color,
+		"sole": sk.sun.light_energy, "sole_col": sk.sun.light_color}
+	sk.env.ambient_light_color = sk.env.ambient_light_color.lerp(Color(0.34, 0.4, 0.62), 0.5)
+	sk.sun.light_color = sk.sun.light_color.lerp(Color(0.55, 0.65, 1.0), 0.5)
+	sk.sun.shadow_enabled = true
+	sk.photo(1.75, 0.55)
+	_luce_bolla = OmniLight3D.new()
+	_luce_bolla.light_color = Color(0.45, 0.65, 1.0)
+	_luce_bolla.light_energy = 0.0
+	_luce_bolla.omni_range = 10.0
+	_luce_bolla.shadow_enabled = true
+	add_child(_luce_bolla)
+	_alone_luna = MeshInstance3D.new()
+	var gr := Gradient.new()
+	gr.set_color(0, Color(1, 1, 1, 1))
+	gr.set_color(1, Color(0, 0, 0, 1))
+	gr.add_point(0.25, Color(0.4, 0.4, 0.4, 1))
+	gr.add_point(0.6, Color(0.05, 0.05, 0.05, 1))
+	var tex := GradientTexture2D.new()
+	tex.gradient = gr
+	tex.fill = GradientTexture2D.FILL_RADIAL
+	tex.fill_from = Vector2(0.5, 0.5)
+	tex.fill_to = Vector2(1.0, 0.5)
+	tex.width = 128
+	tex.height = 128
+	var mt := StandardMaterial3D.new()
+	mt.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
+	mt.blend_mode = BaseMaterial3D.BLEND_MODE_ADD
+	mt.billboard_mode = BaseMaterial3D.BILLBOARD_ENABLED
+	mt.billboard_keep_scale = true
+	mt.albedo_texture = tex
+	mt.no_depth_test = true
+	var qm := QuadMesh.new()
+	qm.size = Vector2.ONE
+	qm.material = mt
+	_alone_luna.mesh = qm
+	_alone_luna.top_level = true
+	_alone_luna.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	_alone_luna.visible = false
+	add_child(_alone_luna)
+
+
+## il meteo del gioco rimette a posto luce ambiente e luna a ogni fotogramma: qui si riabbassano
+func _sfondo_cupo() -> void:
+	if _ambiente_prima.is_empty():
+		return
+	var sk: W3DSkin = gm.skin
+	sk.env.ambient_light_energy = float(_ambiente_prima["amb"]) * 0.14
+	sk.sun.light_energy = float(_ambiente_prima["sole"]) * 0.14
+	sk.hero_light.light_energy *= 0.25
+
+
+## la luce segue la camera: di lato e un po' dall'alto
+func _luce_figure() -> void:
+	var cam: Camera3D = $Camera
+	var chiave := cam.global_basis.x * 0.8 + cam.global_basis.z * 0.65 + Vector3.UP * 0.4
+	# controluce della luna: la camera guarda verso la luna, le figure diventano quasi sagome
+	var contro := 0.0
+	for nome: String in ["Luna3", "Luna6"]:
+		var lu: Node3D = get_node(nome)
+		if lu.visible:
+			var d := (lu.global_position - cam.global_position).normalized()
+			contro = maxf(contro, smoothstep(0.55, 0.9, d.dot(-cam.global_basis.z)))
+	# la bolla temporale illumina di azzurro chi le sta attorno, corpi compresi
+	var bolla: Node3D = $Bolla
+	var forza := clampf(bolla.scale.x, 0.0, 1.3) if bolla.visible else 0.0
+	_luce_bolla.light_energy = 9.0 * forza
+	_luce_bolla.global_position = bolla.global_position
+	# alone di luce che sborda sulle figure in controluce
+	_alone_luna.visible = contro > 0.05
+	if _alone_luna.visible:
+		var lu2: Node3D = $Luna3 if ($Luna3 as Node3D).visible else $Luna6
+		var ver := (cam.global_position - lu2.global_position).normalized()
+		_alone_luna.global_position = lu2.global_position + ver * 6.0
+		var dis := cam.global_position.distance_to(lu2.global_position)
+		var sz := dis * 0.55
+		_alone_luna.scale = Vector3(sz, sz, 1.0)
+		(_alone_luna.mesh.material as StandardMaterial3D).albedo_color = Color(0.7, 0.8, 1.0) * (0.55 * contro)
+	for m: ShaderMaterial in _mat_ombre:
+		m.set_shader_parameter("chiave", chiave)
+		m.set_shader_parameter("magia", Vector4(bolla.global_position.x, bolla.global_position.y, bolla.global_position.z, forza * 1.4))
+		m.set_shader_parameter("magia_col", Vector3(0.45, 0.65, 1.0))
+		m.set_shader_parameter("dramma", lerpf(0.75, 0.1, contro))
+		m.set_shader_parameter("filo", Vector3(0.9, 1.0, 1.0) * (1.0 + contro * 5.0) if contro > 0.05 else (m.get_meta("filo0") as Color))
+
+
+func _chiaroscuro_ripristina() -> void:
+	for n: Node in [_luce_bolla, _alone_luna]:
+		if is_instance_valid(n):
+			n.queue_free()
+	for r: Array in _ombre_prima:
+		if is_instance_valid(r[0]):
+			(r[0] as MeshInstance3D).cast_shadow = r[1]
+	_ombre_prima.clear()
+	if not _ambiente_prima.is_empty():
+		var sk: W3DSkin = gm.skin
+		sk.env.ambient_light_energy = _ambiente_prima["amb"]
+		sk.env.ambient_light_color = _ambiente_prima["amb_col"]
+		sk.sun.light_energy = _ambiente_prima["sole"]
+		sk.sun.light_color = _ambiente_prima["sole_col"]
+		sk.photo(1.0, 1.0)
+		_ambiente_prima.clear()

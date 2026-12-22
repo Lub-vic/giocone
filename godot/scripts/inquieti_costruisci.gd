@@ -9,7 +9,7 @@ func _init() -> void:
 	var fatte := 0
 	for nm: String in ric:
 		var base := str(ric[nm]["base"])
-		if base in ["umano", "eroe"] and fab.salva_inquieta(nm, base, ric[nm]["param"]) == OK:
+		if base in ["umano", "eroe", "scheletro"] and fab.salva_inquieta(nm, base, ric[nm]["param"]) == OK:
 			fatte += 1
 	print("INQUIETI ", fatte)
 	quit(0)

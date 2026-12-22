@@ -19,6 +19,16 @@ static func _misura(m, tag: String, attesa: int) -> void:
 		ultimo = ora
 		if pronto_dopo < 0 and c._pronta:
 			pronto_dopo = ora - inizio
+			if OS.get_cmdline_user_args().has("--campanafoto"):
+				var regia: AnimationPlayer = c.get_node("Regia")
+				var n := 0
+				for tt: float in [1.0, 3.5, 6.0, 8.5, 11.0, 13.5, 16.0, 18.5, 21.0, 23.5, 25.5]:
+					while is_instance_valid(c) and regia.is_playing() and regia.current_animation_position < tt:
+						await m.get_tree().process_frame
+					await RenderingServer.frame_post_draw
+					m.get_viewport().get_texture().get_image().save_png("user://campana_f%02d.png" % n)
+					n += 1
+				break
 			for k in 2:
 				for i in 90:
 					await m.get_tree().process_frame

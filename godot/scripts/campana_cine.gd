@@ -96,6 +96,7 @@ func _ready() -> void:
 			await get_tree().process_frame
 		# la scena parte con il paesaggio vicino; il resto arriva nei fotogrammi (budget normale del paesaggio preparato)
 		sk.job_boost = false
+	_luci_e_ombre()
 	_pronta = true
 	($Quota/Camera as Camera3D).make_current()
 	regia.play("finale")
@@ -149,6 +150,7 @@ func _chiudi() -> void:
 	if gm == null or is_queued_for_deletion():
 		return
 	var sk: W3DSkin = gm.skin
+	sk.photo(1.0, 1.0)
 	sk.vasto = Vector3.ZERO
 	sk.job_boost = false
 	_mondo(true, true)
@@ -166,3 +168,67 @@ func _chiudi() -> void:
 		fine.call()
 	if gm.state == "play":
 		gm.create_tween().tween_property(gm.fade, "color:a", 0.0, 0.6)
+
+
+# ------------------------------------------------------------------ luci e ombre da cinema (solo in gioco)
+## ombre vere dalla torre e dagli alberi, una luce calda dalla cella campanaria, aloni sulle finestre del paese e sulla cella
+func _luci_e_ombre() -> void:
+	var sk: W3DSkin = gm.skin
+	sk.photo(1.35, 0.85)
+	sk.sun.shadow_enabled = true
+	for pezzo: MeshInstance3D in $Torre.find_children("*", "MeshInstance3D"):
+		pezzo.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_ON
+	var cima := Vector3(position.x, $Quota.position.y + 11.3, position.z)
+	var cam: Camera3D = $Quota/Camera
+	# la cella campanaria illumina la torre e il colle, con le ombre degli alberi
+	var l := OmniLight3D.new()
+	l.name = "LuceCella"
+	l.light_color = Color(1.0, 0.72, 0.4)
+	l.light_energy = 3.0
+	l.omni_range = 26.0
+	l.omni_attenuation = 1.2
+	l.shadow_enabled = true
+	l.shadow_normal_bias = 1.5
+	add_child(l)
+	l.global_position = cima + Vector3(0, 0.5, 0) + (cam.global_position - cima).normalized() * 3.5
+	# aloni
+	var gr := Gradient.new()
+	gr.set_color(0, Color(1, 1, 1, 1))
+	gr.set_color(1, Color(0, 0, 0, 1))
+	gr.add_point(0.2, Color(0.35, 0.35, 0.35, 1))
+	gr.add_point(0.55, Color(0.04, 0.04, 0.04, 1))
+	var tex := GradientTexture2D.new()
+	tex.gradient = gr
+	tex.fill = GradientTexture2D.FILL_RADIAL
+	tex.fill_from = Vector2(0.5, 0.5)
+	tex.fill_to = Vector2(1.0, 0.5)
+	tex.width = 128
+	tex.height = 128
+	var mat := StandardMaterial3D.new()
+	mat.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
+	mat.blend_mode = BaseMaterial3D.BLEND_MODE_ADD
+	mat.billboard_mode = BaseMaterial3D.BILLBOARD_ENABLED
+	mat.billboard_keep_scale = true
+	mat.albedo_texture = tex
+	mat.albedo_color = Color(1.0, 0.66, 0.34) * 1.1
+	mat.disable_receive_shadows = true
+	var qm := QuadMesh.new()
+	qm.size = Vector2.ONE
+	var alone := func(p: Vector3, grandezza: float) -> void:
+		var mi := MeshInstance3D.new()
+		mi.mesh = qm
+		mi.material_override = mat
+		mi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+		mi.top_level = true
+		add_child(mi)
+		mi.global_position = p
+		mi.scale = Vector3(grandezza, grandezza, 1.0)
+	alone.call(cima + (cam.global_position - cima).normalized() * 2.5, 15.0)
+	var centro := Vector2(position.x, position.z)
+	for k in sk.chunks:
+		for lv: Vector4 in sk.chunks[k]["lamps"]:
+			var wp := Vector2(lv.x, lv.z) + sk.world_off
+			var d := wp.distance_to(centro)
+			if d > VISTA or d < 6.0:
+				continue
+			alone.call(Vector3(wp.x, sk.elev_at(wp.x, wp.y) + lv.y, wp.y), clampf(2.5 + lv.w * 1.5 + d * 0.08, 3.0, 12.0))
