@@ -104,11 +104,17 @@ func _ready() -> void:
 	if riposo != null:
 		riposo.free()
 	var regia: AnimationPlayer = $Regia
+	if gm == null and has_node("Sole"):
+		($Sole as DirectionalLight3D).shadow_enabled = true
+	if gm == null:
+		_ombre_tutto()
 	if gm == null:
 		($Rig/Camera as Camera3D).make_current()
 		regia.play("entrata")
 		return
 	regia.animation_finished.connect(func(_n): _inizia_tiro())
+	if has_node("Sole"):
+		($Sole as DirectionalLight3D).shadow_enabled = true
 	for nome: String in ["Cielo", "Suolo", "Sole"]:      # in gioco il cielo, il sole e il terreno sono quelli veri
 		get_node(nome).free()
 	($Schermo/NeroSchermo as Control).modulate.a = 1.0
@@ -131,15 +137,20 @@ func _ready() -> void:
 	var luogo := _trova_luogo(sk)
 	if not luogo.is_empty():
 		await _porta_scena(sk, luogo, qui)
+		_pulisci_sentiero(true)
+		for i in 30:
+			await get_tree().process_frame
 	print("CANE luogo: ", luogo)
 	print("CANE pronta ms=", Time.get_ticks_msec() - t0)
 	_base_uomo = ($Uomo as Node3D).position
 	_pronta = true
+	_ombre_tutto()
 	($Rig/Camera as Camera3D).make_current()
 	regia.play("entrata")
 
 
 func _process(dt: float) -> void:
+	_orme(dt)
 	if gm == null or is_queued_for_deletion():
 		return
 	var sk: W3DSkin = gm.skin
@@ -429,6 +440,9 @@ func _guarda(dt: float) -> void:
 
 
 func _chiudi() -> void:
+	_ombre_ripristina()
+	if gm != null:
+		_pulisci_sentiero(false)
 	if gm == null or is_queued_for_deletion():
 		return
 	fase = "fine"
@@ -512,3 +526,129 @@ func _suolo(sk: W3DSkin) -> void:
 	rig.position.y = 0.0
 	var cg: Vector3 = ($Rig/Camera as Camera3D).global_position
 	rig.position.y = maxf(0.0, sk.elev_at(cg.x, cg.z) + 0.9 - cg.y)
+
+
+# ------------------------------------------------------------------ ombre per tutti e orme del cane
+var _ombre_prima: Array = []      # [mesh, impostazione originale]
+var _orma_ultima := Vector3(1e9, 0, 0)
+var _orma_lato := 1.0
+var _orma_mat: StandardMaterial3D
+var _orme_nodo: Node3D
+
+
+## figure, oggetti della scena e mondo attorno proiettano e ricevono ombre (a scena finita tutto torna com'era)
+func _ombre_tutto() -> void:
+	var radici: Array = []
+	if gm != null:
+		radici.append(gm.skin.static_root)
+	for nome: String in ["Uomo", "Husky", "Suolo"]:
+		if has_node(nome):
+			radici.append(get_node(nome))
+	for r: Node in radici:
+		if r == null:
+			continue
+		for m: MeshInstance3D in r.find_children("*", "MeshInstance3D", true, false):
+			if m.cast_shadow == GeometryInstance3D.SHADOW_CASTING_SETTING_OFF and m.get_aabb().size.length() > 0.12:
+				_ombre_prima.append([m, m.cast_shadow])
+				m.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_ON
+	if has_node("Uomo/Lampo"):
+		($Uomo/Lampo as OmniLight3D).shadow_enabled = true      # il lampo dello sparo proietta ombre
+
+
+func _ombre_ripristina() -> void:
+	for r: Array in _ombre_prima:
+		if is_instance_valid(r[0]):
+			(r[0] as MeshInstance3D).cast_shadow = r[1]
+	_ombre_prima.clear()
+
+
+## il cane lascia nella neve piccoli avvallamenti, a coppie sui due lati: ovali morbidi, piu scuri dal lato in ombra e con un
+## bordo appena piu chiaro dal lato della luce (decalcomanie sul suolo, nessuna forma di zampa)
+var _orma_tex: ImageTexture
+
+
+func _orma_texture() -> ImageTexture:
+	if _orma_tex != null:
+		return _orma_tex
+	var n := 64
+	var img := Image.create(n, n, false, Image.FORMAT_RGBA8)
+	for y in n:
+		for x in n:
+			var u := (float(x) + 0.5) / n * 2.0 - 1.0
+			var v := (float(y) + 0.5) / n * 2.0 - 1.0
+			var r := sqrt(u * u + v * v * 0.75)
+			var fondo := smoothstep(1.0, 0.25, r)      # la conca
+			var ombra := clampf(0.5 + 0.5 * (-u * 0.7 - v * 0.7) / maxf(r, 0.2), 0.0, 1.0)      # luce da un lato: l'altro e' in ombra
+			var bordo := smoothstep(0.55, 0.8, r) * smoothstep(1.0, 0.8, r)
+			var scuro := fondo * (0.35 + 0.45 * ombra)
+			var chiaro := bordo * (1.0 - ombra) * 0.5
+			var c := Color(0.42, 0.47, 0.6, scuro * 0.85)
+			if chiaro > scuro:
+				c = Color(0.97, 0.98, 1.0, chiaro * 0.5)
+			img.set_pixel(x, y, c)
+	_orma_tex = ImageTexture.create_from_image(img)
+	return _orma_tex
+
+
+func _orme(_dt: float) -> void:
+	if not has_node("Husky") or is_queued_for_deletion():
+		return
+	var h := $Husky as Node3D
+	var p := h.global_position
+	if gm != null and not _pronta:
+		return
+	if _orma_ultima.x > 1e8:
+		_orma_ultima = p
+		return
+	var d := Vector3(p.x - _orma_ultima.x, 0, p.z - _orma_ultima.z)
+	if d.length() < 0.42:
+		return
+	if _orme_nodo == null:
+		_orme_nodo = Node3D.new()
+		_orme_nodo.name = "Orme"
+		add_child(_orme_nodo)
+	var dir := d.normalized()
+	var lat := Vector3(-dir.z, 0, dir.x) * 0.16 * _orma_lato
+	var qui := p + lat
+	var dc := Decal.new()
+	dc.texture_albedo = _orma_texture()
+	dc.size = Vector3(0.3, 0.6, 0.42)
+	dc.upper_fade = 0.2
+	dc.lower_fade = 0.2
+	_orme_nodo.add_child(dc)
+	dc.global_position = Vector3(qui.x, p.y + 0.05, qui.z)
+	dc.rotation.y = atan2(dir.x, dir.z)
+	_orma_ultima = p
+	_orma_lato = -_orma_lato
+
+
+
+
+
+
+var _zone_tolte: Array = []      # zone cancellate attorno al sentiero durante la scena (come quelle dell'editor F12)
+
+
+## ai lati del sentiero si tolgono colonne, pilastri e altri ingombri: resta spazio libero attorno al cane e all'uomo.
+## Sono zone cancellate in memoria: a scena finita si tolgono e il blocco si ricostruisce com'era.
+func _pulisci_sentiero(togli: bool) -> void:
+	var sk: W3DSkin = gm.skin
+	var chiavi := {}
+	if togli:
+		for lz in [-1.0, -6.0, -11.0, -16.0]:
+			for lx in [-6.0, 6.0]:
+				var g := to_global(Vector3(lx, 0, lz))
+				var zona := [snappedf(g.x - sk.world_off.x, 0.01), snappedf(g.z - sk.world_off.y, 0.01), 5.0]      # coordinate dei blocchi: cella meno world_off
+				_zone_tolte.append(zona)
+				sk.ed_erase.append(zona)
+	for z: Array in _zone_tolte:
+		for kx in range(floori((float(z[0]) - 6.0) / W3D.CHS), floori((float(z[0]) + 6.0) / W3D.CHS) + 1):
+			for kz in range(floori((float(z[1]) - 6.0) / W3D.CHS), floori((float(z[1]) + 6.0) / W3D.CHS) + 1):
+				chiavi[Vector2i(kx, kz)] = true
+	if not togli:
+		for z: Array in _zone_tolte:
+			sk.ed_erase.erase(z)
+		_zone_tolte.clear()
+	for k: Vector2i in chiavi:
+		if sk.chunks.has(k) and not sk.job_keys.has(k):
+			sk._enqueue(k)

@@ -14,12 +14,12 @@ const MODELLI := ["umano", "quadrupede", "uccello", "ragno", "rospo", "fuoco", "
 
 const C := {
 	"viola": "3a2f52", "viola_s": "1c1628", "rosso": "7a2a36", "rosso_s": "3a1218", "oro": "b09040", "occhi": "ffd84a",
-	"nero": "060509", "acciaio": "9aa4b0", "pelle": "5a6a3a", "pelle_s": "2a3420", "denti": "e8e0c8", "occhi_m": "ff4a2a",
+	"occhi_freddi": "cfeaff", "nero": "060509", "acciaio": "9aa4b0", "pelle": "5a6a3a", "pelle_s": "2a3420", "denti": "e8e0c8", "occhi_m": "ff4a2a",
 	"osso": "d8ceb0", "osso_s": "5e5644", "troll": "5e6c7c", "troll_s": "262e3a", "melma": "7a9a2a", "melma_s": "2e3e10",
 	"pipi": "463a46", "pipi_s": "161218", "cartello": "c0323c", "cartello_s": "4a1016", "metallo": "70747a", "gomma": "1c1a1e",
 	"legno": "6a4a30", "legno_s": "2e1e14", "ruggine": "8a6a4a", "ruggine_s": "3a2618",
 }
-const LUCE := ["occhi", "occhi_m", "fuoco", "laser", "tron_luce", "tron_luce_r", "tron_luce_g"]
+const LUCE := ["occhi", "occhi_freddi", "occhi_m", "fuoco", "laser", "tron_luce", "tron_luce_r", "tron_luce_g"]
 
 var fill_sh: Shader
 var line_sh: Shader
@@ -928,7 +928,7 @@ const SCHEMA := {
 	"quadrupede": [["lung", "num", 0.2, 1.4, 0.02, 0.8], ["alto", "num", 0.08, 0.9, 0.02, 0.45], ["r", "num", 0.05, 0.3, 0.01, 0.18], ["muso", "num", 0.0, 0.35, 0.01, 0.15],
 		["collo", "num", 0.0, 0.5, 0.02, 0.0], ["passo", "num", 0.2, 1.0, 0.05, 0.5], ["col", "col"], ["col2", "col?"], ["occhi", "col"],
 		["orecchie", "scelta", ["", "punta", "lunghe", "tonde"]], ["coda", "scelta", ["", "topo", "folta", "batuffolo", "corta"]], ["punta_coda", "col?"],
-		["palchi", "si"], ["denti", "si"], ["salta", "si"]],
+		["palchi", "si"], ["denti", "si"], ["salta", "si"], ["canide", "si"], ["inquieto", "si"], ["folle", "si"], ["lenzuolo", "si"], ["disegno", "si"], ["dorso", "col?"]],
 	"uccello": [["s", "num", 0.3, 1.6, 0.05, 1.0], ["vola", "si"], ["col", "col"], ["occhi", "col"]],
 	"ragno": [["s", "num", 0.3, 2.0, 0.05, 1.0], ["col", "col"]],
 	"rospo": [["s", "num", 0.3, 2.0, 0.05, 1.0], ["col", "col"]],
@@ -960,6 +960,8 @@ const COLORI_PIU := {
 	"brace": "3e2e2a", "brace_s": "120c0a", "spettro": "5e6e80", "spettro_s": "1e2632", "azzurro": "4a7ab4", "azzurro_s": "1a2e4e", "carta": "c8b48a", "carta_s": "6e5e44", "controluce": "16243c", "controluce_s": "04070e", "biondo": "bc9c4c", "biondo_s": "5a4418", "marmo": "d9d5ca", "marmo_s": "6c6872",
 	"piume": "6a5a6e", "piume_s": "28202c", "orco": "5e7a3e", "orco_s": "222e14", "ogre": "a08a6a", "ogre_s": "4a3a28", "paglia": "c8b060", "paglia_s": "6a5420",
 	"pelo": "6a5440", "pelo_s": "2a2018", "vetro": "c8e0b0",
+	# canidi di notte: pelo freddo e sporco
+	"gesso": "b9b5ac", "gesso_s": "4a4854", "inchiostro": "1c1a22", "inchiostro_s": "08070c", "lenzuolo": "c4bfb0", "lenzuolo_s": "3c3c4a", "husky_pelo": "7e858e", "husky_pelo_s": "262c36", "husky_dorso": "383d46", "husky_dorso_s": "14171c", "volpe_pelo": "6c5646", "volpe_pelo_s": "211812", "volpe_zampe": "1e1816", "volpe_zampe_s": "080606", "volpe_punta": "b4aca0", "volpe_punta_s": "5a5650",
 	# le tre Furie (Atto II): Lampo, Pioggia, Tuono
 	"lampo": "34304a", "lampo_s": "15121f", "pioggia": "6c7280", "pioggia_s": "2e323c", "tuono": "8a7050", "tuono_s": "43341f", "stoppia": "a8925c", "stoppia_s": "52461f",
 	# echi del Cronotone: tute nere con linee di luce (le "luce" sono in LUCE: brillano, senza contorno)
@@ -1530,6 +1532,18 @@ func _quadrupede(p: Dictionary) -> void:
 	var col := str(p.get("col", "pelle"))
 	var col2 := str(p.get("col2", col))
 	var mu := float(p.get("muso", 0.15))
+	if bool(p.get("canide", false)):
+		if bool(p.get("disegno", false)):
+			_canide_disegno(p)
+		elif bool(p.get("lenzuolo", false)):
+			_canide_lenzuolo(p)
+		elif bool(p.get("folle", false)):
+			_canide_folle(p)
+		elif bool(p.get("inquieto", false)):
+			_canide_inq(p)
+		else:
+			_canide(p)
+		return
 	var collo := float(p.get("collo", 0.0))
 	grp("Corpo", "", Vector3(0, H, 0))
 	P_(lo([Vector3(0, H, -L * 0.5), Vector3(j(0.02), H + R * 0.2, -L * 0.15), Vector3(0, H + R * 0.15, L * 0.2), Vector3(0, H + R * 0.05, L * 0.5)], [R * 0.6, R, R * 0.95, R * 0.65], 5,
@@ -1587,6 +1601,480 @@ func _quadrupede(p: Dictionary) -> void:
 			P_(lo([a0, a0 + Vector3(R * 0.6 * s, R * 1.2, -R * 0.4), a0 + Vector3(R * 1.0 * s, R * 2.2, -R * 0.2)], [R * 0.08, R * 0.06, 0.0], 3), "osso")
 			P_(lo([a0 + Vector3(R * 0.6 * s, R * 1.2, -R * 0.4), a0 + Vector3(R * 0.5 * s, R * 1.9, R * 0.3)], [R * 0.05, 0.0], 3), "osso")
 			P_(lo([a0 + Vector3(R * 0.3 * s, R * 0.6, -R * 0.2), a0 + Vector3(R * 1.0 * s, R * 1.0, R * 0.1)], [R * 0.05, 0.0], 3), "osso")
+
+
+## CANIDE DISEGNATO (opzione "disegno"): un disegno a mano, poche linee d'inchiostro e niente riempimento: la linea della
+## schiena e della coda, quella della pancia, tre cerchi storti per il corpo, due linee per il collo, un anello per la testa
+## con due linee che si chiudono nel muso, una fila di denti a zig-zag, orecchie a V, qualche tratto di tratteggio sul fianco.
+## Occhi due puntini freddi, uno piu' grosso dell'altro. Le zampe sono quattro linee. Stessi nodi di _canide: le mosse non cambiano.
+func _tratto(pts: Array, w: float, sides := 4, chiave := "gesso") -> void:
+	var rr: Array = []
+	var n := pts.size()
+	for i in n:
+		var f := float(i) / float(maxi(n - 1, 1))
+		rr.append(w * (0.45 + 0.55 * sin(PI * clampf(f, 0.0, 1.0))) * (1.0 + j(0.12)))
+	var jp: Array = []
+	for q in pts:
+		jp.append((q as Vector3) + Vector3(j(w * 0.35), j(w * 0.35), j(w * 0.35)))
+	P_(lo(jp, rr, sides, Vector2.ONE, [], true), chiave)
+
+
+## un cerchio fatto a mano: non si chiude, esce dal punto di partenza e si sovrappone un po'
+func _cerchio(c: Vector3, rx: float, ry: float, giro := 6.0, a0 := 0.0) -> Array:
+	var out: Array = []
+	var n := 14
+	for i in n + 1:
+		var a := a0 + float(i) / float(n) * giro
+		var k := 1.0 + 0.1 * sin(a * 2.0 + a0) + j(0.04)
+		out.append(c + Vector3(sin(a) * rx * k, cos(a) * ry * k, 0.0))
+	return out
+
+
+func _canide_disegno(p: Dictionary) -> void:
+	var L := float(p.get("lung", 0.8))
+	var H := float(p.get("alto", 0.5))
+	var R := float(p.get("r", 0.13))
+	var mu := float(p.get("muso", 0.2))
+	var oc := str(p.get("occhi", "occhi_freddi"))
+	var w := R * 0.2
+	grp("Corpo", "", Vector3(0, H, 0))
+	var hz := L * 0.5 + R * 1.9
+	var hy := H + R * 1.75
+	var nose := Vector3(0, H + R * 1.05, hz + R * 0.9 + mu * 1.5)
+	# il riempimento: carta sporca opaca sotto le linee, cosi' il disegno non si vede attraverso
+	var ys: Array = [H + R * 0.1, H + R * 0.1, H + R * 0.15, H + R * 0.2, H + R * 0.5]
+	var zs: Array = [-L * 0.5, -L * 0.3, 0.0, L * 0.26, L * 0.44]
+	var fp: Array = []
+	for i in 5:
+		fp.append(Vector3(0, float(ys[i]), float(zs[i])))
+	P_(lo(fp, [R * 0.3, R * 0.68, R * 0.72, R * 0.78, R * 0.6], 8, Vector2(1.0, 1.2)), "gesso")
+	P_(lo([Vector3(0, H + R * 0.6, L * 0.42), Vector3(0, H + R * 1.35, L * 0.5), Vector3(0, H + R * 1.85, hz - R * 0.2)], [R * 0.8, R * 0.6, R * 0.5], 8, Vector2(0.6, 1.4)), "gesso")
+	# schiena e coda: una linea sola, dalla punta della coda alla nuca
+	_tratto([Vector3(0, H - R * 1.2, -L * 0.82), Vector3(0, H - R * 1.5, -L * 0.74), Vector3(0, H - R * 0.9, -L * 0.64), Vector3(0, H + R * 0.2, -L * 0.52),
+			Vector3(0, H + R * 1.0, -L * 0.32), Vector3(0, H + R * 1.15, -L * 0.05), Vector3(0, H + R * 1.4, L * 0.22), Vector3(0, H + R * 1.7, L * 0.42),
+			Vector3(0, H + R * 2.3, L * 0.5), Vector3(0, hy + R * 0.7, hz - R * 0.2)], w * 1.2)
+	# pancia e gola
+	_tratto([Vector3(0, H - R * 0.8, -L * 0.36), Vector3(0, H - R * 1.0, -L * 0.06), Vector3(0, H - R * 1.1, L * 0.22), Vector3(0, H - R * 0.5, L * 0.42),
+			Vector3(0, H + R * 0.4, L * 0.5), Vector3(0, hy - R * 0.5, hz - R * 0.2)], w)
+	# tre cerchi storti per il corpo
+	_tratto(_cerchio(Vector3(0, H + R * 0.1, -L * 0.3), R * 0.85, R * 1.0, 6.0, 0.4), w * 0.8)
+	_tratto(_cerchio(Vector3(0, H + R * 0.15, L * 0.0), R * 0.95, R * 1.1, 6.4, 2.2), w * 0.8)
+	_tratto(_cerchio(Vector3(0, H + R * 0.2, L * 0.26), R * 1.0, R * 1.25, 5.8, 4.0), w * 0.8)
+	# tratteggio sui fianchi
+	for s in [-1.0, 1.0]:
+		for k in 4:
+			var z0 := -L * 0.28 + L * 0.1 * k
+			_tratto([Vector3(R * 0.97 * s, H + R * 0.9, z0), Vector3(R * 1.0 * s, H + R * 0.2, z0 + L * 0.08), Vector3(R * 0.97 * s, H - R * 0.5, z0 + L * 0.15)], w * 0.55, 3)
+	# zampe: quattro linee
+	var legs := [Vector3(-R * 0.5, 0, L * 0.32), Vector3(R * 0.5, 0, L * 0.34), Vector3(-R * 0.5, 0, -L * 0.34), Vector3(R * 0.5, 0, -L * 0.33)]
+	for i in 4:
+		var lp: Vector3 = legs[i]
+		var top := Vector3(lp.x, H - R * 0.3, lp.z)
+		var ft := Vector3(lp.x * 1.1 + j(0.02), 0.02, lp.z + j(0.03))
+		_zampa_snodata(i, top, ft, R * 0.62, i < 2, "gesso")
+	grp("Coda", "Corpo", Vector3(0, H + R * 0.2, -L * 0.5))
+	grp("Testa", "Corpo", Vector3(0, H + R * 0.3, L * 0.5))
+	P_(ball(R * 0.5, 6, 4), "gesso", Vector3(0, hy, hz), Vector3.ZERO, Vector3(1.0, 1.15, 1.1))
+	P_(lo([Vector3(0, hy - R * 0.15, hz + R * 0.3), Vector3(0, hy - R * 0.3, hz + R * 0.8 + mu * 0.5), nose], [R * 0.4, R * 0.17, R * 0.03], 6), "gesso")
+	for s in [-1.0, 1.0]:
+		P_(lo([Vector3(R * 0.3 * s, hy + R * 0.5, hz - R * 0.05), Vector3(R * 0.5 * s, hy + R * 1.45, hz - R * 0.25)], [R * 0.22, 0.0], 3, Vector2(0.3, 1.0)), "gesso")
+	# testa: un anello, due linee che si chiudono nel muso, i denti a zig-zag
+	_tratto(_cerchio(Vector3(0, hy, hz), R * 0.6, R * 0.72, 6.4, 1.0), w * 0.9)
+	_tratto([Vector3(-R * 0.4, hy + R * 0.35, hz + R * 0.1), Vector3(-R * 0.25, hy - R * 0.1, hz + R * 0.8 + mu * 0.5), nose], w * 0.8)
+	_tratto([Vector3(R * 0.4, hy - R * 0.2, hz + R * 0.1), Vector3(R * 0.25, hy - R * 0.5, hz + R * 0.8 + mu * 0.5), nose], w * 0.8)
+	var dente: Array = []
+	for k in 9:
+		var f := float(k) / 8.0
+		var q := Vector3(0, lerpf(hy - R * 0.55, nose.y - R * 0.05, f) - (R * 0.28 if k % 2 == 1 else 0.0), lerpf(hz + R * 0.2, nose.z - R * 0.1, f))
+		dente.append(q)
+	_tratto(dente, w * 0.55, 3)
+	# orecchie a V, una piegata
+	_tratto([Vector3(-R * 0.55, hy + R * 0.5, hz - R * 0.05), Vector3(-R * 0.6, hy + R * 1.7, hz - R * 0.3), Vector3(-R * 0.1, hy + R * 0.7, hz - R * 0.05)], w * 0.8)
+	_tratto([Vector3(R * 0.5, hy + R * 0.5, hz - R * 0.05), Vector3(R * 1.0, hy + R * 1.2, hz - R * 0.1), Vector3(R * 1.0, hy + R * 0.7, hz + R * 0.1), Vector3(R * 0.15, hy + R * 0.7, hz - R * 0.05)], w * 0.8)
+	# occhi: due puntini freddi, uno piu' grosso
+	P_(ball(R * 0.2, 4, 2), oc, Vector3(-R * 0.28, hy + R * 0.1, hz + R * 0.05))
+	P_(ball(R * 0.11, 4, 2), oc, Vector3(R * 0.3, hy + R * 0.18, hz + R * 0.02))
+
+
+## CANIDE LENZUOLO (opzione "lenzuolo"): un foglio di stoffa piatto e piegato. La schiena e' il foglio steso a cupola, i
+## quattro angoli scendono a punta e fanno l'inizio delle zampe; un lembo si piega in avanti, si assottiglia in una lastra
+## verticale (profilo da cartoncino disegnato) e fa collo e testa; il lembo opposto pende e fa la coda. E' una sola
+## superficie, con grinze e orlo strappato. Il resto delle zampe sono strisce dello stesso tessuto, cosi' le mosse non cambiano.
+## chiavi: [z, y, a, b, arco] dell'anello (a larghezza, b altezza, arco = angolo coperto dal colmo); lobi: z delle zampe.
+func _lenzuolo(chiavi: Array, giri: int, colonne: int, lobi: Array, mezza: float, calo: float) -> ArrayMesh:
+	var n := chiavi.size()
+	var anelli: Array = []
+	for g in giri:
+		var f := float(g) / float(giri - 1) * float(n - 1)
+		var i := mini(int(f), n - 2)
+		var u := f - float(i)
+		u = u * u * (3.0 - 2.0 * u)
+		var r: Array = []
+		for k in 5:
+			r.append(lerpf(float((chiavi[i] as Array)[k]), float((chiavi[i + 1] as Array)[k]), u))
+		anelli.append(r)
+	var grid: Array = []
+	var ok: Array = []
+	var estesa := 1.5                       # il foglio va da -estesa a +estesa: oltre +-1 ci sono i lembi delle zampe
+	for g in giri:
+		var r: Array = anelli[g]
+		var arco := float(r[4]) + 0.05 * sin(g * 1.7)
+		var riga: Array = []
+		var va: Array = []
+		for c in colonne + 1:
+			var w := lerpf(-estesa, estesa, float(c) / float(colonne))
+			var lato := signf(w)
+			var aw := absf(w)
+			var t := clampf(w, -1.0, 1.0) * arco
+			var grinza := 1.0 + 0.09 * sin(t * 5.0 + g * 0.9) + 0.05 * sin(t * 11.0 - g * 1.7)
+			var cx := sin(t) * float(r[2]) * grinza
+			var cy := float(r[1]) + cos(t) * float(r[3]) * grinza
+			var cz := float(r[0]) + 0.012 * sin(c * 2.3 + g)
+			var valido := true
+			if aw > 1.0:
+				var e := (aw - 1.0) / (estesa - 1.0)
+				# profilo del lembo: una punta centrata sulla zampa, piu' stretta verso il basso
+				var prof := 0.0
+				for zl: float in lobi:
+					prof = maxf(prof, 1.0 - pow(absf(cz - zl) / mezza, 2.0))
+				valido = e <= prof and arco < PI - 0.05
+				cx += lato * e * float(r[2]) * 0.12 + 0.02 * sin(g * 2.9 + c)
+				cy -= e * calo
+				cz += (0.0 - cz + float(lobi[0])) * 0.0
+			elif arco >= PI - 0.05 and aw >= 0.999:
+				pass
+			riga.append(Vector3(cx, cy, cz))
+			va.append(valido)
+		grid.append(riga)
+		ok.append(va)
+	var st := SurfaceTool.new()
+	st.begin(Mesh.PRIMITIVE_TRIANGLES)
+	for g in giri - 1:
+		for c in colonne:
+			if not (ok[g][c] and ok[g][c + 1] and ok[g + 1][c + 1] and ok[g + 1][c]):
+				continue
+			var p0: Vector3 = grid[g][c]
+			var p1: Vector3 = grid[g][c + 1]
+			var p2: Vector3 = grid[g + 1][c + 1]
+			var p3: Vector3 = grid[g + 1][c]
+			for v in [p0, p1, p2, p0, p2, p3]:
+				st.add_vertex(v)
+	return st.commit()
+
+
+func _canide_lenzuolo(p: Dictionary) -> void:
+	var L := float(p.get("lung", 0.8))
+	var H := float(p.get("alto", 0.5))
+	var R := float(p.get("r", 0.13))
+	var col := str(p.get("col", "lenzuolo"))
+	var mu := float(p.get("muso", 0.2))
+	var oc := str(p.get("occhi", "occhi_freddi"))
+	grp("Corpo", "", Vector3(0, H, 0))
+	var hz := L * 0.5 + R * 1.9          # centro della testa
+	var chiavi: Array = [
+		[-L * 0.82, H - R * 1.8, R * 0.03, R * 0.05, PI],      # punta della coda
+		[-L * 0.68, H - R * 0.9, R * 0.09, R * 0.38, PI],
+		[-L * 0.54, H + R * 0.2, R * 0.14, R * 0.55, PI],      # la coda e' una lastra sottile
+		[-L * 0.42, H + R * 0.2, R * 0.8, R * 0.95, 2.0],      # il foglio si allarga sulla groppa
+		[-L * 0.14, H + R * 0.3, R * 1.05, R * 1.0, 1.95],
+		[L * 0.12, H + R * 0.25, R * 1.1, R * 1.15, 1.95],
+		[L * 0.32, H + R * 0.35, R * 1.0, R * 1.2, 2.1],
+		[L * 0.46, H + R * 0.8, R * 0.42, R * 1.05, PI],       # si piega in avanti e si schiaccia in lastra
+		[L * 0.52, H + R * 1.4, R * 0.15, R * 1.0, PI],        # collo
+		[hz - R * 0.4, H + R * 1.8, R * 0.13, R * 0.85, PI],   # testa
+		[hz + R * 0.7, H + R * 1.5, R * 0.12, R * 0.5, PI],
+		[hz + R * 0.7 + mu, H + R * 1.15, R * 0.1, R * 0.28, PI],
+		[hz + R * 0.7 + mu * 1.4, H + R * 0.95, R * 0.03, R * 0.05, PI],
+	]
+	P_(_lenzuolo(chiavi, 60, 36, [-L * 0.34, L * 0.33], R * 1.0, H * 0.5), col)
+	# resto delle zampe: strisce dello stesso tessuto
+	var legs := [Vector3(-R * 0.5, 0, L * 0.32), Vector3(R * 0.5, 0, L * 0.34), Vector3(-R * 0.5, 0, -L * 0.34), Vector3(R * 0.5, 0, -L * 0.33)]
+	for i in 4:
+		var lp: Vector3 = legs[i]
+		var top := Vector3(lp.x, H - R * 0.3, lp.z)
+		var ft := Vector3(lp.x * 1.1 + j(0.02), 0.02, lp.z + j(0.03))
+		_zampa_snodata(i, top, ft, R * 0.55, i < 2, col)
+	grp("Coda", "Corpo", Vector3(0, H + R * 0.2, -L * 0.5))
+	grp("Testa", "Corpo", Vector3(0, H + R * 0.3, L * 0.5))
+	# occhi: orbite nere sui due lati della lastra, con un puntino freddo
+	var ey := H + R * 1.85
+	for s in [-1.0, 1.0]:
+		var gr: float = 0.25 if s < 0.0 else 0.17
+		P_(ball(R * gr, 5, 3), "nero", Vector3(R * 0.12 * s, ey, hz + R * 0.1), Vector3.ZERO, Vector3(0.3, 1.1, 0.8))
+		P_(ball(R * 0.06, 4, 2), oc, Vector3(R * 0.2 * s, ey, hz + R * 0.16))
+		# la bocca: un taglio storto lungo il muso
+		P_(ball(R * 0.3, 4, 2), "nero", Vector3(R * 0.12 * s, H + R * 1.2, hz + R * 0.9 + mu * 0.5), Vector3(0, 0, 0.35 * s), Vector3(0.1, 0.09, 1.1))
+	P_(ball(R * 0.09, 4, 2), "nero", Vector3(0, H + R * 0.95, hz + R * 0.7 + mu * 1.4))
+	# orecchie: due punte piatte di stoffa, una ripiegata
+	P_(lo([Vector3(0, 0, 0), Vector3(0, R * 0.8, -R * 0.1), Vector3(0, R * 1.5, R * 0.05)], [R * 0.32, R * 0.2, 0.0], 3, Vector2(0.2, 1)), col, Vector3(R * 0.02, H + R * 2.55, hz - R * 0.5))
+	P_(lo([Vector3(0, 0, 0), Vector3(R * 0.1, R * 0.5, -R * 0.2), Vector3(R * 0.25, R * 0.6, -R * 0.7)], [R * 0.3, R * 0.2, 0.0], 3, Vector2(0.2, 1)), col, Vector3(R * 0.02, H + R * 2.5, hz - R * 0.1))
+
+
+## CANIDE FOLLE (opzione "folle" della ricetta; togliendola si torna a _canide_inq): collo da serpente con la testa che
+## pende giu', bocca enorme con la lingua fino a terra, tanti occhi, orecchie a nastro, una faccia sul fianco, due zampe
+## in piu' che spuntano dalla schiena, coda che finisce in una mano. Stessi nodi di _canide, quindi le mosse non cambiano.
+func _canide_folle(p: Dictionary) -> void:
+	var L := float(p.get("lung", 0.8))
+	var H := float(p.get("alto", 0.5))
+	var R := float(p.get("r", 0.13))
+	var col := str(p.get("col", "pelle"))
+	var col2 := str(p.get("col2", col))
+	var dorso := str(p.get("dorso", col))
+	var mu := float(p.get("muso", 0.2))
+	var oc := str(p.get("occhi", "occhi_freddi"))
+	grp("Corpo", "", Vector3(0, H, 0))
+	var yp: Array = [H - R * 0.15, H, H + R * 0.25, H + R * 0.6, H + R * 0.3]
+	var zp: Array = [-L * 0.5, -L * 0.33, -L * 0.04, L * 0.2, L * 0.42]
+	var rr: Array = [R * 0.8, R * 1.05, R * 0.95, R * 1.2, R * 0.95]
+	var pts: Array = []
+	for i in 5:
+		pts.append(Vector3(j(0.012), float(yp[i]), float(zp[i])))
+	P_(lo(pts, rr, 7, Vector2(0.95, 1.05), [], true, rng.randf() * 0.4), col)
+	var pd: Array = []
+	for i in 5:
+		pd.append(Vector3(0, float(yp[i]) + R * 0.28, float(zp[i])))
+	P_(lo(pd, [R * 0.76, R * 0.96, R * 0.84, R * 1.04, R * 0.84], 7, Vector2(1.0, 1.05)), dorso)
+	P_(ball(R * 1.0, 6, 4), col, Vector3(0, H - R * 0.75, -L * 0.02), Vector3.ZERO, Vector3(0.95, 0.8, 1.6))     # pancia gonfia
+	for k in 9:      # vertebre grosse
+		var f := float(k) / 8.0
+		var z := lerpf(-L * 0.42, L * 0.38, f)
+		var y := lerpf(H, H + R * 0.85, sin(f * PI * 0.55 + 0.1)) + R * 0.5
+		P_(lo([Vector3(0, y, z), Vector3(0, y + R * 0.55, z - R * 0.2)], [R * 0.14, 0.0], 3), "osso")
+	# la faccia sul fianco
+	var fy := H + R * 0.2
+	P_(ball(R * 0.5, 5, 3), "pallido", Vector3(-R * 0.82, fy, L * 0.02), Vector3.ZERO, Vector3(0.45, 1.0, 1.0))
+	P_(ball(R * 0.1, 4, 2), oc, Vector3(-R * 1.04, fy + R * 0.16, L * 0.02 - R * 0.17))
+	P_(ball(R * 0.1, 4, 2), oc, Vector3(-R * 1.04, fy + R * 0.16, L * 0.02 + R * 0.17))
+	P_(ball(R * 0.12, 4, 2), "nero", Vector3(-R * 1.05, fy - R * 0.22, L * 0.02), Vector3.ZERO, Vector3(0.3, 0.45, 1.5))
+	# due zampe in piu' che spuntano dalla schiena, ripiegate ad uncino
+	for s in [-1.0, 1.0]:
+		P_(lo([Vector3(0.4 * R * s, H + R * 1.0, -L * 0.12), Vector3(1.2 * R * s, H + R * 2.1, -L * 0.14), Vector3(1.0 * R * s, H + R * 3.0, -L * 0.22), Vector3(0.45 * R * s, H + R * 3.3, -L * 0.34)],
+				[R * 0.24, R * 0.17, R * 0.13, 0.0], 4), col2)
+	# zampe
+	var legs := [Vector3(-R * 0.5, 0, L * 0.32), Vector3(R * 0.5, 0, L * 0.34), Vector3(-R * 0.5, 0, -L * 0.34), Vector3(R * 0.5, 0, -L * 0.33)]
+	for i in 4:
+		var lp: Vector3 = legs[i]
+		var top := Vector3(lp.x, H - R * 0.3, lp.z)
+		var ft := Vector3(lp.x * 1.1 + j(0.02), 0.02, lp.z + j(0.03))
+		_zampa_snodata(i, top, ft, R * 1.1, i < 2, col2)
+	# coda che finisce in una mano
+	var tp := Vector3(0, H - R * 0.1, -L * 0.5)
+	grp("Coda", "Corpo", tp)
+	var e := tp + Vector3(0, R * 0.5, -L * 0.8)
+	P_(lo([tp, tp + Vector3(0, -R * 0.3, -L * 0.25), tp + Vector3(0, -R * 0.4, -L * 0.55), e], [R * 0.32, R * 0.22, R * 0.17, R * 0.14], 5), col2)
+	for k in 5:
+		var a := (float(k) - 2.0) * 0.5
+		P_(lo([e, e + Vector3(sin(a) * R * 0.5, R * 0.45, -R * 0.25 - absf(a) * R * 0.1), e + Vector3(sin(a) * R * 1.1, R * 0.8 + cos(a) * R * 0.5, -R * 0.4)],
+				[R * 0.1, R * 0.08, 0.0], 3), "carne")
+	# collo da serpente, testa che pende giu' davanti
+	grp("Testa", "Corpo", Vector3(0, H + R * 0.3, L * 0.5))
+	var hc := Vector3(j(0.01), H + R * 1.2, L * 0.5 + R * 4.2)
+	P_(lo([Vector3(0, H + R * 0.6, L * 0.34), Vector3(0, H + R * 2.2, L * 0.46), Vector3(0, H + R * 3.3, L * 0.5 + R * 1.5), Vector3(0, H + R * 2.9, L * 0.5 + R * 3.0), hc + Vector3(0, R * 0.3, -R * 0.6)],
+			[R * 0.8, R * 0.55, R * 0.46, R * 0.44, R * 0.44], 6), col)
+	P_(ball(R * 0.85, 6, 4), col, hc, Vector3(0.5, j(0.1), 0.1), Vector3(1.1, 0.9, 1.2))
+	# muso e mascella spalancata, con file di denti
+	var m0 := hc + Vector3(0, -R * 0.05, R * 0.6)
+	var m1 := m0 + Vector3(0, -mu * 0.5, mu * 1.0)
+	var m2 := m0 + Vector3(0, -mu * 1.0, mu * 1.7)
+	P_(lo([m0, m1, m2], [R * 0.5, R * 0.36, R * 0.16], 5, Vector2(0.95, 0.7)), col)
+	var j0 := hc + Vector3(0, -R * 0.45, R * 0.3)
+	var j1 := j0 + Vector3(0, -R * 1.3, mu * 0.7)
+	var j2 := j0 + Vector3(0, -R * 2.4, mu * 1.2)
+	P_(lo([j0, j1, j2], [R * 0.4, R * 0.3, R * 0.12], 4, Vector2(0.95, 0.6)), col2)
+	for k in 8:
+		var f := float(k) / 7.0
+		var up := m0.lerp(m2, f * 0.9) + Vector3(R * 0.26 * ((k % 2) * 2 - 1), -R * 0.2, 0)
+		var lw := j0.lerp(j2, f * 0.9) + Vector3(R * 0.22 * (((k + 1) % 2) * 2 - 1), R * 0.1, 0)
+		P_(lo([Vector3.ZERO, Vector3(0, -R * (0.4 + 0.15 * ((k * 5) % 3)), 0)], [R * 0.06, 0.0], 3), "denti", up)
+		P_(lo([Vector3.ZERO, Vector3(0, R * (0.36 + 0.13 * ((k * 7) % 3)), 0)], [R * 0.06, 0.0], 3), "denti", lw)
+	P_(lo([j0 + Vector3(0, -R * 0.2, R * 0.3), j1 + Vector3(0, -R * 0.8, R * 0.1), j1 + Vector3(R * 0.1, -R * 2.2, R * 0.3), Vector3(R * 0.08, 0.06, j1.z + R * 0.3)],
+			[R * 0.2, R * 0.2, R * 0.16, R * 0.07], 4, Vector2(1, 0.35)), "carne")      # lingua fino a terra
+	# tanti occhi
+	P_(ball(R * 0.24, 4, 2), oc, hc + Vector3(-R * 0.5, R * 0.45, R * 0.7))
+	P_(ball(R * 0.15, 4, 2), oc, hc + Vector3(R * 0.5, R * 0.55, R * 0.62))
+	P_(ball(R * 0.1, 4, 2), oc, hc + Vector3(0, R * 0.82, R * 0.52))
+	P_(ball(R * 0.09, 4, 2), oc, hc + Vector3(-R * 0.18, R * 0.75, R * 0.2))
+	P_(ball(R * 0.09, 4, 2), oc, hc + Vector3(R * 0.2, R * 0.8, R * 0.25))
+	# orecchie a nastro che pendono lungo le guance
+	for s in [-1.0, 1.0]:
+		P_(lo([Vector3.ZERO, Vector3(R * 0.5 * s, -R * 0.6, -R * 0.1), Vector3(R * 0.75 * s, -R * 1.8, R * 0.1), Vector3(R * 0.6 * s, -R * 2.9, R * 0.3)],
+				[R * 0.26, R * 0.22, R * 0.18, 0.0], 3, Vector2(1, 0.3)), col, hc + Vector3(R * 0.6 * s, R * 0.5, -R * 0.15))
+
+
+## un solido a anelli, ognuno [z, y del centro, semilarghezza, semialtezza] in unita' di R, con i lati piatti (niente palle):
+## serve per teste, musi e orecchie a piani netti. xf porta il pezzo dal suo sistema (z in avanti) a quello della figura
+func _anelli(rr: Array, R: float, sides: int, xf: Transform3D) -> ArrayMesh:
+	var st := SurfaceTool.new()
+	st.begin(Mesh.PRIMITIVE_TRIANGLES)
+	var ring: Array = []
+	for q in rr:
+		var v: Array = []
+		for s in sides:
+			var a := TAU * (float(s) + 0.5) / float(sides)
+			v.append(xf * Vector3(sin(a) * float(q[2]) * R, (float(q[1]) + cos(a) * float(q[3])) * R, float(q[0]) * R))
+		ring.append(v)
+	for i in rr.size() - 1:
+		for s in sides:
+			var s2 := (s + 1) % sides
+			var a: Vector3 = ring[i][s]
+			var b: Vector3 = ring[i][s2]
+			var c: Vector3 = ring[i + 1][s2]
+			var d: Vector3 = ring[i + 1][s]
+			for t in [a, b, c, a, c, d]:
+				st.add_vertex(t)
+	for e in [0, rr.size() - 1]:
+		var ce: Vector3 = xf * Vector3(0, float((rr[e] as Array)[1]) * R, float((rr[e] as Array)[0]) * R)
+		for s in sides:
+			st.add_vertex(ce)
+			st.add_vertex(ring[e][s])
+			st.add_vertex(ring[e][(s + 1) % sides])
+	return st.commit()
+
+
+## CANIDE INQUIETO (husky, volpe di Temporama): scheletrico e gobbo, zampe da trampoliere, collo lungo con la testa che pende
+## bassa, mascella troppo lunga e spalancata, orecchie spaiate, occhi freddi e grandi, costole e vertebre sotto la pelle.
+## Stessi nodi di _canide (Corpo, Zampa_i/Z2_i/Z3_i, Testa, Coda), quindi le mosse non cambiano.
+func _canide_inq(p: Dictionary) -> void:
+	var L := float(p.get("lung", 0.8))
+	var H := float(p.get("alto", 0.5))
+	var R := float(p.get("r", 0.13))
+	var col := str(p.get("col", "pelle"))
+	var col2 := str(p.get("col2", col))
+	var dorso := str(p.get("dorso", col))
+	var mu := float(p.get("muso", 0.2))
+	var oc := str(p.get("occhi", "occhi_freddi"))
+	grp("Corpo", "", Vector3(0, H, 0))
+	# tronco: groppa bassa, gobba alta sulle spalle, vita scavata
+	var yp: Array = [H - R * 0.2, H - R * 0.05, H + R * 0.3, H + R * 0.75, H + R * 0.35]
+	var zp: Array = [-L * 0.5, -L * 0.33, -L * 0.04, L * 0.2, L * 0.42]
+	var rr: Array = [R * 0.8, R * 1.05, R * 0.95, R * 1.22, R * 0.98]
+	var pts: Array = []
+	for i in 5:
+		pts.append(Vector3(j(0.012), float(yp[i]), float(zp[i])))
+	P_(lo(pts, rr, 7, Vector2(0.95, 1.05), [], true, rng.randf() * 0.4), col)
+	var pd: Array = []
+	for i in 5:
+		pd.append(Vector3(0, float(yp[i]) + R * 0.28, float(zp[i])))
+	P_(lo(pd, [R * 0.76, R * 0.96, R * 0.84, R * 1.06, R * 0.86], 7, Vector2(1.0, 1.05)), dorso)
+	# vertebre a punta lungo la schiena
+	for k in 7:
+		var f := float(k) / 6.0
+		var z := lerpf(-L * 0.4, L * 0.38, f)
+		var y := lerpf(H - R * 0.0, H + R * 0.95, sin(f * PI * 0.55 + 0.1)) + R * 0.35
+		P_(lo([Vector3(0, y, z), Vector3(0, y + R * 0.2, z - R * 0.06)], [R * 0.09, 0.0], 3), "osso")
+	# costole sui fianchi
+	for k in 0:
+		var z2 := L * (0.04 + 0.07 * k)
+		var yc := H + R * 0.25
+		for s in [-1.0, 1.0]:
+			P_(lo([Vector3(R * 0.34 * s, yc + R * 0.38, z2), Vector3(R * 0.62 * s, yc - R * 0.12, z2 + R * 0.05), Vector3(R * 0.4 * s, yc - R * 0.72, z2 + R * 0.12)],
+					[R * 0.035, R * 0.05, R * 0.03], 3), "osso")
+	# zampe da trampoliere
+	var legs := [Vector3(-R * 0.5, 0, L * 0.32), Vector3(R * 0.5, 0, L * 0.34), Vector3(-R * 0.5, 0, -L * 0.34), Vector3(R * 0.5, 0, -L * 0.33)]
+	for i in 4:
+		var lp: Vector3 = legs[i]
+		var top := Vector3(lp.x, H - R * 0.3, lp.z)
+		var ft := Vector3(lp.x * 1.1 + j(0.02), 0.02, lp.z + j(0.03))
+		_zampa_snodata(i, top, ft, R * [1.3, 0.48, 0.75, 1.25][i], i < 2, col2)
+	# coda: una frusta sottile che pende, con un nodo
+	var tp := Vector3(0, H - R * 0.15, -L * 0.5)
+	grp("Coda", "Corpo", tp)
+	P_(lo([tp, tp + Vector3(0, -R * 0.4, -L * 0.18), tp + Vector3(R * 0.1, -R * 1.5, -L * 0.3), tp + Vector3(-R * 0.1, -R * 2.8, -L * 0.34)],
+			[R * 0.3, R * 0.22, R * 0.15, 0.0], 5), col2)
+	# collo lungo e basso, testa che pende
+	grp("Testa", "Corpo", Vector3(0, H + R * 0.3, L * 0.5))
+	var hc := Vector3(j(0.012), H - R * 0.1, L * 0.5 + R * 2.2)
+	P_(lo([Vector3(0, H + R * 0.55, L * 0.34), Vector3(0, H + R * 0.5, L * 0.52), hc + Vector3(0, R * 0.12, -R * 0.4)], [R * 0.86, R * 0.64, R * 0.52], 6, Vector2(0.95, 1.0)), col)
+	var xf := Transform3D(Basis.from_euler(Vector3(0.32 + j(0.05), j(0.08), 0.1)), hc)
+	# teschio e muso in un solo pezzo, a piani netti: nuca, fronte, stop, canna nasale, punta del naso
+	P_(_anelli([[-0.55, 0.0, 0.46, 0.5], [0.05, 0.04, 0.5, 0.54], [0.6, -0.02, 0.4, 0.44], [0.95, -0.2, 0.3, 0.32], [0.95 + mu / R * 0.5, -0.26, 0.26, 0.27],
+			[0.95 + mu / R * 0.85, -0.3, 0.19, 0.2]], R, 6, xf), col)
+	P_(_anelli([[0.95 + mu / R * 0.85, -0.3, 0.2, 0.14], [0.95 + mu / R * 0.85 + 0.14, -0.3, 0.15, 0.11]], R, 4, xf), "nero")                         # tartufo
+	# mascella inferiore, aperta e troppo lunga
+	var jxf := xf * Transform3D(Basis.from_euler(Vector3(0.0, 0.16, -0.1)), Vector3(R * 0.06, 0, 0))     # la mascella e' storta
+	P_(_anelli([[0.1, -0.48, 0.26, 0.14], [0.7, -0.64, 0.21, 0.12], [0.95 + mu / R * 0.6, -0.84, 0.15, 0.09], [0.95 + mu / R * 0.9, -0.95, 0.09, 0.06]], R, 4, jxf), col2)
+	for k in 4:      # zanne, sopra e sotto
+		var f := float(k) / 3.0
+		var zs := lerpf(0.75, 0.95 + mu / R * 0.7, f)
+		var su := xf * (Vector3(R * 0.17 * (1.0 - f * 0.4), -R * (0.35 + 0.1 * f), R * zs))
+		var sx := xf * (Vector3(-R * 0.17 * (1.0 - f * 0.4), -R * (0.35 + 0.1 * f), R * zs))
+		for q: Vector3 in [su, sx]:
+			P_(lo([Vector3.ZERO, Vector3(0, -R * (0.3 + 0.08 * ((k * 5) % 3)), R * 0.04)], [R * 0.045, 0.0], 3), "denti", q)
+		var gi := jxf * (Vector3(R * 0.09 * ((k % 2) * 2 - 1), -R * (0.62 + 0.2 * f), R * lerpf(0.55, 0.95 + mu / R * 0.7, f)))
+		P_(lo([Vector3.ZERO, Vector3(0, R * (0.26 + 0.08 * ((k * 7) % 3)), -R * 0.02)], [R * 0.045, 0.0], 3), "denti", gi)
+	# occhi: orbita scura sulla fronte e puntino freddo, uno piu' grande dell'altro
+	for s in [-1.0, 1.0]:
+		var g: float = 1.7 if s < 0.0 else 0.38
+		P_(ball(R * 0.2 * g, 4, 2), "nero", xf * Vector3(R * 0.38 * s, R * 0.12, R * 0.5), Vector3.ZERO, Vector3(0.5, 1.0, 1.3))
+		P_(ball(R * 0.1 * g, 4, 2), oc, xf * Vector3(R * 0.45 * s, R * (0.12 if s < 0.0 else 0.22), R * 0.54))
+	# orecchie: placche piatte appuntite. Una dritta e lunga, l'altra spezzata e piegata in fuori
+	var o1 := Transform3D(Basis.from_euler(Vector3(-PI / 2.0 - 0.1, 0.0, 0.18)), xf * Vector3(-R * 0.32, R * 0.42, -R * 0.1))
+	var o2 := Transform3D(Basis.from_euler(Vector3(-PI / 2.0 + 0.5, 0.0, -1.1)), xf * Vector3(R * 0.34, R * 0.4, -R * 0.1))
+	P_(_anelli([[0.0, 0.0, 0.3, 0.06], [0.6, 0.0, 0.2, 0.05], [1.3, 0.0, 0.03, 0.03]], R, 4, o1), col)
+	P_(_anelli([[0.0, 0.0, 0.28, 0.06], [0.55, 0.0, 0.17, 0.05], [0.9, 0.0, 0.03, 0.03]], R, 4, o2), col)
+
+
+## CANIDE (husky, volpe): torace profondo, vita stretta, groppa, collo e muso lunghi, orecchie grandi, coda folta; le zampe
+## sono quelle snodate di sempre (stessi nodi Corpo/Zampa_i/Z2_i/Z3_i, Testa, Coda), cosi' le mosse non cambiano
+func _canide(p: Dictionary) -> void:
+	var L := float(p.get("lung", 0.75))
+	var H := float(p.get("alto", 0.45))
+	var R := float(p.get("r", 0.13))
+	var col := str(p.get("col", "pelle"))
+	var col2 := str(p.get("col2", col))
+	var dorso := str(p.get("dorso", ""))
+	var mu := float(p.get("muso", 0.18))
+	var collo := float(p.get("collo", 0.0))
+	var sq := Vector2(0.86, 1.2)
+	grp("Corpo", "", Vector3(0, H, 0))
+	# tronco: groppa, vita rientrata, torace profondo, spalle
+	var yp: Array = [H + R * 0.05, H + R * 0.02, H + R * 0.12, H - R * 0.1, H + R * 0.0]
+	var zp: Array = [-L * 0.5, -L * 0.34, -L * 0.04, L * 0.22, L * 0.44]
+	var rr: Array = [R * 0.5, R * 0.86, R * 0.7, R * 1.1, R * 0.88]
+	var pts: Array = []
+	for i in 5:
+		pts.append(Vector3(j(0.01), float(yp[i]), float(zp[i])))
+	P_(lo(pts, rr, 6, sq, [], true, rng.randf() * 0.4), col)
+	if dorso != "":
+		var pd: Array = []
+		var rd: Array = [R * 0.5, R * 0.7, R * 0.62, R * 0.9, R * 0.78]
+		for i in 5:
+			pd.append(Vector3(0, float(yp[i]) + R * (0.3 if i != 3 else 0.22), float(zp[i])))
+		P_(lo(pd, rd, 6, Vector2(0.92, 1.2)), dorso)
+	# zampe
+	var legs := [Vector3(-R * 0.55, 0, L * 0.34), Vector3(R * 0.55, 0, L * 0.34), Vector3(-R * 0.55, 0, -L * 0.34), Vector3(R * 0.55, 0, -L * 0.34)]
+	for i in 4:
+		var lp: Vector3 = legs[i]
+		var top := Vector3(lp.x, H - R * 0.3, lp.z)
+		var ft := Vector3(lp.x * 1.1 + j(0.02), 0.02, lp.z + j(0.03))
+		_zampa_snodata(i, top, ft, R * 1.05, i < 2, col2)
+	# coda
+	var tp := Vector3(0, H + R * 0.1, -L * 0.5)
+	grp("Coda", "Corpo", tp)
+	var pc := str(p.get("punta_coda", col))
+	match str(p.get("coda", "falce")):
+		"falce":      # husky: a falce, arrotolata sul dorso
+			P_(lo([tp, tp + Vector3(0, R * 0.3, -L * 0.1), tp + Vector3(0, R * 0.85, -L * 0.18), tp + Vector3(0, R * 1.45, -L * 0.18), tp + Vector3(0, R * 1.95, -L * 0.1)],
+					[R * 0.3, R * 0.55, R * 0.52, R * 0.36, R * 0.05], 6), col)
+		_:            # volpe: pennacchio che pende dietro, con la punta chiara
+			P_(lo([tp, tp + Vector3(0, -R * 0.1, -L * 0.2), tp + Vector3(0, -R * 0.4, -L * 0.45)], [R * 0.36, R * 0.8, R * 0.76], 6), col)
+			P_(lo([tp + Vector3(0, -R * 0.4, -L * 0.45), tp + Vector3(0, -R * 0.62, -L * 0.7)], [R * 0.76, 0.0], 6), pc)
+	# testa e collo: la testa si porta alta e avanti
+	grp("Testa", "Corpo", Vector3(0, H + R * 0.3, L * 0.5))
+	var hc := Vector3(j(0.01), H + R * 0.78 + collo, L * 0.5 + R * 0.95)
+	P_(lo([Vector3(0, H + R * 0.05, L * 0.34), Vector3(0, H + R * 0.4, L * 0.46), hc + Vector3(0, -R * 0.1, -R * 0.2)], [R * 0.95, R * 0.72, R * 0.58], 6, Vector2(0.9, 1.05)), col)
+	P_(ball(R * 0.72, 6, 4), col, hc, Vector3(j(0.1), 0, j(0.1)), Vector3(0.92, 0.82, 1.1))
+	P_(lo([hc + Vector3(0, -R * 0.02, R * 0.3), hc + Vector3(0, -R * 0.16, R * 0.3 + mu * 0.6), hc + Vector3(0, -R * 0.2, R * 0.3 + mu)], [R * 0.46, R * 0.34, R * 0.2], 5, Vector2(0.9, 0.78)), col)
+	P_(ball(R * 0.13, 4, 2), "nero", hc + Vector3(0, -R * 0.16, R * 0.34 + mu), Vector3.ZERO, Vector3(1.0, 0.8, 0.9))
+	var oc := str(p.get("occhi", "nero"))
+	P_(ball(R * 0.11, 4, 2), oc, hc + Vector3(-R * 0.31, R * 0.14, R * 0.5))
+	P_(ball(R * 0.11, 4, 2), oc, hc + Vector3(R * 0.31, R * 0.14, R * 0.5))
+	for s in [-1.0, 1.0]:      # orecchie ritte, ampie alla base
+		P_(lo([Vector3(0, 0, 0), Vector3(R * 0.06 * s, R * 0.5, -R * 0.1), Vector3(R * 0.12 * s, R * 1.15, -R * 0.22)], [R * 0.38, R * 0.26, 0.0], 3, Vector2(1, 0.45)), col,
+				hc + Vector3(R * 0.38 * s, R * 0.42, -R * 0.08))
+	if bool(p.get("denti", false)):
+		for i in 2:
+			P_(lo([Vector3(0, 0, 0), Vector3(0, -R * 0.2, 0)], [R * 0.06, 0.0], 3), "denti", hc + Vector3(-R * 0.08 + R * 0.16 * i, -R * 0.26, R * 0.3 + mu * 0.8))
 
 
 ## zampa a segmenti: Zampa_i (spalla/anca) > Z2_i (gomito/ginocchio) > Z3_i (polso/garretto).
