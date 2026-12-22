@@ -132,6 +132,7 @@ void fragment() {
 		c = (c * (2.51 * c + 0.03)) / (c * (2.43 * c + 0.59) + 0.14);
 		c = pow(max(c, vec3(0.0)), vec3(1.3));
 		c = c * 0.95 + vec3(0.010, 0.011, 0.014);
+		c = min(c * 1.6, vec3(1.0));
 		float fuoco = smoothstep(0.22, 0.45, clamp(orig.r - orig.b, 0.0, 1.0)) * smoothstep(0.5, 0.8, luma(orig));
 		c = mix(c, orig, fuoco);
 		c += bl2 * smoothstep(0.78, 0.97, luma(bl2)) * 0.12;
