@@ -52,6 +52,7 @@ var mat_prop: ShaderMaterial
 var mat_ground: ShaderMaterial     # suolo disegnato per pixel (solo nel gioco: lo crea la pelle)
 var patterns := false
 var post_rect: TextureRect
+var tilt_rect: ColorRect          # tilt-shift (menu debug): sfocatura a fasce sopra il mondo, sotto l'interfaccia
 var post_mat: ShaderMaterial
 var hud: Label
 var hero: Node3D
@@ -278,6 +279,13 @@ func _build_view() -> void:
 	post_mat.set_shader_parameter("px", Vector2(RES[res_i]))
 	post_rect.material = post_mat
 	cl.add_child(post_rect)
+	tilt_rect = ColorRect.new()
+	tilt_rect.set_anchors_preset(Control.PRESET_FULL_RECT)
+	tilt_rect.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	tilt_rect.material = ShaderMaterial.new()
+	(tilt_rect.material as ShaderMaterial).shader = load("res://shaders/w3d_tilt.gdshader")
+	tilt_rect.visible = false
+	cl.add_child(tilt_rect)
 	load("res://scripts/vr_modo.gd").aggancia(self)      # VR: il diorama segue l'eroe
 
 

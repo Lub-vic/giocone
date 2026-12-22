@@ -4730,6 +4730,7 @@ var steady_sum := 0.0
 var perf_phys := 0.0
 var no2d_done := false
 var sharp_layer: CanvasLayer
+var tilt_liv := 0
 
 
 ## IL CONTORNO SCURO (shaders/w3d_post.gdshader): di norma e' SPENTO (scelta dell'utente, 1 dic); si riaccende dal
@@ -4787,6 +4788,14 @@ func apply_contour() -> void:
 		if a.begins_with("--pennellata="):
 			pen = int(a.substr(13))
 	post_mat.set_shader_parameter("pennellata", pen)
+	var tl: int = int(gm.settings.get("tiltshift", 0)) if gm != null else 0
+	for a in OS.get_cmdline_user_args():
+		if a.begins_with("--tiltshift="):
+			tl = int(a.substr(12))
+	tilt_liv = tl
+	(tilt_rect.material as ShaderMaterial).set_shader_parameter("amount", [0.0, 0.5, 0.8, 1.0][clampi(tl, 0, 3)])
+	(tilt_rect.material as ShaderMaterial).set_shader_parameter("raggio", [0.0, 3.5, 5.5, 8.0][clampi(tl, 0, 3)])
+	tilt_rect.visible = active and tl > 0
 	_apply_cel()
 	_apply_inquieto()
 
@@ -6502,6 +6511,7 @@ func _process_inner(dt: float) -> void:
 	if want != active:
 		active = want
 		post_rect.visible = active
+		tilt_rect.visible = active and tilt_liv > 0
 		sharp_layer.visible = active
 		_show_2d(not active)
 		if not active:

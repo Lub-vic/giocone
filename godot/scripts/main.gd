@@ -273,7 +273,7 @@ var doors: Array = []
 var carved: Array = []
 var use_pad := false
 var show_fps := false
-var settings := {"full": false, "language": "it", "master": 8, "sfx": 8, "amb": 8, "shake": true, "bright": 2, "fps": false, "aim_manual": false, "aim_manual_pad": true, "auto_fire": false, "contorno": false, "gigowatt_lowpoly": true, "antialias": 0, "hud": 0, "tilt": 0, "stile": 0, "inquieto": true, "pennellata": 0, "vr": false}
+var settings := {"full": false, "language": "it", "master": 8, "sfx": 8, "amb": 8, "shake": true, "bright": 2, "fps": false, "aim_manual": false, "aim_manual_pad": true, "auto_fire": false, "contorno": false, "gigowatt_lowpoly": true, "antialias": 0, "hud": 0, "tilt": 0, "stile": 0, "inquieto": true, "pennellata": 0, "tiltshift": 0, "vr": false}
 var opt_sel := 0
 var pause_sel := 0
 const DebugMenu := preload("res://scripts/debug_menu.gd")
@@ -306,6 +306,7 @@ const OPTIONS := [
 	{"k": "antialias", "n": "ANTIALIAS", "t": "slider", "max": 3},     # 0 spento, poi 2x, 4x, 8x (MSAA)
 	{"k": "hud", "n": "INTERFACCIA", "t": "list", "v": ["COMPATTA", "A COMPARSA", "MINIMA"]},
 	{"k": "tilt", "n": "CAMERA", "t": "list", "v": ["DALL'ALTO", "72 GRADI", "60 GRADI", "48 GRADI"]},     # anche F4 in partita
+	{"k": "tiltshift", "n": "TILT-SHIFT", "t": "list", "v": ["NO", "LEGGERO", "MEDIO", "FORTE"]},
 	{"k": "fps", "n": "MOSTRA FPS", "t": "toggle"},
 	{"k": "aim_manual_pad", "n": "MIRA MANUALE (PAD)", "t": "toggle"},
 	{"k": "aim_manual", "n": "MIRA MANUALE (MOUSE)", "t": "toggle"},
@@ -3930,6 +3931,7 @@ const DEBUG_FUNCTION_ACTIONS := [
 	["cel_shading", "CELL SHADING: SI / NO"],
 	["inquieto", "FIGURE INQUIETANTI: SI / NO"],
 	["pennellata", "PENNELLATA: NO / MORBIDO / GOUACHE / DENSO / NOTTE GOTICA"],
+	["tiltshift", "TILT-SHIFT: NO / LEGGERO / MEDIO / FORTE"],
 	["disegno_oggetti", "OGGETTI DEL MONDO DISEGNATI: SI / NO"],
 	["fps", "CONTATORE FPS: SI / NO (F3)"],
 	["fpv", "PRIMA PERSONA: SI / NO (F7)"],
@@ -4456,6 +4458,11 @@ func _debug_activate_function(action: String) -> void:
 			apply_settings()
 			save_settings()
 			say("PENNELLATA: " + ["NO", "MORBIDO", "GOUACHE", "DENSO", "NOTTE GOTICA"][int(settings["pennellata"])])
+		"tiltshift":
+			settings["tiltshift"] = (int(settings.get("tiltshift", 0)) + 1) % 4
+			apply_settings()
+			save_settings()
+			say("TILT-SHIFT: " + ["NO", "LEGGERO", "MEDIO", "FORTE"][int(settings["tiltshift"])])
 		"disegno_oggetti":
 			var on := float(RenderingServer.global_shader_parameter_get("disegno_oggetti")) < 0.5
 			RenderingServer.global_shader_parameter_set("disegno_oggetti", 1.0 if on else 0.0)
