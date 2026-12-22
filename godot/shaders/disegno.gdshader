@@ -44,6 +44,8 @@ uniform float trama_scala = 22.0;                    // celle per unita
 uniform float dramma = 0.0;
 uniform vec3 chiave = vec3(1.0, 0.3, 0.3);             // verso la luce, nel mondo
 uniform vec3 filo = vec3(0.0);                         // colore del controluce
+uniform vec4 magia = vec4(0.0);                       // una luce colorata che tinge i corpi: xyz posizione nel mondo, w forza (0 = niente)
+uniform vec3 magia_col = vec3(0.55, 0.3, 1.0);
 
 vec3 h3(vec3 p) { p = fract(p * vec3(.1031, .1030, .0973)); p += dot(p, p.yxz + 33.33); return fract((p.xxy + p.yxx) * p.zyx); }
 float h1(vec2 p) { return fract(sin(dot(p, vec2(127.1, 311.7))) * 43758.5453); }
@@ -145,6 +147,13 @@ void fragment() {
 		float contro = smoothstep(0.35, 0.75, dot(wn, normalize(vec3(-k_dir.x, 0.25, -k_dir.z))));
 		ALBEDO = vec3(0.0);
 		EMISSION = mix(cs * 0.55, cl * vec3(1.0, 0.93, 0.82) * dramma, c) + filo * contro * 0.12;
+		if (magia.w > 0.0) {
+			vec3 dm = magia.xyz - wpos;
+			float lm = max(length(dm), 0.01);
+			float am = magia.w * smoothstep(26.0, 1.5, lm);
+			float nm = max(dot(wn, dm / lm), 0.0) * 0.7 + 0.3;
+			EMISSION = EMISSION * mix(vec3(1.0), magia_col * 1.5, clamp(am * 0.3, 0.0, 0.5)) + magia_col * am * nm * 0.22;
+		}
 	} else if (mondo < 0.5 || luce) {
 		// a colori pieni: nessuna luce li cambia
 		ALBEDO = vec3(0.0);
