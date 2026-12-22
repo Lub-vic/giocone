@@ -219,6 +219,7 @@ func _build_view() -> void:
 	vp.size = RES[res_i]
 	vp.own_world_3d = true
 	vp.render_target_update_mode = SubViewport.UPDATE_ALWAYS
+	load("res://scripts/vr_modo.gd").prepara(vp)      # VR: il mondo entra in quello del visore
 	add_child(vp)
 	apply_aa()
 	env = Environment.new()
@@ -277,6 +278,7 @@ func _build_view() -> void:
 	post_mat.set_shader_parameter("px", Vector2(RES[res_i]))
 	post_rect.material = post_mat
 	cl.add_child(post_rect)
+	load("res://scripts/vr_modo.gd").aggancia(self)      # VR: il diorama segue l'eroe
 
 
 func _new_world() -> void:

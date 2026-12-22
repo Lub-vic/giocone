@@ -273,7 +273,7 @@ var doors: Array = []
 var carved: Array = []
 var use_pad := false
 var show_fps := false
-var settings := {"full": false, "language": "it", "master": 8, "sfx": 8, "amb": 8, "shake": true, "bright": 2, "fps": false, "aim_manual": false, "aim_manual_pad": true, "auto_fire": false, "contorno": false, "gigowatt_lowpoly": true, "antialias": 0, "hud": 0, "tilt": 0, "stile": 0, "inquieto": true, "pennellata": 0}
+var settings := {"full": false, "language": "it", "master": 8, "sfx": 8, "amb": 8, "shake": true, "bright": 2, "fps": false, "aim_manual": false, "aim_manual_pad": true, "auto_fire": false, "contorno": false, "gigowatt_lowpoly": true, "antialias": 0, "hud": 0, "tilt": 0, "stile": 0, "inquieto": true, "pennellata": 0, "vr": false}
 var opt_sel := 0
 var pause_sel := 0
 const DebugMenu := preload("res://scripts/debug_menu.gd")
@@ -310,6 +310,7 @@ const OPTIONS := [
 	{"k": "aim_manual_pad", "n": "MIRA MANUALE (PAD)", "t": "toggle"},
 	{"k": "aim_manual", "n": "MIRA MANUALE (MOUSE)", "t": "toggle"},
 	{"k": "auto_fire", "n": "FUOCO AUTOMATICO", "t": "toggle"},
+	{"k": "vr", "n": "MODALITA VR (RIAVVIA)", "t": "toggle"},
 	{"k": "remap", "n": "RIMAPPA TASTI", "t": "action"},
 	{"k": "ctrl", "n": "CONTROLLI", "t": "action"},
 	{"k": "back", "n": "INDIETRO", "t": "action"},
@@ -550,6 +551,12 @@ func _ready() -> void:
 	Keybinds.init()
 	if OS.get_cmdline_user_args().size() == 0:
 		load_settings()
+		# VR scelta nelle impostazioni: OpenXR si accende solo all'avvio del motore, quindi ci si rilancia una volta
+		if bool(settings.get("vr", false)) and not vr_in_corso() and not OS.has_feature("mobile") and not OS.has_feature("editor"):
+			vr_riavvia()
+			return
+	if vr_in_corso() or OS.get_cmdline_user_args().has("--vrchiave"):
+		add_child(load("res://scripts/vr_modo.gd").new())     # VR: visore, pannello con titolo e menu, diorama
 	Loc.set_language(str(settings.get("language", Loc.IT)))
 	if OS.has_feature("mobile") and not FileAccess.file_exists("user://settings.cfg"):
 		settings["auto_fire"] = true   # col touch il fuoco automatico e' molto piu' comodo
@@ -10507,10 +10514,33 @@ func opt_change(dir: int) -> void:
 		return
 	apply_settings()
 	save_settings()
+	if k == "vr":
+		vr_riavvia()
+		return
 	if k == "sfx" or k == "master":
 		snd("hit")
 	else:
 		snd("page")
+
+
+## la VR va accesa all'avvio del motore (OpenXR): il gioco si rilancia da solo con o senza
+## vero se questo avvio e' gia' quello con la VR (rilanciato da noi, oppure con --xr-mode e visore riconosciuto)
+func vr_in_corso() -> bool:
+	if OS.get_environment("TEMPORAMA_VR") == "1":
+		return true
+	var xr := XRServer.find_interface("OpenXR")
+	return xr != null and xr.is_initialized()
+
+
+func vr_riavvia() -> void:
+	var args := PackedStringArray()
+	if OS.has_feature("editor"):
+		args.append_array(["--path", ProjectSettings.globalize_path("res://")])
+	if bool(settings.get("vr", false)):
+		args.append_array(["--xr-mode", "on"])
+	OS.set_environment("TEMPORAMA_VR", "1" if bool(settings.get("vr", false)) else "0")   # il nuovo processo lo eredita: sa di essere gia' stato rilanciato
+	OS.create_process(OS.get_executable_path(), args)
+	get_tree().quit()
 
 
 func opt_activate() -> void:
