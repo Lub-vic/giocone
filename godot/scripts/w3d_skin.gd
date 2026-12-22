@@ -4782,6 +4782,11 @@ func apply_contour() -> void:
 	var on: bool = gm != null and bool(gm.settings.get("contorno", false))
 	post_mat.set_shader_parameter("outline", CONTOUR if on else 0.0)
 	post_mat.set_shader_parameter("notte", night_k if on else 0.0)
+	var pen: int = int(gm.settings.get("pennellata", 0)) if gm != null else 0
+	for a in OS.get_cmdline_user_args():
+		if a.begins_with("--pennellata="):
+			pen = int(a.substr(13))
+	post_mat.set_shader_parameter("pennellata", pen)
 	_apply_cel()
 	_apply_inquieto()
 

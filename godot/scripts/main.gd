@@ -273,7 +273,7 @@ var doors: Array = []
 var carved: Array = []
 var use_pad := false
 var show_fps := false
-var settings := {"full": false, "language": "it", "master": 8, "sfx": 8, "amb": 8, "shake": true, "bright": 2, "fps": false, "aim_manual": false, "aim_manual_pad": true, "auto_fire": false, "contorno": false, "gigowatt_lowpoly": true, "antialias": 0, "hud": 0, "tilt": 0, "stile": 0, "inquieto": true}
+var settings := {"full": false, "language": "it", "master": 8, "sfx": 8, "amb": 8, "shake": true, "bright": 2, "fps": false, "aim_manual": false, "aim_manual_pad": true, "auto_fire": false, "contorno": false, "gigowatt_lowpoly": true, "antialias": 0, "hud": 0, "tilt": 0, "stile": 0, "inquieto": true, "pennellata": 0}
 var opt_sel := 0
 var pause_sel := 0
 const DebugMenu := preload("res://scripts/debug_menu.gd")
@@ -3922,6 +3922,7 @@ const DEBUG_FUNCTION_ACTIONS := [
 	["cupo", "MONDO CUPO: PRIMA / MEDIO / FORTE (ALT+F8)"],
 	["cel_shading", "CELL SHADING: SI / NO"],
 	["inquieto", "FIGURE INQUIETANTI: SI / NO"],
+	["pennellata", "PENNELLATA: NO / MORBIDO / GOUACHE / DENSO / NOTTE GOTICA"],
 	["disegno_oggetti", "OGGETTI DEL MONDO DISEGNATI: SI / NO"],
 	["fps", "CONTATORE FPS: SI / NO (F3)"],
 	["fpv", "PRIMA PERSONA: SI / NO (F7)"],
@@ -4443,6 +4444,11 @@ func _debug_activate_function(action: String) -> void:
 			apply_settings()
 			save_settings()
 			say("FIGURE INQUIETANTI: " + ("SI" if settings["inquieto"] else "NO"))
+		"pennellata":
+			settings["pennellata"] = (int(settings.get("pennellata", 0)) + 1) % 5
+			apply_settings()
+			save_settings()
+			say("PENNELLATA: " + ["NO", "MORBIDO", "GOUACHE", "DENSO", "NOTTE GOTICA"][int(settings["pennellata"])])
 		"disegno_oggetti":
 			var on := float(RenderingServer.global_shader_parameter_get("disegno_oggetti")) < 0.5
 			RenderingServer.global_shader_parameter_set("disegno_oggetti", 1.0 if on else 0.0)

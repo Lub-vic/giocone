@@ -27,9 +27,51 @@ uniform float foto_perno = 0.24;
 // griglia solita (i punti a 960x540), cosi' il resto non cambia
 uniform float custode = 0.0;
 uniform sampler2D custode_mask : filter_linear, repeat_disable;
+// pennellata (menu debug): 0 spenta, 1 morbido, 2 gouache. Le facce dei poligoni si fondono in zone di colore e la luce va a pochi livelli; luci ed effetti (punti molto chiari) restano com'erano
+uniform int pennellata = 0;
 
 float luma(vec3 c) {
 	return dot(c, vec3(0.3, 0.59, 0.11));
+}
+float hsh(vec2 p) {
+	return fract(sin(dot(p, vec2(12.9898, 78.233))) * 43758.5453);
+}
+
+vec3 pennello(sampler2D tx, vec2 uv, vec2 o, int r) {
+	vec3 best = vec3(0.0);
+	float bv = 1e9;
+	for (int q = 0; q < 4; q++) {
+		vec3 s = vec3(0.0);
+		float sl = 0.0;
+		float sl2 = 0.0;
+		float n = 0.0;
+		for (int i = 0; i < 5; i++) {
+			for (int j = 0; j < 5; j++) {
+				if (i > r || j > r) continue;
+				vec2 d = vec2((q % 2 == 1) ? float(i) : -float(i), (q / 2 == 1) ? float(j) : -float(j));
+				vec3 c = texture(tx, uv + o * d).rgb;
+				float l = luma(c);
+				s += c;
+				sl += l;
+				sl2 += l * l;
+				n += 1.0;
+			}
+		}
+		float v = sl2 / n - (sl / n) * (sl / n);
+		if (v < bv) {
+			bv = v;
+			best = s / n;
+		}
+	}
+	return best;
+}
+
+// luce a pochi livelli senza cambiare la tinta
+vec3 livelli(vec3 c, float n, float lift) {
+	float l = max(luma(c), 0.02);
+	float l2 = mix(l, clamp(pow(l, 0.55) * 1.25, 0.0, 1.0), lift);
+	float q = floor(l2 * n + 0.5) / n;
+	return clamp(clamp(c / l, 0.0, 1.8) * q, 0.0, 1.0);
 }
 
 void fragment() {
@@ -69,6 +111,67 @@ void fragment() {
 	uv.x += scatti * blk * glitch * 0.1 * (fract(sin(tk * 5.7 + floor(uv.y * 11.0) * 3.1) * 733.1) - 0.5);
 	uv.x += (fract(sin(tk * 33.1) * 4375.8) - 0.5) * 0.012 * glitch * scatti;
 	vec3 c = texture(TEXTURE, uv).rgb;
+	if (pennellata == 4) {
+		// notte gotica: buio sporco, colori quasi spenti, ombre verde-blu e luci calde, foschia e grana uguali su tutto
+		vec3 orig = c;
+		vec3 c0 = mix(orig, pennello(TEXTURE, uv, o, 1), 0.45);
+		vec3 bl = vec3(0.0);
+		vec3 bl2 = vec3(0.0);
+		for (int k = 0; k < 8; k++) {
+			float a = float(k) * 0.785398;
+			vec2 dir = vec2(cos(a), sin(a));
+			bl += texture(TEXTURE, uv + dir * o * 3.0).rgb;
+			bl2 += texture(TEXTURE, uv + dir * o * 9.0).rgb;
+		}
+		bl /= 8.0;
+		bl2 /= 8.0;
+		// colori veri (blu notte, legno, verde, fuoco), ma molto piu' bui: niente tinte aggiunte
+		c = mix(c0, bl, 0.05);
+		c = mix(vec3(luma(c)), c, 0.85);
+		c *= 0.62;
+		c = (c * (2.51 * c + 0.03)) / (c * (2.43 * c + 0.59) + 0.14);
+		c = pow(max(c, vec3(0.0)), vec3(1.3));
+		c = c * 0.95 + vec3(0.010, 0.011, 0.014);
+		float fuoco = smoothstep(0.22, 0.45, clamp(orig.r - orig.b, 0.0, 1.0)) * smoothstep(0.5, 0.8, luma(orig));
+		c = mix(c, orig, fuoco);
+		c += bl2 * smoothstep(0.78, 0.97, luma(bl2)) * 0.12;
+		c *= 0.97 + 0.06 * hsh(floor(uv * px * 0.5) + floor(TIME * 8.0));
+		vec2 qg = uv - 0.5;
+		c *= max(1.0 - 1.3 * dot(qg, qg), 0.0);
+	} else if (pennellata > 0) {
+		vec3 orig = c;
+		c = pennello(TEXTURE, uv, o, pennellata == 1 ? 2 : 3);
+		c = livelli(c, pennellata == 1 ? 6.0 : 5.0, 0.0);
+		// toni molto scuri: curva che schiaccia le ombre, niente schiarita
+		c = pow(c, vec3(1.3)) * 0.82;
+		if (pennellata == 2) {
+			c = mix(vec3(luma(c)), c, 0.7) * 0.94 + vec3(0.10, 0.09, 0.12) * 0.06;
+		}
+		if (pennellata == 3) {
+			// denso: pennellata larga + sfumatura dei bordi + una sola tavolozza fredda per tutto + grana di tela + vignettatura
+			vec3 c0 = pennello(TEXTURE, uv, o, 4);
+			vec3 bl = vec3(0.0);
+			for (int k = 0; k < 8; k++) {
+				float a = float(k) * 0.785398;
+				bl += texture(TEXTURE, uv + vec2(cos(a), sin(a)) * o * 3.0).rgb;
+			}
+			c = mix(c0, bl / 8.0, 0.35);
+			float lv = pow(max(luma(c), 0.0), 0.85);
+			vec3 r0 = vec3(0.015, 0.016, 0.03);
+			vec3 r1 = vec3(0.07, 0.075, 0.12);
+			vec3 r2 = vec3(0.19, 0.20, 0.27);
+			vec3 r3 = vec3(0.46, 0.47, 0.53);
+			vec3 mp = lv < 0.33 ? mix(r0, r1, lv / 0.33) : (lv < 0.66 ? mix(r1, r2, (lv - 0.33) / 0.33) : mix(r2, r3, (lv - 0.66) / 0.34));
+			vec3 tint = clamp(c / max(luma(c), 0.02), 0.6, 1.5);
+			c = mix(c * 0.8, mp * tint, 0.65);
+			c = livelli(c, 8.0, 0.0);
+			vec2 g = floor(uv * px);
+			c *= 0.92 + 0.16 * hsh(g) + 0.04 * sin((uv.x + uv.y) * px.x * 0.9);
+			vec2 q = uv - 0.5;
+			c *= 1.0 - 0.9 * dot(q, q);
+		}
+		c = mix(c, orig, smoothstep(0.84, 0.96, luma(orig)));
+	}
 	if (nitido > 0.5) {
 		// i suoi bordi si ammorbidiscono qui, solo su di lui: media coi punti accanto (a piena risoluzione)
 		vec2 q1 = vec2(1.0 / 1920.0, 1.0 / 1080.0);
