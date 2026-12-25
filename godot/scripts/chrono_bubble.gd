@@ -91,6 +91,7 @@ func try_throw() -> bool:
 	throw_t = 0.0
 	t = T_OPEN + T_HOLD
 	thrown = true
+	Consigli.fatto(main, "lancia")
 	main.snd("shot")
 	return true
 

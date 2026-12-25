@@ -100,6 +100,7 @@ static func build(m) -> Array:
 	for i in m.SEEDS.size():
 		out.append(["debug_action:regione:%d" % i, str(Game.BIO[i]["n"]) if i < Game.BIO.size() else "REGIONE %d" % i, LUOGHI])
 	out.append(["#", "ARENE", LUOGHI])
+	out.append(["debug_action:arena:pedaggio", "IL VECCHIO PIAZZALE DEL PEDAGGIO", LUOGHI])
 	for a: Dictionary in m.ARENAS:
 		out.append(["debug_action:arena:" + str(a["id"]), str(a["n"]), LUOGHI])
 	for i in m.mission_test_entries.size():

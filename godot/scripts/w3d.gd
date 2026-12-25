@@ -1815,7 +1815,8 @@ func _lot(j: Dictionary, ix: int, iz: int) -> void:
 			elif roll > 0.955:
 				_obj("pyre", o, cp, 0.0, r, cols, lamps)
 			elif roll > 0.9:
-				_obj("ruin", o, cp, 0.0, r, cols, lamps)
+				if not _nel_paese(cp):
+					_obj("ruin", o, cp, 0.0, r, cols, lamps)
 
 
 func _offset_from_road(p: Vector2, dist: float) -> Vector2:

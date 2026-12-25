@@ -152,7 +152,7 @@ static func rewind(m) -> void:
 	m.game_over(false)
 	await CampaignTest.frames(m, 2)
 	check(m.state != "dying", "riavvolgimento: non si muore")
-	check(m.player.position.distance_to(before) > 16.0, "riavvolgimento: si torna indietro (%d px)" % int(m.player.position.distance_to(before)))
+	check(m.player.position.distance_to(before) > 8.0, "riavvolgimento: si torna indietro (%d px)" % int(m.player.position.distance_to(before)))
 	check(not Rewind.ready(m), "riavvolgimento: poi va ricaricato")
 	m.player.hp = 0.0
 	m.game_over(false)

@@ -1215,6 +1215,9 @@ static func vai(m, dove: String, id: String) -> void:
 			await _accanto(m, g, m.cell_pos(m.ENTR[id]), 9.0)
 		"regione":
 			await _accanto(m, g, m.cell_pos(m.SEEDS[int(id)]), 6.0)
+		"arena" when id == "pedaggio":      # il vecchio piazzale sulla Via della Cenere: all'ingresso ovest
+			PiazzalePedaggio.leggi()
+			await _accanto(m, g, (PiazzalePedaggio.centro + Vector2(-22, 17)) * Game.TS, 1.0)
 		"arena":
 			for a: Dictionary in m.arenas:
 				if str(a["def"]["id"]) == id:

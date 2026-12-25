@@ -312,6 +312,12 @@ void fragment() {
 	if (inside > 0.001) {
 		// terra battuta: toni bruni a macchie, centro consumato piu' chiaro, sassi radi, erba che rientra dai lati
 		float damp = vnoise(w * 0.55 + 41.0);
+		if (sd < -1.6) {      // spiazzi larghi: li' il rumore sul reticolo fisso si vedrebbe a quadri, si usa deformato e ruotato
+			mat2 giro = mat2(vec2(0.8, 0.6), vec2(-0.6, 0.8));
+			vec2 dw = giro * w + (vec2(vnoise(w * 0.33 + 3.0), vnoise(w * 0.33 + 87.0)) - 0.5) * 5.0;
+			float largo = vnoise(dw * 0.21 + 41.0) * 0.5 + vnoise(giro * dw * 0.57 + 9.0) * 0.3 + vnoise(dw * 1.6 + 23.0) * 0.2;
+			damp = mix(damp, largo * 1.08, smoothstep(-1.6, -2.6, sd));
+		}
 		vec3 dirt = mix(vec3(0.205, 0.148, 0.098), vec3(0.275, 0.208, 0.142), vnoise(w * 1.7 + 9.0));
 		dirt = mix(dirt, vec3(0.15, 0.112, 0.082), smoothstep(0.6, 0.78, damp));
 		dirt *= 0.88 + 0.24 * grana(w + 7.0);

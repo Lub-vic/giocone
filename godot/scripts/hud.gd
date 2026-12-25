@@ -90,7 +90,12 @@ func _frame(r: Rect2, hot := true, dark := 0.96) -> void:
 	var h := int(r.size.y)
 	var gold := GOLD if hot else GOLD_D
 	draw_rect(Rect2(x + 2, y + 2, w, h), Color(0, 0, 0, 0.45))                    # ombra
-	draw_rect(Rect2(x + 1, y + 1, w - 2, h - 2), Color(0.055, 0.03, 0.1, dark))     # fondo
+	draw_rect(Rect2(x + 1, y + 1, w - 2, h - 2), Color(0.05, 0.032, 0.085, dark))   # fondo
+	if h >= 40:      # i pannelli grandi hanno il lume in alto, sfumato a retino (come si faceva coi pochi colori)
+		var lume := Color(0.30, 0.20, 0.42, 0.34 * dark)
+		var fascia := mini(14, (h - 6) / 4)
+		for i in 3:
+			draw_texture_rect(_retino(i), Rect2(x + 2, y + 2 + i * fascia, w - 4, fascia), true, lume)
 	draw_rect(Rect2(x + 1, y, w - 2, 1), OUTLINE)                                   # contorno con angoli smussati
 	draw_rect(Rect2(x + 1, y + h - 1, w - 2, 1), OUTLINE)
 	draw_rect(Rect2(x, y + 1, 1, h - 2), OUTLINE)
@@ -100,9 +105,165 @@ func _frame(r: Rect2, hot := true, dark := 0.96) -> void:
 	draw_rect(Rect2(x + 1, y + 2, 1, h - 4), gold)
 	draw_rect(Rect2(x + w - 2, y + 2, 1, h - 4), gold.darkened(0.4))
 	draw_rect(Rect2(x + 3, y + 2, w - 6, 1), Color(1, 1, 1, 0.07))                  # luce interna
-	for c in [Vector2(x + 3, y + 3), Vector2(x + w - 5, y + 3), Vector2(x + 3, y + h - 5), Vector2(x + w - 5, y + h - 5)]:
-		draw_rect(Rect2(c.x, c.y, 2, 2), gold if hot else gold.darkened(0.2))       # rivetti
-		draw_rect(Rect2(c.x, c.y, 1, 1), GOLD_L if hot else gold)
+	if h < 40:
+		for c in [Vector2(x + 3, y + 3), Vector2(x + w - 5, y + 3), Vector2(x + 3, y + h - 5), Vector2(x + w - 5, y + h - 5)]:
+			draw_rect(Rect2(c.x, c.y, 2, 2), gold if hot else gold.darkened(0.2))       # rivetti
+			draw_rect(Rect2(c.x, c.y, 1, 1), GOLD_L if hot else gold)
+		return
+	var alto := GOLD_L if hot else gold
+	for sx in [0, 1]:      # squadrette di metallo agli angoli
+		for sy in [0, 1]:
+			var ox := x + 1 if sx == 0 else x + w - 2
+			var oy := y + 1 if sy == 0 else y + h - 2
+			var dx := 1 if sx == 0 else -1
+			var dy := 1 if sy == 0 else -1
+			for k in 9:
+				draw_rect(Rect2(ox + dx * k, oy + dy, 1, 1), alto if k < 7 else gold)
+				draw_rect(Rect2(ox + dx, oy + dy * k, 1, 1), alto if k < 7 else gold)
+			for k in 3:
+				draw_rect(Rect2(ox + dx * (3 + k), oy + dy * 3, 1, 1), gold.darkened(0.25))
+				draw_rect(Rect2(ox + dx * 3, oy + dy * (3 + k), 1, 1), gold.darkened(0.25))
+
+
+## retino a pixel: 0 fitto (meta' dei punti), 1 un quarto, 2 un sedicesimo
+var _retini: Array = []
+
+
+func _retino(i: int) -> Texture2D:
+	if _retini.is_empty():
+		for passo in [2, 2, 4]:
+			var fitto: bool = _retini.is_empty()
+			var im := Image.create(passo, passo, false, Image.FORMAT_RGBA8)
+			im.set_pixel(0, 0, Color.WHITE)
+			if fitto:
+				im.set_pixel(1, 1, Color.WHITE)
+			_retini.append(ImageTexture.create_from_image(im))
+	return _retini[i]
+
+
+## fondo delle schermate a tutto campo: buio, con un'ombra a retino sui bordi
+func _velo(a := 0.86) -> void:
+	draw_rect(Rect2(Vector2.ZERO, size), Color(0.012, 0.0, 0.03, a))
+	for i in 3:
+		var h := 10.0
+		draw_texture_rect(_retino(i), Rect2(0, i * h, size.x, h), true, Color(0, 0, 0, 0.55))
+		draw_texture_rect(_retino(i), Rect2(0, size.y - (i + 1) * h, size.x, h), true, Color(0, 0, 0, 0.55))
+
+
+## rombo di tre o cinque pixel, l'ornamento delle righe
+func _rombo(x: float, y: float, c: Color, r := 2) -> void:
+	for k in range(-r, r + 1):
+		var l := r - absi(k)
+		draw_rect(Rect2(x - l, y + k, l * 2 + 1, 1), c)
+
+
+## titolo di una schermata, in grande, coi fregi ai lati; y = riga di base
+func _titolo(s: String, r: Rect2, y := 25.0) -> void:
+	var t := Loc.t(s).to_upper()
+	var tw := font.get_string_size(t, HORIZONTAL_ALIGNMENT_LEFT, -1, 18).x
+	var by := r.position.y + y
+	_gia[t] = true
+	_txt(t, Vector2(r.position.x, by), Color(1, 0.8, 0.4), 18, HORIZONTAL_ALIGNMENT_CENTER, r.size.x)
+	var c := r.position.x + roundf(r.size.x * 0.5)
+	var dentro := roundf(tw * 0.5) + 10.0
+	var fuori := r.size.x * 0.5 - 14.0
+	if fuori - dentro < 12.0:
+		return
+	for lato in [-1.0, 1.0]:
+		var a: float = c + float(lato) * dentro
+		var b: float = c + float(lato) * fuori
+		draw_rect(Rect2(minf(a, b), by - 6, absf(b - a), 1), GOLD_D)
+		draw_rect(Rect2(minf(a, b), by - 5, absf(b - a), 1), Color(0, 0, 0, 0.5))
+		_rombo(a, by - 6, GOLD_L)
+		_rombo(b, by - 6, GOLD_D, 1)
+
+
+## intestazione di un gruppo, col filo che arriva in fondo
+func _sezione(s: String, x: float, y: float, w: float, c := GOLD_L) -> void:
+	var t := Loc.t(s).to_upper()
+	_gia[t] = true
+	_txt(t, Vector2(x, y), c)
+	var tw := font.get_string_size(t, HORIZONTAL_ALIGNMENT_LEFT, -1, 9).x
+	if w - tw > 12.0:
+		draw_rect(Rect2(x + tw + 5, y - 4, w - tw - 5, 1), GOLD_D)
+		_rombo(x + tw + 5, y - 4, GOLD_D, 1)
+
+
+## la riga scelta: una fascia ambrata che sfuma a retino verso destra, con la tacca d'oro a sinistra
+func _scelta(r: Rect2, viva := true) -> void:
+	var c := Color(0.42, 0.25, 0.07) if viva else Color(0.2, 0.15, 0.2)
+	var pieno := roundf(r.size.x * 0.55)
+	draw_rect(Rect2(r.position, Vector2(pieno, r.size.y)), Color(c, 0.85))
+	var resto := r.size.x - pieno
+	for i in 3:
+		draw_texture_rect(_retino(i), Rect2(r.position.x + pieno + resto * i / 3.0, r.position.y, resto / 3.0, r.size.y), true, Color(c, 0.85))
+	draw_rect(Rect2(r.position, Vector2(2, r.size.y)), GOLD_L if viva else GOLD_D)
+
+
+## un tasto disegnato come un tasto; ritorna la larghezza
+func _tasto(k: String, x: float, y: float) -> float:
+	var tw := font.get_string_size(k, HORIZONTAL_ALIGNMENT_LEFT, -1, 9).x
+	var w := maxf(tw + 7.0, 11.0)
+	draw_rect(Rect2(x + 1, y - 10, w - 2, 14), OUTLINE)      # angoli smussati di un pixel
+	draw_rect(Rect2(x, y - 9, w, 12), OUTLINE)
+	draw_rect(Rect2(x + 1, y - 9, w - 2, 12), Color(0.34, 0.28, 0.45))
+	draw_rect(Rect2(x + 1, y - 9, w - 2, 10), Color(0.2, 0.155, 0.29))
+	draw_rect(Rect2(x + 2, y - 9, w - 4, 1), Color(0.46, 0.4, 0.58))
+	var px := x + roundf((w - tw + 1.0) * 0.5)
+	if registro != null:
+		registro.append({"t": k, "r": Rect2(px, y - 9, tw, 11)})
+	draw_string(font, Vector2(px, y - 1), k, HORIZONTAL_ALIGNMENT_LEFT, -1, 9, Color(1, 0.95, 0.8))      # senza contorno: sul tasto impasta le lettere
+	return w
+
+
+## riga di comandi: coppie [tasto da tastiera, tasto del pad, che cosa fa]; tasto vuoto = la voce non c'e' su quel dispositivo
+func _tasti(voci: Array, y: float, x0 := 0.0, w := -1.0) -> void:
+	var largo := size.x if w < 0.0 else w
+	var pezzi: Array = []
+	var tot := 0.0
+	for v: Array in voci:
+		var k := Loc.t(str(v[1] if main.use_pad else v[0])).to_upper()
+		if k == "":
+			continue
+		var t := Loc.t(str(v[2])).to_upper()
+		var kw := maxf(font.get_string_size(k, HORIZONTAL_ALIGNMENT_LEFT, -1, 9).x + 7.0, 11.0)
+		var tw := font.get_string_size(t, HORIZONTAL_ALIGNMENT_LEFT, -1, 9).x
+		pezzi.append([k, t, kw, tw])
+		tot += kw + 3.0 + tw
+	var spazio := clampf((largo - 12.0 - tot) / maxf(1.0, pezzi.size() - 1.0), 3.0, 12.0)
+	var x := roundf(x0 + (largo - tot - spazio * (pezzi.size() - 1)) * 0.5)
+	for p: Array in pezzi:
+		_tasto(p[0], x, y)
+		_gia[p[1]] = true
+		_txt(p[1], Vector2(x + p[2] + 3.0, y - 1), Color(0.66, 0.64, 0.78))
+		x += roundf(p[2] + 3.0 + p[3] + spazio)
+
+
+## nicchia col retino dietro a un ritratto o a un oggetto
+func _nicchia(r: Rect2, luce := Color(0.34, 0.26, 0.46)) -> void:
+	draw_rect(r.grow(1), OUTLINE)
+	draw_rect(r, Color(0.085, 0.06, 0.12))
+	var c := r.get_center()
+	for i in 3:
+		var g := r.size * (0.36 + 0.3 * (2 - i))
+		var q := Rect2((c - g * 0.5).round(), g.round()).intersection(r)
+		draw_texture_rect(_retino(2 - i), q, true, Color(luce, 0.55))
+	draw_rect(Rect2(r.position, Vector2(r.size.x, 1)), Color(1, 1, 1, 0.08))
+	draw_rect(r, GOLD_D, false, 1.0)
+
+
+## valore a tacche (0..1), per confrontare a colpo d'occhio
+func _tacche(x: float, y: float, frac: float, c: Color, n := 10) -> void:
+	var pieni := clampi(int(ceilf(clampf(frac, 0.0, 1.0) * n)), 0, n)
+	for i in n:
+		draw_rect(Rect2(x + i * 5, y - 6, 4, 6), OUTLINE)
+		draw_rect(Rect2(x + i * 5, y - 6, 3, 5), c if i < pieni else Color(0.13, 0.1, 0.18))
+		if i < pieni:
+			draw_rect(Rect2(x + i * 5, y - 6, 3, 1), c.lightened(0.4))
+
+
+func _mat_tex(id: String) -> Texture2D:
+	return Game.tex("mat_" + id) if id in ["pelle", "carne", "osso"] else Game.tex("res_" + id)
 
 
 func _panel(r: Rect2) -> void:
@@ -429,6 +590,11 @@ func _draw_base() -> void:
 			_controls()
 		return
 	var p: Player = main.player
+	if main.state in SCHERMATE:      # le schermate a tutto campo non hanno dietro le barre di gioco
+		if registro != null:
+			registro.append({"base": true})
+		_schermata(p)
+		return
 	_hud_state(p)
 	if _show["bars"]:
 		_top_bars(p)
@@ -541,6 +707,13 @@ func _draw_base() -> void:
 		registro.append({"base": true})      # fin qui e' l'interfaccia di gioco, sotto le schermate
 	if main.inv_open and main.state == "play":
 		_inv(p)
+	_schermata(p)
+
+
+const SCHERMATE := ["menu", "pick", "travel", "pause", "options", "controls", "remap", "craft", "map", "bestiary", "journal"]
+
+
+func _schermata(p: Player) -> void:
 	match main.state:
 		"map":
 			_map()
@@ -707,39 +880,85 @@ func _mission_test() -> void:
 
 
 func _menu(p: Player) -> void:
-	draw_rect(Rect2(Vector2.ZERO, size), Color(0, 0, 0, 0.6))
-	var r := Rect2(size.x / 2 - 150, 22, 300, 244)
+	_velo(0.66)
+	var r := Rect2(size.x / 2 - 190, 12, 380, 246)
 	_panel(r)
-	var x := r.position.x + 16
-	var y := r.position.y
-	_txt("ACCAMPAMENTO", Vector2(r.position.x, y + 26), Color(1, 0.78, 0.38), 18, HORIZONTAL_ALIGNMENT_CENTER, r.size.x)
-	_txt("Vita e fiale ripristinate.", Vector2(r.position.x, y + 40), Color(0.72, 0.68, 0.84), 9, HORIZONTAL_ALIGNMENT_CENTER, r.size.x)
-	_txt("I nemici sono tornati.", Vector2(r.position.x, y + 50), Color(0.72, 0.68, 0.84), 9, HORIZONTAL_ALIGNMENT_CENTER, r.size.x)
+	_titolo("ACCAMPAMENTO", r, 24)
+	_txt("Vita e fiale ripristinate. I nemici sono tornati.", Vector2(r.position.x, r.position.y + 37), Color(0.72, 0.68, 0.84), 9, HORIZONTAL_ALIGNMENT_CENTER, r.size.x)
+	# sinistra: chi sei
+	var x := r.position.x + 14
+	var y := r.position.y + 46
+	var ni := Rect2(x, y, 76, 76)
+	_nicchia(ni, Color(0.55, 0.33, 0.16))
+	var t := Disegni.ritratto_giocatore(str(p.cls), str(p.weapon()["f"]), 72)
+	if t != null:
+		draw_texture_rect(t, Rect2(ni.position + Vector2(2, 2), Vector2(72, 72)), false)
+	_txt("LIVELLO %d" % p.lv, Vector2(ni.position.x, ni.end.y + 12), GOLD_L, 9, HORIZONTAL_ALIGNMENT_CENTER, ni.size.x)
 	var c := Upgrades.cost(p.lv)
 	var ok: bool = p.souls >= c
-	_txt("Istanti: %d" % p.souls, Vector2(x, y + 68), Color(0.62, 1, 0.86))
-	_txt("Livello %d: %d istanti" % [p.lv + 1, c], Vector2(x, y + 80), Color(1, 0.92, 0.5) if ok else Color(0.78, 0.4, 0.4))
-	_txt(_k("INVIO", "A") + "  Sali di livello", Vector2(x, y + 96), Color(1, 1, 1) if ok else Color(0.5, 0.5, 0.58))
-	_txt(_k("ESC / E", "B") + "  Lascia il campo      " + _k("C", "X") + "  Artigianato", Vector2(x, y + 107), Color(0.88, 0.88, 0.98))
-	_txt(_k("T", "Y") + "  Viaggio rapido", Vector2(x, y + 118), Color(0.88, 0.88, 0.98))
-	_txt(_k("Z/X", "LB/RB") + "  " + Loc.t("Magie: ") + Loc.t(str(Rpg.SPELLS[p.spells[0]]["n"])) + " | " + Loc.t(str(Rpg.SPELLS[p.spells[1]]["n"])) + ((" | " + Loc.t(str(Rpg.SPELLS[p.spells[2]]["n"]))) if p.slot_count() > 2 and str(p.spells[2]) != "" else ""), Vector2(x, y + 129), Color(0.62, 0.82, 1.0))
-	draw_rect(Rect2(x, y + 137, r.size.x - 32, 1), GOLD_D)
-	_txt("ATTRIBUTI", Vector2(x, y + 149), GOLD_L)
-	var yy := y + 161.0
-	var col := 0
-	for u in Stats.LIST:
-		_txt("%s" % u["n"], Vector2(x + col * 140, yy), Color(0.88, 0.85, 0.98))
-		_txt("%d" % p.a(u["id"]), Vector2(x + col * 140, yy), Color(0.62, 1.0, 0.86), 8, HORIZONTAL_ALIGNMENT_RIGHT, 124.0)
-		col += 1
-		if col == 2:
-			col = 0
-			yy += 10.0
-	var gr := 0
-	for u in Upgrades.LIST:
-		gr += p.r(u["id"])
-	yy += 14.0
-	_txt("Danno arma %d   Critico %.0f%%   Grazie %d" % [int(round(p.dmg())), p.crit * 100.0, gr], Vector2(x, yy), Color(0.72, 0.68, 0.84))
-	_txt("Livello %d" % p.lv, Vector2(r.position.x, r.end.y - 9), Color(0.6, 0.55, 0.72), 9, HORIZONTAL_ALIGNMENT_CENTER, r.size.x)
+	draw_texture(Game.tex("soul"), Vector2(ni.position.x + 10, ni.end.y + 16), Color.WHITE)
+	_txt("%d" % p.souls, Vector2(ni.position.x + 24, ni.end.y + 25), Color(0.62, 1, 0.86))
+	# destra: che cosa si puo' fare al campo
+	var ax := x + 90
+	var aw := r.end.x - ax - 12
+	var righe := [
+		[_k("INVIO", "A"), "Sali di livello", ("%d ISTANTI" % c), ok],
+		[_k("C", "X"), "Forgia", "", true],
+		[_k("T", "Y"), "Viaggio rapido", "", true],
+		[_k("ESC", "B"), "Lascia il campo", "", true],
+	]
+	var pronte: Dictionary = Consigli.ricette(main)
+	for i in righe.size():
+		var ry := y + 1 + i * 18.0
+		var q: Array = righe[i]
+		var viva: bool = (i == 0 and ok) or (i == 1 and not pronte.is_empty())
+		if viva:
+			_scelta(Rect2(ax, ry, aw, 16))
+		else:
+			draw_rect(Rect2(ax, ry, aw, 16), Color(0.1, 0.075, 0.15, 0.7))
+		var kw := _tasto(str(q[0]), ax + 6, ry + 11)
+		_txt(str(q[1]), Vector2(ax + 6 + maxf(kw, 34.0) + 6, ry + 11), (Color(1, 0.95, 0.75) if viva else Color(0.86, 0.85, 0.96)) if q[3] else Color(0.5, 0.48, 0.58))
+		if i == 1 and not pronte.is_empty():
+			var nomi: Array = []
+			for tipo in ["arma", "armatura", "crono"]:
+				if pronte.has(tipo):
+					nomi.append(Loc.t({"arma": "ARMA", "armatura": "ARMATURA", "crono": "ANACRON."}[tipo]))
+			var tx := Loc.t("PRONTI:") + " " + ", ".join(nomi)
+			tx = _fit(tx, aw - 100.0)
+			_gia[tx] = true
+			_txt(tx, Vector2(ax, ry + 11), Color(0.62, 1.0, 0.7), 8, HORIZONTAL_ALIGNMENT_RIGHT, aw - 6)
+		elif str(q[2]) != "":
+			_txt(str(q[2]), Vector2(ax, ry + 11), Color(0.62, 1.0, 0.86) if q[3] else Color(0.85, 0.42, 0.42), 8, HORIZONTAL_ALIGNMENT_RIGHT, aw - 6)
+	# magie: ogni tasto cambia la sua
+	var sy := y + 84.0
+	_sezione("MAGIE", ax, sy, aw)
+	for i in p.slot_count():
+		if str(p.spells[i]) == "":
+			continue
+		var k2: String = [_k("Z", "LB"), _k("X", "RB"), ""][i]
+		var yy := sy + 13.0 + i * 13.0
+		var kw2 := _tasto(k2, ax, yy) if k2 != "" else 0.0
+		_txt(str(Rpg.SPELLS[p.spells[i]]["n"]), Vector2(ax + maxf(kw2, 18.0) + 6, yy - 1), Color(0.66, 0.86, 1.0))
+	# sotto: attributi
+	var by := r.position.y + 178.0
+	_sezione("ATTRIBUTI", x, by, r.size.x - 28)
+	var pesi := _pesi_arma(p)
+	for i in Stats.LIST.size():
+		var u: Dictionary = Stats.LIST[i]
+		var cx := x + (i % 2) * 180.0
+		var cy := by + 14.0 + (i / 2) * 12.0
+		var forte: bool = float(pesi.get(str(u["id"]), 0.0)) >= 0.5
+		_txt(str(u["n"]), Vector2(cx, cy), GOLD_L if forte else Color(0.86, 0.84, 0.96))
+		_tacche(cx + 84, cy, p.a(u["id"]) / 25.0, Color(0.35, 0.85, 0.68), 13)
+		_txt("%d" % p.a(u["id"]), Vector2(cx, cy), Color(0.62, 1.0, 0.86), 8, HORIZONTAL_ALIGNMENT_RIGHT, 168.0)
+	_txt("DANNO ARMA", Vector2(x + 180.0, by + 50.0), Color(0.72, 0.68, 0.84))
+	_txt("%d" % int(round(p.dmg())), Vector2(x + 180.0, by + 50.0), Color(0.72, 0.68, 0.84), 8, HORIZONTAL_ALIGNMENT_RIGHT, 168.0)
+
+
+## quanto conta ogni attributo per l'arma in mano (0..1)
+func _pesi_arma(p: Player) -> Dictionary:
+	var s: Array = Stats.SCALE.get(str(p.weapon()["f"]), [0.0, 0.0, 0.0, 0.0])
+	return {"for": float(s[0]), "des": float(s[1]), "int": float(s[2]), "fed": float(s[3])}
 
 
 ## valori del personaggio da mostrare (per l'anteprima dell'attributo scelto)
@@ -756,25 +975,36 @@ func _sheet(p: Player) -> Array:
 
 
 func _attr_pick(p: Player) -> void:
-	draw_rect(Rect2(Vector2.ZERO, size), Color(0, 0, 0, 0.78))
+	_velo()
 	var c := Upgrades.cost(p.lv)
-	_txt("LIVELLO %d  >  %d      COSTO %d ISTANTI      ISTANTI %d" % [p.lv, p.lv + 1, c, p.souls], Vector2(0, 30), Color(1, 0.82, 0.3), 9, HORIZONTAL_ALIGNMENT_CENTER, size.x)
+	var tutto := Rect2(8, 8, size.x - 16, size.y - 16)
+	_panel(tutto)
+	_titolo(Loc.t("LIVELLO %d") % (p.lv + 1), tutto, 24)
+	_txt("COSTO %d ISTANTI      ISTANTI %d" % [c, p.souls], Vector2(0, 45), Color(0.62, 1.0, 0.86), 9, HORIZONTAL_ALIGNMENT_CENTER, size.x)
+	var pesi := _pesi_arma(p)
 	for i in main.picks.size():
 		var u: Dictionary = main.picks[i]
-		var r := Rect2(20, 46 + i * 20, 280, 18)
-		_frame(r, i == main.pick_sel, 0.97)
+		var r := Rect2(18, 54 + i * 24, 266, 21)
+		var qui: bool = i == main.pick_sel
+		if qui:
+			_scelta(r)
+		else:
+			draw_rect(r, Color(0.1, 0.075, 0.15, 0.7))
 		var v := p.a(u["id"])
-		_txt("%d  %s" % [i + 1, u["n"]], Vector2(r.position.x + 8, r.position.y + 12), Color(1, 0.86, 0.5) if i == main.pick_sel else Color(0.86, 0.84, 0.95))
-		_txt("%d  >  %d" % [v, v + 1], Vector2(r.position.x, r.position.y + 12), Color(0.62, 1.0, 0.86) if i == main.pick_sel else Color(0.7, 0.7, 0.8), 8, HORIZONTAL_ALIGNMENT_RIGHT, r.size.x - 8)
+		_tasto("%d" % (i + 1), r.position.x + 7, r.position.y + 14) if not main.use_pad else 0.0
+		_txt(str(u["n"]), Vector2(r.position.x + 24, r.position.y + 13), Color(1, 0.92, 0.6) if qui else Color(0.86, 0.84, 0.95))
+		if float(pesi.get(str(u["id"]), 0.0)) >= 0.5:
+			_txt("PER LA TUA ARMA", Vector2(r.position.x, r.position.y + 13), Color(0.62, 1.0, 0.7), 8, HORIZONTAL_ALIGNMENT_RIGHT, r.size.x - 44)
+		_txt("%d > %d" % [v, v + 1], Vector2(r.position.x, r.position.y + 13), Color(0.62, 1.0, 0.86) if qui else Color(0.6, 0.6, 0.72), 8, HORIZONTAL_ALIGNMENT_RIGHT, r.size.x - 6)
 	if main.picks.is_empty():
 		return
 	var sel: Dictionary = main.picks[clampi(main.pick_sel, 0, main.picks.size() - 1)]
-	var pr := Rect2(310, 46, 154, 196)
-	_panel(pr)
-	_txt(sel["n"], Vector2(pr.position.x, pr.position.y + 14), GOLD_L, 9, HORIZONTAL_ALIGNMENT_CENTER, pr.size.x)
+	var pr := Rect2(294, 54, 168, 165)
+	_frame(pr, true, 0.9)
+	_txt(sel["n"], Vector2(pr.position.x, pr.position.y + 15), GOLD_L, 9, HORIZONTAL_ALIGNMENT_CENTER, pr.size.x)
 	var ly := pr.position.y + 28.0
-	for ln in _wrap(sel["d"], 26):
-		_txt(ln, Vector2(pr.position.x + 8, ly), Color(0.86, 0.86, 0.96))
+	for ln in _wrap(sel["d"], 25):
+		_txt(ln, Vector2(pr.position.x + 9, ly), Color(0.86, 0.86, 0.96))
 		ly += 9.0
 	# anteprima: valori attuali e dopo il punto
 	var before := _sheet(p)
@@ -786,16 +1016,16 @@ func _attr_pick(p: Player) -> void:
 	if p.a(id) <= 0:
 		p.attr.erase(id)
 	p.apply_stats()
-	ly = maxf(ly + 4.0, pr.position.y + 100.0)
-	draw_rect(Rect2(pr.position.x + 8, ly - 7, pr.size.x - 16, 1), GOLD_D)
+	ly = maxf(ly + 2.0, pr.position.y + 82.0)
 	for k in before.size():
 		var changed: bool = before[k][1] != after[k][1]
-		_txt(before[k][0], Vector2(pr.position.x + 8, ly + 4), Color(0.7, 0.68, 0.82))
-		_txt(before[k][1] + ("  >  " + after[k][1] if changed else ""), Vector2(pr.position.x, ly + 4),
-			Color(0.62, 1.0, 0.86) if changed else Color(0.86, 0.86, 0.96), 8, HORIZONTAL_ALIGNMENT_RIGHT, pr.size.x - 8)
+		if changed:
+			draw_rect(Rect2(pr.position.x + 5, ly - 5, pr.size.x - 10, 10), Color(0.12, 0.3, 0.22, 0.6))
+		_txt(before[k][0], Vector2(pr.position.x + 9, ly + 3), Color(0.8, 0.95, 0.86) if changed else Color(0.66, 0.64, 0.78))
+		_txt((before[k][1] + " > " if changed else "") + after[k][1], Vector2(pr.position.x, ly + 3),
+			Color(0.62, 1.0, 0.86) if changed else Color(0.86, 0.86, 0.96), 8, HORIZONTAL_ALIGNMENT_RIGHT, pr.size.x - 9)
 		ly += 11.0
-	_txt(_k("SU/GIU + INVIO  oppure  1-7", "SU/GIU  +  A"), Vector2(0, size.y - 22), Color(0.8, 0.78, 0.9), 9, HORIZONTAL_ALIGNMENT_CENTER, size.x)
-	_txt(_k("ESC", "B") + "  indietro", Vector2(0, size.y - 11), Color(0.65, 0.65, 0.75), 9, HORIZONTAL_ALIGNMENT_CENTER, size.x)
+	_tasti([["SU/GIU", "SU/GIU", "SCEGLI"], ["INVIO", "A", "SALI"], ["ESC", "B", "INDIETRO"]], size.y - 16)
 
 
 func _pick(p: Player) -> void:
@@ -965,60 +1195,105 @@ func _minimap() -> void:
 
 ## BESTIARIO: griglia dei nemici (sagome scure se non ancora incontrati) e scheda del selezionato
 func _bestiary() -> void:
-	draw_rect(Rect2(Vector2.ZERO, size), Color(0.02, 0.01, 0.04, 0.95))
+	_velo(0.94)
+	var tutto := Rect2(6, 6, size.x - 12, size.y - 12)
+	_panel(tutto)
 	var book: Dictionary = main.persist.get("bestiary", {})
 	var E: Array = Bestiary.ENTRIES
 	var found := 0
 	for en in E:
 		if book.has(en[0]):
 			found += 1
-	_txt("BESTIARIO", Vector2(14, 18), Color(1, 0.82, 0.4), 9)
-	_txt("SCOPERTI %d / %d" % [found, E.size()], Vector2(0, 18), Color(0.75, 0.7, 0.85), 9, HORIZONTAL_ALIGNMENT_RIGHT, 228)
-	for i in E.size():
-		var cell := Rect2(14 + (i % 8) * 27, 34 + (i / 8) * 27, 25, 25)
+	_titolo("BESTIARIO", Rect2(8, 6, 220, 30), 24)
+	const COL := 7
+	const LATO := 30.0
+	var righe := 6
+	var prima := bestie_prima()
+	for i in range(prima * COL, mini(E.size(), (prima + righe) * COL)):
+		var cell := Rect2(16 + (i % COL) * (LATO + 1), 40 + (i / COL - prima) * (LATO + 1), LATO - 1, LATO - 1)
 		var sel: bool = i == main.beast_sel
-		draw_rect(cell, Color(0.10, 0.08, 0.14) if not sel else Color(0.28, 0.2, 0.1))
-		draw_rect(cell, GOLD if sel else GOLD_D, false, 1.0)
-		var st: Dictionary = Bestiary.stats(E[i][0])
-		if st.is_empty():
-			continue
-		var t: Texture2D = _ritratto_nemico(str(E[i][0]), str(st["spr"]), 23)
-		var k := minf(1.0, 23.0 / maxf(t.get_width(), t.get_height()))
-		var sz := Vector2(t.get_width(), t.get_height()) * k
-		draw_texture_rect(t, Rect2(cell.position + (cell.size - sz) / 2.0, sz), false,
-			Color.WHITE if book.has(E[i][0]) else Color(0, 0, 0, 0.85))
+		var noto: bool = book.has(E[i][0])
+		var capo: bool = str(E[i][0]).begins_with("boss_") or str(E[i][0]) == "vampire"
+		draw_rect(cell, Color(0.1, 0.075, 0.14) if noto else Color(0.05, 0.035, 0.08))
+		if noto:
+			draw_texture_rect(_retino(1), cell, true, Color(0.5, 0.2, 0.2, 0.4) if capo else Color(0.34, 0.28, 0.46, 0.4))
+		var t := _figura(E[i][0], 27)
+		if t != null:
+			draw_texture_rect(t, Rect2(cell.position + Vector2(1, 1), Vector2(27, 27)), false, Color.WHITE if noto else Color(0.09, 0.07, 0.13))
+		draw_rect(cell, (GOLD_D if noto else Color(0.16, 0.12, 0.2)) if not sel else GOLD_L, false, 1.0)
+		if sel:
+			draw_rect(cell.grow(1), GOLD, false, 1.0)
+	_txt("SCOPERTI %d / %d" % [found, E.size()], Vector2(16, 238), Color(0.62, 1.0, 0.86))
+	if (E.size() + COL - 1) / COL > righe:
+		_txt("^" if prima > 0 else "v", Vector2(16, 238), Color(0.7, 0.65, 0.78), 8, HORIZONTAL_ALIGNMENT_RIGHT, COL * (LATO + 1) - 2)
 	# scheda
 	var en: Array = E[main.beast_sel]
 	var known: bool = book.has(en[0])
-	var r := Rect2(244, 30, size.x - 256, size.y - 50)
-	_frame(r, true, 0.92)
+	var r := Rect2(242, 16, size.x - 256, size.y - 46)
+	_frame(r, true, 0.9)
+	var ni := Rect2(r.position.x + 9, r.position.y + 9, 100, 100)
+	_nicchia(ni, Color(0.5, 0.2, 0.18) if str(en[0]).begins_with("boss_") else Color(0.36, 0.3, 0.5))
+	var t2 := _figura(en[0], 96)
+	if t2 != null:
+		draw_texture_rect(t2, Rect2(ni.position + Vector2(2, 2), Vector2(96, 96)), false, Color.WHITE if known else Color(0.03, 0.02, 0.05))
+	var dx := ni.end.x + 9
+	var dw := r.end.x - dx - 8
 	var st2: Dictionary = Bestiary.stats(en[0])
-	if not st2.is_empty():
-		var t2: Texture2D = _ritratto_nemico(str(en[0]), str(st2["spr"]), 70)
-		var k2 := minf(3.0, 70.0 / maxf(t2.get_width(), t2.get_height()))
-		var sz2 := Vector2(t2.get_width(), t2.get_height()) * k2
-		draw_texture_rect(t2, Rect2(Vector2(r.position.x + r.size.x / 2.0 - sz2.x / 2.0, r.position.y + 8), sz2), false,
-			Color.WHITE if known else Color(0, 0, 0, 0.9))
-	var y := r.position.y + 80.0
-	_txt(str(en[1]) if known else "???", Vector2(r.position.x, y), Color(1, 0.86, 0.5), 9, HORIZONTAL_ALIGNMENT_CENTER, r.size.x)
-	y += 13.0
+	var ty := r.position.y + 20.0
+	for ln in _wrap(str(en[1]) if known else "???", 16):
+		_txt(ln, Vector2(dx, ty), Color(1, 0.86, 0.5))
+		ty += 11.0
 	if not known:
-		_txt("NON ANCORA INCONTRATO", Vector2(r.position.x, y), Color(0.6, 0.58, 0.7), 9, HORIZONTAL_ALIGNMENT_CENTER, r.size.x)
+		for ln in _wrap("NON ANCORA INCONTRATO", 16):
+			_txt(ln, Vector2(dx, ty + 4), Color(0.6, 0.58, 0.7))
+			ty += 10.0
+	else:
+		draw_rect(Rect2(dx, ty - 6, dw, 1), GOLD_D)
+		if not st2.is_empty():
+			var barre := [["VITA", clampf(log(maxf(float(st2["hp"]), 1.0)) / log(4000.0), 0.0, 1.0), Color(0.85, 0.25, 0.25), "%d" % int(st2["hp"])],
+				["DANNO", clampf(float(st2["dmg"]) / 45.0, 0.0, 1.0), Color(0.95, 0.62, 0.22), "%d" % int(st2["dmg"])],
+				["VELOCITA'", clampf(float(st2["spd"]) / 90.0, 0.0, 1.0), Color(0.4, 0.75, 1.0), ""]]
+			for b: Array in barre:
+				ty += 6.0
+				_txt(str(b[0]), Vector2(dx, ty), Color(0.72, 0.7, 0.84))
+				if str(b[3]) != "":
+					_txt(str(b[3]), Vector2(dx, ty), Color(0.95, 0.92, 0.8), 8, HORIZONTAL_ALIGNMENT_RIGHT, dw)
+				ty += 9.0
+				_tacche(dx, ty, b[1], b[2], int(dw / 5.0))
+				ty += 4.0
+		_txt("UCCISI %d" % int(book[en[0]]), Vector2(dx, r.position.y + 106), Color(0.62, 1.0, 0.86))
+	if not known:
+		_tasti([["FRECCE", "CROCE", "SCEGLI"], ["ESC", "B", "CHIUDI"]], size.y - 13)
 		return
+	var y := ni.end.y + 16.0
 	for ln in _wrap(str(en[2]), 34):
-		_txt(ln, Vector2(r.position.x + 8, y), Color(0.86, 0.84, 0.95))
-		y += 9.5
-	y += 4.0
-	_txt("DOVE: " + str(en[3]), Vector2(r.position.x + 8, y), Color(0.7, 0.85, 1.0))
-	y += 12.0
-	var lines := [
-		["VITA", "%d" % int(st2["hp"])], ["DANNO", "%d" % int(st2["dmg"])], ["VELOCITA'", Bestiary.speed_txt(float(st2["spd"]))],
-		["STILE", str(Bestiary.AI_TXT.get(str(st2["ai"]), ""))], ["ISTANTI", "%d" % int(st2["souls"])], ["UCCISI", "%d" % int(book[en[0]])]]
-	for ln2 in lines:
-		_txt(str(ln2[0]), Vector2(r.position.x + 8, y), Color(0.75, 0.7, 0.85))
-		_txt(str(ln2[1]), Vector2(r.position.x + 8, y), Color(0.95, 0.92, 0.8), 9, HORIZONTAL_ALIGNMENT_RIGHT, r.size.x - 16)
+		_txt(ln, Vector2(r.position.x + 9, y), Color(0.86, 0.84, 0.95))
 		y += 10.0
-	_txt(_k("FRECCE SCEGLI   B / ESC CHIUDI", "CROCE SCEGLI   B CHIUDI"), Vector2(0, size.y - 8), Color(0.6, 0.6, 0.72), 9, HORIZONTAL_ALIGNMENT_CENTER, size.x)
+	y += 4.0
+	_sezione("DOVE", r.position.x + 9, y, r.size.x - 18)
+	for ln in _wrap(str(en[3]), 34):
+		y += 10.0
+		_txt(ln, Vector2(r.position.x + 9, y), Color(0.7, 0.85, 1.0))
+	if not st2.is_empty():
+		y += 14.0
+		_sezione("COME COMBATTE", r.position.x + 9, y, r.size.x - 18)
+		_txt(str(Bestiary.AI_TXT.get(str(st2["ai"]), "")), Vector2(r.position.x + 9, y + 10), Color(1.0, 0.75, 0.6))
+		_txt("%d ISTANTI" % int(st2["souls"]), Vector2(r.position.x, y + 10), Color(0.62, 1.0, 0.86), 8, HORIZONTAL_ALIGNMENT_RIGHT, r.size.x - 9)
+	_tasti([["FRECCE", "CROCE", "SCEGLI"], ["ESC", "B", "CHIUDI"]], size.y - 13)
+
+
+## prima riga visibile del bestiario (sette schede per riga, sei righe)
+func bestie_prima() -> int:
+	return clampi(int(main.beast_sel) / 7 - 4, 0, maxi(0, (Bestiary.ENTRIES.size() + 6) / 7 - 6))
+
+
+## la figura di una scheda: il ritratto del modello di adesso
+func _figura(kind: String, px: int) -> Texture2D:
+	var st: Dictionary = Bestiary.stats(kind)
+	var t := Disegni.ritratto(str(Bestiary.FIGURE.get(kind, Disegni.scena_nemico(kind))), px)
+	if t != null or st.is_empty():
+		return t
+	return _ui_tex(str(st["spr"]))
 
 
 ## MAPPA: solo le zone gia' esplorate; intera oppure ingrandita attorno al giocatore (si scorre col movimento)
@@ -1026,9 +1301,9 @@ func _map() -> void:
 	draw_rect(Rect2(Vector2.ZERO, size), Color(0.02, 0.01, 0.04, 0.95))
 	var W: int = Game.MW
 	var H: int = Game.MH
-	var box := Rect2(14, 24, size.x - 28, size.y - 50)
+	var box := Rect2(14, 30, size.x - 28, size.y - 56)
 	var title := "MAPPA DEL MONDO" if main.area == "world" else (str(main.dun["n"]) if main.dun.has("n") else "MAPPA")
-	_txt(title, Vector2(0, 16), Color(1, 0.82, 0.4), 9, HORIZONTAL_ALIGNMENT_CENTER, size.x)
+	_titolo(title, Rect2(0, 0, size.x, size.y), 19)
 	var pc: Vector2 = main.player.position / Game.TS
 	var fit := minf(box.size.x / W, box.size.y / H)
 	var sc := fit
@@ -1110,7 +1385,7 @@ func _map() -> void:
 		draw_rect(Rect2(lx, ly - 6, 5, 5), v[1])
 		_txt(str(v[0]), Vector2(lx + 8, ly), Color(0.85, 0.8, 0.7))
 		lx += 8.0 + font.get_string_size(Loc.t(str(v[0])).to_upper(), HORIZONTAL_ALIGNMENT_LEFT, -1, _fs(8)).x + 5.0
-	_txt(_k("E INGRANDISCI   WASD SCORRI   M CHIUDI", "A INGRANDISCI   STICK SCORRI   B CHIUDI"), Vector2(0, ly), Color(0.65, 0.65, 0.75), 9, HORIZONTAL_ALIGNMENT_RIGHT, size.x - 14)
+	_tasti([["E", "A", "RIDUCI" if main.map_zoom == 1 else "INGRANDISCI"], ["WASD", "STICK", "SCORRI"], ["M", "B", "CHIUDI"]], ly, lx, size.x - lx - 4.0)
 
 
 ## scritta accanto a un segno della mappa: a destra, oppure a sinistra se uscirebbe dal riquadro
@@ -1124,18 +1399,20 @@ func _map_label(t: String, at: Vector2, col: Color, box: Rect2) -> void:
 
 
 func _travel() -> void:
-	draw_rect(Rect2(Vector2.ZERO, size), Color(0, 0, 0, 0.72))
-	var r := Rect2(size.x / 2 - 150, 24, 300, 222)
+	_velo()
+	var r := Rect2(size.x / 2 - 160, 18, 320, 234)
 	_panel(r)
-	_txt("VIAGGIO RAPIDO", Vector2(r.position.x, r.position.y + 28), Color(1, 0.82, 0.4), 18, HORIZONTAL_ALIGNMENT_CENTER, r.size.x)
+	_titolo("VIAGGIO RAPIDO", r, 26)
 	var n: int = main.travel_list.size()
-	var first := clampi(main.travel_sel - 6, 0, maxi(0, n - 12))
-	for k in range(first, mini(n, first + 12)):
-		var y := r.position.y + 54.0 + (k - first) * 12.0
+	var first := clampi(main.travel_sel - 5, 0, maxi(0, n - 11))
+	for k in range(first, mini(n, first + 11)):
+		var y := r.position.y + 50.0 + (k - first) * 15.0
 		var sel: bool = k == main.travel_sel
-		_txt(("> " if sel else "  ") + main.travel_label(main.travel_list[k]), Vector2(r.position.x + 18, y),
-			Color(1, 0.92, 0.5) if sel else Color(0.78, 0.74, 0.88))
-	_txt(_k("SU/GIU scegli  INVIO viaggia  ESC indietro", "SU/GIU scegli  A viaggia  B indietro"), Vector2(r.position.x, r.end.y - 10), Color(0.65, 0.65, 0.75), 9, HORIZONTAL_ALIGNMENT_CENTER, r.size.x)
+		if sel:
+			_scelta(Rect2(r.position.x + 12, y - 10, r.size.x - 24, 13))
+		_rombo(r.position.x + 22, y - 4, Color(1.0, 0.6, 0.25) if sel else GOLD_D)
+		_txt(main.travel_label(main.travel_list[k]), Vector2(r.position.x + 32, y), Color(1, 0.92, 0.6) if sel else Color(0.78, 0.74, 0.88))
+	_tasti([["SU/GIU", "SU/GIU", "SCEGLI"], ["INVIO", "A", "VIAGGIA"], ["ESC", "B", "INDIETRO"]], r.end.y - 8, r.position.x, r.size.x)
 
 
 ## la scritta del gioco, a pixel e sfumata (tools/trailer/logo.py), centrata con l'alto in "y"
@@ -1150,23 +1427,44 @@ func _logo(y: float) -> void:
 
 func _title() -> void:
 	draw_rect(Rect2(Vector2.ZERO, size), Color(0.02, 0.0, 0.04, 1.0))
-	_logo(56.0)
-	_txt("...a proposito di un ufo e uno stregone", Vector2(0, 122), Color(0.7, 0.68, 0.8), 9, HORIZONTAL_ALIGNMENT_CENTER, size.x)      # sottotitolo provvisorio
+	for i in 3:
+		draw_texture_rect(_retino(2 - i), Rect2(0, size.y - 66 + i * 22, size.x, 22), true, Color(0.2, 0.07, 0.2, 0.5))
+	_logo(50.0)
+	_txt("...a proposito di un ufo e uno stregone", Vector2(0, 116), Color(0.7, 0.68, 0.8), 9, HORIZONTAL_ALIGNMENT_CENTER, size.x)      # sottotitolo provvisorio
 	var opts: Array = main.title_options()
 	for i in opts.size():
 		var sel: bool = i == main.title_sel
-		_txt(("> " if sel else "  ") + opts[i], Vector2(0, 144 + i * 16), Color(1, 0.92, 0.5) if sel else Color(0.72, 0.7, 0.82), 9, HORIZONTAL_ALIGNMENT_CENTER, size.x)
+		var y := 142.0 + i * 16
+		if sel:
+			_voce_centrata(str(opts[i]), y)
+		else:
+			_txt(str(opts[i]), Vector2(0, y), Color(0.72, 0.7, 0.82), 9, HORIZONTAL_ALIGNMENT_CENTER, size.x)
 	var s: Dictionary = main.title_save
 	if main.run_mode:
 		var bt := int(main.meta["best"])
 		_txt("Ceneri %d     Partite %d     Record %d:%02d" % [int(main.meta["ceneri"]), int(main.meta["runs"]), bt / 60, bt % 60],
-			Vector2(0, 204), Color(0.64, 0.62, 0.76), 9, HORIZONTAL_ALIGNMENT_CENTER, size.x)
+			Vector2(0, 222), Color(0.64, 0.62, 0.76), 9, HORIZONTAL_ALIGNMENT_CENTER, size.x)
 	elif not s.is_empty():
 		var pd: Dictionary = s["player"]
 		_txt("Livello %d   Ciclo %d   Diari %d" % [int(pd["lv"]), int(s.get("cycle", 0)) + 1, int(s.get("pages", 0))],
-			Vector2(0, 204), Color(0.64, 0.62, 0.76), 9, HORIZONTAL_ALIGNMENT_CENTER, size.x)
-	_txt("F11  Schermo intero", Vector2(0, 236), Color(0.55, 0.55, 0.65), 9, HORIZONTAL_ALIGNMENT_CENTER, size.x)
-	_txt(_k("SU/GIU scegli    INVIO conferma", "SU/GIU scegli    A conferma"), Vector2(0, 252), Color(0.55, 0.55, 0.65), 9, HORIZONTAL_ALIGNMENT_CENTER, size.x)
+			Vector2(0, 222), Color(0.62, 1.0, 0.86), 9, HORIZONTAL_ALIGNMENT_CENTER, size.x)
+	_tasti([["SU/GIU", "SU/GIU", "SCEGLI"], ["INVIO", "A", "CONFERMA"], ["F11", "", "SCHERMO INTERO"]], 255)
+
+
+## voce scelta in mezzo allo schermo, fra due rombi
+func _voce_centrata(s: String, y: float) -> void:
+	var t := Loc.t(s).to_upper()
+	_gia[t] = true
+	var tw := font.get_string_size(t, HORIZONTAL_ALIGNMENT_LEFT, -1, 9).x
+	var c := roundf(size.x * 0.5)
+	var l := roundf(tw * 0.5) + 26.0
+	for lato in [0, 1]:
+		var a := c - l if lato == 0 else c + tw * 0.5 + 4.0
+		draw_texture_rect(_retino(0), Rect2(roundf(a), y - 10, 22, 13), true, Color(0.42, 0.25, 0.07, 0.9))
+	draw_rect(Rect2(c - roundf(tw * 0.5) - 4, y - 10, tw + 8, 13), Color(0.42, 0.25, 0.07, 0.9))
+	_rombo(c - l - 4, y - 4, GOLD_L)
+	_rombo(c + l + 4, y - 4, GOLD_L)
+	_txt(t, Vector2(0, y), Color(1, 0.92, 0.6), 9, HORIZONTAL_ALIGNMENT_CENTER, size.x)
 
 
 func _spirit_row(p: Player) -> void:
@@ -1180,27 +1478,37 @@ func _spirit_row(p: Player) -> void:
 
 
 func _craft(p: Player) -> void:
-	draw_rect(Rect2(Vector2.ZERO, size), Color(0, 0, 0, 0.74))
-	var r := Rect2(size.x / 2 - 170, 14, 340, 246)
+	_velo()
+	var r := Rect2(size.x / 2 - 200, 8, 400, 254)
 	_panel(r)
-	_txt("FORGIA", Vector2(r.position.x, r.position.y + 20), Color(1, 0.78, 0.38), 12, HORIZONTAL_ALIGNMENT_CENTER, r.size.x)
+	_titolo("FORGIA", r, 23)
 	var x := r.position.x + 14
-	var mx := x
-	for mid in main.MAT_ORDER:
-		draw_texture(Game.tex("mat_" + str(mid)) if mid in ["pelle", "carne", "osso"] else Game.tex("res_" + str(mid)), Vector2(mx, r.position.y + 26), Color.WHITE)
-		_txt("%d" % int(p.mats.get(mid, 0)), Vector2(mx + 13, r.position.y + 38), Color(0.9, 0.95, 0.8))
-		mx += 46.0
-	# schede
-	var ty := r.position.y + 66.0
+	# materiali: una casella per tipo, spenta se non se ne hanno
+	for i in main.MAT_ORDER.size():
+		var mid := str(main.MAT_ORDER[i])
+		var n := int(p.mats.get(mid, 0))
+		var q := Rect2(x + i * 53.5, r.position.y + 32, 50, 15)
+		draw_rect(q, Color(0.1, 0.075, 0.15, 0.9))
+		draw_rect(q, GOLD_D if n > 0 else Color(0.16, 0.12, 0.2), false, 1.0)
+		draw_texture_rect(_mat_tex(mid), Rect2(q.position + Vector2(3, 1), Vector2(12, 12)), false, Color.WHITE if n > 0 else Color(1, 1, 1, 0.25))
+		_txt("%d" % n, Vector2(q.position.x, q.position.y + 11), Color(0.92, 0.96, 0.82) if n > 0 else Color(0.42, 0.4, 0.5), 8, HORIZONTAL_ALIGNMENT_RIGHT, 45)
+	# schede; il rombo verde segna quelle in cui si puo' creare qualcosa subito
+	var pronte: Dictionary = Consigli.ricette(main)
+	var ty := r.position.y + 63.0
+	var tw := (r.size.x - 28.0) / Forge.TABS.size()
 	for i in Forge.TABS.size():
 		var on: bool = i == main.craft_tab
-		var tx := r.position.x + 14 + i * 62.0
+		var q := Rect2(x + i * tw, ty - 10, tw - 2, 14)
+		draw_rect(q, Color(0.42, 0.25, 0.07, 0.95 if main.craft_row == 0 else 0.6) if on else Color(0.1, 0.075, 0.15, 0.8))
 		if on:
-			draw_rect(Rect2(tx - 2, ty - 10, 60, 13), Color(0.35, 0.22, 0.08, 0.9 if main.craft_row == 0 else 0.55))
-		var fl := _fit("UPGRADE" if (Forge.TABS[i] == "MODIFICA" and Loc.language() == Loc.EN) else str(Forge.TABS[i]), 58.0)
+			draw_rect(Rect2(q.position, Vector2(q.size.x, 1)), GOLD_L)
+		var fl := _fit("UPGRADE" if (Forge.TABS[i] == "MODIFICA" and Loc.language() == Loc.EN) else str(Forge.TABS[i]), tw - 14.0)
 		_gia[fl] = true
-		_txt(fl, Vector2(tx, ty), GOLD_L if on else Color(0.6, 0.58, 0.7), 8, HORIZONTAL_ALIGNMENT_CENTER, 56)
-	draw_rect(Rect2(x, ty + 5, r.size.x - 28, 1), GOLD_D)
+		_txt(fl, Vector2(q.position.x, ty), GOLD_L if on else Color(0.66, 0.64, 0.76), 8, HORIZONTAL_ALIGNMENT_CENTER, q.size.x)
+		var tipo: String = {0: "arma", 2: "armatura", 4: "crono"}.get(i, "")
+		if tipo != "" and pronte.has(tipo):
+			_rombo(q.end.x - 5, q.position.y + 5, Color(0.5, 1.0, 0.6))
+	draw_rect(Rect2(x, ty + 4, r.size.x - 30, 1), GOLD)
 	# scelte (sinistra)
 	var sl: Array = Forge.slots(main.craft_tab)
 	var ids: Array = main.craft_ids()
@@ -1211,56 +1519,82 @@ func _craft(p: Player) -> void:
 		var vi: int = clampi(int(main.craft_vals[main.craft_tab][i]), 0, opts.size() - 1)
 		var dim: bool = main.craft_tab == 1 and i == 1 and str(ids[0]) != "infondi"
 		if sel:
-			draw_rect(Rect2(x - 3, y - 9, 168, 12), Color(0.3, 0.2, 0.08, 0.8))
-		_txt(str(sl[i][0]), Vector2(x, y), Color(0.7, 0.68, 0.82) if not dim else Color(0.4, 0.4, 0.48))
+			_scelta(Rect2(x - 4, y - 10, 192, 14))
+		_txt(str(sl[i][0]), Vector2(x + 2, y), Color(0.72, 0.7, 0.84) if not dim else Color(0.4, 0.4, 0.48))
 		var val := str(opts[vi][1])
-		_txt(("< %s >" % val) if sel else val, Vector2(x + 66, y), (Color(1, 0.92, 0.5) if sel else Color(0.92, 0.9, 1.0)) if not dim else Color(0.4, 0.4, 0.48), 8, HORIZONTAL_ALIGNMENT_CENTER, 100)
-		y += 14.0
+		_txt(("< %s >" % val) if sel else val, Vector2(x + 82, y), (Color(1, 0.92, 0.5) if sel else Color(0.92, 0.9, 1.0)) if not dim else Color(0.4, 0.4, 0.48), 8, HORIZONTAL_ALIGNMENT_CENTER, 104)
+		y += 15.0
 	var pv: Dictionary = main.craft_preview()
 	var cost: Dictionary = pv["cost"]
-	var ok: bool = main.craft_afford(cost) and str(pv.get("err", "")) == ""
+	var bloccata: bool = str(pv.get("err", "")) != ""
+	var ok: bool = main.craft_afford(cost) and not bloccata
 	var csel: bool = main.craft_row == sl.size() + 1
-	y += 4.0
-	_frame(Rect2(x, y - 9, 162, 14), csel, 0.9)
-	_txt("CREA" if ok else "CREA (MANCANO MATERIALI)", Vector2(x, y + 1), (Color(1, 0.92, 0.5) if ok else Color(0.8, 0.45, 0.45)) if csel else (Color(0.85, 0.85, 0.95) if ok else Color(0.6, 0.4, 0.4)), 8, HORIZONTAL_ALIGNMENT_CENTER, 162)
+	y += 2.0
+	var bt := Rect2(x - 2, y - 9, 188, 17)
+	if ok:
+		draw_rect(bt, Color(0.12, 0.34, 0.16, 0.95) if csel else Color(0.09, 0.2, 0.12, 0.9))
+	_frame(bt, csel, 0.0 if ok else 0.9)
+	_txt("CREA" if ok else ("NON ANCORA POSSIBILE" if bloccata else "MANCANO MATERIALI"), Vector2(bt.position.x, y + 3),
+		(Color(0.8, 1.0, 0.7) if csel else Color(0.62, 0.9, 0.62)) if ok else (Color(0.95, 0.5, 0.45) if csel else Color(0.62, 0.42, 0.45)), 8, HORIZONTAL_ALIGNMENT_CENTER, bt.size.x)
 	# costo
-	y += 20.0
-	_txt("COSTO", Vector2(x, y), GOLD_L)
-	y += 10.0
+	y += 23.0
+	_sezione("COSTO", x, y, 184)
+	y += 6.0
 	var col := 0
 	for k in cost:
 		var have := int(p.mats.get(k, 0))
 		var need := int(cost[k])
-		_txt("%d %s" % [need, str(main.MAT_NAMES[k])], Vector2(x + col * 82, y), Color(0.75, 0.9, 0.7) if have >= need else Color(0.9, 0.45, 0.45))
+		var basta := have >= need
+		draw_texture_rect(_mat_tex(str(k)) if str(k) in main.MAT_ORDER else Game.tex("ch_" + str(k)), Rect2(x + col * 94, y, 11, 11), false, Color.WHITE if basta else Color(1, 0.6, 0.6, 0.8))
+		_txt("%d %s" % [need, str(main.MAT_NAMES[k])], Vector2(x + 14 + col * 94, y + 9), Color(0.75, 0.95, 0.7) if basta else Color(0.95, 0.45, 0.45))
 		col += 1
 		if col == 2:
 			col = 0
-			y += 10.0
+			y += 12.0
 	if cost.is_empty():
-		_txt("NESSUNO", Vector2(x, y), Color(0.6, 0.6, 0.7))
+		_txt("NESSUNO", Vector2(x, y + 9), Color(0.6, 0.6, 0.7))
 	# anteprima (destra)
-	var rx := r.position.x + 188
-	var ry := r.position.y + 82.0
-	draw_rect(Rect2(rx - 8, ry - 10, 1, 160), GOLD_D)
+	var pr := Rect2(r.position.x + 210, r.position.y + 72, 178, r.size.y - 94)
+	_frame(pr, true, 0.85)
+	var ry := pr.position.y + 15.0
+	var ic: Variant = _forgia_icona(pv.get("item", {}))
+	if ic != null:
+		var ni := Rect2(pr.end.x - 33, pr.position.y + 7, 26, 26)
+		_nicchia(ni, Color(0.55, 0.33, 0.16))
+		draw_texture_rect(ic[0], Rect2(ni.position + Vector2(1, 1), Vector2(24, 24)), false, ic[1])
 	var lines: Array = pv["lines"]
 	for li in lines.size():
-		for ln in _wrap(str(lines[li]), 24):
-			if ry > r.end.y - 22:
+		for ln in _wrap(str(lines[li]), 22 if ry < pr.position.y + 36 else 27):
+			if ry > pr.end.y - 6:
 				break
-			_txt(ln, Vector2(rx, ry), GOLD_L if li == 0 else Color(0.86, 0.86, 0.96))
+			_txt(ln, Vector2(pr.position.x + 9, ry), GOLD_L if li == 0 else Color(0.86, 0.86, 0.96))
 			ry += 10.0
-	if str(pv.get("err", "")) != "":
+	if bloccata:
 		ry += 4.0
-		for ln in _wrap(str(pv["err"]), 24):      # a capo come l'anteprima: da una riga sola usciva dal pannello
-			_txt(ln, Vector2(rx, ry), Color(0.9, 0.45, 0.45))
+		for ln in _wrap(str(pv["err"]), 27):      # a capo come l'anteprima: da una riga sola usciva dal pannello
+			_txt(ln, Vector2(pr.position.x + 9, ry), Color(0.95, 0.5, 0.45))
 			ry += 10.0
-	if main.craft_tab == 2 and p.armor.size() > 0:
-		ry += 6.0
-		_txt("INDOSSATI: %d / 3" % p.armor.size(), Vector2(rx, ry), Color(0.6, 0.8, 1.0))
-	_txt(_k("Q/E SCHEDA  SU/GIU RIGA  SIN/DES SCEGLI  INVIO CREA", "LB/RB SCHEDA  SU/GIU  SIN/DES  A CREA  B ESCI"), Vector2(r.position.x, r.end.y - 6), Color(0.6, 0.58, 0.72), 8, HORIZONTAL_ALIGNMENT_CENTER, r.size.x)
+	if main.craft_tab == 2:
+		_txt("INDOSSATI: %d / 3" % p.armor.size(), Vector2(pr.position.x + 9, pr.end.y - 7), Color(0.6, 0.8, 1.0))
+	_tasti([["Q/E", "LB/RB", "SCHEDA"], ["SU/GIU", "SU/GIU", "RIGA"], ["SIN/DES", "SX/DX", "SCEGLI"], ["INVIO", "A", "CREA"], ["ESC", "B", "ESCI"]], r.end.y - 8, r.position.x, r.size.x)
 
 
-# ---------------------------------------------------------------- borsa ed equipaggiamento
+## [figura, tinta] di cio' che si sta per creare, o null
+func _forgia_icona(it) -> Variant:
+	if not it is Dictionary or (it as Dictionary).is_empty():
+		return null
+	match int(main.craft_tab):
+		0, 1:
+			return [Game.tex(Rpg.wicon(it)), Color.WHITE]
+		2:
+			return [Game.tex("ai_" + str(it["slot"])), ARM_COL.get(str(it.get("m", "pelle")), Color.WHITE)]
+		4:
+			var id := str(main.craft_ids()[0])
+			return [Game.tex("ch_" + id), Color.WHITE] if id != "" else null
+	var base := str((it.get("fx", {}) as Dictionary).get("base", ""))
+	return [Game.tex("flask"), {"heal": BREW_COL["erba"], "mana": BREW_COL["fungo"]}.get(base, BREW_COL["carne"])]
+
+
 const ARM_COL := {"pelle": Color(0.78, 0.56, 0.36), "osso": Color(0.92, 0.9, 0.78), "minerale": Color(0.72, 0.78, 0.9), "legna": Color(0.62, 0.44, 0.28)}
 const BREW_COL := {"erba": Color(0.5, 1.0, 0.55), "carne": Color(1.0, 0.45, 0.45), "fungo": Color(0.6, 0.6, 1.2), "osso": Color(1.0, 0.95, 0.8)}
 const QCOL := [Color(0.78, 0.78, 0.84), Color(0.78, 0.78, 0.84), Color(0.4, 0.65, 1.0), Color(0.4, 0.65, 1.0), Color(0.75, 0.45, 1.0), Color(1.0, 0.75, 0.25)]
@@ -1356,7 +1690,8 @@ func _inv(p: Player) -> void:
 	var sl: Array = L["slots"]
 	var s0: bool = main.inv_side == 0
 	# ---- personaggio
-	_txt("EQUIPAGGIAMENTO", Vector2(lx, 18), GOLD_L)
+	_sezione("EQUIPAGGIAMENTO", lx, 19, 154)
+	_nicchia(Rect2(lx + 34, 25, 80, 80), Color(0.3, 0.3, 0.52))
 	var cx := lx + 74.0
 	var td_hero: Texture2D = Disegni.ritratto_giocatore(str(p.cls), str(p.weapon()["f"]), 80)   # disegnato, con l'arma in mano
 	if td_hero == null:
@@ -1374,10 +1709,10 @@ func _inv(p: Player) -> void:
 		_slot(sl[i], labels[i], main.inv_slot_entry(i), s0 and main.inv_slot == i)
 	_txt("1" if p.wcur != 0 else ">", Vector2(lx - 4, 54), Color(0.6, 0.58, 0.7) if p.wcur != 0 else GOLD_L)
 	_txt("2" if p.wcur != 1 else ">", Vector2(lx - 4, 82), Color(0.6, 0.58, 0.7) if p.wcur != 1 else GOLD_L)
-	_txt("CINTURA  (Z / X)", Vector2(lx, 119), Color(0.7, 0.68, 0.82))
-	_txt("RELIQUIE  (MAX 3)", Vector2(lx, 215), Color(0.7, 0.68, 0.82))
+	_sezione("CINTURA  (Z / X)", lx, 119, 154)
+	_sezione("RELIQUIE  (MAX 3)", lx, 215, 154)
 	var sy := 160.0
-	draw_rect(Rect2(lx, sy - 6, 150, 1), GOLD_D)
+	draw_rect(Rect2(lx, sy - 7, 154, 1), GOLD_D)
 	var stats: Array = [["VITA", "%d" % int(p.max_hp)], ["STAMINA", "%d" % int(p.max_st)], ["MANA", "%d" % int(p.max_mana)],
 		["DIFESA", "%d%%" % int(round(p.arm("df") * 100.0))], ["DANNO", "%.1f" % p.dmg()], ["CRITICO", "%.0f%%" % (p.crit * 100.0)],
 		["VELOCITA'", "%+d%%" % int(round(p.arm("mv") * 100.0))], ["SPINE", "%d%%" % int(round(p.arm("th") * 100.0))]]
@@ -1391,8 +1726,9 @@ func _inv(p: Player) -> void:
 	for i in main.INV_TABS.size():
 		var tr: Rect2 = L["tabs"][i]
 		var on: bool = i == main.inv_tab
+		draw_rect(tr, Color(0.42, 0.25, 0.07, 0.95) if on else Color(0.1, 0.075, 0.15, 0.8))
 		if on:
-			draw_rect(tr, Color(0.35, 0.22, 0.08, 0.9))
+			draw_rect(Rect2(tr.position, Vector2(tr.size.x, 1)), GOLD_L)
 		var tl := _fit(str(main.INV_TABS[i]), tr.size.x - 1.0)
 		_gia[tl] = true
 		_txt(tl, Vector2(tr.position.x, tr.position.y + 9), GOLD_L if on else Color(0.6, 0.58, 0.7), 8, HORIZONTAL_ALIGNMENT_CENTER, tr.size.x)
@@ -1404,6 +1740,7 @@ func _inv(p: Player) -> void:
 		draw_rect(cr, Color(0.25, 0.19, 0.3, 0.8), false, 1.0)
 		if li < lst.size():
 			var e: Dictionary = lst[li]
+			draw_texture_rect(_retino(1), cr.grow(-1), true, Color(_rcol(e), 0.16))
 			draw_rect(Rect2(cr.position.x, cr.end.y - 2, cr.size.x, 2), _rcol(e) * Color(1, 1, 1, 0.7))
 			_icon(e, Rect2(cr.position + Vector2(2.5, 2), Vector2(16, 16)), 0.55 if str(e["k"]) == "m" else 1.0)
 			if e.has("n") and int(e["n"]) > 1:
@@ -1422,13 +1759,13 @@ func _inv(p: Player) -> void:
 	var sel = main.inv_selected()
 	if sel != null:
 		_detail(p, sel, dr)
-	var hint := "INVIO EQUIPAGGIA" if not s0 else "INVIO TOGLI"
-	_txt(_k(hint + "  X SMONTA  G GETTA  Q/E SCHEDA  TAB LATO  I CHIUDI",
-		"A EQUIPAGGIA  X SMONTA  Y GETTA  LB/RB SCHEDA  B CHIUDI"), Vector2(r.position.x, r.end.y - 5), Color(0.62, 0.6, 0.74), 8, HORIZONTAL_ALIGNMENT_CENTER, r.size.x)
+	_tasti([["INVIO", "A", "EQUIPAGGIA" if not s0 else "TOGLI"], ["X", "X", "SMONTA"], ["G", "Y", "GETTA"], ["Q/E", "LB/RB", "SCHEDA"], ["TAB", "", "LATO"], ["I", "B", "CHIUDI"]],
+		r.end.y - 5, r.position.x, r.size.x)
 
 
 func _detail(p: Player, e: Dictionary, dr: Rect2) -> void:
-	_icon(e, Rect2(dr.position + Vector2(6, 6), Vector2(16, 16)))
+	_nicchia(Rect2(dr.position + Vector2(6, 6), Vector2(18, 18)), Color(_rcol(e), 1.0).darkened(0.5))
+	_icon(e, Rect2(dr.position + Vector2(7, 7), Vector2(16, 16)))
 	var lines: Array = []
 	var title := ""
 	var sub := ""
@@ -1537,9 +1874,10 @@ func _dialog() -> void:
 	var h := maxf(96.0, 32.0 + lines.size() * 10.0 + 10.0 + righe.size() * 11.0)
 	var r := Rect2(20, 254.0 - h, size.x - 40, h)
 	_frame(r, true, 0.97)
-	_txt(str(d["head"]), Vector2(r.position.x + 12, r.position.y + 15), Color(1, 0.82, 0.4))
-	_txt(_k("INVIO CONFERMA  ESC CHIUDI", "A CONFERMA  B CHIUDI"), Vector2(r.end.x - 158, r.position.y + 15), Color(0.55, 0.55, 0.68))
-	draw_rect(Rect2(r.position.x + 10, r.position.y + 19, r.size.x - 20, 1), GOLD_D)
+	_rombo(r.position.x + 14, r.position.y + 11, GOLD_L)
+	_txt(str(d["head"]), Vector2(r.position.x + 22, r.position.y + 15), Color(1, 0.82, 0.4))
+	_tasti([["INVIO", "A", "CONFERMA"], ["ESC", "B", "CHIUDI"]], r.position.y + 15, r.end.x - 172, 166)
+	draw_rect(Rect2(r.position.x + 10, r.position.y + 20, r.size.x - 20, 1), GOLD_D)
 	var ly := r.position.y + 32.0
 	for ln in lines:
 		_txt(ln, Vector2(r.position.x + 12, ly), Color(0.9, 0.88, 0.98))
@@ -1548,7 +1886,9 @@ func _dialog() -> void:
 	for riga: Array in righe:
 		for o: Array in riga:
 			var sel: bool = int(o[0]) == int(d["sel"])
-			var otxt := ("> " if sel else "  ") + Loc.t(str(opts[int(o[0])]))
+			var otxt := "  " + Loc.t(str(opts[int(o[0])]))
+			if sel:
+				_scelta(Rect2(r.position.x + 12.0 + float(o[1]), oy - 9, float(o[2]) - 2, 11))
 			_gia[otxt] = true
 			_txt(otxt, Vector2(r.position.x + 12.0 + float(o[1]), oy), Color(1, 0.92, 0.5) if sel else Color(0.65, 0.63, 0.78))
 		oy += 11.0
@@ -1732,7 +2072,7 @@ func _equip_panel(p: Player) -> void:
 
 func _class_select() -> void:
 	draw_rect(Rect2(Vector2.ZERO, size), Color(0.02, 0.0, 0.04, 1.0))
-	_txt("SCEGLI LA TUA CLASSE", Vector2(0, 26), Color(1, 0.78, 0.3), 18, HORIZONTAL_ALIGNMENT_CENTER, size.x)
+	_titolo("SCEGLI LA TUA CLASSE", Rect2(0, 0, size.x, 30), 25)
 	for i in 4:
 		var id: String = main.class_ids[i]
 		var c: Dictionary = Rpg.CLASSES[id]
@@ -1740,8 +2080,9 @@ func _class_select() -> void:
 		var sel: bool = i == main.class_sel
 		_frame(r, sel, 0.97 if sel else 0.85)
 		var t: Texture2D = Disegni.ritratto_giocatore(id, str(c["weapon"]), 60)
+		_nicchia(Rect2(r.position.x + 8, r.position.y + 6, r.size.x - 16, 50), Color(0.5, 0.33, 0.2) if sel else Color(0.24, 0.2, 0.32))
 		if t != null:
-			draw_texture_rect(t, Rect2(r.position.x + 25, r.position.y + 2, 60, 60), false)
+			draw_texture_rect(t, Rect2(r.position.x + 25, r.position.y, 60, 60), false)
 		else:
 			draw_texture_rect(_ui_tex(str(c["spr"])), Rect2(r.position.x + 35, r.position.y + 10, 40, 40), false)
 		_txt(c["n"], Vector2(r.position.x, r.position.y + 66), Color(1, 0.92, 0.6) if sel else Color(0.72, 0.7, 0.82), 9, HORIZONTAL_ALIGNMENT_CENTER, r.size.x)
@@ -1761,38 +2102,59 @@ func _class_select() -> void:
 			for ln in _wrap("%d: %s" % [k + 1, Rpg.SPELLS[c["spells"][k]]["n"]], 16):
 				_txt(ln, Vector2(lx, sy), Color(0.62, 0.86, 1.0))
 				sy += 9.0
-	_txt(_k("SINISTRA/DESTRA scegli    INVIO conferma", "SINISTRA/DESTRA scegli    A conferma"), Vector2(0, 268), Color(0.55, 0.55, 0.65), 9, HORIZONTAL_ALIGNMENT_CENTER, size.x)
+	_tasti([["SIN/DES", "SX/DX", "SCEGLI"], ["INVIO", "A", "CONFERMA"]], 266)
 
 
 func _pause() -> void:
-	draw_rect(Rect2(Vector2.ZERO, size), Color(0, 0, 0, 0.62))
-	var r := Rect2(size.x / 2 - 100, 52, 200, 178)
+	_velo(0.72)
+	var r := Rect2(size.x / 2 - 165, 24, 330, 206)
 	_panel(r)
-	_txt("PAUSA", Vector2(r.position.x, r.position.y + 30), Color(1, 0.8, 0.4), 18, HORIZONTAL_ALIGNMENT_CENTER, r.size.x)
+	_titolo("PAUSA", r, 26)
 	var items := ["RIPRENDI", "MAPPA", "MISSIONI E DIARIO", "BESTIARIO", "IMPOSTAZIONI", "CONTROLLI", "TORNA AL TITOLO", "ESCI DAL GIOCO"]
 	for i in items.size():
 		var sel: bool = i == main.pause_sel
-		_txt(("> " if sel else "  ") + items[i], Vector2(r.position.x + 28, r.position.y + 54 + i * 14),
-			Color(1, 0.92, 0.5) if sel else Color(0.78, 0.76, 0.88))
-	_txt(_k("SU/GIU  INVIO  ESC", "SU/GIU  A  B"), Vector2(r.position.x, r.end.y - 10), Color(0.6, 0.6, 0.72), 9, HORIZONTAL_ALIGNMENT_CENTER, r.size.x)
-	if main.player != null:
-		_relic_row(main.player, size.y - 48.0, true)
-		var x := 6.0
+		var y := r.position.y + 48 + i * 17.0
+		if sel:
+			_scelta(Rect2(r.position.x + 12, y - 11, 182, 15))
+		_txt(items[i], Vector2(r.position.x + 24, y), Color(1, 0.92, 0.6) if sel else Color(0.78, 0.76, 0.88))
+	var p: Player = main.player
+	if p != null:
+		var ni := Rect2(r.end.x - 118, r.position.y + 38, 104, 88)
+		_nicchia(ni, Color(0.3, 0.3, 0.52))
+		var t := Disegni.ritratto_giocatore(str(p.cls), str(p.weapon()["f"]), 84)
+		if t != null:
+			draw_texture_rect(t, Rect2(ni.position + Vector2(10, 2), Vector2(84, 84)), false)
+		var iy := ni.end.y + 13
+		_txt("LIVELLO %d" % p.lv, Vector2(ni.position.x, iy), GOLD_L)
+		draw_texture(Game.tex("soul"), Vector2(ni.position.x, iy + 5))
+		_txt("%d" % p.souls, Vector2(ni.position.x + 14, iy + 14), Color(0.62, 1.0, 0.86))
+		var wn := _fit(Rpg.wname(p.weapon()), ni.size.x)
+		_gia[wn] = true
+		_txt(wn, Vector2(ni.position.x, iy + 27), Rpg.RARITY[int(p.weapon()["r"])]["c"])
+	_tasti([["SU/GIU", "SU/GIU", "SCEGLI"], ["INVIO", "A", "CONFERMA"], ["ESC", "B", "RIPRENDI"]], r.end.y - 9, r.position.x, r.size.x)
+	if p != null:
+		_relic_row(p, size.y - 34.0, true)
+		var n_mat := 0
 		for mid in main.MAT_ORDER:
-			var n := int(main.player.mats.get(mid, 0))
+			n_mat += 1 if int(p.mats.get(mid, 0)) > 0 else 0
+		var x := roundf(size.x * 0.5 - n_mat * 17.0) + 3.0
+		if n_mat > 0:
+			_frame(Rect2(x - 9, size.y - 25.0, n_mat * 34.0 + 12.0, 21), false, 0.9)
+		for mid in main.MAT_ORDER:
+			var n := int(p.mats.get(mid, 0))
 			if n <= 0:
 				continue
-			draw_texture(Game.tex("mat_" + str(mid)) if mid in ["pelle", "carne", "osso"] else Game.tex("res_" + str(mid)), Vector2(x, size.y - 26.0))
-			_txt("%d" % n, Vector2(x + 12, size.y - 14.0), Color(0.9, 0.95, 0.8))
-			x += 26.0
+			draw_texture(_mat_tex(str(mid)), Vector2(x, size.y - 21.0))
+			_txt("%d" % n, Vector2(x + 14, size.y - 9.0), Color(0.9, 0.95, 0.8))
+			x += 34.0
 
 
 func _options() -> void:
 	if not main.in_title_menu:
-		draw_rect(Rect2(Vector2.ZERO, size), Color(0, 0, 0, 0.7))
-	var r := Rect2(size.x / 2 - 160, 6, 320, 258)
+		_velo()
+	var r := Rect2(size.x / 2 - 170, 6, 340, 258)
 	_panel(r)
-	_txt("IMPOSTAZIONI", Vector2(r.position.x, r.position.y + 24), Color(1, 0.8, 0.4), 16, HORIZONTAL_ALIGNMENT_CENTER, r.size.x)
+	_titolo("IMPOSTAZIONI", r, 24)
 	var first := clampi(main.opt_sel - 7, 0, maxi(0, main.OPTIONS.size() - 15))
 	for row: int in mini(15, main.OPTIONS.size()):      # quindici righe alla volta: le altre scorrono (^ e v)
 		var i: int = first + row
@@ -1801,36 +2163,44 @@ func _options() -> void:
 		var o: Dictionary = main.OPTIONS[i]
 		var y: float = r.position.y + 43.0 + row * 12.5
 		var sel: bool = i == main.opt_sel
-		var col := Color(1, 0.92, 0.5) if sel else Color(0.78, 0.76, 0.88)
-		_txt(("> " if sel else "  ") + str(o["n"]), Vector2(r.position.x + 12, y), col, 8)
+		if sel:
+			_scelta(Rect2(r.position.x + 10, y - 9, r.size.x - 26, 12))
+		var col := Color(1, 0.92, 0.6) if sel else Color(0.78, 0.76, 0.88)
+		_txt(str(o["n"]), Vector2(r.position.x + 20, y), col, 8)
+		var fine := r.size.x - 22.0
 		if o["t"] == "toggle":
-			_txt("SI" if bool(main.settings[o["k"]]) else "NO", Vector2(r.position.x + r.size.x - 34, y), col, 8)
+			var si: bool = bool(main.settings[o["k"]])
+			_txt("SI" if si else "NO", Vector2(r.position.x, y), Color(0.55, 1.0, 0.65) if si else Color(0.6, 0.56, 0.68), 8, HORIZONTAL_ALIGNMENT_RIGHT, fine)
 		elif o["t"] == "list":
-			_txt(str(o["v"][int(main.settings[o["k"]])]), Vector2(r.position.x, y), col, 8, HORIZONTAL_ALIGNMENT_RIGHT, r.size.x - 20)
+			var vt := Loc.t(str(o["v"][int(main.settings[o["k"]])]))
+			vt = "< %s >" % vt if sel else vt
+			_gia[vt] = true
+			_txt(vt, Vector2(r.position.x, y), col, 8, HORIZONTAL_ALIGNMENT_RIGHT, fine)
 		elif o["t"] == "choice":
-			_txt(Loc.language_name(), Vector2(r.position.x + r.size.x - 78, y), col, 8)
+			var vc := Loc.language_name()
+			_txt("< %s >" % vc if sel else vc, Vector2(r.position.x, y), col, 8, HORIZONTAL_ALIGNMENT_RIGHT, fine)
 		elif o["t"] == "slider":
 			var n: int = int(o["max"])
 			var v: int = int(main.settings[o["k"]])
-			var x0 := r.position.x + (r.size.x - 20 - n * 8)
+			var x0 := r.position.x + (fine - n * 8)
 			for s in n:
 				var on: bool = s < v
 				draw_rect(Rect2(x0 + s * 8, y - 7, 7, 8), OUTLINE)
 				draw_rect(Rect2(x0 + s * 8 + 1, y - 6, 5, 6), (Color(1, 0.82, 0.35) if sel else Color(0.7, 0.55, 0.25)) if on else Color(0.14, 0.1, 0.2))
-	if first > 0:
-		_txt("^", Vector2(r.position.x + r.size.x - 14, r.position.y + 35), Color(0.7, 0.65, 0.78), 8)
-	if first + 15 < main.OPTIONS.size():
-		_txt("v", Vector2(r.position.x + r.size.x - 14, r.end.y - 21), Color(0.7, 0.65, 0.78), 8)
-	_txt(_k("SU/GIU scegli  SINISTRA/DESTRA cambia  ESC indietro", "SU/GIU  SX/DX cambia  B indietro"),
-		Vector2(r.position.x, r.end.y - 9), Color(0.6, 0.6, 0.72), 8, HORIZONTAL_ALIGNMENT_CENTER, r.size.x)
+	# la barra di scorrimento dice quanto manca
+	if main.OPTIONS.size() > 15:
+		var alta := 184.0
+		draw_rect(Rect2(r.end.x - 11, r.position.y + 35, 3, alta), Color(0.1, 0.07, 0.15))
+		draw_rect(Rect2(r.end.x - 11, r.position.y + 35 + alta * first / main.OPTIONS.size(), 3, alta * 15.0 / main.OPTIONS.size()), GOLD)
+	_tasti([["SU/GIU", "SU/GIU", "SCEGLI"], ["SIN/DES", "SX/DX", "CAMBIA"], ["ESC", "B", "INDIETRO"]], r.end.y - 8, r.position.x, r.size.x)
 
 
 func _controls() -> void:
 	if not main.in_title_menu:
-		draw_rect(Rect2(Vector2.ZERO, size), Color(0, 0, 0, 0.78))
+		_velo()
 	var r := Rect2(size.x / 2 - 230, 4, 460, 264)
 	_panel(r)
-	_txt("COMANDI PREDEFINITI", Vector2(r.position.x, r.position.y + 28), Color(1, 0.8, 0.4), 18, HORIZONTAL_ALIGNMENT_CENTER, r.size.x)
+	_titolo("COMANDI PREDEFINITI", r, 27)
 	var x := r.position.x + 14
 	_txt("AZIONE", Vector2(x, r.position.y + 46), GOLD_L)
 	_txt("TASTIERA", Vector2(x + 152, r.position.y + 46), GOLD_L)
@@ -1860,18 +2230,20 @@ func _controls() -> void:
 	]
 	for i in rows.size():
 		var y: float = r.position.y + 57.0 + i * 8.5
+		if i % 2 == 0:
+			draw_rect(Rect2(x - 4, y - 7, r.size.x - 20, 8), Color(0.14, 0.1, 0.2, 0.6))
 		_txt(rows[i][0], Vector2(x, y), Color(0.85, 0.83, 0.95))
 		_txt(rows[i][1], Vector2(x + 152, y), Color(0.7, 0.85, 1.0))
 		_txt(rows[i][2], Vector2(x + 290, y), Color(0.7, 1.0, 0.8))
-	_txt(_k("ESC / INVIO per tornare", "A / B per tornare"), Vector2(r.position.x, r.end.y - 9), Color(0.6, 0.6, 0.72), 9, HORIZONTAL_ALIGNMENT_CENTER, r.size.x)
+	_tasti([["ESC", "B", "INDIETRO"]], r.end.y - 7, r.position.x, r.size.x)
 
 
 func _remap() -> void:
 	if not main.in_title_menu:
-		draw_rect(Rect2(Vector2.ZERO, size), Color(0, 0, 0, 0.78))
+		_velo()
 	var r := Rect2(size.x / 2 - 230, 4, 460, 264)
 	_panel(r)
-	_txt("RIMAPPA TASTI", Vector2(r.position.x, r.position.y + 28), Color(1, 0.8, 0.4), 18, HORIZONTAL_ALIGNMENT_CENTER, r.size.x)
+	_titolo("RIMAPPA TASTI", r, 27)
 	var x := r.position.x + 14
 	_txt("AZIONE", Vector2(x, r.position.y + 46), GOLD_L)
 	_txt("TASTIERA", Vector2(x + 170, r.position.y + 46), GOLD_L)
@@ -1881,12 +2253,12 @@ func _remap() -> void:
 		var y := 62.0 + float(i) * minf(9.2, 180.0 / float(n))      # l ultima riga (ripristina) deve restare sopra la riga dei suggerimenti
 		var sel: bool = i == main.remap_sel
 		if sel:
-			draw_rect(Rect2(r.position.x + 6, y - 9, r.size.x - 12, 9), Color(0.4, 0.28, 0.1, 0.55))
+			_scelta(Rect2(r.position.x + 6, y - 9, r.size.x - 12, 10))
 		if i == n:
-			_txt("> RIPRISTINA I COMANDI PREDEFINITI" if sel else "  RIPRISTINA I COMANDI PREDEFINITI", Vector2(x, y), Color(1, 0.6, 0.5) if sel else Color(0.8, 0.5, 0.45))
+			_txt("  RIPRISTINA I COMANDI PREDEFINITI", Vector2(x, y), Color(1, 0.6, 0.5) if sel else Color(0.8, 0.5, 0.45))
 			continue
 		var act: String = Keybinds.ACTIONS[i][0]
-		_txt(("> " if sel else "  ") + str(Keybinds.ACTIONS[i][1]), Vector2(x, y), Color(1, 0.92, 0.5) if sel else Color(0.85, 0.83, 0.95))
+		_txt("  " + str(Keybinds.ACTIONS[i][1]), Vector2(x, y), Color(1, 0.92, 0.5) if sel else Color(0.85, 0.83, 0.95))
 		var kc := Color(0.7, 0.85, 1.0)
 		var pc := Color(0.7, 1.0, 0.8)
 		var kt := Keybinds.key_text(act)
@@ -1903,12 +2275,15 @@ func _remap() -> void:
 					pt = "PREMI UN PULSANTE..."
 		_txt(kt, Vector2(x + 170, y), kc)
 		_txt(pt, Vector2(x + 320, y), pc)
-	var foot := _k("SU/GIU scegli  SX/DX colonna  INVIO cambia  ESC indietro", "SU/GIU  SX/DX colonna  A cambia  B indietro")
+	var foot := ""
 	if main.remap_wait:
 		foot = "PREMI IL NUOVO COMANDO  (ESC ANNULLA)"
 	elif main.remap_msg != "":
 		foot = main.remap_msg
-	_txt(foot, Vector2(r.position.x, r.end.y - 9), Color(1, 0.85, 0.5) if (main.remap_wait or main.remap_msg != "") else Color(0.6, 0.6, 0.72), 9, HORIZONTAL_ALIGNMENT_CENTER, r.size.x)
+	if main.remap_wait or main.remap_msg != "":
+		_txt(foot, Vector2(r.position.x, r.end.y - 9), Color(1, 0.85, 0.5), 9, HORIZONTAL_ALIGNMENT_CENTER, r.size.x)
+	else:
+		_tasti([["SU/GIU", "SU/GIU", "SCEGLI"], ["SIN/DES", "SX/DX", "COLONNA"], ["INVIO", "A", "CAMBIA"], ["ESC", "B", "INDIETRO"]], r.end.y - 7, r.position.x, r.size.x)
 
 
 ## livello del nemico agganciato, piccolo sotto le parentesi: grigio molto piu' debole di te, verde piu' debole,

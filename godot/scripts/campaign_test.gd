@@ -92,9 +92,30 @@ static func run(m) -> void:
 	if solo != "":
 		m.persist[Campaign.STEP] = solo_i
 	check(Campaign.on(m) and total > 20, "gli atti cominciano dopo la campana: %d tappe" % total)
-	for i in total:
+	# --da=<id> --fino=<id> --giri=N: ripete un tratto della catena, per cogliere sul fatto i difetti che capitano ogni tanto
+	var indici: Array = range(total)
+	var da := -1
+	for a in OS.get_cmdline_user_args():
+		if a.begins_with("--da="):
+			da = Campaign.list().find(Campaign.find(a.substr(5)))
+	if da >= 0:
+		var fino := total - 1
+		var giri := 1
+		for a in OS.get_cmdline_user_args():
+			if a.begins_with("--fino="):
+				fino = Campaign.list().find(Campaign.find(a.substr(7)))
+			elif a.begins_with("--giri="):
+				giri = int(a.substr(7))
+		indici = []
+		for g in giri:
+			indici.append_array(range(da, fino + 1))
+	for i: int in indici:
 		if i < solo_i:
 			continue
+		if i == da:
+			m.persist[Campaign.STEP] = da
+			m.persist["opened"].erase("gate:g_forge")
+			print("ATTI ===== nuovo giro da ", Campaign.list()[da]["id"])
 		if bool(Campaign.list()[i].get("salta", false)):
 			continue
 		var s := Campaign.step(m)
@@ -164,7 +185,7 @@ static func run(m) -> void:
 		m.state = "play"
 		if solo != "" and id == solo:
 			break
-	if solo == "":
+	if solo == "" and da < 0:
 		check(not Campaign.on(m), "la catena arriva in fondo")
 	print("ATTI ESITO=", "OK" if errors.is_empty() else "FALLITO (%d errori)" % errors.size())
 	for e in errors:
@@ -201,7 +222,7 @@ static func _site(m, s: Dictionary, i: int, closes := true) -> void:
 	check(m.reach[m.idx(c)] == 1 and m.is_floor(c), "%s: il luogo e' percorribile %s" % [id, c])
 	await go(m, pos + Vector2(0, 20 * 16), 30)
 	tick(m)
-	check(not Campaign.foes.is_empty() and Campaign.index(m) == i, id + ": avvicinandosi compaiono le guardie: " + str(Campaign.foes.size()))
+	check((int(s.get("guardie", 4)) == 0 or not Campaign.foes.is_empty()) and Campaign.index(m) == i, id + ": avvicinandosi compaiono le guardie: " + str(Campaign.foes.size()))
 	# allontanarsi non regala la tappa
 	var n := Campaign.foes.size()
 	for e in Campaign.foes:
@@ -284,6 +305,9 @@ static func _climb(m, s: Dictionary, i: int) -> void:
 	tick(m)
 	await go(m, m.cell_pos(c), 2)
 	tick(m)
+	cine_t = Time.get_ticks_msec()      # la scena d arrivo c e ogni volta: si aspetta anche risalendo
+	while not m.ufo is ClimbTower and Time.get_ticks_msec() - cine_t < 30000:
+		await frames(m, 2)
 	tower = m.ufo
 	check(tower is ClimbTower, "si puo' risalire")
 	if not tower is ClimbTower:

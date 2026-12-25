@@ -102,7 +102,7 @@ static func _tutto(m) -> void:
 	# bestiario: tutte le pagine
 	m.state = "bestiary"
 	for i in 6:
-		m.beast_sel = i * 3
+		m.beast_sel = i * 7
 		await _wait(m, 3)
 		await _vedi(m, "bestiario_%d" % i)
 

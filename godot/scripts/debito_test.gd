@@ -19,6 +19,9 @@ static func run(m) -> void:
 	m.player.position = at
 	m.ensure_area(at, 2)
 	await _wait(m, 60)
+	for v in m.villagers:      # i paesani si difendono e abbattevano i tornati prima del conto
+		v.queue_free()
+	m.villagers.clear()
 	var errors := []
 
 	# senza debito: niente

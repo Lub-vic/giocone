@@ -269,11 +269,11 @@ static func run(m) -> void:
 		await _wait(m, 60)
 		await _shot(m, nm)
 	giri2 = 0
-	while f.deb.stato == "muore" and giri2 < 3000:
+	while is_instance_valid(f) and is_instance_valid(f.deb) and f.deb.stato == "muore" and giri2 < 3000:
 		await _wait(m, 5)
 		giri2 += 5
 	await _wait(m, 5)
-	_check(errors, (m.persist["bosses"] as Dictionary).has("boss_forge") and f.fase == "fine", "il Debito e' vinto e registrato")
+	_check(errors, (m.persist["bosses"] as Dictionary).has("boss_forge") and (not is_instance_valid(f) or f.fase == "fine"), "il Debito e' vinto e registrato")
 	await _wait(m, 320)
 	_check(errors, m.area == "world", "dopo il Debito si torna al mondo (%s)" % m.area)
 	_fine(m, errors, false)

@@ -19,10 +19,13 @@ static var done_t := -1.0
 static var gap_t := 1.5
 static var moved_t := 0.0
 static var out_t := 0.0
+static var consiglio := false       # quello a schermo e' un consiglio (consigli.gd), non un comando di base
+static var _prima := 0             # quante volte la mossa era gia' stata fatta quando il consiglio e' comparso
 static var frozen: ChronoBubble = null     # bolla su cui il tempo e' fermo per insegnare il lancio
 
 const STOP := 0.0001       # tempo "fermo" (zero esatto darebbe divisioni per zero)
 const THROW_FLAG := "tuto_lancio"
+static var consigli_prova := false      # solo la prova dei consigli: attivi anche con "testing"
 
 
 ## l'eroe sta facendo l'azione del suggerimento?
@@ -130,7 +133,7 @@ static func _pool(m) -> Array:
 
 
 static func tick(m, dt: float) -> void:
-	if m.testing and not OS.get_cmdline_user_args().has("--tutotest"):
+	if m.testing and not OS.get_cmdline_user_args().has("--tutotest") and not consigli_prova:
 		return
 	if m.player == null or not m.state in ["play", "map", "pause"]:
 		return
@@ -140,6 +143,7 @@ static func tick(m, dt: float) -> void:
 		gap_t = 1.5
 		moved_t = 0.0
 		out_t = 0.0
+		Consigli.azzera()
 	var seen: Dictionary = m.persist["tuto"]
 	var pool := _pool(m)
 	if m.area == "world" and m.state == "play" and not pool.is_empty():
@@ -148,6 +152,17 @@ static func tick(m, dt: float) -> void:
 	for id in pool:
 		if id != cur and not seen.has(id) and not id in ["move", "aim", "interact", "swap"] and _did(m, id, dt):
 			seen[id] = true
+	var vicini := _enemies_near(m)
+	if m.state == "play":
+		Consigli.segui(m, dt, vicini)
+	if cur != "" and consiglio:
+		_segui_consiglio(m, dt, vicini)
+		return
+	# la bolla resta aperta poco: il consiglio di scagliare l'oggetto passa davanti a tutto
+	var urgente := Consigli.scegli(m, vicini, true) if m.state == "play" else ""
+	if urgente != "":
+		_mostra_consiglio(m, urgente)
+		return
 	if cur != "":
 		cur_t += dt
 		if done_t >= 0.0:
@@ -165,18 +180,51 @@ static func tick(m, dt: float) -> void:
 		elif not pool.has(cur):
 			cur = ""      # cambiata scena: tornera' quando serve
 		return
-	if pool.is_empty():
-		return
 	gap_t -= dt
 	if gap_t > 0.0 or m.state != "play":
 		return
-	var near := _enemies_near(m)
 	for id in pool:
-		if not seen.has(id) and _wanted(m, id, near):
+		if not seen.has(id) and _wanted(m, id, vicini):
 			cur = id
+			consiglio = false
 			cur_t = 0.0
 			done_t = -1.0
 			return
+	var c := Consigli.scegli(m, vicini)
+	if c != "":
+		_mostra_consiglio(m, c)
+
+
+static func _mostra_consiglio(m, id: String) -> void:
+	cur = id
+	consiglio = true
+	if id == "lancia":
+		m.msg_t = 0.0      # l'avviso in alto direbbe la stessa cosa
+	_prima = Consigli.volte(m, Consigli.TUTTI[id][0])
+	cur_t = 0.0
+	done_t = -1.0
+
+
+## il consiglio se ne va appena la situazione cambia (la mossa e' fatta, o non serve piu')
+static func _segui_consiglio(m, dt: float, vicini: int) -> void:
+	cur_t += dt
+	if done_t >= 0.0:
+		done_t -= dt
+		if done_t < 0.0:
+			cur = ""
+			gap_t = GAP
+	elif not Consigli._si_puo(m):
+		cur = ""
+		gap_t = GAP
+	elif cur_t > 0.5 and not Consigli.serve(m, cur, vicini):
+		if Consigli.volte(m, Consigli.TUTTI[cur][0]) > _prima:
+			done_t = DONE_HOLD      # mossa fatta: un attimo in verde
+		else:
+			cur = ""
+			gap_t = GAP
+	elif cur_t > Consigli.durata(cur):
+		cur = ""
+		gap_t = GAP * 4.0
 
 
 ## la bolla si e' aperta: la prima volta il tempo si ferma finche' non si lancia l'oggetto
@@ -283,7 +331,7 @@ static func draw(hud) -> void:
 	var stopped := is_instance_valid(frozen)
 	if (cur == "" and not stopped) or m.state != "play" or m.inv_open or m.side_scroll_active or m.ufo != null:
 		return
-	var t := [[_key(m, "summon")], "PREMI ANCORA: SCAGLIA L'OGGETTO CONTRO I NEMICI"] if stopped else tip(m, cur)
+	var t := [[_key(m, "summon")], "PREMI ANCORA: SCAGLIALO COME UNA BOMBA TEMPORALE"] if stopped else (Consigli.testo(m, cur) if consiglio else tip(m, cur))
 	var keys: Array = t[0]
 	var font: Font = hud.font
 	var widths: Array = []

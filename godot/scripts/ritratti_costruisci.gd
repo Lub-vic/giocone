@@ -22,7 +22,19 @@ func _run() -> void:
 		if f.ends_with(".tscn"):
 			names.append(f.get_basename())
 	names.sort()
+	var solo := ""      # --solo a,b,c : rifa' solo questi
+	var is_ := args.find("--solo")
+	if is_ >= 0 and is_ + 1 < args.size():
+		solo = args[is_ + 1]
+		names = names.filter(func(n): return n in solo.split(","))
+	for nm: String in RitrattoStudio.COLOSSI:
+		if solo == "" or nm in solo.split(","):
+			await RitrattoStudio.salva_colosso(root, nm)
+			names.append(nm)
+			print("RITRATTO ", nm)
 	for nm: String in names:
+		if RitrattoStudio.COLOSSI.has(nm):
+			continue
 		await RitrattoStudio.salva_tutti(root, nm)
 		print("RITRATTO ", nm)
 	if foglio != "":

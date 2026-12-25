@@ -507,6 +507,8 @@ func _ready() -> void:
 	if OS.get_cmdline_user_args().has("--colpotest") or OS.get_cmdline_user_args().has("--colpo"):
 		ForgeColpoTest.run.call_deferred(self)
 
+	if OS.get_cmdline_user_args().has("--consiglitest"):
+		ConsigliTest.run.call_deferred(self)
 	if OS.get_cmdline_user_args().has("--menutest"):
 		MenuTest.run.call_deferred(self)
 	if OS.get_cmdline_user_args().has("--sigillotest"):
@@ -516,6 +518,10 @@ func _ready() -> void:
 
 	if OS.get_cmdline_user_args().has("--internitest"):
 		InterniTest.run.call_deferred(self)
+	if OS.get_cmdline_user_args().has("--piazzale"):
+		PiazzalePedaggio.gioca.call_deferred(self)
+	if OS.get_cmdline_user_args().has("--piazzaletest"):
+		PiazzalePedaggio.prova.call_deferred(self)
 	if OS.get_cmdline_user_args().has("--paesetest"):
 		PaeseTest.run.call_deferred(self)
 	if OS.get_cmdline_user_args().has("--tuonotest"):
@@ -2465,6 +2471,7 @@ func gen_world() -> void:
 	RoadNetwork.generate(self)
 	strade_da_scena()
 	PaesePalude.scava(self)
+	PiazzalePedaggio.spiana(self)
 	prof("collegamenti POI")
 	# zone "eager": intorno ai centri regione il terreno e' generato subito (li' ci sono le strutture pianificate)
 	var zones: Array = []
@@ -5789,6 +5796,8 @@ func item_use() -> void:
 				say("EFFETTO GIA' ATTIVO")
 				return
 			player.buffs[id] = 240.0
+	if id.begins_with("b:chrono:"):
+		Consigli.fatto(self, "usa")
 	player.items[id] = int(player.items[id]) - 1
 	if int(player.items[id]) <= 0:
 		player.items.erase(id)
@@ -5832,7 +5841,7 @@ func use_brew(fx: Dictionary) -> bool:
 # ------------------------------------------------------------------ forgia (artigianato componibile)
 var craft_tab := 0
 var craft_row := 0
-var craft_vals: Array = [[0, 0, 0, 0, 1], [0, 0], [1, 0, 0, 1], [0, 0, 0, 1], [0]]
+var craft_vals: Array = [[0, 0, 0, 0, 0], [0, 0], [1, 0, 0, 0], [0, 0, 0, 1], [0]]      # indici: si parte dalla qualita' 1, l'unica permessa ai primi livelli
 
 
 func craft_ids() -> Array:
@@ -5843,6 +5852,28 @@ func craft_ids() -> Array:
 		var vi: int = clampi(int(craft_vals[craft_tab][i]), 0, opts.size() - 1)
 		out.append(opts[vi][0])
 	return out
+
+
+## apre la forgia gia' sulla prima cosa che si puo' creare coi materiali che si hanno
+func craft_open() -> void:
+	craft_sel = 0
+	craft_row = 0
+	state = "craft"
+	snd("page")
+	var pronte := Consigli.ricette(self)
+	for tipo in ["arma", "armatura", "crono"]:
+		if not pronte.has(tipo):
+			continue
+		craft_tab = int(pronte[tipo][0])
+		var sl := Forge.slots(craft_tab)
+		var scelte: Array = pronte[tipo][1]
+		for i in sl.size():
+			var opts: Array = sl[i][1]
+			for k in opts.size():
+				if str(opts[k][0]) == str(scelte[i]):
+					craft_vals[craft_tab][i] = k
+		craft_row = sl.size() + 1      # il cursore e' su CREA
+		return
 
 
 func craft_preview() -> Dictionary:
@@ -5877,6 +5908,7 @@ func craft_make() -> void:
 		say(str(res["err"]))
 		return
 	PlayLog.note(self, "forgia", "scheda %d %s" % [craft_tab, str(craft_ids())])
+	var tipo_forgia: String = {0: "forgia_arma", 2: "forgia_armatura", 4: "forgia_crono"}.get(craft_tab, "forgia")
 	var cost: Dictionary = res["cost"]
 	if not craft_afford(cost):
 		say("MATERIALI INSUFFICIENTI")
@@ -5938,6 +5970,7 @@ func craft_make() -> void:
 		if int(player.mats[k]) <= 0:
 			player.mats.erase(k)
 	player.apply_stats()
+	Consigli.fatto(self, tipo_forgia)
 	snd("buy")
 	burst(player.position, Color(1.0, 0.85, 0.5), 14, 40.0, 0.5)
 	save_game()
@@ -6031,11 +6064,13 @@ func summon() -> void:
 	r = Echoes.maybe(self, r)
 	r = SealOne.forced_roll(self, r)      # la tappa del visore: arriva la maschera da sub       # ogni tanto, al posto dell'oggetto, torna indietro un personaggio (echoes.gd)
 	PlayLog.note(self, "evocazione", "%s %s" % [r["cls"], r["id"]])
+	Consigli.fatto(self, "evoca")
 	player.pity = player.pity + 1 if str(r["cls"]) == "junk" else 0
 	TemporalLocks.on_summon(self)
 	active_chrono_bubble = ChronoBubble.spawn(self, r, str(r["cls"]) != "junk" and str(r["cls"]) != "use")
 	var key := Keybinds.pad_text("summon") if use_pad else Keybinds.key_text("summon")
-	say(Loc.t("PREMI %s DURANTE LA BOLLA PER LANCIARE" % key))
+	if Consigli.volte(self, "lancia") < 3:      # chi ha imparato a scagliare non ha piu' bisogno di leggerlo
+		say(Loc.t("PREMI %s DURANTE LA BOLLA PER LANCIARE" % key))
 
 
 ## ricarica del Cronotone uccidendo
@@ -6196,6 +6231,7 @@ func inv_action(kind: String) -> void:
 				_inv_unequip(e)
 			else:
 				_inv_equip(e)
+				Consigli.fatto(self, "indossa")
 		"smonta":
 			if inv_side == 0 or not (k in ["w", "a"]):
 				say("SI SMONTANO SOLO ARMI E ARMATURE IN BORSA")
@@ -6894,7 +6930,7 @@ func try_place(name: String, c: Vector2i, fx := false) -> Prop:
 				return null   # niente carri accanto alle tende
 	if not area_free(c, f):
 		return null
-	if area == "world" and (PaesePalude.copre(c) or PaesePalude.copre(c + f - Vector2i.ONE)):
+	if area == "world" and (PaesePalude.copre(c) or PaesePalude.copre(c + f - Vector2i.ONE) or PiazzalePedaggio.copre(c) or PiazzalePedaggio.copre(c + f - Vector2i.ONE)):
 		return null
 	if area == "world" and (RoadNetwork.blocks_path(self, c, f) or W3DLandmarks.would_block_road(self, name, c, f)):
 		return null
@@ -6987,7 +7023,7 @@ func place_tree(name: String, center_c: Vector2i) -> void:
 				reserved[center_c + Vector2i(dx, dy)] = true
 	var f := tex_fp(name)
 	var c := center_c - f / 2
-	if not is_floor(center_c) or block.has(center_c) or (area == "world" and PaesePalude.copre(center_c)):
+	if not is_floor(center_c) or block.has(center_c) or (area == "world" and (PaesePalude.copre(center_c) or PiazzalePedaggio.copre(center_c))):
 		return
 	if area == "world" and (road_keep.has(center_c) or W3DLandmarks.would_block_road(self, "tree", center_c, Vector2i.ONE)):
 		return
@@ -7775,6 +7811,7 @@ func beast_note(kind: String, killed := false) -> void:
 
 
 func open_bestiary() -> void:
+	Bestiary.aggiorna(self)
 	state = "bestiary"
 	snd("page")
 
@@ -9521,6 +9558,7 @@ func choose(i: int) -> void:
 	var slot_prima := player.slot_count()
 	player.lv += 1
 	PlayLog.note(self, "livello", str(player.lv))
+	Consigli.fatto(self, "livello")
 	player.ensure_slot3()
 	if player.slot_count() > slot_prima:
 		say("NUOVA CASELLA DI MAGIA: PREMI 3")
@@ -10367,7 +10405,7 @@ func _handle_menu_click(pos: Vector2) -> bool:
 		_mission_test_launch_selected()
 		return true
 	if state == "options":
-		if pos.x < 80.0 or pos.x > 400.0:
+		if pos.x < 70.0 or pos.x > 410.0:
 			return false
 		var first := clampi(opt_sel - 7, 0, maxi(0, OPTIONS.size() - 15))
 		var row := floori((pos.y - 49.0) / 12.5)
@@ -10377,7 +10415,7 @@ func _handle_menu_click(pos: Vector2) -> bool:
 		var option: Dictionary = OPTIONS[opt_sel]
 		if option["t"] == "slider":
 			var max_value := int(option["max"])
-			var x0 := 80.0 + (320.0 - 20.0 - max_value * 8.0)
+			var x0 := 70.0 + (340.0 - 22.0 - max_value * 8.0)
 			var value := clampi(floori((pos.x - x0) / 8.0) + 1, 0, max_value)
 			settings[option["k"]] = value
 			apply_settings()
@@ -10389,16 +10427,16 @@ func _handle_menu_click(pos: Vector2) -> bool:
 			opt_activate()
 		return true
 	if state == "pause":
-		var row := floori((pos.y - 100.0) / 14.0)
-		if pos.x < 130.0 or pos.x > 350.0 or row < 0 or row >= 8 or pos.y >= 116.0 + row * 14.0:
+		var row := floori((pos.y - 61.0) / 17.0)
+		if pos.x < 87.0 or pos.x > 269.0 or row < 0 or row >= 8:
 			return false
 		pause_sel = row
 		_activate_pause_selection()
 		return true
 	if state == "title":
 		var count := title_options().size()
-		var row := floori((pos.y - 135.0) / 16.0)
-		if pos.x < 90.0 or pos.x > 390.0 or row < 0 or row >= count or pos.y >= 151.0 + row * 16.0:
+		var row := floori((pos.y - 132.0) / 16.0)
+		if pos.x < 90.0 or pos.x > 390.0 or row < 0 or row >= count:
 			return false
 		title_sel = row
 		_activate_title_selection()
@@ -10410,8 +10448,8 @@ func _handle_menu_click(pos: Vector2) -> bool:
 		start_game({}, class_ids[class_sel])
 		return true
 	if state == "pick" and not run_mode:
-		var ri := floori((pos.y - 46.0) / 20.0)
-		if pos.x < 20.0 or pos.x > 300.0 or ri < 0 or ri >= picks.size():
+		var ri := floori((pos.y - 54.0) / 24.0)
+		if pos.x < 18.0 or pos.x > 284.0 or ri < 0 or ri >= picks.size():
 			return false
 		pick_sel = ri
 		choose(ri)
@@ -10425,10 +10463,10 @@ func _handle_menu_click(pos: Vector2) -> bool:
 		choose(row)
 		return true
 	if state == "travel":
-		if pos.x < 90.0 or pos.x > 390.0 or pos.y < 70.0 or pos.y >= 214.0:
+		if pos.x < 90.0 or pos.x > 390.0 or pos.y < 58.0 or pos.y >= 223.0:
 			return false
-		var first := clampi(travel_sel - 6, 0, maxi(0, travel_list.size() - 12))
-		var row := floori((pos.y - 70.0) / 12.0)
+		var first := clampi(travel_sel - 5, 0, maxi(0, travel_list.size() - 11))
+		var row := floori((pos.y - 58.0) / 15.0)
 		var index := first + row
 		if index < 0 or index >= travel_list.size():
 			return false
@@ -10437,17 +10475,18 @@ func _handle_menu_click(pos: Vector2) -> bool:
 		return true
 	if state == "craft":
 		# schede in alto; righe delle scelte a sinistra (meta' sinistra = indietro, destra = avanti); CREA sotto
-		if pos.y >= 70.0 and pos.y < 84.0 and pos.x >= 84.0 and pos.x < 84.0 + 62.0 * Forge.TABS.size():
-			craft_tab = clampi(floori((pos.x - 84.0) / 62.0), 0, Forge.TABS.size() - 1)
+		var largh := 372.0 / Forge.TABS.size()
+		if pos.y >= 61.0 and pos.y < 76.0 and pos.x >= 54.0 and pos.x < 426.0:
+			craft_tab = clampi(floori((pos.x - 54.0) / largh), 0, Forge.TABS.size() - 1)
 			craft_row = 0
 			return true
 		var nsl: int = Forge.slots(craft_tab).size()
-		var ri := floori((pos.y - 86.0) / 14.0)
-		if pos.x >= 84.0 and pos.x < 250.0 and ri >= 0 and ri < nsl:
+		var ri := floori((pos.y - 80.0) / 15.0)
+		if pos.x >= 50.0 and pos.x < 242.0 and ri >= 0 and ri < nsl:
 			craft_row = ri + 1
-			craft_step(1 if pos.x >= 190.0 else -1)
+			craft_step(1 if pos.x >= 188.0 else -1)
 			return true
-		if pos.x >= 84.0 and pos.x < 250.0 and ri == nsl:
+		if pos.x >= 50.0 and pos.x < 242.0 and ri == nsl:
 			craft_row = nsl + 1
 			craft_make()
 			return true
@@ -10477,21 +10516,20 @@ func _handle_menu_click(pos: Vector2) -> bool:
 		dialog_confirm()
 		return true
 	if state == "menu":
-		if pos.x < 90.0 or pos.x > 390.0:
+		if pos.x < 154.0 or pos.x > 418.0:
 			return false
-		if pos.y >= 108.0 and pos.y < 126.0:
-			try_level_up()
-		elif pos.y >= 126.0 and pos.y < 137.0:
-			if pos.x < 250.0:
-				state = "play"
-			else:
-				craft_sel = 0
-				state = "craft"
-				snd("page")
-		elif pos.y >= 137.0 and pos.y < 148.0:
-			open_travel()
-		elif pos.y >= 148.0 and pos.y < 160.0:
-			cycle_spell(0 if pos.x < 240.0 else 1)
+		if pos.y >= 59.0 and pos.y < 131.0:      # le quattro voci del campo, come le disegna hud.gd
+			match floori((pos.y - 59.0) / 18.0):
+				0:
+					try_level_up()
+				1:
+					craft_open()
+				2:
+					open_travel()
+				3:
+					state = "play"
+		elif pos.y >= 145.0 and pos.y < 171.0:
+			cycle_spell(floori((pos.y - 145.0) / 13.0))
 		else:
 			return false
 		return true
@@ -10658,19 +10696,21 @@ func _unhandled_input(ev: InputEvent) -> void:
 		elif ev.is_action_pressed("ui_left"):
 			beast_sel = (beast_sel + n - 1) % n
 		elif ev.is_action_pressed("ui_down"):
-			beast_sel = mini(n - 1, beast_sel + 8)
+			beast_sel = mini(n - 1, beast_sel + 7)
 		elif ev.is_action_pressed("ui_up"):
-			beast_sel = maxi(0, beast_sel - 8)
+			beast_sel = maxi(0, beast_sel - 7)
 		elif (ev is InputEventKey and ev.pressed and not ev.echo and (ev.keycode == KEY_B or ev.keycode == KEY_ESCAPE)) or ev.is_action_pressed("ui_cancel") \
 				or (ev is InputEventJoypadButton and ev.pressed and ev.button_index == JOY_BUTTON_START):
 			state = "play"
 			snd("page")
 		elif ev is InputEventMouseButton and ev.pressed and ev.button_index == MOUSE_BUTTON_LEFT:
 			var cp: Vector2 = hud.get_local_mouse_position()
-			var ci := floori((cp.x - 14.0) / 27.0)
-			var ri := floori((cp.y - 34.0) / 27.0)
-			if ci >= 0 and ci < 8 and ri >= 0 and ri * 8 + ci < n:
-				beast_sel = ri * 8 + ci
+			var ci := floori((cp.x - 16.0) / 31.0)
+			var ri := floori((cp.y - 40.0) / 31.0)
+			if ci >= 0 and ci < 7 and ri >= 0 and ri < 6:
+				var quale := (ri + (hud as Hud).bestie_prima()) * 7 + ci
+				if quale < n:
+					beast_sel = quale
 		return
 	if state == "map":
 		if (ev is InputEventKey and ev.pressed and not ev.echo and (ev.keycode == KEY_M or ev.keycode == KEY_ESCAPE)) or ev.is_action_pressed("ui_cancel") \
@@ -10783,14 +10823,10 @@ func _unhandled_input(ev: InputEvent) -> void:
 		return
 	if state == "menu":
 		if ev is InputEventKey and ev.pressed and not ev.echo and ev.keycode == KEY_C:
-			craft_row = 0
-			state = "craft"
-			snd("page")
+			craft_open()
 			return
 		if ev is InputEventJoypadButton and ev.pressed and ev.button_index == JOY_BUTTON_X:
-			craft_row = 0
-			state = "craft"
-			snd("page")
+			craft_open()
 			return
 		if ev is InputEventKey and ev.pressed and not ev.echo and ev.keycode == KEY_T:
 			open_travel()
@@ -13323,6 +13359,7 @@ func _process(_dt: float) -> void:
 		tgs += 1
 		if tgs == 3:
 			state = "play"
+			player.lv = 30      # la forgia chiede il livello per qualita' e additivi: qui si prova l'inventario
 			for k in MAT_ORDER:
 				player.mats[k] = 200
 			# forgia: due armi (la seconda va in borsa), armature (la seconda dello stesso pezzo in borsa), pozioni
@@ -14928,7 +14965,7 @@ func _process(_dt: float) -> void:
 					var test_ring_mesh := test_ring.mesh as TorusMesh
 					var test_fill_material := test_fill.material_override as StandardMaterial3D
 					var test_ring_material := test_ring.material_override as StandardMaterial3D
-					shadow_is_round_large_translucent = test_fill_mesh.radial_segments >= 96 and is_equal_approx(test_fill_mesh.top_radius, 1.6) and test_ring_mesh.rings >= 32 and test_ring_mesh.ring_segments >= 96 and is_equal_approx(test_ring_mesh.outer_radius, 2.25) and test_fill_material.transparency == BaseMaterial3D.TRANSPARENCY_ALPHA and test_ring_material.transparency == BaseMaterial3D.TRANSPARENCY_ALPHA
+					shadow_is_round_large_translucent = test_fill_mesh.radial_segments >= 48 and is_equal_approx(test_fill_mesh.top_radius, 1.6) and test_ring_mesh.rings >= 24 and test_ring_mesh.ring_segments >= 48 and is_equal_approx(test_ring_mesh.outer_radius, 2.25) and test_fill_material.transparency == BaseMaterial3D.TRANSPARENCY_ALPHA and test_ring_material.transparency == BaseMaterial3D.TRANSPARENCY_ALPHA
 				(skin as W3DSkin).side_scroll_temporal_update_shadow(drop_shadow, impact_target, 0.5, 0.0)
 				if shadow_is_round_large_translucent:
 					var updated_test_ring_material := (drop_shadow.get_child(1) as MeshInstance3D).material_override as StandardMaterial3D

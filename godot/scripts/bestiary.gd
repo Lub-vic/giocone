@@ -27,6 +27,9 @@ const ENTRIES := [
 	["gargoyle", "GARGOYLE", "Pietra viva: plana in picchiata e torna a posarsi sui cornicioni.", "ROVINE, FONDERIE"],
 	["imp", "DIAVOLETTO", "Ali a membrana e risata stridula. Quelli di brace esplodono morendo.", "FONDERIE"],
 	["wisp", "FUOCO FATUO", "Una luce che ti attira lontano dal sentiero. Il suo tocco gela.", "VETTA"],
+	["occhio", "OCCHIO ALATO", "Un occhio strappato a chissa' chi, con le ali di un altro. Ti fissa, e poi sputa.", "CIMITERO, ROVINE"],
+	["occhio_grosso", "OCCHIO MADRE", "Dove ce n'e' uno grande, gli altri stanno guardando te.", "ROVINE, VETTA"],
+	["teschio", "TESCHIO ALATO", "Ha perso il corpo e non se n'e' accorto. Morde al volo.", "CIMITERO, FONDERIE"],
 	["knight_fallen", "CAVALIERE CADUTO", "Campione. Un tempo difendeva la valle: ora carica e schiaccia chiunque.", "CIMITERO, FORESTA"],
 	["reaper", "MIETITORE", "Campione. Scompare e ricompare falciando tutto attorno a se'.", "CIMITERO"],
 	["summoner", "EVOCATORE", "Campione. Richiama servitori dalla terra e lancia dardi a ventaglio.", "FORESTA"],
@@ -36,14 +39,36 @@ const ENTRIES := [
 	["plague_doc", "MEDICO DELLA PESTE", "Campione. Nubi velenose e fiale lanciate: non respirare.", "CIMITERO, PALUDE"],
 	["boss_jailer", "IL CARCERIERE", "Custode. Guardiano delle Celle del Risveglio, il primo ostacolo verso la liberta'.", "LE CELLE DEL RISVEGLIO"],
 	["boss_wraith", "IL FALCIATORE", "Custode. Signore degli spettri della cripta del cimitero.", "CRIPTA DEL CIMITERO"],
-	["boss_gargoyle", "GARGOYLE COLOSSALE", "Custode. Veglia sulla cattedrale sommersa da secoli.", "CATTEDRALE SOMMERSA"],
+	["boss_casellante", "IL CASELLANTE", "Chiede il pedaggio a chi passa, da vivo e da morto. Nessuno ha mai avuto gli spiccioli.", "LA VIA DELLA CENERE"],
+	["boss_gargoyle", "IL BARONE ARACRON", "Custode. Un giuramento spezzato gli ha dato otto tubi per zampe e occhi di vetro. La testa si apre solo quando e' stordito.", "IN FONDO ALLA VIA DELLA CENERE"],
 	["boss_hanged", "L'IMPICCATO", "Custode. La corda non l'ha ucciso: l'ha cambiato.", "IL COVO DELL'IMPICCATO"],
 	["boss_ooze", "MADRE DELLE MELME", "Custode. Ogni melma della palude nasce da lei.", "LE CAVERNE DELLA MELMA"],
 	["boss_yeti", "IL GIGANTE DI GHIACCIO", "Custode. Dorme sul trono gelato della vetta.", "IL TRONO DI GHIACCIO"],
 	["boss_forge", "SHAI-HULUD DELLA FORGIA", "Custode. Ossa fuse nel metallo delle forge profonde.", "LE FORGE PROFONDE"],
+	["boss_debito", "IL DEBITO", "Esce dalla colata con cio' che devi. Si paga mirando al cuore.", "LE FORGE PROFONDE"],
+	["boss_cosa", "ASSIMILAZIONE", "Era un cane. Era un uomo. Adesso e' tutti quelli che ha toccato.", "IL NIDO SOTTO LA PALUDE"],
 	["boss_campanaro", "GIGOWATT", "Custode colossale. La campana viva del campanile caduto: rompi gli isolatori delle catene quando si cala a suonare.", "IL CAMPANILE CADUTO"],
 	["vampire", "IL SIGNORE DELLA CRIPTA", "Il padrone della valle. Tutto il male nasce da lui.", "LA CRIPTA DEL SIGNORE"],
 ]
+
+## chi non e' un personaggio di scenes/personaggi: il nome del suo ritratto (RitrattoStudio.COLOSSI)
+const FIGURE := {"boss_campanaro": "gigowatt", "boss_gargoyle": "aracron", "boss_casellante": "casellante", "boss_debito": "debito", "boss_cosa": "cosa"}
+
+## i colossi si combattono in modi tutti loro e non passano dai nemici comuni: la scheda si apre quando la storia e' andata
+## oltre la tappa in cui li si batte (vale anche per le partite gia' cominciate)
+const DALLA_STORIA := {"boss_campanaro": "a2_fulmine", "boss_casellante": "a3_via", "boss_gargoyle": "a3_via", "boss_debito": "a3_colosso", "boss_forge": "a3_colosso"}
+
+
+static func aggiorna(m) -> void:
+	if not m.persist.has("bestiary"):
+		m.persist["bestiary"] = {}
+	var b: Dictionary = m.persist["bestiary"]
+	if not Campaign.on(m) and m.journey_step() < m.JOURNEY_N:
+		return
+	for k: String in DALLA_STORIA:
+		if Campaign.index(m) > Campaign.list().find(Campaign.find(DALLA_STORIA[k])) and int(b.get(k, 0)) == 0:
+			b[k] = 1
+
 
 const AI_TXT := {
 	"chase": "INSEGUE", "lunge": "BALZA ADDOSSO", "bat": "VOLO SPEZZATO", "range": "COLPISCE DA LONTANO",

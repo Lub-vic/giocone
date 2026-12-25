@@ -160,9 +160,11 @@ static func _primo(n: int) -> int:
 
 static func disegna(h) -> void:
 	var m = h.main
-	h.draw_rect(Rect2(Vector2.ZERO, h.size), Color(0.01, 0.0, 0.03, 0.9))
+	h._velo(0.9)
 	h._panel(Rect2(8, 8, h.size.x - 16, h.size.y - 16))
 	for i in 2:
+		if pagina == i:
+			h._scelta(Rect2(60 + i * 240, 13, 120, 19))
 		h._txt(PAGINE[i], Vector2(60 + i * 240, 28), h.GOLD_L if pagina == i else Color(0.55, 0.53, 0.66), 12, HORIZONTAL_ALIGNMENT_CENTER, 120)
 	var lista := voci(m)
 	scelta = clampi(scelta, 0, maxi(0, lista.size() - 1))
@@ -177,7 +179,9 @@ static func disegna(h) -> void:
 			riga = "%s: %s" % [str(v["w"]), str(v["t"])]
 			riga = riga.left(68) + ("..." if riga.length() > 68 else "")
 		var col: Color = Color(1, 0.92, 0.5) if i == scelta else (h.GOLD_L if pagina == 0 and str(v["id"]) == seguita(m) else Color(0.74, 0.72, 0.85))
-		h._txt(("> " if i == scelta else "  ") + riga, Vector2(18, 49 + r * 13), col)
+		if i == scelta:
+			h._scelta(Rect2(16, 39 + r * 13, h.size.x - 32, 13))
+		h._txt("  " + riga, Vector2(18, 49 + r * 13), col)
 	h.draw_rect(Rect2(18, 134, h.size.x - 36, 1), h.GOLD_D)
 	if lista.is_empty():
 		h._txt("NON HAI ANCORA SENTITO NIENTE.", Vector2(18, 152), Color(0.66, 0.64, 0.78))
@@ -188,6 +192,8 @@ static func disegna(h) -> void:
 		for ln in h._wrap(str(v["t"] if pagina == 1 else v["testo"]), 74).slice(0, 7):
 			h._txt(ln, Vector2(18, y), Color(0.92, 0.92, 1.0))
 			y += 11.0
-	var aiuto: String = h._k("SU/GIU scegli  Q/E pagina  " + ("INVIO segui  " if pagina == 0 else "") + "ESC chiudi",
-		"SU/GIU scegli  LB/RB pagina  " + ("A segui  " if pagina == 0 else "") + "B chiudi")
-	h._txt(aiuto, Vector2(0, h.size.y - 14), Color(0.6, 0.6, 0.72), 8, HORIZONTAL_ALIGNMENT_CENTER, h.size.x)
+	var tasti := [["SU/GIU", "SU/GIU", "SCEGLI"], ["Q/E", "LB/RB", "PAGINA"]]
+	if pagina == 0:
+		tasti.append(["INVIO", "A", "SEGUI"])
+	tasti.append(["ESC", "B", "CHIUDI"])
+	h._tasti(tasti, h.size.y - 14)

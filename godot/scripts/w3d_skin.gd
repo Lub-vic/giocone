@@ -4542,7 +4542,7 @@ func _in_mezzo_acqua(p: Vector2) -> bool:
 
 
 func _nel_paese(p: Vector2) -> bool:
-	return world_on and PaesePalude.copre(Vector2i((p + world_off).floor()))
+	return world_on and (PaesePalude.copre(Vector2i((p + world_off).floor())) or PiazzalePedaggio.copre(Vector2i((p + world_off).floor())))
 
 
 func _ed_apply(j: Dictionary) -> void:
@@ -4710,7 +4710,7 @@ func _road_dist_sub(p: Vector2, sub: Array) -> Vector2:
 		return base
 	if base.y > 2.3 and not _in_village(Vector2i((p + world_off).floor())):
 		base = Vector2(base.x - base.y * 0.5 + 1.125, 2.25)      # stesso bordo, senza i ciottoli in rilievo
-	var sd := _game_road_dist(p)
+	var sd := minf(_game_road_dist(p), PiazzalePedaggio.bordo(p + world_off))      # lo spiazzo del pedaggio e' la stessa terra delle strade
 	if sd < base.x - base.y * 0.5:
 		return Vector2(sd + GAME_ROAD_W * 0.5, GAME_ROAD_W)
 	return base

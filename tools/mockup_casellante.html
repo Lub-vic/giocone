@@ -1,0 +1,472 @@
+<!DOCTYPE html>
+<html lang="it"><head><meta charset="utf-8"><title>Mockup - Il Casellante, tre scontri</title>
+<style>body{margin:0;background:#050507;color:#8c8c92;font:15px Georgia,serif;text-align:center}canvas{max-width:100vw;max-height:82vh;display:block;margin:0 auto;cursor:crosshair}
+button{background:#141418;color:#b9b9c0;border:1px solid #34343c;font:15px Georgia,serif;padding:6px 16px;margin:6px 4px;cursor:pointer}button.on{border-color:#ff2db0;color:#fff}#come{max-width:1060px;margin:0 auto;line-height:1.45}b{color:#d8d8de}</style></head><body>
+<div><button data-m="3">4. Il derby della Cenere</button><button data-m="0">1. La strada &egrave; un tappeto</button><button data-m="1">2. Rosso, il tempo si ferma</button><button data-m="2">3. L'anello</button></div>
+<canvas id="c" width="1280" height="720"></canvas><div id="come"></div>
+<script>
+"use strict";
+const cv = document.getElementById('c'), g = cv.getContext('2d'), W = 1280, H = 720, TAU = Math.PI * 2;
+const Q = new URLSearchParams(location.search), BOT = Q.has('bot');
+const rnd = (a, b) => a + Math.random() * (b - a), clamp = (v, a, b) => Math.max(a, Math.min(b, v)), lerp = (a, b, k) => a + (b - a) * k;
+const hyp = Math.hypot, pick = a => a[Math.floor(Math.random() * a.length)];
+const wrap = a => { a %= TAU; return a > Math.PI ? a - TAU : a < -Math.PI ? a + TAU : a; };
+const MAG = '255,45,176';
+const COME = [
+	'<b>Afferra la strada e scuotila.</b> A D W S muovi &middot; SPAZIO salta &middot; <b>tieni premuto il mouse</b> sull\'asfalto: si solleva &middot; <b>lascia</b>: l\'onda corre verso di lui e gli rispedisce il traffico addosso.<br>Un dosso tenuto su fa volare le auto sopra la tua testa. Anche lui batte la strada: salta la sua onda, o spezzala con la tua. (R ricomincia)',
+	'<b>Col rosso si ferma tutto, tranne te.</b> A D W S muovi &middot; SPAZIO scatto &middot; mouse mira &middot; <b>clic vicino a un\'auto ferma: la giri</b> verso il mouse (guarda i fari). Al verde parte come un proiettile.<br>Dalla seconda fase ogni auto che giri si paga: lui fa un passo verso di te. (R ricomincia)',
+	'<b>La strada si &egrave; arrotolata intorno a lui.</b> A D corri nell\'anello &middot; SPAZIO salta &middot; clic (o J) spara al centro: passa solo dove le sbarre lasciano il varco.<br><b>A ogni giro completo il casello ti fa pagare: resta un altro te</b>, che rif&agrave; per sempre l\'ultimo giro, colpi compresi. Pi&ugrave; avanti lui se li prende (magenta): saltagli in testa per liberarli. (R ricomincia)',
+	'W S accelera e frena &middot; A D sterza &middot; SPAZIO freno a mano (derapi) &middot; <b>tieni il clic (o J)</b>: il rampino aggancia l\'auto cerchiata &middot; <b>lascia</b>: parte via.<br><b>Di muso fai male, di fianco lo subisci.</b> Smontalo: sbarre ai fianchi, motore dietro, poi cannone e cabina. A sportellate va bene per le sbarre; per i pezzi grossi fai roteare un rottame. Quando carica, fallo schiantare sul guardrail. <b>Auto distrutta? Clic vicino a un\'altra e te la prendi.</b> (R ricomincia, mezzo a caso)'];
+
+// ---------------------------------------------------------------- comandi
+const K = {}, I = { mx: 640, my: 360, ax: 0, ay: 0, jump: false, fire: false, fireP: false, fireR: false };
+let mdown = false, mP = false, mR = false, jP = false;
+addEventListener('keydown', e => { if (!e.repeat) { K[e.code] = 1; if (e.code === 'Space') jP = true; if (e.code === 'KeyJ') { mdown = mP = true; } if (e.code === 'KeyR') start(mode); audio(); } if (e.code === 'Space' || e.code.startsWith('Arrow')) e.preventDefault(); });
+addEventListener('keyup', e => { K[e.code] = 0; if (e.code === 'KeyJ') { mdown = false; mR = true; } });
+cv.addEventListener('mousemove', e => { const r = cv.getBoundingClientRect(); I.mx = (e.clientX - r.left) * W / r.width; I.my = (e.clientY - r.top) * H / r.height; });
+cv.addEventListener('mousedown', () => { mdown = mP = true; audio(); }); addEventListener('mouseup', () => { if (mdown) mR = true; mdown = false; });
+addEventListener('blur', () => { for (const k in K) K[k] = 0; if (mdown) mR = true; mdown = false; });
+document.querySelectorAll('button').forEach(b => b.onclick = () => { start(+b.dataset.m); b.blur(); });
+function input() {
+	I.ax = (K.KeyD || K.ArrowRight ? 1 : 0) - (K.KeyA || K.ArrowLeft ? 1 : 0); I.ay = (K.KeyW || K.ArrowUp ? 1 : 0) - (K.KeyS || K.ArrowDown ? 1 : 0);
+	I.jump = jP; I.fire = mdown; I.fireP = mP; I.fireR = mR; jP = mP = mR = false;
+}
+// ---------------------------------------------------------------- suoni
+let AC = null, NB = null;
+function audio() { if (AC || BOT) return; AC = new AudioContext(); NB = AC.createBuffer(1, AC.sampleRate, AC.sampleRate); const d = NB.getChannelData(0); for (let i = 0; i < d.length; i++) d[i] = Math.random() * 2 - 1; }
+function snd(f, dur, vol, noise = 0, f2 = f * 0.4) {
+	if (!AC) return; const t = AC.currentTime, a = AC.createGain(); a.gain.setValueAtTime(vol, t); a.gain.exponentialRampToValueAtTime(0.001, t + dur); a.connect(AC.destination);
+	if (noise) { const s = AC.createBufferSource(), l = AC.createBiquadFilter(); s.buffer = NB; l.type = 'lowpass'; l.frequency.setValueAtTime(f * 6, t); l.frequency.exponentialRampToValueAtTime(Math.max(40, f2), t + dur); s.connect(l); l.connect(a); s.start(t); s.stop(t + dur); }
+	else { const o = AC.createOscillator(); o.type = 'triangle'; o.frequency.setValueAtTime(f, t); o.frequency.exponentialRampToValueAtTime(Math.max(20, f2), t + dur); o.connect(a); o.start(t); o.stop(t + dur); }
+}
+const boom = (v = 1) => { snd(150, 0.7, 0.5 * v, 1); snd(75, 0.5, 0.5 * v); };
+// ---------------------------------------------------------------- disegno a faccette
+const grey = (v, a = 1, tint = 0) => { v = clamp(v, 0, 1) * 255; return `rgba(${v + tint * (255 - v) * 0.9 | 0},${v * (1 - tint * 0.6) | 0},${v + tint * (190 - v) * 0.7 | 0},${a})`; };
+function fac(p, v, k = 0.09, tint = 0, a = 1) {
+	let cx = 0, cy = 0; for (const q of p) { cx += q[0]; cy += q[1]; } cx /= p.length; cy /= p.length;
+	for (let i = 0; i < p.length; i++) {
+		const q = p[i], r = p[(i + 1) % p.length], mx = (q[0] + r[0]) / 2 - cx, my = (q[1] + r[1]) / 2 - cy, l = hyp(mx, my) || 1;
+		const s = v + k * (-mx * 0.45 - my * 0.9) / l + ((i * 37 % 7) - 3) * k * 0.07;
+		g.fillStyle = g.strokeStyle = grey(s, a, tint); g.lineWidth = 0.7; g.beginPath(); g.moveTo(cx, cy); g.lineTo(q[0], q[1]); g.lineTo(r[0], r[1]); g.closePath(); g.fill(); if (a === 1) g.stroke();
+	}
+}
+function glow(x, y, r, a, c = '235,235,240') { if (r <= 0 || a <= 0) return; g.save(); g.globalCompositeOperation = 'lighter'; const d = g.createRadialGradient(x, y, 0, x, y, r); d.addColorStop(0, `rgba(${c},${a})`); d.addColorStop(0.35, `rgba(${c},${a * 0.3})`); d.addColorStop(1, `rgba(${c},0)`); g.fillStyle = d; g.fillRect(x - r, y - r, r * 2, r * 2); g.restore(); }
+function neon(x1, y1, x2, y2, on, w = 4) { g.lineCap = 'round'; g.lineWidth = w; g.strokeStyle = on ? `rgba(${MAG},.55)` : '#1b1b20'; g.beginPath(); g.moveTo(x1, y1); g.lineTo(x2, y2); g.stroke(); if (on) { g.lineWidth = w * 0.4; g.strokeStyle = '#ffd0ee'; g.stroke(); glow((x1 + x2) / 2, (y1 + y2) / 2, 14 + hyp(x2 - x1, y2 - y1) * 0.9, 0.35, MAG); } }
+
+// IL CASELLANTE di fronte. Altezza 400 a scala 1, piedi nell'origine. La vita si legge dai neon che si spengono.
+function boss(x, y, s, o) {
+	const br = Math.sin(T * 1.6) * 3, L = o.life, h = o.hurt || 0, v = 0.15 + h * 0.4;
+	g.save(); g.translate(x, y); g.scale(s, s); g.rotate(o.lean || 0); if (o.sink) g.translate(0, o.sink);
+	const st = o.step || 0, n = k => L > (k + 0.5) / 10;
+	// gamba di carne e pilastro di cemento
+	fac([[-74, -175], [-22, -180], [-26, -92], [-38, -52 - st * 14], [-34, -8 - st * 22], [-92, -st * 22], [-96, -16 - st * 22], [-66, -30 - st * 22], [-72, -98]], v - 0.02);
+	fac([[18, -176], [72, -170], [66, -96], [78, -30 + st * 10], [92, 0], [22, 0], [30, -34], [22, -90]], v + 0.1, 0.12);
+	for (let i = 0; i < 3; i++) { g.strokeStyle = '#08080a'; g.lineWidth = 2.5; g.beginPath(); g.moveTo(26 + i * 2, -140 + i * 38); g.lineTo(70, -132 + i * 36); g.stroke(); }
+	neon(84, -26, 74, -96, n(0)); neon(-80, -40 - st * 20, -76, -100, n(1));
+	// braccio con la sbarra (a destra sullo schermo)
+	const arm = (sx, sy, a, side) => {
+		g.save(); g.translate(sx, sy + br); g.rotate(a * side);
+		fac([[-24, -14], [24, -18], [22, 48], [14, 92], [-18, 92], [-28, 40]], v + 0.02);
+		g.translate(-2, 88); g.rotate(-0.35 * side + a * 0.25 * side);
+		fac([[-19, -8], [17, -8], [22, 38], [15, 82], [-14, 82], [-24, 36]], v + 0.05);
+		if (side > 0) { if (o.noBar) { g.restore(); return; }
+			fac([[-20, 76], [18, 76], [24, 98], [8, 116], [-18, 110]], 0.3, 0.12);
+			g.save(); g.translate(0, 96); g.rotate(-1.35);
+			for (let i = 0; i < 9; i++) fac([[-60 + i * 26, -9], [-34 + i * 26, -9], [-40 + i * 26, 9], [-66 + i * 26, 9]], i % 2 ? 0.62 : 0.09, 0.08);
+			neon(-50, 13, 170, 13, n(2) || n(6), 3); g.restore();
+		} else if (!o.noGun) {
+			fac([[-24, 70], [20, 70], [30, 150], [-34, 150]], 0.24, 0.14); fac([[-26, 142], [22, 142], [17, 160], [-21, 160]], 0.05, 0.05);
+			neon(-28, 96, 25, 96, n(3)); neon(-31, 122, 27, 122, n(7)); if (o.charge) glow(-2, 156, 30 + o.charge * 70, o.charge * 0.9);
+		}
+		g.restore();
+	};
+	// busto: il cappotto del gabelliere con la cabina del casello murata dentro
+	fac([[-104, -318 + br], [-58, -346 + br], [50, -340 + br], [112, -306 + br], [98, -240], [84, -160], [58, -138], [20, -150], [-30, -132], [-78, -152], [-92, -232]], v, 0.1);
+	fac([[-86, -300 + br], [-50, -326 + br], [-30, -230], [-62, -150], [-84, -230]], v + 0.05, 0.1);
+	fac([[-34, -268], [46, -274], [50, -176], [-30, -170]], 0.08, 0.05);
+	g.fillStyle = `rgba(230,230,235,${0.55 + 0.1 * Math.sin(T * 13)})`; g.fillRect(-22, -258, 60, 46); glow(8, -235, 95, 0.3);
+	g.fillStyle = '#0b0b0e'; for (let i = 0; i < 3; i++) { const q = -12 + i * 20 + Math.sin(T * 0.7 + i) * 3; g.beginPath(); g.ellipse(q, -226 + i % 2 * 5, 5, 8, 0, 0, TAU); g.fill(); g.fillRect(q - 7, -221 + i % 2 * 5, 14, 9); }
+	g.fillRect(6, -258, 3, 46); fac([[-28, -206], [46, -209], [48, -198], [-26, -194]], 0.3);
+	neon(-36, -276, 50, -282, n(4)); neon(-98, -240, -88, -165, n(5)); neon(88, -170, 104, -245, n(8));
+	arm(-96, -304, o.aL ?? 0.25, -1); arm(104, -296, o.aR ?? 0.25, 1);
+	// il semaforo cresciuto sulla spalla
+	fac([[-118, -398 + br], [-84, -402 + br], [-80, -312 + br], [-114, -308 + br]], 0.1, 0.06);
+	['r', 'g', 'v'].forEach((c, i) => { const on = (o.light || 'v') === c; g.fillStyle = on ? '#fff' : '#1c1c21'; g.beginPath(); g.arc(-99, -384 + i * 28 + br, 10, 0, TAU); g.fill(); if (on) glow(-99, -384 + i * 28 + br, 80, 0.7, c === 'r' ? MAG : '235,235,240'); });
+	// testa incassata, mascella lunga, occhi di moneta, tricorno sfondato
+	g.save(); g.translate(4, -340 + br * 1.4); g.rotate((o.head || 0) + Math.sin(T * 0.9) * 0.04);
+	const j = 6 + (o.jaw || 0) * 22;
+	fac([[-22, 8 + j], [24, 6 + j], [17, 36 + j], [2, 46 + j], [-14, 38 + j]], 0.3, 0.12); g.fillStyle = '#060607'; g.fillRect(-19, 2, 38, 8 + j);
+	for (let i = 0; i < 6; i++) { fac([[-17 + i * 6, 3], [-12 + i * 6, 3], [-14 + i * 6, 10 + i % 3 * 2]], 0.6); fac([[-16 + i * 6, 11 + j], [-11 + i * 6, 11 + j], [-14 + i * 6, 5 + j - i % 2 * 2]], 0.52); }
+	fac([[-32, -34], [32, -36], [35, -8], [20, 6], [4, 1], [-20, 7], [-34, -6]], 0.36, 0.15); fac([[-2, -22], [6, -22], [9, 0], [-4, 1]], 0.27, 0.1);
+	for (const e of [-15, 17]) { g.fillStyle = '#050506'; g.beginPath(); g.ellipse(e, -16, 11, 9, 0, 0, TAU); g.fill(); g.fillStyle = h > 0.1 ? `rgb(${MAG})` : '#e4e4e8'; g.beginPath(); g.arc(e, -15, 6.5, 0, TAU); g.fill(); g.strokeStyle = '#55555c'; g.lineWidth = 1.5; g.beginPath(); g.arc(e, -15, 4, 0, TAU); g.stroke(); glow(e, -15, 34, 0.5); }
+	fac([[-70, -30], [-26, -46], [30, -47], [72, -34], [50, -56], [28, -84], [-4, -72], [-30, -86], [-46, -56]], 0.09, 0.08); neon(-34, -51, 36, -52, n(9), 3);
+	g.restore(); g.restore();
+}
+// KILGORE: veste, cappuccio, bastone. Quante fiammelle gli girano intorno = quante ne puo' ancora prendere
+function kil(x, y, s, o = {}) {
+	const c = o.ghost ? 0.5 : 0.34, a = o.a ?? 1, f = o.face || 1, w = Math.sin((o.run || 0) * 11), t = o.tint || 0, m = o.move ? 1 : 0;
+	if (o.blink && Math.floor(T * 18) % 2) return;
+	g.save(); g.translate(x, y); g.scale(s * f, s); g.rotate((o.rot || 0) * f + m * 0.1);
+	if (!o.ghost) glow(0, -26, 60, 0.13);
+	fac([[-9 + w * 7 * m, -14], [-1 + w * 7 * m, -14], [2 + w * 10 * m, 0], [-8 + w * 10 * m, 0]], 0.08, 0.05, t, a); fac([[1 - w * 7 * m, -14], [8 - w * 7 * m, -14], [10 - w * 10 * m, 0], [0 - w * 10 * m, 0]], 0.1, 0.05, t, a);
+	fac([[-10, -44], [8, -45], [13, -26], [15 - w * 2, -7], [4, -4], [-7, -7], [-17 - m * 5, -5 + w * 2], [-13, -26]], c - 0.1, 0.13, t, a);
+	fac([[-11, -34], [11, -34], [12, -29], [-12, -29]], 0.5, 0.08, t, a);
+	fac([[-9, -58], [0, -66], [9, -58], [9, -46], [0, -42], [-9, -46]], c, 0.14, t, a); fac([[0, -57], [7, -56], [7, -48], [1, -46]], 0.62, 0.1, t, a);
+	const u = o.up || 0; g.save(); g.translate(8, -38); g.rotate(-u * 0.9);
+	fac([[-3, -4], [12, -3], [12, 3], [-2, 5]], c, 0.12, t, a); g.strokeStyle = grey(0.42, a, t); g.lineWidth = 3; g.beginPath(); g.moveTo(12, 34); g.lineTo(15, -34); g.stroke(); g.fillStyle = grey(0.95, a, t); g.beginPath(); g.arc(15, -37, 4, 0, TAU); g.fill(); g.restore();
+	if (!o.ghost) for (let i = 0; i < (o.hp || 0); i++) { const q = T * 1.7 + i * TAU / 5, px = Math.cos(q) * 24, py = -40 + Math.sin(q) * 9; g.fillStyle = '#fff'; g.beginPath(); g.arc(px, py, 2.4, 0, TAU); g.fill(); glow(px, py, 13, 0.7); }
+	g.restore(); glow(x + 17 * s * f, y - 76 * s, 48 * s, 0.5 * a, t ? MAG : '235,235,240');
+}
+// scatole 3D con proiezione scelta dalla scena: P(x, alto, z) -> [sx, sy, scala, profondita']
+let P = null;
+const BF = [[0, 1, 3, 2, 0, 0, -1], [5, 4, 6, 7, 0, 0, 1], [4, 0, 2, 6, -1, 0, 0], [1, 5, 7, 3, 1, 0, 0], [2, 3, 7, 6, 0, 1, 0], [4, 5, 1, 0, 0, -1, 0]];
+function box(q, c, off, d, v) {
+	const V = [], cy = Math.cos(q.yaw), sy = Math.sin(q.yaw), cp = Math.cos(q.pitch), sp = Math.sin(q.pitch), cr = Math.cos(q.roll), sr = Math.sin(q.roll);
+	const R = (x, y, z) => { let a = x * cr - y * sr, b = x * sr + y * cr, e = b * cp - z * sp, f = b * sp + z * cp; return [a * cy + f * sy, e, -a * sy + f * cy]; };
+	for (let i = 0; i < 8; i++) { const r = R(off[0] + (i & 1 ? 1 : -1) * d[0], off[1] + (i & 2 ? 1 : -1) * d[1], off[2] + (i & 4 ? 1 : -1) * d[2]); V.push(P(c[0] + r[0], c[1] + r[1], c[2] + r[2])); }
+	for (const f of BF) { const a = V[f[0]], b = V[f[1]], e = V[f[2]], h = V[f[3]]; if (a[2] <= 0 || e[2] <= 0) continue; const ar = (b[0] - a[0]) * (e[1] - a[1]) - (b[1] - a[1]) * (e[0] - a[0]); if (ar * BSIGN >= 0) continue;
+		const n = R(f[4], f[5], f[6]), s = v + n[1] * 0.1 + n[0] * -0.045 - n[2] * 0.03; g.fillStyle = g.strokeStyle = grey(s); g.lineWidth = 0.8; g.beginPath(); g.moveTo(a[0], a[1]); g.lineTo(b[0], b[1]); g.lineTo(e[0], e[1]); g.lineTo(h[0], h[1]); g.closePath(); g.fill(); g.stroke(); }
+	return R;
+}
+let BSIGN = 1;
+const AUTO = { auto: { d: [0.95, 0.42, 2.0], m: 1, v: 0.24 }, camion: { d: [1.25, 1.35, 3.3], m: 2.1, v: 0.17 }, moto: { d: [0.3, 0.5, 1.0], m: 0.5, v: 0.3 } };
+function car(q) {       // il muso guarda -z quando yaw = 0
+	const k = AUTO[q.kind], d = k.d, c = [q.x, q.y + d[1] + 0.22, q.z], v = (q.wreck ? 0.07 : k.v) + (mode === 3 ? 0.08 : 0); let R;
+	if (q.kind === 'camion') { R = box(q, c, [0, 0.15, 0.7], [d[0], d[1], 2.6], v); box(q, c, [0, -0.35, -2.55], [1.1, 0.9, 0.65], v + 0.1); }
+	else { R = box(q, c, [0, 0, 0], d, v); if (q.kind === 'pezzo') { const p = P(c[0], c[1] + 0.5, c[2]); glow(p[0], p[1], 40, 0.5, MAG); return; } if ((q.dmg || 0) > 0.25) box(q, c, [0.1, d[1] + 0.05, -d[2] * 0.66], [d[0] * 0.75, 0.07, d[2] * 0.26], 0.02); if (q.kind === 'auto') box(q, c, [0, 0.74, 0.25], [0.78, 0.36, 1.05], mode === 3 ? 0.16 : 0.09); else box(q, c, [0, 0.75, 0.2], [0.24, 0.35, 0.3], 0.13); }
+	if ((q.dmg || 0) > 0.6) { const p = P(c[0], c[1] + 0.8, c[2]); glow(p[0], p[1], 34 + Math.sin(T * 21) * 8, 0.55, '240,200,160'); if (Math.random() < 0.3) FX.push({ x: p[0], y: p[1], vx: rnd(-20, 20), vy: -190, r: 6, l: 0, m: 0.7, a: 0, v: 0.2 }); }
+	if (q.wreck) { const p = P(c[0], c[1] + 0.7, c[2]); glow(p[0], p[1], p[2] * (1.6 + Math.sin(T * 17 + q.x) * 0.3), 0.35); return; }
+	for (const s of q.kind === 'moto' ? [0] : [-0.68, 0.68]) { if ((q.dmg || 0) > 0.5 && s > 0) continue; const r = R(s * d[0], -0.05, -d[2] - 0.05), p = P(c[0] + r[0], c[1] + r[1], c[2] + r[2]), n = R(0, 0, -1); if (p[2] <= 0) continue; g.fillStyle = '#fff'; g.beginPath(); g.arc(p[0], p[1], p[2] * 0.13, 0, TAU); g.fill(); glow(p[0], p[1], p[2] * (n[2] < 0.3 ? 1.5 : 0.8), 0.6); }
+}
+// ---------------------------------------------------------------- polvere, schegge, monete
+let T = 0, mode = 0, S = null, FX = [], kick = 0, kx = 0, ky = 0, fade = 0;
+const affondo = (f, x = 0, y = 1) => { if (f > kick) { kick = f; kx = x; ky = y; } };
+function burst(x, y, n, sp, r = 5) { for (let i = 0; i < n; i++) { const a = rnd(0, TAU), v = rnd(0.2, 1) * sp; FX.push({ x, y, vx: Math.cos(a) * v, vy: Math.sin(a) * v - sp * 0.4, r: rnd(0.4, 1) * r, l: 0, m: rnd(0.4, 1.1), a: rnd(0, 6), v: rnd(0.1, 0.5) }); } FX.push({ flash: 1, x, y, r: sp * 0.45, l: 0, m: 0.28 }); if (FX.length > 500) FX.splice(0, FX.length - 500); }
+function fxStep(dt) { for (const f of FX) { f.l += dt; if (!f.flash) { f.x += f.vx * dt; f.y += f.vy * dt; f.vy += 620 * dt; f.a += dt * 6; } } FX = FX.filter(f => f.l < f.m); }
+function fxDraw() { for (const f of FX) { const k = 1 - f.l / f.m; if (f.flash) glow(f.x, f.y, f.r * (1.4 - k * 0.5), k * 0.9); else { const r = f.r * (0.4 + k * 0.6), c = Math.cos(f.a) * r, s = Math.sin(f.a) * r; g.fillStyle = grey(f.v + 0.1); g.beginPath(); g.moveTo(f.x + c, f.y + s); g.lineTo(f.x - s, f.y + c); g.lineTo(f.x - c * 0.7, f.y - s); g.closePath(); g.fill(); } } }
+const ASH = Array.from({ length: 70 }, () => [rnd(0, W), rnd(0, H), rnd(0.4, 1.6), rnd(0, 6)]);
+let VIG = null;
+function over() {
+	for (const a of ASH) { const x = (a[0] + T * 14 * a[2] + Math.sin(T + a[3]) * 12) % W, y = (a[1] + T * 22 * a[2]) % H; g.fillStyle = `rgba(200,200,205,${0.16 * a[2]})`; g.fillRect(x, y, a[2] * 1.5, a[2] * 1.5); }
+	if (!VIG) { VIG = g.createRadialGradient(640, 370, 300, 640, 370, 780); VIG.addColorStop(0, 'rgba(0,0,0,0)'); VIG.addColorStop(1, 'rgba(0,0,0,.85)'); } g.fillStyle = VIG; g.fillRect(-40, -40, W + 80, H + 80);
+}
+// regole comuni: vita, fasi, morte
+function base(hp) { return { hp: 5, inv: 1, life: 1, max: hp, ph: 0, hurt: 0, end: 0, dead: 0, run: 0, face: 1, up: 0, hits: 0, taken: 0, time: 0 }; }
+function hitBoss(d, x, y) { if (S.end) return; S.life -= d / S.max; S.hurt = 1; S.hits++; boom(); burst(x, y, 26, 330, 8); affondo(13, 0, -1); const p = S.life < 0.34 ? 2 : S.life < 0.67 ? 1 : 0; if (p > S.ph) { S.ph = p; S.change = 1.6; snd(60, 1.4, 0.6, 1); } if (S.life <= 0) { S.life = 0; S.end = 0.001; S.coins = Array.from({ length: 16 }, () => ({ x: 640 + rnd(-90, 90), y: rnd(130, 260), vx: rnd(-160, 160), vy: rnd(-260, -60), a: rnd(0, 6) })); } }
+function hurtK(x, y) { if (S.inv > 0 || S.end || S.dead) return false; S.taken++; S.hp--; S.inv = 1.5; snd(210, 0.35, 0.4); snd(120, 0.3, 0.3, 1); burst(x, y - 30, 12, 220, 4); affondo(9); if (S.hp <= 0) S.dead = 0.001; return true; }
+function common(dt) {
+	T += dt; S.time += dt; S.inv -= dt; S.hurt = Math.max(0, S.hurt - dt * 3); S.up = Math.max(0, S.up - dt * 4); S.change = Math.max(0, (S.change || 0) - dt); kick *= Math.exp(-dt * 9); fxStep(dt);
+	if (S.dead) { S.dead += dt; if (S.dead > 1.8) { const p = S.ph, k = S.taken, t = S.time; const h = S.B && S.B.hp; start(mode, p); S.taken = k; S.time = t; if (h) { for (const q in h) if (h[q] <= 0) S.B.hp[q] = 0; S.life = Object.values(S.B.hp).reduce((a, b) => a + b, 0) / PTOT; } fade = 1; } }   // si riparte dalla fase raggiunta
+	if (S.end) { S.end += dt; for (const c of S.coins) { c.vy += 700 * dt; c.x += c.vx * dt; c.y += c.vy * dt; c.a += c.vx * dt * 0.05; if (c.y > 610) { c.y = 610; c.vy *= -0.35; c.vx *= 0.97; } } if (Math.random() < dt * 14 && S.end < 5) burst(640 + rnd(-90, 90), rnd(150, 400), 5, 120, 5); }
+	fade = Math.max(0, fade - dt * 1.4);
+}
+function finale() {
+	if (S.end) for (const c of S.coins) { g.save(); g.translate(c.x, c.y); g.scale(Math.abs(Math.cos(c.a)) * 0.8 + 0.2, 1); g.fillStyle = '#c9a24a'; g.beginPath(); g.arc(0, 0, 9, 0, TAU); g.fill(); g.strokeStyle = '#6d5320'; g.lineWidth = 2; g.stroke(); g.restore(); glow(c.x, c.y, 26, 0.35, '230,180,80'); }
+	if (S.end > 1.5) { g.save(); g.globalCompositeOperation = 'color'; g.globalAlpha = clamp((S.end - 1.5) / 3, 0, 0.6); const d = g.createLinearGradient(0, 0, 0, H); d.addColorStop(0, '#4a3a68'); d.addColorStop(0.5, '#a0603a'); d.addColorStop(1, '#4d5a34'); g.fillStyle = d; g.fillRect(-40, -40, W + 80, H + 80); g.restore(); }
+	const k = Math.max(fade, S.dead ? clamp((S.dead - 0.7) / 1, 0, 1) : 0); if (k > 0) { g.fillStyle = `rgba(0,0,0,${k})`; g.fillRect(-40, -40, W + 80, H + 80); }
+}
+const bossSink = () => S.end ? Math.min(420, S.end * S.end * 26) : 0;
+
+// ================================================================ 1. LA STRADA E' UN TAPPETO
+const TAP = {
+	init(p) { return Object.assign(base(100), { x: 0, z: 4, y: 0, vy: 0, cars: [], waves: [], held: null, cd: 0, spawn: 0.8, slam: 5, wind: 0, bz: [46, 38, 31][p], camx: 0 }); },
+	h(x, z) { let h = 0; for (const w of S.waves) { const a = (z - w.z) / w.l, b = (x - w.x) / w.w; h += w.a * Math.exp(-a * a - b * b); } return h; },
+	P(x, y, z) { const d = z + 9; if (d < 0.6) return [0, 0, 0, d]; const f = 800 / d; return [640 + (x - S.camx) * f, 228 + (6.5 - y) * f, f, d]; },
+	aim() { const d = clamp(5200 / Math.max(20, I.my - 228), 14, 34); return [clamp((I.mx - 640) * d / 800 + S.camx, -7, 7), d - 9]; },
+	bot() { let c = null; for (const q of S.cars) if (!q.fl && !q.wreck && q.z > S.z + 3 && q.z < 27 && (!c || q.z < c.z)) c = q; I.ax = 0; I.ay = 0; I.jump = false; I.fireR = false;
+		for (const w of S.waves) if (!w.mine && w.z - S.z < 3.2 && w.z > S.z) I.jump = true;
+		for (const q of S.cars) if (!q.fl && Math.abs(q.x - S.x) < 1.9 && q.z - S.z < 9 && q.z > S.z - 2) I.ax = q.x > S.x ? (S.x < -5.5 ? 1 : -1) : (S.x > 5.5 ? -1 : 1);
+		if (S.held) { I.fire = true; if (S.held.a > 1.6 || !c) { I.fire = false; I.fireR = true; } } else { I.fire = I.fireP = !!c; }
+		if (c) { const p = P(c.x, 0, Math.max(7, S.z + 4)); I.mx = p[0]; I.my = p[1]; } },
+	step(dt) {
+		const go = !S.dead && !S.end; S.bz = lerp(S.bz, [46, 38, 31][S.ph], dt * 1.2);
+		if (go) { S.x = clamp(S.x + I.ax * 7.5 * dt, -7, 7); S.z = clamp(S.z + I.ay * 6 * dt, 1.5, 11); if (I.ax || I.ay) S.run += dt; if (I.ax) S.face = I.ax; }
+		const gh = this.h(S.x, S.z); if (S.y <= gh + 0.05 && S.vy <= 0) { S.y = gh; S.vy = 0; if (I.jump && go) { S.vy = 9.5; S.y += 0.1; snd(300, 0.12, 0.12, 0, 500); } } else { S.vy -= 24 * dt; S.y = Math.max(gh, S.y + S.vy * dt); }
+		S.camx = lerp(S.camx, S.x * 0.55, dt * 4); S.cd -= dt;
+		// afferrare l'asfalto
+		if (I.fire && !S.held && S.cd <= 0 && go) { const a = this.aim(); S.held = { x: a[0], z: Math.max(a[1], S.z + 2.5), v: 0, a: 0.15, w: 2.6, l: 1.5, mine: 1, t: 0 }; S.waves.push(S.held); snd(70, 0.5, 0.3, 1); }
+		if (S.held) { const w = S.held, a = this.aim(); w.t += dt; w.a = Math.min(3, w.a + dt * 3.2); w.x = lerp(w.x, a[0], dt * 5); w.z = lerp(w.z, Math.max(a[1], S.z + 2.5), dt * 4); S.up = 1; if (!I.fire || w.t > 2.6 || !go) { w.v = 17 + w.a * 5; w.go = 1; S.held = null; S.cd = 0.3; S.up = 1; snd(110, 0.7, 0.4, 1); affondo(4, 0, 1); } }
+		for (const w of S.waves) { if (w.v) { w.z += w.v * dt; if (w.mine) w.a -= dt * 0.55; } if (!w.mine) for (const m of S.waves) if (m.mine && m.go && Math.abs(m.z - w.z) < 1.6 && !w.off) { w.off = 1; m.a *= 0.4; const p = P(m.x, 1, m.z); burst(p[0], p[1], 24, 300, 7); boom(0.7); } if (w.off) w.a -= dt * 9;
+			if (!w.mine && !w.off && Math.abs(w.z - S.z) < 0.8 && S.y - this.h(S.x, S.z) < 0.35 && w.a > 0.6) { const p = P(S.x, S.y, S.z); if (hurtK(p[0], p[1])) S.vy = 7; } }
+		S.waves = S.waves.filter(w => w.a > 0.05 && w.z > -8 && w.z < S.bz + 1);
+		// traffico
+		S.spawn -= dt; if (S.spawn < 0 && go && !S.change) { S.spawn = rnd(...[[1.0, 1.7], [0.75, 1.3], [0.6, 1.05]][S.ph]); const r = Math.random(), kind = r < [0.1, 0.22, 0.3][S.ph] ? 'camion' : r < 0.4 ? 'moto' : 'auto'; S.cars.push({ kind, x: pick([-5.4, -1.8, 1.8, 5.4]), y: 0, z: S.bz - 2, vx: 0, vy: 0, vz: -rnd(11, 15) - S.ph * 2 - (kind === 'moto' ? 5 : 0), yaw: 0, pitch: 0, roll: 0, sp: [0, 0, 0] }); }
+		for (const c of S.cars) {
+			const k = AUTO[c.kind]; c.x += c.vx * dt; c.z += c.vz * dt;
+			const gh = this.h(c.x, c.z);
+			if (c.air) { c.vy -= 17 * dt; c.y += c.vy * dt; c.pitch += c.sp[0] * dt; c.roll += c.sp[1] * dt; c.yaw += c.sp[2] * dt; if (c.y < gh && c.vy < 0) { c.y = gh; if (c.fl) { if (Math.abs(c.vy) > 6) { c.vy *= -0.35; c.vz *= 0.75; c.sp = c.sp.map(v => v * 0.6); const p = P(c.x, 0.4, c.z); burst(p[0], p[1], 8, 160, 4); boom(0.35); } else { c.air = 0; c.fl = 0; c.wreck = 1; c.vz = c.vx = 0; c.pitch = 0; c.roll = Math.PI * Math.round(c.roll / Math.PI); c.t = 0; } } else { c.air = 0; c.pitch = 0; boom(0.3); } } }
+			else { c.y = lerp(c.y, gh, 0.5); if (c.wreck) c.t += dt; }
+			if (!c.air || (c.fl && c.y < 1.5)) for (const w of S.waves) if (w.mine && w.a > 0.55 && Math.abs(c.x - w.x) < w.w * 1.05 && Math.abs(c.z - w.z) < 1.5 + k.d[2] * 0.4) {
+				if (w.go && c.w !== w) { c.w = w; c.wreck = 0; c.fl = 1; c.air = 1; const T1 = Math.max(0.8, (S.bz - c.z) / (15 + w.a * 7)); c.vz = (S.bz - c.z) / T1 * (w.a > 0.9 * k.m ? 1 : 0.6); c.vy = 17 * T1 / 2 + rnd(1, 4); c.vx = -c.x / T1 * 0.9; c.sp = [rnd(-7, -3), rnd(-4, 4), rnd(-3, 3)]; w.a *= 1 - 0.13 * k.m; const p = P(c.x, 1, c.z); burst(p[0], p[1], 14, 260, 6); boom(0.6); S.sent = (S.sent || 0) + 1; }
+				else if (!w.go && !c.air && c.vz < 0 && w.a > 1) { c.air = 1; c.vy = 5 + w.a * 2.6; c.sp = [0.5, 0, 0]; snd(500, 0.5, 0.15, 1); } }
+			if (c.fl) { for (const o of S.cars) if (o !== c && !o.fl && Math.abs(o.x - c.x) < 1.9 && Math.abs(o.z - c.z) < 3 && Math.abs(o.y - c.y) < 1.6) { o.fl = o.air = 1; o.wreck = 0; o.vz = c.vz * 0.85; o.vy = 8 + rnd(0, 4); o.vx = -o.x * 0.5; o.sp = [rnd(-6, -2), rnd(-5, 5), 2]; boom(0.6); const p = P(o.x, 1, o.z); burst(p[0], p[1], 14, 240, 6); }
+				if (c.z > S.bz - 1.5) { c.gone = 1; if (Math.abs(c.x) < 7 && c.y < 18) { const p = P(c.x, Math.max(2, c.y), S.bz); hitBoss({ auto: 3.6, camion: 7, moto: 2 }[c.kind], p[0], p[1]); } } }
+			else if (Math.abs(c.x - S.x) < k.d[0] + 0.35 && Math.abs(c.z - S.z) < k.d[2] + 0.3 && S.y < c.y + k.d[1] * 1.6 && S.y + 1.7 > c.y) { const p = P(S.x, S.y, S.z); hurtK(p[0], p[1]); }
+			if (c.z < -9 || (c.wreck && c.t > 9)) c.gone = 1;
+		}
+		S.cars = S.cars.filter(c => !c.gone);
+		// lui batte la strada
+		if (go) { S.slam -= dt; if (S.slam < 0.9) S.wind = clamp(1 - S.slam / 0.9, 0, 1); if (S.slam < 0) { S.slam = rnd(...[[5, 7], [3.8, 5.4], [2.6, 4]][S.ph]); S.wind = 0; S.drop = 1; boom(); affondo(8); S.waves.push({ x: 0, z: S.bz - 2, v: -13 - S.ph * 1.5, a: 1.5, w: 40, l: 1.3 }); if (S.ph === 2) S.waves.push({ x: 0, z: S.bz + 0.9, v: -13 - 3, a: 1.4, w: 40, l: 1.2 }); } } S.drop = Math.max(0, (S.drop || 0) - dt * 2.5);
+	},
+	draw() {
+		const d = g.createLinearGradient(0, 0, 0, 330); d.addColorStop(0, '#070709'); d.addColorStop(1, '#3a3a40'); g.fillStyle = d; g.fillRect(-40, -40, W + 80, H + 80);
+		const q = P(0, 0, S.bz); glow(q[0], 200, 520, 0.28);
+		for (let i = 0; i < 26; i++) { const x = ((i * 97 - S.camx * 6) % 1500 + 1500) % 1500 - 110, h = 26 + (i * 53 % 50); g.fillStyle = '#1b1b1f'; g.beginPath(); g.moveTo(x - 60, 262); g.lineTo(x - 8, 262 - h); g.lineTo(x + 14, 250 - h); g.lineTo(x + 70, 262); g.fill(); }
+		g.fillStyle = '#111114'; g.fillRect(-40, 256, W + 80, 520);
+		const list = S.cars.map(c => [c.z, () => { const p = P(c.x, this.h(c.x, c.z) + 0.03, c.z); if (p[2] > 0) { g.fillStyle = 'rgba(0,0,0,.45)'; g.beginPath(); g.ellipse(p[0], p[1], p[2] * 1.4, p[2] * 0.5, 0, 0, TAU); g.fill(); } BSIGN = 1; car(c); }]);
+		list.push([S.bz + 0.5, () => { boss(q[0], q[1] + 4, q[2] * 17 / 400, { life: S.life, hurt: S.hurt, aR: 0.25 + S.wind * 2.2 - S.drop * 0.2, aL: 0.3 + S.wind * 0.5, lean: S.drop * 0.08 - S.wind * 0.05, jaw: Math.max(S.wind, S.change ? 1 : 0, S.end ? 1 : 0), sink: bossSink(), step: Math.sin(T * 5) * (S.bz - [46, 38, 31][S.ph] > 0.5 ? 1 : 0) }); }]);
+		list.push([S.z, () => { const p = P(S.x, S.y, S.z), o = P(S.x, this.h(S.x, S.z), S.z); g.fillStyle = 'rgba(0,0,0,.5)'; g.beginPath(); g.ellipse(o[0], o[1], o[2] * 0.55, o[2] * 0.18, 0, 0, TAU); g.fill(); kil(p[0], p[1], p[2] * 1.9 / 66, { hp: S.hp, face: S.face, run: S.run, move: I.ax || I.ay, up: S.up, blink: S.inv > 0 && S.inv < 1.4, rot: S.dead ? 1.4 : 0 }); }]);
+		list.sort((a, b) => b[0] - a[0]); let li = 0; const X = [-9, -7.2, -5.4, -3.6, -1.8, 0, 1.8, 3.6, 5.4, 7.2, 9];
+		let z = 62, prev = X.map(x => P(x, this.h(x, z), z)), ph = X.map(x => this.h(x, z));
+		while (z > -7.5) {
+			const nz = z - clamp((z + 9) * 0.045, 0.45, 2), hs = X.map(x => this.h(x, nz)), row = X.map((x, i) => P(x, hs[i], nz)); while (li < list.length && list[li][0] > z) list[li++][1]();
+			for (let i = 0; i < X.length - 1; i++) { const a = prev[i], b = prev[i + 1], c = row[i + 1], e = row[i]; if (!c[2] || !e[2]) continue; const sl = ((ph[i] + ph[i + 1]) - (hs[i] + hs[i + 1])) / 2 / (z - nz), fog = clamp((z - 8) / 60, 0, 1); let v = 0.115 + sl * 0.13 + (hs[i] + hs[i + 1]) * 0.025 + ((Math.round(z * 7) * 13 + i * 29) % 5) * 0.004; v = lerp(v, 0.24, fog * 0.8); g.fillStyle = g.strokeStyle = grey(v); g.lineWidth = 1; g.beginPath(); g.moveTo(a[0], a[1]); g.lineTo(b[0], b[1]); g.lineTo(c[0], c[1]); g.lineTo(e[0], e[1]); g.closePath(); g.fill(); g.stroke(); }
+			for (const i of [1, 3, 5, 7, 9]) if (i === 1 || i === 9 || Math.floor(z / 2.2) % 2) { if (!row[i][2]) continue; g.strokeStyle = 'rgba(205,205,210,.55)'; g.lineWidth = Math.max(0.6, row[i][2] * 0.09); g.beginPath(); g.moveTo(prev[i][0], prev[i][1]); g.lineTo(row[i][0], row[i][1]); g.stroke(); }
+			prev = row; ph = hs; z = nz; }
+		while (li < list.length) list[li++][1]();
+		if (!S.held && !S.end) { const a = this.aim(), p = P(a[0], this.h(a[0], a[1]), a[1]); glow(p[0], p[1], 46, 0.28); }
+		if (S.held) { const p = P(S.held.x, S.held.a, S.held.z), k = P(S.x, S.y + 2.3, S.z); glow(p[0], p[1], 120, 0.35); g.strokeStyle = 'rgba(240,240,245,.35)'; g.lineWidth = 2; for (let i = 0; i < 3; i++) { g.beginPath(); g.moveTo(k[0] + 12 * S.face, k[1]); g.quadraticCurveTo((k[0] + p[0]) / 2 + rnd(-24, 24), (k[1] + p[1]) / 2 - 40 + rnd(-24, 24), p[0] + (i - 1) * 40, p[1]); g.stroke(); } }
+	}
+};
+// ================================================================ 2. ROSSO, IL TEMPO SI FERMA
+const ROS = {
+	init(p) { return Object.assign(base(100), { x: 0, z: 9, bx: 0, bz: -3.5, cars: [], sh: [], rings: [], light: 'v', lt: 4, spawn: 0.1, atk: 3, dash: 0, dcd: 0, dx: 0, dz: 0, froz: 0, wind: 0, charge: 0 }); },
+	P(x, y, z) { return [640 + x * 31, 330 + z * 24 - y * 21, 31, -z]; },
+	bot() { I.ax = I.ay = 0; I.jump = I.fireP = false;
+		if (S.light === 'r') { let c = null, bd = 99; for (const q of S.cars) if (!q.aim && !q.wreck) { const d = hyp(q.x - S.x, q.z - S.z); if (d < bd) { bd = d; c = q; } } if (c) { I.ax = Math.sign(c.x - S.x); I.ay = -Math.sign(c.z - S.z); if (bd < 3.6) { I.fireP = true; const p = P(S.bx, 1, S.bz); I.mx = p[0]; I.my = p[1]; } } }
+		else { I.ax = Math.abs(S.x) > 1 ? -Math.sign(S.x) * 0.5 : 0; I.ay = S.z < 9 ? -1 : 0; for (const q of [...S.cars, ...S.sh]) { const dx = S.x - q.x, dz = S.z - q.z, f = dx * Math.sin(q.a) + dz * Math.cos(q.a), l = dx * Math.cos(q.a) - dz * Math.sin(q.a); if (f > 0 && f < 7 && Math.abs(l) < 2) { I.ax = Math.sign(l || 1) * Math.cos(q.a); I.ay = Math.sign(l || 1) * Math.sin(q.a); I.jump = f < 3.5; } } for (const r of S.rings) if (Math.abs(hyp(S.x - r.x, S.z - r.z) - r.r) < 1.6) I.jump = true; } },
+	step(dt) {
+		const go = !S.dead && !S.end, red = S.light === 'r'; S.froz = lerp(S.froz, red ? 1 : 0, dt * 10); S.lt -= dt;
+		if (go && S.lt < 0) { if (S.light === 'v') { S.light = 'g'; S.lt = 0.7; snd(620, 0.2, 0.2); } else if (S.light === 'g') { S.light = 'r'; S.lt = [5, 4.4, 4][S.ph]; snd(420, 1, 0.4, 0, 30); S.paid = 0; affondo(6, 0, -1); } else { S.light = 'v'; S.lt = [3.6, 3.6, 3.2][S.ph]; snd(90, 0.7, 0.5, 1); for (const c of S.cars) if (c.aim) { c.v = 25; c.hot = 1; c.aim = 0; snd(200, 0.6, 0.25, 1, 900); } } }
+		// Kilgore si muove sempre
+		S.dcd -= dt; S.dash -= dt; if (go) { if (I.jump && S.dcd < 0 && (I.ax || I.ay)) { S.dash = 0.19; S.dcd = 0.75; const l = hyp(I.ax, I.ay); S.dx = I.ax / l; S.dz = -I.ay / l; S.inv = Math.max(S.inv, 0.26); snd(700, 0.18, 0.15, 1); } let vx = I.ax, vz = -I.ay, l = hyp(vx, vz) || 1, v = 8.2; if (S.dash > 0) { vx = S.dx; vz = S.dz; l = 1; v = 24; } S.x = clamp(S.x + vx / l * v * dt, -18, 18); S.z = clamp(S.z + vz / l * v * dt, -8, 14); if (I.ax || I.ay) S.run += dt; if (I.ax) S.face = Math.sign(I.ax); }
+		const mxw = (I.mx - 640) / 31, mzw = (I.my - 330) / 24; S.near = null; let nd = 4.2; if (red) for (const c of S.cars) { const d = hyp(c.x - S.x, c.z - S.z) - AUTO[c.kind].d[2] * 0.4; if (d < nd && !c.wreck) { nd = d; S.near = c; } }
+		if (go && red && I.fireP && S.near) { const c = S.near; c.ta = Math.atan2(mxw - c.x, mzw - c.z); c.aim = 1; S.up = 1; snd(330, 0.25, 0.3); snd(140, 0.2, 0.3, 1); const p = P(c.x, 1, c.z); burst(p[0], p[1], 7, 130, 4); S.sent = (S.sent || 0) + 1;
+			if (S.ph > 0) { const l = hyp(S.x - S.bx, S.z - S.bz) || 1, m = S.ph === 1 ? 1.7 : 2.4; S.tx = (S.tx ?? S.bx) + (S.x - S.bx) / l * m; S.tz = (S.tz ?? S.bz) + (S.z - S.bz) / l * m; S.stomp = 1; boom(0.6); if (S.ph === 2) for (const h of S.sh) h.go = 0.12; } }
+		if (S.tx != null) { S.bx = lerp(S.bx, S.tx, dt * 7); S.bz = lerp(S.bz, S.tz, dt * 7); if (!red) { S.tx = lerp(S.tx, 0, dt * 0.5); S.tz = lerp(S.tz, -3.5, dt * 0.5); } S.bz = clamp(S.bz, -3.5, 9); S.bx = clamp(S.bx, -14, 14); } S.stomp = Math.max(0, (S.stomp || 0) - dt * 3);
+		if (go && S.inv < 0 && hyp(S.x - S.bx, (S.z - S.bz) * 1.3) < 2.6) { const p = P(S.x, 0, S.z); hurtK(p[0], p[1]); S.x += (S.x > S.bx ? 1 : -1) * 2; S.z += 2; }
+		for (const c of S.cars) if (c.ta != null) { c.a += wrap(c.ta - c.a) * Math.min(1, dt * 12); }
+		for (const h of S.sh) if (h.go > 0) { h.go -= dt; h.x += Math.sin(h.a) * 15 * dt; h.z += Math.cos(h.a) * 15 * dt; }
+		if (!red) {
+			S.spawn -= dt; if (go && S.spawn < 0 && S.cars.length < 14) { S.spawn = [0.55, 0.45, 0.38][S.ph]; const r = Math.random(), kind = r < 0.18 ? 'camion' : r < 0.35 ? 'moto' : 'auto', s = pick([-1, 1]); if (Math.random() < 0.72) S.cars.push({ kind, x: s * 25, z: pick(s > 0 ? [0.5, 6.5] : [3.5, 9.5]), a: -s * Math.PI / 2, v: rnd(7, 10) }); else S.cars.push({ kind, x: s * pick([8, 12]), z: 19, a: Math.PI, v: rnd(6, 9) }); Object.assign(S.cars[S.cars.length - 1], { y: 0, pitch: 0, roll: 0 }); }
+			for (const c of S.cars) { if (c.wreck) { c.t += dt; if (c.fv) { c.x += Math.sin(c.a) * c.fv * dt; c.z += Math.cos(c.a) * c.fv * dt; c.fv *= Math.exp(-dt * 3); } if (c.t > 6) c.gone = 1; continue; } c.x += Math.sin(c.a) * c.v * dt; c.z += Math.cos(c.a) * c.v * dt; if (Math.abs(c.x) > 27 || c.z > 21 || c.z < -14) c.gone = 1;
+				const k = AUTO[c.kind];
+				if (hyp(c.x - S.bx, (c.z - S.bz) * 1.2) < 2.2 + k.d[2] * 0.4) { c.gone = 1; const p = P(c.x, 1.5, c.z); if (c.hot) hitBoss({ auto: 6, camion: 11, moto: 4 }[c.kind], p[0], p[1]); else { burst(p[0], p[1], 14, 220, 6); boom(0.4); } }
+				for (const o of S.cars) if (o !== c && !o.gone && c.hot && hyp(o.x - c.x, o.z - c.z) < 1.2 + (k.d[2] + AUTO[o.kind].d[2]) * 0.33 && c.last !== o) { c.last = o; const p = P(o.x, 1, o.z); burst(p[0], p[1], 16, 260, 6); boom(0.6); if (!o.hot && !o.wreck) { o.a = o.ta = Math.atan2(o.x - c.x, o.z - c.z); o.hot = 1; o.v = c.v * 0.85; o.last = c; } c.wreck = 1; c.t = 0; c.fv = 7; }
+				const dx = S.x - c.x, dz = S.z - c.z, f = dx * Math.sin(c.a) + dz * Math.cos(c.a), l = dx * Math.cos(c.a) - dz * Math.sin(c.a); if (!c.wreck && Math.abs(f) < k.d[2] + 0.2 && Math.abs(l) < k.d[0] + 0.3) { const p = P(S.x, 0, S.z); hurtK(p[0], p[1]); } }
+			for (const h of S.sh) { h.x += Math.sin(h.a) * 11 * dt; h.z += Math.cos(h.a) * 11 * dt; } for (const r of S.rings) r.r += 9 * dt;
+			if (go) { S.atk -= dt; const k = clamp(1 - S.atk / 0.8, 0, 1); S.next = S.next || 'sh'; S.wind = S.next === 'ring' ? k : 0; S.charge = S.next === 'sh' ? k : 0; if (S.atk < 0) { if (S.next === 'ring') { S.rings.push({ x: S.bx, z: S.bz, r: 1 }); boom(); affondo(7); } else { const a = Math.atan2(S.x - S.bx, S.z - S.bz); for (let i = -S.ph; i <= S.ph; i++) S.sh.push({ x: S.bx - 2, z: S.bz + 1, a: a + i * 0.3 }); snd(95, 0.6, 0.5, 1); } S.next = Math.random() < 0.4 ? 'ring' : 'sh'; S.atk = rnd(...[[2.2, 3.2], [1.7, 2.6], [1.3, 2]][S.ph]); S.wind = S.charge = 0; } }
+		}
+		for (const h of S.sh) if (hyp(h.x - S.x, h.z - S.z) < 0.85) { const p = P(S.x, 0, S.z); if (hurtK(p[0], p[1])) h.gone = 1; } for (const r of S.rings) if (!red && Math.abs(hyp(S.x - r.x, S.z - r.z) - r.r) < 0.45) { const p = P(S.x, 0, S.z); hurtK(p[0], p[1]); }
+		S.cars = S.cars.filter(c => !c.gone); S.sh = S.sh.filter(h => !h.gone && Math.abs(h.x) < 26 && h.z < 20 && h.z > -12); S.rings = S.rings.filter(r => r.r < 26);
+	},
+	draw() {
+		g.fillStyle = '#101013'; g.fillRect(-40, -40, W + 80, H + 80); const quad = (x1, z1, x2, z2, v) => { const a = P(x1, 0, z1), b = P(x2, 0, z2); g.fillStyle = grey(v); g.fillRect(a[0], a[1], b[0] - a[0], b[1] - a[1]); };
+		for (let i = 0; i < 90; i++) { const x = (i * 173 % 1300) - 10, y = i * 97 % 720, r = 26 + i * 31 % 40; g.fillStyle = grey(0.07 + (i % 4) * 0.009); g.beginPath(); g.moveTo(x - r, y); g.lineTo(x, y - r * 0.5); g.lineTo(x + r, y + 4); g.lineTo(x + 5, y + r * 0.5); g.fill(); }
+		quad(-22, -1.2, 22, 11.2, 0.135); quad(-14, -8, -6, 18, 0.13); quad(6, -8, 14, 18, 0.13); quad(-22, -1.2, 22, 11.2, 0.135);
+		for (let x = -21; x < 21; x += 3) { quad(x, 1.95, x + 1.5, 2.07, 0.5); quad(x, 7.95, x + 1.5, 8.07, 0.5); } quad(-22, 4.9, 22, 5.05, 0.55); quad(-22, -1.1, 22, -0.98, 0.45); quad(-22, 11, 22, 11.12, 0.45);
+		for (const r of S.rings) { const p = P(r.x, 0, r.z); for (const [w, a] of [[16, 0.2], [5, 0.9]]) { g.strokeStyle = `rgba(${MAG},${a})`; g.lineWidth = w; g.beginPath(); g.ellipse(p[0], p[1], r.r * 31, r.r * 24, 0, 0, TAU); g.stroke(); } }
+		const list = [];
+		for (const c of S.cars) { const dir = c.a; if (!c.wreck) { const p = P(c.x, 0.3, c.z), L = c.aim ? 9 : 4.2, q = P(c.x + Math.sin(dir) * L, 0, c.z + Math.cos(dir) * L), nx = Math.cos(dir) * L * 0.28 * 31, nz = -Math.sin(dir) * L * 0.28 * 24, gr = g.createLinearGradient(p[0], p[1], q[0], q[1]); gr.addColorStop(0, `rgba(245,245,250,${c.aim ? 0.6 : 0.26})`); gr.addColorStop(1, 'rgba(245,245,250,0)'); g.fillStyle = gr; g.beginPath(); g.moveTo(p[0], p[1]); g.lineTo(q[0] + nx, q[1] + nz); g.lineTo(q[0] - nx, q[1] - nz); g.fill(); }
+			list.push([c.z, () => { BSIGN = 1; const p = P(c.x, 0, c.z); g.fillStyle = 'rgba(0,0,0,.45)'; g.beginPath(); g.ellipse(p[0], p[1] + 4, 52, 26, 0, 0, TAU); g.fill(); car({ ...c, yaw: c.a + Math.PI }); if (c.hot && !c.wreck) glow(p[0], p[1] - 12, 90, 0.35); if (c === S.near) { g.strokeStyle = 'rgba(255,255,255,.75)'; g.lineWidth = 2; g.beginPath(); g.ellipse(p[0], p[1] + 2, 66, 40, 0, 0, TAU); g.stroke(); } }]); }
+		list.push([S.bz, () => { const p = P(S.bx, 0, S.bz); g.fillStyle = 'rgba(0,0,0,.55)'; g.beginPath(); g.ellipse(p[0], p[1], 100, 34, 0, 0, TAU); g.fill(); boss(p[0], p[1] + 8, 0.56, { life: S.life, hurt: S.hurt, light: S.light, aR: 0.25 + S.wind * 2.1, aL: 0.3 + S.charge * 0.9, charge: S.charge, jaw: S.stomp || S.wind, step: S.stomp, sink: bossSink(), head: clamp((S.x - S.bx) * -0.015, -0.25, 0.25) }); }]);
+		list.push([S.z, () => { const p = P(S.x, 0, S.z); g.fillStyle = 'rgba(0,0,0,.5)'; g.beginPath(); g.ellipse(p[0], p[1], 17, 8, 0, 0, TAU); g.fill(); if (S.dash > 0) for (let i = 1; i < 4; i++) kil(p[0] - S.dx * i * 24, p[1] - S.dz * i * 18, 0.95, { ghost: 1, a: 0.3 / i, face: S.face }); kil(p[0], p[1], 0.95, { hp: S.hp, face: S.face, run: S.run, move: I.ax || I.ay, up: S.up, blink: S.inv > 0 && S.inv < 1.4 && S.dash <= 0, rot: S.dead ? 1.4 : 0 }); }]);
+		for (const h of S.sh) list.push([h.z, () => { const p = P(h.x, 1, h.z); fac([[p[0] - 11, p[1]], [p[0], p[1] - 11], [p[0] + 11, p[1]], [p[0], p[1] + 11]], 0.6, 0.3); glow(p[0], p[1], 55, 0.7, MAG); }]);
+		list.sort((a, b) => a[0] - b[0]).forEach(l => l[1]());
+		if (S.near && !S.end) { const p = P(S.near.x, 0.6, S.near.z); g.strokeStyle = 'rgba(255,255,255,.4)'; g.setLineDash([4, 9]); g.lineWidth = 2; g.beginPath(); g.moveTo(p[0], p[1]); g.lineTo(I.mx, I.my); g.stroke(); g.setLineDash([]); }
+		if (S.froz > 0.02) { g.fillStyle = `rgba(${MAG},${0.07 * S.froz})`; g.fillRect(-40, -40, W + 80, H + 80); const e = clamp(S.lt / 5, 0, 1); g.strokeStyle = `rgba(${MAG},${0.5 * S.froz})`; g.lineWidth = 3; const p = P(S.bx, 0, S.bz); g.beginPath(); g.ellipse(p[0], p[1], 760 * e + 40, 580 * e + 30, 0, 0, TAU); g.stroke(); }
+		else glow(I.mx, I.my, 20, 0.4);
+	}
+};
+// ================================================================ 3. L'ANELLO
+const RR = 318, CX = 640, CY = 366, GATE = -Math.PI / 2;
+const ANE = {
+	init(p) { return Object.assign(base(230), { th: Math.PI / 2, h: 0, vh: 0, last: 0, net: 0, rec: [], gh: [], bolts: [], sh: [], cars: [], bar: 0, cd: 0, spawn: 3, atk: 3, aim: 0, take: 9, lt: 0, lapOn: 0, charge: 0 }); },
+	P: null, pos(th, h) { return [CX + Math.cos(th) * (RR - h), CY + Math.sin(th) * (RR - h)]; },
+	gaps() { return [[3, 0.72], [3, 0.58], [2, 0.5]][S.ph]; },
+	open(a) { const [n, w] = this.gaps(); return Math.abs(wrap((a - S.bar) * n)) / n < w / 2; },
+	bot() { I.ax = 1; I.jump = false; I.fire = true; for (const c of S.cars) { const d = wrap(c.th - S.th); if (Math.abs(d) < 0.42 && S.h < 2) I.jump = true; } for (const q of S.gh) if (q.bad && Math.abs(wrap(q.cth - S.th)) < 0.25 && S.h < 2) I.jump = true; for (const h of S.sh) if (h.r > 180 && Math.abs(wrap(h.a - S.th)) < 0.2) I.ax = -1; },
+	shot(th, h, ghost, bad) { const p = this.pos(th, h + 34); S.bolts.push({ x: p[0], y: p[1], a: Math.atan2(CY - p[1], CX - p[0]), ghost, bad, l: 0 }); },
+	step(dt) {
+		const go = !S.dead && !S.end; S.bar += dt * [0.55, -0.75, 1.0][S.ph]; S.cd -= dt; let shot = 0;
+		if (go) {
+			const v = I.ax * 1.28 * dt; S.th += v; if (I.ax) { S.face = -I.ax; S.run += dt; }
+			if (S.h <= 0) { S.h = 0; S.vh = 0; if (I.jump) { S.vh = 420; S.h = 1; snd(300, 0.12, 0.12, 0, 500); } } else { S.vh -= 1150 * dt; S.h += S.vh * dt; }
+			if (I.fire && S.cd < 0) { S.cd = 0.24; shot = 1; S.up = 1; this.shot(S.th, S.h); snd(760, 0.12, 0.1, 0, 300); }
+			// il casello: un giro completo da cancello a cancello lascia un altro te
+			const gp = Math.floor((S.th - GATE) / TAU), old = S.gp ?? gp; S.rec.push([S.th, S.h, S.face, shot, I.ax]); S.lt += dt;
+			if (gp !== old) { const dir = gp - old, full = S.dir0 === dir && S.lapOn; if (full && S.rec.length > 60) { S.gh.push({ rec: S.rec, i: 0, bad: 0, age: 0, cth: S.th, ch: 0 }); if (S.gh.length > 7) S.gh.shift(); snd(520, 0.8, 0.35, 0, 1040); snd(90, 0.5, 0.4, 1); S.toll = 1; S.sent = (S.sent || 0) + 1; } S.rec = []; S.lapOn = 1; S.dir0 = dir; } S.gp = gp; if (S.rec.length > 3000) S.rec.shift();
+		}
+		S.toll = Math.max(0, (S.toll || 0) - dt * 1.5);
+		for (const q of S.gh) { const r = q.rec[q.i]; q.i = (q.i + 1) % q.rec.length; q.age += dt; q.cth = r[0]; q.ch = r[1]; q.f = r[2]; q.mv = r[4]; if (r[3] && !S.end) { if (!q.bad) this.shot(r[0], r[1], 1); else if (Math.random() < 0.18) this.shot(r[0], r[1], 1, 1); }
+			if (q.bad && go) { const d = Math.abs(wrap(q.cth - S.th)) * RR; if (d < 30 && S.h > q.ch + 22 && S.vh < 0) { q.bad = 0; S.vh = 380; const p = this.pos(q.cth, 30); burst(p[0], p[1], 16, 220, 5); snd(400, 0.3, 0.3, 0, 900); } else if (d < 20 && Math.abs(S.h - q.ch) < 40 && q.age > 1.2) { const p = this.pos(S.th, S.h); hurtK(p[0], p[1]); } } }
+		for (const b of S.bolts) { b.x += Math.cos(b.a) * 620 * dt; b.y += Math.sin(b.a) * 620 * dt; b.l += dt; const r = hyp(b.x - CX, b.y - CY), a = Math.atan2(b.y - CY, b.x - CX);
+			if (!b.bad && r < 132 && !b.in) { if (this.open(a)) b.in = 1; else { b.gone = 1; burst(b.x, b.y, 3, 90, 3); } }
+			if (!b.bad && r < 62) { b.gone = 1; if (!S.end) { const s = kick; hitBoss(1, b.x, b.y); kick = Math.max(s, 2); } }
+			if (b.bad && b.l > 0.25 && r > RR - 60) { const p = this.pos(S.th, S.h + 30); if (hyp(p[0] - b.x, p[1] - b.y) < 26) { b.gone = 1; hurtK(p[0], p[1]); } } if (r > RR + 4 && b.l > 0.2) b.gone = 1; }
+		S.bolts = S.bolts.filter(b => !b.gone);
+		if (!go) return;
+		S.spawn -= dt; if (S.spawn < 0) { S.spawn = rnd(...[[4, 5.5], [3, 4.4], [2.3, 3.5]][S.ph]); const s = pick([-1, 1]); S.cars.push({ th: GATE, s, v: rnd(0.75, 1.0) + S.ph * 0.12, l: 0 }); snd(160, 0.6, 0.15, 0, 240); }
+		for (const c of S.cars) { c.th += c.s * c.v * dt; c.l += dt; if (c.l > 0.5 && Math.abs(wrap(c.th - S.th)) * RR < 46 && S.h < 34) { const p = this.pos(S.th, S.h); hurtK(p[0], p[1]); } if (Math.abs(c.th - GATE) > TAU) c.gone = 1; } S.cars = S.cars.filter(c => !c.gone);
+		// cannonate: puntano te o uno degli altri te
+		S.atk -= dt; if (S.atk > 0.75 || S.aim == null) { const al = S.gh.filter(q => !q.bad); if (S.atk > 0.75 && !S.tgt) S.tgt = al.length && Math.random() < 0.45 ? pick(al) : S; const th = S.tgt === S ? S.th : S.tgt.cth; S.aim += wrap(th - S.aim) * Math.min(1, dt * 7); } S.charge = clamp(1 - S.atk / 0.75, 0, 1);
+		if (S.atk < 0) { for (let i = -(S.ph > 1 ? 1 : 0); i <= (S.ph > 1 ? 1 : 0); i++) S.sh.push({ a: S.aim + i * 0.34, r: 80 }); S.atk = rnd(...[[2.4, 3.4], [1.8, 2.8], [1.4, 2.2]][S.ph]); S.tgt = null; S.charge = 0; snd(95, 0.6, 0.5, 1); affondo(5, Math.cos(S.aim), Math.sin(S.aim)); }
+		for (const h of S.sh) { h.r += 330 * dt; if (h.r > RR - 14) { h.gone = 1; const p = this.pos(h.a, 6); burst(p[0], p[1], 14, 220, 6); boom(0.5); if (Math.abs(wrap(h.a - S.th)) * RR < 46 && S.h < 70) hurtK(...this.pos(S.th, S.h)); for (const q of S.gh) if (Math.abs(wrap(h.a - q.cth)) * RR < 40 && q.ch < 60 && q.age > 1) q.gone = 1; } } S.sh = S.sh.filter(h => !h.gone); S.gh = S.gh.filter(q => !q.gone);
+		// l'esattore: si prende uno dei tuoi
+		if (S.ph > 0) { S.take -= dt; if (S.take < 0) { const al = S.gh.filter(q => !q.bad); if (al.length > 1) { S.link = { q: pick(al), t: 0 }; } S.take = S.ph > 1 ? 6 : 8.5; } } if (S.link) { S.link.t += dt; if (S.link.t > 0.9) { S.link.q.bad = 1; S.link.q.age = 0; S.link = null; snd(200, 0.7, 0.35, 0, 60); } }
+	},
+	draw() {
+		g.fillStyle = '#0b0b0d'; g.fillRect(-40, -40, W + 80, H + 80); glow(CX, CY, 640, 0.2);
+		for (let i = 0; i < 40; i++) { const a = i / 40 * TAU + T * 0.02, r = RR + 60 + (i * 71 % 260), x = CX + Math.cos(a) * r * 1.3, y = CY + Math.sin(a) * r; fac([[x - 20, y - 6], [x + 4, y - 20 - i % 5 * 4], [x + 22, y + 5], [x - 3, y + 16]], 0.09, 0.05); }
+		const N = 72; for (let i = 0; i < N; i++) { const a = i / N * TAU, b = (i + 1) / N * TAU + 0.004, o = RR + 40 + (i * 37 % 11), v = 0.17 - Math.sin(a) * -0.05 + (i * 13 % 5) * 0.008; const c = [[CX + Math.cos(a) * RR, CY + Math.sin(a) * RR], [CX + Math.cos(b) * RR, CY + Math.sin(b) * RR], [CX + Math.cos(b) * o, CY + Math.sin(b) * o], [CX + Math.cos(a) * o, CY + Math.sin(a) * o]]; fac(c, v, 0.05); if (i % 3) { g.strokeStyle = 'rgba(215,215,220,.6)'; g.lineWidth = 4; g.beginPath(); g.arc(CX, CY, RR + 8, a, b); g.stroke(); } }
+		// il casello in cima
+		const gt = S.toll; g.save(); g.translate(CX, CY - RR); for (const s of [-1, 1]) { fac([[s * 58, -6], [s * 74, -6], [s * 72, 74], [s * 60, 74]], 0.26, 0.1); neon(s * 56, 6, s * 57, 66, true, 3); } fac([[-84, 62], [84, 62], [76, 84], [-76, 84]], 0.2, 0.1); neon(-68, 73, 68, 73, true, 4); if (gt) glow(0, 40, 230 * gt, gt); g.restore();
+		for (const c of S.cars) { const a = c.l < 0.5 ? c.l * 2 : 1, p = this.pos(c.th, 0); g.save(); g.globalAlpha = a; g.translate(p[0], p[1]); g.rotate(c.th - Math.PI / 2); g.scale(-c.s, 1); fac([[-44, -9], [44, -9], [46, -20], [26, -24], [12, -38], [-24, -38], [-40, -24], [-46, -20]], 0.27, 0.13); g.fillStyle = '#08080a'; for (const w of [-26, 26]) { g.beginPath(); g.arc(w, -8, 9, 0, TAU); g.fill(); } fac([[8, -35], [-20, -35], [-30, -25], [20, -25]], 0.07, 0.04); g.fillStyle = '#fff'; g.fillRect(41, -20, 5, 5); g.restore(); const q = this.pos(c.th + c.s * 0.16, 18); glow(q[0], q[1], 75, 0.5 * a); }
+		for (const h of S.sh) { const x = CX + Math.cos(h.a) * h.r, y = CY + Math.sin(h.a) * h.r; glow(x, y, 55, 0.8, MAG); g.fillStyle = '#fff'; g.beginPath(); g.arc(x, y, 8, 0, TAU); g.fill(); }
+		boss(CX, CY + 88, 0.42, { life: S.life, hurt: S.hurt * 0.6, aL: 0.3, aR: 0.3, jaw: S.charge, head: Math.cos(S.aim) * -0.2, sink: bossSink() });
+		if (!S.end) { g.save(); if (S.charge > 0) { const x = CX + Math.cos(S.aim) * 80, y = CY + Math.sin(S.aim) * 80; glow(x, y, 20 + S.charge * 60, S.charge, MAG); g.strokeStyle = `rgba(${MAG},${S.charge * 0.35})`; g.lineWidth = 2 + S.charge * 16; g.beginPath(); g.moveTo(x, y); g.lineTo(CX + Math.cos(S.aim) * RR, CY + Math.sin(S.aim) * RR); g.stroke(); }
+			const [n, w] = this.gaps(); for (let i = 0; i < n; i++) { const a0 = S.bar + i * TAU / n + w / 2, a1 = S.bar + (i + 1) * TAU / n - w / 2, m = Math.round((a1 - a0) / 0.13); for (let k = 0; k < m; k++) { const a = lerp(a0, a1, k / m), b = lerp(a0, a1, (k + 1) / m), q = (t, r) => [CX + Math.cos(t) * r, CY + Math.sin(t) * r]; fac([q(a, 126), q(b, 126), q(b + 0.03, 140), q(a + 0.03, 140)], k % 2 ? 0.6 : 0.1, 0.06); } for (const a of [a0, a1]) glow(CX + Math.cos(a) * 133, CY + Math.sin(a) * 133, 26, 0.8, MAG); } g.restore(); }
+		const man = (th, h, o) => { const p = this.pos(th, h), r = th - Math.PI / 2; g.save(); g.translate(p[0], p[1]); g.rotate(r); kil(0, 0, 0.88, o); g.restore(); };
+		for (const q of S.gh) man(q.cth, q.ch, { ghost: 1, a: q.bad ? 0.95 : 0.42, tint: q.bad ? 0.8 : 0, face: q.f, run: q.i / 60, move: q.mv });
+		if (S.link) { const p = this.pos(S.link.q.cth, 40); g.strokeStyle = `rgba(${MAG},.8)`; g.lineWidth = 3; g.beginPath(); g.moveTo(CX, CY - 40); g.quadraticCurveTo(CX + rnd(-50, 50), CY + rnd(-50, 50), p[0], p[1]); g.stroke(); glow(p[0], p[1], 60, 0.8, MAG); }
+		man(S.th, S.h, { hp: S.hp, face: S.face, run: S.run, move: I.ax, up: S.up, blink: S.inv > 0 && S.inv < 1.4, rot: S.dead ? 1.4 : 0 });
+		for (const b of S.bolts) { glow(b.x, b.y, b.ghost ? 18 : 28, b.ghost ? 0.6 : 0.9, b.bad ? MAG : '240,240,250'); g.strokeStyle = b.ghost ? 'rgba(220,220,230,.6)' : '#fff'; g.lineWidth = 3; g.beginPath(); g.moveTo(b.x, b.y); g.lineTo(b.x - Math.cos(b.a) * 16, b.y - Math.sin(b.a) * 16); g.stroke(); }
+	}
+};
+// ================================================================ 4. IL DERBY DELLA CENERE
+const AR = 32, MEZZI = { auto: { v: 19, acc: 18, st: 2.7, grip: 3.6, hp: 7 }, camion: { v: 15.5, acc: 13, st: 1.95, grip: 4.4, hp: 11 }, moto: { v: 23, acc: 25, st: 3.5, grip: 4.2, hp: 3.5 } };
+AUTO.pezzo = { d: [0.75, 0.6, 1.1], m: 1.7, v: 0.3 };
+// i pezzi del mostro: le sbarre ai fianchi, il motore dietro, il cannone sulla spalla, poi la cabina con lui dentro
+const PEZZI = { sl: 17, sr: 17, mo: 34, ca: 36, cab: 46 }, PTOT = 150, BW = 1.9, BL = 4.6;
+const DER = {
+	mk(kind, x, z, a) { return { kind, x, z, y: 0, vy: 0, a, vx: 0, vz: 0, yaw: 0, pitch: 0, roll: 0, spin: 0, t: 0, foe: 1, cool: 0, r: AUTO[kind].d[2] * 0.55 + 0.35, m: AUTO[kind].m }; },
+	init(p) { const s = Object.assign(base(100), { cars: [], sh: [], rings: [], skid: [], bx: 0, bz: 0, cx: 0, cz: 6, spawn: 2, atk: 4, slow: 0, foot: 0, rope: null, charge: 0, y: 0 });
+		s.B = { x: 0, z: -11, a: 0, v: 0, st: 'caccia', t: 3.5, hp: { ...PEZZI }, bar: [{ cd: 1, t: 0 }, { cd: 1, t: 0 }], vx: 0, vz: 0, flash: {} };
+		const k = pick(['auto', 'auto', 'camion', 'moto']); s.me = this.mk(k, 0, 17, Math.PI); s.me.foe = 0; s.hp = MEZZI[k].hp; for (let i = 0; i < 4; i++) { const a = i * 1.57 + 0.8, c = this.mk(pick(['auto', 'camion', 'moto', 'auto']), Math.sin(a) * 14, Math.cos(a) * 14, rnd(0, 6)); c.wreck = 1; c.foe = 0; s.cars.push(c); } return s; },
+	P(x, y, z) { return [640 + (x - S.cx) * 23, 390 + (z - S.cz) * 18 - y * 15.5, 23, -z]; },
+	wreck(c, vx, vz) { c.wreck = 1; c.foe = 0; c.vx = vx; c.vz = vz; c.vy = rnd(5, 9); c.y = 0.1; c.spin = rnd(-7, 7); c.t = 0; const p = P(c.x, 1, c.z); burst(p[0], p[1], 20, 300, 7); boom(0.7); },
+	// dove tocca il mostro un cerchio: normale nel mondo e lato (f davanti, b dietro, l r fianchi)
+	touch(x, z, rad) { const B = S.B, s = Math.sin(B.a), c = Math.cos(B.a), dx = x - B.x, dz = z - B.z, lf = dx * s + dz * c, ls = -dx * c + dz * s, qf = clamp(lf, -BL, BL), qs = clamp(ls, -BW, BW); let nf = lf - qf, ns = ls - qs, d = hyp(nf, ns); if (d >= rad) return null; const side = Math.abs(lf) / BL > Math.abs(ls) / BW ? (lf > 0 ? 'f' : 'b') : ls > 0 ? 'l' : 'r'; let of = lf, os = ls; if (d < 0.001) { if (side === 'f' || side === 'b') { nf = lf > 0 ? 1 : -1; ns = 0; of = nf * (BL + rad); } else { ns = ls > 0 ? 1 : -1; nf = 0; os = ns * (BW + rad); } } else { nf /= d; ns /= d; of = qf + nf * rad; os = qs + ns * rad; }
+		return { side, nx: nf * s - ns * c, nz: nf * c + ns * s, x: B.x + of * s - os * c, z: B.z + of * c + os * s }; },
+	// il danno va al pezzo che sta da quel lato; caduto quello, al cannone, poi alla cabina. I pezzi grossi chiedono il rottame
+	smonta(D, side, x, y, heavy) { if (S.end) return; const h = S.B.hp; let k = { l: 'sl', r: 'sr', b: 'mo', f: '' }[side]; if (!k && h.ca > 0) { snd(1500, 0.3, 0.2, 0, 700); burst(x, y, 8, 200, 4); return; } if (!k || h[k] <= 0) k = h.ca > 0 ? 'ca' : 'cab'; if (!heavy && (k === 'mo' || k === 'ca' || k === 'cab')) D *= 0.4; if (S.B.st === 'stordito') D *= 1.5;
+		h[k] -= D; S.B.flash[k] = 1; S.hurt = Math.min(1, D / 8); S.hits++; boom(clamp(D / 8, 0.4, 1)); burst(x, y, 10 + D * 2 | 0, 200 + D * 20, 4 + D * 0.4); affondo(3 + D, 0, -1);
+		if (h[k] <= 0) { h[k] = 0; this.slowmo(0.45); boom(1.3); snd(60, 1.4, 0.6, 1); affondo(18, 0, -1); burst(x, y, 60, 560, 12); S.change = 1.2; if (k !== 'cab') { const o = this.mk('pezzo', S.B.x, S.B.z, rnd(0, 6)), a = Math.atan2(S.me.x - S.B.x, S.me.z - S.B.z) + rnd(-1, 1); this.wreck(o, Math.sin(a) * 15, Math.cos(a) * 15); o.vy = 13; o.cool = 0.6; S.cars.push(o); } }
+		S.life = (h.sl + h.sr + h.mo + h.ca + h.cab) / PTOT; const gone = Object.values(h).filter(v => v <= 0).length; S.ph = Math.min(2, gone >> 1);
+		if (h.cab <= 0) { S.life = 0; S.end = 0.001; const p = P(S.B.x, 3, S.B.z); S.coins = Array.from({ length: 22 }, () => ({ x: p[0] + rnd(-60, 60), y: Math.min(560, p[1] + rnd(-90, 10)), vx: rnd(-240, 240), vy: rnd(-420, -120), a: rnd(0, 6) })); for (const c of S.cars) if (c.foe) this.wreck(c, c.vx, c.vz); } },
+	slowmo(t) { S.slow = Math.max(S.slow, t); },
+	hurt(D = 1.5) { if (S.inv > 0 || S.end || S.dead) return; const c = S.me, p = P(c.x, 0.8, c.z); S.taken++; S.inv = 0.9; snd(210, 0.35, 0.4); boom(0.6); burst(p[0], p[1], 14 + D * 5 | 0, 260, 7); affondo(6 + D * 2); this.slowmo(0.08); if (S.foot) { S.dead = 0.001; return; } S.hp -= D;
+		if (S.hp <= 0) { S.foot = 1; S.inv = 2; S.rope = null; for (const q of S.cars) q.hook = 0; this.wreck(c, c.vx, c.vz); S.cars.push(c); S.me = { x: c.x, z: c.z, a: c.a, vx: 0, vz: 0, r: 0.5, m: 0.3, foot: 1, slip: 0 }; this.slowmo(0.6); boom(1.3); } },
+	bot() { const m = S.me; I.ax = I.ay = 0; S.bx = S.B.x; S.bz = S.B.z; I.jump = false; let tx, tz; const go = (x, z) => { const d = wrap(Math.atan2(x - m.x, z - m.z) - m.a); I.ax = d > 0.08 ? -1 : d < -0.08 ? 1 : 0; I.ay = Math.abs(d) > 1.6 ? 0.4 : 1; if ((I.stuck = hyp(m.vx, m.vz) < 2.5 ? (I.stuck || 0) + 1 / 60 : Math.max(0, (I.stuck || 0) - 1 / 60)) > 0.5) I.rev = T + 0.9; if (T < (I.rev || 0)) { I.ay = -1; I.ax *= -1; I.stuck = 0; } };
+		if (!m.foot && (S.B.st === 'mira' || S.B.st === 'carica') && hyp(m.x - S.bx, m.z - S.bz) < 34) { const f = Math.atan2(m.x - S.bx, m.z - S.bz) - S.B.a, sg = Math.sin(f) >= 0 ? 1 : -1, px = Math.cos(S.B.a) * sg, pz = -Math.sin(S.B.a) * sg, in_ = hyp(m.x + px * 8, m.z + pz * 8) > 27 ? -1 : 1; if (Math.abs(wrap(f)) < 0.5) { go(m.x + px * 8 * in_, m.z + pz * 8 * in_); I.fire = !!S.rope; return; } }
+		if (m.foot) { let c = null, b = 99; for (const q of S.cars) if (!q.y && q.kind !== 'pezzo') { const d = hyp(q.x - m.x, q.z - m.z); if (d < b) { b = d; c = q; } } if (c) { I.leg = 0; I.ax = Math.sign(c.x - m.x); I.ay = -Math.sign(c.z - m.z); I.fireP = I.fire = b < 7 && !I.fire; } return; }
+		if (!S.rope && S.B.st === 'stordito') { go(S.bx, S.bz); I.fire = false; return; } if (!S.rope) { let c = null, b = 99; for (const q of S.cars) if (!q.y && q.kind !== 'moto') { const d = hyp(q.x - m.x, q.z - m.z) + (hyp(q.x, q.z) > 23 ? 9 : 0); if (d < b) { b = d; c = q; } } if (c) go(c.x + 2.4 * Math.cos(m.a), c.z); I.fireP = I.fire = b < 7; I.leg = 0; }
+		else { I.fire = true; I.fireP = false; const qc = S.rope.c, qv = hyp(qc.vx, qc.vz); if (S.rope.t > 0.6 && qv > 11 && hyp(qc.x - S.bx, qc.z - S.bz) < 13 && Math.abs(wrap(Math.atan2(S.bx - qc.x, S.bz - qc.z) - Math.atan2(qc.vx, qc.vz))) < 0.6) I.fire = false; const dx = m.x - S.bx, dz = m.z - S.bz, d = hyp(dx, dz); if (I.leg === 0) { if (d < 15) go(-S.bx * 0.8 + 6 * Math.cos(T * 0.3), -S.bz * 0.8 + 6 * Math.sin(T * 0.3)); else { I.leg = 1; } } else { const nx = dz / d, nz = -dx / d, k = clamp(d, 0, 9) / 9; if (I.leg === 1) { go(S.bx + nx * 6 - dx / d * 2, S.bz + nz * 6 - dz / d * 2); if (d < 6) I.leg = 2; } else { I.ay = 1; if (d > 13) I.leg = 0; } } } },
+	near() { let b = S.me.foot ? 8 : 9, c = null; for (const q of S.cars) { if (S.me.foot && q.kind === 'pezzo') continue; const d = hyp(q.x - S.me.x, q.z - S.me.z) - (q.wreck ? 0.8 : 0); if (d < b && q.y < 2.5) { b = d; c = q; } } return c; },
+	step(dt0) {
+		S.slow = Math.max(0, S.slow - dt0); const dt = S.slow > 0 ? dt0 * 0.22 : dt0, go = !S.dead && !S.end, m = S.me; const mz = MEZZI[m.kind]; S.near = S.rope ? null : this.near();
+		// chi guida
+		if (m.foot) { if (go) { const l = hyp(I.ax, I.ay) || 1; m.vx = I.ax / l * 8; m.vz = -I.ay / l * 8; m.x += m.vx * dt; m.z += m.vz * dt; if (I.ax || I.ay) S.run += dt; if (I.ax) S.face = Math.sign(I.ax);
+			if (I.fireP && S.near) { const c = S.near; S.cars.splice(S.cars.indexOf(c), 1); c.foe = 0; c.wreck = 0; c.y = 0; c.roll = 0; c.spin = 0; c.dmg = 0; c.jump = { x: m.x, z: m.z, t: 0 }; S.me = c; S.foot = 0; S.hp = MEZZI[c.kind].hp; S.inv = 1.4; S.hookT = 0.4; snd(900, 0.4, 0.25, 0, 200); boom(0.5); affondo(5); this.slowmo(0.15); } } }
+		else {
+			const fx = Math.sin(m.a), fz = Math.cos(m.a); let f = m.vx * fx + m.vz * fz, l = m.vx * fz - m.vz * fx; const hb = go && (K.Space || (BOT && I.jump));
+			if (go) { f += (I.ay > 0 ? I.ay * mz.acc : I.ay * 22) * dt; f = clamp(f, -11, mz.v); const s = clamp(Math.abs(f) / 7, 0, 1) * (hb ? 1.45 : 1) * Math.sign(f || 1); m.a -= I.ax * mz.st * s * dt; } f *= Math.exp(-dt * (I.ay ? 0.25 : 1.1)); l *= Math.exp(-dt * (hb ? 0.7 : mz.grip));
+			m.vx = fx * f + fz * l; m.vz = fz * f - fx * l; m.slip = Math.abs(l); m.x += m.vx * dt; m.z += m.vz * dt; m.pitch = lerp(m.pitch, -I.ay * 0.05, dt * 6); m.roll = lerp(m.roll, clamp(l * -0.03, -0.16, 0.16), dt * 7); if (m.jump) { m.jump.t += dt0 * 3.5; if (m.jump.t > 1) m.jump = null; }
+			if (m.slip > 3) { for (const s of [-1, 1]) S.skid.push([m.x - fx * 1.6 + fz * s * 0.8, m.z - fz * 1.6 - fx * s * 0.8, m.vx * dt, m.vz * dt]); if (S.skid.length > 700) S.skid.splice(0, 2); if (Math.random() < 0.12) snd(1100 + rnd(0, 300), 0.12, 0.03, 1, 700); }
+			// il rampino
+			if (go && I.fireP && S.near) { const c = S.near; S.rope = { c, L: clamp(hyp(c.x - m.x, c.z - m.z), 3.6, 5.6), t: 0 }; c.foe = 0; c.hook = 1; S.hookT = 0.25; S.up = 1; snd(1200, 0.25, 0.2, 0, 300); snd(240, 0.2, 0.3, 1); }
+			if (S.rope) { const c = S.rope.c; S.rope.t += dt; S.up = 1; const dx = c.x - m.x, dz = c.z - m.z, d = hyp(dx, dz) || 1, L = S.rope.L; if (d > L) { const nx = dx / d, nz = dz / d, rv = (c.vx - m.vx) * nx + (c.vz - m.vz) * nz; if (rv > 0) { c.vx -= nx * rv; c.vz -= nz * rv; const k = 0.07 * c.m; m.vx += nx * rv * k; m.vz += nz * rv * k; } c.x -= nx * (d - L); c.z -= nz * (d - L); const tx = -nz, tz = nx, tv = c.vx * tx + c.vz * tz; if (Math.abs(tv) < 24) { c.vx += tx * tv * 0.9 * dt; c.vz += tz * tv * 0.9 * dt; } }
+				if (!I.fire || !go) { S.sent = (S.sent || 0) + 1; c.hook = 0; c.free = 1.6; const bx = S.bx - c.x, bz = S.bz - c.z, bd = hyp(bx, bz), v = hyp(c.vx, c.vz) * 1.35, e = wrap(Math.atan2(bx, bz) - Math.atan2(c.vx, c.vz)); let a = Math.atan2(c.vx, c.vz); if (Math.abs(e) < 0.75 && bd < 20) a += e * 0.8; c.vx = Math.sin(a) * v; c.vz = Math.cos(a) * v; S.rope = null; snd(500, 0.3, 0.2, 1, 1400); } }
+		}
+		{ const d = hyp(S.me.x, S.me.z); if (d > AR - 1.5) { const q = S.me, nx = q.x / d, nz = q.z / d, v = q.vx * nx + q.vz * nz; q.x = nx * (AR - 1.5); q.z = nz * (AR - 1.5); if (v > 0) { q.vx -= nx * v * 1.5; q.vz -= nz * v * 1.5; if (v > 7) { const p = P(q.x, 0.7, q.z); burst(p[0], p[1], 7, 180, 4); boom(0.3); } } } }
+		S.hookT = Math.max(0, (S.hookT || 0) - dt0); const M = S.me;
+		// i dannati al volante e i rottami
+		S.spawn -= dt; const alive = S.cars.filter(c => c.foe).length; if (go && S.spawn < 0 && alive < [2, 3, 4][S.ph] && S.cars.length < 18) { S.spawn = [3.4, 2.8, 2.2][S.ph]; const a = Math.atan2(M.x, M.z) + rnd(1.6, 4.6), r = Math.random(), c = this.mk(r < 0.2 ? 'camion' : r < 0.42 ? 'moto' : 'auto', Math.sin(a) * (AR - 2), Math.cos(a) * (AR - 2), a + Math.PI); S.cars.push(c); }
+		for (const c of S.cars) {
+			c.t += dt; c.cool -= dt; if (c.free) c.free = Math.max(0, c.free - dt);
+			if (c.foe) { c.st = (c.st || 0) - dt; let tx = M.x + (M.vx || 0) * 0.35, tz = M.z + (M.vz || 0) * 0.35; const bd = hyp(c.x - S.bx, c.z - S.bz); if (bd < 8) { tx = c.x + (c.x - S.bx) + (c.z - S.bz); tz = c.z + (c.z - S.bz) - (c.x - S.bx); } let e = wrap(Math.atan2(tx - c.x, tz - c.z) - c.a); if (c.st > 0) e = 0; c.a += clamp(e, -1, 1) * 2.0 * dt; const v = (c.kind === 'moto' ? 13.5 : c.kind === 'camion' ? 9.5 : 11.5) + S.ph * 0.8; c.vx = lerp(c.vx, Math.sin(c.a) * v, dt * 3); c.vz = lerp(c.vz, Math.cos(c.a) * v, dt * 3); }
+			else { const fr = c.hook ? 0.25 : c.free ? 0.35 : c.y > 0 ? 0.2 : 2.6; c.vx *= Math.exp(-dt * fr); c.vz *= Math.exp(-dt * fr); if (c.y > 0 || c.vy > 0) { c.vy -= 26 * dt; c.y += c.vy * dt; c.roll += c.spin * dt; if (c.y <= 0) { c.y = 0; if (c.vy < -6) { c.vy *= -0.35; c.y = 0.05; } else { c.vy = 0; c.roll = Math.PI * Math.round(c.roll / Math.PI); } } } if (c.hook || c.free) c.a += dt * hyp(c.vx, c.vz) * 0.22; if (c.wreck && c.t > 45 && !c.hook) c.gone = 1; }
+			c.x += c.vx * dt; c.z += c.vz * dt; const d = hyp(c.x, c.z); if (d > AR - 1.5) { const nx = c.x / d, nz = c.z / d, v = c.vx * nx + c.vz * nz; c.x = nx * (AR - 1.5); c.z = nz * (AR - 1.5); if (v > 0) { c.vx -= nx * v * 1.6; c.vz -= nz * v * 1.6; } }
+			// contro il Casellante: conta la velocita' della palla demolitrice
+			const h = c.y < 6 && this.touch(c.x, c.z, c.r); if (h) { const v = hyp(c.vx, c.vz), q = c.vx * h.nx + c.vz * h.nz, B = S.B, bv = B.vx * h.nx + B.vz * h.nz; if ((c.hook || c.free) && v > 9 && c.cool < 0) { const p = P(c.x, 1.6, c.z), D = clamp((v - 6) * 0.5 * (0.55 + 0.45 * c.m), 2, 14); this.smonta(D, h.side, p[0], p[1], 1); this.slowmo(D > 6 ? 0.2 : 0.1); if (c.hook) S.rope = null; c.hook = c.free = 0; c.cool = 0.5; if (D > 6 && c.kind !== 'pezzo') { c.gone = 1; burst(p[0], p[1], 30, 420, 9); } else this.wreck(c, h.nx * 9, h.nz * 9); }
+				else { c.x = h.x; c.z = h.z; if (B.v > 9 && bv > 5 && c.cool < 0 && !c.hook) { this.wreck(c, h.nx * 16, h.nz * 16); c.cool = 0.5; } else if (q < bv) { c.vx += h.nx * (bv - q) * 1.3; c.vz += h.nz * (bv - q) * 1.3; } } }
+			// palla contro nemici: strage a catena
+			if (c.hook || c.free) { const v = hyp(c.vx, c.vz); for (const o of S.cars) if (o !== c && !o.gone && o.y < 2 && o.cool < 0 && hyp(o.x - c.x, o.z - c.z) < o.r + c.r + 0.25 && v > 6) { const w = o.foe; this.wreck(o, c.vx * 1.15 + (o.x - c.x) * 2, c.vz * 1.15 + (o.z - c.z) * 2); o.cool = 0.4; o.free = 0.9; if (w) { this.slowmo(0.07); affondo(6); } } }
+			// contro di noi
+			if (!c.hook && c.y < 1.6 && c.cool < 0) { const dx = c.x - M.x, dz = c.z - M.z, d2 = hyp(dx, dz) || 1; if (d2 < c.r + M.r) { const nx = dx / d2, nz = dz / d2, a = (M.vx || 0) * nx + (M.vz || 0) * nz, b = -(c.vx * nx + c.vz * nz); c.x = M.x + nx * (c.r + M.r); c.z = M.z + nz * (c.r + M.r); c.cool = 0.35;
+				const mf = Math.sin(M.a) * nx + Math.cos(M.a) * nz, cf = -(Math.sin(c.a) * nx + Math.cos(c.a) * nz);       // chi arriva di muso fa male, chi e' preso di fianco lo subisce
+				if (M.foot) { if (c.foe) this.hurt(); } else if (a > 7 && mf > 0.55 && a > b * 0.7) { const D = (a - 3) / 7; c.dmg = (c.dmg || 0) + D / c.m; const k = (a + 4) / Math.sqrt(c.m); if (!c.foe || c.dmg > 1) { this.wreck(c, nx * k, nz * k); c.free = 0.8; this.slowmo(0.07); } else { c.vx = nx * k; c.vz = nz * k; c.st = 0.9; c.a += rnd(-1, 1); boom(0.5); const p = P(c.x, 1, c.z); burst(p[0], p[1], 12, 220, 6); } M.vx -= nx * a * 0.35 * c.m; M.vz -= nz * a * 0.35 * c.m; affondo(7); }
+				else if (c.foe && b > 5 && cf > 0.5) { M.vx -= nx * b * 0.8; M.vz -= nz * b * 0.8; c.vx = nx * 5; c.vz = nz * 5; c.st = 0.8; this.hurt((mf > 0.55 ? 0.4 : 1.0) * Math.sqrt(c.m)); } else { c.vx += nx * 5; c.vz += nz * 5; } } }
+		}
+		for (let i = 0; i < S.cars.length; i++) for (let j = i + 1; j < S.cars.length; j++) { const a = S.cars[i], b = S.cars[j], dx = b.x - a.x, dz = b.z - a.z, d = hyp(dx, dz) || 1, r = (a.r + b.r) * 0.92; if (d < r && !a.hook && !b.hook) { const k = (r - d) / 2 / d; a.x -= dx * k; a.z -= dz * k; b.x += dx * k; b.z += dz * k; } }
+		S.cars = S.cars.filter(c => !c.gone);
+		{ const h = this.touch(M.x, M.z, M.r); if (h) { const B = S.B, a = -((M.vx || 0) * h.nx + (M.vz || 0) * h.nz), b = B.vx * h.nx + B.vz * h.nz, mf = -(Math.sin(M.a) * h.nx + Math.cos(M.a) * h.nz); M.x = h.x; M.z = h.z; if (a + b > 0) { M.vx += h.nx * (a + b) * 1.45; M.vz += h.nz * (a + b) * 1.45; }
+			if (M.foot) { if (B.v > 3) this.hurt(); } else if (b > 7.5 && h.side === 'f') { this.hurt(B.st === 'carica' ? 3.4 : 1.6); M.vx += h.nx * 8; M.vz += h.nz * 8; if (S.inv > 0.85) { B.st = 'indietro'; B.t = 1.1; B.v = -8; } } else if (a > 7 && mf > 0.5 && (S.ramT || 0) < T) { S.ramT = T + 0.35; const p = P(h.x - h.nx, 1.4, h.z - h.nz); this.smonta((a - 4) * 0.62 * Math.sqrt(M.m), h.side, p[0], p[1], 0); this.slowmo(0.09); if (h.side === 'f') this.hurt(1); } } }
+		// lui: cannonate, pestone, sbarra che spazza
+		{ const B = S.B, H0 = B.hp, last = H0.ca <= 0, dx = M.x - B.x, dz = M.z - B.z, d = hyp(dx, dz) || 1, e = wrap(Math.atan2(dx, dz) - B.a), eng = H0.mo > 0; for (const k in B.flash) B.flash[k] = Math.max(0, B.flash[k] - dt0 * 4); let tv = 0, turn = 0;
+			if (go) { B.t -= dt; if (B.st === 'caccia') { B.near = d < 8.5 ? (B.near || 0) + dt : 0; if (B.near > 1) { B.near = 0; B.st = 'indietro'; B.t = 1.5; } tv = d < 10 ? 5.5 : eng ? 10.5 : 8; turn = last ? 1.7 : 1.2; if (B.t < 0 && Math.abs(e) < 0.4 && d > 8) { B.st = 'mira'; B.t = last ? 0.65 : 0.9; snd(60, 0.9, 0.5, 1, 700); } }
+				else if (B.st === 'indietro') { tv = -8; if (B.t < 0) { B.st = 'caccia'; B.t = rnd(1.6, 3); } } else if (B.st === 'mira') { turn = B.t > 0.3 ? 1.9 : 0; if (B.t < 0) { B.st = 'carica'; B.t = 2; B.v = 12; snd(90, 1.2, 0.5, 1, 1200); } }
+				else if (B.st === 'carica') { tv = eng ? 27 : 20; turn = 0.22; if (B.t < 0) { B.st = 'caccia'; B.t = rnd(2, 3.6); } }
+				else if (B.t < 0) { B.st = 'caccia'; B.t = last ? rnd(1, 1.9) : rnd(2, 3.4); } }
+			B.a += clamp(e * 2, -1, 1) * turn * dt; B.v = lerp(B.v, tv, Math.min(1, dt * (B.st === 'carica' ? 4 : 2.2))); B.vx = Math.sin(B.a) * B.v; B.vz = Math.cos(B.a) * B.v; B.x += B.vx * dt; B.z += B.vz * dt;
+			const q = hyp(B.x, B.z); if (q > AR - 4.6) { const nx = B.x / q, nz = B.z / q; B.x = nx * (AR - 4.6); B.z = nz * (AR - 4.6); if (B.st === 'carica' && B.vx * nx + B.vz * nz > 9) { B.st = 'stordito'; B.t = 2.1; B.v = 0; const p = P(B.x + nx * 4, 1, B.z + nz * 4); burst(p[0], p[1], 50, 480, 10); boom(1.3); affondo(16); this.slowmo(0.2); } }
+			S.bx = B.x; S.bz = B.z; const on = B.st === 'stordito' ? 0 : 1;
+			// le sbarre ai fianchi scattano su chi gli si affianca
+			const f = dx * Math.sin(B.a) + dz * Math.cos(B.a), l = -dx * Math.cos(B.a) + dz * Math.sin(B.a); B.bar.forEach((b, i) => { const sg = i ? -1 : 1, ok = H0[i ? 'sr' : 'sl'] > 0 && on && go; if (!ok) { b.t = 0; return; } b.cd -= dt; if (!b.t && b.cd < 0 && l * sg > 0 && l * sg < 8 && Math.abs(f) < 4.5) { b.t = 0.001; b.hit = 0; } if (b.t) { b.t += dt; if (b.t > 0.55 && b.t < 0.85) { if (!b.hit) { b.hit = 1; snd(140, 0.5, 0.4, 1, 900); } if (l * sg > 0 && l * sg < BW + 6 && Math.abs(f) < 3.2 && S.inv < 0) { M.vx -= Math.cos(B.a) * sg * 15; M.vz += Math.sin(B.a) * sg * 15; this.hurt(1.6); } } if (b.t > 1.3) { b.t = 0; b.cd = rnd(1.4, 2.4); } } });
+			// il cannone
+			if (go && H0.ca > 0 && B.st === 'caccia') { S.atk -= dt; S.charge = clamp(1 - S.atk / 0.8, 0, 1); if (S.atk < 0) { const a = Math.atan2(dx + (M.vx || 0) * 0.55, dz + (M.vz || 0) * 0.55), n = S.ph ? 1 : 0; for (let i = -n; i <= n; i++) S.sh.push({ x: B.x, z: B.z, a: a + i * 0.22, t: 0 }); snd(95, 0.6, 0.5, 1); S.atk = rnd(2.3, 3.4) - S.ph * 0.5; S.charge = 0; } } else S.charge = 0; }
+		for (const h of S.sh) { h.x += Math.sin(h.a) * 17 * dt; h.z += Math.cos(h.a) * 17 * dt; h.t += dt; if (hyp(h.x, h.z) > AR) h.gone = 1; if (hyp(h.x - M.x, h.z - M.z) < M.r + 0.4) { h.gone = 1; this.hurt(); } for (const c of S.cars) if (!h.gone && h.t > 0.12 && hyp(h.x - c.x, h.z - c.z) < c.r + 0.3) { h.gone = 1; if (!c.hook) this.wreck(c, Math.sin(h.a) * 12, Math.cos(h.a) * 12); else { const p = P(c.x, 1, c.z); burst(p[0], p[1], 12, 200, 5); } } } S.sh = S.sh.filter(h => !h.gone);
+		for (const r of S.rings) { const o = r.r; r.r += 12 * dt; const d = hyp(M.x - r.x, M.z - r.z); if (Math.abs(d - r.r) < 0.7 && !r.hit) { r.hit = 1; if (!M.foot && M.slip > 3.2) { S.inv = Math.max(S.inv, 0.4); snd(700, 0.3, 0.2, 0, 1200); } else this.hurt(); } for (const c of S.cars) { const q = hyp(c.x - r.x, c.z - r.z); if (q > o && q <= r.r && !c.hook && !c.foe && !c.y) { c.vy = 7; c.y = 0.1; c.spin = rnd(-5, 5); } } } S.rings = S.rings.filter(r => r.r < 20);
+		S.cx = lerp(S.cx, S.me.x * 0.72 + S.bx * 0.28 + (S.me.vx || 0) * 0.15, dt0 * 4); S.cz = lerp(S.cz, S.me.z * 0.72 + S.bz * 0.28 - 2 + (S.me.vz || 0) * 0.15, dt0 * 4); { const q = hyp(S.cx, S.cz * 1.4); if (q > 13) { S.cx *= 13 / q; S.cz *= 13 / q; } }
+	},
+	// il casello su ruote: motrice, cabina, lama davanti, sbarre ai fianchi, motore dietro; lui spunta dal tetto dalla vita in su
+	mostro() {
+		const B = S.B, h = B.hp, F = B.flash, q = { yaw: B.a + Math.PI, pitch: B.st === 'mira' ? 0.05 + Math.sin(T * 40) * 0.01 : 0, roll: 0 }, sk = S.end ? Math.min(0.8, S.end * 0.2) : 0, c = [B.x, 1.3 - sk, B.z], fr = Math.sin(B.a), fc = Math.cos(B.a); BSIGN = 1;
+		const w = (f, l, y) => P(B.x + fr * f - fc * l, y, B.z + fc * f + fr * l), bx = [], add = (l, y, f, dl, dy, df, v) => bx.push([f * fc + l * fr, y, () => box(q, c, [l, y, -f], [dl, dy, df], v)]);
+		{ const p = [w(-5, -2.3, 0), w(5, -2.3, 0), w(5, 2.3, 0), w(-5, 2.3, 0)]; g.fillStyle = 'rgba(0,0,0,.6)'; g.beginPath(); p.forEach((a, i) => i ? g.lineTo(a[0], a[1] + 6) : g.moveTo(a[0], a[1] + 6)); g.fill(); }
+		for (const f of [-3.2, -1.4, 2.9]) for (const l of [-1.75, 1.75]) add(l, -0.75, f, 0.3, 0.55, 0.65, 0.05);
+		add(0, 0, 0, 1.65, 0.5, 4.2, 0.19); add(0, 0.95, 2.6, 1.55, 0.75, 1.3, 0.27 + (F.cab || 0) * 0.4); add(0, 1.2, -1.2, 1.5, 0.75, 1.7, 0.2 + (F.ca || 0) * 0.3);
+		add(0, -0.35, 4.5, 2.1, 0.65, 0.22, 0.42); if (h.mo > 0) { add(0, 0.75, -3.75, 1.35, 0.8, 0.8, 0.33 + (F.mo || 0) * 0.5); for (const l of [-1, 1]) add(l, 2, -3.7, 0.16, 0.9, 0.16, 0.4); }
+		B.bar.forEach((b, i) => { const sg = i ? -1 : 1, k = i ? 'sr' : 'sl'; if (h[k] <= 0) return; const v = (F[k] || 0) * 0.4, e = b.t > 0.55 ? clamp(1 - Math.abs(b.t - 0.75) / 0.5, 0, 1) : 0; for (let j = 0; j < 6; j++) add(sg * (1.95 + e * 5.6 * j / 5), 0.35, e > 0.05 ? lerp(-2.5 + j, 0, e) : -2.5 + j, 0.14 + e * 0.45, 0.2, 0.5 * (1 - e * 0.5), (j % 2 ? 0.66 : 0.1) + v); });
+		bx.sort((a, b) => (a[0] - b[0]) * 1 + (a[1] - b[1]) * 1.6).forEach(b => b[2]());
+		for (const [k, a, b] of [['sl', w(-2.6, 2.15, 1.3), w(2.6, 2.15, 1.3)], ['sr', w(-2.6, -2.15, 1.3), w(2.6, -2.15, 1.3)], ['mo', w(-4.5, -1.1, 1.9), w(-4.5, 1.1, 1.9)]]) if (h[k] > 0) neon(a[0], a[1], b[0], b[1], !S.end, 3);
+		if (h.mo > 0 && !S.end) for (const l of [-1, 1]) { const p = w(-3.7, l, 4.3); glow(p[0], p[1], B.st === 'mira' || B.st === 'carica' ? 60 + rnd(0, 25) : 24, 0.6, MAG); }
+		for (const l of [-1.2, 1.2]) { const p = w(4.8, l, 1.6); if (!S.end && fc > -0.4) { g.fillStyle = '#fff'; g.beginPath(); g.arc(p[0], p[1], 4, 0, TAU); g.fill(); } glow(p[0], p[1], B.st === 'mira' ? 95 : 42, S.end ? 0 : 0.6, B.st === 'mira' ? MAG : '235,235,240'); }
+		const p = w(0.6, 0, 3.2 - sk); g.save(); g.beginPath(); g.rect(p[0] - 400, p[1] - 500, 800, 512); g.clip(); boss(p[0], p[1] + 88, 0.56, { life: S.life, hurt: S.hurt, noBar: h.sl <= 0 && h.sr <= 0, noGun: h.ca <= 0, aR: 0.35 + (B.bar[0].t || B.bar[1].t ? 0.9 : 0), aL: 0.35 + S.charge * 0.9, charge: S.charge, light: B.st === 'mira' ? 'r' : B.st === 'stordito' ? 'g' : 'v', jaw: Math.max(B.st === 'mira' ? 1 : 0, S.charge, S.change ? 1 : 0), lean: B.st === 'stordito' ? Math.sin(T * 5) * 0.12 : Math.sin(T * 9) * 0.012 * B.v / 10, sink: S.end ? Math.min(230, S.end * S.end * 18) : 0, head: B.st === 'stordito' ? Math.sin(T * 6) * 0.35 : clamp((S.me.x - B.x) * -0.015, -0.25, 0.25) }); g.restore();
+		if (h.ca <= 0 && !S.end && Math.random() < 0.5) glow(p[0] + rnd(-30, 30), p[1] - rnd(0, 60), rnd(30, 70), 0.35, MAG);
+		if (Math.random() < (1 - S.life) * 0.35) FX.push({ x: p[0] + rnd(-40, 40), y: p[1], vx: rnd(-20, 20), vy: -170, r: 5, l: 0, m: 0.6, a: 0, v: 0.3 });
+	},
+	draw() {
+		g.fillStyle = '#09090b'; g.fillRect(-300, -200, W + 600, H + 400); const o = P(0, 0, 0);
+		g.fillStyle = grey(0.13); g.beginPath(); g.ellipse(o[0], o[1], AR * 23, AR * 18, 0, 0, TAU); g.fill(); g.save(); g.clip();
+		for (let i = 0; i < 130; i++) { const a = i * 2.399, r = Math.sqrt(i / 130) * AR, p = P(Math.sin(a) * r, 0, Math.cos(a) * r), q = 34 + i * 17 % 44; g.fillStyle = grey(0.115 + (i * 7 % 6) * 0.008); g.beginPath(); g.moveTo(p[0] - q, p[1] + 4); g.lineTo(p[0] - q * 0.2, p[1] - q * 0.6); g.lineTo(p[0] + q, p[1] - 6); g.lineTo(p[0] + q * 0.4, p[1] + q * 0.6); g.fill(); }
+		for (const [r, w, v] of [[8, 3, 0.3], [16, 3, 0.3], [23.5, 5, 0.42]]) { g.strokeStyle = grey(v, 0.7); g.lineWidth = w; g.setLineDash(r > 20 ? [] : [46, 40]); g.beginPath(); g.ellipse(o[0], o[1], r * 23, r * 18, 0, 0, TAU); g.stroke(); } g.setLineDash([]);
+		g.strokeStyle = 'rgba(0,0,0,.6)'; g.lineWidth = 5; g.beginPath(); for (const s of S.skid) { const a = P(s[0], 0, s[1]), b = P(s[0] - s[2] * 1.3, 0, s[1] - s[3] * 1.3); g.moveTo(a[0], a[1]); g.lineTo(b[0], b[1]); } g.stroke(); g.restore();
+		for (const r of S.rings) { const p = P(r.x, 0, r.z), a = clamp(1 - r.r / 20, 0, 1); for (const [w, k] of [[18, 0.22], [5, 0.95]]) { g.strokeStyle = `rgba(${MAG},${k * a})`; g.lineWidth = w; g.beginPath(); g.ellipse(p[0], p[1], r.r * 23, r.r * 18, 0, 0, TAU); g.stroke(); } }
+		{ const B = S.B, q = (f, l) => P(B.x + Math.sin(B.a) * f - Math.cos(B.a) * l, 0, B.z + Math.cos(B.a) * f + Math.sin(B.a) * l), zona = (pts, a) => { g.fillStyle = `rgba(${MAG},${a})`; g.beginPath(); pts.forEach((p, i) => i ? g.lineTo(p[0], p[1]) : g.moveTo(p[0], p[1])); g.fill(); };
+			if (B.st === 'mira') { const k = clamp(1 - B.t / 0.9, 0, 1); zona([q(BL, -2), q(BL, 2), q(BL + 34 * k, 2.4), q(BL + 34 * k, -2.4)], 0.12 + k * 0.16); } B.bar.forEach((b, i) => { if (b.t && b.t < 0.85) { const sg = i ? -1 : 1; zona([q(-3, sg * BW), q(3, sg * BW), q(3, sg * (BW + 6)), q(-3, sg * (BW + 6))], 0.1 + Math.min(b.t, 0.55) * 0.4); } });
+			zona([q(BL, -1.4), q(BL, 1.4), q(BL + 9, 4), q(BL + 9, -4)], 0.09); }
+		const list = [], beam = (c, me) => { if (c.wreck) return; const p = P(c.x, 0.3, c.z), L = me ? 9 : 5, q = P(c.x + Math.sin(c.a) * L, 0, c.z + Math.cos(c.a) * L), nx = Math.cos(c.a) * L * 6, nz = -Math.sin(c.a) * L * 4.8, d = g.createLinearGradient(p[0], p[1], q[0], q[1]); d.addColorStop(0, me ? 'rgba(245,245,250,.42)' : `rgba(${MAG},.3)`); d.addColorStop(1, me ? 'rgba(245,245,250,0)' : `rgba(${MAG},0)`); g.fillStyle = d; g.beginPath(); g.moveTo(p[0], p[1]); g.lineTo(q[0] + nx, q[1] + nz); g.lineTo(q[0] - nx, q[1] - nz); g.fill(); };
+		const shadow = c => { const p = P(c.x, 0, c.z); g.fillStyle = 'rgba(0,0,0,.45)'; g.beginPath(); g.ellipse(p[0], p[1] + 3, c.r * 27, c.r * 19, 0, 0, TAU); g.fill(); };
+		for (let i = 0; i < 64; i++) { const a = i / 64 * TAU, x = Math.sin(a) * (AR + 0.6), z = Math.cos(a) * (AR + 0.6), b = (i + 1) / 64 * TAU; list.push([z, () => { const p = P(x, 0, z), q = P(Math.sin(b) * (AR + 0.6), 0, Math.cos(b) * (AR + 0.6)); if (p[0] < -200 || p[0] > W + 200 || p[1] < -200 || p[1] > H + 200) return; fac([[p[0], p[1] - 24], [q[0], q[1] - 24], [q[0], q[1] - 8], [p[0], p[1] - 8]], 0.3, 0.08); fac([[p[0] - 4, p[1] - 26], [p[0] + 4, p[1] - 26], [p[0] + 4, p[1]], [p[0] - 4, p[1]]], 0.18); if (i % 8 === 0) { fac([[p[0] - 4, p[1] - 160], [p[0] + 3, p[1] - 160], [p[0] + 5, p[1]], [p[0] - 5, p[1]]], 0.16); glow(p[0], p[1] - 160, 110, 0.6); g.fillStyle = '#fff'; g.fillRect(p[0] - 11, p[1] - 164, 22, 6); } }]); }
+		for (const c of S.cars) { if (!c.y) beam(c); list.push([c.z, () => { BSIGN = 1; shadow(c); const k = { ...c, yaw: c.a + Math.PI }; if (c.hook || c.free) k.wreck = c.wreck; car(k); if (c.foe) { const p = P(c.x, 1.3, c.z); glow(p[0], p[1], 46, 0.35, MAG); } if (c.free) { const p = P(c.x, 1, c.z); glow(p[0], p[1], 95, 0.4); } if (c === S.near && !S.end) { const p = P(c.x, 0, c.z); g.strokeStyle = 'rgba(255,255,255,.7)'; g.lineWidth = 2; g.beginPath(); g.ellipse(p[0], p[1], c.r * 30, c.r * 23, 0, 0, TAU); g.stroke(); } }]); }
+		const m = S.me; if (!m.foot) beam(m, 1); list.push([m.z, () => { shadow(m); const top = m.foot ? 0 : m.kind === 'camion' ? 3.1 : m.kind === 'moto' ? 1.5 : 1.75; const dz = Math.abs(Math.sin(m.a)) > 2 ? 0 : 0; if (!m.foot) { if (!(S.inv > 0 && S.inv < 0.85 && Math.floor(T * 18) % 2)) { BSIGN = 1; car({ ...m, wreck: 0, dmg: 1 - S.hp / MEZZI[m.kind].hp, yaw: m.a + Math.PI });  } }
+			let p = P(m.x, top, m.z); if (m.jump) { const j = P(m.jump.x, 0, m.jump.z), k = m.jump.t; p = [lerp(j[0], p[0], k), lerp(j[1], p[1], k) - Math.sin(k * Math.PI) * 90]; } kil(p[0], p[1], 0.82, { face: m.foot ? S.face : Math.sin(m.a) < 0 ? -1 : 1, run: S.run, move: m.foot && (I.ax || I.ay), up: S.up, blink: m.foot && S.inv > 0, rot: m.foot ? (S.dead ? 1.4 : 0) : clamp((m.slip || 0) * 0.03, 0, 0.35) }); }]);
+		list.push([S.bz, () => this.mostro()]);
+		for (const h of S.sh) list.push([h.z, () => { const p = P(h.x, 1, h.z); fac([[p[0] - 11, p[1]], [p[0], p[1] - 11], [p[0] + 11, p[1]], [p[0], p[1] + 11]], 0.6, 0.3); glow(p[0], p[1], 60, 0.75, MAG); }]);
+		list.sort((a, b) => a[0] - b[0]).forEach(l => l[1]());
+		if (S.rope) { const c = S.rope.c, a = P(m.x, m.kind === 'camion' ? 4.6 : 3.2, m.z), b = P(c.x, c.y + 0.9, c.z), d = hyp(m.x - c.x, m.z - c.z), sag = Math.max(0, S.rope.L - d) * 12; const N = 16; for (let i = 0; i <= N; i++) { const k = i / N, x = lerp(a[0], b[0], k), y = lerp(a[1], b[1], k) + Math.sin(k * Math.PI) * sag; g.strokeStyle = i % 2 ? '#d5d5dc' : '#77777f'; g.lineWidth = 2.5; g.beginPath(); g.ellipse(x, y, 5, 3, Math.atan2(b[1] - a[1], b[0] - a[0]) + (i % 2) * 0.9, 0, TAU); g.stroke(); } const v = hyp(c.vx, c.vz); if (v > 12) glow(b[0], b[1], 40 + v * 4, clamp((v - 12) / 14, 0, 0.8)); }
+	}
+};
+// ---------------------------------------------------------------- giro principale
+const G = [TAP, ROS, ANE, DER];
+function start(m, ph = 0) { mode = m; const M = G[m]; S = M.init(ph); S.ph = ph; S.life = [1, 0.66, 0.33][ph]; P = M.P; FX = []; document.getElementById('come').innerHTML = COME[m]; document.querySelectorAll('button').forEach(b => b.classList.toggle('on', +b.dataset.m === m)); }
+function step(dt) { BOT ? G[mode].bot() : input(); common(dt); G[mode].step(dt); }
+function draw() { g.setTransform(1, 0, 0, 1, 0, 0); g.save(); g.translate(kx * kick, ky * kick); g.save(); if (mode === 3) { g.translate(640, 390); g.scale(0.76, 0.76); g.translate(-640, -365); } G[mode].draw(); fxDraw(); g.restore(); over(); finale(); g.restore(); }
+start(clamp((+Q.get('m') || 4) - 1, 0, 3), clamp(+Q.get('fase') || 0, 0, 2));
+if (BOT) {      // prova automatica: ?bot&m=1&t=secondi  -> esito in <pre id="esito">
+	const out = document.createElement('pre'); out.id = 'esito'; let err = '', n = 0; const lim = (+Q.get('t') || 30) * 60, t0 = performance.now(); let win = 0;
+	try { for (; n < lim; n++) { step(1 / 60); if (n % 20 === 0) draw(); if (S.end && !win) { win = S.time; if (!Q.has('fine')) break; } } draw(); } catch (e) { err = e.stack; }
+	out.textContent = `ESITO m=${mode + 1} t=${(n / 60).toFixed(0)} vinta=${win ? win.toFixed(0) + 's' : 'no'} vita=${S.life.toFixed(2)} fase=${S.ph} subiti=${S.taken} rispediti=${S.sent || 0} ms=${(performance.now() - t0).toFixed(0)} ${err}`; document.body.appendChild(out);
+} else { let lt = performance.now(), acc = 0; (function loop(t) { acc += Math.min(0.1, Math.max(0, (t - lt) / 1000)); lt = t; while (acc >= 1 / 60) { step(1 / 60); acc -= 1 / 60; } draw(); requestAnimationFrame(loop); })(lt); }
+</script></body></html>

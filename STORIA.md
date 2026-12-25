@@ -327,7 +327,7 @@ I tre custodi **[ci sono come boss]**, ognuno raggiunto con un genere diverso. L
 | Sigillo | Come ci si arriva | Ricompensa |
 |---|---|---|
 | Cimitero, il Falciatore | **Furtività** *(alla Metal Gear)* nel Sanatorio di Vetro **[c'è, 11/12]**: ronde, coni visivi, allarmi, una cassa di cartone in cui nascondersi. Dentro, le cartelle di chi ha già usato il Cronotone | **Riavvolgimento** |
-| Cattedrale sommersa, il Gargoyle | **Scorrimento laterale** *(alla Ghosts'n Goblins)* **[base c'è]**: zombi dalla terra, un boss a metà strada (il Casellante); in fondo lo scontro con **il Barone Aracron** (il Gargoyle colossale: voto spezzato, otto tubi-zampa, occhio-telecamera; cammina come un ragno). Niente armatura che salta via (deciso l'11/12) | oggetto a scelta |
+| Cattedrale sommersa, il Gargoyle | **Scorrimento laterale** *(alla Ghosts'n Goblins)* **[base c'è]**: zombi dalla terra, un boss a metà strada (il Casellante, derby in auto: vedi sotto); in fondo lo scontro con **il Barone Aracron** (il Gargoyle colossale: voto spezzato, otto tubi-zampa, occhio-telecamera; cammina come un ragno). Niente armatura che salta via (deciso l'11/12) | oggetto a scelta |
 | Forge profonde, Shai-Hulud della Forgia (ex Colosso di Brace, ex Debito) | **Colpo al deposito:** con rampino e riavvolgimento si ruba il carburante del tempo | potenziamento del Cronotone |
 
 **Primo sigillo, fatto l'11/12** (`scripts/sigillo_falciatore.gd`, `scripts/furtivo.gd`, `scripts/riavvolgimento.gd`;
@@ -344,6 +344,23 @@ prova `--sigillotest`, menu debug «FURTIVITA AL SANATORIO»):
 4. **Il Falciatore** regala il **riavvolgimento**: agisce da solo, come gli altri oggetti del Cronotone. Quando Kilgore
    cadrebbe, o le ronde danno l'allarme, torna indietro di 5 secondi; poi si ricarica in 90 secondi. *(Scelta mia: sul
    pad non c'era un tasto libero. Da confermare.)*
+
+**Il Casellante e il Carro d'Argento (deciso il 25/12/2026).** Lo scontro non è più di lato: è un **derby in auto** in
+un'arena che sta già nel mondo, sulla Via della Cenere. Il motivo è nella storia:
+1. Kilgore prova ad andarsene col Carro, ma la profezia è alla lettera: «torna da dove è partito», e si ritrova a Vespra.
+2. Dopo il primo sigillo il Carro non c'è più: restano i segni delle ruote, verso la Via della Cenere.
+3. Al vecchio piazzale del pedaggio lo ritrova dietro la sbarra, **sequestrato**: chi attraversa il tempo deve pagare. Il
+   Casellante dice solo: «Lei è già passato. Non ha pagato.» (indizio: il Signore è Kilgore).
+4. Il casello si fonde **col Carro**: per questo è su ruote, e il motore che gli si strappa è quello dell'Atto II.
+5. Kilgore guida le auto sequestrate a chi è passato prima; i dannati al volante sono quelli che non hanno mai pagato.
+6. Lo scontro non ha fasi: si smontano sbarre, motore, cannone e cabina, a sportellate e col rottame agganciato al rampino.
+   I pezzi strappati restano a terra e si usano come munizioni.
+7. **Il Carro va perso per sempre.** Le monete che rotolano a Kilgore sono il resto: il pedaggio era il Carro. Nell'Atto IV
+   il relitto è quindi l'unica via rimasta.
+
+Il piazzale c'è prima dello scontro (medievale, in rovina); durante la trasformazione il futuro lo sostituisce
+(muretto → guardrail, carri → auto, terra → asfalto); dopo torna com'era, con i segni della battaglia.
+*Da decidere:* se Kilgore tiene un pezzo del Carro per riparare il relitto. Mockup: `tools/mockup_casellante.html`, numero 4.
 
 **Qui si rigioca la scena della figura incappucciata**, dall'altra parte.
 
