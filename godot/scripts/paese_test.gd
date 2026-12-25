@@ -25,6 +25,9 @@ static func run(m) -> void:
 		print("PAESE ERRORI: il paese non e' mai pronto")
 		m.get_tree().quit()
 		return
+	if OS.get_cmdline_user_args().has("--urti"):      # solo gli urti fra paesani (urti_test.gd)
+		await UrtiTest.run(m)
+		return
 	var z: Dictionary = PaeseVivo.zone[0]
 	var case_ab := (z["porte"] as Dictionary).values().filter(func(p): return not (p["abit"] as Array).is_empty())
 	print("PAESE pronto dopo ", Time.get_ticks_msec() - t0, " ms; porte ", z["porte"].size(), ", case abitate ", case_ab.size(), ", con chiave ", case_ab.filter(func(p): return p["chiave"]).size(), ", posti ", z["luoghi"].size())
@@ -110,7 +113,8 @@ static func run(m) -> void:
 		print("PAESE ", f[2], " ore ", m.day_clock(), " luce ", snappedf(m.day_light(), 0.01), ": fuori ", fuori.size(), ", dentro ", gente.size() - fuori.size(), ", case serrate ", case_ab.filter(func(p): return p["serrata"]).size(), " stati ", gente.map(func(v): return v.state))
 		if f[2] == "sera":
 			if not fuori.is_empty():
-				errori.append("di notte sono ancora fuori: %s" % str(fuori.map(func(v): return "%s %s %s casa a %d" % [v.nm, v.state, v.fermo_t, int(v.position.distance_to(v.home_door))])))
+				errori.append("di notte sono ancora fuori: %s" % str(fuori.map(func(v): return "%s %s %s casa a %d; urto %.1f via %d in %s, vicini %s" % [v.nm, v.state, v.fermo_t, int(v.position.distance_to(v.home_door)), v.urto_t, v.via.size(), v.position,
+					PaesaniUrti._attorno(v, v.position)])))
 			var chiuse := case_ab.filter(func(p): return p["serrata"])
 			if chiuse.is_empty():
 				errori.append("nessuna casa chiusa a chiave")
@@ -140,6 +144,8 @@ static func _fermo(m) -> void:
 
 
 static func _scatto(m, nome: String) -> void:
+	if DisplayServer.get_name() == "headless":      # senza grafica niente foto
+		return
 	await RenderingServer.frame_post_draw
 	m.get_viewport().get_texture().get_image().save_png("user://paese_%s.png" % nome)
 
