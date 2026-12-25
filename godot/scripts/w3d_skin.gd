@@ -7456,6 +7456,10 @@ func _disegno_name(n: Node, is_player: bool) -> String:
 		nm = str(Disegni.CLASSI.get(str(gm.player.cls), "eroe")) if (gm.player.veh as Dictionary).is_empty() else ""
 	elif n is Enemy:
 		nm = Disegni.scena_nemico(str((n as Enemy).kind))
+		if str(gm.area) == CastelMalora.AREA:      # gli invitati e la servitu' di Castel Malora
+			var vs := CastelMalora.veste(n as Enemy)
+			if vs != "":
+				nm = vs
 	elif n is Villager:
 		nm = str(Disegni.PAESANI.get(str((n as Villager).role), ""))
 	elif n is Critter:

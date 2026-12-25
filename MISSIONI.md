@@ -268,3 +268,28 @@ il tratto raggiunto si salva (`persist["torre"]`). Menu debug: «FASE 2 - SCALAT
 `climb_tower.gd`; uniform `foto_*` in `w3d_post.gdshader`).
 Il pilota della prova, che conosce le soluzioni e ha vita infinita, impiega 3-6 minuti; con tre fiale per tratto e senza
 ripartenze arriva in cima circa una volta su due. **Durata, difficolta' e leggibilita' vanno provate in partita.**
+
+## Castel Malora — «L'ora ferma» (missione secondaria, 25/12)
+Esplorazione horror nel castello in rovina del mondo. Si puo' fare dopo il rapimento: passando vicino al mastio si vede
+una finestra accesa e la missione entra nel diario; si entra dalla porta del mastio. Fuori dalla trama principale.
+
+**Storia.** Il barone Ansaldo ha fermato l'orologio della torre a un minuto da mezzanotte per non perdere la figlia
+Ottavia, malata. Finche' l'ora e' ferma nel castello nessuno muore, e nessuno guarisce, dorme o esce. Ottavia pero' era
+morta dieci minuti prima: lo sa solo Fedele, il maggiordomo, che non ha mai trovato il modo di dirlo al padre.
+
+**Percorso.** 17 stanze su tre piani (piano terra, piano nobile, sotterranei). Servono le due lancette e la chiave di carica.
+1. Stanza della governante (sicura: Fedele non entra, c'e' il braciere) → sala da pranzo: la lancetta dei minuti taglia la
+   torta, e a prenderla gli invitati si alzano.
+2. Galleria: salutare i ritratti nell'ordine del quaderno (annegato, bruciato, sposa, cane) → biblioteca.
+3. Chiave del piano nobile: arriva Fedele. Non si uccide; si scappa, ci si nasconde negli armadi, si attira coi cordoni.
+4. Corridoio delle finestre (cani), camera degli ospiti (spartito), camera padronale (chiave della cantina), studio del
+   barone, stanza di Ottavia (lancetta delle ore; le candele si spengono).
+5. Spinetta → cappella → cantina → cripta (chiave di carica).
+6. Torre: dodici rintocchi, chi era fermo cade, e Fedele torna mortale. Scontro a tre fasi, poi il finale con Ottavia.
+
+**Regole.** Chi cade si rialza dopo 45 secondi, finche' l'orologio e' fermo. Dieci documenti raccontano la storia. Chi muore
+nello scontro rientra dalla porta della torre e lo ricomincia.
+
+**File.** `scenes/aree/castello.tscn` (stanze, arredi, porte e punti: si modifica in Godot), `castello.gd`,
+`castello_ingresso.gd`. `castello_costruisci.gd -- rifai` riscrive la scena da capo: non usarlo se e' stata modificata a mano.
+Menu debug: MISSIONI SECONDARIE. Prova: `--startd0 --maloratest --parte=percorso|fedele|finale|ingresso|morte|ricarica [--foto]`.

@@ -50,6 +50,8 @@ static func missioni(m) -> Array:
 		var b := StoryBeats.beat(sito)
 		var nome := "IL FRATELLO SCOMPARSO" if sito == "paesano" else "UNA TRACCIA"
 		out.append({"id": sito, "nome": nome, "testo": str(b.get("testo", "")) + _distanza(m, StoryBeats.site_pos(m, sito))})
+	if CastelloIngresso.noto(m) and not CastelMalora.fatto(m, "fine"):
+		out.append({"id": CastelMalora.KEY, "nome": "CASTEL MALORA: L'ORA FERMA", "testo": (CastelMalora.obiettivo(m) if CastelMalora.fatto(m, "entrato") else "UNA FINESTRA ACCESA NEL MASTIO DEL CASTELLO IN ROVINA. VAI A VEDERE CHI C'E'.") + _distanza(m, CastelloIngresso.posto(m))})
 	var q: Dictionary = m.qp()
 	for qid in q:
 		if q[qid]["st"] != "active" or not m.quest_defs.has(qid):

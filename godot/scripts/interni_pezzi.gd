@@ -44,6 +44,11 @@ const TIPI := {
 	"scrittoio": ["Scrittoio", Vector2i(2, 1), 1],
 	"paiolo": ["Paiolo sul treppiede", Vector2i(1, 1), 2], "guardaroba": ["Armadio", Vector2i(2, 1), 2], "tappeto_casa": ["Tappeto tessuto", Vector2i(3, 2), 3],
 	"arca_ossa": ["Cassetta d'ossa", Vector2i(1, 1), 2], "cippo": ["Cippo con la croce", Vector2i(1, 1), 2],
+	# Castel Malora (castello.gd)
+	"scalone": ["Scalone d'onore", Vector2i(5, 3), 1], "tavola_festa": ["Tavola della festa", Vector2i(7, 2), 1], "ritratto": ["Ritratto dei Malora", Vector2i(0, 0), 5],
+	"libreria": ["Libreria", Vector2i(2, 1), 3], "letto_baldacchino": ["Letto a baldacchino", Vector2i(2, 2), 1], "cavallo_dondolo": ["Cavallo a dondolo", Vector2i(1, 1), 1],
+	"armatura": ["Armatura vuota", Vector2i(1, 1), 2], "orologio_malora": ["L'orologio che ferma l'ora", Vector2i(5, 2), 1], "bara_bimba": ["Bara bianca", Vector2i(2, 1), 1],
+	"spinetta": ["Spinetta", Vector2i(2, 1), 1],
 }
 
 ## la luce che fanno gli arredi accesi: tipo -> [energia, colore] (gli altri prendono quella delle torce dell'area)
@@ -51,7 +56,8 @@ const LUCI := {"scoria": [1.5, Color(1.0, 0.56, 0.3)], "ceri": [1.1, Color(1.0, 
 	"crogiolo": [1.8, Color(1.0, 0.54, 0.28)], "stampi": [0.8, Color(1.0, 0.54, 0.28)], "fornace_muro": [1.7, Color(1.0, 0.56, 0.3)], "banco_giudice": [1.0, Color(1.0, 0.66, 0.34)],
 	"uova_melma": [0.9, Color(0.55, 1.0, 0.25)], "funghi_luce": [0.95, Color(0.35, 0.95, 0.65)], "cristalli_ghiaccio": [1.4, Color(0.4, 0.7, 1.0)], "trono_ghiaccio": [1.8, Color(0.5, 0.78, 1.0)],
 	"trono_nero": [1.8, Color(1.0, 0.3, 0.18)], "libro_debiti": [1.2, Color(1.0, 0.55, 0.28)], "tavolo_operatorio": [1.9, Color(0.75, 1.0, 0.95)],
-	"camino": [2.0, Color(1.0, 0.56, 0.24)], "lume_casa": [1.2, Color(1.0, 0.72, 0.4)]}
+	"camino": [2.0, Color(1.0, 0.56, 0.24)], "lume_casa": [1.2, Color(1.0, 0.72, 0.4)],
+	"tavola_festa": [1.7, Color(1.0, 0.7, 0.4)], "orologio_malora": [1.6, Color(0.55, 0.8, 1.0)], "bara_bimba": [1.1, Color(0.75, 0.85, 1.0)], "spinetta": [0.9, Color(1.0, 0.7, 0.42)]}
 
 const PIETRA := Color(0.3, 0.29, 0.29)
 const MARMO := Color(0.44, 0.45, 0.43)
@@ -1148,3 +1154,208 @@ static func _cippo(o: W3DBuilder, r: RandomNumberGenerator) -> void:
 		b(o, Vector3(0, 0.86 - i * 0.14, 0.115), Vector3(0.36 - i * 0.05, 0.035, 0.02), NERO)
 	for i in 3:
 		pl(o, Vector3(-0.2 + i * 0.2, 0.25, 0.3), Vector3(0.08, 0.05, 0.06), Color(0.3, 0.12, 0.1), 6, 3)      # fiori secchi
+
+
+# ------------------------------------------------------------------ Castel Malora
+const VELLUTO := Color(0.3, 0.04, 0.06)
+const MOGANO := Color(0.2, 0.09, 0.055)
+
+
+## sale verso il muro: gradini di marmo, guida di velluto, balaustre
+static func _scalone(o: W3DBuilder, _r: RandomNumberGenerator) -> void:
+	for i in 8:
+		var z := 1.35 - i * 0.36
+		var h := 0.2 + i * 0.24
+		b(o, Vector3(0, h * 0.5, z - 0.02), Vector3(4.2, h, 0.38), k(MARMO, 0.75 + 0.035 * i), Vector3.ZERO, 0.03)
+		b(o, Vector3(0, h + 0.012, z), Vector3(1.9, 0.03, 0.39), k(VELLUTO, 0.9 + 0.06 * i))
+		for s in [-1.0, 1.0]:
+			b(o, Vector3(s * 0.99, h + 0.014, z), Vector3(0.09, 0.03, 0.39), ORO)
+			ci(o, Vector3(s * 2.22, h * 0.6, z), 0.07, 0.05, 0.72 + h * 0.4, k(MARMO, 1.1), 6)
+	for s in [-1.0, 1.0]:
+		b(o, Vector3(s * 2.24, 0.62, 1.5), Vector3(0.42, 1.24, 0.42), k(MARMO, 0.95))
+		pl(o, Vector3(s * 2.24, 1.42, 1.5), Vector3(0.2, 0.22, 0.2), k(MARMO, 1.2), 9, 6)
+		lama(o, Vector3(s * 2.22, 1.02, 1.4), Vector3(s * 2.22, 2.78, -1.2), 0.11, MOGANO)
+
+
+## la torta di Ottavia in mezzo, i piatti mai toccati, nove candele
+static func _tavola_festa(o: W3DBuilder, r: RandomNumberGenerator) -> void:
+	b(o, Vector3(0, 0.76, 0), Vector3(6.7, 0.1, 1.5), MOGANO)
+	b(o, Vector3(0, 0.825, 0), Vector3(6.75, 0.03, 1.55), k(TELA, 1.15))
+	for s in [-1.0, 1.0]:
+		b(o, Vector3(0, 0.62, s * 0.78), Vector3(6.75, 0.42, 0.03), k(TELA, 0.95))
+		for x in [-2.7, 0.0, 2.7]:
+			ci(o, Vector3(x, 0, s * 0.5), 0.09, 0.07, 0.74, MOGANO, 6)
+		for i in 6:
+			var x := -2.8 + i * 1.12
+			ci(o, Vector3(x, 0.84, s * 0.5), 0.17, 0.2, 0.03, k(OSSO, 1.2), 10)
+			pl(o, Vector3(x, 0.89, s * 0.5), Vector3(0.1, 0.05, 0.09), k(RUGGINE, r.randf_range(0.5, 1.0)), 6, 4)
+			b(o, Vector3(x + 0.26, 0.85, s * 0.5), Vector3(0.025, 0.015, 0.26), k(MARMO, 1.2))
+			ci(o, Vector3(x + 0.2, 0.84, s * 0.24), 0.05, 0.07, 0.2, Color(0.4, 0.05, 0.07), 7)
+	ci(o, Vector3(0, 0.84, 0), 0.42, 0.4, 0.26, k(OSSO, 1.3), 12)
+	ci(o, Vector3(0, 1.1, 0), 0.3, 0.28, 0.22, k(OSSO, 1.45), 12)
+	for i in 9:
+		var a := TAU * i / 9.0
+		cero(o, Vector3(cos(a) * 0.2, 1.3, sin(a) * 0.2), 0.13)
+	for x in [-1.7, 1.7]:
+		ci(o, Vector3(x, 0.84, 0), 0.14, 0.04, 0.35, ORO, 8)
+		b(o, Vector3(x, 1.22, 0), Vector3(0.6, 0.05, 0.06), ORO)
+		for q in 3:
+			cero(o, Vector3(x + (q - 1) * 0.27, 1.24, 0), 0.2)
+	luce(Vector3(-1.7, 2.0, 0.3))
+	luce(Vector3(1.7, 2.0, 0.3))
+
+
+## appeso al muro (fronte +Z), un poco inclinato verso chi guarda: ognuno ha il suo segno
+static func _ritratto(o: W3DBuilder, r: RandomNumberGenerator) -> void:
+	var v := int((r.seed - hash("ritratto") % 100000) / 101) % 5
+	var g := Vector3(-14, 0, 0)
+	b(o, Vector3(0, 1.75, 0.12), Vector3(1.26, 1.66, 0.1), ORO, g)
+	b(o, Vector3(0, 1.75, 0.18), Vector3(1.02, 1.42, 0.05), [Color(0.07, 0.11, 0.13), Color(0.12, 0.08, 0.05), Color(0.1, 0.1, 0.08), Color(0.11, 0.05, 0.06), Color(0.06, 0.08, 0.06)][v], g)
+	var abito: Color = [Color(0.09, 0.17, 0.24), Color(0.27, 0.16, 0.07), Color(0.58, 0.55, 0.47), Color(0.22, 0.03, 0.05), Color(0.09, 0.15, 0.09)][v]
+	pl(o, Vector3(0, 1.42, 0.3), Vector3(0.36, 0.34, 0.06), abito, 8, 5)
+	pl(o, Vector3(0, 1.93, 0.18), Vector3(0.17, 0.22, 0.07), k(OSSO, 1.05), 8, 6)
+	for x in [-0.065, 0.065]:
+		b(o, Vector3(x, 1.95, 0.255), Vector3(0.045, 0.045, 0.02), NERO)
+	match v:
+		0:      # l'annegato: l'acqua gli arriva al collo
+			b(o, Vector3(0, 1.5, 0.37), Vector3(1.0, 0.5, 0.03), Color(0.08, 0.22, 0.27), g)
+			for i in 3:
+				b(o, Vector3(0, 1.36 + i * 0.15, 0.4 - i * 0.03), Vector3(0.9 - i * 0.12, 0.025, 0.02), Color(0.3, 0.45, 0.48), g)
+		1:      # quello col cane
+			pl(o, Vector3(0.28, 1.32, 0.38), Vector3(0.15, 0.13, 0.06), k(SCURO, 0.7), 7, 5)
+			pl(o, Vector3(0.3, 1.5, 0.35), Vector3(0.09, 0.1, 0.06), k(SCURO, 0.9), 7, 5)
+			b(o, Vector3(0.24, 1.6, 0.33), Vector3(0.04, 0.1, 0.03), SCURO)
+			b(o, Vector3(0.36, 1.6, 0.33), Vector3(0.04, 0.1, 0.03), SCURO)
+		2:      # la sposa
+			pl(o, Vector3(0, 2.0, 0.13), Vector3(0.28, 0.3, 0.05), k(TELA, 1.6), 9, 6)
+			b(o, Vector3(-0.27, 1.75, 0.2), Vector3(0.1, 0.6, 0.03), k(TELA, 1.5), Vector3(-14, 0, -10))
+			b(o, Vector3(0.27, 1.75, 0.2), Vector3(0.1, 0.6, 0.03), k(TELA, 1.5), Vector3(-14, 0, 10))
+		3:      # il bruciato: meta' tela e' nera
+			b(o, Vector3(0.26, 1.72, 0.3), Vector3(0.5, 1.3, 0.05), NERO, Vector3(-14, 0, 6))
+			for i in 4:
+				b(o, Vector3(0.0, 1.3 + i * 0.27, 0.36 - i * 0.05), Vector3(0.03, 0.12, 0.02), Color(0.9, 0.3, 0.06, 0.4), Vector3(0, 0, 20))
+		4:      # Ansaldo: una clessidra in mano
+			ci(o, Vector3(-0.24, 1.3, 0.4), 0.09, 0.02, 0.12, ORO, 6)
+			ci(o, Vector3(-0.24, 1.42, 0.38), 0.02, 0.09, 0.12, ORO, 6)
+	b(o, Vector3(0, 0.86, 0.22), Vector3(0.44, 0.1, 0.04), k(ORO, 0.8))
+
+
+static func _libreria(o: W3DBuilder, r: RandomNumberGenerator) -> void:
+	b(o, Vector3(0, 1.25, -0.32), Vector3(1.94, 2.5, 0.1), k(MOGANO, 0.6))
+	for s in [-1.0, 1.0]:
+		b(o, Vector3(s * 0.94, 1.25, -0.06), Vector3(0.09, 2.5, 0.6), MOGANO)
+	b(o, Vector3(0, 2.52, -0.04), Vector3(2.02, 0.12, 0.7), k(MOGANO, 1.4))
+	var tinte := [Color(0.27, 0.08, 0.06), Color(0.1, 0.15, 0.2), Color(0.12, 0.17, 0.1), Color(0.3, 0.22, 0.1), Color(0.2, 0.16, 0.14)]
+	for y in 5:
+		b(o, Vector3(0, 0.08 + y * 0.48, -0.04), Vector3(1.84, 0.06, 0.58), k(MOGANO, 1.15))
+		var x := -0.86
+		while x < 0.8:
+			var w := r.randf_range(0.06, 0.13)
+			var h := r.randf_range(0.28, 0.39)
+			if r.randf() > 0.13:
+				b(o, Vector3(x + w * 0.5, 0.11 + y * 0.48 + h * 0.5, 0.02 + r.randf_range(-0.04, 0.05)), Vector3(w * 0.92, h, 0.34), k(tinte[r.randi() % 5], r.randf_range(0.7, 1.35)), Vector3(0, 0, r.randf_range(-3, 3)))
+			x += w
+	b(o, Vector3(r.randf_range(-0.5, 0.5), 2.62, 0.0), Vector3(0.4, 0.1, 0.3), tinte[3], Vector3(0, 25, 0))
+
+
+static func _letto_baldacchino(o: W3DBuilder, _r: RandomNumberGenerator) -> void:
+	b(o, Vector3(0, 0.32, 0), Vector3(1.9, 0.4, 1.95), MOGANO)
+	b(o, Vector3(0, 0.58, 0.05), Vector3(1.74, 0.2, 1.76), k(TELA, 1.1))
+	b(o, Vector3(0, 0.7, 0.35), Vector3(1.84, 0.08, 1.26), VELLUTO)
+	for s in [-1.0, 1.0]:
+		pl(o, Vector3(s * 0.42, 0.76, -0.62), Vector3(0.34, 0.11, 0.22), k(TELA, 1.35), 8, 5)
+		for z in [-0.9, 0.9]:
+			ci(o, Vector3(s * 0.88, 0, z), 0.08, 0.06, 2.4, MOGANO, 7)
+			pl(o, Vector3(s * 0.88, 2.46, z), Vector3(0.1, 0.12, 0.1), ORO, 7, 5)
+		b(o, Vector3(s * 0.9, 1.5, -0.62), Vector3(0.07, 1.8, 0.5), k(VELLUTO, 0.75))
+		b(o, Vector3(s * 0.9, 2.3, 0), Vector3(0.08, 0.22, 1.8), VELLUTO)
+	b(o, Vector3(0, 1.4, -0.94), Vector3(1.8, 1.5, 0.08), k(MOGANO, 1.2))
+	for z in [-0.9, 0.9]:
+		b(o, Vector3(0, 2.3, z), Vector3(1.8, 0.22, 0.08), VELLUTO)
+
+
+static func _cavallo_dondolo(o: W3DBuilder, _r: RandomNumberGenerator) -> void:
+	var c := k(OSSO, 1.05)
+	for s in [-1.0, 1.0]:
+		o.tubo([Vector3(-0.55, 0.2, s * 0.2), Vector3(-0.25, 0.06, s * 0.2), Vector3(0.25, 0.06, s * 0.2), Vector3(0.55, 0.2, s * 0.2)], [0.04, 0.05, 0.05, 0.04], 5, k(VELLUTO, 1.4))
+		for x in [-0.27, 0.27]:
+			lama(o, Vector3(x * 1.25, 0.09, s * 0.2), Vector3(x, 0.55, s * 0.11), 0.05, c)
+	pl(o, Vector3(0, 0.64, 0), Vector3(0.4, 0.18, 0.17), c, 9, 6)
+	o.tubo([Vector3(0.28, 0.68, 0), Vector3(0.42, 0.92, 0), Vector3(0.46, 1.06, 0)], [0.14, 0.1, 0.09], 7, c)
+	pl(o, Vector3(0.58, 1.05, 0), Vector3(0.2, 0.1, 0.09), c, 8, 5)
+	b(o, Vector3(0.4, 1.02, 0), Vector3(0.09, 0.34, 0.05), k(SCURO, 0.7), Vector3(0, 0, 18))
+	b(o, Vector3(0, 0.82, 0), Vector3(0.32, 0.05, 0.36), VELLUTO)
+	pl(o, Vector3(0.62, 1.1, 0.09), Vector3(0.025, 0.025, 0.02), NERO, 5, 3)
+
+
+static func _armatura(o: W3DBuilder, r: RandomNumberGenerator) -> void:
+	var c := k(FERRO, 2.1)
+	b(o, Vector3(0, 0.1, 0), Vector3(0.86, 0.2, 0.86), MOGANO)
+	for s in [-1.0, 1.0]:
+		ci(o, Vector3(s * 0.14, 0.2, 0), 0.1, 0.12, 0.72, c, 7)
+		pl(o, Vector3(s * 0.35, 1.45, 0), Vector3(0.16, 0.13, 0.16), k(c, 1.2), 8, 5)
+		o.tubo([Vector3(s * 0.38, 1.4, 0), Vector3(s * 0.42, 1.1, 0.04), Vector3(s * 0.3, 0.88, 0.2)], [0.08, 0.07, 0.07], 6, c)
+	ci(o, Vector3(0, 0.88, 0), 0.22, 0.31, 0.62, c, 9)
+	ci(o, Vector3(0, 1.5, 0), 0.1, 0.1, 0.1, NERO, 7)
+	pl(o, Vector3(0, 1.74, 0), Vector3(0.18, 0.22, 0.19), k(c, 1.1), 9, 6)
+	b(o, Vector3(0, 1.75, 0.17), Vector3(0.24, 0.035, 0.07), NERO)
+	pl(o, Vector3(0, 2.0, -0.04), Vector3(0.06, 0.14, 0.17), VELLUTO, 6, 4)
+	lama(o, Vector3(0.3, 0.2, 0.26), Vector3(0.3, 2.25, 0.26), 0.04, SCURO)
+	b(o, Vector3(0.3, 2.3, 0.26), Vector3(0.12 + r.randf() * 0.2, 0.36, 0.04), k(c, 1.3))
+
+
+## il meccanismo della torre: un quadrante alto senza lancette (le mette castello.gd), ruote, il pendolo fermo di traverso
+static func _orologio_malora(o: W3DBuilder, _r: RandomNumberGenerator) -> void:
+	b(o, Vector3(0, 0.2, 0), Vector3(4.9, 0.4, 1.8), k(PIETRA, 0.8))
+	b(o, Vector3(0, 0.45, -0.1), Vector3(4.5, 0.12, 1.5), MOGANO)
+	for s in [-1.0, 1.0]:
+		b(o, Vector3(s * 2.0, 1.75, -0.4), Vector3(0.36, 2.6, 0.5), k(FERRO, 1.4))
+		b(o, Vector3(s * 2.0, 3.1, -0.4), Vector3(0.5, 0.2, 0.62), ORO)
+	b(o, Vector3(0, 3.1, -0.4), Vector3(4.0, 0.22, 0.4), k(FERRO, 1.5))
+	var g := Vector3(62, 0, 0)      # il quadrante e' inclinato all'indietro: dall'alto si legge
+	ci(o, Vector3(0, 1.75, 0.05), 1.36, 1.36, 0.16, ORO, 28, g)
+	ci(o, Vector3(0, 1.8, 0.13), 1.22, 1.22, 0.14, k(OSSO, 1.25), 28, g)
+	var t := Basis.from_euler(g * PI / 180.0)
+	for i in 12:
+		var a := TAU * i / 12.0
+		var q := Vector3(0, 1.8, 0.13) + t * Vector3(sin(a) * 1.0, 0.16, -cos(a) * 1.0)
+		o.box(Transform3D(t * Basis(Vector3.UP, -a), q), Vector3(0.07 if i % 3 != 0 else 0.13, 0.03, 0.26), NERO, 0.0)
+	for e in [[-1.45, 1.0, 0.45, 0.42], [1.45, 0.95, 0.5, 0.36], [1.0, 0.75, 0.65, 0.24], [-1.0, 0.7, 0.7, 0.22]]:
+		var p := Vector3(e[0], e[1], e[2])
+		ci(o, p, e[3], e[3], 0.12, ORO, 16, Vector3(70, 0, 0))
+		var tt := Basis(Vector3.RIGHT, deg_to_rad(70))
+		for i in 10:
+			var a := TAU * i / 10.0
+			o.box(Transform3D(tt * Basis(Vector3.UP, a), p + tt * Vector3(sin(a) * (e[3] + 0.04), 0.06, cos(a) * (e[3] + 0.04))), Vector3(0.09, 0.1, 0.12), k(ORO, 0.85), 0.03)
+	lama(o, Vector3(0, 0.95, 0.7), Vector3(0.75, 0.42, 0.95), 0.045, ORO)
+	pl(o, Vector3(0.8, 0.5, 0.95), Vector3(0.2, 0.2, 0.08), k(ORO, 1.25), 10, 6)
+	luce(Vector3(0, 2.6, 1.3))
+
+
+static func _bara_bimba(o: W3DBuilder, r: RandomNumberGenerator) -> void:
+	b(o, Vector3(0, 0.2, 0), Vector3(1.86, 0.4, 0.92), k(MARMO, 0.7))
+	b(o, Vector3(0, 0.58, 0), Vector3(1.46, 0.38, 0.58), k(OSSO, 1.5))
+	b(o, Vector3(0, 0.8, 0), Vector3(1.54, 0.08, 0.66), k(OSSO, 1.65))
+	b(o, Vector3(-0.12, 0.85, 0), Vector3(0.66, 0.02, 0.06), ORO)
+	b(o, Vector3(-0.28, 0.85, 0), Vector3(0.06, 0.02, 0.3), ORO)
+	for i in 9:
+		pl(o, Vector3(r.randf_range(-0.7, 0.7), 0.44, r.randf_range(0.34, 0.42)), Vector3(0.07, 0.06, 0.07), [k(TELA, 1.5), Color(0.38, 0.14, 0.2)][i % 2], 6, 4)
+	cero(o, Vector3(-0.84, 0.4, 0.36), 0.3)
+	cero(o, Vector3(0.84, 0.4, 0.36), 0.22)
+	luce(Vector3(0, 1.5, 0.4))
+
+
+static func _spinetta(o: W3DBuilder, _r: RandomNumberGenerator) -> void:
+	b(o, Vector3(0, 0.82, -0.1), Vector3(1.9, 0.28, 0.74), MOGANO)
+	b(o, Vector3(0, 0.78, 0.32), Vector3(1.56, 0.12, 0.26), k(MOGANO, 1.3))
+	for i in 14:
+		b(o, Vector3(-0.7 + i * 0.108, 0.86, 0.33), Vector3(0.095, 0.04, 0.22), k(OSSO, 1.4))
+		if i % 7 not in [2, 6]:
+			b(o, Vector3(-0.646 + i * 0.108, 0.895, 0.28), Vector3(0.05, 0.04, 0.13), NERO)
+	b(o, Vector3(0, 1.3, -0.36), Vector3(1.84, 0.8, 0.07), k(MOGANO, 1.2), Vector3(-12, 0, 0))
+	b(o, Vector3(0, 1.2, -0.05), Vector3(0.5, 0.36, 0.03), k(OSSO, 1.4), Vector3(-22, 0, 0))
+	for s in [-1.0, 1.0]:
+		ci(o, Vector3(s * 0.82, 0, 0.1), 0.06, 0.08, 0.7, MOGANO, 6)
+		cero(o, Vector3(s * 0.78, 0.97, -0.05), 0.22)
+	ci(o, Vector3(0, 0, 0.78), 0.18, 0.22, 0.5, MOGANO, 8)
+	luce(Vector3(0, 1.8, 0.4))

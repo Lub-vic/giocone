@@ -496,6 +496,8 @@ func _ready() -> void:
 		UfoUrtiTest.run.call_deferred(self)
 	if OS.get_cmdline_user_args().has("--castellotest"):
 		CastelloTest.run.call_deferred(self)
+	if OS.get_cmdline_user_args().has("--maloratest"):
+		MaloraTest.run.call_deferred(self)
 	if OS.get_cmdline_user_args().has("--kittest"):
 		DebugKitTest.run.call_deferred(self)
 	if OS.get_cmdline_user_args().has("--debitotest"):
@@ -1485,6 +1487,11 @@ func build_area(a: String) -> void:
 	elif a == ForgeColpo.AREA:
 		# il colpo alle Forge (forge_colpo.gd, scena scenes/aree/forge.tscn): tre piani fino al deposito del carburante
 		ForgeColpo.genera(self)
+		amb_target = dun["amb"]
+		sfx_node.ambient("dun")
+	elif a == CastelMalora.AREA:
+		# Castel Malora (castello.gd, scena scenes/aree/castello.tscn): la missione secondaria «L'ora ferma»
+		CastelMalora.genera(self)
 		amb_target = dun["amb"]
 		sfx_node.ambient("dun")
 	elif a == CosaBoss.AREA:
@@ -3593,6 +3600,8 @@ func objective() -> String:
 			return "LA VALLE E' LIBERA"
 		var left := maxi(0, int(run_boss_time() - run_t))
 		return "CUSTODE IN ARRIVO %d:%02d" % [left / 60, left % 60]
+	if area == CastelMalora.AREA:
+		return CastelMalora.obiettivo(self)
 	if not persist["bosses"].has("boss_jailer"):
 		return "ESCI DALLE CELLE: SCONFIGGI IL CARCERIERE (F5: SALTA LE CELLE)"
 	var story_obj := Story.objective(self)
@@ -7741,6 +7750,8 @@ func obj_targets() -> Array:
 			return out      # una cosa alla volta: niente frecce degli incarichi finche' c'e' un'urgenza
 		for site_id in StoryBeats.open_sites(self):
 			out.append({"id": site_id, "p": StoryBeats.site_pos(self, site_id), "c": green, "n": "IL FRATELLO SCOMPARSO" if site_id == "paesano" else "TRACCIA"})
+		if CastelloIngresso.noto(self) and not CastelMalora.fatto(self, "fine") and CastelloIngresso.posto(self) != Vector2.INF:
+			out.append({"id": CastelMalora.KEY, "p": CastelloIngresso.posto(self), "c": green, "n": "CASTEL MALORA"})
 		if StoryBeats.waiting(self):
 			var offers: Array = StoryBeats.offered_quests(self)
 			offers.sort_custom(func(a, b): return player.position.distance_squared_to(a.position) < player.position.distance_squared_to(b.position))
@@ -9138,6 +9149,7 @@ func enemy_died(e: Enemy) -> void:
 		e.queue_free()
 		return
 	Necro.on_enemy_died(self, e)
+	CastelMalora.caduto(self, e)
 	beast_note(e.kind, true)
 	if not (e.is_boss and e.kind == "vampire"):
 		mat_drops(str(e.kind), e.champ)
@@ -10127,7 +10139,7 @@ func _do_change(dest: String) -> void:
 	elif dest == CosaBoss.AREA:
 		player.position = cell_pos(exit_cell) + Vector2(0, -24)
 		say(dun["n"])
-	elif dest == ForgeColpo.AREA:
+	elif dest == ForgeColpo.AREA or dest == CastelMalora.AREA:
 		player.position = cell_pos(exit_cell) + Vector2(0, -24)
 		say(dun["n"])
 	elif dest.begins_with("int|"):
@@ -15430,6 +15442,9 @@ func _process(_dt: float) -> void:
 		if ForgeColpo.azione(self) != "":      # rampino, manometri, deposito: il colpo alle Forge
 			near_obj = null
 			prompt = ("A  " if use_pad else "E  ") + ForgeColpo.azione(self)
+		if CastelMalora.azione(self) != "":      # porte, documenti, armadi: Castel Malora
+			near_obj = null
+			prompt = ("A  " if use_pad else "E  ") + CastelMalora.azione(self)
 		if near_obj != null:
 			match near_obj.kind:
 				"bonfire":
@@ -15498,6 +15513,7 @@ func _process(_dt: float) -> void:
 		CosaBoss.step(self, dt_necro)
 		PaeseVivo.step(self, dt_necro)
 		ForgeColpo.step(self, dt_necro)
+		CastelMalora.step(self, dt_necro)
 		Debito.step(self, dt_necro)
 		Stealth.step(self, dt_necro)
 		SealOne.update(self, dt_necro)

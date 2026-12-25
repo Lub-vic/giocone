@@ -157,6 +157,17 @@ const ATTO5 := [
 	["cut:vittoria", "SCHERMATA DELLA VITTORIA"],
 	["cut:finale", "IMMAGINI DEL FINALE DELLA DEMO"],
 ]
+## missioni fuori dalla trama: "sec_<missione>" o "sec_<missione>:<parte>"
+const SECONDARIE := [
+	["#", "CASTEL MALORA: L'ORA FERMA"],
+	["sec_malora", "DAVANTI ALLA PORTA DEL MASTIO"],
+	["sec_malora:dentro", "DENTRO: L'ATRIO"],
+	["sec_malora:fedele", "IN BIBLIOTECA: ARRIVA IL MAGGIORDOMO"],
+	["sec_malora:nobile", "IL PIANO NOBILE"],
+	["sec_malora:sotto", "LA CANTINA E LA CRIPTA"],
+	["sec_malora:orologio", "ALL'OROLOGIO, COI TRE PEZZI"],
+	["sec_malora:boss", "BOSS: FEDELE, IL MAGGIORDOMO"],
+]
 const BOSS := [
 	["#", "ATTO I"],
 	["a1_carceriere", "IL CARCERIERE"],
@@ -188,6 +199,7 @@ const BOSS := [
 	["a5_signore:boss", "IL SIGNORE, SENZA DEBITO"],
 	["a5_signore:debito", "IL SIGNORE, COL DEBITO DEI MORTI"],
 	["#", "FUORI DALLA STORIA"],
+	["sec_malora:boss", "FEDELE, IL MAGGIORDOMO DI CASTEL MALORA"],
 	["boss:d2", "IL CUSTODE DELLA CATTEDRALE SOMMERSA"],
 ]
 const CUTSCENE := [
@@ -277,6 +289,9 @@ static func avvia(m, id: String) -> void:
 		_atti(m, "a4_anziano")
 		m.persist["bosses"].erase(str(m.DUNS[id.substr(5)]["boss"]))      # si torna a prima di averlo battuto
 		await _dungeon(m, g, id.substr(5), true)
+	elif id.begins_with("sec_malora"):
+		_atti(m, "a2_carro")
+		await _malora(m, g, id.get_slice(":", 1) if id.contains(":") else "")
 	elif id.begins_with("a1_"):
 		await _atto1(m, g, id.substr(3))
 	else:
@@ -751,6 +766,48 @@ static func _atti(m, id: String) -> Dictionary:
 			_eroe(m, int(s["n"]) - 1, 2, 2)
 			m.player.souls = Upgrades.cost(m.player.lv)
 	return s
+
+
+## Castel Malora (castello.gd): ogni parte con le chiavi, le porte e i fatti che si avrebbero li'
+static func _malora(m, g: int, parte: String) -> void:
+	m.persist.erase(CastelMalora.KEY)
+	if m.area == CastelMalora.AREA:      # si rientra: il castello va rifatto da capo
+		if not await _al_mondo(m, g):
+			return
+	if parte == "":
+		if not await _al_mondo(m, g):
+			return
+		await _accanto(m, g, CastelloIngresso.posto(m), 5.0)
+		return
+	var st: Dictionary = CastelMalora.stato(m)
+	var n := ["dentro", "fedele", "nobile", "sotto", "orologio", "boss"].find(parte)
+	var dai := func(chiavi: Array, porte: Array, fatti: Array) -> void:
+		for k: String in chiavi:
+			st["ha"][k] = true
+		for k: String in porte:
+			st["aperte"][k] = true
+		for k: String in fatti:
+			st["fatti"][k] = true
+	if n >= 1:
+		dai.call(["minuti", "ch_biblioteca"], ["stanza_governante", "pranzo", "cucina", "galleria", "biblioteca"], ["entrato", "festa"])
+	if n >= 2:
+		dai.call(["ch_piano"], ["musica"], ["fedele"])
+	if n >= 3:
+		dai.call(["spartito", "ch_cantina", "ch_ottavia", "ore", "ch_cappella", "ch_cripta"],
+				["ospiti", "padronale", "studio", "stanza_ottavia", "torre", "cappella"], ["quadrante"])
+	if n >= 4:
+		dai.call(["carica"], ["cisterna", "cripta"], [])
+	if not await _dungeon(m, g, CastelMalora.AREA):
+		return
+	if not await _finche(m, g, func() -> bool: return CastelMalora.istanza != null and CastelMalora.istanza.vista != null, 20.0):
+		return
+	var c := CastelMalora.istanza
+	var dove := str({"fedele": "orologiaio", "nobile": "Pianerottolo", "sotto": "FondoBotola", "orologio": "Orologio", "boss": "Orologio"}.get(parte, ""))
+	if dove != "":
+		_metti(m, m.cell_pos(m.free_near(Vector2i((CastelMalora.punto(dove)["pos"] / 16.0).floor()) + Vector2i(0, 2))))
+		await _attendi(m, g, 5)
+	if parte == "boss" and _vivo(m, g):
+		c._orologio()
 
 
 static func _tappa(m, g: int, id: String, parte: String) -> void:

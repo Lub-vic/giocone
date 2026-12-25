@@ -30,6 +30,7 @@ const NEMICI := {
 	"frost_mage": "mago_gelo", "berserker": "berserker", "plague_doc": "medico_peste",
 	"boss_jailer": "carceriere", "boss_wraith": "falciatore", "boss_gargoyle": "gargoyle_colosso", "boss_hanged": "impiccato",
 	"boss_ooze": "madre_melme", "boss_yeti": "gigante_ghiaccio", "boss_forge": "colosso_brace", "vampire": "vampiro",
+	"maggiordomo": "maggiordomo", "boss_malora": "maggiordomo",
 }
 ## paesani (Villager.role)
 const PAESANI := {

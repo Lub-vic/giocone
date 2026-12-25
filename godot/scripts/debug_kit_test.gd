@@ -80,6 +80,9 @@ static func _controlla(m, id: String) -> void:
 		var tappa := int(DebugFasi.FASI1[id.substr(3)][0])
 		no.call((m.area == "d0") == (tappa == -2), "area sbagliata")
 		no.call(tappa < 0 or m.journey_step() == tappa, "tappa %d invece di %d" % [m.journey_step(), tappa])
+	elif id.begins_with("sec_malora"):
+		no.call(m.area == ("world" if id == "sec_malora" else CastelMalora.AREA), "area sbagliata")
+		no.call(id != "sec_malora" or CastelloIngresso.posto(m).distance_to(m.player.position) < 12.0 * 16.0, "lontano dalla porta")
 	elif not id.begins_with("boss:"):
 		no.call(str(Campaign.step(m).get("id", "")) == id.get_slice(":", 0), "tappa " + str(Campaign.step(m).get("id", "")))
 	var parte := id.get_slice(":", 1) if id.contains(":") else ""

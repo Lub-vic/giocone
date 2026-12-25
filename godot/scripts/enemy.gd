@@ -41,6 +41,9 @@ const DEFS := {
 	"boss_forge": ["skeleton", 640.0, 32.0, "boss", 12.0, 1900, 36, 2.8, "SHAI-HULUD DELLA FORGIA"],
 	# Gigowatt (climb_gigowatt.gd) e le parti colpibili dei colossi: la vita la gestisce il loro nodo
 	"boss_campanaro": ["camp_rest", 900.0, 0.0, "part", 14.0, 2600, 30, 1.0, "GIGOWATT"],
+	# Fedele, il maggiordomo di Castel Malora (castello.gd lo muove): prima non puo' morire, a mezzanotte si'
+	"maggiordomo": ["knight_fallen", 230.0, 0.0, "part", 6.0, 0, 30],
+	"boss_malora": ["knight_fallen", 430.0, 0.0, "part", 7.0, 1500, 26, 1.12, "FEDELE, IL MAGGIORDOMO"],
 	"camp_part": ["camp_rest", 999.0, 0.0, "part", 10.0, 0, 0],
 }
 # nemici speciali: attacchi unici, nome, barra della vita
@@ -365,7 +368,7 @@ func _process(dt: float) -> void:
 	if burn_t > 0.0:
 		burn_t -= dt
 		hp -= burn_dps * dt
-		if has_meta("rialza"):
+		if has_meta("rialza") or has_meta("ora_ferma"):
 			hp = maxf(hp, 1.0)      # il fuoco non li finisce
 		if hp <= 0.0 and not dying:
 			dying = true
@@ -1004,6 +1007,9 @@ func hurt(d: float, dir: Vector2, force: float, heavy := false) -> void:
 	if hp <= 0.0 and not dying:
 		if has_meta("rialza"):
 			Campaign.rise_again(main, self)
+			return
+		if has_meta("ora_ferma"):      # il maggiordomo di Castel Malora: cade in ginocchio, non muore
+			CastelMalora.in_ginocchio(main, self)
 			return
 		dying = true
 		main.enemy_died(self)

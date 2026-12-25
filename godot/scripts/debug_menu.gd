@@ -4,9 +4,9 @@ extends RefCounted
 ## main.debug_list = [id, nome, gruppo]: le fasi della storia stanno in debug_fasi.gd ("fase:..."), qui il resto.
 ## Un id "#" e' un titoletto: si vede ma non si sceglie.
 
-enum { ATTO1, ATTO2, ATTO3, ATTO4, ATTO5, BOSS, CUTSCENE, OGGETTI, MEZZI, LUOGHI, INCARICHI, PARTITA, GRAFICA, STRUMENTI }
+enum { ATTO1, ATTO2, ATTO3, ATTO4, ATTO5, SECONDARIE, BOSS, CUTSCENE, OGGETTI, MEZZI, LUOGHI, INCARICHI, PARTITA, GRAFICA, STRUMENTI }
 const GROUPS := ["ATTO I - LE LUCI", "ATTO II - IL CARRO D'ARGENTO", "ATTO III - PER UN PUGNO DI CENERE", "ATTO IV - LE TERRE SBAGLIATE",
-		"ATTO V - IL PRIMO DEBITO", "TUTTI I BOSS", "CUTSCENE DA RIVEDERE", "OGGETTI CHIAVE E CORREDO", "PROVE LIBERE: MEZZI E COMBATTIMENTO",
+		"ATTO V - IL PRIMO DEBITO", "MISSIONI SECONDARIE", "TUTTI I BOSS", "CUTSCENE DA RIVEDERE", "OGGETTI CHIAVE E CORREDO", "PROVE LIBERE: MEZZI E COMBATTIMENTO",
 		"LUOGHI", "INCARICHI DEI PAESANI", "PARTITA, OROLOGIO E AIUTI", "METEO E GRAFICA", "STRUMENTI"]
 const VISIBILI := 13          # righe per pagina
 
@@ -76,7 +76,7 @@ const VOCI_STRUMENTI := [
 static func build(m) -> Array:
 	var out: Array = []
 	for coppia: Array in [[ATTO1, DebugFasi.ATTO1], [ATTO2, DebugFasi.ATTO2], [ATTO3, DebugFasi.ATTO3], [ATTO4, DebugFasi.ATTO4],
-			[ATTO5, DebugFasi.ATTO5], [BOSS, DebugFasi.BOSS], [CUTSCENE, DebugFasi.CUTSCENE]]:
+			[ATTO5, DebugFasi.ATTO5], [SECONDARIE, DebugFasi.SECONDARIE], [BOSS, DebugFasi.BOSS], [CUTSCENE, DebugFasi.CUTSCENE]]:
 		for v: Array in coppia[1]:
 			out.append([v[0] if v[0] == "#" else "fase:" + str(v[0]), v[1], coppia[0]])
 	for v: Array in DebugFasi.OGGETTI:

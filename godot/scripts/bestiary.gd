@@ -48,6 +48,7 @@ const ENTRIES := [
 	["boss_debito", "IL DEBITO", "Esce dalla colata con cio' che devi. Si paga mirando al cuore.", "LE FORGE PROFONDE"],
 	["boss_cosa", "ASSIMILAZIONE", "Era un cane. Era un uomo. Adesso e' tutti quelli che ha toccato.", "IL NIDO SOTTO LA PALUDE"],
 	["boss_campanaro", "GIGOWATT", "Custode colossale. La campana viva del campanile caduto: rompi gli isolatori delle catene quando si cala a suonare.", "IL CAMPANILE CADUTO"],
+	["boss_malora", "FEDELE, IL MAGGIORDOMO", "Serve una famiglia che non c'e' piu'. Finche' l'orologio e' fermo cade e si rialza: scappa, nasconditi, distrailo.", "CASTEL MALORA"],
 	["vampire", "IL SIGNORE DELLA CRIPTA", "Il padrone della valle. Tutto il male nasce da lui.", "LA CRIPTA DEL SIGNORE"],
 ]
 
