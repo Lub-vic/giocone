@@ -39,7 +39,7 @@ const DEFS := {
 	"boss_cosa": ["ooze", 1600.0, 0.0, "part", 40.0, 2600, 30, 1.0, "ASSIMILAZIONE"],     # il colosso della palude (cosa_boss.gd): solo il corpo colpibile
 	"boss_yeti": ["ghoul", 600.0, 34.0, "boss", 11.0, 1800, 30, 2.7, "IL GIGANTE DI GHIACCIO"],
 	"boss_forge": ["skeleton", 640.0, 32.0, "boss", 12.0, 1900, 36, 2.8, "SHAI-HULUD DELLA FORGIA"],
-	# il Campanaro: la testa porta la vita del boss, il resto lo gestisce Colossus
+	# Gigowatt (climb_gigowatt.gd) e le parti colpibili dei colossi: la vita la gestisce il loro nodo
 	"boss_campanaro": ["camp_rest", 900.0, 0.0, "part", 14.0, 2600, 30, 1.0, "GIGOWATT"],
 	"camp_part": ["camp_rest", 999.0, 0.0, "part", 10.0, 0, 0],
 }
@@ -218,7 +218,7 @@ var shield_state := 0      # scudo temporale (temporal_locks.gd): 0 nessuno, 1 a
 var shield_t := 0.0
 var shield_told := false
 var pat_seen := {}
-var col = null   # Colossus a cui appartiene questa parte (null per i nemici normali)
+var col = null   # il colosso (cosa_boss.gd) a cui appartiene questa parte (null per i nemici normali)
 var last_hit_t := -99.0
 var fer := 1.0   # ferocia (0.68 ai primi livelli -> 1.0)   # il troll si rigenera se non lo colpisci per un po'
 

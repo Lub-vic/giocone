@@ -26,7 +26,7 @@ static func aree() -> Array:
 	var out: Array = []
 	for f in DirAccess.get_files_at("res://scenes/aree"):
 		var n := f.trim_suffix(".remap")
-		if n.ends_with(".tscn") and not n in ["forge.tscn", "d7.tscn"]:
+		if n.ends_with(".tscn") and n != "forge.tscn":
 			out.append(n.trim_suffix(".tscn"))
 	return out
 

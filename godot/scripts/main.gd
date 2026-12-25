@@ -149,7 +149,7 @@ var DUNS := {
 	"d6": {"n": "IL TRONO DI GHIACCIO", "rows": [3, 0, 3], "boss": "boss_yeti", "rooms": 14, "mult": 2.8, "bio": 5,
 		"amb": Color(0.14, 0.18, 0.28), "tint": Color(0.7, 0.9, 1.4)},
 	"d7": {"n": "IL CAMPANILE CADUTO", "rows": [0], "boss": "boss_campanaro", "rooms": 2, "mult": 1.6, "bio": 1,
-		"amb": Color(0.17, 0.14, 0.26), "arena": true},
+		"amb": Color(0.17, 0.14, 0.26)},
 	"dF": {"n": "LA CRIPTA DEL SIGNORE", "rows": [2, 1, 0], "boss": "vampire", "rooms": 18, "mult": 3.5, "bio": 1,
 		"amb": Color(0.16, 0.10, 0.22)},
 }
@@ -243,8 +243,6 @@ var returns := {}                  # area -> cella del portale d'ingresso (nel m
 var spawns: Array = []
 var boss_pos := Vector2.ZERO
 var boss_kind := ""
-var camp_locks: Array = []     # posizioni dei lucchetti delle catene del Campanaro
-var colossus: Colossus = null
 var world_has_cathedral := false
 var world_has_rito := false        # il luogo del rito (collina con scalinata, dolmen, lapidi): vedi place_rito
 var world_has_torre := false       # il campanile alto e intero a ovest della cattedrale (scalata Atto II)
@@ -1220,6 +1218,9 @@ func start_game(ld: Dictionary, cls_id := "negromante") -> void:
 	else:
 		var lf: Dictionary = ld["last_fire"]
 		var c := Vector2i(int(lf["cell"][0]), int(lf["cell"][1]))
+		if str(lf["area"]) == "d7":      # partite salvate nella vecchia arena del campanile, che non c'e' piu': si riparte davanti alla torre
+			lf["area"] = "world"
+			c = free_near((ENTR["d7"] as Vector2i) + Vector2i(0, 9))
 		last_fire = {"area": lf["area"], "cell": c}
 		if lf["area"] != "world":
 			build_area(lf["area"])
@@ -3353,13 +3354,7 @@ func spawn_all() -> void:
 		return
 	for s in spawns:
 		spawn_enemy(s["k"], s["pos"], s["mult"], s["elite"], s["tint"])
-	if boss_kind == "boss_campanaro":
-		if not persist["bosses"].has(boss_kind):
-			colossus = Colossus.new()
-			colossus.position = boss_pos
-			ents.add_child(colossus)
-			colossus.setup(self, camp_locks)
-	elif boss_kind != "" and not persist["bosses"].has(boss_kind):
+	if boss_kind != "" and not persist["bosses"].has(boss_kind):
 		spawn_enemy(boss_kind, boss_pos, 1.0, false, boss_tint)
 
 
@@ -3447,30 +3442,6 @@ func place_cathedral() -> void:
 			block[wall_cell] = true
 	if not world_has_cathedral:
 		print("CATTEDRALE: spazio occupato a ", c)
-
-
-## navata del Campanaro: colonne con i lucchetti delle catene, bracieri, macerie
-func arena_props(r: Rect2i) -> void:
-	var cx := center(r).x
-	var base := Vector2i(cx, r.position.y + 11)
-	boss_pos = cell_pos(base) + Vector2(0, -8)
-	camp_locks.clear()
-	for c in [base + Vector2i(-10, 3), base + Vector2i(10, 3), base + Vector2i(-9, -6), base + Vector2i(9, -6)]:
-		add_prop("column_top", c)
-		camp_locks.append(cell_pos(c) + Vector2(0, 10))
-	for y in range(r.position.y + 2, r.end.y - 2, 5):
-		for x in [r.position.x + 1, r.end.x - 2]:
-			if randf() < 0.6:
-				try_place("column_top", Vector2i(x, y))
-	for c in [Vector2i(cx - 3, r.end.y - 3), Vector2i(cx + 3, r.end.y - 3), Vector2i(r.position.x + 2, r.position.y + 1),
-			Vector2i(r.end.x - 3, r.position.y + 1)]:
-		add_prop("brazier", c)
-	try_place("camp_bellfall", Vector2i(cx - 15, r.position.y + 2))      # la campana caduta dal campanile
-	try_place("camp_rubble", Vector2i(cx + 11, r.position.y + 1))        # le macerie della torre crollata
-	for k in 14:
-		var c2 := Vector2i(randi_range(r.position.x + 2, r.end.x - 3), randi_range(r.position.y + 15, r.end.y - 2))
-		if absi(c2.x - cx) > 2:
-			try_place(["skullpile", "boulder_cem_%d" % (randi() % 8), "candelabra"][randi() % 3], c2)
 
 
 func carve_path_peek(a: Vector2i, b: Vector2i) -> Array:
@@ -8416,7 +8387,6 @@ func area_da_scena(a: String) -> bool:
 	boss_kind = str(root.get_meta("boss_kind", ""))
 	boss_pos = root.get_meta("boss_pos", Vector2.ZERO)
 	boss_tint = root.get_meta("boss_tint", Color.WHITE)
-	camp_locks = (root.get_meta("camp_locks", []) as Array).duplicate()
 	var ogg := root.get_node_or_null("Oggetti")
 	if ogg != null:
 		for o in ogg.get_children():
@@ -8481,7 +8451,6 @@ func area_scrivi(a: String, arredi: Array = [], temi: Array = []) -> bool:
 	root.set_meta("boss_kind", boss_kind)
 	root.set_meta("boss_pos", boss_pos)
 	root.set_meta("boss_tint", boss_tint)
-	root.set_meta("camp_locks", camp_locks.duplicate())
 	root.set_meta("temi", temi.duplicate())
 	var tm := GridMap.new()
 	tm.name = "Pianta"
@@ -8613,10 +8582,6 @@ func gen_dungeon() -> void:
 		if two:
 			rooms.append(Rect2i(x0 + w0 + 1, Game.MH / 2 - h1 / 2, w1, h1))
 		tries = 9999
-	if dun.get("arena", false):
-		rooms.append(Rect2i(Game.MW / 2 - 6, Game.MH - 14, 12, 9))
-		rooms.append(Rect2i(Game.MW / 2 - 18, 4, 36, 28))
-		tries = 9999
 	while rooms.size() < int(dun["rooms"]) and tries < 800:
 		tries += 1
 		var rw: Array = dun.get("rw", [8, 15])
@@ -8737,9 +8702,6 @@ func populate_dungeon() -> void:
 			if ex != null:
 				ex.dest = "world"
 				Game.make_light(ex, Vector2(0, -8), Color(0.7, 0.4, 1.0), 1.6, 0.7)
-			continue
-		if i == far and dun.get("arena", false):
-			arena_props(r)
 			continue
 		if i == far:
 			add_prop("altar", center(r) + Vector2i(0, -2))
@@ -10059,7 +10021,7 @@ func interact(p) -> void:
 			if p.dest == "world" and area == "d0" and not persist["bosses"].has("boss_jailer"):
 				say("LA PORTA E' SBARRATA: IL CARCERIERE TIENE LA CHIAVE")
 				return
-			if p.dest == "d7":      # la vecchia arena disegnata in 2D: il campanile si affronta con la scalata (campaign.gd)
+			if p.dest == "d7":      # il campanile si affronta con la scalata (campaign.gd)
 				say("IL PORTALE E' MURATO DALLE MACERIE")
 				return
 			if TemporalLocks.door_sealed(self, p.dest):
@@ -13657,45 +13619,6 @@ func _process(_dt: float) -> void:
 			player.cam.reset_smoothing()
 			player.zmode = 0
 			print("CATH ingresso=", g, " cattedrale=", world_has_cathedral, " villaggio=", SEEDS[0])
-	if OS.get_cmdline_user_args().has("--belltest") or OS.get_cmdline_user_args().has("--bellshot"):
-		tgs += 1
-		var shot := OS.get_cmdline_user_args().has("--bellshot")
-		if tgs == 3:
-			state = "play"
-			_do_change("d7")
-			player.max_hp = 99999.0
-			player.hp = 99999.0
-			print("BELL cattedrale nel mondo=", world_has_cathedral)
-			print("BELL area=", area, " colosso=", colossus != null, " lucchetti=", camp_locks.size(), " stanze=", rooms.size())
-		if shot and colossus != null and tgs % 15 == 0:
-			print("BELL t=", tgs, " stato=", colossus.state, " vita giocatore=", int(player.hp), " fase=", colossus.phase)
-		if shot and tgs == 200 and colossus != null:
-			for L in colossus.locks.slice(0, 2):
-				L["part"].hurt(L["part"].max_hp + 1.0, Vector2.UP, 0.0)
-		if tgs == 6 and colossus != null:
-			player.position = colossus.position + Vector2(-20, 70)
-		if tgs == 30 and colossus != null:
-			print("BELL stato=", colossus.state, " boss=", boss != null and boss == colossus.head, " hp=", int(colossus.head.hp))
-			var hp0 := colossus.head.hp
-			colossus.head.hurt(100.0, Vector2.UP, 0.0)
-			print("BELL colpo alla testa chiusa: ", int(hp0 - colossus.head.hp), " (deve essere poco)")
-		if tgs >= 40 and tgs < 400 and not shot and colossus != null and tgs % 40 == 0:
-			for L in colossus.locks:
-				if L["alive"]:
-					L["part"].hurt(L["part"].max_hp + 1.0, Vector2.UP, 0.0)
-					print("BELL lucchetto rotto, fase=", colossus.phase, " stato=", colossus.state)
-					break
-		if tgs == 420 and not shot and colossus != null:
-			var c: Dictionary = colossus.chains[0]
-			print("BELL catena0 punti=", (c["pts"] as PackedVector2Array).size(), " libera=", c["free_end"], " catene totali=", colossus.chains.size())
-			colossus.head_open = 2.0
-			var hp1 := colossus.head.hp
-			colossus.head.hurt(100.0, Vector2.UP, 0.0)
-			print("BELL colpo al volto scoperto: ", int(hp1 - colossus.head.hp))
-			colossus.head.hurt(999999.0, Vector2.UP, 0.0)
-		if tgs == 470 and not shot:
-			print("BELL sconfitto=", persist["bosses"].has("boss_campanaro"), " colosso valido=", is_instance_valid(colossus) and not colossus.dead)
-			get_tree().quit()
 	if OS.get_cmdline_user_args().has("--invshot"):
 		tgs += 1
 		if tgs == 3:
@@ -15587,12 +15510,7 @@ func _process(_dt: float) -> void:
 	if player != null:
 		shake_v *= pow(0.02, real)
 		# la telecamera si allinea ai pixel interi: terreno e oggetti restano fermi l'uno rispetto all'altro
-		# contro il Campanaro la visuale si sposta verso di lui, cosi' il corpo resta in quadro
-		var cam_t := Vector2.ZERO
-		if colossus != null and is_instance_valid(colossus) and not colossus.dead and colossus.state != "sleep":
-			cam_t = ((colossus.position + Vector2(0, -60)) - player.position) * 0.5
-			cam_t = cam_t.limit_length(110.0)
-		player.cam.position = player.cam.position.lerp(cam_t, 1.0 - pow(0.08, real))
+		player.cam.position = player.cam.position.lerp(Vector2.ZERO, 1.0 - pow(0.08, real))
 		var cam_base: Vector2 = player.cam.get_screen_center_position() - player.cam.offset
 		var cam_snap: Vector2 = cam_base.round() - cam_base
 		var cam_shk := (Vector2(randf_range(-1, 1), randf_range(-1, 1)) * shake_v).round() if shake_v > 0.4 else Vector2.ZERO

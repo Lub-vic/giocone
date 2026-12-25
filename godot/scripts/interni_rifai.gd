@@ -109,7 +109,7 @@ func _init() -> void:
 	_pezzi(rifai)
 	if aree.is_empty():
 		for f in DirAccess.get_files_at("res://scenes/aree"):
-			if f.ends_with(".tscn") and not f in ["d0.tscn", "d7.tscn", "forge.tscn"]:
+			if f.ends_with(".tscn") and not f in ["d0.tscn", "forge.tscn"]:
 				aree.append(f.trim_suffix(".tscn"))
 	for a: String in aree:
 		if a != "niente":

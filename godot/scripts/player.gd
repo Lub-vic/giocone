@@ -620,9 +620,6 @@ func _process(dt: float) -> void:
 	else:
 		focus = minf(MAX_FOCUS, focus + 2.5 * dt)
 	var zt := ZOOM_FAR if zmode > 0 else 1.0
-	var col = main.colossus
-	if col != null and is_instance_valid(col) and not col.dead and col.state != "sleep":
-		zt = minf(zt, 0.8)   # contro i colossi la visuale si allarga
 	cam.zoom = cam.zoom.lerp(Vector2(zt, zt), 1.0 - exp(-dt * 7.0))
 	if zmode == 1 and not barn_horde:
 		auto_weapons(dt)
