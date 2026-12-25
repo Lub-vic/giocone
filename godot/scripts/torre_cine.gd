@@ -37,6 +37,7 @@ static func play(m, dopo_: Callable) -> TorreCine:
 	m.state = "fade"
 	m.hud.visible = false
 	sk.curve = 0.0
+	W3DWeather.gira(m)      # ora e meteo della scena, uguali per tutti
 	sk.vp.add_child(c)
 	return c
 
@@ -104,6 +105,7 @@ func _chiudi() -> void:
 		if is_instance_valid(p):
 			(p as CPUParticles3D).visible = true
 	gm.player.position = _prima["pos"]
+	W3DWeather.gira_fine(gm)
 	sk.curve = _prima["curve"]
 	sk.cam.make_current()
 	gm.hud.visible = _prima["hud"]

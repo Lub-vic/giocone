@@ -96,7 +96,7 @@ static func _controlla(m, id: String) -> void:
 		no.call(capo, "nessun boss vicino")
 	elif id.begins_with("a3_colosso:"):
 		no.call(m.area == ForgeColpo.AREA, "non e' nelle Forge")
-		if parte in ["debito", "cuore", "morte"]:
+		if parte in ["debito", "cuore", "finale", "morte"]:
 			no.call(ForgeColpo.istanza.deb != null, "il Debito non c'e'")
 	elif id.begins_with("a4_fratture:cosa"):
 		no.call(m.area == CosaBoss.AREA and is_instance_valid(CosaBoss.istanza), "la Cosa non c'e'")

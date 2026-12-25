@@ -91,11 +91,8 @@ func _frame(r: Rect2, hot := true, dark := 0.96) -> void:
 	var gold := GOLD if hot else GOLD_D
 	draw_rect(Rect2(x + 2, y + 2, w, h), Color(0, 0, 0, 0.45))                    # ombra
 	draw_rect(Rect2(x + 1, y + 1, w - 2, h - 2), Color(0.05, 0.032, 0.085, dark))   # fondo
-	if h >= 40:      # i pannelli grandi hanno il lume in alto, sfumato a retino (come si faceva coi pochi colori)
-		var lume := Color(0.30, 0.20, 0.42, 0.34 * dark)
-		var fascia := mini(14, (h - 6) / 4)
-		for i in 3:
-			draw_texture_rect(_retino(i), Rect2(x + 2, y + 2 + i * fascia, w - 4, fascia), true, lume)
+	if h >= 40:      # i pannelli grandi hanno il lume in alto, che sfuma liscio verso il basso
+		_sfuma(Rect2(x + 2, y + 2, w - 4, mini(42, h - 6)), Color(0.30, 0.20, 0.42, 0.2 * dark), Color(0.30, 0.20, 0.42, 0.0))
 	draw_rect(Rect2(x + 1, y, w - 2, 1), OUTLINE)                                   # contorno con angoli smussati
 	draw_rect(Rect2(x + 1, y + h - 1, w - 2, 1), OUTLINE)
 	draw_rect(Rect2(x, y + 1, 1, h - 2), OUTLINE)
@@ -125,29 +122,36 @@ func _frame(r: Rect2, hot := true, dark := 0.96) -> void:
 				draw_rect(Rect2(ox + dx * 3, oy + dy * (3 + k), 1, 1), gold.darkened(0.25))
 
 
-## retino a pixel: 0 fitto (meta' dei punti), 1 un quarto, 2 un sedicesimo
-var _retini: Array = []
+## una fascia che sfuma liscia da un colore all'altro, dall'alto in basso oppure da sinistra a destra (25 dic: niente retino a puntini)
+func _sfuma(r: Rect2, da: Color, verso: Color, di_lato := false) -> void:
+	draw_polygon(PackedVector2Array([r.position, Vector2(r.end.x, r.position.y), r.end, Vector2(r.position.x, r.end.y)]),
+			PackedColorArray([da, verso, verso, da] if di_lato else [da, da, verso, verso]))
 
 
-func _retino(i: int) -> Texture2D:
-	if _retini.is_empty():
-		for passo in [2, 2, 4]:
-			var fitto: bool = _retini.is_empty()
-			var im := Image.create(passo, passo, false, Image.FORMAT_RGBA8)
-			im.set_pixel(0, 0, Color.WHITE)
-			if fitto:
-				im.set_pixel(1, 1, Color.WHITE)
-			_retini.append(ImageTexture.create_from_image(im))
-	return _retini[i]
+## un chiarore tondo e morbido, bianco: il colore lo da' chi lo disegna
+static var _alone_tex: GradientTexture2D
 
 
-## fondo delle schermate a tutto campo: buio, con un'ombra a retino sui bordi
+static func _alone() -> GradientTexture2D:
+	if _alone_tex == null:
+		var g := Gradient.new()
+		g.set_color(0, Color.WHITE)
+		g.set_color(1, Color(1, 1, 1, 0))
+		_alone_tex = GradientTexture2D.new()
+		_alone_tex.gradient = g
+		_alone_tex.fill = GradientTexture2D.FILL_RADIAL
+		_alone_tex.fill_from = Vector2(0.5, 0.5)
+		_alone_tex.fill_to = Vector2(1.0, 0.5)
+		_alone_tex.width = 256
+		_alone_tex.height = 256
+	return _alone_tex
+
+
+## fondo delle schermate a tutto campo: buio, con un'ombra che sfuma sui bordi
 func _velo(a := 0.86) -> void:
 	draw_rect(Rect2(Vector2.ZERO, size), Color(0.012, 0.0, 0.03, a))
-	for i in 3:
-		var h := 10.0
-		draw_texture_rect(_retino(i), Rect2(0, i * h, size.x, h), true, Color(0, 0, 0, 0.55))
-		draw_texture_rect(_retino(i), Rect2(0, size.y - (i + 1) * h, size.x, h), true, Color(0, 0, 0, 0.55))
+	_sfuma(Rect2(0, 0, size.x, 30), Color(0, 0, 0, 0.4), Color(0, 0, 0, 0))
+	_sfuma(Rect2(0, size.y - 30, size.x, 30), Color(0, 0, 0, 0), Color(0, 0, 0, 0.4))
 
 
 ## rombo di tre o cinque pixel, l'ornamento delle righe
@@ -189,14 +193,13 @@ func _sezione(s: String, x: float, y: float, w: float, c := GOLD_L) -> void:
 		_rombo(x + tw + 5, y - 4, GOLD_D, 1)
 
 
-## la riga scelta: una fascia ambrata che sfuma a retino verso destra, con la tacca d'oro a sinistra
+## la riga scelta: una fascia ambrata che sfuma verso destra, con la tacca d'oro a sinistra
 func _scelta(r: Rect2, viva := true) -> void:
 	var c := Color(0.42, 0.25, 0.07) if viva else Color(0.2, 0.15, 0.2)
 	var pieno := roundf(r.size.x * 0.55)
 	draw_rect(Rect2(r.position, Vector2(pieno, r.size.y)), Color(c, 0.85))
 	var resto := r.size.x - pieno
-	for i in 3:
-		draw_texture_rect(_retino(i), Rect2(r.position.x + pieno + resto * i / 3.0, r.position.y, resto / 3.0, r.size.y), true, Color(c, 0.85))
+	_sfuma(Rect2(r.position.x + pieno, r.position.y, resto, r.size.y), Color(c, 0.85), Color(c, 0.0), true)
 	draw_rect(Rect2(r.position, Vector2(2, r.size.y)), GOLD_L if viva else GOLD_D)
 
 
@@ -239,15 +242,11 @@ func _tasti(voci: Array, y: float, x0 := 0.0, w := -1.0) -> void:
 		x += roundf(p[2] + 3.0 + p[3] + spazio)
 
 
-## nicchia col retino dietro a un ritratto o a un oggetto
+## nicchia con un chiarore dietro a un ritratto o a un oggetto
 func _nicchia(r: Rect2, luce := Color(0.34, 0.26, 0.46)) -> void:
 	draw_rect(r.grow(1), OUTLINE)
 	draw_rect(r, Color(0.085, 0.06, 0.12))
-	var c := r.get_center()
-	for i in 3:
-		var g := r.size * (0.36 + 0.3 * (2 - i))
-		var q := Rect2((c - g * 0.5).round(), g.round()).intersection(r)
-		draw_texture_rect(_retino(2 - i), q, true, Color(luce, 0.55))
+	draw_texture_rect(_alone(), r, false, Color(luce, 0.5))
 	draw_rect(Rect2(r.position, Vector2(r.size.x, 1)), Color(1, 1, 1, 0.08))
 	draw_rect(r, GOLD_D, false, 1.0)
 
@@ -574,9 +573,6 @@ func _draw_base() -> void:
 		_txt("CENERI GUADAGNATE  +%d" % int(rr["ceneri"]), Vector2(0, ys + 8), Color(1, 0.8, 0.4), 12, HORIZONTAL_ALIGNMENT_CENTER, size.x)
 		_txt("PREMI UN TASTO", Vector2(0, size.y - 24), Color(0.7, 0.68, 0.8), 9, HORIZONTAL_ALIGNMENT_CENTER, size.x)
 		return
-	if main.state == "class":
-		_class_select()
-		return
 	if main.state == "title":
 		_title()
 		return
@@ -834,7 +830,9 @@ func _debug() -> void:
 	_txt(str(menu.GROUPS[main.debug_group]) if inside else "MENU DEBUG", Vector2(0, 31), GOLD_L, 11, HORIZONTAL_ALIGNMENT_CENTER, size.x)
 	_txt("INVIO AVVIA   ESC GRUPPI   PAG SU/GIU' SCORRE   F2 CHIUDI" if inside else "INVIO APRE   ESC CHIUDI",
 			Vector2(0, size.y - 21), Color(0.7, 0.7, 0.8), 7, HORIZONTAL_ALIGNMENT_CENTER, size.x)
-	if main.debug_prova:
+	if main.msg_t > 0.0 and str(main.msg) != "":      # la risposta di una voce che lascia nel menu
+		_txt(_fit(str(main.msg), r.size.x - 20.0), Vector2(0, size.y - 31), GOLD_L, 7, HORIZONTAL_ALIGNMENT_CENTER, size.x)
+	elif main.debug_prova:
 		_txt("PROVA IN CORSO: LA PARTITA SALVATA NON CAMBIA", Vector2(0, size.y - 31), Color(0.6, 0.9, 0.75), 7, HORIZONTAL_ALIGNMENT_CENTER, size.x)
 	var n := rows.size()
 	var first: int = menu.prima_riga(main, n)
@@ -1216,7 +1214,7 @@ func _bestiary() -> void:
 		var capo: bool = str(E[i][0]).begins_with("boss_") or str(E[i][0]) == "vampire"
 		draw_rect(cell, Color(0.1, 0.075, 0.14) if noto else Color(0.05, 0.035, 0.08))
 		if noto:
-			draw_texture_rect(_retino(1), cell, true, Color(0.5, 0.2, 0.2, 0.4) if capo else Color(0.34, 0.28, 0.46, 0.4))
+			draw_texture_rect(_alone(), cell, false, Color(0.5, 0.2, 0.2, 0.3) if capo else Color(0.34, 0.28, 0.46, 0.3))
 		var t := _figura(E[i][0], 27)
 		if t != null:
 			draw_texture_rect(t, Rect2(cell.position + Vector2(1, 1), Vector2(27, 27)), false, Color.WHITE if noto else Color(0.09, 0.07, 0.13))
@@ -1298,6 +1296,9 @@ func _figura(kind: String, px: int) -> Texture2D:
 
 ## MAPPA: solo le zone gia' esplorate; intera oppure ingrandita attorno al giocatore (si scorre col movimento)
 func _map() -> void:
+	if main.area == CastelMalora.AREA:
+		_pianta_malora()
+		return
 	draw_rect(Rect2(Vector2.ZERO, size), Color(0.02, 0.01, 0.04, 0.95))
 	var W: int = Game.MW
 	var H: int = Game.MH
@@ -1388,6 +1389,145 @@ func _map() -> void:
 	_tasti([["E", "A", "RIDUCI" if main.map_zoom == 1 else "INGRANDISCI"], ["WASD", "STICK", "SCORRI"], ["M", "B", "CHIUDI"]], ly, lx, size.x - lx - 4.0)
 
 
+## la pianta di Castel Malora, un piano per foglio: a inchiostro le stanze gia' viste, a matita quelle ancora da trovare
+func _pianta_malora() -> void:
+	draw_rect(Rect2(Vector2.ZERO, size), Color(0.02, 0.01, 0.02, 0.96))
+	var qui := CastelMalora.piano(main.player.position)
+	var pn: int = posmod(qui + main.map_zoom, 3)
+	_titolo("CASTEL MALORA", Rect2(0, 0, size.x, size.y), 19)
+	_txt(["PIANO TERRA", "PIANO NOBILE", "SOTTERRANEI"][pn], Vector2(0, 27), Color(0.85, 0.7, 0.45), 9, HORIZONTAL_ALIGNMENT_CENTER, size.x)
+	var d := CastelMalora.carica()
+	var ss: Array = d["stanze"]
+	var tutto := Rect2()
+	for r: Rect2i in ss:      # la stessa misura per tutti i piani, cosi' si vede che cosa sta sopra che cosa
+		var o := CastelMalora.ORIGINI[CastelMalora.piano(Vector2(r.get_center()) * 16.0)] as Vector2
+		var q := Rect2(Vector2(r.position) - o, r.size)
+		tutto = q if tutto.size == Vector2.ZERO else tutto.merge(q)
+	var foglio := Rect2(14, 33, size.x - 28, size.y - 56)
+	draw_rect(foglio.grow(1), Color(0.3, 0.2, 0.1))
+	draw_rect(foglio, Color(0.63, 0.55, 0.4))
+	draw_rect(foglio.grow(-3), Color(0.68, 0.6, 0.45))
+	var sc := minf((foglio.size.x - 14.0) / tutto.size.x, (foglio.size.y - 26.0) / tutto.size.y)
+	var base: Vector2 = Vector2(foglio.position.x + 12.0 + tutto.size.x * sc * 0.5, foglio.get_center().y) - tutto.get_center() * sc - (CastelMalora.ORIGINI[pn] as Vector2) * sc
+	var inch := Color(0.16, 0.09, 0.06)
+	var viste: Dictionary = CastelMalora.stato(main)["viste"]
+	var nota := func(i: int) -> bool: return viste.has(str(i))
+	for giro in 2:      # la massa dei muri: spessi, tutti attaccati, col bordo a inchiostro
+		for i in ss.size():
+			if nota.call(i) and CastelMalora.piano(Vector2((ss[i] as Rect2i).get_center()) * 16.0) == pn:
+				var m := Rect2(base + Vector2(ss[i].position) * sc, Vector2(ss[i].size) * sc).grow(1.3 * sc + (1.5 if giro == 0 else 0.0))
+				var g := 0.0
+				for v: Vector3i in d["smussi"]:
+					g = maxf(g, v.z * sc * 0.6) if v.x == i and v.y == 0 else g
+				draw_colored_polygon(PackedVector2Array([m.position + Vector2(g, 0), Vector2(m.end.x - g, m.position.y), Vector2(m.end.x, m.position.y + g), m.end, Vector2(m.position.x, m.end.y), m.position + Vector2(0, g)]) if g > 0.0
+					else PackedVector2Array([m.position, Vector2(m.end.x, m.position.y), m.end, Vector2(m.position.x, m.end.y)]), inch if giro == 0 else Color(0.45, 0.36, 0.25))
+	for q: Rect2i in d["passaggi"]:
+		if CastelMalora.piano(Vector2(q.position) * 16.0) != pn:
+			continue
+		var vista := false
+		for i in ss.size():
+			vista = vista or (nota.call(i) and (ss[i] as Rect2i).grow(1).intersects(q))
+		if vista:
+			draw_rect(Rect2(base + Vector2(q.position) * sc, Vector2(q.size) * sc).grow(1.2), inch)
+	for i in ss.size():
+		var r: Rect2i = ss[i]
+		if CastelMalora.piano(Vector2(r.get_center()) * 16.0) != pn:
+			continue
+		var t := [0.0, 0.0, 0.0, 0.0]
+		for v: Vector3i in d["smussi"]:
+			if v.x == i:
+				t[v.y] = v.z * sc
+		var a := base + Vector2(r.position) * sc
+		var b := base + Vector2(r.end) * sc
+		var p := PackedVector2Array()
+		for v: Vector2 in [a + Vector2(0, t[0]), a + Vector2(t[0], 0), Vector2(b.x - t[1], a.y), Vector2(b.x, a.y + t[1]), b - Vector2(0, t[3]), b - Vector2(t[3], 0), Vector2(a.x + t[2], b.y), Vector2(a.x, b.y - t[2])]:
+			if p.is_empty() or not p[-1].is_equal_approx(v):
+				p.append(v)
+		if p[0].is_equal_approx(p[-1]):
+			p.remove_at(p.size() - 1)
+		var chiusa := p.duplicate()
+		chiusa.append(p[0])
+		if not nota.call(i):
+			draw_polyline(chiusa, Color(inch, 0.22), 1.0)
+			continue
+		draw_colored_polygon(p, Color(0.8, 0.72, 0.56) if i != _stanza_malora() else Color(0.86, 0.66, 0.5))
+		draw_polyline(chiusa, inch, 3.0)
+	for q: Rect2i in d["passaggi"]:      # i varchi aperti nel muro
+		if CastelMalora.piano(Vector2(q.position) * 16.0) != pn:
+			continue
+		for i in ss.size():
+			if nota.call(i) and (ss[i] as Rect2i).grow(1).intersects(q):
+				draw_rect(Rect2(base + Vector2(q.position) * sc, Vector2(q.size) * sc).grow_individual(0.0 if q.size.y > q.size.x or q.size.x == 2 and q.size.y == 2 else 1.6, 0, 0, 0), Color(0.74, 0.65, 0.49))
+				break
+	var legenda: Array[String] = []
+	var fz := _fs(8)
+	for i in ss.size():      # i nomi, a capo parola per parola; dove non ci stanno un numero e la legenda
+		var r: Rect2i = ss[i]
+		if not nota.call(i) or CastelMalora.piano(Vector2(r.get_center()) * 16.0) != pn:
+			continue
+		var nome := Loc.t(str(d["nomi"][i]))
+		var righe: Array[String] = []
+		var largo := 0.0
+		for w in nome.split(" "):
+			if not righe.is_empty() and font.get_string_size(righe[-1] + " " + w, HORIZONTAL_ALIGNMENT_LEFT, -1, fz).x < r.size.x * sc - 5.0:
+				righe[-1] += " " + w
+			else:
+				righe.append(w)
+			largo = maxf(largo, font.get_string_size(righe[-1], HORIZONTAL_ALIGNMENT_LEFT, -1, fz).x)
+		if largo > r.size.x * sc - 4.0 or righe.size() * 9.0 > r.size.y * sc - 2.0:
+			legenda.append(nome)
+			righe = [str(legenda.size())]
+		var c := base + (Vector2(r.position) + Vector2(r.size) * 0.5) * sc
+		if righe.size() == 1 and r.size.x <= 7:      # nelle torri la scala sta in mezzo
+			c.y += 2.4 * sc
+		elif (d["punti"] as Array).any(func(p): return p["k"] == "scala" and r.has_point(Vector2i((p["pos"] / 16.0).floor()))):      # sotto il segno della scala
+			c.y += 9.0
+		for k in righe.size():
+			var lw := font.get_string_size(righe[k], HORIZONTAL_ALIGNMENT_LEFT, -1, fz).x
+			draw_string(font, Vector2(c.x - lw * 0.5, c.y + 3.0 + (k - (righe.size() - 1) * 0.5) * 9.0).round(), righe[k], HORIZONTAL_ALIGNMENT_LEFT, -1, fz, Color(0.2, 0.1, 0.07))
+	var ll := 0.0
+	for k in legenda.size():
+		ll = maxf(ll, font.get_string_size("%d %s" % [k + 1, legenda[k]], HORIZONTAL_ALIGNMENT_LEFT, -1, fz).x)
+	for k in legenda.size():
+		draw_string(font, Vector2(foglio.end.x - 6.0 - ll, foglio.end.y - 8 - (legenda.size() - 1 - k) * 10.0), "%d %s" % [k + 1, legenda[k]], HORIZONTAL_ALIGNMENT_LEFT, -1, fz, Color(0.2, 0.1, 0.07))
+	for p: Dictionary in d["punti"]:
+		var pp: Vector2 = p["pos"]
+		if CastelMalora.piano(pp) != pn:
+			continue
+		var s: Vector2 = base + pp / 16.0 * sc
+		if p["k"] == "porta":
+			var acc := false
+			for i in ss.size():
+				acc = acc or (nota.call(i) and (ss[i] as Rect2i).grow(3).has_point(Vector2i((pp / 16.0).floor())))
+			if acc:
+				var oriz: bool = absf(sin(float(p["yaw"]))) < 0.7
+				var g := Vector2(2.0 * sc, 3.0) if oriz else Vector2(3.0, 2.0 * sc)
+				var aperta: bool = (CastelMalora.stato(main)["aperte"] as Dictionary).has(p["nome"])
+				draw_rect(Rect2(s - g * 0.5, g), Color(0.3, 0.42, 0.22) if aperta else (Color(0.62, 0.08, 0.06) if str(p.get("chiave", "")) != "" or int(p.get("chiavistello", -1)) >= 0 else inch))
+		elif p["k"] == "scala":
+			for i in ss.size():
+				if nota.call(i) and (ss[i] as Rect2i).has_point(Vector2i((pp / 16.0).floor())):
+					var su: bool = CastelMalora.piano(CastelMalora.punto(str(p["a"]))["pos"]) != 2 and pn != 1
+					draw_rect(Rect2(s - Vector2(5, 4), Vector2(10, 8)), inch)
+					for k in 4:
+						draw_rect(Rect2(s + Vector2(-4 + k * 2, (3 - (k + 1) * 1.6) if su else (-3 + k * 1.6)), Vector2(1.4, 1.0)), Color(0.95, 0.8, 0.45))
+	if pn == qui:
+		var e: Vector2 = base + main.player.position / 16.0 * sc
+		draw_circle(e, 4.0, inch)
+		draw_circle(e, 2.6, Color(1, 1, 1) if fmod(Time.get_ticks_msec() / 1000.0, 1.0) < 0.7 else Color(0.8, 0.2, 0.15))
+	var ly := size.y - 12.0
+	var lx := 14.0
+	for v: Array in [["CHIUSA A CHIAVE", Color(0.7, 0.12, 0.08)], ["APERTA", Color(0.4, 0.56, 0.3)], ["SCALA", Color(0.95, 0.8, 0.45)]]:
+		draw_rect(Rect2(lx, ly - 6, 5, 5), v[1])
+		_txt(str(v[0]), Vector2(lx + 8, ly), Color(0.85, 0.8, 0.7))
+		lx += 8.0 + font.get_string_size(Loc.t(str(v[0])).to_upper(), HORIZONTAL_ALIGNMENT_LEFT, -1, _fs(8)).x + 5.0
+	_tasti([["E", "A", "ALTRO PIANO"], ["M", "B", "CHIUDI"]], ly, lx, size.x - lx - 4.0)
+
+
+func _stanza_malora() -> int:
+	return CastelMalora.istanza.stanza if CastelMalora.istanza != null else -1
+
+
 ## scritta accanto a un segno della mappa: a destra, oppure a sinistra se uscirebbe dal riquadro
 func _map_label(t: String, at: Vector2, col: Color, box: Rect2) -> void:
 	var w := font.get_string_size(Loc.t(t).to_upper(), HORIZONTAL_ALIGNMENT_LEFT, -1, _fs(8)).x      # come lo disegna _txt
@@ -1427,8 +1567,7 @@ func _logo(y: float) -> void:
 
 func _title() -> void:
 	draw_rect(Rect2(Vector2.ZERO, size), Color(0.02, 0.0, 0.04, 1.0))
-	for i in 3:
-		draw_texture_rect(_retino(2 - i), Rect2(0, size.y - 66 + i * 22, size.x, 22), true, Color(0.2, 0.07, 0.2, 0.5))
+	_sfuma(Rect2(0, size.y - 66, size.x, 66), Color(0.2, 0.07, 0.2, 0.0), Color(0.2, 0.07, 0.2, 0.32))
 	_logo(50.0)
 	_txt("...a proposito di un ufo e uno stregone", Vector2(0, 116), Color(0.7, 0.68, 0.8), 9, HORIZONTAL_ALIGNMENT_CENTER, size.x)      # sottotitolo provvisorio
 	var opts: Array = main.title_options()
@@ -1460,7 +1599,8 @@ func _voce_centrata(s: String, y: float) -> void:
 	var l := roundf(tw * 0.5) + 26.0
 	for lato in [0, 1]:
 		var a := c - l if lato == 0 else c + tw * 0.5 + 4.0
-		draw_texture_rect(_retino(0), Rect2(roundf(a), y - 10, 22, 13), true, Color(0.42, 0.25, 0.07, 0.9))
+		var ambra := Color(0.42, 0.25, 0.07, 0.9)
+		_sfuma(Rect2(roundf(a), y - 10, 22, 13), Color(ambra, 0.0) if lato == 0 else ambra, ambra if lato == 0 else Color(ambra, 0.0), true)
 	draw_rect(Rect2(c - roundf(tw * 0.5) - 4, y - 10, tw + 8, 13), Color(0.42, 0.25, 0.07, 0.9))
 	_rombo(c - l - 4, y - 4, GOLD_L)
 	_rombo(c + l + 4, y - 4, GOLD_L)
@@ -1740,7 +1880,7 @@ func _inv(p: Player) -> void:
 		draw_rect(cr, Color(0.25, 0.19, 0.3, 0.8), false, 1.0)
 		if li < lst.size():
 			var e: Dictionary = lst[li]
-			draw_texture_rect(_retino(1), cr.grow(-1), true, Color(_rcol(e), 0.16))
+			draw_rect(cr.grow(-1), Color(_rcol(e), 0.05))
 			draw_rect(Rect2(cr.position.x, cr.end.y - 2, cr.size.x, 2), _rcol(e) * Color(1, 1, 1, 0.7))
 			_icon(e, Rect2(cr.position + Vector2(2.5, 2), Vector2(16, 16)), 0.55 if str(e["k"]) == "m" else 1.0)
 			if e.has("n") and int(e["n"]) > 1:
@@ -1854,8 +1994,23 @@ func _mat_row(p: Player) -> void:
 		_txt(bt.strip_edges(), Vector2(0, 60), Color(0.7, 1.0, 0.85), 8, HORIZONTAL_ALIGNMENT_RIGHT, size.x - 6)
 
 
+var _dlg_zone: Array = []      # [Rect2, indice] di ogni risposta disegnata
+var _dlg_box := Rect2()
+
+
+## la risposta del dialogo sotto quel punto, -1 se nessuna
+func dialogo_a(pos: Vector2, quante: int) -> int:
+	if quante == 1:
+		return 0 if _dlg_box.has_point(pos) else -1
+	for z: Array in _dlg_zone:
+		if (z[0] as Rect2).has_point(pos):
+			return int(z[1])
+	return -1
+
+
 func _dialog() -> void:
 	var d: Dictionary = main.dlg
+	_dlg_zone = []
 	if d.is_empty():
 		return
 	var lines: Array = _wrap(str(d["text"]), 66)
@@ -1873,6 +2028,7 @@ func _dialog() -> void:
 		w_riga += tw
 	var h := maxf(96.0, 32.0 + lines.size() * 10.0 + 10.0 + righe.size() * 11.0)
 	var r := Rect2(20, 254.0 - h, size.x - 40, h)
+	_dlg_box = r
 	_frame(r, true, 0.97)
 	_rombo(r.position.x + 14, r.position.y + 11, GOLD_L)
 	_txt(str(d["head"]), Vector2(r.position.x + 22, r.position.y + 15), Color(1, 0.82, 0.4))
@@ -1887,6 +2043,7 @@ func _dialog() -> void:
 		for o: Array in riga:
 			var sel: bool = int(o[0]) == int(d["sel"])
 			var otxt := "  " + Loc.t(str(opts[int(o[0])]))
+			_dlg_zone.append([Rect2(r.position.x + 12.0 + float(o[1]), oy - 9, float(o[2]) - 2, 11), int(o[0])])
 			if sel:
 				_scelta(Rect2(r.position.x + 12.0 + float(o[1]), oy - 9, float(o[2]) - 2, 11))
 			_gia[otxt] = true
@@ -2068,41 +2225,6 @@ func _equip_panel(p: Player) -> void:
 		if p.slot_count() > 2 and str(p.spells[2]) != "":
 			names += "  3 " + Loc.t(str(Rpg.SHORT[p.spells[2]]))
 		_txt(names, Vector2(72.0 + (17.0 if p.slot_count() > 2 else 0.0), size.y - 7), Color(Rpg.RARITY[int(w["r"])]["c"], a))
-
-
-func _class_select() -> void:
-	draw_rect(Rect2(Vector2.ZERO, size), Color(0.02, 0.0, 0.04, 1.0))
-	_titolo("SCEGLI LA TUA CLASSE", Rect2(0, 0, size.x, 30), 25)
-	for i in 4:
-		var id: String = main.class_ids[i]
-		var c: Dictionary = Rpg.CLASSES[id]
-		var r := Rect2(8 + i * 116, 36, 110, 216)
-		var sel: bool = i == main.class_sel
-		_frame(r, sel, 0.97 if sel else 0.85)
-		var t: Texture2D = Disegni.ritratto_giocatore(id, str(c["weapon"]), 60)
-		_nicchia(Rect2(r.position.x + 8, r.position.y + 6, r.size.x - 16, 50), Color(0.5, 0.33, 0.2) if sel else Color(0.24, 0.2, 0.32))
-		if t != null:
-			draw_texture_rect(t, Rect2(r.position.x + 25, r.position.y, 60, 60), false)
-		else:
-			draw_texture_rect(_ui_tex(str(c["spr"])), Rect2(r.position.x + 35, r.position.y + 10, 40, 40), false)
-		_txt(c["n"], Vector2(r.position.x, r.position.y + 66), Color(1, 0.92, 0.6) if sel else Color(0.72, 0.7, 0.82), 9, HORIZONTAL_ALIGNMENT_CENTER, r.size.x)
-		draw_rect(Rect2(r.position.x + 12, r.position.y + 71, r.size.x - 24, 1), GOLD_D)
-		var lx := r.position.x + 7
-		var ly := r.position.y + 83.0
-		for ln in _wrap(c["d"], 16):
-			_txt(ln, Vector2(lx, ly), Color(0.78, 0.76, 0.88))
-			ly += 9.0
-		ly += 3.0
-		_txt("VITA %d" % int(c["hp"]), Vector2(lx, ly), Color(0.95, 0.5, 0.5))
-		_txt("STAMINA %d" % int(c["st"]), Vector2(lx, ly + 9), Color(0.5, 0.9, 0.55))
-		_txt("MANA %d" % int(c["mana"]), Vector2(lx, ly + 18), Color(0.55, 0.72, 1.0))
-		_txt("ARMA: " + str(Rpg.FAM[c["weapon"]]["n"]), Vector2(lx, ly + 29), Color(0.88, 0.88, 0.94))
-		var sy := ly + 40.0
-		for k in 2:
-			for ln in _wrap("%d: %s" % [k + 1, Rpg.SPELLS[c["spells"][k]]["n"]], 16):
-				_txt(ln, Vector2(lx, sy), Color(0.62, 0.86, 1.0))
-				sy += 9.0
-	_tasti([["SIN/DES", "SX/DX", "SCEGLI"], ["INVIO", "A", "CONFERMA"]], 266)
 
 
 func _pause() -> void:

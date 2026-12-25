@@ -195,7 +195,55 @@ func _sky_wanted() -> bool:
 	return not (sk.cine != null and sk.cine.active and sk.cine.dream != null)
 
 
+# LE CUTSCENE HANNO UN'ORA E UN TEMPO LORO. Senza, la stessa scena cambiava faccia secondo quando partiva: quasi nera con
+# un temporale di notte, chiara e azzurra a mezzogiorno. ORA_SCENE e' l'ora in cui sono state girate e approvate.
+const ORA_SCENE := 0.3
+var _scena := {}               # l'ora e il meteo della partita, da rimettere alla fine
+
+
+## da chiamare in play(), PRIMA che la scena legga le luci del mondo
+static func gira(m, meteo := "", ora := ORA_SCENE) -> void:
+	var w: W3DWeather = (m.skin as W3DSkin).weather3d if m.skin is W3DSkin else null
+	if w == null:
+		return
+	if w._scena.is_empty():
+		w._scena = {"ora": m.day_t, "meteo": m.weather, "meteo_t": m.weather_t, "forzato": m.weather_forced, "da": Engine.get_process_frames()}
+	m.day_t = ora
+	m.set_weather(meteo)
+	m.weather_t = 9999.0
+	m.weather_forced = true
+	w.subito()
+
+
+## a scena chiusa: torna l'ora della partita. Prima di salvare e prima di chi viene dopo (il risveglio, la scalata)
+static func gira_fine(m) -> void:
+	var w: W3DWeather = (m.skin as W3DSkin).weather3d if m.skin is W3DSkin else null
+	if w == null or w._scena.is_empty():
+		return
+	m.day_t = float(w._scena["ora"])
+	m.set_weather(str(w._scena["meteo"]))
+	m.weather_t = float(w._scena["meteo_t"])
+	m.weather_forced = bool(w._scena["forzato"])
+	w._scena = {}
+	w.subito()
+
+
+## pioggia, neve, nebbia e luci al loro valore adesso, senza sfumare
+func subito() -> void:
+	var w: String = gm.weather if _sky_wanted() else ""
+	wet = 1.0 if w in ["rain", "storm"] else 0.0
+	white = 1.0 if w == "snow" else 0.0
+	mist = 1.0 if w == "fog" else 0.0
+	storm = 1.0 if w == "storm" else 0.0
+	flash = 0.0
+	if sk.world_on:
+		update(0.0)
+
+
 func update(dt: float) -> void:
+	# una scena interrotta (menu debug, cambio di zona) non lascia la sua ora alla partita
+	if dt > 0.0 and not _scena.is_empty() and Engine.get_process_frames() > int(_scena["da"]) + 5 and not DebugFasi.scena_in_corso(gm):
+		gira_fine(gm)
 	var open_air := _sky_wanted()
 	if open_air != using_sky:
 		using_sky = open_air

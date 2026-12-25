@@ -133,14 +133,9 @@ func overlay(layer: CanvasLayer) -> void:
 	layer.move_child(rect, 0)
 	# i sottotitoli stanno sopra il nastro, nitidi
 	subtitle = Label.new()
-	subtitle.set_anchors_preset(Control.PRESET_FULL_RECT)
 	subtitle.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	subtitle.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
-	subtitle.vertical_alignment = VERTICAL_ALIGNMENT_BOTTOM
-	subtitle.add_theme_font_override("font", Game.font())
-	subtitle.add_theme_color_override("font_color", Color(0.96, 0.95, 0.88))
-	subtitle.add_theme_color_override("font_outline_color", Color.BLACK)
 	layer.add_child(subtitle)
+	Sottotitolo.veste(subtitle)
 
 
 func cleanup() -> void:
@@ -322,12 +317,7 @@ func line_at(T: float) -> String:
 func _subtitles(T: float) -> void:
 	if subtitle == null:
 		return
-	var tall := subtitle.get_viewport_rect().size.y
-	var size := maxi(10, int(tall * 0.042))
-	subtitle.add_theme_font_size_override("font_size", size)
-	subtitle.add_theme_constant_override("outline_size", maxi(3, size / 4))
-	subtitle.offset_bottom = -tall * 0.07
-	subtitle.text = Loc.t(line_at(T))
+	subtitle.text = line_at(T)
 
 
 ## camera a mano: la ripresa non sta mai ferma

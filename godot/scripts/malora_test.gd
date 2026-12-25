@@ -1,7 +1,7 @@
 class_name MaloraTest
 extends RefCounted
 ## Prova di Castel Malora (--maloratest): gioca la missione dall'ingresso alla fine usando le stesse azioni di chi gioca.
-## --parte=percorso | fedele | finale | ingresso | morte | ricarica (senza: percorso). --foto salva gli scatti in user://malora/.
+## --parte=percorso | stanze | fedele | finale | ingresso | morte | ricarica (senza: percorso). --foto salva gli scatti in user://malora/.
 
 static var errori: Array = []
 static var foto := false
@@ -132,6 +132,8 @@ static func run(mm) -> void:
 	match parte:
 		"percorso":
 			await _percorso()
+		"stanze":
+			await _stanze()
 		"fedele":
 			await _fedele()
 		"finale":
@@ -142,6 +144,8 @@ static func run(mm) -> void:
 			await _morte()
 		"ricarica":
 			await _ricarica()
+		"minuto":
+			await _minuto()
 	print("MALORA ESITO=", "OK" if errori.is_empty() else "FALLITO", " ", errori)
 	m.get_tree().quit(0 if errori.is_empty() else 1)
 
@@ -169,6 +173,9 @@ static func _percorso() -> void:
 	_ok(m.enemies.size() >= 5, "gli invitati si alzano")
 	await _scatto("02_festa")
 	_senza_nemici()
+	await _usa("pranzo_corridoio")
+	await _usa("ServituBassa")
+	_ok(CastelMalora.piano(m.player.position) == 0, "la scala di servizio e' sbarrata")
 	await _usa("cucina")
 	await _usa("cuoco")
 	await _scatto("03_cucina")
@@ -186,6 +193,11 @@ static func _percorso() -> void:
 	await _usa("ch_piano")
 	_ok(is_instance_valid(c.fedele), "arriva il maggiordomo")
 	await _scatto("06_fedele")
+	await _usa("TorrettaBassa")
+	await _usa("biblioteca_corridoio")
+	await _usa("fossa")
+	await _usa("Fossa")
+	await _usa("galleria_musica")
 	await _usa("musica")
 	await _usa("Spinetta")
 	await _scatto("07_musica")
@@ -194,6 +206,13 @@ static func _percorso() -> void:
 	await _gioca()
 	_ok(CastelMalora.piano(m.player.position) == 1, "lo scalone porta al piano nobile")
 	await _scatto("08_corridoio")
+	await _usa("ServituAlta")
+	await _aspetta(60)
+	_ok(CastelMalora.piano(m.player.position) == 0, "la scala di servizio scende")
+	await _usa("ServituBassa")
+	await _aspetta(60)
+	_ok(CastelMalora.piano(m.player.position) == 1, "e adesso si risale")
+	await _usa("finestre")
 	var pc := CastelMalora.punto("Cane1")
 	m.player.position = pc["pos"] + Vector2(10, 40)
 	await _secondi(2.2)
@@ -210,12 +229,20 @@ static func _percorso() -> void:
 	await _scatto("11_padronale")
 	await _usa("studio")
 	await _usa("Barone")
+	await _usa("visitatore")
+	_ok(CastelMalora.fatto(m, "scrittura"), "la memoria del barone")
 	await _scatto("12_studio")
 	await _usa("Studio")
 	await _usa("stanza_ottavia")
 	await _usa("ottavia")
 	await _usa("ore")
 	await _scatto("13_ottavia")
+	await _usa("camerino")
+	await _usa("TorrettaAlta")
+	await _aspetta(60)
+	_ok(CastelMalora.piano(m.player.position) == 0, "la torretta scende in biblioteca")
+	await _usa("TorrettaBassa")
+	await _aspetta(60)
 	_senza_nemici()
 	await _usa("torre")
 	await _usa("Orologio")
@@ -245,8 +272,49 @@ static func _percorso() -> void:
 	await _usa("carica")
 	await _scatto("18_cripta")
 	_ok(CastelMalora.pezzi(m) == 3, "i tre pezzi")
+	await _usa("CriptaCappella")
+	await _aspetta(60)
+	_ok(CastelMalora.piano(m.player.position) == 0, "dalla cripta si sale in cappella")
+	await _mappe()
 	for i in c.carica()["stanze"].size():
 		_ok((CastelMalora.stato(m)["viste"] as Dictionary).has(str(i)), "vista la stanza %d" % i)
+
+
+## la pianta disegnata, un foglio per piano
+static func _mappe() -> void:
+	m.open_map()
+	for i in 3:
+		m.map_zoom = i
+		await _scatto("mappa_%d" % i)
+	m.state = "play"
+
+
+## uno scatto per stanza, senza interfaccia (--solo=0,4,8: solo quelle)
+static func _stanze() -> void:
+	await _entra()
+	foto = true
+	_senza_nemici()
+	m.hud.visible = false
+	var c: CastelMalora = CastelMalora.istanza
+	c.ciechi = true
+	for p: Dictionary in CastelMalora.punti("porta"):
+		c.apri_porta(p, "prova")
+	var solo := _arg("solo")
+	for i in CastelMalora.carica()["stanze"].size():
+		if solo != "" and not solo.split(",").has(str(i)):
+			continue
+		var r: Rect2i = CastelMalora.carica()["stanze"][i]
+		m.player.position = m.cell_pos(m.free_near(r.get_center() + Vector2i(0, 1) if i != 8 else r.position + Vector2i(5, 3)))
+		await _aspetta(4)
+		await _gioca(60)
+		c._affaccia(i)
+		if solo != "":      # da vicino: qualcuno a ogni finestra
+			for l: Array in c.luna:
+				l[3] = false
+				l[2] = Vector2(-99, -99)
+				(l[0] as ShaderMaterial).set_shader_parameter("chi", c.luna.find(l) % 2)
+				(l[0] as ShaderMaterial).set_shader_parameter("sagoma", 1.0)
+		await _scatto("s%02d" % i)
 
 
 static func _fedele() -> void:
@@ -363,6 +431,7 @@ static func _finale() -> void:
 	await _gioca()
 	await _aspetta(20)
 	_ok(m.enemies.is_empty(), "il castello e' vuoto")
+	_ok(m.persist.has(MinutoOttavia.KEY), "Ottavia lascia il minuto")
 	m.state = "play"
 	m.change_area("world")
 	for i in 900:
@@ -395,6 +464,20 @@ static func _ingresso() -> void:
 	_ok(CastelloIngresso.noto(m), "la missione entra nel diario")
 	_ok(Journal.missioni(m).any(func(v): return v["id"] == CastelMalora.KEY), "voce del diario")
 	await _scatto("40_ingresso")
+	var tappa: Dictionary = {}
+	m.persist.erase("malora_mandato")
+	tappa = DebugFasi._atti(m, "a3_livello")
+	m.state = "play"
+	for i in 60:
+		CastelloIngresso.step(m, 0.0)
+		if m.state == "dialog" and str(m.dlg["text"]).contains("CASTEL MALORA"):
+			break
+		if m.state == "dialog":
+			m.state = "play"
+		await m.get_tree().process_frame
+	_ok(not tappa.is_empty() and m.persist.has("malora_mandato") and str(m.dlg.get("text", "")).contains("CASTEL MALORA"), "l'anziano ne parla nell'Atto III")
+	m.dialog_close()
+	await _aspetta(3)
 	m.player.position = p
 	await _aspetta(5)
 	_ok(CastelMalora.azione(m) != "", "davanti alla porta si puo' entrare")
@@ -404,6 +487,40 @@ static func _ingresso() -> void:
 		if m.area == CastelMalora.AREA and m.state == "play":
 			break
 	_ok(m.area == CastelMalora.AREA, "si entra")
+
+
+## il minuto di Ottavia: lasciarlo andare (si cade e resta), spenderlo (in piedi, piu' debito, una volta sola); poi l'anziano
+static func _minuto() -> void:
+	await _entra()
+	_senza_nemici()
+	m.debug_god = false
+	m.last_fire = {"area": m.area, "cell": Vector2i((m.player.position / 16.0).floor())}
+	m.persist.erase(Rewind.KEY)
+	m.persist.erase("debito_morti")
+	MinutoOttavia.dai(m)
+	m.player.inv = 0.0
+	m.player.hurt(1.0e6, Vector2.RIGHT)
+	_ok(m.state == "dialog" and str(m.dlg["qs"]) == MinutoOttavia.QS, "l'ora si ferma e si sceglie")
+	m.dialog_confirm()
+	m.dialog_close()
+	_ok(m.state == "dialog", "a raffica non si sceglie")
+	await _secondi(0.9)
+	await _scatto("50_minuto")
+	m.dialog_confirm()
+	_ok(m.state == "dying" and m.persist.has(MinutoOttavia.KEY), "lasciato andare: si cade e il minuto resta")
+	await _muori()
+	m.player.inv = 0.0
+	m.player.pietra_cd = 9.0
+	m.player.hurt(1.0e6, Vector2.RIGHT)
+	_ok(m.state == "dialog", "la volta dopo si sceglie ancora")
+	await _secondi(0.9)
+	m.dlg["sel"] = 1
+	m.dialog_confirm()
+	_ok(m.state == "play" and m.player.hp > 1.0, "speso: resta in piedi")
+	_ok((m.persist.get("debito_morti", []) as Array).size() == 4 and m.persist.has(MinutoOttavia.USATO) and not m.persist.has(MinutoOttavia.KEY), "il debito cresce e il minuto non c'e' piu'")
+	m.player.inv = 0.0
+	m.player.hurt(1.0e6, Vector2.RIGHT)
+	_ok(m.state == "dying", "la terza volta si cade")
 
 
 ## muore e si rialza dove ha riposato

@@ -36,6 +36,8 @@ static func run_looks(m) -> void:
 	m.build_area("world")
 	m.state = "play"
 	m.persist["bosses"] = {"boss_jailer": true}
+	Story.flags(m)[Story.ESCAPE_INTRO] = true      # se no partono da sole le luci sul villaggio, sopra il rituale
+	Story.runner_done = true
 	m.spawns.clear()
 	m.enemies.clear()
 	m.player.position = m.cell_pos(m.SEEDS[2])
@@ -63,6 +65,8 @@ static func run(m) -> void:
 	m.build_area("world")
 	m.state = "play"
 	m.persist["bosses"] = {"boss_jailer": true}
+	Story.flags(m)[Story.ESCAPE_INTRO] = true      # se no partono da sole le luci sul villaggio, sopra il rituale
+	Story.runner_done = true
 	m.spawns.clear()
 	m.enemies.clear()
 	m.player.position = m.cell_pos(m.SEEDS[2])

@@ -14,7 +14,7 @@ const MODI := {"UfoFlight": "volo_ufo", "CarDrive": "guida_auto", "CarChase": "i
 
 static func chain(m) -> Variant:
 	match str(m.state):
-		"title", "class", "pick":
+		"title", "pick":
 			return ["titolo"]
 		"dying":
 			return ["morte"]

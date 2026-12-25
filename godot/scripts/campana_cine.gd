@@ -60,6 +60,8 @@ static func play(m, done: Callable) -> CampanaCine:
 	m.set_weather("")
 	m.weather_t = 9999.0
 	sk.curve = 0.0
+	if sk.weather3d != null:
+		sk.weather3d.subito()      # la pioggia di prima non resta nei primi secondi
 	# pronto = si stava costruendo in anticipo e i blocchi ci sono quasi tutti (i rifacimenti in coda non contano)
 	c._gia_pronto = sk.vasto.z > 0.0 and sk.chunks.size() >= int(PI * sk.vasto.z * sk.vasto.z / (W3D.CHS * W3D.CHS) * 0.9)
 	sk.vp.add_child(c)

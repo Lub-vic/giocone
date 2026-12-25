@@ -91,14 +91,15 @@ const EMERGE := 2.6                # m al secondo: quando si sveglia sale da sot
 const SEPOLTA := 9.0               # mentre dorme non si vede: tutta sotto
 const AFFONDO := [5.0, 3.5, 0.0]   # m sotto terra nelle tre fasi (alta ~9): nascosta, a mezzo busto senza zampe (CosaSepolte), intera
 const COLORE := Color(0.55, 0.12, 0.16)
-# mossa -> [danno, peso nella scelta]
+const VITA_K := 2.0                # quanta vita in piu' di quella scritta in enemy.gd: cade in cinque o sei minuti, non in due
+# mossa -> [danno (parte della vita di Kilgore, _danno), peso nella scelta]; misurato con --bilancia=cosa (bilancia_test.gd)
 const ATTACCHI := {
-	"corona": [20.0, 1.0],
-	"morso": [24.0, 1.2],
-	"frusta": [17.0, 1.0],
-	"impennata": [27.0, 0.8],
-	"urlo": [12.0, 0.0],           # lo sceglie a parte: sputa fuori quello che il cane ha assimilato
-	"sotto": [18.0, 0.0],          # lo sceglie a parte: le mani nel terreno spuntano sotto Kilgore (_sotto_inizia)
+	"corona": [0.14, 1.0],
+	"morso": [0.16, 1.2],
+	"frusta": [0.12, 1.0],
+	"impennata": [0.18, 0.8],
+	"urlo": [0.09, 0.0],           # lo sceglie a parte: sputa fuori quello che il cane ha assimilato
+	"sotto": [0.105, 0.0],          # lo sceglie a parte: le mani nel terreno spuntano sotto Kilgore (_sotto_inizia)
 }
 
 static var istanza: CosaBoss = null
@@ -135,6 +136,9 @@ var t := 0.0
 var fine_t := 0.0
 var _affondo := SEPOLTA             # quanto sta sotto terra adesso (m): solo mentre dorme e quando si sveglia
 var nido := Vector2.ZERO           # px: dove sta nella prima fase, fra le radici
+var _vel_pl := Vector2.ZERO        # px al secondo: come si sta muovendo Kilgore (_anticipo)
+var _pl_prima := Vector2.INF
+var _alterna := false
 var _fase_vista := 0           # l'ultima fase dell'emersione: quando cresce si solleva gridando
 
 
@@ -709,6 +713,8 @@ func _ready() -> void:
 	process_mode = Node.PROCESS_MODE_ALWAYS      # anche col mondo messo da parte: deve nascondere il corpo 3D
 	body = main.spawn_enemy("boss_cosa", position, 1.0, false, Color.WHITE)
 	body.col = self
+	body.hp *= VITA_K
+	body.max_hp = body.hp
 	body.spr.visible = false
 	testa = main.spawn_enemy("camp_part", position, 1.0, false, Color.WHITE)
 	testa.col = self
@@ -868,6 +874,9 @@ func _process(dt: float) -> void:
 		_muori()
 		return
 	var pl: Vector2 = main.player.position
+	if _pl_prima != Vector2.INF and dt > 0.0:
+		_vel_pl = _vel_pl.lerp(((pl - _pl_prima) / dt).limit_length(100.0), 1.0 - exp(-dt * 6.0))
+	_pl_prima = pl
 	var d := pl - position
 	var dist := d.length()
 	skin.colosso_fuoco = position if stato != "dorme" else Vector2.INF
@@ -1011,7 +1020,7 @@ func _sfonda() -> void:
 func _lotta(dt: float, d: Vector2, dist: float) -> void:
 	var voglio := atan2(d.x, d.y)
 	var diff := wrapf(voglio - yaw, -PI, PI)
-	cd -= dt
+	cd -= dt * (1.25 + 0.5 * _furia())
 	if cd <= 0.0:
 		var scelta := _scegli(diff)
 		if scelta != "":
@@ -1095,8 +1104,37 @@ func _scegli(diff: float) -> String:
 	return buone.keys()[0]
 
 
+## il danno e' una parte della vita di Kilgore: a livello 8 o 16 si cade dopo lo stesso numero di errori
+func _danno(quota: float) -> float:
+	return quota * float(main.player.max_hp) * (1.15 if fase == 2 else 1.0)
+
+
+## 0 all'inizio di ogni fase, 1 quando sta per cambiare: piu' e' ferita, meno respira
+func _furia() -> float:
+	return clampf(1.0 - fposmod(body.hp / body.max_hp * 3.0 - 0.001, 1.0), 0.0, 1.0)
+
+
+## dove sara' Kilgore fra `sec` secondi se continua cosi': chi corre sempre dalla stessa parte ci finisce dentro
+func _anticipo(sec: float) -> Vector2:
+	var p: Vector2 = main.player.position + _vel_pl * sec
+	if CosaBoss.fase_camera() < 2:
+		p.x = clampf(p.x, nido.x - FASCIA * 16.0, nido.x + FASCIA * 16.0)
+	return p
+
+
+## da meta' di ogni fase le mosse si accavallano: mentre i tentacoli frustano arrivano anche i blocchi o le mani
+func _intreccia(nome: String) -> void:
+	if _furia() < 0.5:
+		return
+	if nome == "tentacoli":
+		colpi.append([1.5, "lancia" if CosaBoss.fase_camera() < 2 else "segno"])
+	elif nome in ["lancio", "frusta", "corona"]:
+		colpi.append([1.1, "segno"])
+
+
 func _attacca(nome: String) -> void:
 	_giro_v = 0.0
+	_intreccia(nome)
 	if nome == "tentacoli":      # non usa il corpo: escono dalle radici mentre lei resta dov'e'
 		conto += 1
 		ultima = nome
@@ -1134,7 +1172,7 @@ func _attacca(nome: String) -> void:
 	colpi.append([imp, nome])
 	if nome == "sotto":
 		return      # le zone le decide dove si trova Kilgore, dopo l'impatto (_impatti)
-	var dmg := float(ATTACCHI[nome][0]) * (1.15 if fase == 2 else 1.0)
+	var dmg := _danno(float(ATTACCHI[nome][0]))
 	for z: Array in zone.get(nome, []):
 		_disco(_a_terra(z[0]), float(z[1]) * SCALA * 16.0, imp, 0.15, dmg)
 
@@ -1177,7 +1215,7 @@ func _tentacolo(i: int, n: int) -> void:
 	var fine2 := mira + dl * 2.5 * 16.0      # oltre Kilgore: non basta indietreggiare
 	var avviso: float = TENT_AVVISO[fc]
 	var segue := fc < 2      # camera bassa: si alza, segue Kilgore, si blocca (li' si schiva) e frusta
-	var dmg := TENT_DANNO * (1.15 if fase == 2 else 1.0)
+	var dmg := _danno(TENT_DANNO)
 	var lun := (fine2 - base2).length()
 	if not segue:
 		_scia(base2 + dl * 16.0, fine2, avviso, dmg)
@@ -1261,7 +1299,8 @@ func _lancia() -> void:
 	var skin := main.skin as W3DSkin
 	if skin == null:
 		return
-	var pl: Vector2 = main.player.position + Vector2(randf_range(-8, 8), randf_range(-6, 6))
+	_alterna = not _alterna      # uno dove sta, uno dove sta andando
+	var pl: Vector2 = (_anticipo(LANCIO_VOLO * 0.8) if _alterna else main.player.position) + Vector2(randf_range(-8, 8), randf_range(-6, 6))
 	var x := pl.x / 16.0
 	var z := pl.y / 16.0
 	var n := _crea_mano(LANCIO_VOLO)
@@ -1270,7 +1309,7 @@ func _lancia() -> void:
 	n.da = Vector3(position.x / 16.0 + randf_range(-5.0, 5.0), 4.5, position.y / 16.0 + 6.5)
 	n.arco = randf_range(3.5, 5.5)
 	skin.vp.add_child(n)
-	_disco(pl, LANCIO_RAGGIO * 16.0, LANCIO_VOLO, 0.12, LANCIO_DANNO * (1.15 if fase == 2 else 1.0))
+	_disco(pl, LANCIO_RAGGIO * 16.0, LANCIO_VOLO, 0.12, _danno(LANCIO_DANNO))
 	main.burst(Vector2(n.da.x, n.da.z) * 16.0, Color(0.16, 0.12, 0.08), 8, 70.0, 0.6)
 	main.snd("swing")
 	colpi.append([LANCIO_VOLO, "schianto", pl])
@@ -1347,16 +1386,16 @@ const LANCI := 3                              # blocchi scagliati, uno dopo l'al
 const LANCIO_FRA := 0.6
 const LANCIO_VOLO := 1.25                     # secondi in aria: si vede arrivare
 const LANCIO_RAGGIO := 1.3                    # celle
-const LANCIO_DANNO := 14.0
+const LANCIO_DANNO := 0.09
 const TENT_COLPO := 0.16
-const TENT_DANNO := 15.0
+const TENT_DANNO := 0.10
 const TENT_LARGO := 1.05                      # celle: mezza larghezza della frustata
 const TENT_ESCE := 10.2                       # m dal nido: escono dal fango ai piedi del muro, davanti (dietro le radici non si vedrebbero caricare)
 const SOTTO_QUANTE := [3, 3, 4]
 const SOTTO_AVVISO := [1.25, 1.1, 1.0]       # secondi fra il cerchio e le mani che escono
 const SOTTO_FRA := 0.85                       # secondi fra un cerchio e il successivo
 const SOTTO_RAGGIO := 1.5                     # celle
-const SOTTO_DANNO := 18.0
+const SOTTO_DANNO := 0.105
 
 
 func _sotto_inizia() -> void:
@@ -1383,8 +1422,9 @@ func _impatti(dt: float) -> void:
 				continue
 			"segno":
 				var fc := CosaBoss.fase_camera()
-				var dove: Vector2 = main.player.position + Vector2(randf_range(-6, 6), randf_range(-6, 6))
-				_disco(dove, SOTTO_RAGGIO * 16.0, float(SOTTO_AVVISO[fc]), 0.2, SOTTO_DANNO * (1.15 if fase == 2 else 1.0))
+				_alterna = not _alterna
+				var dove: Vector2 = (_anticipo(float(SOTTO_AVVISO[fc]) * 0.8) if _alterna else main.player.position) + Vector2(randf_range(-6, 6), randf_range(-6, 6))
+				_disco(dove, SOTTO_RAGGIO * 16.0, float(SOTTO_AVVISO[fc]), 0.2, _danno(SOTTO_DANNO))
 				colpi.append([float(SOTTO_AVVISO[fc]), "spunta", dove])
 				var sk := main.skin as W3DSkin
 				if fc < 2 and sk != null:

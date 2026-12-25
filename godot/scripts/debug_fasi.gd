@@ -126,6 +126,7 @@ const ATTO3 := [
 	["a3_colosso:fuga", "LA FUGA DALLA COLATA"],
 	["a3_colosso:debito", "BOSS: IL DEBITO"],
 	["a3_colosso:cuore", "IL DEBITO: IL CUORE NEL CRANIO"],
+	["a3_colosso:finale", "IL DEBITO: LA LAVA SALE"],
 ]
 const ATTO4 := [
 	["#", "LA VETTA"],
@@ -189,6 +190,7 @@ const BOSS := [
 	["a3_via:aracron3", "IL BARONE ARACRON, TERZA FASE"],
 	["a3_colosso:debito", "IL DEBITO"],
 	["a3_colosso:cuore", "IL DEBITO, IL CUORE NEL CRANIO"],
+	["a3_colosso:finale", "IL DEBITO, LA LAVA SALE"],
 	["#", "ATTO IV"],
 	["a4_fratture:impiccato", "L'IMPICCATO"],
 	["a4_fratture:cosa", "ASSIMILAZIONE"],
@@ -252,6 +254,7 @@ const OGGETTI := [
 	["ogg:riavvolgimento", "RIAVVOLGIMENTO DEL TEMPO"],
 	["ogg:pietra", "PELLE DI PIETRA"],
 	["ogg:cane", "IL CANE AL FIANCO"],
+	["ogg:minuto", "IL MINUTO DI OTTAVIA"],
 	["ogg:tutti", "TUTTI I DONI"],
 	["#", "PEZZI DELLE MISSIONI"],
 	["ogg:maschera", "MASCHERA DA SUB"],
@@ -270,10 +273,11 @@ const OGGETTI := [
 
 ## cose della storia che una prova toglie prima di rimettere quelle giuste
 const PERSIST_TAPPE := ["difesa_vespra", "carico", "forge_colpo", "casellante", "stormo", "tuono", "duello_pioggia", "torre",
-		"rito_a2_carro", "cartelle_lette", "debito_morti", "debito_pagato", "stage_base", "futuro_in_piazza"]
+		"rito_a2_carro", "cartelle_lette", "debito_morti", "debito_pagato", "malora_mandato", "minuto_ottavia", "minuto_usato", "stage_base", "futuro_in_piazza"]
 const FLAG_STORIA := ["inv_dead", "inv_shown", "p80", "radura_done", "radura_fine", "campana_suonata", "cosa_vista", "cane_assimilati"]
 const CUSTODI := ["boss_wraith", "boss_gargoyle", "boss_forge", "boss_hanged", "boss_ooze", "boss_yeti", "boss_cosa", "vampire", "boss_campanaro"]
 
+static var finita := 0           # il giro dell'ultima voce arrivata in fondo (per le prove)
 static var _giro := 0            # cambia a ogni voce scelta: le attese di quella prima si fermano
 
 
@@ -296,6 +300,7 @@ static func avvia(m, id: String) -> void:
 		await _atto1(m, g, id.substr(3))
 	else:
 		await _tappa(m, g, id.get_slice(":", 0), id.get_slice(":", 1) if id.contains(":") else "")
+	finita = g
 
 
 ## la partita vera si mette al sicuro una volta sola, poi non si salva piu'
@@ -332,6 +337,43 @@ static func _finche(m, g: int, quando: Callable, secondi := 60.0) -> bool:
 		if not _vivo(m, g) or Time.get_ticks_msec() - via > secondi * 1000.0:
 			return false
 	return true
+
+
+## una cutscene, o una scena giocata a parte (il tetto del fienile, il cane alla vetta, il rituale), si e' presa il gioco?
+static func scena_in_corso(m) -> bool:
+	if is_instance_valid(RampinoStoria.corrente):
+		return true
+	if not m.skin is W3DSkin:
+		return false
+	var sk := m.skin as W3DSkin
+	if sk.cine != null and sk.cine.active:
+		return true
+	for n in sk.vp.get_children():
+		if n.has_method("_chiudi") and n.has_node("Regia") and not n.is_queued_for_deletion():
+			return true
+	return false
+
+
+## la chiude e ridà il gioco a chi gioca
+static func ferma_scene(m) -> void:
+	for giro in 4:
+		if not scena_in_corso(m):
+			break
+		if is_instance_valid(RampinoStoria.corrente):
+			RampinoStoria.corrente._fine()
+		if m.skin is W3DSkin:
+			var sk := m.skin as W3DSkin
+			if sk.cine != null and sk.cine.active:
+				sk.cine.finish(false)
+			for n in sk.vp.get_children():
+				if n.has_method("_chiudi") and n.has_node("Regia") and not n.is_queued_for_deletion():
+					n._chiudi()
+		for i in 3:
+			await m.get_tree().process_frame
+	m.fade.color.a = 0.0
+	m.hud.visible = true
+	if m.state in ["fade", "cine", "cutscene"]:
+		m.state = "play"
 
 
 ## ferma tutto cio' che e' in corso: mezzi, corse, assalti, notti, prima persona
@@ -789,12 +831,12 @@ static func _malora(m, g: int, parte: String) -> void:
 		for k: String in fatti:
 			st["fatti"][k] = true
 	if n >= 1:
-		dai.call(["minuti", "ch_biblioteca"], ["stanza_governante", "pranzo", "cucina", "galleria", "biblioteca"], ["entrato", "festa"])
+		dai.call(["minuti", "ch_biblioteca"], ["stanza_governante", "pranzo", "pranzo_corridoio", "cucina", "galleria", "galleria_cucina", "biblioteca"], ["entrato", "festa"])
 	if n >= 2:
-		dai.call(["ch_piano"], ["musica"], ["fedele"])
+		dai.call(["ch_piano"], ["musica", "biblioteca_corridoio"], ["fedele"])
 	if n >= 3:
 		dai.call(["spartito", "ch_cantina", "ch_ottavia", "ore", "ch_cappella", "ch_cripta"],
-				["ospiti", "padronale", "studio", "stanza_ottavia", "torre", "cappella"], ["quadrante"])
+				["finestre", "ospiti", "padronale", "studio", "stanza_ottavia", "torre", "cappella"], ["quadrante"])
 	if n >= 4:
 		dai.call(["carica"], ["cisterna", "cripta"], [])
 	if not await _dungeon(m, g, CastelMalora.AREA):
@@ -951,6 +993,8 @@ static func _corsa(m, g: int, s: Dictionary, parte: String) -> void:
 	if parte.begins_with("aracron"):
 		m.persist["casellante"] = true
 	Campaign.armed = false
+	if m.state == "dialog":      # le parole della tappa: restano nel diario, qui coprirebbero la corsa
+		m.dialog_close()
 	if not m.side_run_start(0.0, s):
 		return
 	var p: SidePlay = m.side_road.play
@@ -1015,10 +1059,10 @@ static func _forge(m, g: int, parte: String) -> void:
 	f.sicuro = m.player.position
 	if parte == "fuga":
 		f.ruba()
-	elif parte in ["debito", "cuore", "morte"]:
+	elif parte in ["debito", "cuore", "finale", "morte"]:
 		f.deb = ForgeColpo.Debito.new(f)
-		f.deb.start()
-		if parte == "debito":
+		f.deb.start(parte == "finale")
+		if parte in ["debito", "finale"]:
 			return
 		for i in 400:      # la salita dalla colata scorre veloce
 			if f.deb.stato == "lotta":
@@ -1148,6 +1192,8 @@ static func ha(m, cosa: String) -> bool:
 			return m.persist.has(Rewind.KEY)
 		"pietra":
 			return m.persist.has("pelle_di_pietra")
+		"minuto":
+			return m.persist.has(MinutoOttavia.KEY)
 		"cane":
 			return CaneAlleato.stato(m) == "salvato"
 		"maschera":
@@ -1202,6 +1248,9 @@ static func _dono(m, cosa: String, si: bool) -> void:
 			Rewind.charge = 1.0
 		"pietra":
 			metti.call(m.persist, "pelle_di_pietra", true)
+		"minuto":
+			metti.call(m.persist, MinutoOttavia.KEY, true)
+			m.persist.erase(MinutoOttavia.USATO)
 		"cane":
 			CaneAlleato.reset()
 			metti.call(f, CaneAlleato.FLAG, "salvato")

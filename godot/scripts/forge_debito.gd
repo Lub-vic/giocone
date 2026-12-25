@@ -1,9 +1,18 @@
 extends RefCounted
 ## Il Debito, boss colossale delle Forge profonde (STORIA.md): un endoscheletro d'acciaio, il Campanaro del Campanile fatto a
 ## scheletro (forge_debito_gobbo.gd) con il cranio del T-800 e addosso tutto il futuro che Kilgore ha evocato, legato da cavi che
-## escono dalla lava. Due tempi, entrambi nel gioco vero:
-##  1. dall'alto: lancia rottami dove Kilgore sta andando (l'alone rosso avvisa) e va raffreddato aprendo le tre valvole;
-##  2. in prima persona: la bocca si spalanca e in fondo brucia il cuore: col rampino. Tre colpi.
+## escono dalla lava. Tre tempi, tutti nel gioco vero:
+##  1. dall'alto: lancia grappoli di rottami dove Kilgore sta andando (gli aloni rossi avvisano) e batte i pugni sul bordo
+##     facendo correre la lava a strisce sul pavimento. Va raffreddato aprendo le tre valvole: si tiene premuto, un colpo
+##     subito fa ricominciare, e dopo ognuna le altre scottano per un po';
+##  2. in prima persona: sputa rottami (si fermano col rampino, o si schivano rotolando), poi la bocca si spalanca per
+##     qualche secondo e in fondo brucia il cuore: rampino. Sei colpi, sempre piu' svelto;
+##     al terzo si riscalda e si torna alle valvole (due) prima degli ultimi tre (_riscalda).
+##  3. il finale, di nuovo dall'alto: la lava sale sul pavimento (_lava_sale) e a ogni colpo ne mangia ancora. Picchia coi
+##     pugni a passate e solo dopo l'ultima, con le mani piantate, il cuore resta scoperto un paio di secondi: rampino da
+##     vicino, sette volte (_finale). Chi cade qui ricomincia da qui.
+## I colpi tolgono vita davvero (QUOTA_*, parti della vita di Kilgore); chi cade ricomincia lo scontro (o il finale), non le Forge
+## (ricomincia(), da main.game_over). Difficolta' misurata con --bilancia=debito (bilancia_test.gd).
 ## Lo comanda ForgeColpo (fase "debito"); qui sta solo il combattimento. Il movimento e' a pose chiave lente, tutto qui.
 
 const Gobbo := preload("res://scripts/forge_debito_misto.gd")
@@ -16,13 +25,28 @@ const AREA_Y := Vector2(51.5, 60.5)
 const VOLO := 0.8              # secondi di volo di un rottame
 const T_LANCIO := 3.2          # durata del gesto di lancio
 const RILASCIO := 1.75         # istante del gesto in cui la mano molla il rottame
-const COLPI := 3
+const COLPI := 6
+const RISCALDA := 3            # dopo questi colpi si riscalda: due valvole si richiudono, poi il cuore si riscopre
+const TIENI := 2.6             # secondi col tasto premuto per aprire una valvola
+const SCOTTA := 10.0            # secondi in cui, aperta una valvola, le altre non si toccano
+const QUOTA_ROTTAME := 0.19    # parte della vita di Kilgore tolta da ogni colpo
+const QUOTA_LAVA := 0.175
+const QUOTA_SPUTO := 0.165
+const COLPI_FINALE := 7
+const SCOPERTO := 2.3          # secondi in cui il cuore resta scoperto dopo i pugni, al primo colpo; poi sempre meno
+const QUOTA_BAGNO := 0.11      # quanto toglie stare nella lava che sale, ogni BAGNO secondi
+const BAGNO := 0.7
+const STANZA := Rect2(29.0, 51.0, 20.0, 10.0)      # il pavimento, in celle
+const ASCIUTTO := [Vector2(8.6, 60.2), Vector2(7.6, 59.4), Vector2(6.7, 58.6), Vector2(5.8, 57.8), Vector2(5.0, 57.2)]      # mezza larghezza e bordo sud all'asciutto, dopo ogni colpo
+const PUGNO := 1.35            # secondi fra quando alza i pugni e la lava che corre
+const LARGA := 1.15            # celle: mezza larghezza di una striscia
+const SPUTO_FERMA := 0.95      # celle: quanto vicino allo sguardo deve passare un rottame per fermarlo
 const V := 0.056               # celle per unita' del modello
 const PROF := 0.4              # schiacciato in profondita': la fossa e' di 4 celle, il resto del corpo non puo' stare nel muro
 const DZ := 0.9                # quanto sta piu' a sud del segnaposto
 const LAVA_Y := -0.25
 const ATTESA := 2.2           # secondi in cui il muro dietro la colata crolla, prima che il Debito salga
-const RAGGIO_CUORE := 1.6      # celle: quanto vicino al raggio dello sguardo deve passare il cuore
+const RAGGIO_CUORE := 0.75      # celle: quanto vicino al raggio dello sguardo deve passare il cuore
 const TIRATE := 3.0            # quanti strattoni per uscire dalla colata
 const RIPOSO := [Vector3(-62, 18.5, -10), Vector3(62, 46.5, -10)]      # i polsi in appoggio sul bordo, unita' del modello
 
@@ -31,7 +55,7 @@ var main
 var gb                         # forge_debito_gobbo.gd
 var nodo: Node3D
 var cuore: Node3D
-var stato := "sale"            # sale, lotta, cuore, muore, fine
+var stato := "sale"            # sale, lotta, cuore, finale, muore, fine
 var t := 0.0
 var quota := FONDO
 var bersaglio := ALTO
@@ -48,6 +72,25 @@ var az_t := 0.0
 var colpito_t := 0.0           # secondi che restano al contraccolpo
 var muro: Node3D               # il muro dietro la colata: lo abbatte salendo
 var breccia: Array = []        # le macerie, la parete di brace e le cascate di lava dietro il muro crollato
+var tieni := 0.0               # quanto e' stato tenuto il tasto sulla valvola
+var scotta := 0.0              # secondi che mancano perche' le altre valvole si possano toccare
+var pugno_t := -1.0            # il gesto dei due pugni (-1: niente)
+var pugni := 0                 # quante passate di lava restano da fare
+var _pari := 0
+var _ultimo := ""
+var _hp := 0.0
+var colpi_fin := 0             # colpi al cuore nel finale
+var scoperto := 0.0            # secondi che restano al cuore scoperto
+var asciutto := Vector2(10.2, 61.2)      # com'e' adesso il pavimento all'asciutto (insegue ASCIUTTO)
+var marea: MeshInstance3D      # la lava salita sul pavimento
+var luce_cuore: OmniLight3D
+var _bagno_t := 0.0
+var _marea_era := Vector2.ZERO
+var bocca := "chiusa"          # secondo tempo: chiusa (sputa) o aperta (il cuore)
+var bocca_t := 0.0
+var sputi: Array = []          # {nodo, t, dur, da}
+var _da_sputare := 0
+var _sputo_t := 0.0
 var _fine_t := 0.0
 var _muore_t := 0.0
 var _morte_slam := false
@@ -62,7 +105,7 @@ func _init(forge) -> void:
 	main = forge.main
 
 
-func start() -> void:
+func start(dal_finale := false) -> void:
 	var sk = main.skin
 	var d := ForgeColpo.punto("Debito")
 	var s := ForgeColpo.punto("InizioDebito")
@@ -118,6 +161,13 @@ func start() -> void:
 		valvole.append([p, gas])
 	main.snd("slam")
 	main.shake(9.0)
+	if dal_finale:      # e' gia' fuori dalla colata, il muro e' gia' crollato
+		if muro != null:
+			muro.visible = false
+		_breccia()
+		quota = ALTO
+		_finale()
+		return
 	Coinop.dice(main, "WARNING!!", {"dur": 3.2, "dopo": 0.7, "y": 0.4, "banda": true, "pal": Coinop.ROSSO, "sub": "A HUGE DEBT IS APPROACHING FAST", "snd": "alarm"})
 
 
@@ -151,7 +201,9 @@ func pulisci() -> void:
 	for l: Dictionary in lanci:
 		_libera(l)
 	lanci.clear()
-	for n in [nodo, corda]:
+	_via_sputi()
+	_via_lava()
+	for n in [nodo, corda, marea, luce_cuore]:
 		if n != null and is_instance_valid(n):
 			n.queue_free()
 	for vv: Array in valvole:
@@ -170,9 +222,15 @@ func n_aperte() -> int:
 
 func testo() -> String:
 	if stato == "cuore":
-		return "LANCIA IL RAMPINO AL CUORE"
+		if bocca == "aperta":
+			return "LANCIA IL RAMPINO AL CUORE"
+		return "FERMA I ROTTAMI COL RAMPINO" if not sputi.is_empty() else ""
+	if stato == "finale":
+		return "LANCIA IL RAMPINO AL CUORE" if cuore_a_tiro() else ""
 	if stato == "lotta" and _valvola_vicina() >= 0:
-		return "APRI LA VALVOLA"
+		if scotta > 0.0:
+			return "LA VALVOLA SCOTTA: ASPETTA"
+		return "TIENI PREMUTO: APRI LA VALVOLA" if tieni <= 0.0 else Loc.t("APRI LA VALVOLA") + "  " + "|".repeat(1 + int(tieni / TIENI * 12.0))
 	return ""
 
 
@@ -208,6 +266,8 @@ func step(dt: float) -> void:
 			_lotta(dt)
 		"cuore":
 			_cuore(dt)
+		"finale":
+			_finale_step(dt)
 		"muore":
 			_muore(dt)
 		"fine":
@@ -215,13 +275,14 @@ func step(dt: float) -> void:
 			if _fine_t > 2.6 and main.state == "play":
 				main.change_area("world")
 				stato = "uscito"
-	(main.skin as W3DSkin).colosso_fuoco = Vector2(nodo.position.x, nodo.position.z - 4.0) * 16.0 if stato in ["sale", "lotta"] else Vector2.INF
+	(main.skin as W3DSkin).colosso_fuoco = Vector2(nodo.position.x, nodo.position.z - 4.0) * 16.0 if stato in ["sale", "lotta", "finale"] else Vector2.INF
+	_marea(dt)
 	_anima(dt)
 	_fx_step(dt)
 	_lanci(dt)
 	if corda != null:
 		corda_t = maxf(0.0, corda_t - dt)
-		corda.visible = corda_t > 0.0 and stato == "cuore"
+		corda.visible = corda_t > 0.0 and stato in ["cuore", "finale"]
 	for i in valvole.size():
 		(valvole[i][1] as CPUParticles3D).emitting = aperte[i]
 
@@ -285,14 +346,25 @@ func _anima(dt: float) -> void:
 			nod.x = 0.25 - 0.32 * tira
 			tilt = Vector3(-0.05 * tira, lato * 0.05 * tira, -lato * 0.06 * tira)
 		"cuore":
-			var vel := 1.2 * pow(1.3, colpi)
+			var vel := 1.2 * pow(1.17, colpi)
 			# il cranio dondola come un peso in fondo al collo: il busto lo tira e arriva prima di lui, e la testa cala agli estremi
-			head.x = sin(t * vel) * 14.0
+			head.x = sin(t * vel) * 24.0
 			head.y = 6.0 - 3.0 * absf(sin(t * vel))
 			lean = Vector3(sin(t * vel + 0.7) * 11.0, -2.0 + 2.0 * cos(2.0 * t * vel), 5.0)
 			tilt = Vector3(0.03, 0.0, -0.045 * sin(t * vel + 0.7))
 			nod = Vector3(0.12 + 0.05 * cos(2.0 * t * vel), look * 0.4, sin(t * vel - 0.5) * -0.16)
-			open = 0.92 + 0.05 * sin(t * 5.0)
+			open = 0.92 + 0.05 * sin(t * 5.0) if bocca == "aperta" else (0.0 if sputi.is_empty() else 0.04)
+		"finale":
+			# rovente e furioso: respira forte; col cuore scoperto si piega sulle mani piantate e il cranio pende spalancato
+			lean += Vector3(sin(t * 3.1) * 2.0, sin(t * 3.1) * 1.5, 4.0)
+			nod.x += 0.1
+			open = 0.12 + 0.08 * sin(t * 6.0)
+			if scoperto > 0.0:
+				lean = Vector3(carico * 3.0, -13.0 + sin(t * 9.0) * 1.2, 26.0)
+				head = Vector3(sin(t * 1.6) * 5.0, -9.0, 12.0)
+				nod = Vector3(-0.12, look * 0.3, sin(t * 1.6) * 0.08)
+				tilt = Vector3(0.07, 0.0, 0.0)
+				open = 0.95
 		"muore":
 			# tutto il corpo partecipa: rinculo con la bocca spalancata e le braccia aperte, poi cede in avanti e di lato,
 			# convulsioni che si spengono, il corpo si inclina e cala; un braccio ricade subito, l'altro si alza fuori dalla lava,
@@ -329,6 +401,14 @@ func _anima(dt: float) -> void:
 		nod.y += way * _kf([[0.0, Vector3.ZERO], [1.4, Vector3(0.3, 0, 0)], [T_LANCIO, Vector3.ZERO]], az_t).x
 		if az_t >= T_LANCIO:
 			az_lato = -1
+	# i pugni: tutte e due le mani in alto, un attimo sospese, poi giu' sul bordo insieme al busto
+	if pugno_t >= 0.0:
+		for i3 in 2:
+			var w3 := -1.0 if i3 == 0 else 1.0
+			var fermo: Vector3 = polsi[i3]
+			polsi[i3] = _kf([[0.0, fermo], [0.8, Vector3(w3 * 60.0, 150.0 + sub, -30.0)], [1.12, Vector3(w3 * 58.0, 165.0 + sub, -25.0)], [PUGNO, fermo + Vector3(0, -4, 12)], [2.0, fermo]], pugno_t)
+		lean += _kf([[0.0, Vector3.ZERO], [1.0, Vector3(0, 10, -22)], [PUGNO, Vector3(0, -14, 24)], [2.0, Vector3.ZERO]], pugno_t)
+		nod.x += _kf([[0.0, Vector3.ZERO], [1.0, Vector3(-0.25, 0, 0)], [PUGNO, Vector3(0.3, 0, 0)], [2.0, Vector3.ZERO]], pugno_t).x
 	# colpito al cuore: la testa scatta all'indietro, il cranio si apre di scatto, il corpo si piega
 	if colpito_t > 0.0:
 		var e := colpito_t / 1.6
@@ -384,15 +464,78 @@ func _anima(dt: float) -> void:
 # ------------------------------------------------------------------ primo tempo: rottami e valvole
 func _lotta(dt: float) -> void:
 	bersaglio = ALTO - 0.9 * n_aperte()
-	if Input.is_action_just_pressed("interact"):
-		apri_vicina()
+	_valvole(dt)
 	if n_aperte() >= 3:
 		_secondo_tempo()
 		return
+	if pugno_t >= 0.0:
+		_pugno_step(dt)
+		return
 	prossimo -= dt
-	if prossimo <= 0.0 and lanci.size() < 3 and az_lato < 0:
-		prossimo = 3.8 - 0.5 * n_aperte()
+	if prossimo > 0.0 or not lanci.is_empty() or az_lato >= 0:
+		return
+	prossimo = [1.5, 1.1, 0.8][mini(n_aperte(), 2)]
+	if _ultimo == "pugno" or randf() < 0.55:
+		_ultimo = "lancio"
 		_lancia()
+	else:
+		_ultimo = "pugno"
+		pugni = 1 + n_aperte()
+		_pugno()
+
+
+## la valvola si apre tenendo premuto; chi viene colpito perde la presa e ricomincia da capo
+func _valvole(dt: float) -> void:
+	scotta = maxf(0.0, scotta - dt)
+	var hp := float(main.player.hp)
+	if hp < _hp or f.indietro:
+		tieni = 0.0
+	_hp = hp
+	if _valvola_vicina() < 0 or scotta > 0.0 or not Input.is_action_pressed("interact") or float(main.player.dash_t) > 0.0:
+		tieni = maxf(0.0, tieni - dt * 2.0)
+		return
+	if int(tieni * 3.0) != int((tieni + dt) * 3.0):
+		main.snd("hit")
+	tieni += dt
+	if tieni >= TIENI:
+		apri_vicina()
+
+
+## il gesto dei pugni va avanti; vero nel fotogramma in cui battono sul bordo
+func _pugno_step(dt: float) -> bool:
+	var prima := pugno_t
+	pugno_t += dt
+	var batte := prima < PUGNO and pugno_t >= PUGNO
+	if batte:
+		main.snd("slam")
+		main.shake(9.0)
+	if pugno_t >= 2.0:
+		pugno_t = -1.0
+		if pugni > 0:
+			_pugno()
+	return batte
+
+
+## i pugni sul bordo: la lava corre dal bordo verso sud a strisce, una si' e una no; alla passata dopo tocca alle altre
+func _pugno() -> void:
+	pugni -= 1
+	_pari = 1 - _pari
+	pugno_t = 0.0
+	main.snd("laser_charge")
+	var passo := LARGA * 2.0
+	var x := AREA_X.x + LARGA + passo * _pari
+	while x < AREA_X.y + 0.5:
+		main.spawn_hazard(Vector2(x, AREA_Y.x - 1.0) * 16.0, LARGA * 16.0 - 3.0, PUGNO, 0.25, main.player.max_hp * QUOTA_LAVA, 0.0, Color(1.0, 0.35, 0.1))
+		var h := main.fx.get_child(main.fx.get_child_count() - 1) as Hazard
+		h.forma = 2
+		h.punta = Vector2(x, AREA_Y.y + 1.0) * 16.0
+		x += passo * 2.0
+
+
+func _via_lava() -> void:
+	for h in main.fx.get_children():
+		if h is Hazard:
+			h.queue_free()
 
 
 func apri_vicina() -> void:
@@ -400,20 +543,43 @@ func apri_vicina() -> void:
 	if i < 0:
 		return
 	aperte[i] = true
+	tieni = 0.0
+	scotta = SCOTTA
+	prossimo = minf(prossimo, 0.6)
 	main.snd("slam")
 	main.shake(5.0)
 	main.say("VALVOLA %d / 3: SHAI-HULUD SI RAFFREDDA" % n_aperte())
 	colpito_t = 1.6
 
 
+## un grappolo di rottami dalla stessa mano: uno dove Kilgore sta andando, gli altri attorno; la mira si blocca al rilascio
 func _lancia() -> void:
-	var pl: Vector2 = main.player.position
-	var dove: Vector2 = pl / 16.0 + (main.player.face as Vector2).normalized() * 1.2
-	dove = Vector2(clampf(dove.x, AREA_X.x, AREA_X.y), clampf(dove.y, AREA_Y.x, AREA_Y.y))
-	var destro := dove.x >= nodo.position.x
-	az_lato = 1 if destro else 0
+	az_lato = 1 if float(main.player.position.x) / 16.0 >= nodo.position.x else 0
 	az_t = 0.0
 	var man: Node3D = gb.arms[az_lato]["hand"]
+	var giro := randf() * TAU
+	var quanti := (3 if colpi_fin < 3 else 4) if stato == "finale" else 2 + n_aperte()
+	for j in quanti:
+		var rotta := _rottame()
+		var alone := W3DFx.halo(Color(1.0, 0.18, 0.1), 2.2)
+		f.vista.add_child(alone)
+		var fuori := Vector2.ZERO if j == 0 else Vector2.from_angle(giro + TAU * j / float(quanti - 1)) * 2.7
+		var l := {"nodo": rotta, "alone": alone, "a": Vector3.ZERO, "t": 0.0, "mano": man, "rilasciato": false, "da": Vector3.ZERO, "fuori": fuori}
+		_mira(l)
+		lanci.append(l)
+	main.snd("laser_charge")
+
+
+func _mira(l: Dictionary) -> void:
+	var pl = main.player
+	var dir := Input.get_vector("move_left", "move_right", "move_up", "move_down")
+	var dove: Vector2 = pl.position / 16.0 + dir * float(pl.speed) / 16.0 * VOLO * 0.75 + (l["fuori"] as Vector2)
+	dove = Vector2(clampf(dove.x, AREA_X.x, AREA_X.y), clampf(dove.y, AREA_Y.x, AREA_Y.y))
+	l["a"] = Vector3(dove.x, 0.3, dove.y)
+	(l["alone"] as Node3D).position = Vector3(dove.x, 0.08, dove.y)
+
+
+func _rottame() -> Node3D:
 	var rotta := Node3D.new()
 	var b: W3DBuilder = f._bld()
 	b.box(Transform3D.IDENTITY, Vector3(0.7, 0.55, 0.6), Color(0.22, 0.2, 0.19), 0.06, 8)
@@ -422,11 +588,7 @@ func _lancia() -> void:
 	rotta.add_child(f._mesh(b, main.skin))
 	SceneBake.live_materials(rotta, {"forgia": (main.skin as W3DSkin).mat})
 	f.vista.add_child(rotta)
-	var alone := W3DFx.halo(Color(1.0, 0.18, 0.1), 2.2)
-	alone.position = Vector3(dove.x, 0.08, dove.y)
-	f.vista.add_child(alone)
-	lanci.append({"nodo": rotta, "alone": alone, "a": Vector3(dove.x, 0.3, dove.y), "t": 0.0, "mano": man, "rilasciato": false, "da": Vector3.ZERO})
-	main.snd("laser_charge")
+	return rotta
 
 
 func _libera(l: Dictionary) -> void:
@@ -445,7 +607,9 @@ func _lanci(dt: float) -> void:
 			var m := l["mano"] as Node3D
 			if m != null and is_instance_valid(m):
 				rotta.global_position = m.global_position + Vector3(0, 0.35, 0.2)
-			if az_t >= RILASCIO:
+			if az_t < RILASCIO - 0.05:
+				_mira(l)
+			if az_t >= RILASCIO or az_lato < 0:
 				l["rilasciato"] = true
 				l["da"] = rotta.global_position
 				l["t"] = 0.0
@@ -469,8 +633,8 @@ func _impatto(a: Vector3) -> void:
 	main.shake(6.0)
 	main.snd("slam")
 	main.burst(px, Color(1.0, 0.45, 0.12), 16, 70.0, 0.6)
-	if main.player.position.distance_to(px) < 1.2 * 16.0 and float(main.player.inv) <= 0.0:
-		f._indietro("UN ROTTAME")
+	if main.player.position.distance_to(px) < 1.2 * 16.0:
+		main.player.hurt(main.player.max_hp * QUOTA_ROTTAME, (main.player.position - px).normalized())
 
 
 # ------------------------------------------------------------------ secondo tempo: il cuore nel cranio, in prima persona
@@ -481,70 +645,370 @@ func _secondo_tempo() -> void:
 	for l: Dictionary in lanci:
 		_libera(l)
 	lanci.clear()
+	_via_lava()
 	az_lato = -1
+	pugno_t = -1.0
+	_prima_persona()
+	stato = "cuore"
+	bersaglio = ALTO
+	_chiudi_bocca(2.0)
+	t = 0.0
+	main.snd("slam")
+	main.shake(8.0)
+	main.say("SPUTA ROTTAMI: FERMALI COL RAMPINO FINCHE' NON SPALANCA LA BOCCA")
+
+
+## dietro il nero si passa davanti al cranio, in prima persona
+func _prima_persona() -> void:
 	main.fade.color.a = 1.0
 	main.create_tween().tween_property(main.fade, "color:a", 0.0, 0.7)
-	stato = "cuore"
 	f.modo = "debito"
 	f.indietro = false
 	main.player.position = ForgeColpo.punto("InizioDebito")["pos"]
 	main.player.cam.reset_smoothing()
-	(sk as W3DSkin).fpv_set(true)
-	(sk as W3DSkin).fpv_yaw = 0.0
-	(sk as W3DSkin).fpv_pitch = 0.3
-	bersaglio = ALTO
-	colpi = 0
-	t = 0.0
-	main.snd("slam")
-	main.shake(8.0)
-	main.say("LA BOCCA SI SPALANCA: IL CUORE E' SCOPERTO")
+	var sk := main.skin as W3DSkin
+	sk.fpv_set(true)
+	sk.fpv_yaw = 0.0
+	sk.fpv_pitch = 0.3
 
 
 func _cuore(dt: float) -> void:
 	main.player.position = ForgeColpo.punto("InizioDebito")["pos"]
 	gancio_cd = maxf(0.0, gancio_cd - dt)
-	if quota > ALTO - 0.15 and Input.is_action_just_pressed("interact") and gancio_cd <= 0.0:
+	if quota <= ALTO - 0.15:
+		return
+	if Input.is_action_just_pressed("interact") and gancio_cd <= 0.0:
 		lancia_gancio()
+	if stato != "cuore":
+		return
+	_sputi(dt)
+	bocca_t -= dt
+	if bocca == "aperta":
+		if bocca_t <= 0.0:      # occasione persa: ricomincia a sputare
+			_chiudi_bocca(0.8)
+		return
+	if _da_sputare > 0:
+		_sputo_t -= dt
+		if _sputo_t <= 0.0:
+			_da_sputare -= 1
+			_sputo_t = 0.95 - 0.07 * colpi
+			_sputa()
+	elif sputi.is_empty() and bocca_t <= 0.0:
+		bocca = "aperta"
+		bocca_t = 3.4 - 0.25 * colpi
+		main.snd("roar")
+
+
+## a meta' strada torna rovente: si esce dalla prima persona, le due valvole piu' lontane si richiudono
+func _riscalda() -> void:
+	main.fade.color.a = 1.0
+	main.create_tween().tween_property(main.fade, "color:a", 0.0, 0.7)
+	f._esci_fpv()
+	stato = "lotta"
+	_filtro = false
+	aperte = [false, true, false]
+	scotta = 4.0
+	prossimo = 1.8
+	tieni = 0.0
+	main.player.inv = maxf(float(main.player.inv), 1.5)
+	main.snd("roar")
+	main.shake(9.0)
+	main.say("SHAI-HULUD SI RISCALDA: DUE VALVOLE SI SONO RICHIUSE")
+
+
+func _chiudi_bocca(fra: float) -> void:
+	bocca = "chiusa"
+	bocca_t = 0.0
+	_da_sputare = 2 + (colpi + 1) / 2
+	_sputo_t = fra
+
+
+func _bocca_pos() -> Vector3:
+	return cuore.global_position if cuore != null else nodo.position + Vector3(0, 4, 0)
+
+
+## un rottame dalla bocca dritto in faccia a Kilgore: arriva dalla parte da cui parte la testa, un po' storto
+func _sputa() -> void:
+	var n := _rottame()
+	n.add_child(W3DFx.halo(Color(1.0, 0.25, 0.1), 1.6))
+	n.global_position = _bocca_pos()
+	sputi.append({"nodo": n, "t": 0.0, "dur": 1.9 - 0.11 * colpi, "da": _bocca_pos(), "lato": randf_range(-3.0, 3.0), "su": randf_range(0.4, 2.2)})
+	main.snd("whoosh")
+
+
+func _sputi(dt: float) -> void:
+	var sk := main.skin as W3DSkin
+	for i in range(sputi.size() - 1, -1, -1):
+		var q: Dictionary = sputi[i]
+		var n := q["nodo"] as Node3D
+		q["t"] = float(q["t"]) + dt
+		var k := float(q["t"]) / float(q["dur"])
+		var a := sk.cam.global_position + Vector3(0, -0.25, -0.4)
+		n.global_position = (q["da"] as Vector3).lerp(a, k) + Vector3(float(q["lato"]), float(q["su"]), 0) * sin(k * PI)
+		n.rotation += Vector3(3.0, 2.0, 1.0) * dt
+		if k >= 1.0:
+			n.queue_free()
+			sputi.remove_at(i)
+			main.player.hurt(main.player.max_hp * QUOTA_SPUTO, Vector2.DOWN)
+
+
+func _via_sputi() -> void:
+	for q: Dictionary in sputi:
+		if is_instance_valid(q["nodo"]):
+			(q["nodo"] as Node).queue_free()
+	sputi.clear()
+
+
+## il rottame in volo sotto il mirino, il piu' vicino (-1 se nessuno)
+func punta_sputo() -> int:
+	var sk := main.skin as W3DSkin
+	var meglio := -1
+	var vicino := 1e9
+	for i in sputi.size():
+		var d := _dallo_sguardo((sputi[i]["nodo"] as Node3D).global_position)
+		var lontano := sk.cam.global_position.distance_to((sputi[i]["nodo"] as Node3D).global_position)
+		if d < SPUTO_FERMA * clampf(lontano / 6.0, 0.45, 1.0) and lontano < vicino:
+			vicino = lontano
+			meglio = i
+	return meglio
+
+
+## quanto passa lontano dal raggio dello sguardo (celle); enorme se sta dietro
+func _dallo_sguardo(p: Vector3) -> float:
+	var sk := main.skin as W3DSkin
+	if sk == null or sk.cam == null:
+		return 1e9
+	var dir := -sk.cam.global_transform.basis.z
+	var vv := p - sk.cam.global_position
+	var lungo := vv.dot(dir)
+	return (vv - dir * lungo).length() if lungo > 0.0 else 1e9
 
 
 func punta_cuore() -> bool:
-	var sk := main.skin as W3DSkin
-	if cuore == null or sk == null or sk.cam == null:
-		return false
-	var o := sk.cam.global_position
-	var dir := -sk.cam.global_transform.basis.z
-	var vv := cuore.global_position - o
-	var lungo := vv.dot(dir)
-	if lungo <= 0.0:
-		return false
-	return (vv - dir * lungo).length() < RAGGIO_CUORE
+	return cuore != null and bocca == "aperta" and _dallo_sguardo(cuore.global_position) < RAGGIO_CUORE
 
 
 ## il rampino al cuore: se lo sguardo e' sul cuore lo colpisce
 func lancia_gancio(sicuro := false) -> void:
-	gancio_cd = 1.0
+	gancio_cd = 0.55
 	var sk := main.skin as W3DSkin
 	var colpito := sicuro or punta_cuore()
+	var fermato := -1 if colpito else punta_sputo()
 	if sk != null and sk.cam != null and cuore != null:
 		var o := sk.cam.global_position + Vector3(0, -0.45, 0) + sk.cam.global_transform.basis.x * 0.3
-		var b: Vector3 = cuore.global_position if colpito else sk.cam.global_position - sk.cam.global_transform.basis.z * 14.0
+		var b: Vector3 = cuore.global_position if colpito else (sputi[fermato]["nodo"] as Node3D).global_position if fermato >= 0 else sk.cam.global_position - sk.cam.global_transform.basis.z * 14.0
 		corda.position = (o + b) * 0.5
 		corda.look_at_from_position(corda.position, b, Vector3.UP)
 		corda.scale = Vector3(1, 1, o.distance_to(b))
 		corda_t = 0.3
 	main.snd2("rampino_lancio", "swing")
+	if fermato >= 0:      # il rottame va in pezzi a mezz'aria
+		var p3 := (sputi[fermato]["nodo"] as Node3D).global_position
+		(sputi[fermato]["nodo"] as Node).queue_free()
+		sputi.remove_at(fermato)
+		main.snd("hit")
+		main.shake(3.0)
+		main.burst(Vector2(p3.x, p3.z) * 16.0, Color(1.0, 0.45, 0.12), 14, 70.0, 0.5)
 	if not colpito:
 		return
 	colpi += 1
+	_via_sputi()
+	_chiudi_bocca(1.9)
 	main.snd("slam")
 	main.shake(8.0)
 	colpito_t = 1.6
-	if colpi >= COLPI:
-		stato = "muore"
-		_muore_t = 0.0
-		main.say("SHAI-HULUD CROLLA")
+	if colpi == RISCALDA and not sicuro:
+		_riscalda()
+	elif colpi >= COLPI:
+		if sicuro:
+			_crolla()
+		else:
+			_finale()
 	else:
 		main.say("CUORE COLPITO  %d / %d" % [colpi, COLPI])
+
+
+func _crolla() -> void:
+	stato = "muore"
+	_muore_t = 0.0
+	main.say("SHAI-HULUD CROLLA")
+
+
+# ------------------------------------------------------------------ terzo tempo: la lava sale, il cuore si scopre dopo i pugni
+## si comincia da qui dopo i sei colpi, quando si ricomincia dopo una caduta e dal menu debug
+func _finale() -> void:
+	main.fade.color.a = 1.0
+	main.create_tween().tween_property(main.fade, "color:a", 0.0, 0.7)
+	if f.modo == "debito":
+		f._esci_fpv()
+	for l: Dictionary in lanci:
+		_libera(l)
+	lanci.clear()
+	_via_sputi()
+	_via_lava()
+	stato = "finale"
+	bersaglio = ALTO
+	aperte = [true, true, true]
+	_filtro = false
+	az_lato = -1
+	pugno_t = -1.0
+	colpi_fin = 0
+	scoperto = 0.0
+	prossimo = 3.0
+	_ultimo = "pugno"
+	var pl = main.player
+	pl.position = Vector2(39.3, 56.0) * 16.0
+	pl.cam.reset_smoothing()
+	pl.inv = maxf(float(pl.inv), 2.0)
+	pl.flasks = mini(int(pl.max_flasks), int(pl.flasks) + 2)
+	f.sicuro = pl.position
+	f.scia.clear()
+	f.indietro = false
+	if luce_cuore == null:
+		luce_cuore = OmniLight3D.new()
+		luce_cuore.light_color = Color(1.0, 0.25, 0.1)
+		luce_cuore.omni_range = 7.0
+		luce_cuore.light_energy = 0.0
+		f.vista.add_child(luce_cuore)
+		luce_cuore.add_child(W3DFx.halo(Color(1.0, 0.3, 0.12), 3.0))
+		luce_cuore.visible = false
+	main.snd("roar")
+	main.shake(10.0)
+	main.say("LA LAVA SALE! DOPO I PUGNI IL CUORE RESTA SCOPERTO: RAMPINO, DA VICINO")
+
+
+func _finale_step(dt: float) -> void:
+	gancio_cd = maxf(0.0, gancio_cd - dt)
+	if scoperto > 0.0:
+		scoperto -= dt
+		if Input.is_action_just_pressed("interact") and gancio_cd <= 0.0 and float(main.player.dash_t) <= 0.0:
+			gancio_cd = 0.55
+			main.snd2("rampino_lancio", "swing")
+			if cuore_a_tiro():
+				colpo_finale()
+				return
+		if scoperto <= 0.0:
+			main.snd("roar")
+			prossimo = 0.7
+		return
+	if pugno_t >= 0.0:
+		if _pugno_step(dt) and pugni <= 0:      # l'ultima passata: resta con le mani piantate e il cuore di fuori
+			pugno_t = -1.0
+			scoperto = SCOPERTO - 0.15 * colpi_fin
+		return
+	prossimo -= dt
+	if prossimo > 0.0 or not lanci.is_empty() or az_lato >= 0:
+		return
+	prossimo = 0.6
+	if _ultimo == "pugno":
+		_ultimo = "lancio"
+		_lancia()
+	else:
+		_ultimo = "pugno"
+		pugni = 2 + (1 if colpi_fin >= 3 else 0)
+		_pugno()
+
+
+## il cuore e' scoperto e Kilgore ci sta sotto, a portata di rampino
+func cuore_a_tiro() -> bool:
+	if stato != "finale" or scoperto <= 0.0:
+		return false
+	var p: Vector2 = main.player.position / 16.0
+	return absf(p.x - nodo.position.x) < 3.4 and p.y < 55.6
+
+
+func colpo_finale() -> void:
+	var p: Vector2 = main.player.position / 16.0
+	var o := Vector3(p.x, 1.0, p.y)
+	var b: Vector3 = cuore.global_position
+	corda.position = (o + b) * 0.5
+	corda.look_at_from_position(corda.position, b, Vector3.UP)
+	corda.scale = Vector3(1.6, 1.6, o.distance_to(b))
+	corda_t = 0.4
+	colpi_fin += 1
+	scoperto = 0.0
+	prossimo = 1.9
+	colpito_t = 1.6
+	main.snd("slam")
+	main.shake(9.0)
+	main.player.inv = maxf(float(main.player.inv), 0.6)
+	if colpi_fin >= COLPI_FINALE:
+		_via_lava()
+		_prima_persona()
+		_crolla()
+		return
+	main.say("CUORE COLPITO  %d / %d" % [colpi_fin, COLPI_FINALE])
+
+
+## la lava sale sul pavimento dai lati e da sud, col bordo mosso; alla morte si ritira
+func _marea(dt: float) -> void:
+	if luce_cuore != null:
+		luce_cuore.visible = stato == "finale" and scoperto > 0.0
+		if luce_cuore.visible:
+			luce_cuore.global_position = _bocca_pos() + Vector3(0, 0.2, 0.5)
+			luce_cuore.light_energy = 4.0 + 1.5 * sin(t * 12.0)
+	if not stato in ["finale", "muore", "fine"]:
+		return
+	var via := stato != "finale"
+	var meta: Vector2 = Vector2(10.6, 61.6) if via else ASCIUTTO[mini(colpi_fin, ASCIUTTO.size() - 1)]
+	asciutto = asciutto.move_toward(meta, dt * (2.2 if via else 0.55))
+	if marea == null:
+		marea = MeshInstance3D.new()
+		marea.material_override = ForgeColpo.materiale_lava()
+		marea.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+		f.vista.add_child(marea)
+	if asciutto.distance_to(_marea_era) > 0.03:
+		_marea_era = asciutto
+		marea.mesh = _marea_malla()
+	if via or f.indietro or main.state != "play":
+		return
+	_bagno_t = maxf(0.0, _bagno_t - dt)
+	if _nella_marea(main.player.position / 16.0, 0.3) and _bagno_t <= 0.0 and float(main.player.inv) <= 0.0:
+		_bagno_t = BAGNO
+		var p: Vector2 = main.player.position / 16.0
+		main.burst(main.player.position, Color(1.0, 0.45, 0.12), 10, 50.0, 0.5)
+		main.player.hurt(main.player.max_hp * QUOTA_BAGNO, (Vector2(nodo.position.x, 55.0) - p).normalized())
+
+
+## quanto si sposta il bordo lungo la riva, in celle: onde larghe, mai a gradini
+static func _riva(s: float) -> float:
+	return 0.32 * sin(s * 0.9) + 0.18 * sin(s * 2.1 + 1.3) + 0.08 * sin(s * 4.7 + 0.4)
+
+
+func _nella_marea(p: Vector2, dentro := 0.0) -> bool:
+	var cx := nodo.position.x
+	return p.x < cx - asciutto.x + _riva(p.y) - dentro or p.x > cx + asciutto.x + _riva(p.y + 9.0) + dentro or p.y > asciutto.y + _riva(p.x) + dentro
+
+
+func _marea_malla() -> ArrayMesh:
+	var st := SurfaceTool.new()
+	st.begin(Mesh.PRIMITIVE_TRIANGLES)
+	var cx := nodo.position.x
+	var y := 0.07
+	var fuori := STANZA.end
+	var quadro := func(a: Vector3, b: Vector3, c: Vector3, d: Vector3) -> void:
+		for q: Vector3 in [a, b, c, a, c, d]:
+			st.set_normal(Vector3.UP)
+			st.add_vertex(q)
+	var passi := 40
+	for lato in 2:
+		for i in passi:      # fitta quanto basta perche' segua la curvatura del mondo e la riva resti morbida
+			var za := lerpf(STANZA.position.y, fuori.y, float(i) / passi)
+			var zb := lerpf(STANZA.position.y, fuori.y, float(i + 1) / passi)
+			for k in 8:
+				var x := func(z: float, kk: int) -> float:
+					if lato == 0:
+						return lerpf(STANZA.position.x, maxf(STANZA.position.x, cx - asciutto.x + _riva(z)), kk / 8.0)
+					return lerpf(minf(fuori.x, cx + asciutto.x + _riva(z + 9.0)), fuori.x, kk / 8.0)
+				quadro.call(Vector3(x.call(za, k), y, za), Vector3(x.call(za, k + 1), y, za), Vector3(x.call(zb, k + 1), y, zb), Vector3(x.call(zb, k), y, zb))
+	for i in 60:
+		var xa := lerpf(STANZA.position.x, fuori.x, i / 60.0)
+		var xb := lerpf(STANZA.position.x, fuori.x, (i + 1) / 60.0)
+		for k in 5:
+			var z := func(xx: float, kk: int) -> float:
+				return lerpf(minf(fuori.y, asciutto.y + _riva(xx)), fuori.y, kk / 5.0)
+			quadro.call(Vector3(xa, y + 0.006, z.call(xa, k)), Vector3(xb, y + 0.006, z.call(xb, k)), Vector3(xb, y + 0.006, z.call(xb, k + 1)), Vector3(xa, y + 0.006, z.call(xa, k + 1)))
+	return st.commit()
 
 
 func _muore(dt: float) -> void:
@@ -603,6 +1067,28 @@ func _fine() -> void:
 	if main.guardians >= 3:
 		main.say("I TRE SIGILLI SI SPEZZANO: LA CRIPTA E' APERTA")
 	main.save_game()
+
+
+## Kilgore e' caduto: il tempo torna a quando il Debito e' uscito dalla colata (main.game_over); vero se ci ha pensato lui
+static func ricomincia(m) -> bool:
+	var fo = ForgeColpo.istanza
+	if fo == null or not is_instance_valid(fo) or m.area != ForgeColpo.AREA or fo.fase != "debito" or fo.deb == null:
+		return false
+	var dal_finale: bool = fo.deb.stato == "finale"
+	fo._esci_fpv()
+	fo.deb.pulisci()
+	fo.indietro = false
+	var pl = m.player
+	pl.hp = pl.max_hp
+	pl.st = pl.max_st
+	pl.flasks = pl.max_flasks
+	pl.inv = 2.0
+	pl.kb = Vector2.ZERO
+	fo.deb = load("res://scripts/forge_debito.gd").new(fo)
+	fo.deb.start(dal_finale)
+	if not dal_finale:
+		m.say("IL TEMPO TORNA INDIETRO: SHAI-HULUD RISALE DALLA COLATA")
+	return true
 
 
 ## il muro dietro la colata si sbriciola: scosse, calcinacci, poi affonda e sparisce

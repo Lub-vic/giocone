@@ -66,6 +66,7 @@ static func play(m) -> BufereCine:
 	m.state = "fade"
 	m.hud.visible = false
 	sk.curve = 0.0
+	W3DWeather.gira(m, "storm")      # ora e meteo della scena, uguali per tutti
 	sk.vp.add_child(c)
 	return c
 
@@ -77,7 +78,7 @@ func _enter_tree() -> void:
 
 func _ready() -> void:
 	if has_node("Schermo/Grido"):      # il grido delle tre, col carattere del gioco
-		($Schermo/Grido as Label).add_theme_font_override("font", Game.font())
+		Sottotitolo.veste($Schermo/Grido as Label)
 	# le figure seguono solo la regia, non le loro mosse di riposo
 	for ap: AnimationPlayer in find_children("Mosse", "AnimationPlayer", true, false):
 		ap.autoplay = ""
@@ -218,6 +219,7 @@ func _chiudi() -> void:
 		sk.env.fog_sky_affect = W3DWeather.SKY_FOG
 		sk.env.background_energy_multiplier = 1.0
 	gm.player.position = _prima["pos"]
+	W3DWeather.gira_fine(gm)
 	sk.curve = _prima["curve"]
 	sk.cam.make_current()
 	gm.hud.visible = _prima["hud"]

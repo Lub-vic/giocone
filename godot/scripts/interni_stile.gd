@@ -8,8 +8,8 @@ extends RefCounted
 ##   look_muro       loculi navata basalto radici roccia ghiaccio crollo nero vetro intonaco tronchi tavole mattoni secco
 ##   look_manto      acqua melma neve foglie cenere muschio polvere (o vuoto)
 ##   look_muri       (facoltativo) un muro per stanza, come look_pavimenti; look_tinte_muri e look_tinte_pavimenti = un colore
-##                   per stanza; look_finestre = le stanze con le finestre sulla notte (muro malora); look_guide = tappeti lunghi
-##                   (Rect2i in celle). Li usa Castel Malora (scenes/aree/castello.tscn); pavimenti in piu': scacchi parquet moquette
+##                   per stanza
+##   look_malora     (solo Castel Malora) pavimenti, muri e lumi li fa CastelloStile
 ##   look_torcia     fiaccola cera cristallo fungo gas lanterna candelabro globo
 ##   look_colore_pavimento, look_colore_muri, look_colore_accento   le tinte
 ##   look_sostituti  {oggetto del gioco: arredo del kit}: la lampada delle caverne e' un fungo, quella del ghiaccio un cristallo
@@ -21,7 +21,7 @@ const FERRO := Color(0.12, 0.115, 0.12)
 const LEGNO := Color(0.25, 0.17, 0.11)
 const OSSO := Color(0.6, 0.56, 0.46)
 const MATERIALI := {"tombali": 6, "marmo": 6, "basalto": 6, "terra": 6, "roccia": 6, "ghiaccio": 7, "conci": 6, "nero": 6,
-	"piastrelle": 7, "assi": 3, "cotto": 6, "pietra": 6, "scacchi": 7, "parquet": 3, "moquette": 0}
+	"piastrelle": 7, "assi": 3, "cotto": 6, "pietra": 6}
 
 ## manto: [colore a, colore b, bordo, soglia, scala, ai_muri, opaco, grana, moto, vene, luce, lucido]
 const MANTI := {
@@ -64,6 +64,8 @@ static func costruisci(look: Dictionary, celle: Dictionary, stanza: Callable, fb
 	for b: W3DBuilder in [fb, wb, ob]:
 		b.sat = 1.08
 		b.con = 1.05
+	if look.has("malora"):      # Castel Malora ha pavimenti e muri tutti suoi
+		return CastelloStile.costruisci(look, celle, stanza, look["_stanze"], fb, wb, ob)
 	var base := str(look["pavimento"])
 	var tipi: Array = look.get("pavimenti", [])
 	var gruppi := {}
@@ -100,15 +102,6 @@ static func costruisci(look: Dictionary, celle: Dictionary, stanza: Callable, fb
 	else:
 		_muri(str(look.get("muro", "secco")), celle, look, wb, ob, luci, stanza)
 	fb.mat = 0
-	for g: Rect2i in look.get("guide", []):      # tappeti lunghi, col bordo
-		var ac: Color = look.get("colore_accento", Color(0.6, 0.45, 0.2))
-		_q(fb, g.position.x + 0.06, g.position.y + 0.06, g.end.x - 0.06, g.end.y - 0.06, 0.037, k(ac, 0.7))
-		_q(fb, g.position.x + 0.16, g.position.y + 0.16, g.end.x - 0.16, g.end.y - 0.16, 0.041, Color(0.2, 0.025, 0.035))
-		var lungo := g.size.y > g.size.x
-		for i in range(maxi(g.size.x, g.size.y)):
-			var cx := g.position.x + (g.size.x * 0.5 if lungo else i + 0.5)
-			var cz := g.position.y + (i + 0.5 if lungo else g.size.y * 0.5)
-			fb.box(Transform3D(Basis(Vector3.UP, PI * 0.25), Vector3(cx, 0.04, cz)), Vector3(0.3, 0.012, 0.3), Color(0.32, 0.06, 0.06), 0.05)
 	wb.mat = 0
 	ob.mat = 0
 	return {"manto": manto(str(look.get("manto", "")), celle, look, stese), "luci": luci}
@@ -204,31 +197,6 @@ static func _pavimento(tp: String, celle: Dictionary, col: Color, look: Dictiona
 					_q(fb, x, c.y, x + 0.5, c.y + 0.5, 0.026, k(col, 0.3))
 		"cotto":
 			_lastre(fb, celle, 0.66, 0.33, 0.5, 0.02, col, 0.3)
-		"scacchi":      # marmo a scacchi: due toni vicini, cosi' i corpi si leggono
-			for c: Vector2i in celle:
-				_q(fb, c.x, c.y, c.x + 1, c.y + 1, 0.0, k(col, 0.4))
-				var chiaro := posmod(c.x + c.y, 2) == 0
-				_q(fb, c.x + 0.015, c.y + 0.015, c.x + 0.985, c.y + 0.985, 0.016, k(col, (1.22 if chiaro else 0.66) * (0.9 + 0.2 * nz(c.x * 0.35, c.y * 0.35, 5))))
-			_fratture(fb, celle, k(col, 0.35), 0.03)
-		"parquet":      # doghe corte a correre, a riquadri alternati
-			for c: Vector2i in celle:
-				_q(fb, c.x, c.y, c.x + 1, c.y + 1, 0.0, k(col, 0.45))
-				var dritto := posmod(c.x + c.y, 2) == 0
-				for i in 4:
-					var tn := k(col, 0.85 + 0.3 * h(c.x * 4 + i, c.y, 3))
-					if dritto:
-						_q(fb, c.x + 0.01, c.y + i * 0.25 + 0.01, c.x + 0.99, c.y + i * 0.25 + 0.24, 0.016, tn)
-					else:
-						_q(fb, c.x + i * 0.25 + 0.01, c.y + 0.01, c.x + i * 0.25 + 0.24, c.y + 0.99, 0.016, tn)
-		"moquette":     # tessuto con un disegno piccolo e rado
-			_morbido(fb, celle, k(col, 0.92), k(col, 1.1), 0.3, 0.02)
-			for c: Vector2i in celle:
-				if posmod(c.x, 2) == posmod(c.y, 2):
-					var m := Vector2(c.x + 0.5, c.y + 0.5)
-					for q in 4:
-						var a := TAU * q / 4.0
-						var v := m + Vector2.from_angle(a) * 0.2
-						fb.quad(Vector3(v.x - 0.07, 0.034, v.y), Vector3(v.x, 0.034, v.y - 0.07), Vector3(v.x + 0.07, 0.034, v.y), Vector3(v.x, 0.034, v.y + 0.07), k(col, 1.5))
 		_:              # assi
 			_lastre(fb, celle, 3.4, 0.34, 0.37, 0.016, col, 0.35)
 
@@ -375,7 +343,6 @@ static func _muri(tp: String, celle: Dictionary, look: Dictionary, wb: W3DBuilde
 	var col: Color = look.get("colore_muri", Color(0.24, 0.23, 0.23))
 	var muri: Array = look.get("muri", [])
 	var tinte: Array = look.get("tinte_muri", [])
-	var finestre: Array = look.get("finestre", [])
 	var acc: Color = look.get("colore_accento", Color(0.6, 0.45, 0.2))
 	var muro := {}
 	for c: Vector2i in celle:
@@ -394,7 +361,7 @@ static func _muri(tp: String, celle: Dictionary, look: Dictionary, wb: W3DBuilde
 			continue
 		var ri := int(stanza.call(c + (facce[0][2] as Vector2i)))      # la faccia verso sud comanda: e' quella che si vede
 		var tm := str(muri[ri]) if ri >= 0 and ri < muri.size() else tp
-		_cella(tm + ("_finestre" if tm == "malora" and finestre.has(ri) else ""), c, facce, muro, tinte[ri] if ri >= 0 and ri < tinte.size() else col, acc, wb, ob, luci)
+		_cella(tm, c, facce, muro, tinte[ri] if ri >= 0 and ri < tinte.size() else col, acc, wb, ob, luci)
 
 
 static func _bx(b: W3DBuilder, t: Transform3D, p: Vector3, s: Vector3, col: Color, j := 0.06) -> void:
@@ -564,41 +531,6 @@ static func _cella(tp: String, c: Vector2i, facce: Array, muro: Dictionary, col:
 				_bx(ob, t, Vector3(0, 1.93, 0.0), Vector3(1.0, 0.06, 0.08), FERRO)
 				if posmod(i, 5) == 0:
 					luci.append([t * Vector3(0, 1.9, 0.8), 0.5, Color(0.62, 0.85, 0.88)])
-		"malora", "malora_finestre":      # boiserie scura, sopra la stoffa a righe; lesene, cornice d'oro, finestre sulla notte ferma
-			var legno := Color(0.15, 0.075, 0.05)
-			wb.mat = 0
-			_bx(wb, o, Vector3(0, 1.5, 0), Vector3(1, 3.0, 1), tono, 0.03)
-			_bx(wb, o, Vector3(0, 3.05, 0), Vector3(1.02, 0.12, 1.02), k(legno, 0.55), 0.05)
-			for f: Array in facce:
-				var t: Transform3D = f[0]
-				var i := int(f[1])
-				wb.mat = 3
-				_bx(wb, t, Vector3(0, 0.55, 0.03), Vector3(1.0, 1.1, 0.08), legno, 0.06)
-				_bx(wb, t, Vector3(0, 0.1, 0.07), Vector3(1.0, 0.2, 0.1), k(legno, 0.7), 0.06)
-				_bx(wb, t, Vector3(0, 1.13, 0.07), Vector3(1.0, 0.09, 0.14), k(legno, 1.6), 0.06)
-				_bx(wb, t, Vector3(0, 0.62, 0.075), Vector3(0.74, 0.62, 0.03), k(legno, 1.3), 0.06)
-				wb.mat = 0
-				if tp == "malora_finestre" and (f[2] as Vector2i) == Vector2i(0, 1) and posmod(i, 5) == 2:
-					_bx(ob, t, Vector3(0, 1.98, 0.02), Vector3(0.84, 1.5, 0.05), Color(0.2, 0.33, 0.55, 0.62), 0.0)
-					for q in 3:
-						_bx(ob, t, Vector3((q - 1) * 0.42, 1.98, 0.06), Vector3(0.06, 1.56, 0.06), FERRO)
-					for q in 4:
-						_bx(ob, t, Vector3(0, 1.24 + q * 0.5, 0.06), Vector3(0.9, 0.05, 0.06), FERRO)
-					for s in [-1.0, 1.0]:
-						_bx(ob, t, Vector3(s * 0.56, 1.9, 0.14), Vector3(0.24, 1.9, 0.12), Color(0.22, 0.03, 0.045), 0.12)
-					luci.append([t * Vector3(0, 1.7, 1.1), 1.0, Color(0.42, 0.6, 1.0)])
-				else:
-					for q in 4:      # la stoffa: righe appena piu' chiare, e un fiore ogni tanto
-						if q % 2 == 0:
-							_bx(ob, t, Vector3(-0.375 + q * 0.25, 2.0, 0.008), Vector3(0.24, 1.66, 0.012), k(tono, 1.24), 0.0)
-						_bx(ob, t * Transform3D(Basis(Vector3.BACK, PI * 0.25), Vector3(-0.375 + q * 0.25, 1.5 + 0.42 * (q % 2), 0.018)), Vector3.ZERO, Vector3(0.09, 0.09, 0.01), k(acc, 0.6), 0.0)
-						_bx(ob, t * Transform3D(Basis(Vector3.BACK, PI * 0.25), Vector3(-0.375 + q * 0.25, 2.34 + 0.3 * (q % 2), 0.018)), Vector3.ZERO, Vector3(0.09, 0.09, 0.01), k(acc, 0.6), 0.0)
-				if posmod(i, 5) == 0:
-					wb.mat = 3
-					_bx(wb, t, Vector3(0, 1.5, 0.1), Vector3(0.34, 2.9, 0.2), k(legno, 1.35), 0.05)
-					wb.mat = 0
-				_bx(ob, t, Vector3(0, 2.86, 0.09), Vector3(1.0, 0.13, 0.18), k(legno, 1.5), 0.05)
-				_bx(ob, t, Vector3(0, 2.77, 0.1), Vector3(1.0, 0.035, 0.16), k(acc, 0.9), 0.03)
 		"intonaco":     # telaio di travi e intonaco scrostato
 			wb.mat = 2
 			_bx(wb, o, Vector3(0, 1.3, 0), Vector3(1, 2.6, 1), tono, 0.04)
@@ -693,6 +625,8 @@ static func torcia(tp: String, ob: W3DBuilder, p: Vector2, acc: Color) -> void:
 			ob.box(Transform3D(Basis.IDENTITY, b + Vector3(0, 1.72, 0.25)), Vector3(0.2, 0.28, 0.2), Color(1.0, 0.72, 0.34, 0.3), 0.0)
 			for y in [1.55, 1.9]:
 				ob.box(Transform3D(Basis.IDENTITY, b + Vector3(0, y, 0.25)), Vector3(0.28, 0.06, 0.28), FERRO)
+		"gas_malora":
+			CastelloStile.lume(ob, p)
 		"candelabro":
 			ob.cyl(Transform3D(Basis.IDENTITY, b + Vector3(0, 0.9, 0)), 0.05, 0.05, 0.8, 6, acc)
 			for i in 5:

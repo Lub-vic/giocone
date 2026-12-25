@@ -180,5 +180,5 @@ func _chiudi() -> void:
 			(e as Node2D).visible = true
 	gm.state = "play"
 	queue_free()
-	if fine.is_valid():
+	if fine.is_valid() and is_instance_valid(fine.get_object()):      # la Cosa puo' non esserci piu' (si e' cambiata area)
 		fine.call()

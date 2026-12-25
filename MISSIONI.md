@@ -277,7 +277,12 @@ una finestra accesa e la missione entra nel diario; si entra dalla porta del mas
 Ottavia, malata. Finche' l'ora e' ferma nel castello nessuno muore, e nessuno guarisce, dorme o esce. Ottavia pero' era
 morta dieci minuti prima: lo sa solo Fedele, il maggiordomo, che non ha mai trovato il modo di dirlo al padre.
 
-**Percorso.** 17 stanze su tre piani (piano terra, piano nobile, sotterranei). Servono le due lancette e la chiave di carica.
+**Pianta.** 28 ambienti su tre piani con la stessa impronta: il pianerottolo e' sopra l'atrio, la cripta sotto la cappella, le
+torri una sopra l'altra. Corridoi della servitu', di levante, delle camere e delle finestre, un cunicolo nei sotterranei. Tre
+scorciatoie si aprono solo dal capo opposto (due scale a chiocciola e la scala cripta-cappella). Il tasto M mostra la pianta
+disegnata, un foglio per piano: si riempie esplorando, con le porte chiuse in rosso.
+
+**Percorso.** Tre piani (piano terra, piano nobile, sotterranei). Servono le due lancette e la chiave di carica.
 1. Stanza della governante (sicura: Fedele non entra, c'e' il braciere) → sala da pranzo: la lancetta dei minuti taglia la
    torta, e a prenderla gli invitati si alzano.
 2. Galleria: salutare i ritratti nell'ordine del quaderno (annegato, bruciato, sposa, cane) → biblioteca.
@@ -290,6 +295,14 @@ morta dieci minuti prima: lo sa solo Fedele, il maggiordomo, che non ha mai trov
 **Regole.** Chi cade si rialza dopo 45 secondi, finche' l'orologio e' fermo. Dieci documenti raccontano la storia. Chi muore
 nello scontro rientra dalla porta della torre e lo ricomincia.
 
+**Legame con la trama.** Facoltativa. Nell'Atto III l'anziano ne parla; nello studio un documento con la scrittura di Kilgore; il
+premio e' il minuto di Ottavia (`minuto_ottavia.gd`, prova `--parte=minuto`). Il resto in STORIA.md, 25/12.
+
+**Aspetto.** Una casa gotico vittoriana in lutto: orologi fermi, specchi coperti di crespo, bambole, fotografie dei morti.
+Pavimenti, muri e circa 70 tipi di arredo sono solo di questo castello (`castello_stile.gd`, `castello_pezzi.gd`). Quando
+Kilgore da' le spalle le bambole si girano e la sedia a rotelle cambia posto; alle finestre compare una sagoma che svanisce
+avvicinandosi.
+
 **File.** `scenes/aree/castello.tscn` (stanze, arredi, porte e punti: si modifica in Godot), `castello.gd`,
 `castello_ingresso.gd`. `castello_costruisci.gd -- rifai` riscrive la scena da capo: non usarlo se e' stata modificata a mano.
-Menu debug: MISSIONI SECONDARIE. Prova: `--startd0 --maloratest --parte=percorso|fedele|finale|ingresso|morte|ricarica [--foto]`.
+Menu debug: MISSIONI SECONDARIE. Prova: `--startd0 --maloratest --parte=percorso|fedele|finale|ingresso|morte|ricarica|stanze [--foto]`.

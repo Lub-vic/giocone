@@ -35,6 +35,8 @@ static func play(m, done: Callable) -> Node3D:
 	m.set_weather("")
 	m.weather_t = 9999.0
 	sk.curve = 0.0
+	if sk.weather3d != null:
+		sk.weather3d.subito()      # la pioggia di prima non resta nei primi secondi
 	sk.vp.add_child(c)
 	return c
 

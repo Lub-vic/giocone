@@ -12,7 +12,7 @@ const CAR_BRAKE := 34.0
 const CAR_STEER := 3.0          # radianti al secondo a piena sterzata
 const CAR_COAST := 10.0         # rallentamento a pedali lasciati
 const CAR_VIEW := 38.0
-const CAR_MODEL := "auto1"      # la berlina anni '80 del villaggio (blu)
+const CAR_MODEL := "auto_argento"      # l'auto di Kilgore, la stessa della storia
 const CRUSH := ["fence", "barrel", "crate", "hay", "tree", "lamp", "sign", "bush", "bench", "cart", "woodpile",
 	"log", "scarecrow", "field", "veg", "reed_clump", "pine", "oak", "cypress", "charred_tree", "mangrove", "snow_pine", "willow"]
 const CRUSH_SPEED := 5.0        # sotto questa velocita' si resta bloccati
@@ -70,6 +70,9 @@ func _free_car(p: Vector2, angle: float) -> bool:
 func _build_models() -> void:
 	super()
 	ship.mesh = sk.era80._mesh(CAR_MODEL)
+	var mat := ship.material_override as ShaderMaterial      # quello dell'ufo e' molto piu' chiaro del mondo: l'acciaio diventava bianco
+	mat.set_shader_parameter("boost", 0.4)
+	mat.set_shader_parameter("floor_min", 0.4)
 	ship.scale = Vector3.ONE
 	shadow.visible = false
 

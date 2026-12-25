@@ -436,7 +436,8 @@ func _rebuild_static() -> void:
 			var r4: Rect2i = gm.rooms[ri4]
 			var rc: Vector2 = Vector2(r4.position) + Vector2(r4.size) * 0.5
 			if not bool(gm.area_look.get("prigione", false)):
-					room_lamps.append([rc, gm.area_look.get("luce_stanze", _tema_luce(int(room_theme.get(ri4, 4))))])
+					var tinte_luce: Array = gm.area_look.get("luci_stanze", [])      # facoltativo: una luce d'ambiente per stanza
+					room_lamps.append([rc, tinte_luce[ri4] if ri4 < tinte_luce.size() else gm.area_look.get("luce_stanze", _tema_luce(int(room_theme.get(ri4, 4))))])
 	_extras(fb, ob, wb, mw, mh)
 	decor_lights.clear()
 	_reg_props()
@@ -752,6 +753,8 @@ func _stile_interno(fb: W3DBuilder, wb: W3DBuilder, ob: W3DBuilder, mw: int, mh:
 		for x in mw:
 			if gm.is_floor(Vector2i(x, y)):
 				celle[Vector2i(x, y)] = true
+	if gm.area_look.has("malora"):
+		gm.area_look["_stanze"] = gm.rooms
 	var d := InterniStile.costruisci(gm.area_look, celle, func(c: Vector2i) -> int: return int(gm.room_of[gm.idx(c)]), fb, wb, ob)
 	if d["manto"] != null:
 		static_root.add_child(d["manto"])
@@ -4890,6 +4893,12 @@ func night_contour(k: float) -> void:
 ## prendendo il contrasto piu' forte e la luce piu' bassa fra le due.
 var foto_own := Vector2(1.0, 1.0)
 var _foto_ult := Vector2(-1.0, -1.0)
+var foto_fissa := Vector2.ZERO      # la fotografia di una scena che non vuole il contrasto del mondo cupo (il rituale); zero = nessuna
+
+
+func photo_fissa(contrast := 0.0, light := 0.0) -> void:
+	foto_fissa = Vector2(contrast, light)
+	foto_mostra()
 
 
 func photo(contrast: float, light: float) -> void:
@@ -4902,6 +4911,8 @@ func foto_mostra() -> void:
 		return
 	var cu: Array = W3DWeather.CUPO[W3DWeather.livello()]
 	var v := Vector2(maxf(foto_own.x, float(cu[2])), minf(foto_own.y, float(cu[3])))
+	if foto_fissa != Vector2.ZERO:
+		v = foto_fissa
 	if v == _foto_ult:
 		return
 	_foto_ult = v
@@ -7031,7 +7042,7 @@ func _process_inner(dt: float) -> void:
 	_mp("fade_a", fade_a)
 	_mp("fade_b", fade_a + 18.0)
 	RenderingServer.global_shader_parameter_set("w3d_curve", Vector3(curva, fade_a, fade_a + 18.0))
-	RenderingServer.global_shader_parameter_set("disegno_scena", 1.0 if (gm.state == "cine" or gm.state == "fade") and not (cine != null and cine.active and cine.id == "rituale") else 0.0)      # cutscene: figure con le luci e la grana del mondo (il rituale tiene la sua luce di luna)
+	RenderingServer.global_shader_parameter_set("disegno_scena", 1.0 if gm.state == "cine" or gm.state == "fade" or (cine != null and cine.active) else 0.0)      # cutscene: figure con le luci e la grana del mondo
 	_mp("floor_min", (0.04 if world_on or str(gm.area) == CosaBoss.AREA else 0.34) if (not fwd or world_on) else 0.0)
 	mat_chr.set_shader_parameter("gamma_in", 2.0)
 	mat_chr.set_shader_parameter("boost", 1.8)

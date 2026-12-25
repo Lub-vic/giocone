@@ -284,18 +284,9 @@ func _costruisci_mirino() -> void:
 	_mirino.add_child(_rosso)
 	# i comandi, finche' non si e' mirato e sparato
 	_aiuto = Label.new()
-	_aiuto.add_theme_font_override("font", Game.font())
-	_aiuto.add_theme_font_size_override("font_size", 16)
-	_aiuto.add_theme_color_override("font_color", Color(0.92, 0.9, 0.82))
-	_aiuto.add_theme_color_override("font_outline_color", Color(0, 0, 0, 0.8))
-	_aiuto.add_theme_constant_override("outline_size", 4)
-	_aiuto.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
-	_aiuto.anchor_left = 0.0
-	_aiuto.anchor_right = 1.0
-	_aiuto.anchor_top = 0.88
-	_aiuto.anchor_bottom = 0.95
 	_aiuto.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	_mirino.add_child(_aiuto)
+	Sottotitolo.veste(_aiuto, false)
 	# l'arma vera del giocatore in mano, in basso a destra
 	_pistola = Node3D.new()
 	_pistola.name = "ArmaInMano"

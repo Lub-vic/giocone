@@ -25,6 +25,16 @@
   qualcuno ha visto») ora che i messaggi non ci sono; chi detta le parole giuste a Kurt nell'Atto V (Gigowatt?); come si
   spezza la Loggia in puntate.
 
+## Deciso il 25/12/2026 — Castel Malora agganciato alla trama (resta facoltativo)
+- **Il perché:** il barone Ansaldo ha avuto la risposta alla domanda di Kurt («Allora si può non morire?») e si vede quanto è costata.
+- **[c'è] L'invito:** nell'Atto III, dopo i tre sigilli, l'anziano ne parla da sé. Chi ci è già stato non se lo sente dire.
+- **[c'è] L'indizio:** nello studio, la «Memoria del barone»: un viaggiatore col cappuccio gli ha insegnato a fermare l'ora («Pagherà
+  qualcun altro»). La scrittura è quella di Kilgore: è il Signore. Nessuno lo spiega.
+- **[c'è] Il minuto di Ottavia** (`minuto_ottavia.gd`): una volta sola, quando Kilgore cadrebbe, si sceglie. Fermare l'ora lo lascia in
+  piedi ma aggiunge quattro morti al debito; lasciarla andare lo fa cadere come sempre, e il minuto resta.
+- **[da fare, con i tre finali]** Minuto intatto: prima del Signore appare Ottavia («Adesso è domani») e parte del debito si cancella.
+  Minuto speso (`minuto_usato`): nella cripta c'è una poltrona con la vestaglia rossa del barone. Missione non fatta: niente cambia.
+
 ## Deciso il 29/11/2026 (vale più di quanto scritto sotto, dove non coincide)
 La mappa completa, con i diagrammi dei paradossi, è in `TRAMA_diagramma.html`.
 

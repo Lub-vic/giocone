@@ -85,6 +85,7 @@ func _ready() -> void:
 	scritta = Label.new()
 	scritta.position = Vector2(14, 10)
 	cl.add_child(scritta)
+	Sottotitolo.veste(scritta, false).alto = true
 	_daccapo()
 	if OS.get_cmdline_user_args().has("--foglio"):
 		set_process(false)

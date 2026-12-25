@@ -48,6 +48,7 @@ static func step(m, _dt: float) -> void:
 	var p := posto(m)
 	if p == Vector2.INF:
 		return
+	_manda(m)
 	var d: float = m.player.position.distance_to(p)
 	if d > VEDE:
 		_via()
@@ -63,6 +64,20 @@ static func step(m, _dt: float) -> void:
 		m.say("NEL MASTIO DEL CASTELLO IN ROVINA C'E' UNA FINESTRA ACCESA")
 		Journal.note(m, "CASTEL MALORA", "UN RUDERE SENZA TETTO, E DENTRO IL MASTIO UNA FINESTRA ACCESA. A VESPRA DICONO CHE LA FESTA DEL BARONE NON E' MAI FINITA.")
 	_mostra(m, p)
+
+
+## Atto III: dopo i tre sigilli l'anziano ne parla da se' (facoltativa: chi c'e' gia' stato non se lo sente dire)
+static func _manda(m) -> void:
+	if m.state != "play" or not Campaign.on(m) or Story.urgent(m) or m.persist.has("malora_mandato") or CastelMalora.fatto(m, "fine"):
+		return
+	var tappe: Array = Campaign.list()
+	var i := Campaign.index(m)
+	if i <= tappe.find(Campaign.find("a3_anziano")) or i > tappe.find(Campaign.find("a3_sanatorio")):
+		return
+	m.persist["malora_mandato"] = true
+	CastelMalora.stato(m)["fatti"]["noto"] = true
+	Campaign._elder_comes(m)
+	StoryBeats.speak(m, "L'ANZIANO", "UN'ALTRA COSA, E POI TI LASCIO ANDARE. LO SPEZIALE CONTINUA A CHIEDERE SE SI PUO' NON MORIRE. A CASTEL MALORA UN BARONE HA FATTO LA STESSA DOMANDA, E QUALCUNO GLI HA RISPOSTO. NON SEI OBBLIGATO. MA SE CI VAI, GUARDA CHE COSA GLI E' COSTATO.")
 
 
 static func azione(m) -> String:

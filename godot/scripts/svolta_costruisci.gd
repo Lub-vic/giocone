@@ -138,7 +138,7 @@ func _run() -> void:
 	fabbrica.free()
 	for lato: float in [-1.0, 1.0]:
 		var faro := _gruppo("Fanale%d" % int(lato + 2), carro)
-		faro.position = Vector3(lato * 0.55, 0.62, -1.65)
+		faro.position = Vector3(lato * 0.45, 0.63, -1.765)
 		var vetro := MeshInstance3D.new()
 		var scatola := BoxMesh.new()
 		scatola.size = Vector3(0.28, 0.11, 0.05)

@@ -88,13 +88,16 @@ static func start(m, on_done: Callable) -> bool:
 
 # ------------------------------------------------------------------ Kilgore a cubi, con i gesti del rituale
 const KILGORE_LUCE := 1.8
+const MOON_E := 1.4             # la luna sulle pietre: a 3.0 le bruciava e sembravano lucide
+const CONTRASTO := 1.12         # il contrasto della collina, al posto di quello del mondo cupo (1.55), che qui schiariva le pietre in luce
+const ESPOSIZIONE := 0.95
 const OGGETTI_CHIARI := 1.25    # quanto sono chiari: la luna li deve staccare dal buio come il dolmen
 const PIETRE_DIPINTE := ["Lapidi", "Obelischi"]
 const LEGNO_PIENO := ["Albero", "Sterpi"]
 const LEGNO_CHIARO := 2.6
 const OGGETTI_LUCE := 1.0       # luminosita' minima di lapidi, obelischi e alberi del mondo sulla collina
 const LIBRO_DISEGNATO := "res://scenes/personaggi/libro_rituale.tscn"
-const KILGORE_TONO := 0.8      # a colori pieni sarebbe troppo chiaro di notte: una via di mezzo
+const KILGORE_TONO := 1.6      # con le luci e la grana del mondo la veste scura diventava una macchia nera: tinte schiarite
 const KILGORE_PIATTO := true    # a colori pieni come nei ritratti: con le luci deboli della collina era tutto nero      # quanto e' piu' chiaro il Kilgore disegnato nel rituale (1 = come nel mondo)
 
 
@@ -257,6 +260,7 @@ func setup(c) -> bool:
 	base = Vector3(at.x, HEIGHT, at.y)
 	shuffle.randomize()
 	sk.night_contour(1.0)
+	sk.photo_fissa(CONTRASTO, ESPOSIZIONE)
 	root = Node3D.new()
 	root.name = "Rituale"
 	sk.vp.add_child(root)
@@ -291,14 +295,9 @@ func overlay(layer: CanvasLayer) -> void:
 	layer.add_child(ink)
 	layer.move_child(ink, 0)      # sotto sottotitoli e parole
 	subtitle = Label.new()
-	subtitle.set_anchors_preset(Control.PRESET_FULL_RECT)
 	subtitle.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	subtitle.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
-	subtitle.vertical_alignment = VERTICAL_ALIGNMENT_BOTTOM
-	subtitle.add_theme_font_override("font", Game.font())
-	subtitle.add_theme_color_override("font_color", Color(0.96, 0.95, 0.88))
-	subtitle.add_theme_color_override("font_outline_color", Color.BLACK)
 	layer.add_child(subtitle)
+	Sottotitolo.veste(subtitle)
 	panel = Control.new()
 	panel.set_anchors_preset(Control.PRESET_FULL_RECT)
 	panel.mouse_filter = Control.MOUSE_FILTER_IGNORE
@@ -659,7 +658,10 @@ func _disegno_locale(fig: Node) -> void:
 		m1.set_shader_parameter("fade_b", 100001.0)
 		m1.set_shader_parameter("floor_min", 1.0)
 		m1.set_shader_parameter("hero_glow", 0.0)
-		m1.set_shader_parameter("lamp_cap", 0.5)
+		m1.set_shader_parameter("lamp_cap", 0.9)
+		m1.set_shader_parameter("dramma", 1.0)
+		m1.set_shader_parameter("chiave", Vector3(-0.5, 0.45, 0.75))      # la luce che gli disegna le pieghe, da davanti e di lato
+		m1.set_shader_parameter("filo", Vector3(0.7, 1.0, 1.7))           # il filo freddo della luna alle spalle
 		m1.set_shader_parameter("lamps", spente)
 		(mi as MeshInstance3D).material_override = m1
 
@@ -891,6 +893,7 @@ func cleanup() -> void:
 		Input.mouse_mode = mouse_mode
 	super.cleanup()
 	sk.night_contour(0.0)
+	sk.photo_fissa()
 	rig = null
 	kil = null
 	skeletons.clear()
@@ -1166,10 +1169,19 @@ func _miss(timed_out: bool) -> void:
 # ------------------------------------------------------------------ cio' che si vede durante le parole
 func _text(text: String, y: float, size: int, col: Color) -> void:
 	var font := Game.font()
-	var localized := Loc.t(text)
+	var localized := Loc.t(text).to_upper()
+	size = _passo(size)
 	var w := panel.size.x
-	panel.draw_string_outline(font, Vector2(0, y), localized, HORIZONTAL_ALIGNMENT_CENTER, w, size, maxi(3, size / 4), Color(0, 0, 0, col.a))
-	panel.draw_string(font, Vector2(0, y), localized, HORIZONTAL_ALIGNMENT_CENTER, w, size, col)
+	var p := Vector2(roundf((w - font.get_string_size(localized, HORIZONTAL_ALIGNMENT_LEFT, -1, size).x) * 0.5), roundf(y))
+	var o := float(size / 9)
+	for d: Vector2 in [Vector2(1, 0), Vector2(-1, 0), Vector2(0, 1), Vector2(0, -1), Vector2(1, 1)]:      # il contorno dei dialoghi (Hud._txt)
+		panel.draw_string(font, p + d * o, localized, HORIZONTAL_ALIGNMENT_LEFT, -1, size, Color(Hud.OUTLINE.r, Hud.OUTLINE.g, Hud.OUTLINE.b, col.a))
+	panel.draw_string(font, p, localized, HORIZONTAL_ALIGNMENT_LEFT, -1, size, col)
+
+
+## il carattere e' a pixel, alto 9: solo multipli interi, se no le lettere si deformano
+static func _passo(size: int) -> int:
+	return maxi(9, int(roundf(size / 9.0)) * 9)
 
 
 func _draw_panel() -> void:
@@ -1231,8 +1243,8 @@ func _draw_panel() -> void:
 				panel.draw_rect(r, Color(0.14, 0.2, 0.34, 0.95) if on else Color(0.04, 0.06, 0.13, 0.9))
 				panel.draw_rect(r, gold if on else Color(0.35, 0.45, 0.65), false, maxf(1.0, h * 0.004))
 				var font := Game.font()
-				var fs := int(small * 1.35)
-				panel.draw_string(font, r.position + Vector2(bh * 0.28, bh * 0.68), str(i4 + 1), HORIZONTAL_ALIGNMENT_LEFT, -1, small, Color(0.6, 0.7, 0.9))
+				var fs := _passo(int(small * 1.35))
+				panel.draw_string(font, r.position + Vector2(bh * 0.28, bh * 0.68), str(i4 + 1), HORIZONTAL_ALIGNMENT_LEFT, -1, _passo(small), Color(0.6, 0.7, 0.9))
 				panel.draw_string(font, r.position + Vector2(0, bh * 0.69), str(options[i4]), HORIZONTAL_ALIGNMENT_CENTER, bw, fs, Color.WHITE if on else pale)
 			_text("1-6 O FRECCE E INVIO", h * 0.975, int(small * 0.75), Color(0.6, 0.68, 0.85))
 		"tosse":      # qui solo il colpo di tosse: la formula, storpiata, la pronuncia Kilgore subito dopo nella scena
@@ -1272,8 +1284,8 @@ func _omni_r(at: Vector3, col: Color, energy: float, reach: float, shadow: bool)
 ## luna fredda alta e radente da dietro, bagliore del portale, candela sul libro, lampo, un filo di luce su chi recita
 func _build_lights() -> void:
 	moon_light = DirectionalLight3D.new()
-	moon_light.light_color = Color(0.5, 0.62, 1.0)
-	moon_light.light_energy = 3.0
+	moon_light.light_color = Color(0.56, 0.66, 0.92)
+	moon_light.light_energy = MOON_E
 	moon_light.rotation_degrees = Vector3(-33, -45, 0)
 	moon_light.shadow_enabled = true
 	moon_light.shadow_bias = 0.01
@@ -1284,7 +1296,7 @@ func _build_lights() -> void:
 	portal_light = _omni_r(Vector3(0.6, 1.3, -2.4), Color(0.35, 0.7, 1.0), 0.0, 9.0, true)
 	book_light = _omni_r(Vector3(1.45, 1.7, 0.6), Color(1.0, 0.62, 0.3), 2.4, 9.0, true)
 	bolt_light = _omni_r(Vector3(-1.0, 9.0, -2.0), Color(0.8, 0.88, 1.0), 0.0, 24.0, true)
-	hero_fill = _omni_r(Vector3(-1.0, 2.2, 2.6), Color(0.6, 0.68, 0.95), 0.45, 6.0, false)
+	hero_fill = _omni_r(Vector3(-1.0, 2.2, 2.6), Color(0.6, 0.68, 0.95), 1.1, 6.0, false)
 
 
 func _update_lights(T: float) -> void:

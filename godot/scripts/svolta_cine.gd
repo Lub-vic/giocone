@@ -75,6 +75,7 @@ static func play(m) -> SvoltaCine:
 	m.state = "fade"
 	m.hud.visible = false
 	sk.curve = 0.0
+	W3DWeather.gira(m)      # ora e meteo della scena, uguali per tutti
 	sk.vp.add_child(c)
 	return c
 
@@ -87,7 +88,7 @@ func _enter_tree() -> void:
 func _ready() -> void:
 	if Engine.is_editor_hint():
 		return
-	($Schermo/Parole as Label).add_theme_font_override("font", Game.font())
+	Sottotitolo.veste($Schermo/Parole as Label)
 	if gm != null:
 		# Kilgore e' quello della classe scelta
 		var scena := "res://scenes/personaggi/%s.tscn" % str(Disegni.CLASSI.get(str(gm.player.cls), "eroe"))
@@ -176,6 +177,7 @@ func _chiudi() -> void:
 	_attori(true)
 	_chiaroscuro_ripristina()
 	gm.player.position = _prima["pos"]
+	W3DWeather.gira_fine(gm)
 	sk.curve = _prima["curve"]
 	sk.cam.make_current()
 	gm.hud.visible = _prima["hud"]

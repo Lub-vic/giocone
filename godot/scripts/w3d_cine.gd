@@ -49,7 +49,7 @@ var frame_n := 0
 var cam_xz := Vector2.ZERO
 var waited: Array = []
 var preview := false
-var dlg: PanelContainer
+var dlg: Sottotitolo
 var dlg_lab: Label
 var dlg_t0 := 0.0
 var dlg_until := 0.0
@@ -193,6 +193,7 @@ func _start(skin, cid := "ufo", editing := false) -> bool:
 	tp = 0.0
 	flash_a = 0.0
 	gm.state = "cine"
+	W3DWeather.gira(gm)
 	if gm.hud != null:
 		gm.hud.set("visible", false)
 	sk.stream_margin = 24.0
@@ -439,6 +440,7 @@ func finish(apply_end := true) -> void:
 	if apply_end:
 		_eval(float(cut["dur"]), false)
 	active = false
+	W3DWeather.gira_fine(gm)
 	_music_stop(2.0)
 	if fxs != null:
 		fxs.cleanup(id)
@@ -744,13 +746,10 @@ func _build() -> void:
 	flash.color = Color(1, 1, 1, 0)
 	layer.add_child(flash)
 	loadlab = Label.new()
-	loadlab.text = Loc.t("CARICAMENTO DEL TERRENO...")
-	loadlab.add_theme_font_size_override("font_size", 10)
-	loadlab.add_theme_color_override("font_color", Color(0.6, 1, 0.8))
-	loadlab.set_anchors_preset(Control.PRESET_CENTER_BOTTOM)
-	loadlab.position = Vector2(-70, -60)
+	loadlab.text = "CARICAMENTO DEL TERRENO..."
 	loadlab.visible = false
 	layer.add_child(loadlab)
+	Sottotitolo.veste(loadlab, false)
 	bar_t = ColorRect.new()
 	bar_b = ColorRect.new()
 	for b in [bar_t, bar_b]:
@@ -1176,27 +1175,11 @@ func music_sync(T: float) -> void:
 ## esplosione in aria (particelle 3D): fiamme e fumo scuro
 ## finestra di dialogo (stile del gioco) con un testo che compare lettera per lettera
 func _dialog_show(txt: String, dur: float) -> void:
-	if dlg == null:
-		dlg = PanelContainer.new()
-		var sb := StyleBoxFlat.new()
-		sb.bg_color = Color(0.05, 0.03, 0.1, 0.93)
-		sb.border_color = Color(0.75, 0.55, 0.2)
-		sb.set_border_width_all(2)
-		sb.set_content_margin_all(10)
-		dlg.add_theme_stylebox_override("panel", sb)
-		dlg.set_anchors_preset(Control.PRESET_CENTER_BOTTOM)
-		dlg.grow_horizontal = Control.GROW_DIRECTION_BOTH
-		dlg.grow_vertical = Control.GROW_DIRECTION_BEGIN
-		dlg.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	if dlg_lab == null:
 		dlg_lab = Label.new()
-		dlg_lab.add_theme_font_override("font", Game.font())
-		dlg_lab.add_theme_font_size_override("font_size", 24)
-		dlg_lab.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
-		dlg.custom_minimum_size = Vector2(220, 0)
-		dlg_lab.add_theme_color_override("font_color", Color(1.0, 0.95, 0.8))
-		dlg.add_child(dlg_lab)
-		layer.add_child(dlg)
-	dlg_lab.text = Loc.t(txt)
+		layer.add_child(dlg_lab)
+		dlg = Sottotitolo.veste(dlg_lab)
+	dlg_lab.text = txt
 	dlg_t0 = t
 	dlg_until = t + dur
 
@@ -1363,10 +1346,8 @@ func _overlay(dur: float) -> void:
 	if loadlab != null:
 		loadlab.visible = hold > 0.4
 	if dlg != null:
-		dlg.visible = t >= dlg_t0 and t < dlg_until
-		dlg_lab.visible_characters = int((t - dlg_t0) / 0.14) + 1
-		dlg.offset_top = -bh - 14.0
-		dlg.offset_bottom = -bh - 14.0
+		dlg_lab.visible = t >= dlg_t0 and t < dlg_until
+		dlg.lettere = int((t - dlg_t0) / 0.14) + 1
 	bar_t.offset_bottom = bh * k
 	bar_b.offset_top = -bh * k
 	var fa := clampf(flash_a, 0.0, 1.0)

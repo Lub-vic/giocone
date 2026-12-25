@@ -236,7 +236,7 @@ static func run(m) -> void:
 		f.scia.clear()
 		f.deb.lanci.clear()
 		await _wait(m, 4)
-		_check(errors, ForgeColpo.azione(m) == "APRI LA VALVOLA", "davanti alla valvola %d (%s)" % [i, ForgeColpo.azione(m)])
+		_check(errors, ForgeColpo.azione(m) .begins_with("LA VALVOLA SCOTTA" if i > 0 else "TIENI PREMUTO"), "davanti alla valvola %d (%s)" % [i, ForgeColpo.azione(m)])
 		f.deb.apri_vicina()
 		await _wait(m, 12)
 		if i == 1:
@@ -245,6 +245,9 @@ static func run(m) -> void:
 	await _wait(m, 140)
 	await _shot(m, "9d_debito_cuore")
 	# il rampino: a vuoto non colpisce, puntato sul cuore si
+	f.deb._via_sputi()
+	f.deb.bocca = "aperta"
+	f.deb.bocca_t = 99.0
 	f.deb.gancio_cd = 0.0
 	var sk := m.skin as W3DSkin
 	var cp: Vector3 = f.deb.cuore.global_position - sk.cam.global_position
@@ -258,11 +261,28 @@ static func run(m) -> void:
 	await _wait(m, 6)
 	await _shot(m, "9e_debito_colpo")
 	_check(errors, f.deb.colpi == 1, "un colpo al cuore (%d)" % f.deb.colpi)
-	for k in 2:
-		f.deb.gancio_cd = 0.0
-		f.deb.lancia_gancio(true)
+	# il finale: la lava sale, dopo i pugni il cuore si scopre
+	f.deb._finale()
+	_check(errors, f.deb.stato == "finale" and not sk.fpv, "il finale e' dall'alto (%s)" % f.deb.stato)
+	_check(errors, ForgeColpo.Debito.ricomincia(m) and f.deb.stato == "finale", "chi cade nel finale ricomincia dal finale (%s)" % f.deb.stato)
+	for k in f.deb.COLPI_FINALE:
+		giri2 = 0
+		while f.deb.scoperto <= 0.0 and giri2 < 1500:
+			await _wait(m, 1)
+			giri2 += 1
+			m.player.hp = m.player.max_hp
+			m.player.position = Vector2(39.3, 54.0) * 16.0
+			if giri2 == 60 and k in [0, 6]:
+				await _shot(m, "9e1_debito_finale%d" % k)
+			if k == 1 and f.deb.pugno_t > 0.9 and f.deb.pugno_t < 0.96:
+				await _shot(m, "9e2_debito_finale_pugni")
+		_check(errors, f.deb.scoperto > 0.0, "dopo i pugni il cuore si scopre (%d)" % k)
 		await _wait(m, 30)
-	_check(errors, f.deb.stato == "muore" or f.deb.stato == "fine", "tre colpi: il Debito muore (%s)" % f.deb.stato)
+		if k in [0, 3]:
+			await _shot(m, "9e3_debito_scoperto%d" % k)
+		_check(errors, f.deb.cuore_a_tiro(), "sotto il cranio il rampino ci arriva (%d)" % k)
+		f.deb.colpo_finale()
+	_check(errors, f.deb.stato == "muore" and sk.fpv, "tutti i colpi nel finale: il Debito muore (%s)" % f.deb.stato)
 	await _wait(m, 100)
 	await _shot(m, "9f_debito_muore")
 	for nm in ["9g_debito_muore2", "9h_debito_muore3", "9i_debito_muore4", "9j_debito_muore5", "9k_debito_muore6", "9l_debito_muore7"]:

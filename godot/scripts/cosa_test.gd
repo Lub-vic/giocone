@@ -275,7 +275,7 @@ static func run(m) -> void:
 			await _wait(m, 1)
 		if k == "urlo":
 			print("COSA l'urlo rigetta ", m.enemies.size() - e0, " nemici")
-			if m.enemies.size() <= e0:
+			if m.enemies.size() <= e0 and e0 < 3:      # col suo massimo gia' in campo (due) non ne sputa altri
 				errors.append("l'urlo non rigetta nessuno")
 
 	# ferita: seconda fase; la testa prende di piu'

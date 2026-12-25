@@ -72,6 +72,15 @@ const VOCI_STRUMENTI := [
 ]
 
 
+## la riga disegnata sotto quel punto (stesse misure di Hud._debug), -1 se nessuna
+static func riga_a(m, pos: Vector2, quante: int) -> int:
+	var i := floori((pos.y - 38.0) / 14.0)
+	if pos.x < 78.0 or pos.x > 402.0 or i < 0 or i >= VISIBILI:
+		return -1
+	i += prima_riga(m, quante)
+	return i if i < quante else -1
+
+
 ## l'elenco completo (m.mission_test_entries e' gia' pronto)
 static func build(m) -> Array:
 	var out: Array = []

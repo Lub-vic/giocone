@@ -15,7 +15,7 @@ extends Node2D
 
 const AREA := "castello"
 const SCENA := "res://scenes/aree/castello.tscn"
-const DUN := {"n": "CASTEL MALORA", "rows": [0], "boss": "", "rooms": 17, "mult": 1.6, "bio": 4, "amb": Color(0.17, 0.16, 0.24), "mw": 104, "mh": 68}
+const DUN := {"n": "CASTEL MALORA", "rows": [0], "boss": "", "rooms": 28, "mult": 1.6, "bio": 4, "amb": Color(0.17, 0.16, 0.24), "mw": 154, "mh": 84}
 const KEY := "castello_malora"
 const BOSS := "boss_malora"
 const SERVO := "maggiordomo"
@@ -28,6 +28,7 @@ const VISTA := 118.0
 const VICINO := 24.0               # px: da quanto si usa una cosa
 const SICURA := 7
 const TORRE := 13
+const ORIGINI := [Vector2(4, 4), Vector2(80, 4), Vector2(4, 54)]      # dove comincia ogni piano nella scena: togliendola, i tre piani si sovrappongono (come in castello_costruisci.gd)
 const ORDINE := ["annegato", "bruciato", "sposa", "cane"]      # chi ha freddo, chi ha caldo, chi aspetta, chi non e' solo
 
 const CHIAVI := {
@@ -52,6 +53,7 @@ const DOCUMENTI := {
 	"ottavia": ["DIARIO DI OTTAVIA", "OGGI COMPIO NOVE ANNI. FEDELE MI HA REGALATO UNA SPADA VERA PER IL CAVALIERE DI STRACCI, DICE CHE E' DI UN GIGANTE CHE SEGNA LE ORE. HO TOSSITO TANTO. PAPA' PIANGE DI NASCOSTO. SE DIVENTO UN FANTASMA VOGLIO ESSERNE UNO GENTILE."],
 	"cappellano": ["REGISTRO DELLA CAPPELLA", "OTTAVIA DI MALORA, ANNI NOVE. MORTA ALLE UNDICI E QUARANTANOVE. L'OROLOGIO E' STATO FERMATO ALLE UNDICI E CINQUANTANOVE. DIECI MINUTI. L'HO DETTO A FEDELE. MI HA CHIESTO DI NON DIRLO A NESSUN ALTRO, E HA CHIUSO LA PORTA DA FUORI."],
 	"becchino": ["UN FOGLIO INCHIODATO", "TRE BARE ORDINATE, TRE BARE FATTE. NESSUNO LE USA. UNA E' PICCOLA E BIANCA: QUELLA L'HA PORTATA GIU' FEDELE, DA SOLO, SENZA LANTERNA. DA ALLORA IN CANTINA NON CI SCENDE PIU'."],
+	"visitatore": ["MEMORIA DEL BARONE", "E' VENUTO UN VIAGGIATORE VESTITO DI NERO, COL CAPPUCCIO BASSO. SAPEVA DELLA TOSSE DI OTTAVIA PRIMA DEL MEDICO. MI HA SCRITTO SU UN FOGLIO COME SI FERMA UN'ORA E NON HA VOLUTO DENARO: \"PAGHERA' QUALCUN ALTRO\". GLI HO CHIESTO CHI. HA RISPOSTO: \"UNO CHE ANCORA NON MI CONOSCE\". IL FOGLIO E' QUI SOTTO."],
 	"fedele": ["BIGLIETTO NELLA CRIPTA", "SIGNORINA, IL SIGNOR BARONE HA FERMATO IL MONDO PER VOI E SIETE ARRIVATA PRIMA. NON HO TROVATO IL MODO DI DIRGLIELO. FINCHE' L'OROLOGIO TACE LUI PUO' CREDERE CHE DORMIATE. LASCIO A VOI LA CHIAVE. NESSUNO OSERA' PRENDERVELA. FEDELE."],
 }
 
@@ -97,6 +99,8 @@ var b_ultima := ""              # l'ultima mossa da lontano
 var bimba: Node3D
 var bimba_t := 0.0
 var buio_t := 0.0
+var vivi: Array = []               # bambole, cavallo, sedia a rotelle: {"n", "moto", "p", "yaw", "fuori"}
+var luna: Array = []               # la luce delle finestre a terra: [materiale, stanza, posizione]
 var _rect: ColorRect
 var _mat: ShaderMaterial
 var _tic := 0.0
@@ -114,6 +118,8 @@ static func carica() -> Dictionary:
 	var r := (load(SCENA) as PackedScene).instantiate()
 	dati["nomi"] = r.get_meta("stanze_nomi", [])
 	dati["stanze"] = r.get_meta("rooms", [])
+	dati["passaggi"] = r.get_meta("passaggi", [])
+	dati["smussi"] = r.get_meta("look_smussi", [])
 	var g := r.get_node_or_null("Malora")
 	if g != null:
 		for n in g.get_children():
@@ -161,7 +167,7 @@ static func _celle_porta(p: Dictionary) -> Array:
 
 
 static func piano(p: Vector2) -> int:
-	return 0 if p.x < 50.0 * 16.0 else (1 if p.y < 39.0 * 16.0 else 2)
+	return 2 if p.y >= 52.0 * 16.0 else (0 if p.x < 76.0 * 16.0 else 1)
 
 
 # ------------------------------------------------------------------ dal gioco
@@ -491,6 +497,9 @@ func usa() -> void:
 		"doc":
 			_fatto("doc_" + n)
 			_parla(DOCUMENTI[n][0], DOCUMENTI[n][1])
+			if n == "visitatore" and not _f("scrittura"):
+				_fatto("scrittura")
+				coda.append(func(): _parla("KILGORE", "QUESTA SCRITTURA... LE G SONO STORTE. COME LE MIE."))
 		"oggetto":
 			_prendi(n)
 		"premio":
@@ -517,6 +526,12 @@ func _scala(p: Dictionary) -> void:
 		main.snd("urto_metallo")
 		main.say("IL CANCELLETTO IN CIMA ALLO SCALONE E' CHIUSO A CHIAVE" if k == "ch_piano" else "LA BOTOLA DELLA CANTINA E' CHIUSA A CHIAVE")
 		return
+	if p.has("sbarrata") and not _f(str(p["sbarrata"])) and not _f("fine"):
+		main.snd("urto_metallo")
+		main.say("E' SBARRATA DALL'ALTRA PARTE")
+		return
+	if p.has("sblocca"):
+		_fatto(str(p["sblocca"]))
 	var d := punto(str(p["a"]))
 	if is_instance_valid(fedele) and f_stato == "caccia" and piano(d["pos"]) < 2:      # se ti stava dietro, arriva anche lui
 		f_segue = 5.5
@@ -643,6 +658,14 @@ func _entra(s: int) -> void:
 	if s == 0 and not _f("bimba0") and _f("doc_governante"):
 		_fatto("bimba0")
 		_bimba("BimbaAtrio")
+	if s == 2 and not _f("campanello"):      # i campanelli della servitu'
+		_fatto("campanello")
+		main.snd("malora_cordone")
+		main.say("SUONA IL CAMPANELLO DELLA STANZA DI OTTAVIA")
+	if s == 10 and not _f("dondolo"):
+		_fatto("dondolo")
+		main.snd("malora_cordone")
+	_affaccia(s)
 	if s == 8 and _f("cani") and not _f("bimba8"):
 		_fatto("bimba8")
 		_bimba("BimbaCorridoio")
@@ -1205,6 +1228,8 @@ func _vinto(p: Vector2) -> void:
 		bimba_t = -4.0
 		_parla("FEDELE, IL MAGGIORDOMO", "SIGNORINA... E' ALZATA. A QUEST'ORA. AVREI DOVUTO DIRGLIELO SUBITO."))
 	coda.append(func(): _parla("OTTAVIA", "NON FA NIENTE, FEDELE. ADESSO E' DOMANI."))
+	coda.append(func(): _parla("OTTAVIA", "QUESTO TIENILO TU: E' IL MINUTO CHE MANCAVA. PAPA' L'HA STRETTO TROPPO FORTE. TU SAPRAI QUANDO LASCIARLO ANDARE."))
+	coda.append(func(): MinutoOttavia.dai(main))
 	coda.append(func():
 		for i in 8:
 			main.drop(p + Vector2(randf_range(-24, 24), randf_range(-14, 14)), "soul", 120)
@@ -1225,7 +1250,8 @@ func _vista(dt: float) -> void:
 	var pc: Vector2 = main.player.position / 16.0
 	for i in ss.size():
 		var vicina: bool = i == stanza or Rect2(ss[i]).grow(1.6).has_point(pc)
-		var meta := 0.0 if vicina else (0.8 if (stato(main)["viste"] as Dictionary).has(str(i)) else 1.0)
+		var pari: bool = piano((ss[i] as Rect2i).get_center() * 16.0) == piano(main.player.position)      # gli altri piani non si vedono
+		var meta := 0.0 if vicina else (0.7 if pari and (stato(main)["viste"] as Dictionary).has(str(i)) else 1.0)
 		if _f("fine") and meta < 1.0:
 			meta *= 0.5
 		var v: Array = veli[i]
@@ -1250,11 +1276,126 @@ func _vista(dt: float) -> void:
 	if chi != null:
 		f_luce.position = Vector3(chi.position.x / 16.0, 1.5, chi.position.y / 16.0)
 		f_luce.light_energy = 2.6 + 0.3 * sin(clock * 9.0)
+	_vivi(dt)
 	(mani["ore"] as Node3D).visible = _f("carica") or ha(main, "ore") and _f("quadrante") and stanza == TORRE
 	(mani["minuti"] as Node3D).visible = _f("carica") or ha(main, "minuti") and _f("quadrante") and stanza == TORRE
 	var arrivo := 0.0 if _f("carica") else -0.52
 	(mani["minuti"] as Node3D).rotation.y = move_toward((mani["minuti"] as Node3D).rotation.y, -arrivo * 0.2, dt)
 	_velo(dt)
+
+
+## le cose che si muovono quando non le si guarda
+func _vivi(dt: float) -> void:
+	var eroe: Vector2 = main.player.position / 16.0
+	var verso: Vector2 = main.player.face
+	var ferme := _f("fine")
+	for q: Dictionary in vivi:
+		var n: Node3D = q["n"]
+		var p := Vector2(n.position.x, n.position.z)
+		var d := eroe - p
+		match str(q["moto"]):
+			"guarda":      # si gira solo quando Kilgore le da' le spalle, tutta in una volta
+				if not ferme and d.length() < 9.0 and verso.dot(d.normalized()) > 0.25:
+					n.rotation.y = lerp_angle(n.rotation.y, atan2(d.x, d.y), 1.0 - exp(-dt * 14.0))
+			"dondola":     # va da solo; se ci si avvicina si ferma di colpo
+				var va := 0.0 if ferme or d.length() < 2.3 or stanza != int(q["stanza"]) else 1.0
+				q["forza"] = move_toward(float(q["forza"]), va, dt * (0.35 if va > 0.0 else 5.0))
+				n.rotation.z = sin(clock * 2.6) * 0.15 * float(q["forza"])
+			"vaga":
+				if stanza == int(q["stanza"]):
+					q["vista"] = true
+				elif bool(q["vista"]) and not ferme:      # uscito dalla stanza: al ritorno e' da un'altra parte
+					q["vista"] = false
+					q["i"] = (int(q["i"]) + 1) % (q["posti"] as Array).size()
+					var np: Vector2 = q["posti"][q["i"]]
+					n.position = Vector3(np.x, n.position.y, np.y)
+					n.rotation.y = randf() * TAU
+	for l: Array in luna:      # chi e' affacciato se ne va appena ci si avvicina alla sua ombra
+		var m: ShaderMaterial = l[0]
+		var s: float = m.get_shader_parameter("sagoma")
+		if s > 0.0 and (eroe.distance_to(l[2]) < 3.2 or bool(l[3])):
+			if not bool(l[3]):
+				l[3] = true
+				main.snd("evento_eco")
+			m.set_shader_parameter("sagoma", move_toward(s, 0.0, dt * 3.5))
+
+
+## ogni volta che si entra in una stanza con le finestre, davanti a un vetro puo' esserci qualcuno
+func _affaccia(s: int) -> void:
+	var qui := luna.filter(func(l): return int(l[1]) == s)
+	for l: Array in qui:
+		(l[0] as ShaderMaterial).set_shader_parameter("sagoma", 0.0)
+	if qui.is_empty() or _f("fine") or (s != 8 and randf() < 0.45):
+		return
+	var eroe: Vector2 = main.player.position / 16.0
+	qui = qui.filter(func(l): return eroe.distance_to(l[2]) > 4.0)
+	if qui.is_empty():
+		return
+	var l: Array = qui.pick_random()
+	l[3] = false
+	(l[0] as ShaderMaterial).set_shader_parameter("chi", 0 if randf() < 0.65 else 1)
+	(l[0] as ShaderMaterial).set_shader_parameter("sagoma", 1.0)
+
+
+func _luce_a_terra(p: Array, st: int, tipo: int, col: Color, forza: float) -> void:
+	var am := SurfaceTool.new()
+	am.begin(Mesh.PRIMITIVE_TRIANGLES)
+	var n := 6      # a fasce: il pavimento si piega col resto del mondo
+	for i in n:
+		var a := float(i) / n
+		var b := float(i + 1) / n
+		var q := [[0.0, a], [1.0, a], [1.0, b], [0.0, b]]
+		for j in [0, 1, 2, 0, 2, 3]:
+			var u: float = q[j][0]
+			var v: float = q[j][1]
+			var w: Vector2 = (p[0] as Vector2).lerp(p[1], u).lerp((p[3] as Vector2).lerp(p[2], u), v)
+			am.set_uv(Vector2(u, 1.0 - v))
+			am.add_vertex(Vector3(w.x, 0.13, w.y))
+	var mi := MeshInstance3D.new()
+	mi.mesh = am.commit()
+	var sm := ShaderMaterial.new()
+	sm.shader = load("res://shaders/castello_finestra.gdshader")
+	sm.set_shader_parameter("tipo", tipo)
+	sm.set_shader_parameter("colore", col)
+	sm.set_shader_parameter("forza", forza)
+	sm.set_shader_parameter("sagoma", 0.0)
+	mi.material_override = sm
+	mi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	vista.add_child(mi)
+	if tipo == 0:
+		luna.append([sm, st, ((p[0] as Vector2) + (p[2] as Vector2)) * 0.5, false])
+
+
+## finestre, rosone, bambole e il resto che non sta fermo
+func _costruisci_vivi(sk: W3DSkin) -> void:
+	var ss: Array = carica()["stanze"]
+	for f: Vector2i in main.area_look.get("vetrate", []):
+		if f.x == 6:      # la cappella ha il rosone
+			continue
+		var o := Vector2(ss[f.x].position) + Vector2(f.y + 0.5, 0.15)
+		var l := minf(4.4, ss[f.x].size.y - 0.4)
+		_luce_a_terra([o + Vector2(-0.62, 0), o + Vector2(0.62, 0), o + Vector2(1.75, l), o + Vector2(-0.35, l)], f.x, 0, Color(0.36, 0.5, 0.9), 0.55)
+	for p: Dictionary in punti("rosone"):
+		var c: Vector2 = p["pos"] / 16.0
+		_luce_a_terra([c + Vector2(-2.7, -2.7), c + Vector2(2.7, -2.7), c + Vector2(2.7, 2.7), c + Vector2(-2.7, 2.7)], 6, 1, Color.WHITE, 0.26)
+	var r := RandomNumberGenerator.new()
+	for p: Dictionary in punti("vivo"):
+		var tipo := str(p["tipo"])
+		OggettiScene.assicura(tipo)
+		var b := W3DBuilder.new()
+		r.seed = hash(str(p["nome"]))
+		if not OggettiScene.metti(b, tipo, Transform3D.IDENTITY, Vector2.ZERO, r, [], [], false):
+			continue
+		var n := _mesh(b, sk)
+		var q: Vector2 = p["pos"] / 16.0
+		n.position = Vector3(q.x, float(p.get("alto", 0.0)), q.y)
+		n.rotation.y = r.randf_range(-0.5, 0.5) if tipo != "bambola" else PI + r.randf_range(-0.3, 0.3)
+		vista.add_child(n)
+		var posti: Array = [q]
+		for e: Dictionary in punti("posto"):
+			if e["di"] == p["nome"]:
+				posti.append(e["pos"] / 16.0)
+		vivi.append({"n": n, "moto": p["moto"], "stanza": _stanza_di(p["pos"]), "forza": 0.0, "vista": false, "i": 0, "posti": posti})
 
 
 func _velo(dt: float) -> void:
@@ -1302,13 +1443,13 @@ func _costruisci_vista(sk: W3DSkin) -> void:
 	vista = Node3D.new()
 	vista.name = "CastelMalora"
 	sk.vp.add_child(vista)
-	for f: Array in main.flick:      # i candelabri ai muri: il motore disegna le torce delle aree ma non le accende
+	for f: Array in main.flick:      # i lumi a gas ai muri: il motore disegna le torce delle aree ma non le accende
 		var l: Variant = f[0]
 		if is_instance_valid(l) and (l as Node).get_parent().has_meta("torcia"):
 			var tc: Vector2i = (l as Node).get_parent().get_meta("torcia")
-			sk._luce_propria(Vector3(tc.x + 0.5, 1.9, tc.y + 1.9), 1.5, Color(1.0, 0.68, 0.38))
-	var legno := Color(0.24, 0.12, 0.07)
-	var oro := Color(0.58, 0.42, 0.14)
+			sk._luce_propria(Vector3(tc.x + 0.5, 1.9, tc.y + 1.9), 1.35, Color(1.0, 0.7, 0.36))
+	var legno := Color(0.14, 0.075, 0.06)
+	var oro := Color(0.5, 0.36, 0.13)
 	for p: Dictionary in punti("porta"):
 		var g := Node3D.new()
 		g.position = Vector3(p["pos"].x / 16.0, 0.0, p["pos"].y / 16.0)
@@ -1329,9 +1470,11 @@ func _costruisci_vista(sk: W3DSkin) -> void:
 			else:
 				b.box(Transform3D(Basis.IDENTITY, Vector3(s * 0.5, 1.25, 0)), Vector3(0.98, 2.5, 0.16), legno, 0.06)
 				for f in [-1.0, 1.0]:
-					for y in [0.68, 1.78]:
-						b.box(Transform3D(Basis.IDENTITY, Vector3(s * 0.5, y, f * 0.09)), Vector3(0.66, 0.8, 0.05), legno * 1.4, 0.05)
-				b.box(Transform3D(Basis.IDENTITY, Vector3(s * 0.5, 2.52, 0)), Vector3(1.0, 0.07, 0.24), oro, 0.04)
+					b.lastra(Transform3D(Basis.IDENTITY, Vector3(s * 0.5, 0.25, f * 0.09)), CastelloStile.arco(0.76, 2.0), 0.05, legno * 1.7)
+					b.lastra(Transform3D(Basis.IDENTITY, Vector3(s * 0.5, 0.33, f * 0.11)), CastelloStile.arco(0.56, 1.74), 0.05, legno * 0.55)
+				b.box(Transform3D(Basis.IDENTITY, Vector3(s * 0.5, 2.52, 0)), Vector3(1.0, 0.07, 0.26), legno * 2.0, 0.04)
+				for q in 3:
+					b.shard(Vector3(s * (0.2 + q * 0.3), 2.54, 0), Vector3(s * (0.2 + q * 0.3), 2.86, 0), 0.05, 0.05, oro, 0.3, 0.0, 0.0)
 			b.mat = 0
 			for f in [-1.0, 1.0]:
 				b.palla(Vector3(s * 0.88, 1.15, f * 0.14), Vector3(0.06, 0.06, 0.06), oro, 7, 5)
@@ -1399,9 +1542,21 @@ func _costruisci_vista(sk: W3DSkin) -> void:
 					b.box(Transform3D(Basis.IDENTITY, Vector3(0, 0.11, 0)), Vector3(1.0, 0.05, 1.0), Color(0.02, 0.018, 0.02), 0.0)
 					for i in 4:
 						b.box(Transform3D(Basis.IDENTITY, Vector3(0, 0.15, -0.36 + i * 0.24)), Vector3(1.0, 0.05, 0.1), legno * 1.5, 0.05)
-				elif str(p["nome"]) == "Pianerottolo":      # la testa dello scalone
-					for i in 4:
-						b.box(Transform3D(Basis.IDENTITY, Vector3(-1.2 - i * 0.05, 0.03 + i * 0.01, -0.9 + i * 0.6)), Vector3(0.5, 0.05, 0.5), Color(0.33, 0.33, 0.33) * (1.0 - i * 0.12), 0.03)
+				elif str(p["nome"]) == "Pianerottolo":      # la testa dello scalone: i gradini scendono nel buio
+					b.mat = 0
+					for i in 8:
+						b.box(Transform3D(Basis.IDENTITY, Vector3(-0.35 - i * 0.24, 0.07 - i * 0.004, 0)), Vector3(0.22, 0.05, 2.6), Color(0.13, 0.125, 0.135) * pow(0.72, i), 0.02)
+						b.box(Transform3D(Basis.IDENTITY, Vector3(-0.35 - i * 0.24, 0.1 - i * 0.004, 0)), Vector3(0.2, 0.02, 1.5), Color(0.2, 0.02, 0.03) * pow(0.72, i), 0.0)
+					for z in [-1.45, 1.45]:
+						b.box(Transform3D(Basis.IDENTITY, Vector3(-1.2, 0.95, z)), Vector3(2.1, 0.09, 0.14), legno * 1.8, 0.03)
+						for i in 8:
+							b.box(Transform3D(Basis.IDENTITY, Vector3(-0.35 - i * 0.24, 0.5, z)), Vector3(0.06, 0.9, 0.06), legno * 1.3, 0.03)
+						b.palla(Vector3(-0.1, 1.15, z), Vector3(0.13, 0.16, 0.13), oro, 8, 6)
+				elif str(p["nome"]) in ["CappellaCripta", "CriptaCappella"]:      # la lastra spostata sopra i gradini
+					b.mat = 0
+					for i in 5:
+						b.box(Transform3D(Basis.IDENTITY, Vector3(0, 0.06, -0.55 + i * 0.26)), Vector3(1.1, 0.05, 0.22), Color(0.14, 0.14, 0.16) * pow(0.6, i), 0.02)
+					b.box(Transform3D(Basis(Vector3.UP, 0.35), Vector3(0.75, 0.1, 0.1)), Vector3(0.7, 0.14, 1.5), Color(0.27, 0.27, 0.31), 0.05)
 			"uscita":
 				b.mat = W3DBuilder.M_WOOD
 				for s in [-1.0, 1.0]:
@@ -1428,6 +1583,7 @@ func _costruisci_vista(sk: W3DSkin) -> void:
 				al.material_override = gm
 				al.position.y = 0.07 - alto
 				n.add_child(al)
+	_costruisci_vivi(sk)
 	var bar := punto("Barone")
 	_figura(sk, "barone", bar, not _f("fine"))
 	for p: Dictionary in punti("bimba"):

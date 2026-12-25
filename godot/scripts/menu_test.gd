@@ -194,9 +194,9 @@ static func _tutto(m) -> void:
 	await _wait(m, 3)
 	await _vedi(m, "dialogo_breve")
 
-	# ---- titolo, classe, storia, risultati, fine
+	# ---- titolo, storia, risultati, fine
 	m.run_result = {"win": true, "t": 3725, "lv": 12, "kills": 345, "stage": 3, "souls": 123456, "ceneri": 4321}
-	for st in ["title", "class", "story", "results", "win", "demo_end"]:
+	for st in ["title", "story", "results", "win", "demo_end"]:
 		m.state = st
 		await _wait(m, 4)
 		await _vedi(m, "stato_" + st)

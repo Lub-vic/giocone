@@ -260,7 +260,6 @@ var mm_tex: ImageTexture
 var seen := PackedByteArray()
 var mm_t := 0.0
 var cycle := 0
-var class_sel := 0
 var class_ids := ["cavaliere", "cacciatore", "negromante", "chierico"]
 var prompt2 := ""
 var exit_cell := Vector2i.ZERO
@@ -500,12 +499,18 @@ func _ready() -> void:
 		MaloraTest.run.call_deferred(self)
 	if OS.get_cmdline_user_args().has("--kittest"):
 		DebugKitTest.run.call_deferred(self)
+	if OS.get_cmdline_user_args().has("--cineconfronto"):
+		load("res://scripts/cine_confronto.gd").run.call_deferred(self)
+	if OS.get_cmdline_user_args().has("--menuveri"):
+		load("res://scripts/menu_veri_test.gd").run.call_deferred(self)
 	if OS.get_cmdline_user_args().has("--debitotest"):
 		DebitoTest.run.call_deferred(self)
 	if OS.get_cmdline_user_args().has("--canealleatotest"):
 		CaneAlleatoTest.run.call_deferred(self)
 	if OS.get_cmdline_user_args().has("--cosatest") or OS.get_cmdline_user_args().has("--cosa"):
 		CosaTest.run.call_deferred(self)
+	if Array(OS.get_cmdline_user_args()).any(func(x: String) -> bool: return x.begins_with("--bilancia=")):
+		load("res://scripts/bilancia_test.gd").run.call_deferred(self)
 	if OS.get_cmdline_user_args().has("--colpotest") or OS.get_cmdline_user_args().has("--colpo"):
 		ForgeColpoTest.run.call_deferred(self)
 
@@ -646,9 +651,6 @@ void fragment(){
 	testing = OS.get_cmdline_user_args().size() > 0
 	run_mode = OS.get_cmdline_user_args().has("--run")
 	load_meta()
-	if OS.get_cmdline_user_args().has("--cls"):
-		state = "class"
-		return
 	if not testing and not is_demo():
 		title_save = load_save() if has_save() else {}
 		state = "title"
@@ -5494,6 +5496,10 @@ func open_dialog(v) -> void:
 func dialog_confirm() -> void:
 	var qs: String = dlg["qs"]
 	var sel: int = dlg["sel"]
+	if qs == MinutoOttavia.QS:
+		if not MinutoOttavia.presto():
+			MinutoOttavia.scelto(self, sel == 1)
+		return
 	if qs == "new" and sel == 0:
 		quest_accept(dlg["qid"])
 	elif qs == "ready":
@@ -5505,6 +5511,8 @@ func dialog_confirm() -> void:
 
 
 func dialog_close() -> void:
+	if str(dlg.get("qs", "")) == MinutoOttavia.QS:      # chiudere non e' scegliere: si risponde
+		return
 	dlg = {}
 	state = "play"
 
@@ -9261,6 +9269,10 @@ func game_over(_win: bool) -> void:
 		return
 	if not _win and side_road == null and not side_scroll_active and ufo == null and Rewind.use(self):
 		return      # il riavvolgimento (premio del Falciatore) lo rimette in piedi qualche secondo prima
+	if not _win and ForgeColpo.Debito.ricomincia(self):
+		return      # contro il Debito si ricomincia lo scontro, non le Forge
+	if not _win and side_road == null and not side_scroll_active and ufo == null and not run_mode and MinutoOttavia.chiede(self):
+		return      # il minuto di Castel Malora: si sceglie se spenderlo
 	if side_road != null:
 		side_road.play.die()
 		return
@@ -10291,7 +10303,36 @@ func toggle_skin() -> void:
 	say("GRAFICA 3D")
 
 
+## il menu debug e' nascosto: si apre solo con Ctrl+Maiusc+Alt+F2, o col pad LB + RB tenuti e SELECT. Sta in _input perche'
+## deve valere ovunque, anche nelle scene che si prendono i tasti: se ce n'e' una in corso la chiude e poi si apre
+func _debug_input(ev: InputEvent) -> bool:
+	var pad_debug: bool = ev is InputEventJoypadButton and ev.pressed and ev.button_index == JOY_BUTTON_BACK \
+			and Input.is_joy_button_pressed(ev.device, JOY_BUTTON_LEFT_SHOULDER) and Input.is_joy_button_pressed(ev.device, JOY_BUTTON_RIGHT_SHOULDER)
+	if not pad_debug and not (ev is InputEventKey and ev.pressed and not ev.echo and ev.keycode == KEY_F2 and ev.ctrl_pressed and ev.shift_pressed and ev.alt_pressed):
+		return false
+	if state == "debug":
+		state = debug_return_state
+	elif state in ["play", "pause", "dialog", "story", "map", "journal", "bestiary", "menu", "fade", "cine", "cutscene"]:
+		_debug_apri()
+	return true
+
+
+func _debug_apri() -> void:
+	if DebugFasi.scena_in_corso(self):
+		await DebugFasi.ferma_scene(self)
+	if not state in ["play", "pause", "dialog", "story", "map", "journal", "bestiary", "menu"]:
+		return      # un passaggio fra due aree: si apre appena finito
+	if mission_test_active:
+		_mission_test_restore()
+	_debug_build_list()
+	debug_return_state = state
+	state = "debug"
+
+
 func _input(ev: InputEvent) -> void:
+	if _debug_input(ev):
+		get_viewport().set_input_as_handled()
+		return
 	if ev is InputEventKey and ev.pressed and not ev.echo:
 		var fs := DisplayServer.window_get_mode() == DisplayServer.WINDOW_MODE_FULLSCREEN
 		if ev.keycode == KEY_F11 or (ev.keycode == KEY_ENTER and ev.alt_pressed):
@@ -10348,10 +10389,7 @@ func _activate_title_selection() -> void:
 		"CONTINUA":
 			start_game(title_save)
 		"NUOVA PARTITA":
-			if run_mode:
-				state = "class"
-			else:
-				start_game({}, "negromante")
+			start_game({}, "negromante")      # si gioca solo con Kilgore
 		"ESCI":
 			get_tree().quit()
 		_:
@@ -10453,12 +10491,6 @@ func _handle_menu_click(pos: Vector2) -> bool:
 		title_sel = row
 		_activate_title_selection()
 		return true
-	if state == "class":
-		if pos.y < 36.0 or pos.y > 252.0 or pos.x < 8.0 or pos.x >= 472.0:
-			return false
-		class_sel = clampi(floori((pos.x - 8.0) / 116.0), 0, 3)
-		start_game({}, class_ids[class_sel])
-		return true
 	if state == "pick" and not run_mode:
 		var ri := floori((pos.y - 54.0) / 24.0)
 		if pos.x < 18.0 or pos.x > 284.0 or ri < 0 or ri >= picks.size():
@@ -10518,11 +10550,9 @@ func _handle_menu_click(pos: Vector2) -> bool:
 		_remap_activate()
 		return true
 	if state == "dialog":
-		if pos.y < 230.0 or pos.y > 254.0:
-			return false
-		var option_index := floori((pos.x - 32.0) / 120.0)
-		var dialog_options: Array = dlg.get("opts", [])
-		if option_index < 0 or option_index >= dialog_options.size():
+		# le zone sono quelle disegnate (hud.gd); con una sola risposta basta toccare il riquadro
+		var option_index := (hud as Hud).dialogo_a(pos, (dlg.get("opts", []) as Array).size())
+		if option_index < 0:
 			return false
 		dlg["sel"] = option_index
 		dialog_confirm()
@@ -10576,20 +10606,6 @@ func _unhandled_input(ev: InputEvent) -> void:
 			return
 		if ev is InputEventKey or ev is InputEventJoypadButton:
 			return
-	# il menu debug e' nascosto: si apre solo con Ctrl+Maiusc+Alt+F2 (non compare in nessun menu ne' nei controlli)
-	# col pad: LB + RB tenuti e SELECT (stessa cosa, nascosta)
-	var pad_debug: bool = ev is InputEventJoypadButton and ev.pressed and ev.button_index == JOY_BUTTON_BACK \
-			and Input.is_joy_button_pressed(ev.device, JOY_BUTTON_LEFT_SHOULDER) and Input.is_joy_button_pressed(ev.device, JOY_BUTTON_RIGHT_SHOULDER)
-	if (pad_debug or (ev is InputEventKey and ev.pressed and not ev.echo and ev.keycode == KEY_F2 and ev.ctrl_pressed and ev.shift_pressed and ev.alt_pressed)) and state in ["play", "pause", "debug"]:
-		if state == "debug":
-			state = debug_return_state
-		else:
-			if mission_test_active:
-				_mission_test_restore()
-			_debug_build_list()
-			debug_return_state = state
-			state = "debug"
-		return
 	if _ufo_input(ev):
 		get_viewport().set_input_as_handled()
 		return
@@ -10601,10 +10617,26 @@ func _unhandled_input(ev: InputEvent) -> void:
 		side_run_stop(false)
 		get_viewport().set_input_as_handled()
 		return
-	if side_scroll_active and (ev is InputEventKey or ev is InputEventJoypadButton or ev is InputEventMouseButton):
+	# durante lo scorrimento i tasti sono delle mosse, ma solo mentre si gioca: menu e dialoghi aperti li ricevono sempre
+	if side_scroll_active and state == "play" and (ev is InputEventKey or ev is InputEventJoypadButton or ev is InputEventMouseButton):
+		if side_road == null and ((ev is InputEventKey and ev.pressed and not ev.echo and ev.keycode == KEY_ESCAPE) \
+				or (ev is InputEventJoypadButton and ev.pressed and ev.button_index == JOY_BUTTON_START)):
+			state = "pause"      # nella radura si puo' mettere in pausa
+			pause_sel = 0
+			snd("page")
 		return
 	if state == "debug":
 		var rows: Array = DebugMenu.page(self)
+		var clic: bool = ev is InputEventMouseButton and ev.pressed and ev.button_index == MOUSE_BUTTON_LEFT
+		if ev is InputEventMouseButton and ev.pressed and ev.button_index in [MOUSE_BUTTON_WHEEL_DOWN, MOUSE_BUTTON_WHEEL_UP]:
+			var verso := 1 if ev.button_index == MOUSE_BUTTON_WHEEL_DOWN else -1
+			debug_row = DebugMenu.valida(self, clampi(debug_row + verso, 0, rows.size() - 1), verso)
+			return
+		if clic:
+			var toccata := DebugMenu.riga_a(self, ev.position - hud.position, rows.size())
+			if toccata < 0 or str(rows[toccata][0]) == "#":
+				return
+			debug_row = toccata
 		if rows.is_empty():
 			debug_group = -1
 			return
@@ -10622,7 +10654,7 @@ func _unhandled_input(ev: InputEvent) -> void:
 				debug_row = debug_group_row
 			elif ev.is_action_pressed("ui_cancel"):
 				state = debug_return_state
-		elif ev.is_action_pressed("ui_accept") or (debug_group < 0 and ev.is_action_pressed("ui_right")):
+		elif clic or (ev.is_action_pressed("ui_accept") and not (ev is InputEventMouseButton)) or (debug_group < 0 and ev.is_action_pressed("ui_right")):
 			var selected: String = str(rows[clampi(debug_row, 0, rows.size() - 1)][0])
 			if debug_group < 0:
 				debug_group_row = debug_row
@@ -10632,6 +10664,8 @@ func _unhandled_input(ev: InputEvent) -> void:
 				DebugFasi.avvia(self, selected.trim_prefix("fase:"))
 			elif selected.begins_with("debug_action:"):
 				_debug_activate_function(selected.trim_prefix("debug_action:"))
+				if state == "debug":      # si e' rimasti nel menu: le voci dicono lo stato di adesso
+					_debug_build_list()
 			elif selected.begins_with("debug_mode:"):
 				_debug_activate_mode(selected.trim_prefix("debug_mode:"))
 			elif selected.begins_with("mission_test:"):
@@ -10673,7 +10707,10 @@ func _unhandled_input(ev: InputEvent) -> void:
 			get_viewport().set_input_as_handled()
 			return
 	if state == "dialog":
-		var n: int = (dlg["opts"] as Array).size()
+		var n: int = (dlg.get("opts", []) as Array).size()
+		if n == 0:      # finestra rimasta senza testo: non deve bloccare la partita
+			dialog_close()
+			return
 		if ev.is_action_pressed("ui_left") or ev.is_action_pressed("ui_up"):
 			dlg["sel"] = (int(dlg["sel"]) + n - 1) % n
 		elif ev.is_action_pressed("ui_right") or ev.is_action_pressed("ui_down"):
@@ -10731,7 +10768,7 @@ func _unhandled_input(ev: InputEvent) -> void:
 			snd("page")
 		elif ev.is_action_pressed("interact") or (ev.is_action_pressed("ui_accept") and not (ev is InputEventMouseButton)) \
 				or (ev is InputEventMouseButton and ev.pressed and ev.button_index == MOUSE_BUTTON_LEFT):
-			map_zoom = 1 - map_zoom
+			map_zoom = 1 - map_zoom if area != CastelMalora.AREA else (map_zoom + 1) % 3
 			map_pan = Vector2.ZERO
 			snd("page")
 		return
@@ -10787,16 +10824,6 @@ func _unhandled_input(ev: InputEvent) -> void:
 			title_sel = (title_sel + title_options().size() - 1) % title_options().size()
 		elif ev.is_action_pressed("ui_accept") and not (ev is InputEventMouseButton):
 			_activate_title_selection()
-		return
-	if state == "class":
-		if ev.is_action_pressed("ui_right"):
-			class_sel = (class_sel + 1) % 4
-		elif ev.is_action_pressed("ui_left"):
-			class_sel = (class_sel + 3) % 4
-		elif ev.is_action_pressed("ui_accept") and not (ev is InputEventMouseButton):
-			start_game({}, class_ids[class_sel])
-		elif ev.is_action_pressed("ui_cancel") and has_save():
-			state = "title"
 		return
 	if state == "travel":
 		if ev.is_action_pressed("ui_down") or ev.is_action_pressed("move_down"):
@@ -13097,6 +13124,8 @@ func _process(_dt: float) -> void:
 		_sotto_shot()
 	Tutorial.tick(self, _dt)
 	if OS.get_cmdline_user_args().has("--cardrive"):
+		Story.flags(self)[Story.ESCAPE_INTRO] = true      # se no parte la scena delle luci sul villaggio
+		Story.runner_done = true
 		_car_drive_test()
 	if OS.get_cmdline_user_args().has("--worldaudit") and world_audit == null:
 		world_audit = WorldAudit.new()
@@ -15344,7 +15373,13 @@ func _process(_dt: float) -> void:
 		hitstop_t -= real
 		Engine.time_scale = 0.2
 	else:
-		Engine.time_scale = 1.0
+		Engine.time_scale = debug_speed      # 1, o 4 con TEMPO DI GIOCO x4 del menu debug
+	if skin is W3DSkin and (skin as W3DSkin).fpv:      # in prima persona il mouse e' della mira, ma nei menu serve il puntatore
+		var nei_menu: bool = inv_open or state in ["pause", "debug", "dialog", "story", "map", "journal", "bestiary", "menu", "options", "controls", "remap", "travel", "craft", "pick"]
+		if nei_menu and Input.mouse_mode == Input.MOUSE_MODE_CAPTURED:
+			Input.mouse_mode = Input.MOUSE_MODE_HIDDEN if use_pad else Input.MOUSE_MODE_VISIBLE
+		elif not nei_menu and state == "play" and Input.mouse_mode != Input.MOUSE_MODE_CAPTURED:
+			Input.mouse_mode = Input.MOUSE_MODE_CAPTURED
 	msg_t -= real
 	if over_t > 0.0:
 		over_t -= real
