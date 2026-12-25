@@ -1,6 +1,11 @@
 # La notte che si ripete — L'Impiccato (Atto IV)
 
-**Stato: proposta del 25/12, da approvare. Nel gioco non c'è ancora niente.** Testi, nomi e tempi sono bozze.
+**Stato: approvato il 25/12. C'è un prototipo grezzo a parte, non ancora collegato al gioco.** Testi, nomi e tempi sono bozze.
+
+**Prototipo:** aprire `godot/scenes/notte/prototipo.tscn` e premere F6. WASD o levetta, E/A interagisce, SPAZIO/X scaccia i
+corvi, TAB/Y diario, F9 da capo. Alla fine mostra quante notti e quanti minuti sono serviti. Mancano duello, nemici, grafica,
+suoni e uscita. Le regole sono in `scripts/notte_impiccato.gd`, orari e testi in `data/notte.json`.
+Prova: `Godot_console --headless --path godot -s res://scripts/notte_test.gd`.
 
 ## In breve
 In fondo al covo è sempre la notte di un'impiccagione. A mezzanotte la botola si apre e tutto ricomincia. Gli oggetti
@@ -110,7 +115,7 @@ dovevo ridarli.»
 
 I passi 1 e 2 si provano con grafica provvisoria: se la notte non diverte lì, si corregge prima di rifinirla.
 
-## Da decidere
-1. **L'Impiccato è l'orologiaio?** Proposta: sì.
-2. **Il riavvolgimento spento nella radura?** Proposta: sì.
-3. **Le figure delle notti passate nel duello?** Proposta: sì; è la parte più costosa e si può aggiungere dopo.
+## Deciso il 25/12
+1. L'Impiccato è l'orologiaio di Vespra.
+2. Il riavvolgimento è spento nella radura.
+3. Le figure delle notti passate combattono nel duello (si possono aggiungere per ultime).
