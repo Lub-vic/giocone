@@ -130,6 +130,14 @@ var via_meta := Vector2.INF        # per quale meta e' stata calcolata
 var fermo_t := 0.0                 # da quanto non avanza
 var guarda := Vector2.ZERO         # da fermo: verso dove (lo legge la vista 3D)
 var rialzo := 0.0                  # celle: sale sul gradino della porta
+# urti con gli altri paesani (paesani_urti.gd)
+var lato := 0.0                    # da che parte sta girando attorno a qualcuno
+var urto_t := 0.0                  # da quanto qualcuno gli sbarra la strada
+var giro_t := 0.0                  # attesa prima di cercare di nuovo un'altra strada
+var intoppo_t := 0.0               # da quanto, rincasando, non riesce a passare
+var rifugio := Vector2.INF         # dove si scansa per lasciar passare
+var rifugio_t := 0.0
+var stretto_t := 0.0               # > 0: si stringe per passare
 
 
 func setup(m, role_id: String, pos: Vector2, door: Vector2, points: Array, reg: int) -> void:
@@ -179,6 +187,12 @@ func _draw() -> void:
 func _process(dt: float) -> void:
 	if main.state != "play":
 		return
+	var prima := position
+	_vive(dt)
+	PaesaniUrti.urta(self, prima, dt)
+
+
+func _vive(dt: float) -> void:
 	t += dt
 	if qid != "":
 		var qs: String = main.quest_state(qid)
@@ -270,10 +284,10 @@ func _volgiti(dt: float) -> void:
 	if _volgi_t > 0.0:
 		return
 	_volgi_t = randf_range(0.8, 1.6)
-	var bd := 38.0
+	var bd := 1e9
 	var con: Villager = null
 	for o: Villager in main.villagers:
-		if o != self and is_instance_valid(o) and o.visible and o.position.distance_to(position) < bd:
+		if o != self and is_instance_valid(o) and o.visible and o.position.distance_to(position) < minf(bd, PaesaniUrti.distanza(self, o) + 12.0):
 			bd = o.position.distance_to(position)
 			con = o
 	if con != null:
@@ -290,10 +304,24 @@ func _rincasa(dt: float, mult: float) -> void:
 			visible = false
 		return      # niente casa: resta dov'e', non sparisce davanti a tutti
 	visible = true
+	if rifugio != Vector2.INF:      # lascia passare qualcuno, poi riprende
+		rifugio_t -= dt
+		goal = rifugio
+		if rifugio_t > 0.0 and not _walk(dt, mult):
+			return
+		if rifugio_t <= 0.0:
+			rifugio = Vector2.INF
+		return
 	goal = home_door
-	if _walk(dt, mult):
+	if PaesaniUrti.aspetta(self):
+		guarda = home_door - position
+		spr.offset.y = -8.0 + sin(t * 2.0) * 0.5
+		return
+	if _walk(dt, mult) or (urto_t > 1.0 and position.distance_to(home_door) < PaesaniUrti.SOGLIA):
 		goal = Vector2.ZERO
 		state = "entra"
+		urto_t = 0.0
+		intoppo_t = 0.0
 
 
 func _esci() -> void:
@@ -312,6 +340,8 @@ func _soglia(dt: float, dentro: bool) -> void:
 		position = a
 	else:
 		guarda = (a - position)
+		if (dentro or not visible) and not PaesaniUrti.soglia_libera(self, dentro):
+			return      # uno alla volta
 		if not PaeseVivo.apri(main, porta):
 			return
 		visible = true
@@ -344,6 +374,8 @@ func _soglia(dt: float, dentro: bool) -> void:
 func _walk(dt: float, mult := 1.0) -> bool:
 	if position.distance_to(goal) < 4.0:
 		return true
+	if state == "work" and PaesaniUrti.meta_occupata(self):
+		return true      # c'e' gia' qualcuno: ci si ferma accanto
 	if not echo and state in ["work", "home"] and main.player != null and position.distance_to(main.player.position) > PaeseVivo.LONTANO \
 			and goal.distance_to(main.player.position) > PaeseVivo.LONTANO:
 		position = goal      # nessuno puo' vederlo
@@ -374,6 +406,9 @@ func _walk(dt: float, mult := 1.0) -> bool:
 			if fermo_t > 1.6:
 				fermo_t = 0.0
 	last_p = position
+	if stuck_t > 1.5 and not echo and not via.is_empty():      # fuori strada: la si ricalcola da qui
+		stuck_t = 0.0
+		via_meta = Vector2.INF
 	if stuck_t > 2.5 and state == "work" and via.is_empty():
 		stuck_t = 0.0
 		return true      # di qui non si passa: ci si ferma, e poi si va altrove

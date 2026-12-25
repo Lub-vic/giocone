@@ -55,6 +55,7 @@ static func pronta(reg: int) -> bool:
 static func step(m, dt: float) -> void:
 	if m.area != "world" or not (m.skin is W3DSkin) or not (m.skin as W3DSkin).world_on:
 		return
+	PaesaniUrti.guarda_fissi(m, dt)
 	for reg: int in RAGGI:
 		if m.player.position.distance_to(m.cell_pos(m.SEEDS[reg])) > (float(RAGGI[reg]) + 40.0) * 16.0:
 			continue
@@ -148,7 +149,7 @@ static func _luoghi(m, z: Dictionary) -> void:
 				solo = false
 				break
 		for pd: Dictionary in (z["porte"] as Dictionary).values():
-			if (pd["fronte"] as Vector2).distance_squared_to(p) < 30.0 * 30.0:
+			if (pd["fronte"] as Vector2).distance_squared_to(p) < 60.0 * 60.0:      # davanti alle porte si passa
 				solo = false
 				break
 		if solo:
@@ -277,6 +278,7 @@ static func a_letto(m, v: Villager) -> bool:
 
 ## la prima volta che si vede il paese: chi sarebbe sotto gli occhi di Kilgore esce di casa, gli altri sono gia' in giro
 static func _presenta(m, reg: int) -> void:
+	PaesaniUrti.guarda_fissi(m, 9.0)      # subito: nessuno va messo addosso all'Anziano
 	for v: Villager in m.villagers:
 		if v.state != "attesa" or v.region != reg:
 			continue
@@ -292,6 +294,7 @@ static func _presenta(m, reg: int) -> void:
 
 ## dopo un sonno, un caricamento o il ritorno da un interno (lo schermo e' nero): ognuno dove deve essere a quest'ora
 static func riassesta(m) -> void:
+	PaesaniUrti.guarda_fissi(m, 9.0)      # subito: nessuno va messo addosso all'Anziano
 	for v: Villager in m.villagers:
 		if not is_instance_valid(v) or v.echo or v.dead or v.state == "post" or not pronta(v.region) or v.porta.is_empty():
 			continue
@@ -370,13 +373,12 @@ static func posto(m, v: Villager) -> Vector2:
 				continue
 			if p.distance_to(v.position) < 40.0:
 				continue
-			var preso := false
+			var preso := PaesaniUrti.preso(m, v, p)
 			var in_piazza := 0
 			for o: Villager in m.villagers:
 				if o == v or not is_instance_valid(o) or o.state != "work":
 					continue
 				var dove := o.goal if o.goal != Vector2.ZERO else o.position
-				preso = preso or dove.distance_squared_to(p) < 900.0
 				in_piazza += 1 if dove.distance_to(cen) < 8.0 * 16.0 else 0
 			if preso or (in_piazza >= 3 and p.distance_to(cen) < 8.0 * 16.0):      # la piazza non e' mai affollata
 				continue
@@ -400,20 +402,36 @@ static func chi_parla(m, v: Villager) -> Vector2:
 		if o == v or not is_instance_valid(o) or o.region != v.region or o.state != "work" or o.goal != Vector2.ZERO:
 			continue
 		var d := o.position.distance_to(v.position)
-		if d < 40.0 or d > 14.0 * 16.0:
+		if d < PaesaniUrti.distanza(v, o) + 20.0 or d > 14.0 * 16.0:
 			continue
-		var p := o.position + (v.position - o.position).normalized() * 19.0
+		var p := o.position + (v.position - o.position).normalized() * (PaesaniUrti.distanza(v, o) + 2.0)      # vicini, ma senza toccarsi
 		var c := Vector2i((p / 16.0).floor())
-		if g.is_in_boundsv(c) and not g.is_point_solid(c):
+		if g.is_in_boundsv(c) and not g.is_point_solid(c) and not PaesaniUrti.preso(m, v, p + (v.position - o.position).normalized() * 6.0):
 			return p
 	return Vector2.INF
 
 
 ## strada a piedi da un punto all'altro, senza spigoli inutili (vuota = fuori dal paese, o nessun passaggio)
-static func strada(m, reg: int, da: Vector2, a: Vector2) -> PackedVector2Array:
+## evita: [[posizione, raggio in px]] da aggirare (gente ferma in mezzo alla strada)
+static func strada(m, reg: int, da: Vector2, a: Vector2, evita := []) -> PackedVector2Array:
 	if not pronta(reg):
 		return PackedVector2Array()
 	var g: AStarGrid2D = zone[reg]["g"]
+	if not evita.is_empty():
+		var tolte: Array[Vector2i] = []
+		for e: Array in evita:
+			var r := ceili(float(e[1]) / 16.0)
+			var ce := Vector2i(((e[0] as Vector2) / 16.0).floor())
+			for y in range(-r, r + 1):
+				for x in range(-r, r + 1):
+					var q := ce + Vector2i(x, y)
+					if g.is_in_boundsv(q) and not g.is_point_solid(q) and (m.cell_pos(q) as Vector2).distance_to(e[0]) < float(e[1]):
+						g.set_point_solid(q, true)
+						tolte.append(q)
+		var giro := strada(m, reg, da, a)
+		for q in tolte:
+			g.set_point_solid(q, false)
+		return giro
 	var ca := Vector2i((da / 16.0).floor())
 	var cb := Vector2i((a / 16.0).floor())
 	if not g.is_in_boundsv(ca) or not g.is_in_boundsv(cb):
