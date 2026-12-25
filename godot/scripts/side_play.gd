@@ -79,6 +79,8 @@ var checkpoint := 0.0
 var earned := 0
 var falls := 0                     # quante volte si e' caduti in questa corsa
 var shake := 0.0
+var botto := 0.0                    # contraccolpo della camera: un solo affondo morbido che torna su, senza tremolio (Aracron)
+var botto_v := 0.0
 var stain := {}                    # le anime lasciate dove si e' caduti: {x, souls, node}
 
 var shots: Array = []              # i tiri dell'eroe
@@ -651,6 +653,8 @@ func _spawn() -> void:
 func boss_foe() -> Dictionary:
 	if casellante != null and not casellante.barra().is_empty():
 		return casellante.barra()
+	if custode != null and is_instance_valid(custode) and not custode.barra().is_empty():
+		return custode.barra()
 	for f: Dictionary in foes:
 		if f.has("meeting") and absf(float(f["x"]) - x) < 24.0:
 			return f
@@ -745,9 +749,21 @@ func _duel_input() -> Dictionary:
 
 
 # ------------------------------------------------------------------ il passo
+func _smorza(dt: float) -> void:
+	shake = lerpf(shake, 0.0, 1.0 - exp(-dt * 6.0))
+	for i in 4:
+		botto_v += (-botto * 170.0 - botto_v * 19.0) * dt * 0.25
+		botto += botto_v * dt * 0.25
+
+
+## la camera accusa un peso che cade; "forza" sono le celle al secondo verso il basso
+func affondo(forza: float) -> void:
+	botto_v = minf(botto_v, -forza)
+
+
 func step(dt: float) -> void:
 	clock += dt
-	shake = lerpf(shake, 0.0, 1.0 - exp(-dt * 6.0))
+	_smorza(dt)
 	var p: Player = main.player
 	p.t += dt
 	if over != "":
@@ -1359,6 +1375,8 @@ func _restart_at(at: float) -> void:
 		stormo.reset()
 	if casellante != null:
 		casellante.reset()
+	if custode != null and is_instance_valid(custode):
+		custode.reset()
 	over = ""
 	x = at
 	h = 0.0

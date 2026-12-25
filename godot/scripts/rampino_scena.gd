@@ -17,7 +17,7 @@ func _ready() -> void:
 	# il volto sotto il cappuccio e' quello della classe scelta
 	var volto := get_node_or_null("Volto")
 	if volto != null and gm != null:
-		var scena := "res://scenes/personaggi/%s.tscn" % str(Disegni.CLASSI.get(str(gm.player.cls), "eroe"))
+		var scena := Disegni.file(str(Disegni.CLASSI.get(str(gm.player.cls), "eroe")))
 		if ResourceLoader.exists(scena):
 			var corpo: Node = (load(scena) as PackedScene).instantiate()
 			var testa := corpo.get_node_or_null("Verso/Corpo/Testa")

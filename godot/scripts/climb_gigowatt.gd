@@ -118,7 +118,7 @@ func _load_scene(parent: Node3D) -> Node3D:
 		for child in (made["foot"] as Node3D).get_children():
 			if child is MeshInstance3D:
 				support.append_array((child as MeshInstance3D).mesh.surface_get_arrays(0)[Mesh.ARRAY_VERTEX] as PackedVector3Array)
-		foot_support[i] = support
+		foot_support[i] = _radi(support)
 		legs.append(made)
 		var upper: Node3D = bell_node.get_node("omero_%d" % i)
 		var fore: Node3D = upper.get_node("avambraccio_%d" % i)
@@ -150,6 +150,24 @@ func _load_scene(parent: Node3D) -> Node3D:
 	_weak_ring(root)
 	_luci(root)
 	return root
+
+
+## i soli vertici che possono toccare terra: i piu' bassi di ogni casella della pianta del piede
+static func _radi(verts: PackedVector3Array) -> PackedVector3Array:
+	var box := AABB(verts[0], Vector3.ZERO)
+	for p in verts:
+		box = box.expand(p)
+	var best := {}
+	for p in verts:
+		for ax: Vector3 in [Vector3.UP, Vector3.DOWN, Vector3.RIGHT, Vector3.LEFT, Vector3.BACK, Vector3.FORWARD]:
+			var q := (p - box.position) / box.size.max(Vector3.ONE * 0.0001) * 4.0
+			var key := [ax, int(q.x) if ax.x == 0.0 else -1, int(q.y) if ax.y == 0.0 else -1, int(q.z) if ax.z == 0.0 else -1]
+			if not best.has(key) or p.dot(ax) > (best[key] as Vector3).dot(ax):
+				best[key] = p
+	var out := {}
+	for key in best:
+		out[best[key]] = true
+	return PackedVector3Array(out.keys())
 
 
 ## Una rotazione q e la sua opposta -q sono la stessa posa, ma nelle dissolvenze fra due mosse si sommano: se una mossa
@@ -308,6 +326,11 @@ func _plant_legs(b: ClimbBoss = null, dt := 0.0) -> void:
 			want = want.lerp(hang, dead_w)
 			if absf(want.x) < ROOF_BOX.x and want.z > ROOF_BOX.z:      # finche' e' sopra il tetto, ci scivola sopra
 				want.y = maxf(want.y, ROOF_BOX.y)
+		if dead_w <= 0.0:      # gli artigli non entrano nel tetto
+			var basso := 0.0
+			for vert in foot_support[i]:
+				basso = minf(basso, target.basis.y.y * vert.y + target.basis.x.y * vert.x + target.basis.z.y * vert.z + want.y * v)
+			want.y -= basso / v
 		# la direzione del ginocchio, nella campana
 		var axis := (want - hip).normalized()
 		var anim_dir := bell_w.basis.inverse() * (shin_w.origin / v - hip)
@@ -387,12 +410,173 @@ func _aim_arm(b: ClimbBoss, whole: Transform3D, dt := 0.0) -> void:
 		# da un fotogramma all'altro e la mano saltava)
 		upper.quaternion = _steady_slerp(upper.quaternion, want_upper.get_rotation_quaternion(), k, i * 2)
 		fore.quaternion = _steady_slerp(fore.quaternion, (upper.basis.inverse() * want_fore).get_rotation_quaternion(), k, i * 2 + 1)
+
+
+## LA MASSA (23 dic). Le pose delle braccia restano quelle della timeline (e del gesto che indica): qui si decide solo COME
+## ci arrivano. Ogni braccio e' una massa: la mano gira attorno alla spalla con accelerazione e velocita' limitate, il
+## gomito e il polso la seguono un poco dopo. I pilastri sono solidi: per scavalcarli la mano passa davanti.
+const MANO_W := 11.0            # richiamo verso la posa (rad/s): piu' alto = piu' svelto
+const MANO_Z := 0.92            # smorzamento: sotto 1 supera appena la posa e ci torna
+const MANO_V := 6.2             # velocita' massima attorno alla spalla (rad/s)
+const MANO_A := 75.0            # accelerazione massima
+const GOMITO_RATE := 7.5
+const ROLLIO_RATE := 9.0
+const POLSO_RATE := 10.0
+const FUORI := 13.0             # spessore di braccio e artigli attorno all'osso, quando si scansa un pilastro
+var massa: Array = [{}, {}]
+
+
+func _massa_braccia(whole: Transform3D, dt: float) -> void:
+	var inv := whole.affine_inverse()
 	for i in 2:
 		var made: Dictionary = arms[i]
+		var upper: Node3D = made["upper"]
+		var fore: Node3D = made["fore"]
+		var hand: Node3D = made["hand"]
+		var m: Dictionary = massa[i]
+		var sp := upper.position
+		var la := fore.position.length()
+		var lb := hand.position.length()
+		var elbow := upper.transform * fore.position
+		var fore_b := upper.basis * fore.basis
+		var wrist := elbow + fore_b * hand.position
+		var to := wrist - sp
+		var d_dir := to.normalized()
+		var d_len := to.length()
+		var d_pole := (elbow - sp) - d_dir * (elbow - sp).dot(d_dir)
+		d_pole = d_pole.normalized() if d_pole.length() > 0.02 * la else (m.get("pole", Vector3.BACK) as Vector3)
+		if m.is_empty() or dt >= 0.5:
+			m["dir"] = d_dir
+			m["w"] = Vector3.ZERO
+			m["len"] = d_len
+			m["pole"] = d_pole
+			m["zu"] = upper.basis.z
+			m["zf"] = fore_b.z
+			m["hand"] = hand.quaternion
+			m["lift"] = 0.0
+		var steps := clampi(ceili(dt / 0.009), 1, 8)
+		var h := dt / steps
+		for _k in steps:
+			var dir: Vector3 = m["dir"]
+			var w: Vector3 = m["w"]
+			var ax := dir.cross(d_dir)
+			var err := Vector3.ZERO
+			if ax.length() > 0.0005:
+				err = ax.normalized() * dir.angle_to(d_dir)
+			var acc := (err * MANO_W * MANO_W - w * 2.0 * MANO_Z * MANO_W).limit_length(MANO_A)
+			w = (w + acc * h).limit_length(MANO_V)
+			w -= dir * w.dot(dir)
+			if w.length() > 0.0001:
+				dir = dir.rotated(w.normalized(), w.length() * h).normalized()
+			m["dir"] = dir
+			m["w"] = w
+		m["len"] = lerpf(float(m["len"]), d_len, 1.0 - exp(-dt * 9.0))
+		# il gomito: gira attorno all'asse spalla-mano, senza passare per il centro
+		var dir2: Vector3 = m["dir"]
+		var pole: Vector3 = m["pole"]
+		pole = (pole - dir2 * pole.dot(dir2)).normalized()
+		var goal := (d_pole - dir2 * d_pole.dot(dir2)).normalized()
+		if goal.length() > 0.5 and pole.length() > 0.5:
+			var a := pole.signed_angle_to(goal, dir2)
+			pole = pole.rotated(dir2, a * (1.0 - exp(-dt * GOMITO_RATE)))
+		m["pole"] = pole
+		var want := sp + dir2 * float(m["len"])
+		# i pilastri: se un osso ci finirebbe dentro, mano e gomito passano davanti (nel mondo, verso chi gioca)
+		var bones := _two_bone(sp, want, la, lb, pole)
+		var need := 0.0
+		for q in 14:
+			if not _nel_pilastro(whole, sp, bones, need):
+				break
+			need += 6.0
+			bones = _two_bone(sp, want + inv.basis * Vector3(0, 0, need * v), la, lb, pole + inv.basis * Vector3(0, 0, need * 0.02))
+		m["lift"] = lerpf(float(m["lift"]), need, 1.0 - exp(-dt * (22.0 if need > float(m["lift"]) else 6.0)))
+		var lift: float = m["lift"]
+		if lift > 0.05:
+			bones = _two_bone(sp, want + inv.basis * Vector3(0, 0, lift * v), la, lb, pole + inv.basis * Vector3(0, 0, lift * 0.02))
+		var kr := 1.0 - exp(-dt * ROLLIO_RATE)
+		m["zu"] = _gira_verso(m["zu"], upper.basis.z, kr)
+		m["zf"] = _gira_verso(m["zf"], fore_b.z, kr)
+		m["hand"] = (m["hand"] as Quaternion).slerp(hand.quaternion, 1.0 - exp(-dt * POLSO_RATE)).normalized()
+		var joint: Vector3 = bones[0]
+		var up_b := _bone_basis((joint - sp).normalized(), m["zu"])
+		var fo_b := _bone_basis(((bones[1] as Vector3) - joint).normalized(), m["zf"])
+		m["zu"] = up_b.z
+		m["zf"] = fo_b.z
+		upper.quaternion = up_b.get_rotation_quaternion()
+		fore.quaternion = (up_b.inverse() * fo_b).get_rotation_quaternion()
+		hand.quaternion = m["hand"]
 		var pts: Array = []
 		for key: String in ["upper", "fore", "hand"]:
 			pts.append(rig_root.to_local((made[key] as Node3D).global_position) / v)
 		arm_pts[i] = pts
+
+
+static func _gira_verso(a: Vector3, b: Vector3, k: float) -> Vector3:
+	var ax := a.cross(b)
+	if ax.length() < 0.001:
+		return a
+	return a.rotated(ax.normalized(), a.angle_to(b) * k).normalized()
+
+
+func _nel_pilastro(whole: Transform3D, sp: Vector3, bones: Array, _need: float) -> bool:
+	var a := whole * sp / v
+	var g := whole * (bones[0] as Vector3) / v
+	var m := whole * (bones[1] as Vector3) / v
+	var punta := m + (m - g).normalized() * 44.0      # gli artigli oltre il polso
+	for seg: Array in [[a, g, FUORI], [g, m, FUORI], [m, punta, FUORI + 11.0]]:
+		var fuori: float = seg[2]
+		for k in range(1, 9):
+			var q: Vector3 = (seg[0] as Vector3).lerp(seg[1], k / 8.0)
+			var x := absf(q.x)
+			if x > PILLAR_IN - fuori and x < PILLAR_OUT + fuori and q.z > PILLAR_Z.x - fuori and q.z < PILLAR_Z.y + fuori and q.y < PILLAR_TOP:
+				return true
+	return false
+
+
+## IL PESO: la campana partecipa ai gesti. Si torce indietro mentre il braccio carica e si butta avanti quando il fulmine
+## cade; sul rintocco affonda e rimbalza; quando e' colpito cede dalla parte dell'isolatore. Pochi gradi attorno alla
+## corona, sopra la timeline: dove si colpisce lo decidono sempre le regole.
+var peso_x := Vector3.ZERO       # beccheggio, giro, rollio (rad)
+var peso_v := Vector3.ZERO
+
+
+func _peso(b: ClimbBoss, dt: float) -> Transform3D:
+	var goal := Vector3.ZERO
+	var lato := -1.0 if b.target.x < 0.0 else 1.0
+	var rapido := 6.0
+	match b.state:
+		"slam_tel":
+			var k := smoothstep(0.0, 0.7, b.state_t / (ClimbBoss.SLAM_TEL / b._speed()))
+			goal = Vector3(-0.07 * k, -0.13 * lato * k, 0.055 * lato * k)
+		"slam", "stuck":
+			goal = Vector3(0.1, 0.12 * lato, -0.05 * lato)
+			rapido = 13.0
+		"toll_tel":
+			goal = Vector3(-0.05, 0.0, 0.0) * smoothstep(0.0, 0.8, b.state_t)
+		"toll":
+			goal = Vector3(0.09, 0.0, 0.0)
+			rapido = 14.0
+		"open":
+			goal = Vector3(0.045 + 0.012 * sin(b.state_t * 2.3), 0.0, 0.02 * sin(b.state_t * 1.3))      # sfinito, pende in avanti
+		"fury":
+			goal = Vector3(-0.1, 0.05 * sin(b.state_t * 11.0), 0.03 * sin(b.state_t * 17.0))
+			rapido = 10.0
+		"idle", "back":
+			goal = Vector3(0.012 * sin(b.r.t * 1.1), 0.03 * sin(b.r.t * 0.6), 0.016 * sin(b.r.t * 0.8 + 1.0))
+	if b.hurt_flash > 0.0:
+		goal += Vector3(-0.05, 0.0, 0.05 * signf((ClimbBoss.INS[b.side] as Vector3).x))
+		rapido = 14.0
+	if dt >= 0.5:
+		peso_x = goal
+		peso_v = Vector3.ZERO
+	else:
+		var steps := clampi(ceili(dt / 0.009), 1, 8)
+		var h := dt / steps
+		for _k in steps:
+			peso_v += ((goal - peso_x) * rapido * rapido - peso_v * 2.0 * 0.55 * rapido) * h
+			peso_x += peso_v * h
+	var turn := Basis.from_euler(peso_x)
+	return Transform3D(turn, CROWN - turn * CROWN)
 
 
 ## un osso lungo x che punta "along", con il rollio piu' vicino possibile a quello che aveva (z di prima)
@@ -496,10 +680,11 @@ func _pose_from_scene(b: ClimbBoss, t: float, dt: float) -> void:
 	var body := rules_xf(b)
 	_spring_look(look_of(b, body.origin), dt)
 	corpo.transform = scaled(body, v)
-	mira.transform = scaled(aim_xf(), v)
+	mira.transform = scaled(aim_xf() * _peso(b, dt), v)
 	_play_moves(b, dt)
 	var whole := corpo.transform * mira.transform * bell_node.transform
 	_aim_arm(b, whole, dt)
+	_massa_braccia(whole, dt)
 	var xf := scaled(whole, 1.0 / v)
 	collision_xf = xf
 	if b.hurt_flash > 0.0:      # il sussulto quando e' colpito

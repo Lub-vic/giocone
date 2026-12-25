@@ -44,6 +44,7 @@ static func run(m) -> void:
 	m.build_area("world")
 	m.state = "play"
 	m.persist["bosses"] = {"boss_jailer": true}
+	Story.flags(m)[Story.ESCAPE_INTRO] = true      # le luci sul villaggio sono gia' passate: non devono partire qui sopra
 	Story.flags(m).erase("cane_vetta")
 	m.spawns.clear()
 	m.enemies.clear()
@@ -69,11 +70,24 @@ static func run(m) -> void:
 	regia.play()
 	regia.seek(regia.current_animation_length - 0.2, true)
 	t0 = Time.get_ticks_msec()
+	while regia.current_animation != "arriva" and Time.get_ticks_msec() - t0 < 10000:
+		await m.get_tree().process_frame
+	for j in [0.9, 1.5, 2.2, 2.9, 3.8]:
+		while regia.current_animation == "arriva" and regia.current_animation_position < j:
+			await m.get_tree().process_frame
+		await _shot(m, "arriva_%d" % int(j * 10))
 	while c.fase != "tiro" and Time.get_ticks_msec() - t0 < 10000:
 		await m.get_tree().process_frame
+	var h: Vector3 = (c.get_node("Husky") as Node3D).position
+	tutto = _check((c.get_node("Husky") as Node3D).visible and h.length() < 3.5 and c.vita == 3, "il cane e' gia' accanto a Kilgore prima dello scontro (%.1f m)" % h.length()) and tutto
 	tutto = _check(c.fase == "tiro", "finita la regia si passa alla mira in prima persona") and tutto
 	await frames(m, 20)
 	await _shot(m, "tiro_inizio")
+	_mira(c, 1.2)
+	c.mira_forzata = true
+	await m.get_tree().create_timer(0.5).timeout
+	tutto = _check(c.mira > 0.95 and (c.get_node("Rig/Camera") as Camera3D).fov < 45.0, "mirando l'inquadratura si stringe") and tutto
+	await _shot(m, "tiro_mira")
 	# colpo a vuoto: alto sopra l'uomo
 	c.pitch += 0.4
 	c._arma_t = 0.0
@@ -105,6 +119,8 @@ static func run(m) -> void:
 	await _shot(m, "cane_arriva")
 	await m.get_tree().create_timer(1.8).timeout
 	await _shot(m, "cane_fermo")
+	await m.get_tree().create_timer(1.5).timeout
+	await _shot(m, "cane_guarda")
 	t0 = Time.get_ticks_msec()
 	while _cine(sk) != null and Time.get_ticks_msec() - t0 < 20000:
 		await m.get_tree().process_frame
@@ -114,6 +130,8 @@ static func run(m) -> void:
 	tutto = _check(str(Story.flags(m).get("cane_vetta", "")) == "salvato", "segnato come salvato") and tutto
 	var dog = CaneAlleato.cane
 	tutto = _check(dog != null and m.allies.has(dog) and dog.position.distance_to(m.player.position) < 12.0 * 16.0, "il cane segue Kilgore nel mondo") and tutto
+	await frames(m, 40)
+	await _shot(m, "alleato")
 	CaneAlleato.reset()
 
 	# colpi vicini: dopo sei si ricomincia dalla mira senza morire
@@ -125,7 +143,7 @@ static func run(m) -> void:
 	while not regia.is_playing() and Time.get_ticks_msec() - t0 < 30000:
 		await m.get_tree().process_frame
 	regia.seek(regia.current_animation_length - 0.2, true)
-	while c.fase != "tiro" and Time.get_ticks_msec() - t0 < 40000:
+	while c.fase != "tiro" and Time.get_ticks_msec() - t0 < 46000:
 		await m.get_tree().process_frame
 	var tentativi: int = c.tentativi
 	for i in c.COLPI_PER_PERDERE:

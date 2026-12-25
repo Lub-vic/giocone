@@ -37,6 +37,7 @@ var ossa: Array = []
 var ix := {}
 var osso := 0
 var peso := Callable()
+var linee := {}      # le linee degli arti fatti a caso (braccia, coda, tentacoli): cosa_carne.gd ci modella sopra
 
 
 func _init() -> void:
@@ -488,6 +489,7 @@ func braccia() -> void:
 		var gom: Vector3 = a[1] + lato * rng.randf_range(-0.08, 0.08)
 		var torc: Vector3 = a[1] + giu * 0.45 - lato * rng.randf_range(0.08, 0.16) + Vector3(0, 0.06, 0)
 		var pol: Vector3 = a[2] - giu.normalized() * 0.08
+		linee["braccio_%d" % i] = [a[0], bic, gom, torc, a[2]]
 		osso = cp
 		gem(a[0], Vector3(0.2, 0.16, 0.2), FLESH, Basis.IDENTITY, 6, 4, 0.2)
 		var bb := osso_nuovo("braccio_%d" % i, cp, a[0])
@@ -510,6 +512,7 @@ func coda() -> void:
 	var b1 := osso_nuovo("coda_1", b0, tail[2])
 	var b2 := osso_nuovo("coda_2", b1, tail[4])
 	peso = _peso_catena(tail, [0, 2, 4], [b0, b1, b2])
+	linee["coda"] = tail
 	limb(tail, [0.2, 0.15, 0.1, 0.06], TENTACOLO, 5)
 	peso = Callable()
 	osso = osso_nuovo("mano_coda", b2, tail[-1])
@@ -555,6 +558,7 @@ func tentacoli() -> void:
 		var t1 := osso_nuovo("tent_%d_1" % ti, 0 if a_terra else t0, sp[4])
 		var t2 := osso_nuovo("tent_%d_2" % ti, t1, sp[7])
 		peso = _peso_catena(sp, [0, 4, 7], [t0, t1, t2])
+		linee["tent_%d" % ti] = [sp, r0]
 		limb(sp, [r0, r0 * 0.7, r0 * 0.35, 0.0], TENTACOLO, 3)
 		peso = Callable()
 		osso = cp

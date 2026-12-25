@@ -568,7 +568,7 @@ func _process(dt: float) -> void:
 	if main.manual_aim() or in_fpv:
 		if act("lock"):
 			cycle_lock()
-		if lock != null and (not is_instance_valid(lock) or lock.dying or lock.position.distance_to(position) > 280.0):
+		if lock != null and (not is_instance_valid(lock) or lock.dying or lock.position.distance_to(position) > 280.0 + _lock_extra(lock)):
 			lock = null
 	else:
 		lock = null
@@ -1252,11 +1252,16 @@ func dot(d: float, slow := 0.0) -> void:
 		main.game_over(false)
 
 
+## la Cosa e' un colosso e nel nido si tiene lontana: si aggancia da tutta la conca
+func _lock_extra(e: Enemy) -> float:
+	return 200.0 if e.col is CosaBoss else 0.0
+
+
 ## R3 / Y: aggancia il nemico piu' vicino; premuto di nuovo passa al successivo (dal piu' vicino al piu' lontano)
 func cycle_lock() -> void:
 	var list: Array = []
 	for e in main.enemies:
-		if is_instance_valid(e) and e.awake and not e.dying and e.kind != "camp_part" and e.position.distance_to(position) < 220.0:
+		if is_instance_valid(e) and e.awake and not e.dying and e.kind != "camp_part" and e.position.distance_to(position) < 220.0 + _lock_extra(e):
 			list.append(e)
 	if list.is_empty():
 		lock = null

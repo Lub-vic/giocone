@@ -195,6 +195,7 @@ func _world_globals(quote_path: String, info: Variant) -> void:
 		"w3d_curve": [RenderingServer.GLOBAL_VAR_TYPE_VEC3, Vector3(0.0, 100000.0, 200000.0)],
 		"w3d_side_cut": [RenderingServer.GLOBAL_VAR_TYPE_VEC4, Vector4.ZERO],
 		"w3d_trame": [RenderingServer.GLOBAL_VAR_TYPE_SAMPLER2D, trame],
+		"disegno_scena": [RenderingServer.GLOBAL_VAR_TYPE_FLOAT, 1.0],
 	}
 	var have: Array = []
 	if Engine.is_editor_hint():

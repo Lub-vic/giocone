@@ -18,6 +18,8 @@ static func run(m) -> void:
 	Story.flags(m)[Story.INV] = true
 	Story.flags(m)[CaneAlleato.FLAG] = "andato"
 	m.persist[CaneAlleato.ASSIMILATI] = ["zombie", "ghoul", "zombie"]
+	if OS.get_cmdline_user_args().has("--fasi"):      # senza la scena d entrata
+		Story.flags(m)["cosa_vista"] = true
 	m.returns[CosaBoss.AREA] = m.ENTR["d5"]
 	m._do_change(CosaBoss.AREA)
 	var s := CosaBoss.arena_dati()
@@ -46,7 +48,9 @@ static func run(m) -> void:
 	for n in (m.skin as W3DSkin).vp.get_children():
 		if n.name == "CosaCine":
 			scena = n
-	if scena == null:
+	if OS.get_cmdline_user_args().has("--fasi"):
+		pass
+	elif scena == null:
 		errors.append("la scena della Cosa non parte")
 	else:
 		for t in ([10.9, 11.6, 12.1, 12.6, 13.15, 13.42, 13.6] if OS.get_cmdline_user_args().has("--scena") else [2.0, 3.8, 5.3, 7.4, 8.8, 10.3, 12.2]):      # uno scatto per inquadratura
@@ -71,6 +75,23 @@ static func run(m) -> void:
 	print("COSA camera: inclinazione ", skin.TILTS[skin.tilt_i], " gradi, spostamento ", skin.cam_off)
 	if skin.tilt_i < 2:
 		errors.append("la camera non si inclina")
+
+	if OS.get_cmdline_user_args().has("--passaggio3"):      # solo la scritta dopo il passaggio alla terza fase
+		m.player.position = c.position + Vector2(0, 12 * 16)
+		c._fase_vista = 1
+		c.body.hp = c.body.max_hp * 0.3
+		await _wait(m, 5)
+		while c.scena_attiva:
+			await _wait(m, 1)
+		for i in 200:
+			m.player.inv = 9.0
+			await _wait(m, 1)
+		m.get_tree().quit(0)
+		return
+	if OS.get_cmdline_user_args().has("--fasi"):      # gli attacchi della prima e seconda fase: scatti e se si schivano
+		await _fasi(m, c)
+		m.get_tree().quit(0)
+		return
 
 	# lontano dal nido non si e' al sicuro: le mani spuntano sotto Kilgore
 	m.player.position = c.position + Vector2(0, 17 * 16)
@@ -110,6 +131,10 @@ static func run(m) -> void:
 			await _shot(m, "cielo_%d_cosa" % tipo)
 			cam.queue_free()
 			sk3.cam.make_current()
+		m.get_tree().quit(0)
+		return
+	if OS.get_cmdline_user_args().has("--zampe"):      # terza fase: Kilgore le gira attorno; quanto scivola una zampa a terra
+		await _zampe(m, c)
 		m.get_tree().quit(0)
 		return
 	if OS.get_cmdline_user_args().has("--morte"):      # solo la scena della morte, uno scatto ogni mezzo secondo
@@ -327,6 +352,54 @@ static func run(m) -> void:
 	_fine(m, errors)
 
 
+## Kilgore gira attorno alla Cosa libera per 14 secondi, poi le cinque mosse: la velocita' delle zampe che toccano terra
+static func _zampe(m, c: CosaBoss) -> void:
+	c.body.hp = c.body.max_hp * 0.3
+	c._fase_vista = 2      # senza la scena del passaggio
+	c._sepolte.sotto = false
+	c._sfonda()
+	await _wait(m, 200)
+	var sk := c.scheletro
+	var ossa := []
+	for n in ["mano_zampa_s", "mano_zampa_d", "piede", "piede_morto"]:
+		ossa.append(sk.find_bone(n))
+	var pos_ora := [Vector3.ZERO, Vector3.ZERO, Vector3.ZERO, Vector3.ZERO]
+	sk.skeleton_updated.connect(func():
+		for i in 4:
+			pos_ora[i] = sk.global_transform * sk.get_bone_global_pose(ossa[i]).origin)
+	var prima := []
+	var campioni := []
+	var mosse := ["", "corona", "morso", "frusta", "impennata", "urlo"]
+	for mv: String in mosse:
+		if mv != "":
+			while c.stato == "attacco":
+				await _wait(m, 1)
+			c._attacca(mv)
+		campioni.clear()
+		prima.clear()
+		var f := 0
+		while (mv == "" and f < 840) or (mv != "" and c.stato == "attacco" and f < 600):
+			if mv == "":
+				c.cd = 5.0
+				var a := 0.9 * sin(f / 840.0 * TAU) * 2.0
+				m.player.position = c.position + Vector2(sin(a), cos(a)) * 11.0 * 16.0
+			await _wait(m, 1)
+			await RenderingServer.frame_post_draw
+			var dt: float = maxf(m.get_process_delta_time(), 0.001)
+			if not prima.is_empty():
+				for i in 4:
+					var d: Vector3 = pos_ora[i] - prima[i]
+					if absf(d.y) < 0.004:      # ferma in altezza: e' a terra
+						campioni.append(Vector2(d.x, d.z).length() / dt)
+			prima = pos_ora.duplicate()
+			if f % 60 == 30:
+				await _shot(m, "z_%s_%02d" % [mv if mv != "" else "giro", f / 60])
+			f += 1
+		campioni.sort()
+		if not campioni.is_empty():
+			print("COSA zampe a terra ", mv if mv != "" else "inseguendo", ": campioni ", campioni.size(), ", scivolano meta' delle volte a ", snappedf(campioni[campioni.size() / 2], 0.01), " m/s, 95 su cento sotto ", snappedf(campioni[int(campioni.size() * 0.95)], 0.01))
+
+
 static func _fine(m, errors: Array) -> void:
 	print("COSA ", "TUTTO OK" if errors.is_empty() else "ERRORI: " + str(errors))
 	m.get_tree().quit(0 if errors.is_empty() else 1)
@@ -341,3 +414,111 @@ static func _wait(m, frames: int) -> void:
 static func _shot(m, name: String) -> void:
 	await RenderingServer.frame_post_draw
 	m.get_viewport().get_texture().get_image().save_png("user://cosa_gioco_%s.png" % name)
+	await CelColossi.coppia(m, "cosa_" + name)
+
+
+## prima e seconda fase con la camera addosso: per ogni attacco una fila di scatti; poi 12 secondi fermo e 12 secondi
+## con uno scarto di lato quando l'attacco e' deciso, contando i colpi presi (fermo deve prenderli, scartando no)
+static func _mira(m, c: CosaBoss) -> void:
+	var skin := m.skin as W3DSkin
+	m.use_pad = true
+	m.settings["aim_manual_pad"] = true
+	for f in 3:
+		if f > 0:
+			c.body.hp = c.body.max_hp * [1.0, 0.5, 0.2][f]
+			c._fase_vista = f
+			if f == 1:
+				c._sfonda()
+		c.stato = "lotta"
+		m.player.position = c.nido + Vector2(-16, 14.5 * 16)
+		await _wait(m, 200)
+		m.player.lock = null
+		Input.action_press("lock")
+		await _wait(m, 2)
+		Input.action_release("lock")
+		for lato in [-3.0, 3.0]:
+			for giro in 5:      # la seconda volta si passa alla Cosa, col tasto
+				if lato < 0.0 or (m.player.lock != null and m.player.lock == c.body):
+					break
+				Input.action_press("lock")
+				await _wait(m, 2)
+				Input.action_release("lock")
+				await _wait(m, 3)
+			m.player.position = c.nido + Vector2(lato * 16, 13.5 * 16)
+			for i in 50:
+				c.cd = 5.0
+				await _wait(m, 1)
+			var l = m.player.lock
+			var su: Vector2 = skin.cam.unproject_position(skin.punto_nemico(l)) / Vector2(skin.vp.size) if l != null else Vector2(-1, -1)
+			print("COSA mira fase ", f + 1, ": agganciato ", l.kind if l != null else "NESSUNO", " sullo schermo ", su.snappedf(0.01), " fronte ", snappedf(m.player.face.dot((l.position - m.player.position).normalized()), 0.01) if l != null else 0)
+			await _shot(m, "mira_f%d_%s" % [f + 1, "sx" if lato < 0.0 else "dx"])
+	for e in m.skin.dyn:
+		var dy: Dictionary = m.skin.dyn[e]
+		if str(dy.get("disegno", "")).contains("melm"):
+			print("COSA ERRORE: melma disegnata")
+
+
+static func _fasi(m, c: CosaBoss) -> void:
+	if OS.get_cmdline_user_args().has("--mira"):
+		await _mira(m, c)
+		return
+	for fc in 2:
+		if OS.get_cmdline_user_args().has("--fase=%d" % (2 - fc)):
+			continue
+		if fc == 1:
+			c.body.hp = c.body.max_hp * 0.5
+			c._fase_vista = 1
+			c._sfonda()
+		c.stato = "lotta"
+		m.player.position = c.nido + Vector2(-16, 13.5 * 16)
+		m.player.face = Vector2(0, -1)
+		await _wait(m, 200)
+		await _shot(m, "f%d_guardia" % (fc + 1))
+		for a in (["tentacoli", "sotto", "lancio"] if fc == 0 else ["morso", "tentacoli", "sotto"]):
+			while c.stato == "attacco" or not c._tentacoli.is_empty() or not c._mani.is_empty() or not c.colpi.is_empty():
+				c.cd = 5.0
+				await _wait(m, 1)
+			m.player.position = c.nido + Vector2(-16, 13.5 * 16)
+			await _wait(m, 20)
+			c._attacca(a)
+			var t0 := c.t
+			for i in 6:
+				var quando: float = ([0.8, 1.3, 1.55, 1.8, 2.1, 2.6] if a != "sotto" else [0.6, 1.0, 1.3, 1.48, 1.9, 2.4])[i]
+				if a == "morso":
+					quando = float(c.ap.get_animation(a).get_meta("impatto", 2.0)) / c.ap.speed_scale + [-1.4, -0.8, -0.35, -0.1, 0.05, 0.5][i]
+				while c.t - t0 < quando:
+					c.cd = 5.0
+					await _wait(m, 1)
+				await _shot(m, "f%d_%s_%d" % [fc + 1, a, i])
+		if OS.get_cmdline_user_args().has("--soloscatti"):
+			continue
+		for scarta in 2:
+			for e in m.enemies.duplicate():
+				if is_instance_valid(e) and e != c.body and e != c.testa:
+					e.queue_free()
+					m.enemies.erase(e)
+			for a in ["tentacoli", "sotto", "lancio"]:
+				while not c._tentacoli.is_empty() or not c._mani.is_empty() or not c.colpi.is_empty() or c.stato == "attacco":
+					c.cd = 5.0
+					await _wait(m, 1)
+				m.player.position = c.nido + Vector2(0, 13.5 * 16)
+				await _wait(m, 30)
+				var presi := 0
+				var verso := 1.0
+				c._attacca(a)
+				var t1 := c.t
+				while c.t - t1 < 4.6:
+					c.cd = 5.0
+					m.player.inv = 0.0
+					if scarta == 1:      # a passo normale, sempre di lato, invertendo ai bordi della fascia
+						var x: float = (m.player.position.x - c.nido.x) / 16.0
+						if absf(x) > 5.2:
+							verso = -signf(x)
+						m.player.position.x += verso * m.player.speed * m.get_process_delta_time()
+					var hp0: float = m.player.hp
+					await m.get_tree().process_frame
+					if m.player.hp < hp0 - 1.0:
+						presi += 1
+						print("  colpo di ", snappedf(hp0 - m.player.hp, 0.1), " a ", snappedf(c.t - t1, 0.01), " s, x ", snappedf((m.player.position.x - c.nido.x) / 16.0, 0.1), ", velocita ", m.player.speed)
+						m.player.hp = m.player.max_hp
+				print("COSA fase ", fc + 1, " ", a, " ", "camminando di lato" if scarta else "fermo", ": colpi presi ", presi)

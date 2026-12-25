@@ -13,6 +13,7 @@ extends Node3D
 @export var arco := Vector3(0, 1.5, 0)          ## spinta vicino alla punta: la curva prima di colpire
 @export var ondula := 0.25                      ## quanto serpeggia (m)
 @export var lunghezza := 9.0
+@export var radicato := false                    ## sempre attaccato alla base, quanto e' lunga la curva (gli attacchi in gioco): mai un pezzo che vola
 @export var spessore := 0.32
 @export var giri := 0.0                         ## giri della spirale attorno ad `avvolge` (0: niente)
 @export var avvolge := Vector3.ZERO
@@ -141,7 +142,8 @@ func _posa() -> void:
 	for k in range(1, pts.size()):
 		dist.append(float(dist[k - 1]) + (pts[k] as Vector3).distance_to(pts[k - 1]))
 	var totale: float = dist[-1]
-	var fuori := minf(lunghezza, totale)      # il tratto visibile: oltre resta dentro la base
+	var lungo := totale if radicato else lunghezza
+	var fuori := minf(lungo, totale)      # il tratto visibile: oltre resta dentro la base
 	if fuori < 0.05:
 		_mi.visible = false
 		return
@@ -168,8 +170,8 @@ func _posa() -> void:
 		lato = u
 		var w := dir.cross(u)
 		var f: Array = _forme[i]
-		var rel := float(ds[i]) / maxf(lunghezza, 0.1)
-		var r := spessore * lerpf(0.1, 1.0, pow(rel, 0.7)) * float(f[0])
+		var rel := float(ds[i]) / maxf(lungo, 0.1)
+		var r := spessore * (lerpf(0.1, 1.0, pow(rel, 0.7)) + (0.45 * smoothstep(0.75, 1.0, rel) if radicato else 0.0)) * float(f[0])
 		var centro: Vector3 = (c[i] as Vector3) + (u * (f[2] as Vector2).x + w * (f[2] as Vector2).y) * spessore
 		var ring: Array = []
 		for s in LATI:

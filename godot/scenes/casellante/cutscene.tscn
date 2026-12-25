@@ -3,7 +3,7 @@
 [ext_resource type="Script" path="res://scripts/casellante_cutscene.gd" id="1_8jngv"]
 [ext_resource type="Shader" path="res://shaders/bn_neon.gdshader" id="2_1t4n2"]
 [ext_resource type="PackedScene" path="res://scenes/casellante/casellante.tscn" id="3_exyxm"]
-[ext_resource type="PackedScene" path="res://scenes/personaggi/eroe.tscn" id="4_q3f6r"]
+[ext_resource type="PackedScene" path="res://scenes/personaggi/inquieti/eroe.tscn" id="4_q3f6r"]
 
 [sub_resource type="Environment" id="Environment_5pjce"]
 background_mode = 1
@@ -30,11 +30,105 @@ size = Vector2(60, 30)
 shader = ExtResource("2_1t4n2")
 shader_parameter/bn = null
 shader_parameter/colore = null
+shader_parameter/verde = null
 shader_parameter/chiaro = 1.0
 shader_parameter/contrasto = 1.3
 
-[sub_resource type="Animation" id="Animation_s5in3"]
-length = 13.724999999999998
+[sub_resource type="Animation" id="Animation_8jngv"]
+length = 16.4
+markers = [{
+"color": Color(1, 1, 1, 1),
+"name": &"suono aracron_tubo_carica 1",
+"time": 0.75
+}, {
+"color": Color(1, 1, 1, 1),
+"name": &"suono rottura_molle 2",
+"time": 1.45
+}, {
+"color": Color(1, 1, 1, 1),
+"name": &"suono aracron_tubo_carica 3",
+"time": 2.1
+}, {
+"color": Color(1, 1, 1, 1),
+"name": &"suono rottura_metallo 5",
+"time": 2.62
+}, {
+"color": Color(1, 1, 1, 1),
+"name": &"suono urto_metallo 6",
+"time": 3.05
+}, {
+"color": Color(1, 1, 1, 1),
+"name": &"suono urto_metallo 8",
+"time": 4.08
+}, {
+"color": Color(1, 1, 1, 1),
+"name": &"suono zap 9",
+"time": 5.1
+}, {
+"color": Color(1, 1, 1, 1),
+"name": &"suono aracron_occhio_spento 10",
+"time": 5.45
+}, {
+"color": Color(1, 1, 1, 1),
+"name": &"suono evento_eco 11",
+"time": 5.9
+}, {
+"color": Color(1, 1, 1, 1),
+"name": &"suono rottura_molle 12",
+"time": 6.75
+}, {
+"color": Color(1, 1, 1, 1),
+"name": &"suono urto_metallo 13",
+"time": 6.95
+}, {
+"color": Color(1, 1, 1, 1),
+"name": &"suono rottura_metallo 14",
+"time": 7.2
+}, {
+"color": Color(1, 1, 1, 1),
+"name": &"suono urto_metallo 15",
+"time": 7.5
+}, {
+"color": Color(1, 1, 1, 1),
+"name": &"suono rottura_metallo 17",
+"time": 8.3
+}, {
+"color": Color(1, 1, 1, 1),
+"name": &"suono urto_metallo 18",
+"time": 8.6
+}, {
+"color": Color(1, 1, 1, 1),
+"name": &"suono buy 19",
+"time": 11.2
+}, {
+"color": Color(1, 1, 1, 1),
+"name": &"suono soul 20",
+"time": 11.55
+}, {
+"color": Color(1, 1, 1, 1),
+"name": &"suono urto_molle 21",
+"time": 14.62
+}, {
+"color": Color(1, 1, 1, 1),
+"name": &"suono urto_legno 22",
+"time": 15.05
+}, {
+"color": Color(1, 1, 1, 1),
+"name": &"botto 0",
+"time": 0.05
+}, {
+"color": Color(1, 1, 1, 1),
+"name": &"botto 1",
+"time": 2.58
+}, {
+"color": Color(1, 1, 1, 1),
+"name": &"botto 2",
+"time": 4.0
+}, {
+"color": Color(1, 1, 1, 1),
+"name": &"botto 3",
+"time": 7.9
+}]
 tracks/0/type = "value"
 tracks/0/imported = false
 tracks/0/enabled = true
@@ -42,10 +136,10 @@ tracks/0/path = NodePath("Camera:position")
 tracks/0/interp = 1
 tracks/0/loop_wrap = true
 tracks/0/keys = {
-"times": PackedFloat32Array(0, 1.2015, 1.2165, 2.949, 2.964, 3.6915, 3.7065, 5.169, 5.184, 6.5115, 6.5265, 8.0565, 8.0715, 8.5965, 8.6115, 10.1415, 10.1565, 10.9515, 10.9665, 12.9015, 12.9165, 13.7115),
-"transitions": PackedFloat32Array(1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1),
+"times": PackedFloat32Array(0, 1.94, 1.95, 3.24, 3.25, 4.84, 4.85, 6.59, 6.6, 8.99, 9, 11.19, 11.2, 12.79, 12.8, 16.39),
+"transitions": PackedFloat32Array(1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1),
 "update": 0,
-"values": [Vector3(-2.3, 3.78, 13), Vector3(-2.3, 3.66, 11), Vector3(-5.630335, 4.904341, 0.82109284), Vector3(-4.8039036, 4.3712363, 1.4263393), Vector3(-5.9692774, 3.4692366, 0.62512136), Vector3(-3.5872002, 4.30353, -0.96624005), Vector3(-0.8630836, 1.8634858, 6.2818737), Vector3(-1.5408709, 1.3441142, 5.8087783), Vector3(-4.7254257, 1.5121143, 7.0973864), Vector3(-3.8483717, 1.4776251, 5.762156), Vector3(-1.9808933, 2.8576252, 4.039419), Vector3(-1.0624739, 2.7876835, 3.0570202), Vector3(-1.721383, 4.4419417, 3.3101726), Vector3(-1.980753, 4.2589145, 2.601574), Vector3(0.81927204, 3.4339457, 8.318349), Vector3(0.71894836, 3.4033298, 7.487521), Vector3(-4.16914, 3.5907154, 4.8889294), Vector3(-3.7479527, 1.5419972, 3.8560371), Vector3(-4.688119, 1.3319972, 3.7682757), Vector3(-3.9823303, 3.0591364, 3.0454278), Vector3(-2.3, 1.74, 9), Vector3(-2.3, 1.11, 13.5)]
+"values": [Vector3(-8.4, 0.9, 3.4), Vector3(-7.9, 0.8, 3.1), Vector3(-0.076888084, 2.7437065, 8.250549), Vector3(0.14094484, 2.622905, 6.887077), Vector3(0.22874314, 2.7375116, 11.012943), Vector3(-0.45053554, 1.6604533, 10.221698), Vector3(-3.593984, 2.4651363, 7.0265822), Vector3(-3.7162042, 2.1878548, 5.558054), Vector3(-2.2311654, 2.4403527, 11.620203), Vector3(-3.3497322, 2.3599732, 9.897151), Vector3(-3.343657, 2.8568654, 6.16501), Vector3(-3.4101696, 3.0391326, 4.5764256), Vector3(-7.6, 0.6, 3.1), Vector3(-7.3, 0.5, 2.9), Vector3(-2.7, 1.5, 9.6), Vector3(-2.5, 1.3, 8.4)]
 }
 tracks/1/type = "value"
 tracks/1/imported = false
@@ -54,10 +148,10 @@ tracks/1/path = NodePath("Camera:rotation_degrees")
 tracks/1/interp = 1
 tracks/1/loop_wrap = true
 tracks/1/keys = {
-"times": PackedFloat32Array(0, 1.2015, 1.2165, 2.949, 2.964, 3.6915, 3.7065, 5.169, 5.184, 6.5115, 6.5265, 8.0565, 8.0715, 8.5965, 8.6115, 10.1415, 10.1565, 10.9515, 10.9665, 12.9015, 12.9165, 13.7115),
-"transitions": PackedFloat32Array(1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1),
+"times": PackedFloat32Array(0, 1.94, 1.95, 3.24, 3.25, 4.84, 4.85, 6.59, 6.6, 8.99, 9, 11.19, 11.2, 12.79, 12.8, 16.39),
+"transitions": PackedFloat32Array(1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1),
 "update": 0,
-"values": [Vector3(-3.4336302, 0, 0), Vector3(-3.433631, 0, 0), Vector3(-2.2906091, -87.29812, 0), Vector3(-2.2906094, -87.29812, 0), Vector3(7.9696116, -97.14713, 14), Vector3(7.9696083, -97.14713, 14), Vector3(15.642246, -10.761008, -8), Vector3(15.642244, -10.761008, -8), Vector3(5.7105927, -31.922272, 6), Vector3(5.710594, -31.922272, 6), Vector3(-2.8624055, -23.4953, -10), Vector3(-2.8624065, -23.495298, -10), Vector3(-5.7105947, -34.259575, 0), Vector3(-5.7105927, -34.259575, 0), Vector3(-5.710594, 10.47517, 0), Vector3(-5.710592, 10.475169, 0), Vector3(2.2906106, -39.197273, 0), Vector3(2.290611, -39.19727, 0), Vector3(6.842772, -49.956554, -5), Vector3(6.842774, -49.956554, -5), Vector3(7.9696107, 0, 0), Vector3(7.9696107, 0, 0)]
+"values": [Vector3(10.649552, -66.44773, -5), Vector3(12.098281, -66.99113, -5), Vector3(3.3664613, 5.51268, 5), Vector3(1.9749345, -6.4873233, 5), Vector3(-3.1221297, 1.5126834, 0), Vector3(-2.2906098, -0.48732108, 0), Vector3(1.789911, -18.48732, 0), Vector3(3.4336295, -24.48732, 0), Vector3(-1.5074354, -8.487322, -3), Vector3(0, -18.48732, -3), Vector3(3.0664852, -20.487322, 0), Vector3(6.4830737, -32.487316, 0), Vector3(4.374107, -58.201088, 0), Vector3(5.687294, -58.324535, 0), Vector3(-0.8934306, -3.5763352, 0), Vector3(0.34065682, -2.7263117, 0)]
 }
 tracks/2/type = "value"
 tracks/2/imported = false
@@ -66,60 +160,219 @@ tracks/2/path = NodePath("Camera:fov")
 tracks/2/interp = 1
 tracks/2/loop_wrap = true
 tracks/2/keys = {
-"times": PackedFloat32Array(0, 1.2015, 1.2165, 2.949, 2.964, 3.6915, 3.7065, 5.169, 5.184, 6.5115, 6.5265, 8.0565, 8.0715, 8.5965, 8.6115, 10.1415, 10.1565, 10.9515, 10.9665, 12.9015, 12.9165, 13.7115),
-"transitions": PackedFloat32Array(1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1),
+"times": PackedFloat32Array(0, 1.94, 1.95, 3.24, 3.25, 4.84, 4.85, 6.59, 6.6, 8.99, 9, 11.19, 11.2, 12.79, 12.8, 16.39),
+"transitions": PackedFloat32Array(1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1),
 "update": 0,
-"values": [42.0, 40.0, 30.0, 27.0, 28.0, 26.0, 42.0, 40.0, 38.0, 36.0, 30.0, 28.0, 26.0, 22.0, 34.0, 32.0, 30.0, 24.0, 28.0, 25.0, 44.0, 42.0]
+"values": [46.0, 43.0, 40.0, 38.0, 40.0, 38.0, 36.0, 34.0, 40.0, 38.0, 32.0, 30.0, 42.0, 40.0, 38.0, 36.0]
 }
 tracks/3/type = "value"
 tracks/3/imported = false
 tracks/3/enabled = true
-tracks/3/path = NodePath("Camera:h_offset")
+tracks/3/path = NodePath("Filtro/Velo:material:shader_parameter/bn")
 tracks/3/interp = 1
 tracks/3/loop_wrap = true
 tracks/3/keys = {
-"times": PackedFloat32Array(0, 1.35, 1.5166667, 1.6833333, 1.85, 2.0166667, 2.1833334, 2.35, 2.5166667, 2.6833334, 2.85, 3.0166667, 3.1833334, 3.35, 3.5166667, 3.6833334, 3.85, 4.016667, 4.1833334, 4.35, 4.516667, 4.6833334, 4.85, 5.016667, 5.1833334, 5.35, 5.516667, 5.6833334, 5.85, 6.016667, 6.1833334, 6.35, 6.516667, 6.6833334, 6.85, 7.016667, 7.1833334, 7.35, 7.516667, 7.6833334, 7.85, 8.016666, 8.183333, 8.35, 8.516666, 8.683333, 8.85, 9.016666, 9.15),
-"transitions": PackedFloat32Array(1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1),
+"times": PackedFloat32Array(0, 9.35, 9.7, 10, 10.35, 10.7, 11),
+"transitions": PackedFloat32Array(1, 1, 1, 1, 1, 1, 1),
 "update": 1,
-"values": [0.0, 0.02, -0.015, 0.005, -0.02, 0.02, -0.015, 0.005, -0.02, 0.02, -0.015, 0.005, -0.02, 0.02, -0.015, 0.005, -0.02, 0.02, -0.015, 0.005, -0.02, 0.02, -0.015, 0.005, -0.02, 0.02, -0.015, 0.005, -0.02, 0.02, -0.015, 0.005, -0.02, 0.02, -0.015, 0.005, -0.02, 0.02, -0.015, 0.005, -0.02, 0.02, -0.015, 0.005, -0.02, 0.02, -0.015, 0.005, 0.0]
+"values": [1.0, 0.8, 0.6, 0.42, 0.25, 0.12, 0.0]
 }
 tracks/4/type = "value"
 tracks/4/imported = false
 tracks/4/enabled = true
-tracks/4/path = NodePath("Camera:v_offset")
+tracks/4/path = NodePath("Filtro/Velo:material:shader_parameter/verde")
 tracks/4/interp = 1
 tracks/4/loop_wrap = true
 tracks/4/keys = {
-"times": PackedFloat32Array(0, 1.35, 1.5166667, 1.6833333, 1.85, 2.0166667, 2.1833334, 2.35, 2.5166667, 2.6833334, 2.85, 3.0166667, 3.1833334, 3.35, 3.5166667, 3.6833334, 3.85, 4.016667, 4.1833334, 4.35, 4.516667, 4.6833334, 4.85, 5.016667, 5.1833334, 5.35, 5.516667, 5.6833334, 5.85, 6.016667, 6.1833334, 6.35, 6.516667, 6.6833334, 6.85, 7.016667, 7.1833334, 7.35, 7.516667, 7.6833334, 7.85, 8.016666, 8.183333, 8.35, 8.516666, 8.683333, 8.85, 9.016666, 9.15),
-"transitions": PackedFloat32Array(1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1),
+"times": PackedFloat32Array(0, 5.9, 8.75),
+"transitions": PackedFloat32Array(1, 1, 1),
 "update": 1,
-"values": [0.0, -0.008, 0.016, -0.02, 0.008, -0.008, 0.016, -0.02, 0.008, -0.008, 0.016, -0.02, 0.008, -0.008, 0.016, -0.02, 0.008, -0.008, 0.016, -0.02, 0.008, -0.008, 0.016, -0.02, 0.008, -0.008, 0.016, -0.02, 0.008, -0.008, 0.016, -0.02, 0.008, -0.008, 0.016, -0.02, 0.008, -0.008, 0.016, -0.02, 0.008, -0.008, 0.016, -0.02, 0.008, -0.008, 0.016, -0.02, 0.0]
+"values": [0.0, 1.0, 0.0]
 }
-tracks/5/type = "value"
+tracks/5/type = "animation"
 tracks/5/imported = false
 tracks/5/enabled = true
-tracks/5/path = NodePath("Filtro/Velo:material:shader_parameter/bn")
+tracks/5/path = NodePath("Casellante/Mosse")
 tracks/5/interp = 1
 tracks/5/loop_wrap = true
 tracks/5/keys = {
-"times": PackedFloat32Array(0, 1.215),
+"clips": PackedStringArray("morte"),
+"times": PackedFloat32Array(0)
+}
+
+[sub_resource type="Animation" id="Animation_s5in3"]
+length = 17.4
+markers = [{
+"color": Color(1, 1, 1, 1),
+"name": &"suono rottura_metallo 0",
+"time": 1.58
+}, {
+"color": Color(1, 1, 1, 1),
+"name": &"suono aracron_tubo_carica 1",
+"time": 2.9
+}, {
+"color": Color(1, 1, 1, 1),
+"name": &"suono urto_metallo 2",
+"time": 3.5
+}, {
+"color": Color(1, 1, 1, 1),
+"name": &"suono rottura_molle 3",
+"time": 4.1
+}, {
+"color": Color(1, 1, 1, 1),
+"name": &"suono aracron_tubo_rotto 4",
+"time": 4.98
+}, {
+"color": Color(1, 1, 1, 1),
+"name": &"suono rottura_metallo 5",
+"time": 5.4
+}, {
+"color": Color(1, 1, 1, 1),
+"name": &"suono urto_metallo 6",
+"time": 5.75
+}, {
+"color": Color(1, 1, 1, 1),
+"name": &"suono rottura_molle 8",
+"time": 7.25
+}, {
+"color": Color(1, 1, 1, 1),
+"name": &"suono urto_molle 9",
+"time": 8.0
+}, {
+"color": Color(1, 1, 1, 1),
+"name": &"suono aracron_tubo_rotto 10",
+"time": 8.78
+}, {
+"color": Color(1, 1, 1, 1),
+"name": &"suono aracron_tubo_carica 11",
+"time": 9.6
+}, {
+"color": Color(1, 1, 1, 1),
+"name": &"suono rottura_metallo 12",
+"time": 10.0
+}, {
+"color": Color(1, 1, 1, 1),
+"name": &"suono urto_metallo 13",
+"time": 10.4
+}, {
+"color": Color(1, 1, 1, 1),
+"name": &"suono rottura_metallo 14",
+"time": 10.85
+}, {
+"color": Color(1, 1, 1, 1),
+"name": &"suono rottura_molle 16",
+"time": 11.75
+}, {
+"color": Color(1, 1, 1, 1),
+"name": &"suono aracron_occhio_spento 17",
+"time": 12.1
+}, {
+"color": Color(1, 1, 1, 1),
+"name": &"suono zap 19",
+"time": 14.25
+}, {
+"color": Color(1, 1, 1, 1),
+"name": &"suono roar 20",
+"time": 14.95
+}, {
+"color": Color(1, 1, 1, 1),
+"name": &"suono urto_metallo 22",
+"time": 16.38
+}, {
+"color": Color(1, 1, 1, 1),
+"name": &"botto 0",
+"time": 1.6
+}, {
+"color": Color(1, 1, 1, 1),
+"name": &"botto 1",
+"time": 5.0
+}, {
+"color": Color(1, 1, 1, 1),
+"name": &"botto 2",
+"time": 5.76
+}, {
+"color": Color(1, 1, 1, 1),
+"name": &"botto 3",
+"time": 7.0
+}, {
+"color": Color(1, 1, 1, 1),
+"name": &"botto 4",
+"time": 8.8
+}, {
+"color": Color(1, 1, 1, 1),
+"name": &"botto 5",
+"time": 11.2
+}, {
+"color": Color(1, 1, 1, 1),
+"name": &"botto 6",
+"time": 12.95
+}, {
+"color": Color(1, 1, 1, 1),
+"name": &"botto 7",
+"time": 16.35
+}]
+tracks/0/type = "value"
+tracks/0/imported = false
+tracks/0/enabled = true
+tracks/0/path = NodePath("Camera:position")
+tracks/0/interp = 1
+tracks/0/loop_wrap = true
+tracks/0/keys = {
+"times": PackedFloat32Array(0, 1.59, 1.6, 3.29, 3.3, 4.69, 4.7, 6.39, 6.4, 7.79, 7.8, 9.34, 9.35, 10.74, 10.75, 11.59, 11.6, 12.69, 12.7, 13.94, 13.95, 15.34, 15.35, 17.39),
+"transitions": PackedFloat32Array(1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1),
+"update": 0,
+"values": [Vector3(-2.4, 2.9, 12), Vector3(-1.9, 3.2, 10), Vector3(-0.964322, 5.0278945, 6.0004606), Vector3(-1.6058902, 4.8720484, 4.8131456), Vector3(-4.317504, 2.7750533, 6.5921383), Vector3(-4.7524796, 1.9151435, 5.738563), Vector3(5.82928, 1.3222189, 4.4401836), Vector3(7.3482065, 1.0532143, 1.4598911), Vector3(1.3038619, 3.7226992, 10.447742), Vector3(-0.24703151, 1.9391055, 9.301591), Vector3(-2.522391, 2.0768423, 6.747155), Vector3(-1.5379736, 2.3443394, 4.464243), Vector3(2.3849466, 2.9085464, 8.634572), Vector3(0.025054157, 3.2596714, 7.618985), Vector3(-5.5883837, 2.6516912, 6.4651937), Vector3(-4.7459173, 2.0470498, 5.870655), Vector3(-1.6079592, 3.9127128, 5.4586916), Vector3(-1.5506785, 4.102566, 4.0065737), Vector3(-0.60054827, 5.58754, 11.328293), Vector3(-0.5881476, 4.9824123, 10.705988), Vector3(-5.312709, 1.922565, 6.713125), Vector3(-4.902648, 2.2101295, 4.1320786), Vector3(-9.2, 1.5, 2.6), Vector3(-9.6, 1.2, 2.9)]
+}
+tracks/1/type = "value"
+tracks/1/imported = false
+tracks/1/enabled = true
+tracks/1/path = NodePath("Camera:rotation_degrees")
+tracks/1/interp = 1
+tracks/1/loop_wrap = true
+tracks/1/keys = {
+"times": PackedFloat32Array(0, 1.59, 1.6, 3.29, 3.3, 4.69, 4.7, 6.39, 6.4, 7.79, 7.8, 9.34, 9.35, 10.74, 10.75, 11.59, 11.6, 12.69, 12.7, 13.94, 13.95, 15.34, 15.35, 17.39),
+"transitions": PackedFloat32Array(1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1),
+"update": 0,
+"values": [Vector3(-1.4308561, -2.3859446, 0), Vector3(-3.4336312, 0, 0), Vector3(-1.1017052, -6.4873238, 0), Vector3(0, -14.487318, 0), Vector3(11.481991, -32.48732, 7), Vector3(14.995079, -38.487316, 7), Vector3(17.52557, 57.512672, -7), Vector3(22.249023, 69.51268, -7), Vector3(-4.899092, 7.512682, 0), Vector3(-2.544804, 1.5126835, 0), Vector3(6.441601, -16.487316, -5), Vector3(7.6668043, -24.48732, -5), Vector3(-3.8654602, 19.512678, 0), Vector3(-2.8624048, 7.512683, 0), Vector3(2.602562, -44.487324, 6), Vector3(3.576333, -47.487328, 6), Vector3(2.2906106, -12.487323, -4), Vector3(1.4687992, -18.48732, -4), Vector3(-20.897764, -0.48732093, 0), Vector3(-21.03751, -0.48732114, 0), Vector3(2.6837745, -34.48732, 0), Vector3(9.039482, -44.48732, 0), Vector3(8.996872, -69.758545, 0), Vector3(10.381181, -68.84831, 0)]
+}
+tracks/2/type = "value"
+tracks/2/imported = false
+tracks/2/enabled = true
+tracks/2/path = NodePath("Camera:fov")
+tracks/2/interp = 1
+tracks/2/loop_wrap = true
+tracks/2/keys = {
+"times": PackedFloat32Array(0, 1.59, 1.6, 3.29, 3.3, 4.69, 4.7, 6.39, 6.4, 7.79, 7.8, 9.34, 9.35, 10.74, 10.75, 11.59, 11.6, 12.69, 12.7, 13.94, 13.95, 15.34, 15.35, 17.39),
+"transitions": PackedFloat32Array(1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1),
+"update": 0,
+"values": [40.0, 38.0, 30.0, 28.0, 36.0, 34.0, 46.0, 46.0, 42.0, 40.0, 38.0, 37.0, 38.0, 36.0, 38.0, 36.0, 32.0, 30.0, 38.0, 38.0, 32.0, 31.0, 41.0, 44.0]
+}
+tracks/3/type = "value"
+tracks/3/imported = false
+tracks/3/enabled = true
+tracks/3/path = NodePath("Filtro/Velo:material:shader_parameter/bn")
+tracks/3/interp = 1
+tracks/3/loop_wrap = true
+tracks/3/keys = {
+"times": PackedFloat32Array(0, 1.6),
 "transitions": PackedFloat32Array(1, 1),
 "update": 1,
 "values": [0.0, 1.0]
 }
-tracks/6/type = "animation"
-tracks/6/imported = false
-tracks/6/enabled = true
-tracks/6/path = NodePath("Casellante/Mosse")
-tracks/6/interp = 1
-tracks/6/loop_wrap = true
-tracks/6/keys = {
+tracks/4/type = "animation"
+tracks/4/imported = false
+tracks/4/enabled = true
+tracks/4/path = NodePath("Casellante/Mosse")
+tracks/4/interp = 1
+tracks/4/loop_wrap = true
+tracks/4/keys = {
 "clips": PackedStringArray("trasforma"),
 "times": PackedFloat32Array(0)
 }
 
 [sub_resource type="AnimationLibrary" id="AnimationLibrary_hbaul"]
 _data = {
+&"morte": SubResource("Animation_8jngv"),
 &"trasforma": SubResource("Animation_s5in3")
 }
 
@@ -154,10 +407,10 @@ anchor_right = 1.0
 anchor_bottom = 1.0
 mouse_filter = 2
 
-[node name="Casellante" type="Node3D" parent="." unique_id=2048852420 instance=ExtResource("3_exyxm")]
+[node name="Casellante" parent="." unique_id=2048852420 instance=ExtResource("3_exyxm")]
 transform = Transform3D(-0.8525245, 0, -0.52268726, 0, 1, 0, 0.52268726, 0, -0.8525245, 0, 0, 0)
 
-[node name="Kilgore" type="Node3D" parent="." unique_id=1723467867 instance=ExtResource("4_q3f6r")]
+[node name="Kilgore" parent="." unique_id=1723467867 instance=ExtResource("4_q3f6r")]
 transform = Transform3D(-6.119594e-08, 0, 1.4, 0, 1.19, 0, -1.4, 0, -6.119594e-08, -5.6, 0, 0)
 
 [node name="Camera" type="Camera3D" parent="." unique_id=319632518]

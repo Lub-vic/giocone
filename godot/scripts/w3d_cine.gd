@@ -567,6 +567,8 @@ func _glow(col: Color, add := true) -> StandardMaterial3D:
 	m.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
 	m.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
 	m.blend_mode = BaseMaterial3D.BLEND_MODE_ADD if add else BaseMaterial3D.BLEND_MODE_MIX
+	if add:
+		m.disable_fog = true
 	m.albedo_color = col
 	m.cull_mode = BaseMaterial3D.CULL_DISABLED
 	m.vertex_color_use_as_albedo = true
@@ -624,6 +626,8 @@ static func soften(e: CPUParticles3D, add: bool, grow: float) -> void:
 	m.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
 	m.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
 	m.blend_mode = BaseMaterial3D.BLEND_MODE_ADD if add else BaseMaterial3D.BLEND_MODE_MIX
+	if add:
+		m.disable_fog = true
 	m.vertex_color_use_as_albedo = false
 	m.albedo_color = e.get_meta("col0", Color.WHITE)
 	m.albedo_texture = tx

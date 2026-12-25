@@ -273,11 +273,12 @@ var doors: Array = []
 var carved: Array = []
 var use_pad := false
 var show_fps := false
-var settings := {"full": false, "language": "it", "master": 8, "sfx": 8, "amb": 8, "shake": true, "bright": 2, "fps": false, "aim_manual": false, "aim_manual_pad": true, "auto_fire": false, "contorno": false, "gigowatt_lowpoly": true, "antialias": 0, "hud": 0, "tilt": 0, "stile": 0, "inquieto": true, "pennellata": 0, "tiltshift": 0, "vr": false}
+var settings := {"full": false, "language": "it", "master": 8, "sfx": 8, "amb": 8, "shake": true, "bright": 2, "fps": false, "aim_manual": false, "aim_manual_pad": true, "auto_fire": false, "contorno": false, "gigowatt_lowpoly": true, "antialias": 0, "hud": 0, "tilt": 0, "stile": 0, "inquieto": true, "pennellata": 0, "tratto": 0, "tiltshift": 0, "vr": false, "vr_luce": 1}
 var opt_sel := 0
 var pause_sel := 0
 const DebugMenu := preload("res://scripts/debug_menu.gd")
 var debug_group := -1              # -1: la pagina dei gruppi
+var debug_prova := false           # si sta provando una fase dal menu debug: la partita salvata non si tocca
 var debug_row := 0
 var debug_group_row := 0
 var debug_list: Array = []
@@ -295,7 +296,8 @@ var remap_msg := ""
 var ctrl_from := "options"
 var in_title_menu := false
 const BRIGHT := [0.8, 0.9, 1.0, 1.12, 1.25, 1.4]
-const OPTIONS := [
+var OPTIONS: Array = VOCI_OPZIONI.filter(func(o: Dictionary) -> bool: return o["k"] != "vr_luce")      # la luce della stanza compare solo in VR
+const VOCI_OPZIONI := [
 	{"k": "full", "n": "SCHERMO INTERO", "t": "toggle"},
 	{"k": "language", "n": "LINGUA", "t": "choice"},
 	{"k": "master", "n": "VOLUME GENERALE", "t": "slider", "max": 10},
@@ -312,6 +314,7 @@ const OPTIONS := [
 	{"k": "aim_manual", "n": "MIRA MANUALE (MOUSE)", "t": "toggle"},
 	{"k": "auto_fire", "n": "FUOCO AUTOMATICO", "t": "toggle"},
 	{"k": "vr", "n": "MODALITA VR (RIAVVIA)", "t": "toggle"},
+	{"k": "vr_luce", "n": "LUCE DELLA STANZA (VR)", "t": "list", "v": ["ACCESA", "BASSA", "BASSISSIMA", "SPENTA"]},     # anche F6 o grip sinistro + levetta sinistra
 	{"k": "remap", "n": "RIMAPPA TASTI", "t": "action"},
 	{"k": "ctrl", "n": "CONTROLLI", "t": "action"},
 	{"k": "back", "n": "INDIETRO", "t": "action"},
@@ -468,6 +471,12 @@ func _porta_dati_vecchi() -> void:
 func _ready() -> void:
 	_porta_dati_vecchi()
 	Loc.initialize()
+	for a in OS.get_cmdline_user_args():
+		if a.begins_with("--trattofoto="):
+			var tp: Node = load("res://scripts/tratto_prova.gd").new()
+			tp.gm = self
+			tp.nome = a.substr(13)
+			add_child(tp)
 	if OS.get_cmdline_user_args().has("--selftest"):
 		auto_doors = false      # la prova si sposta da sola e non deve entrare nelle case
 	if OS.get_cmdline_user_args().has("--sequencetest"):
@@ -485,6 +494,12 @@ func _ready() -> void:
 		BufereTest.run.call_deferred(self)
 	if OS.get_cmdline_user_args().has("--necrotest"):
 		NecroTest.run.call_deferred(self)
+	if OS.get_cmdline_user_args().has("--ufourti"):
+		UfoUrtiTest.run.call_deferred(self)
+	if OS.get_cmdline_user_args().has("--castellotest"):
+		CastelloTest.run.call_deferred(self)
+	if OS.get_cmdline_user_args().has("--kittest"):
+		DebugKitTest.run.call_deferred(self)
 	if OS.get_cmdline_user_args().has("--debitotest"):
 		DebitoTest.run.call_deferred(self)
 	if OS.get_cmdline_user_args().has("--canealleatotest"):
@@ -501,6 +516,10 @@ func _ready() -> void:
 	if OS.get_cmdline_user_args().has("--furtivotest") or OS.get_cmdline_user_args().has("--furtivo"):
 		StealthTest.run.call_deferred(self)
 
+	if OS.get_cmdline_user_args().has("--internitest"):
+		InterniTest.run.call_deferred(self)
+	if OS.get_cmdline_user_args().has("--paesetest"):
+		PaeseTest.run.call_deferred(self)
 	if OS.get_cmdline_user_args().has("--tuonotest"):
 		TuonoTest.run.call_deferred(self)
 
@@ -540,6 +559,9 @@ func _ready() -> void:
 		load("res://scripts/magie_test.gd").run.call_deferred(self)
 	if OS.get_cmdline_user_args().has("--rotturetest"):
 		load("res://scripts/rotture_test.gd").run.call_deferred(self)
+	for sonda_arg in OS.get_cmdline_user_args():
+		if sonda_arg.begins_with("--cinesonda="):
+			load("res://scripts/cine_sonda.gd").run.call_deferred(self, sonda_arg.substr(12))
 	if OS.get_cmdline_user_args().has("--rampinofoto"):
 		load("res://scripts/rampino_foto.gd").run.call_deferred(self)
 	if OS.get_cmdline_user_args().has("--campanatest"):
@@ -558,7 +580,8 @@ func _ready() -> void:
 		if bool(settings.get("vr", false)) and not vr_in_corso() and not OS.has_feature("mobile") and not OS.has_feature("editor"):
 			vr_riavvia()
 			return
-	if vr_in_corso() or OS.get_cmdline_user_args().has("--vrchiave"):
+	if vr_in_corso() or OS.get_cmdline_user_args().has("--vrprova"):
+		OPTIONS = VOCI_OPZIONI.duplicate()
 		add_child(load("res://scripts/vr_modo.gd").new())     # VR: visore, pannello con titolo e menu, diorama
 	Loc.set_language(str(settings.get("language", Loc.IT)))
 	if OS.has_feature("mobile") and not FileAccess.file_exists("user://settings.cfg"):
@@ -684,7 +707,7 @@ func load_save() -> Dictionary:
 
 
 func save_game() -> void:
-	if run_mode or testing or mission_test_active or area == "" or player == null or last_fire.is_empty() or is_demo() or not _started(cycle, persist):
+	if run_mode or testing or debug_prova or mission_test_active or area == "" or player == null or last_fire.is_empty() or is_demo() or not _started(cycle, persist):
 		return
 	var lc: Vector2i = last_fire["cell"]
 	var d := {"v": 3, "seed": world_seed, "pop": pop_salt, "cycle": cycle, "guardians": guardians, "pages": pages_found, "elder": elder_i,
@@ -723,7 +746,7 @@ func load_meta() -> void:
 
 
 func save_meta() -> void:
-	if testing:
+	if testing or debug_prova:
 		return
 	var f := FileAccess.open("user://meta.json", FileAccess.WRITE)
 	if f != null:
@@ -1040,6 +1063,7 @@ func end_loading(next_state: String) -> void:
 	var out := create_tween()
 	out.tween_property(fade, "color:a", 1.0, 0.4)
 	await out.finished
+	PaeseVivo.prepara(self)      # dietro il nero: ognuno al suo posto
 	state = next_state
 	create_tween().tween_property(fade, "color:a", 0.0, 0.6)
 
@@ -3853,93 +3877,6 @@ func world_event_update(dt: float) -> void:
 
 ## IL CAMMINO: catena di tappe guidate dopo le Celle (parlare, scoprire, liberare, crescere, raggiungere un luogo)
 const JOURNEY_N := 11              # numero di tappe: la tabella e' in missions.gd
-const MISSION_TEST_STORY := [
-	{"id": "story:invasion", "label": "STORIA - LIBERA IL VILLAGGIO"},
-	{"id": "journey:0", "label": "STORIA - PARLA CON L'ANZIANO"},
-	{"id": "journey:1", "label": "STORIA - CERCA UNA PAGINA"},
-	{"id": "story:barn", "label": "STORIA - ASSALTO AL FIENILE"},
-	{"id": "journey:3", "label": "STORIA - RAGGIUNGI IL LIVELLO 4"},
-	{"id": "journey:9", "label": "STORIA - LA RADURA DELL'UFO"},
-	{"id": "journey:10", "label": "STORIA - RAGGIUNGI LA CAMPANA"},
-]
-const DEBUG_FUNCTION_ACTIONS := [
-	["close_debug", "F2 - CHIUDI MENU DEBUG"],
-	["modelli:esporta", "ESPORTA I MODELLI PER BLENDER"],
-	["modelli:cartella", "APRI LA CARTELLA DEI MODELLI"],
-	["modelli:ricarica", "RICARICA I MODELLI MODIFICATI"],
-	["scalata:vetta", "DUELLO CON GIGOWATT (SUBITO IN VETTA)"],
-	["scalata:lowpoly", "GIGOWATT: LOWPOLY NITIDO / GRAFICA PIXEL"],
-	["scalata:prova", "SCALATA DALL'INIZIO"],
-	["scalata:t1", "SCALATA DALLE CAMPANELLE (TRATTO 2)"],
-	["scalata:t2", "SCALATA DAL VENTO (TRATTO 3)"],
-	["scalata:t3", "SCALATA DAL LATO BUIO (TRATTO 4)"],
-	["scalata:t4", "SCALATA DALL'ULTIMO TRATTO"],
-	["scalata:campane", "CAMPANE SUI NEMICI: SI / NO"],
-	["atto:a2_fulmine", "VAI ALLA TAPPA DELLA STORIA"],
-	["skip_prison", "SALTA LE CELLE (F5)"],
-	["clock:show", "OROLOGIO: CHE ORA E'"],
-	["clock:god", "INVINCIBILE: SI / NO"],
-	["clock:veloce", "TEMPO DI GIOCO x4: SI / NO"],
-	["clock:plus", "OROLOGIO: AVANTI DI 5 MINUTI"],
-	["clock:0.8", "OROLOGIO: PRIMA DEL RAPIMENTO (0:48)"],
-	["clock:8.5", "OROLOGIO: FINE DELLA SINGOLARITA' (8:30)"],
-	["clock:26.5", "OROLOGIO: FIENILE (26:30)"],
-	["clock:56.5", "OROLOGIO: RADURA (56:30)"],
-	["atto:avanti", "CHIUDI LA TAPPA IN CORSO"],
-	["atto:a2_anziano", "VAI ALL'ATTO II"],
-	["atto:a3_anziano", "VAI ALL'ATTO III"],
-	["atto:a4_anziano", "VAI ALL'ATTO IV"],
-	["atto:a5_anziano", "VAI ALL'ATTO V"],
-	["atto:a2_fuga", "ATTO II: INSEGUIMENTO, VAI AL CARRO"],
-	["atto:a2_morti", "ATTO II: VESPRA CON LA MOTOSEGA"],
-	["atto:a2_ruota", "ATTO II: RUOTA NELLA PALUDE"],
-	["atto:a2_motore", "ATTO II: CUORE DEL MOTORE"],
-	["rituale:prova", "RITUALE DELLE TRE PAROLE (SOLO PROVA)"],
-	["cine_ufo", "RIVEDI: UFO (F10)"],
-	["cine_liberazione", "RIVEDI: LIBERAZIONE (MAIUSC+F10)"],
-	["cine_campana", "RIVEDI: CAMPANA (FINE FASE 1)"],
-	["cine_bufere", "RIVEDI: LE TRE BUFERE (ATTO II)"],
-	["cine_svolta", "RIVEDI: LA DOMANDA DI KURT (FINE ATTO II)"],
-	["cine_loggia", "RIVEDI: TELEVISORE E STANZA ROSSA (TUTTA)"],
-	["cine_luci", "RIVEDI: LUCI SUL VILLAGGIO (INIZIO ATTO I)"],
-	["cine_cane", "RIVEDI: IL CANE E L'UOMO DELLA VETTA (TIRO IN PRIMA PERSONA)"],
-	["boss_cosa", "SCONTRO: ASSIMILAZIONE (IL CANE DIVENUTO COLOSSO, CON LA SCENA)"],
-	["colpo_forge", "MISSIONE: IL COLPO ALLE FORGE (TRE PIANI, DEPOSITO, FUGA)"],
-	["sogno:1", "SOGNO 1 (SOLO DISTURBO)"],
-	["sogno:2", "SOGNO 2"],
-	["sogno:3", "SOGNO 3"],
-	["sogno:4", "SOGNO 4"],
-	["sogno:5", "SOGNO 5"],
-	["sogno:6", "SOGNO 6 (COMPLETO)"],
-	["cine_edit", "EDITOR CUTSCENE (F6)"],
-	["cine_edit_next", "EDITOR: CUTSCENE SUCCESSIVA (MAIUSC+F6)"],
-	["cine_edit_entrata", "EDITOR: ENTRATA UFO"],
-	["cine_edit_uscita", "EDITOR: USCITA UFO"],
-	["cine_edit_sogno", "EDITOR: SOGNO"],
-	["cine_edit_rituale", "EDITOR: RITUALE"],
-	["cine_edit_gigowatt", "EDITOR: PRIMA DI GIGOWATT"],
-	["world_editor", "EDITOR DEL MONDO (F12)"],
-	["meteo:", "METEO: SERENO"],
-	["meteo:rain", "METEO: PIOGGIA"],
-	["meteo:storm", "METEO: TEMPORALE"],
-	["meteo:snow", "METEO: NEVE"],
-	["meteo:fog", "METEO: NEBBIA"],
-	["contorno", "CONTORNO SCURO: SI / NO"],
-	["anni80", "VILLAGGIO ANNI 80: SI / NO"],
-	["char_mode", "CAMBIA STILE PERSONAGGI (F8)"],
-	["disegno_stile", "PERSONAGGI DISEGNATI: A / C / A+C (MAIUSC+F8)"],
-	["disegno_contorno", "PERSONAGGI DISEGNATI: CONTORNO SI / NO (CTRL+F8)"],
-	["cupo", "MONDO CUPO: PRIMA / MEDIO / FORTE (ALT+F8)"],
-	["cel_shading", "CELL SHADING: SI / NO"],
-	["inquieto", "FIGURE INQUIETANTI: SI / NO"],
-	["pennellata", "PENNELLATA: NO / MORBIDO / GOUACHE / DENSO / NOTTE GOTICA"],
-	["tiltshift", "TILT-SHIFT: NO / LEGGERO / MEDIO / FORTE"],
-	["disegno_oggetti", "OGGETTI DEL MONDO DISEGNATI: SI / NO"],
-	["fps", "CONTATORE FPS: SI / NO (F3)"],
-	["fpv", "PRIMA PERSONA: SI / NO (F7)"],
-	["fullscreen", "SCHERMO INTERO (F11)"],
-	["mission_list", "ELENCO MISSIONI"],
-]
 
 
 func journey_step() -> int:
@@ -4035,7 +3972,7 @@ func door_lock_msg(dest: String) -> String:
 		return "SERRATO: SERVE LA CHIAVE DEI SIGILLI"
 	if dest.begins_with("int|sanatorium") and not persist["opened"].has("lever:sanat"):
 		return "CANCELLI DI FERRO CHIUSI: CERCA UNA LEVA"
-	return ""
+	return PaeseVivo.blocco(dest)      # di notte certe case sono chiuse a chiave
 
 
 func make_room_for(name: String, c: Vector2i) -> Prop:
@@ -4145,14 +4082,7 @@ func _mission_test_build_entries() -> void:
 		"id": "side_scroll",
 		"label": "MODALITA - SCORRIMENTO LATERALE: LA VIA DELLA CENERE",
 	})
-	mission_test_entries.append({"kind": "mode", "id": "stormo", "label": "MODALITA - LO STORMO SULLA VIA DELLA CENERE"})
-	mission_test_entries.append({"kind": "mode", "id": "tuono", "label": "MODALITA - TUONO NELLE FONDERIE"})
 	mission_test_entries.append({"kind": "mode", "id": "necro", "label": "INCANTESIMO - I CADUTI SI RIALZANO"})
-	mission_test_entries.append({"kind": "mode", "id": "furtivo", "label": "ATTO III - FURTIVITA AL SANATORIO DI VETRO"})
-	mission_test_entries.append({"kind": "mode", "id": "gargoyle", "label": "ATTO III - ANTEPRIMA DEL BARONE ARACRON"})
-	mission_test_entries.append({"kind": "mode", "id": "casellante", "label": "ATTO III - IL CASELLANTE SULLA VIA DELLA CENERE"})
-	mission_test_entries.append({"kind": "mode", "id": "rampino", "label": "ATTO III - IL RAMPINO, LA SECONDA VOLTA"})
-	mission_test_entries.append({"kind": "mode", "id": "duello", "label": "MODALITA - PICCHIADURO CONTRO PIOGGIA"})
 	mission_test_entries.append({"kind": "mode", "id": "car_drive", "label": "MODALITA - GUIDA IN AUTO: BOMBARDA IL MONDO"})
 	mission_test_entries.append({"kind": "mode", "id": "car_drive_time", "label": "MODALITA - GUIDA IN AUTO CON L'APPARECCHIO (RIAVVOLGIMENTO)"})
 	mission_test_entries.append({"kind": "mode", "id": "ufo_flight", "label": "MODALITA - VOLO IN UFO: BOMBARDA IL MONDO"})
@@ -4162,8 +4092,6 @@ func _mission_test_build_entries() -> void:
 		"id": "temporal_clearing",
 		"label": "MODALITA - RADURA TEMPORALE: UFO E OGGETTI DAL FUTURO",
 	})
-	for mission in MISSION_TEST_STORY:
-		mission_test_entries.append({"kind": "story", "id": mission["id"], "label": mission["label"]})
 	var qids: Array = quest_defs.keys()
 	qids.sort()
 	for qid in qids:
@@ -4178,30 +4106,9 @@ func _mission_test_build_entries() -> void:
 
 func _debug_build_list() -> void:
 	_mission_test_build_entries()
-	debug_list = [
-		["world", "MONDO APERTO"],
-		["debug_mode:side_scroll", "AVVIA TEST - SCORRIMENTO LATERALE"],
-		["debug_mode:stormo", "AVVIA TEST - LO STORMO (VIA DELLA CENERE)"],
-		["debug_mode:tuono", "AVVIA TEST - TUONO NELLE FONDERIE"],
-		["debug_mode:necro", "AVVIA TEST - INCANTESIMO DEI CADUTI"],
-		["debug_mode:furtivo", "AVVIA TEST - FURTIVITA AL SANATORIO (O = VISORE)"],
-		["debug_mode:gargoyle", "ANTEPRIMA - IL BARONE ARACRON IN FONDO ALLA VIA"],
-		["debug_mode:casellante", "PROVA - IL CASELLANTE SULLA VIA"],
-		["debug_mode:duello", "AVVIA TEST - PICCHIADURO CONTRO PIOGGIA"],
-		["debug_mode:car_drive", "AVVIA TEST - GUIDA IN AUTO"],
-		["debug_mode:car_drive_time", "AVVIA TEST - GUIDA IN AUTO CON APPARECCHIO"],
-		["debug_mode:ufo_flight", "AVVIA TEST - VOLO IN UFO"],
-		["debug_mode:ufo_flight_time", "AVVIA TEST - VOLO IN UFO CON APPARECCHIO"],
-		["debug_mode:temporal_clearing", "AVVIA TEST - RADURA TEMPORALE (UFO)"],
-	]
-	for area_id in DUNS:
-		debug_list.append([area_id, str(DUNS[area_id]["n"])])
-	for action in DEBUG_FUNCTION_ACTIONS:
-		debug_list.append(["debug_action:" + str(action[0]), str(action[1])])
-	for i in mission_test_entries.size():
-		debug_list.append(["mission_test:%d" % i, str(mission_test_entries[i]["label"])])
+	debug_list = DebugMenu.build(self)
 	# si riapre dove si era rimasti
-	debug_row = clampi(debug_row, 0, maxi(0, DebugMenu.page(self).size() - 1))
+	debug_row = DebugMenu.valida(self, debug_row)
 
 
 func _debug_activate_mode(id: String) -> void:
@@ -4215,37 +4122,14 @@ func _debug_activate_mode(id: String) -> void:
 
 
 func _debug_clock(what: String) -> void:
+	if what != "show":
+		DebugFasi.inizia_prova(self)
 	if what == "plus":
 		StoryClock.jump(self, StoryClock.now(self) + 300.0)
 	elif what != "show":
 		StoryClock.jump(self, float(what) * 60.0)
 	state = "play"
 	say("OROLOGIO DELLA STORIA: %s  (TAPPA %d)" % [StoryClock.label(StoryClock.now(self)), journey_step() + 1])
-
-
-## prove: porta la partita a una tappa degli atti (la parte prima risulta fatta) o chiude quella in corso
-func _debug_campaign(what: String) -> void:
-	if area != "world":
-		say("DISPONIBILE SOLO NEL MONDO APERTO")
-		return
-	state = "play"
-	persist["bosses"]["boss_jailer"] = true
-	Story.flags(self)[Story.INV] = true
-	Story.flags(self)[Story.CHRONO] = true
-	persist["journey"] = JOURNEY_N
-	persist["journey_v"] = Missions.VERSION
-	if what == "avanti":
-		Campaign.complete(self)
-	else:
-		var want := Campaign.list().find(Campaign.find(what))
-		persist[Campaign.STEP] = maxi(0, want)
-		persist.erase(Campaign.DEFENCE)
-		if what == "a2_anziano":
-			persist.erase(Campaign.PHASE_SHOWN)      # saltando all'inizio dell'Atto II si rivede il titolo
-		if want > Campaign.list().find(Campaign.find("a2_ruota")):
-			persist[Campaign.GRAPPLE] = true
-		Campaign.reset_runtime()
-	say("TAPPA: " + Campaign.text(self))
 
 
 ## i modelli di personaggi, mostri e Gigowatt fuori dal gioco (modelli.gd)
@@ -4273,18 +4157,25 @@ func _models_action(what: String) -> void:
 
 
 func _debug_activate_function(action: String) -> void:
-	if action == "rituale:prova":      # solo la scena: la storia non avanza
-		if not skin is W3DSkin or not (skin as W3DSkin).world_on:
-			say("PROVA DISPONIBILE SOLO NEL MONDO APERTO")
-			return
-		state = "play"
-		if not W3DRitual.start(self, func(): say("PROVA DEL RITUALE FINITA")):
-			say("RITUALE NON DISPONIBILE QUI")
+	if action.begins_with("ogg:"):      # si resta nel menu: la voce dice com'e' adesso
+		DebugFasi.oggetto(self, action.substr(4))
+		_debug_build_list()
 		return
-	if action == "scalata:vetta":      # gli enigmi risultano risolti e si parte sulla soglia della cella
-		climb_practice_start()
-		if ufo is ClimbTower:
-			(ufo as ClimbTower).jump_to_summit()
+	if action.begins_with("porta:") or action.begins_with("regione:") or action.begins_with("arena:"):
+		DebugFasi.vai(self, action.get_slice(":", 0), action.get_slice(":", 1))
+		return
+	if action == "partita:titolo":      # la partita salvata non e' stata toccata: CONTINUA la riprende
+		debug_speed = 1.0
+		Engine.time_scale = 1.0
+		get_tree().reload_current_scene()
+		return
+	if action == "partita:tieni":
+		state = "play"
+		DebugFasi.tieni(self)
+		say("QUESTA E' ORA LA PARTITA SALVATA")
+		return
+	if action == "partita:avanti":
+		DebugFasi.chiudi_tappa(self)
 		return
 	if action.begins_with("modelli:"):
 		state = "play"
@@ -4296,12 +4187,6 @@ func _debug_activate_function(action: String) -> void:
 		save_settings()
 		say("GIGOWATT: " + ("LOWPOLY NITIDO" if settings["gigowatt_lowpoly"] else "GRAFICA PIXEL"))
 		return
-	if action == "scalata:prova":
-		climb_practice_start()
-		return
-	if action.begins_with("scalata:t"):
-		climb_practice_start(int(action.substr(9)))
-		return
 	if action == "scalata:campane":
 		ClimbRules.bells_hit = not ClimbRules.bells_hit
 		state = "play"
@@ -4312,57 +4197,6 @@ func _debug_activate_function(action: String) -> void:
 		set_weather(action.substr(6))
 		weather_t = 600.0
 		weather_forced = true
-		return
-	if action == "cine_bufere":
-		state = "play"
-		if area == "world" and skin is W3DSkin:
-			BufereCine.play(self)
-		return
-	if action == "cine_svolta":
-		state = "play"
-		if area == "world" and skin is W3DSkin:
-			SvoltaCine.play(self)
-		return
-	if action == "cine_loggia":
-		state = "play"
-		if area == "world" and skin is W3DSkin:
-			LoggiaCine.play(self, 3, Callable(), true)
-		return
-	if action == "colpo_forge":      # le Forge del colpo dall ingresso, come la prima volta
-		state = "play"
-		(persist["bosses"] as Dictionary).erase("boss_forge")
-		persist.erase(ForgeColpo.KEY)
-		returns[ForgeColpo.AREA] = ENTR["d3"]
-		change_area(ForgeColpo.AREA)
-		return
-	if action == "boss_cosa":      # lo scontro con la Cosa: cane gia' andato, la scena di nuovo, nella tana
-		state = "play"
-		Story.flags(self)[CaneAlleato.FLAG] = "andato"
-		Story.flags(self).erase("cosa_vista")
-		(persist["bosses"] as Dictionary).erase("boss_cosa")
-		returns[CosaBoss.AREA] = ENTR["d5"]
-		change_area(CosaBoss.AREA)
-		return
-	if action == "cine_cane":
-		state = "play"
-		if area == "world" and skin is W3DSkin:
-			(load("res://scripts/cane_cine.gd") as GDScript).play(self, Callable())
-		return
-	if action == "cine_luci":
-		state = "play"
-		if area == "world" and skin is W3DSkin:
-			(load("res://scripts/luci_cine.gd") as GDScript).play(self, Callable())
-		return
-	if action == "cine_campana":
-		state = "play"
-		if area == "world" and skin is W3DSkin:
-			CampanaCine.play(self, Callable())
-		return
-	if action.begins_with("sogno:"):
-		_debug_dream(int(action.substr(6)))
-		return
-	if action.begins_with("atto:"):
-		_debug_campaign(action.substr(5))
 		return
 	if action == "clock:god":
 		state = "play"
@@ -4388,41 +4222,17 @@ func _debug_activate_function(action: String) -> void:
 			if skin is W3DSkin:
 				(skin as W3DSkin).apply_contour()
 			say("CONTORNO SCURO " + ("ACCESO" if settings["contorno"] else "SPENTO"))
-		"close_debug":
-			state = debug_return_state
 		"fps":
 			show_fps = not show_fps
 			settings["fps"] = show_fps
 			save_settings()
 			say("CONTATORE FPS " + ("ATTIVO" if show_fps else "DISATTIVO"))
-		"skip_prison":
-			if area != "d0" or persist["bosses"].has("boss_jailer"):
-				say("SALTO DISPONIBILE SOLO NELLE CELLE")
-				return
-			state = "play"
-			skip_d0()
 		"anni80":
 			if not skin is W3DSkin or not (skin as W3DSkin).world_on:
 				say("PROVA DISPONIBILE SOLO NEL MONDO APERTO")
 				return
 			state = "play"
 			anni80_set(not Chrono.preview80)
-		"cine_edit", "cine_edit_next", "cine_edit_entrata", "cine_edit_uscita", "cine_edit_sogno", "cine_edit_rituale", "cine_edit_gigowatt":
-			if not skin is W3DSkin:
-				say("EDITOR CUTSCENE NON DISPONIBILE")
-				return
-			state = "play"
-			if action == "cine_edit_gigowatt":      # la scena e' la vetta del campanile: ci si va e si apre l'editor
-				climb_practice_start()
-				if ufo is ClimbTower:
-					(ufo as ClimbTower).edit_intro = true
-					(ufo as ClimbTower).rules.intro_needed = true
-					(ufo as ClimbTower).jump_to_summit()
-				return
-			var which := "ufo_entrata" if action == "cine_edit_entrata" else ("ufo_uscita" if action == "cine_edit_uscita" else ("sogno" if action == "cine_edit_sogno" else ("rituale" if action == "cine_edit_rituale" else ("gigowatt_intro" if action == "cine_edit_gigowatt" else ""))))
-			if not (skin as W3DSkin).open_cine_editor(action == "cine_edit_next", which):
-				state = "debug"
-				say("EDITOR CUTSCENE NON DISPONIBILE IN QUESTA SCENA")
 		"fpv":
 			if not skin is W3DSkin or not (skin as W3DSkin).world_on or ((skin as W3DSkin).ed != null and (skin as W3DSkin).ed.on):
 				say("PRIMA PERSONA DISPONIBILE SOLO NEL MONDO APERTO")
@@ -4455,6 +4265,12 @@ func _debug_activate_function(action: String) -> void:
 			apply_settings()
 			save_settings()
 			say("FIGURE INQUIETANTI: " + ("SI" if settings["inquieto"] else "NO"))
+		"tratto":
+			var tn: int = [0, 6, 7, 8].find(int(settings.get("tratto", 0)))
+			settings["tratto"] = [0, 6, 7, 8][(tn + 1) % 4]
+			apply_settings()
+			save_settings()
+			say("TRATTO A BOZZA: " + ["NO", "TEMPERA", "INCISA", "NUDA"][(tn + 1) % 4])
 		"pennellata":
 			settings["pennellata"] = (int(settings.get("pennellata", 0)) + 1) % 5
 			apply_settings()
@@ -4474,20 +4290,6 @@ func _debug_activate_function(action: String) -> void:
 				say("PROVA CUPO NON DISPONIBILE")
 				return
 			(skin as W3DSkin).weather3d.cycle_cupo()
-		"mission_list":
-			_mission_test_build_entries()
-			mission_test_return_state = "debug"
-			mission_test_sel = 0
-			state = "mission_test"
-		"cine_ufo", "cine_liberazione":
-			if not skin is W3DSkin or not (skin as W3DSkin).world_on:
-				say("CUTSCENE DISPONIBILE SOLO NEL MONDO APERTO")
-				return
-			state = "play"
-			var cine_id := "ufo" if action == "cine_ufo" else "liberazione"
-			if not (skin as W3DSkin).start_cine(cine_id):
-				state = "debug"
-				say("IMPOSSIBILE AVVIARE LA CUTSCENE")
 		"fullscreen":
 			var is_fullscreen := DisplayServer.window_get_mode() == DisplayServer.WINDOW_MODE_FULLSCREEN
 			set_fullscreen(not is_fullscreen)
@@ -4595,117 +4397,17 @@ func _mission_test_restore() -> void:
 	mission_test_snapshot.clear()
 
 
-func _mission_test_start_story(id: String) -> void:
-	var story_flags := Story.flags(self)
-	persist["bosses"]["boss_jailer"] = true
-	persist["journey_v"] = Missions.VERSION
-	if id == "story:invasion":
-		persist["journey"] = 0
-		story_flags.erase(Story.INV)
-		Story.on_prison_exit(self)
-		return
-	story_flags[Story.INV] = true
-	persist["journey"] = int(id.get_slice(":", 1))
-	match id:
-		"journey:0":
-			for prop in props:
-				if prop.kind == "elder":
-					player.position = prop.position + Vector2(0, 20)
-					break
-		"journey:1":
-			pages_found = 0
-			var page: Prop = null
-			for prop in props:
-				if prop.kind == "page":
-					page = prop
-					break
-			if page == null:
-				var page_cell := free_near(SEEDS[0] + Vector2i(5, 5))
-				if page_cell.x >= 0:
-					page = add_prop("page", page_cell)
-			if page != null:
-				player.position = page.position + Vector2(24, 0)
-		"story:barn":
-			persist["journey"] = Missions.BARN_STAGE
-			story_flags.erase(Story.BARN_ASSAULT)
-			Story.barn_runner = null
-			Story.barn_t = 0.0
-			Story.barn_horde_kills = 0
-			Story.barn_horde_spawns = 0
-			Story.barn_wait = Story.BARN_DELAY
-			Story.barn_runtime = false
-			Story.update(self, 0.05)
-		"journey:3":
-			if player.lv >= 3:
-				player.lv = 2
-				player.apply_stats()
-			player.souls = maxi(player.souls, Upgrades.cost(player.lv))
-			for prop in props:
-				if prop.kind == "bonfire":
-					player.position = prop.position + Vector2(0, 20)
-					break
-		"journey:9":
-			story_flags.erase("radura_done")
-			var spot := Missions.radura_cell(self)
-			if spot.x >= 0:
-				ensure_area(cell_pos(spot), 2)
-				player.position = cell_pos(spot + Vector2i(0, 12))
-		"journey:10":
-			for arena in arenas:
-				if arena["def"]["id"] == "a_vil":
-					player.position = arena["pos"]
-					break
-
-
 func _mission_test_begin_pending() -> void:
 	if mission_test_pending.is_empty():
 		return
 	var entry := mission_test_pending
 	mission_test_pending = {}
-	if str(entry["kind"]) == "story":
-		_mission_test_start_story(str(entry["id"]))
-		say("TEST MISSIONE: " + str(entry["label"]))
-	elif str(entry["kind"]) == "mode" and str(entry["id"]) == "stormo":
-		# si parte a pochi passi dall'arena, anche se lo si e' gia' battuto (all'uscita tutto torna com'era)
-		persist.erase("stormo")
-		if side_run_start():
-			var run: SidePlay = side_road.play
-			run._restart_at(run.stormo.start_x() - 8.0)
-			run.checkpoint = run.x
-		return
-	elif str(entry["kind"]) == "mode" and str(entry["id"]) == "tuono":
-		if str(player.spells[0]) == "" and str(player.spells[1]) == "":
-			player.spells = ["fulmine", "nova"]
-		Tuono.begin(self)
-		return
-	elif str(entry["kind"]) == "mode" and str(entry["id"]) == "furtivo":
-		StealthTest.play_here(self)
-		return
-	elif str(entry["kind"]) == "mode" and str(entry["id"]) == "rampino":
-		state = "play"
-		RampinoStoria.avvia(self)
-		return
-	elif str(entry["kind"]) == "mode" and str(entry["id"]) == "casellante":
-		Casellante.prova(self)
-		return
-	elif str(entry["kind"]) == "mode" and str(entry["id"]) == "gargoyle":
-		GargoyleAnteprima.prova(self)
-		return
-	elif str(entry["kind"]) == "mode" and str(entry["id"]) == "necro":
+	if str(entry["kind"]) == "mode" and str(entry["id"]) == "necro":
 		# la svolta si da' per vista e arrivano i morti da abbattere
 		Story.flags(self)[SvoltaCine.FLAG] = true
 		for i in 6:
 			var corpse := spawn_enemy("zombie" if i % 2 == 0 else "skeleton", cell_pos(free_near(Vector2i((player.position / 16.0 + Vector2.from_angle(TAU * i / 6.0) * 5.0).floor()))), 1.0, false, Color.WHITE)
 			Campaign.rouse(corpse)
-		return
-	elif str(entry["kind"]) == "mode" and str(entry["id"]) == "duello":
-		persist.erase("duello_pioggia")
-		if side_run_start(0.0, Campaign.find("a2_ruota")):
-			var track: SidePlay = side_road.play
-			track._restart_at(track.duello.start_x() - 22.0)
-			if str(player.spells[0]) == "" and str(player.spells[1]) == "":
-				player.spells = ["dardo", "fulmine"]
-			track.checkpoint = track.x
 		return
 	elif str(entry["kind"]) == "mode" and str(entry["id"]) == "side_scroll":
 		side_run_start()
@@ -5572,7 +5274,6 @@ func _side_scroll_register_ufo_hit(family: String = "rocket") -> void:
 		if side_scroll_ufo_hits != before and side_scroll_ufo_hits % 2 == 0:
 			var wave_interval := _side_scroll_temporal_wave_interval_bounds(side_scroll_ufo_hits)
 			side_scroll_spawn_t = minf(side_scroll_spawn_t, randf_range(wave_interval.x, wave_interval.y))
-		say("COLPO A SEGNO! DANNI ALL'UFO: %d%%" % int(ufo_damage_frac() * 100.0))
 
 
 func _side_scroll_update(dt: float) -> void:
@@ -6949,6 +6650,7 @@ func place_villagers() -> void:
 					v.qid = qid
 			ents.add_child(v)
 			villagers.append(v)
+	PaeseVivo.azzera(self)
 
 
 func place_arenas() -> void:
@@ -9758,13 +9460,7 @@ func sleep_skip() -> void:
 	set_weather("")
 	weather_t = randf_range(60.0, 120.0)
 	# durante lo schermo nero gli abitanti tornano ai loro posti (niente folla che esce tutta dalla stessa porta accanto al giocatore)
-	for v in villagers:
-		if is_instance_valid(v) and v.state != "work" and not v.pts.is_empty():
-			v.state = "work"
-			v.visible = true
-			v.position = v.pts[randi() % v.pts.size()]
-			v.goal = Vector2.ZERO
-			v.st_t = randf_range(0.5, 4.0)
+	PaeseVivo.riassesta(self)
 
 
 ## falo', letti e accampamenti servono solo dopo la liberazione del villaggio
@@ -9832,12 +9528,6 @@ func _dream_start(n: int) -> void:
 
 
 ## prove: rivede un messaggio senza cambiare la partita
-func _debug_dream(n: int) -> void:
-	state = "play"
-	if LoggiaCine.play(self, n, Callable()) == null:
-		say("DISPONIBILE SOLO NEL MONDO APERTO")
-
-
 func try_level_up() -> void:
 	if run_mode:
 		say("SI SALE DI LIVELLO RACCOGLIENDO ISTANTI")
@@ -10431,6 +10121,7 @@ func _do_change(dest: String) -> void:
 			if d["dest"] == prev:
 				lock_pos = d["pos"]
 		say(Game.BIO[biome[idx(c)]]["n"])
+		PaeseVivo.riassesta(self)      # mentre si era via il tempo e' passato
 		if prev == "d0":
 			Story.on_prison_exit(self)
 	elif dest == CosaBoss.AREA:
@@ -10902,10 +10593,17 @@ func _unhandled_input(ev: InputEvent) -> void:
 		return
 	if state == "debug":
 		var rows: Array = DebugMenu.page(self)
-		if ev.is_action_pressed("ui_down"):
-			debug_row = (debug_row + 1) % rows.size()
-		elif ev.is_action_pressed("ui_up"):
-			debug_row = (debug_row + rows.size() - 1) % rows.size()
+		if rows.is_empty():
+			debug_group = -1
+			return
+		if ev.is_action_pressed("ui_down", true):
+			debug_row = DebugMenu.valida(self, debug_row + 1)
+		elif ev.is_action_pressed("ui_up", true):
+			debug_row = DebugMenu.valida(self, debug_row - 1, -1)
+		elif ev.is_action_pressed("ui_page_down"):
+			debug_row = DebugMenu.valida(self, mini(debug_row + 10, rows.size() - 1), -1)
+		elif ev.is_action_pressed("ui_page_up"):
+			debug_row = DebugMenu.valida(self, maxi(debug_row - 10, 0))
 		elif ev.is_action_pressed("ui_cancel") or ev.is_action_pressed("ui_left"):
 			if debug_group >= 0:            # dal gruppo si torna all'elenco dei gruppi
 				debug_group = -1
@@ -10917,7 +10615,9 @@ func _unhandled_input(ev: InputEvent) -> void:
 			if debug_group < 0:
 				debug_group_row = debug_row
 				debug_group = int(selected)
-				debug_row = 0
+				debug_row = DebugMenu.valida(self, 0)
+			elif selected.begins_with("fase:"):
+				DebugFasi.avvia(self, selected.trim_prefix("fase:"))
 			elif selected.begins_with("debug_action:"):
 				_debug_activate_function(selected.trim_prefix("debug_action:"))
 			elif selected.begins_with("debug_mode:"):
@@ -10926,8 +10626,7 @@ func _unhandled_input(ev: InputEvent) -> void:
 				mission_test_sel = int(selected.trim_prefix("mission_test:"))
 				_mission_test_launch_selected()
 			else:
-				state = "play"
-				change_area(selected)
+				DebugFasi.vai(self, "dentro", selected)
 		return
 	if ev is InputEventKey and ev.pressed and not ev.echo and ev.keycode == KEY_F5 and state == "play" and area == "d0" and not persist["bosses"].has("boss_jailer"):
 		skip_d0()
@@ -11192,13 +10891,12 @@ func _selftest() -> void:
 		30:
 			print("T world props=", props.size(), " spawns=", spawns.size(), " enemies=", enemies.size())
 			_debug_build_list()
-			assert(debug_list.size() == 1 + DUNS.size() + DEBUG_FUNCTION_ACTIONS.size() + MISSION_TEST_STORY.size() + quest_defs.size() + 3, "Il menu debug non include tutte le voci")
 			var mission_rows := debug_list.filter(func(row): return str(row[0]).begins_with("mission_test:"))
-			assert(mission_rows.size() == MISSION_TEST_STORY.size() + quest_defs.size() + 2, "Il menu debug non include tutte le missioni e modalita' generate")
+			assert(mission_rows.size() == quest_defs.size(), "Il menu debug non include tutti gli incarichi")
+			var fuori := DebugFasi.tappe_mancanti()
+			assert(fuori.is_empty(), "Tappe della storia che mancano dal menu debug: " + str(fuori))
 			var direct_mode_rows := debug_list.filter(func(row): return str(row[0]) == "debug_mode:temporal_clearing")
 			assert(direct_mode_rows.size() == 1, "La Radura Temporale non e' avviabile direttamente dal menu debug")
-			var function_rows := debug_list.filter(func(row): return str(row[0]).begins_with("debug_action:"))
-			assert(function_rows.size() == DEBUG_FUNCTION_ACTIONS.size(), "Il menu debug non include tutte le funzioni dei tasti")
 			var debug_key := InputEventKey.new()
 			debug_key.keycode = KEY_F2
 			debug_key.pressed = true
@@ -12281,6 +11979,9 @@ var ud_broken: Array = []
 
 func _ud_size(sk: W3DSkin, k: Vector2i) -> Array:
 	var verts := 0
+	if (sk.chunks[k] as Dictionary).has("vivo"):      # le facce tolte da W3DVivo restano nella mesh, schiacciate
+		var cnt: PackedByteArray = sk.chunks[k]["vivo"]["cnt"]
+		verts -= (cnt.size() - cnt.count(0)) * 3
 	for n in (sk.chunks[k]["node"] as Node3D).get_children():
 		if n is MeshInstance3D:
 			for si in (n as MeshInstance3D).mesh.get_surface_count():
@@ -12667,6 +12368,8 @@ func _ufo_fps_test() -> void:
 	var sk := skin as W3DSkin
 	if ufo_movie_f == 5:
 		persist["bosses"]["boss_jailer"] = true
+		for fl in [W3DCine.FLAG, Story.ESCAPE_INTRO, Story.INV]:      # senza, partono le cutscene dell inizio e coprono la prova
+			Story.flags(self)[fl] = true
 		if area != "world":
 			_do_change("world")
 		state = "play"
@@ -12796,6 +12499,10 @@ func _ufo_fps_test() -> void:
 					_side_scroll_remove_drop(i)
 				fps_step = 15
 		15:      # si arriva all'ottavo colpo mirando
+			if not is_instance_valid(side_scroll_ufo):      # lo scontro e' finito fuori dal previsto: si dice perche' e si chiude
+				print("UFOFPS ufo sparito: attivo ", side_scroll_active, " colpi ", side_scroll_ufo_hits, " danni ", side_scroll_ufo_damage, " stato ", state, " cutscene ", sk.ufo_show_active(), " ", fps_log)
+				get_tree().quit(1)
+				return
 			if side_scroll_ufo_hits < TEMPORAL_UFO_HITS_TO_ESCAPE:
 				if side_scroll_weapon_t <= 0.0 and side_scroll_temporal_shots.is_empty():
 					_side_scroll_take_weapon(["rocket", "shotgun", "plasma"][side_scroll_ufo_hits % 3])
@@ -13744,6 +13451,9 @@ func _process(_dt: float) -> void:
 			player.max_hp = 99999.0
 			player.hp = 99999.0
 			var kinds := ["goblin", "goblin_archer", "goblin_shaman", "kobold", "orc", "troll", "ogre", "harpy", "lizardman", "orc_warlord", "goblin_boss", "troll_frost"]
+			for aa in OS.get_cmdline_user_args():      # --foesquali=abomination,orc: solo questi
+				if aa.begins_with("--foesquali="):
+					kinds.assign(aa.substr(12).split(","))
 			for i in kinds.size():
 				var e := spawn_enemy(kinds[i], player.position + Vector2.from_angle(TAU * i / kinds.size()) * 70.0, 1.0, false, Color.WHITE)
 				e.awake = true
@@ -14295,7 +14005,15 @@ func _process(_dt: float) -> void:
 				guard = v
 			if v.region == 0 and v.role == "contadina" and v.qid == "" and farmer == null:
 				farmer = v
+		if tgs == 3 and not PaeseVivo.pronta(0):      # prima il paese dev'essere pronto (paese_vivo.gd)
+			state = "play"
+			day_t = 0.5
+			player.position = cell_pos(SEEDS[0] + Vector2i(0, 4))
+			player.hp = player.max_hp
+			tgs = 2
 		if tgs == 3:
+			for v2: Villager in [guard, farmer]:
+				PaeseVivo._in_giro(v2, PaeseVivo.posto(self, v2))
 			state = "play"
 			player.max_hp = 99999.0
 			player.hp = 99999.0
@@ -15818,6 +15536,7 @@ func _process(_dt: float) -> void:
 		Necro.step(self, dt_necro, near_obj == null and prompt == "")
 		CaneAlleato.step(self, dt_necro)
 		CosaBoss.step(self, dt_necro)
+		PaeseVivo.step(self, dt_necro)
 		ForgeColpo.step(self, dt_necro)
 		Debito.step(self, dt_necro)
 		Stealth.step(self, dt_necro)
@@ -15864,6 +15583,7 @@ func _process(_dt: float) -> void:
 			if e.awake and (e.is_boss or (e.champ and e.position.distance_to(player.position) < 170.0)):
 				boss = e
 				break
+		Coinop.guarda(self, boss)
 	if player != null:
 		shake_v *= pow(0.02, real)
 		# la telecamera si allinea ai pixel interi: terreno e oggetti restano fermi l'uno rispetto all'altro

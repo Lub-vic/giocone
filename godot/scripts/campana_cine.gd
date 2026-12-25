@@ -212,6 +212,7 @@ func _luci_e_ombre() -> void:
 	mat.albedo_texture = tex
 	mat.albedo_color = Color(1.0, 0.66, 0.34) * 1.1
 	mat.disable_receive_shadows = true
+	mat.disable_fog = true      # la foschia colorava anche i bordi trasparenti: attorno alla torre si vedeva un quadrato
 	var qm := QuadMesh.new()
 	qm.size = Vector2.ONE
 	var alone := func(p: Vector3, grandezza: float) -> void:

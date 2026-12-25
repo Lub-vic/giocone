@@ -23,6 +23,7 @@ const DZ := 0.9                # quanto sta piu' a sud del segnaposto
 const LAVA_Y := -0.25
 const ATTESA := 2.2           # secondi in cui il muro dietro la colata crolla, prima che il Debito salga
 const RAGGIO_CUORE := 1.6      # celle: quanto vicino al raggio dello sguardo deve passare il cuore
+const TIRATE := 3.0            # quanti strattoni per uscire dalla colata
 const RIPOSO := [Vector3(-62, 18.5, -10), Vector3(62, 46.5, -10)]      # i polsi in appoggio sul bordo, unita' del modello
 
 var f                          # ForgeColpo
@@ -117,7 +118,7 @@ func start() -> void:
 		valvole.append([p, gas])
 	main.snd("slam")
 	main.shake(9.0)
-	main.say("SHAI-HULUD DELLA FORGIA SALE DALLA COLATA")
+	Coinop.dice(main, "WARNING!!", {"dur": 3.2, "dopo": 0.7, "y": 0.4, "banda": true, "pal": Coinop.ROSSO, "sub": "A HUGE DEBT IS APPROACHING FAST", "snd": "alarm"})
 
 
 ## i cavi che escono dalla lava e lo tengono: ai polsi, alla testa, alla gobba e alle spalle
@@ -191,6 +192,8 @@ func step(dt: float) -> void:
 	if stato == "sale" and t < ATTESA:
 		_crollo()
 		vel = 0.0
+	elif stato == "sale":      # si issa a strattoni: tira con le braccia, si ferma a riprendere, tira ancora (la durata resta la stessa)
+		vel *= 1.0 - cos(TAU * TIRATE * clampf((t - ATTESA) / SALITA, 0.0, 1.0))
 	quota = move_toward(quota, bersaglio, dt * vel)
 	nodo.position.y = quota
 	colpito_t = maxf(0.0, colpito_t - dt)
@@ -251,29 +254,44 @@ var _f_nod := Vector3.ZERO
 var _f_open := 0.0
 var _f_tilt := Vector3.ZERO
 var _f_polsi: Array = []
+var _sub_prima := 0.0
+var _v_lean := Vector3.ZERO
+var _v_tilt := Vector3.ZERO
+var _v_head := Vector3.ZERO
 
 
 func _anima(dt: float) -> void:
 	var sub := (ALTO - quota) / V      # quanto e' sotto la quota di riposo: i polsi restano sul bordo, le ossa fanno quel che possono
 	var polsi: Array = []
 	for i in 2:
-		polsi.append((RIPOSO[i] as Vector3) + Vector3(0, sub, 0) + Vector3(sin(t * 0.7 + i * 2.1) * 5.0, sin(t * 0.9 + i) * 2.0, sin(t * 0.6 + i * 1.3) * 5.0))
-	var lean := Vector3.ZERO
-	var head := Vector3(sin(t * 0.45) * 7.0, sin(t * 0.33) * 3.0, 0.0)
+		polsi.append((RIPOSO[i] as Vector3) + Vector3(0, sub, 0))      # le mani restano piantate sul bordo: e' il corpo che si sposta sopra di loro
+	# il peso passa da un braccio all'altro: il corpo si inclina e scende un poco dalla parte che regge
+	var carico := sin(t * 0.62) + 0.35 * sin(t * 1.07 + 1.0)
+	var lean := Vector3(carico * 7.0, -absf(carico) * 2.5 + sin(t * 1.5) * 1.5, sin(t * 0.41) * 4.0)
+	var head := Vector3(carico * 4.0 + sin(t * 0.45) * 5.0, sin(t * 0.33) * 3.0, 0.0)
 	var look := clampf((float(main.player.position.x) / 16.0 - nodo.position.x) / 25.0, -0.3, 0.3)
 	var nod := Vector3(-0.3, look, 0.0)
 	var open := 0.0
-	var tilt := Vector3.ZERO
+	var tilt := Vector3(sin(t * 0.41) * 0.012, carico * 0.02, -carico * 0.026)
 	gb.mano_su = [0.0, 0.0]
 	match stato:
 		"sale":
-			lean = Vector3(0, sin(t * 5.0) * 2.0, -10.0)
-			nod.x = 0.25
+			# ogni strattone: prima si abbassa e carica, poi si tira su con la testa che va indietro, e ricade sulle braccia
+			var giro := TIRATE * clampf((t - ATTESA) / SALITA, 0.0, 1.0)
+			var tira := sin(TAU * (fposmod(giro, 1.0) - 0.25))
+			var lato := -1.0 if int(giro) % 2 == 0 else 1.0
+			lean = Vector3(lato * 10.0 * tira, -5.0 * (1.0 - tira) + sin(t * 23.0) * 0.8 * maxf(0.0, tira), -14.0 + 12.0 * tira)
+			head += Vector3(lato * 6.0 * tira, 6.0 * tira, 6.0 * (1.0 - tira))
+			nod.x = 0.25 - 0.32 * tira
+			tilt = Vector3(-0.05 * tira, lato * 0.05 * tira, -lato * 0.06 * tira)
 		"cuore":
 			var vel := 1.2 * pow(1.3, colpi)
+			# il cranio dondola come un peso in fondo al collo: il busto lo tira e arriva prima di lui, e la testa cala agli estremi
 			head.x = sin(t * vel) * 14.0
-			head.y = 6.0
-			nod = Vector3(0.12, look * 0.4, sin(t * vel) * -0.12)
+			head.y = 6.0 - 3.0 * absf(sin(t * vel))
+			lean = Vector3(sin(t * vel + 0.7) * 11.0, -2.0 + 2.0 * cos(2.0 * t * vel), 5.0)
+			tilt = Vector3(0.03, 0.0, -0.045 * sin(t * vel + 0.7))
+			nod = Vector3(0.12 + 0.05 * cos(2.0 * t * vel), look * 0.4, sin(t * vel - 0.5) * -0.16)
 			open = 0.92 + 0.05 * sin(t * 5.0)
 		"muore":
 			# tutto il corpo partecipa: rinculo con la bocca spalancata e le braccia aperte, poi cede in avanti e di lato,
@@ -303,7 +321,10 @@ func _anima(dt: float) -> void:
 		var rest: Vector3 = polsi[i2]
 		polsi[i2] = _kf([[0.0, rest], [1.0, Vector3(way * 70.0, 140.0 + sub, -100.0)], [1.5, Vector3(way * 72.0, 185.0 + sub, -85.0)],
 			[RILASCIO, Vector3(way * 55.0, 150.0 + sub, 60.0)], [2.1, Vector3(way * 40.0, 70.0 + sub, 130.0)], [T_LANCIO, rest]], az_t)
-		lean = _kf([[0.0, Vector3.ZERO], [1.5, Vector3(way * 8.0, 4.0, -16.0)], [1.9, Vector3(-way * 6.0, -4.0, 24.0)], [T_LANCIO, Vector3.ZERO]], az_t)
+		# il lancio parte dal busto: si carica sull'altro braccio, si torce indietro, e quando frusta e' gia' avanti da un attimo
+		lean = _kf([[0.0, lean], [0.45, Vector3(-way * 9.0, -7.0, 5.0)], [1.4, Vector3(way * 17.0, 7.0, -24.0)], [1.7, Vector3(-way * 4.0, -2.0, 18.0)], [2.05, Vector3(-way * 20.0, -11.0, 32.0)], [2.5, Vector3(-way * 13.0, -8.0, 20.0)], [T_LANCIO, lean]], az_t)
+		tilt = _kf([[0.0, tilt], [0.45, Vector3(0.03, way * 0.04, way * 0.03)], [1.4, Vector3(-0.07, -way * 0.16, -way * 0.09)], [1.7, Vector3(0.05, way * 0.06, way * 0.02)], [2.05, Vector3(0.11, way * 0.17, way * 0.1)], [2.5, Vector3(0.06, way * 0.1, way * 0.06)], [T_LANCIO, tilt]], az_t)
+		head += _kf([[0.0, Vector3.ZERO], [1.4, Vector3(way * 7.0, 6.0, -5.0)], [2.05, Vector3(-way * 9.0, -9.0, 10.0)], [T_LANCIO, Vector3.ZERO]], az_t)
 		nod.x += _kf([[0.0, Vector3.ZERO], [1.5, Vector3(-0.1, 0, 0)], [1.9, Vector3(0.22, 0, 0)], [T_LANCIO, Vector3.ZERO]], az_t).x
 		nod.y += way * _kf([[0.0, Vector3.ZERO], [1.4, Vector3(0.3, 0, 0)], [T_LANCIO, Vector3.ZERO]], az_t).x
 		if az_t >= T_LANCIO:
@@ -311,10 +332,14 @@ func _anima(dt: float) -> void:
 	# colpito al cuore: la testa scatta all'indietro, il cranio si apre di scatto, il corpo si piega
 	if colpito_t > 0.0:
 		var e := colpito_t / 1.6
-		lean += Vector3(0, 3.0 * e, -18.0 * e)
-		head += Vector3(0, 8.0 * e, -10.0 * e)
-		nod.x -= 0.55 * e
-		open = maxf(open, 0.75 * e)
+		var dopo := 1.6 - colpito_t      # prima la frustata all'indietro, poi si accascia in avanti, poi si riprende
+		var crolla := smoothstep(0.35, 0.75, dopo) * (1.0 - smoothstep(0.95, 1.6, dopo))
+		e *= 1.0 - smoothstep(0.3, 0.7, dopo)
+		lean += Vector3(8.0 * e, 5.0 * e - 12.0 * crolla, -26.0 * e + 14.0 * crolla)
+		head += Vector3(0, 9.0 * e - 9.0 * crolla, -12.0 * e + 6.0 * crolla)
+		nod.x += -0.65 * e + 0.32 * crolla
+		tilt += Vector3(-0.1 * e + 0.07 * crolla, 0.05 * e, 0.06 * e - 0.05 * crolla)
+		open = maxf(open, 0.75 * colpito_t / 1.6)
 	# morbidezza: ogni valore insegue il suo obiettivo con un ritardo (peso e inerzia), cosi' i cambi di stato non scattano; nella morte, con le convulsioni, passa tutto diretto
 	if stato == "muore" or not _filtro:
 		_f_lean = lean
@@ -323,19 +348,36 @@ func _anima(dt: float) -> void:
 		_f_open = open
 		_f_tilt = tilt
 		_f_polsi = polsi.duplicate()
+		_v_lean = Vector3.ZERO
+		_v_tilt = Vector3.ZERO
+		_v_head = Vector3.ZERO
 		_filtro = true
 	else:
 		var kf := 1.0 - exp(-dt * 6.5)
-		var kl := 1.0 - exp(-dt * 4.5)
-		_f_lean = _f_lean.lerp(lean, kl)
-		_f_head = _f_head.lerp(head, kl)
+		# busto e collo sono masse: accelerano piano, superano appena la posa e ci tornano
+		var passi := clampi(ceili(dt / 0.012), 1, 8)
+		var h := dt / passi
+		for _k in passi:
+			_v_lean += ((lean - _f_lean) * 64.0 - _v_lean * 10.4) * h
+			_f_lean += _v_lean * h
+			_v_tilt += ((tilt - _f_tilt) * 64.0 - _v_tilt * 10.4) * h
+			_f_tilt += _v_tilt * h
+			_v_head += ((head - _f_head) * 81.0 - _v_head * 9.5) * h
+			_f_head += _v_head * h
 		_f_nod = _f_nod.lerp(nod, kf)
 		_f_open = lerpf(_f_open, open, 1.0 - exp(-dt * 9.0))
-		_f_tilt = _f_tilt.lerp(tilt, kl)
+		# i polsi inseguono la posa nel mondo (la quota si aggiunge dopo): in appoggio restano fermi anche mentre il corpo sale
+		var su := Vector3(0, sub - _sub_prima, 0)
 		for pi in polsi.size():
-			_f_polsi[pi] = (_f_polsi[pi] as Vector3).lerp(polsi[pi], 1.0 - exp(-dt * 8.0))
+			_f_polsi[pi] = (_f_polsi[pi] as Vector3 + su).lerp(polsi[pi], 1.0 - exp(-dt * 8.0))
+	_sub_prima = sub
 	nodo.rotation = _f_tilt
-	gb.anima(t, dt, {"lean": _f_lean, "head": _f_head, "nod": _f_nod, "open": _f_open, "polsi": _f_polsi, "direct": false})
+	# il corpo si inclina, le mani no: si toglie l'inclinazione dai bersagli dei polsi
+	var piatto := Basis.from_scale(nodo.scale)
+	var fermi: Array = []
+	for q: Vector3 in _f_polsi:
+		fermi.append(piatto.inverse() * (Basis.from_euler(_f_tilt).inverse() * (piatto * q)))
+	gb.anima(t, dt, {"lean": _f_lean, "head": _f_head, "nod": _f_nod, "open": _f_open, "polsi": fermi, "direct": false})
 	gb.aggiorna_cavi(t)
 
 

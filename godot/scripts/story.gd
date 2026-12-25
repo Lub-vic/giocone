@@ -251,7 +251,7 @@ static var luci_in_corso := false
 
 
 static func _luci(m) -> void:
-	if luci_in_corso:
+	if luci_in_corso or (m.skin is W3DSkin and (m.skin as W3DSkin).in_cine):      # mai due cutscene insieme
 		return
 	luci_in_corso = true
 	var fine := func() -> void:

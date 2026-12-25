@@ -1,7 +1,7 @@
 [gd_scene format=3 uid="uid://r883hh1a6fg1"]
 
 [ext_resource type="Script" uid="uid://dfxbt1dixa013" path="res://scripts/cane_cine.gd" id="1_foh23"]
-[ext_resource type="PackedScene" path="res://scenes/personaggi/uomo_pelliccia.tscn" id="2_1gr2l"]
+[ext_resource type="PackedScene" path="res://scenes/personaggi/inquieti/uomo_pelliccia.tscn" id="2_1gr2l"]
 [ext_resource type="PackedScene" path="res://scenes/personaggi/husky.tscn" id="3_gkg53"]
 
 [sub_resource type="Environment" id="Environment_7hk52"]
@@ -61,7 +61,7 @@ tracks/2/keys = {
 tracks/3/type = "value"
 tracks/3/imported = false
 tracks/3/enabled = true
-tracks/3/path = NodePath("Uomo/Fig/Verso/Corpo/Braccio_dx/Arma:rotation")
+tracks/3/path = NodePath("Uomo/Fig/Verso/Corpo/Braccio_dx/Avambraccio_dx/Arma:rotation")
 tracks/3/interp = 1
 tracks/3/loop_wrap = true
 tracks/3/keys = {
@@ -80,7 +80,7 @@ tracks/4/keys = {
 "times": PackedFloat32Array(0, 3.8, 5, 17),
 "transitions": PackedFloat32Array(1, 1, 1, 1),
 "update": 0,
-"values": [Vector3(0, 0, 0), Vector3(0, 0, 0), Vector3(-1.12, -0.55, 0), Vector3(-1.12, -0.55, 0)]
+"values": [Vector3(0, 0, 0), Vector3(0, 0, 0), Vector3(-1.12, 0.6, 0), Vector3(-1.12, 0.6, 0)]
 }
 tracks/5/type = "value"
 tracks/5/imported = false
@@ -231,8 +231,121 @@ tracks/15/keys = {
 }]
 }
 
+[sub_resource type="Animation" id="Animation_arriva"]
+length = 4.1
+tracks/0/type = "value"
+tracks/0/imported = false
+tracks/0/enabled = true
+tracks/0/path = NodePath("Husky:visible")
+tracks/0/interp = 1
+tracks/0/loop_wrap = true
+tracks/0/keys = {
+"times": PackedFloat32Array(0),
+"transitions": PackedFloat32Array(1),
+"update": 1,
+"values": [true]
+}
+tracks/1/type = "value"
+tracks/1/imported = false
+tracks/1/enabled = true
+tracks/1/path = NodePath("Husky:position")
+tracks/1/interp = 2
+tracks/1/loop_wrap = true
+tracks/1/keys = {
+"times": PackedFloat32Array(0, 1.1, 1.9, 2.4),
+"transitions": PackedFloat32Array(1, 1, 1, 1),
+"update": 0,
+"values": [Vector3(-1.9, 0, 5), Vector3(-1.6, 0, -0.2), Vector3(-1.25, 0, -2), Vector3(-1.2, 0, -2.3)]
+}
+tracks/2/type = "value"
+tracks/2/imported = false
+tracks/2/enabled = true
+tracks/2/path = NodePath("Husky:rotation")
+tracks/2/interp = 2
+tracks/2/loop_wrap = true
+tracks/2/keys = {
+"times": PackedFloat32Array(0, 1.1, 1.9, 2.4),
+"transitions": PackedFloat32Array(1, 1, 1, 1),
+"update": 0,
+"values": [Vector3(0, 3.085, 0), Vector3(0, 3, 0), Vector3(0, 2.95, 0), Vector3(0, 2.93, 0)]
+}
+tracks/3/type = "value"
+tracks/3/imported = false
+tracks/3/enabled = true
+tracks/3/path = NodePath("Rig/Camera:position")
+tracks/3/interp = 2
+tracks/3/loop_wrap = true
+tracks/3/keys = {
+"times": PackedFloat32Array(0),
+"transitions": PackedFloat32Array(1),
+"update": 0,
+"values": [Vector3(0, 1.7, 0)]
+}
+tracks/4/type = "value"
+tracks/4/imported = false
+tracks/4/enabled = true
+tracks/4/path = NodePath("Rig/Camera:rotation")
+tracks/4/interp = 2
+tracks/4/loop_wrap = true
+tracks/4/keys = {
+"times": PackedFloat32Array(0, 0.35, 1.3, 2, 3.1, 4),
+"transitions": PackedFloat32Array(1, 1, 1, 1, 1, 1),
+"update": 0,
+"values": [Vector3(-0.03, -0.073, 0), Vector3(-0.03, -0.073, 0), Vector3(-0.5, 0.95, 0), Vector3(-0.44, 0.52, 0), Vector3(-0.42, 0.46, 0), Vector3(-0.03, -0.073, 0)]
+}
+tracks/5/type = "value"
+tracks/5/imported = false
+tracks/5/enabled = true
+tracks/5/path = NodePath("Rig/Camera:fov")
+tracks/5/interp = 2
+tracks/5/loop_wrap = true
+tracks/5/keys = {
+"times": PackedFloat32Array(0, 2, 3.1, 4),
+"transitions": PackedFloat32Array(1, 1, 1, 1),
+"update": 0,
+"values": [78.0, 66.0, 64.0, 78.0]
+}
+tracks/6/type = "method"
+tracks/6/imported = false
+tracks/6/enabled = true
+tracks/6/path = NodePath("Husky/Fig/Mosse")
+tracks/6/interp = 1
+tracks/6/loop_wrap = true
+tracks/6/keys = {
+"times": PackedFloat32Array(0, 1.6, 2.4),
+"transitions": PackedFloat32Array(1, 1, 1),
+"values": [{
+"args": [&"corre"],
+"method": &"play"
+}, {
+"args": [&"cammina"],
+"method": &"play"
+}, {
+"args": [&"ringhio"],
+"method": &"play"
+}]
+}
+tracks/7/type = "method"
+tracks/7/imported = false
+tracks/7/enabled = true
+tracks/7/path = NodePath(".")
+tracks/7/interp = 1
+tracks/7/loop_wrap = true
+tracks/7/keys = {
+"times": PackedFloat32Array(0.4, 2.5),
+"transitions": PackedFloat32Array(1, 1),
+"values": [{
+"args": ["cane_guaito", "hurt"],
+"method": &"verso"
+}, {
+"args": ["cane_ringhio", "roar"],
+"method": &"verso"
+}]
+}
+
 [sub_resource type="AnimationLibrary" id="AnimationLibrary_4fewr"]
 _data = {
+&"arriva": SubResource("Animation_arriva"),
 &"entrata": SubResource("Animation_4ckok")
 }
 

@@ -71,8 +71,11 @@ static func step(m, dt: float, free: bool) -> void:
 		f["t"] = float(f["t"]) + dt
 		if float(f["t"]) >= LIE or f["area"] != m.area or not is_instance_valid(f["node"]):
 			_drop(i)
-		elif float(f["t"]) > LIE - 2.0:
-			(f["node"] as Node3D).position.y -= dt * 0.18      # la terra se lo riprende
+		elif m.skin is W3DSkin:
+			# la curvatura si misura dall'eroe: la quota del caduto va rifatta a ogni passo, o resta per aria
+			var n3: Node3D = f["node"]
+			var giu := maxf(float(f["t"]) - (LIE - 2.0), 0.0) * 0.18      # la terra se lo riprende
+			n3.position.y = (m.skin as W3DSkin)._disegno_y(n3.position.x, n3.position.z) + 0.14 - giu
 	var near := false
 	for f: Dictionary in fallen:
 		near = near or (f["pos"] as Vector2).distance_to(m.player.position) < REACH * 16.0

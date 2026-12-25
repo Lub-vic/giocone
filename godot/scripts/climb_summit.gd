@@ -281,6 +281,7 @@ func _luce_mat(col: Color, add: bool) -> StandardMaterial3D:
 		m.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
 	if add:
 		m.blend_mode = BaseMaterial3D.BLEND_MODE_ADD
+		m.disable_fog = true      # con la foschia si vedrebbe il riquadro
 	return m
 
 

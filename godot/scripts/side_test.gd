@@ -81,6 +81,7 @@ static func shot(m, name: String) -> void:
 	await frames(m, 6)
 	await RenderingServer.frame_post_draw
 	m.get_viewport().get_texture().get_image().save_png("user://strada_%s.png" % name)
+	await CelColossi.coppia(m, name)
 
 
 static func run(m) -> void:
@@ -611,6 +612,25 @@ static func _duel(m) -> void:
 		steps(p, 1, {"dir": 1.0})
 		ticks += 1
 	check(du.state != "", "il duello comincia")
+	if OS.get_cmdline_user_args().has("--coinscatti"):      # solo le scritte da sala giochi: round perfetto, colpi di fila, sfida persa
+		for k in 60 * 16:
+			if k == 200:
+				du.rival.chain = 4
+				du.rival.chain_at = du.clock
+			if k == 215:
+				await shot(m, "duello_hits")
+			if k == 240:
+				du.hero.hp = du.hero.max_hp
+				du._knock_out(du.rival)
+			if k == 600:
+				du.rival.wins = 1
+				du.hero.hp = 5.0
+				du._knock_out(du.hero)
+			steps(p, 1)
+			await m.get_tree().process_frame
+		print("COINOP dopo la sconfitta: round ", du.round_n, " vittorie ", du.hero.wins, "-", du.rival.wins, " stato ", du.state)
+		m.get_tree().quit()
+		return
 	steps(p, 20)
 	await shot(m, "duello_attacco")
 	# prima le figure: ogni mossa fermata a meta', per guardarla

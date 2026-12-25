@@ -1,6 +1,7 @@
 class_name Villager
 extends Node2D
-## Abitante di un insediamento: di giorno lavora e passeggia, al tramonto rientra a casa, di notte non si vede.
+## Abitante di un insediamento: di giorno lavora e passeggia per il paese, la sera rientra dalla porta di casa sua e la
+## mattina ne esce. Case, posti, strade e porte: paese_vivo.gd
 
 const M_NAMES := ["OSWIN", "EDRIC", "GARETH", "TOMAS", "CEDRIC", "MAREK", "LEOFRIC", "ALDRIC", "BERTRAM", "HUGO"]
 const F_NAMES := ["MARGOT", "HILDA", "BRYNN", "ALDA", "ROWENA", "ISOLDE", "WYNN", "EDITH", "MAUD", "GISELA"]
@@ -122,6 +123,13 @@ var atk_cd := 0.0
 var calm_t := 0.0
 var post := Vector2.ZERO     # il posto assegnato durante l'assalto al fienile
 var hurt_flash := 0.0
+# casa e strade (paese_vivo.gd)
+var porta := {}                    # la porta di casa sua; vuota finche' il paese non e' pronto
+var via := PackedVector2Array()    # punti ancora da percorrere
+var via_meta := Vector2.INF        # per quale meta e' stata calcolata
+var fermo_t := 0.0                 # da quanto non avanza
+var guarda := Vector2.ZERO         # da fermo: verso dove (lo legge la vista 3D)
+var rialzo := 0.0                  # celle: sale sul gradino della porta
 
 
 func setup(m, role_id: String, pos: Vector2, door: Vector2, points: Array, reg: int) -> void:
@@ -183,7 +191,6 @@ func _process(dt: float) -> void:
 	if Campaign.sheltering(main) and not VillageMind.defends(main, self):      # i morti marciano sul paese: in casa tutti tranne chi combatte
 		if state in ["work", "flee", "fight", "post"]:
 			state = "home"
-			goal = home_door
 			stuck_t = 0.0
 		elif state == "inside":
 			visible = false
@@ -191,62 +198,186 @@ func _process(dt: float) -> void:
 	if _mind(dt):
 		return
 	match state:
+		"attesa":
+			visible = false      # il paese non e' ancora stato guardato: lo mette in scena PaeseVivo
 		"work":
 			visible = true
 			_greet(dt)
 			if greet_t > 0.0:
 				return
-			if light < 0.3 and not echo:
+			if echo:
+				_echo(dt)
+				return
+			if PaeseVivo.a_letto(main, self):
 				state = "home"
-				goal = home_door
+				goal = Vector2.ZERO
 				stuck_t = 0.0
 				return
+			if goal != Vector2.ZERO:
+				if _walk(dt, 1.5 if role == "bambino" else 1.0):
+					goal = Vector2.ZERO
+					st_t = randf_range(3.0, 9.0) if role == "bambino" else randf_range(9.0, 30.0)
+					guarda = Vector2.from_angle(randf() * TAU)
+				return
+			spr.offset.y = -8.0 + sin(t * 2.0) * 0.5
 			st_t -= dt
-			if goal == Vector2.ZERO or position.distance_to(goal) < 4.0:
-				if st_t <= 0.0 and not pts.is_empty():
-					goal = pts[randi() % pts.size()]
-					st_t = randf_range(2.0, 6.0)
-				else:
-					spr.offset.y = -8.0 + sin(t * 2.0) * 0.5
-			else:
-				_walk(dt)
+			_volgiti(dt)
+			if st_t <= 0.0:
+				st_t = 3.0
+				var p := PaeseVivo.chi_parla(main, self) if randf() < 0.3 else Vector2.INF
+				if p == Vector2.INF:
+					p = PaeseVivo.posto(main, self)
+				if p != Vector2.INF:
+					goal = p
 		"home":
-			_walk(dt)
-			if position.distance_to(home_door) < 8.0 or stuck_t > 3.0:
-				state = "inside"
-				visible = false
-				position = home_door
-				st_t = randf_range(0.0, 25.0)      # al mattino escono scaglionati, non tutti insieme
+			_rincasa(dt, 1.15)
+		"entra":
+			_soglia(dt, true)
+		"esce":
+			_soglia(dt, false)
 		"inside":
 			visible = false
 			st_t -= dt
-			if light > 0.4 and st_t <= 0.0:
-				state = "work"
-				visible = true
-				position = home_door
-				goal = Vector2.ZERO
-				st_t = 1.0
+			if st_t <= 0.0 and not porta.is_empty() and not PaeseVivo.a_letto(main, self):
+				_esci()
+			elif PaeseVivo.a_letto(main, self):
+				st_t = maxf(st_t, randf_range(0.0, 25.0))      # al mattino escono scaglionati
 
 
-func _walk(dt: float, mult := 1.0) -> void:
-	var to := goal - position
-	if to.length() < 3.0:
+## gli echi del Cronotone girano attorno a dove sono comparsi, come sempre
+func _echo(dt: float) -> void:
+	st_t -= dt
+	if goal == Vector2.ZERO or position.distance_to(goal) < 4.0:
+		if st_t <= 0.0 and not pts.is_empty():
+			goal = pts[randi() % pts.size()]
+			st_t = randf_range(2.0, 6.0)
+		else:
+			spr.offset.y = -8.0 + sin(t * 2.0) * 0.5
+	else:
+		_walk(dt)
+		if stuck_t > 2.5:
+			stuck_t = 0.0
+			goal = Vector2.ZERO
+			st_t = 0.5
+
+
+## da fermo si gira verso chi gli sta accanto, se no si guarda intorno
+var _volgi_t := 0.0
+
+
+func _volgiti(dt: float) -> void:
+	_volgi_t -= dt
+	if _volgi_t > 0.0:
 		return
-	var sp := 26.0 * mult
-	main.move_body(self, to.normalized() * sp * dt, radius)
+	_volgi_t = randf_range(0.8, 1.6)
+	var bd := 38.0
+	var con: Villager = null
+	for o: Villager in main.villagers:
+		if o != self and is_instance_valid(o) and o.visible and o.position.distance_to(position) < bd:
+			bd = o.position.distance_to(position)
+			con = o
+	if con != null:
+		guarda = con.position - position
+	elif randf() < 0.2:
+		guarda = guarda.rotated(randf_range(-1.4, 1.4)) if guarda != Vector2.ZERO else Vector2.from_angle(randf() * TAU)
+
+
+## verso casa: fino davanti alla porta, poi si entra
+func _rincasa(dt: float, mult: float) -> void:
+	if porta.is_empty():
+		if main.player == null or position.distance_to(main.player.position) > PaeseVivo.LONTANO:
+			state = "inside"
+			visible = false
+		return      # niente casa: resta dov'e', non sparisce davanti a tutti
+	visible = true
+	goal = home_door
+	if _walk(dt, mult):
+		goal = Vector2.ZERO
+		state = "entra"
+
+
+func _esci() -> void:
+	state = "esce"
+	position = porta["dentro"]
+	visible = false
+
+
+## passa dalla porta: aspetta che si apra, attraversa il vano, e da dentro non si vede piu'
+func _soglia(dt: float, dentro: bool) -> void:
+	if porta.is_empty():
+		state = "work"
+		return
+	var a: Vector2 = porta["dentro"] if dentro else porta["fronte"]
+	if position.distance_to(main.player.position) > PaeseVivo.LONTANO:
+		position = a
+	else:
+		guarda = (a - position)
+		if not PaeseVivo.apri(main, porta):
+			return
+		visible = true
+		var passo := 24.0 * (1.7 if fear > 0.4 else 1.0) * dt
+		# prima ci si mette davanti al vano, poi si va dritti
+		var asse := (position - (porta["soglia"] as Vector2)).dot((porta["dir"] as Vector2).orthogonal())
+		var meta := a
+		if dentro and absf(asse) > 2.0 and (position - (porta["soglia"] as Vector2)).dot(porta["dir"]) > 6.0:
+			meta = (porta["soglia"] as Vector2) + (porta["dir"] as Vector2) * 5.0
+		elif not dentro and (position - (porta["soglia"] as Vector2)).dot(porta["dir"]) < 0.0:
+			meta = (porta["soglia"] as Vector2) + (porta["dir"] as Vector2) * 5.0
+		position = position.move_toward(meta, passo)
+		spr.offset.y = -8.0 - absf(sin(t * 8.0)) * 0.9
+	rialzo = 0.2 * (1.0 - smoothstep(2.0, 9.0, (position - (porta["soglia"] as Vector2)).dot(porta["dir"])))
+	if position.distance_to(a) > 1.0:
+		return
+	rialzo = 0.0
+	if dentro:
+		state = "inside"
+		visible = false
+		st_t = randf_range(6.0, 14.0) if fear > 0.0 else randf_range(0.0, 25.0)
+		fear *= 0.5
+	else:
+		state = "work"
+		goal = Vector2.ZERO
+		st_t = randf_range(0.0, 2.0)
+
+
+## cammina verso `goal` per le strade del paese; vero quando e' arrivato
+func _walk(dt: float, mult := 1.0) -> bool:
+	if position.distance_to(goal) < 4.0:
+		return true
+	if not echo and state in ["work", "home"] and main.player != null and position.distance_to(main.player.position) > PaeseVivo.LONTANO \
+			and goal.distance_to(main.player.position) > PaeseVivo.LONTANO:
+		position = goal      # nessuno puo' vederlo
+		return true
+	if via_meta.distance_to(goal) > 6.0:
+		via_meta = goal
+		via = PaeseVivo.strada(main, region, position, goal) if not echo else PackedVector2Array()
+	while not via.is_empty() and position.distance_to(via[0]) < 3.0:
+		via.remove_at(0)
+	var verso := via[0] if not via.is_empty() else goal
+	var to := verso - position
+	var passo := 26.0 * mult * dt
+	if fermo_t > 0.7 and not via.is_empty():
+		position = position.move_toward(verso, passo)      # uno spigolo: il punto dopo e' libero, ci si passa accanto
+	else:
+		main.move_body(self, to.normalized() * minf(passo, to.length()), radius)
 	spr.flip_h = to.x < 0.0
 	spr.offset.y = -8.0 - abs(sin(t * 8.0)) * 0.9
-	if position.distance_to(last_p) < 0.15 * dt * 60.0:
+	if position.distance_to(last_p) < 0.3 * passo:
 		stuck_t += dt
+		fermo_t += dt
 	else:
 		stuck_t = maxf(0.0, stuck_t - dt)
+		if fermo_t <= 0.7 or via.is_empty():
+			fermo_t = 0.0
+		else:
+			fermo_t += dt
+			if fermo_t > 1.6:
+				fermo_t = 0.0
 	last_p = position
-	if stuck_t > 2.5 and state == "work":
+	if stuck_t > 2.5 and state == "work" and via.is_empty():
 		stuck_t = 0.0
-		goal = Vector2.ZERO
-		st_t = 0.5
-
-
+		return true      # di qui non si passa: ci si ferma, e poi si va altrove
+	return false
 
 
 # ------------------------------------------------------------------ piccoli gesti
@@ -455,7 +586,7 @@ func _look() -> void:
 			best = e
 	threat = best
 	var gap := VillageMind.SEE
-	if state == "inside" or state == "home":
+	if state in ["inside", "home", "entra", "esce", "attesa"]:
 		fear = move_toward(fear, 0.0, 0.08)
 		return
 	for v in main.villagers:
@@ -494,10 +625,12 @@ func _mind(dt: float) -> bool:
 		hp = minf(max_hp, hp + 0.6 * dt)
 	var barn: bool = VillageMind.mobilized(main) and VillageMind.will_help(main, self) and (VillageMind.barn_on(main) or bool(tr["fight"]))
 	if barn and (state == "work" or state == "post" or state == "home" or (state == "inside" and st_t <= 0.0)):
+		if state == "inside":      # esce dalla porta, poi corre al suo posto
+			if not porta.is_empty():
+				_esci()
+			return false
 		if state != "post":
 			visible = true
-			if state == "inside":
-				position = home_door
 			state = "post"
 			stuck_t = 0.0
 			var a := float(absi(hash(vid)) % 628) / 100.0
@@ -513,12 +646,8 @@ func _mind(dt: float) -> bool:
 				var away := (position - threat.position).normalized()
 				goal = home_door if home_door.distance_to(threat.position) > 40.0 else position + away * 60.0
 			_walk(dt, 1.7)
-			if position.distance_to(home_door) < 8.0:
-				state = "inside"
-				visible = false
-				position = home_door
-				st_t = randf_range(6.0, 14.0)
-				fear *= 0.5
+			if position.distance_to(home_door) < 8.0 and not porta.is_empty():
+				state = "entra"
 			return true
 		"fight":
 			visible = true

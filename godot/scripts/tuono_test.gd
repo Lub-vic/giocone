@@ -38,6 +38,19 @@ static func run(m) -> void:
 		t.arena = Tuono.ARENE.size() - 1
 		t.hero.x = t.arena_x() - Tuono.HALF - 1.0
 		t.heart_x = t.hero.x - 2.0
+	if OS.get_cmdline_user_args().has("--tuonogo"):      # solo il GO fra una piazza e l altra
+		t.arena = 1
+		t.hero.x = t.arena_x() - Tuono.HALF * 2.0
+		t.heart_x = t.hero.x - 2.0
+		for i in 400:
+			await m.get_tree().process_frame
+			if i > 90 and fposmod(t.clock, 0.8) < 0.2:
+				break
+		await RenderingServer.frame_post_draw
+		m.get_viewport().get_texture().get_image().save_png("user://tuono_go.png")
+		print("TUONO go: gruppo ", t.group)
+		m.get_tree().quit()
+		return
 	var film := OS.has_feature("movie")
 	var shot := 0
 	var seen := {}

@@ -12,7 +12,7 @@ const ACTIONS := [
 	["spell1", "MAGIA 1", true], ["spell2", "MAGIA 2", true], ["spell3", "MAGIA 3", true], ["item_next", "OGGETTO: CAMBIA", true], ["item_use", "OGGETTO: USA", true],
 	["summon", "CRONOTONE: BOLLA", true], ["view", "PRIMA PERSONA", true], ["zoom", "ZOOM ORDA / TATTICA", true], ["camera_zoom", "ZOOM CAMERA", true], ["lock", "AGGANCIA NEMICO", true],
 ]
-const RESERVED := [KEY_ESCAPE, KEY_F2, KEY_F3, KEY_F9, KEY_F10, KEY_F11, KEY_F12, KEY_M, KEY_B, KEY_I, KEY_T]
+const RESERVED := [KEY_ESCAPE, KEY_F2, KEY_F3, KEY_F6, KEY_F9, KEY_F10, KEY_F11, KEY_F12, KEY_M, KEY_B, KEY_I, KEY_T]
 const PAD_NAMES := {0: "A", 1: "B", 2: "X", 3: "Y", 4: "SELECT", 6: "START", 7: "L3", 8: "R3", 9: "LB", 10: "RB", 11: "CROCE SU", 12: "CROCE GIU", 13: "CROCE SX", 14: "CROCE DX"}
 
 static var defaults: Dictionary = {}

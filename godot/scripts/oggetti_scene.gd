@@ -114,6 +114,15 @@ static func prepara(forza := false) -> void:
 		return
 	_cache.clear()
 	_per_path.clear()
+	# le scene si leggono tutte insieme, su piu' thread: una alla volta l'avvio si allunga di molti secondi
+	if not forza:
+		for path: String in [W3DLandmarks.TORRE_SCENA, "res://scenes/rituale/scenario.tscn"]:      # li chiede subito dopo W3DLandmarks.prepara
+			if not ResourceLoader.has_cached(path):
+				ResourceLoader.load_threaded_request(path, "PackedScene")
+		for tipo: String in TIPI.keys():
+			for path in varianti(tipo):
+				if not ResourceLoader.has_cached(path):
+					ResourceLoader.load_threaded_request(path, "PackedScene")
 	for tipo: String in TIPI.keys():
 		_carica(tipo, forza)
 	_pronto = true
@@ -132,7 +141,11 @@ static func ricarica(tipo: String) -> void:
 static func _carica(tipo: String, forza: bool) -> void:
 	var lst: Array = []
 	for path in varianti(tipo):
-		var ps := ResourceLoader.load(path, "", ResourceLoader.CACHE_MODE_REPLACE if forza else ResourceLoader.CACHE_MODE_REUSE) as PackedScene
+		var ps: PackedScene = null
+		if not forza and ResourceLoader.load_threaded_get_status(path) in [ResourceLoader.THREAD_LOAD_IN_PROGRESS, ResourceLoader.THREAD_LOAD_LOADED]:
+			ps = ResourceLoader.load_threaded_get(path) as PackedScene
+		if ps == null:
+			ps = ResourceLoader.load(path, "", ResourceLoader.CACHE_MODE_REPLACE if forza else ResourceLoader.CACHE_MODE_REUSE) as PackedScene
 		if ps == null:
 			continue
 		var root := ps.instantiate()
@@ -160,6 +173,13 @@ static func varianti(tipo: String) -> Array:
 				out.append(dir + ff)
 	out.sort_custom(func(a: String, b: String) -> bool: return a.naturalnocasecmp_to(b) < 0)
 	return out
+
+
+## gli arredi degli interni (InterniPezzi) si caricano solo quando servono: il mondo non ne ha bisogno e l'avvio non si allunga
+static func assicura(tipo: String) -> void:
+	if not _cache.has(tipo) and InterniPezzi.TIPI.has(tipo):
+		prepara()
+		_carica(tipo, false)
 
 
 static func ha(tipo: String) -> bool:
@@ -266,25 +286,14 @@ static func _aggiungi(o: W3DBuilder, d: Dictionary, t: Transform3D, cols: Array,
 	var n0 := o.v.size()
 	o.mats()
 	o.tagged = true
-	var nv := PackedVector3Array()
-	nv.resize(vv.size())
-	var nm := mm.duplicate()
-	for i in vv.size():
-		nv[i] = t * vv[i]
-		var g := Vector3(mm[i * 4], mm[i * 4 + 1], mm[i * 4 + 2])
-		if g != Vector3.ZERO:
-			g = t.basis * g
-			nm[i * 4] = g.x
-			nm[i * 4 + 1] = g.y
-			nm[i * 4 + 2] = g.z
-	o.v.append_array(nv)
+	o.v.append_array(t * vv)
 	if tinta == Color(1, 1, 1):
 		o.c.append_array(cc)
 	else:
 		for col in cc:
 			o.c.append(Color(col.r * tinta.r, col.g * tinta.g, col.b * tinta.b, col.a))
 	o.mt.resize(n0 * 4)
-	o.mt.append_array(nm)
+	o.mt.append_array(_segni_girati(mm, t.basis))
 	for e in d["cols"]:
 		cols.append(_sposta(e, t))
 	for e in d["lamps"]:
@@ -340,6 +349,21 @@ static func _raccogli(n: Node, xf: Transform3D, d: Dictionary, is_root: bool) ->
 		_raccogli(ch, x, d, false)
 
 
+## i quattro numeri per vertice: i primi tre sono una direzione e girano con l'oggetto
+static func _segni_girati(pm: PackedFloat32Array, b: Basis) -> PackedFloat32Array:
+	if b == Basis.IDENTITY:
+		return pm
+	var nm := pm.duplicate()
+	for i in range(0, pm.size(), 4):
+		var g := Vector3(pm[i], pm[i + 1], pm[i + 2])
+		if g != Vector3.ZERO:
+			g = b * g
+			nm[i] = g.x
+			nm[i + 1] = g.y
+			nm[i + 2] = g.z
+	return nm
+
+
 static func _pezzo(mi: MeshInstance3D, x: Transform3D, d: Dictionary) -> void:
 	var tinta := Color(1, 1, 1)
 	var propria := false        # forma di Godot senza colori nei vertici: prende il colore del materiale
@@ -363,6 +387,12 @@ static func _pezzo(mi: MeshInstance3D, x: Transform3D, d: Dictionary) -> void:
 			pm = (cu as PackedByteArray).to_float32_array()
 		var idx: PackedInt32Array = a[Mesh.ARRAY_INDEX] if a[Mesh.ARRAY_INDEX] != null else PackedInt32Array()
 		propria = pc.size() != pv.size()
+		# via veloce: colori nei vertici, niente indici ne' tinta: si copia tutto in blocco
+		if not propria and idx.is_empty() and tinta.r == 1.0 and tinta.g == 1.0 and tinta.b == 1.0 and pm.size() == pv.size() * 4:
+			vv.append_array(x * pv)
+			cc.append_array(pc)
+			mm.append_array(pm if x.basis == Basis.IDENTITY else _segni_girati(pm, x.basis))
+			continue
 		var order := idx if idx.size() > 0 else PackedInt32Array(range(pv.size()))
 		for k in order.size():
 			var i := order[k]
@@ -430,6 +460,13 @@ static func nuova_variante(tipo: String, seme: int) -> String:
 
 ## il codice che costruisce il tipo, nell'origine e senza rotazione
 static func _genera(tipo: String, o: W3DBuilder, r: RandomNumberGenerator, cols: Array, lamps: Array) -> bool:
+	if FabbricaEdifici.TIPI.has(tipo):      # le forme rifatte il 23 dic
+		if GRANDI.values().has(tipo):
+			var ts := W3DBig.loot_spot(str(GRANDI.find_key(tipo)))
+			o.meta["segni"] = {"Tesoro": Vector3(ts.x, 0.0, ts.y)}
+		return FabbricaEdifici.costruisci(tipo, o, r, cols, lamps)
+	if FabbricaOggetti.TIPI.has(tipo):
+		return FabbricaOggetti.costruisci(tipo, o, r, cols, lamps)
 	var t := Transform3D.IDENTITY
 	var p := Vector2.ZERO
 	var w := w3d()
@@ -476,7 +513,9 @@ static func _genera(tipo: String, o: W3DBuilder, r: RandomNumberGenerator, cols:
 			o.meta["casa"] = info
 			cols.append(["b", Vector2.ZERO, Vector2(float(info["w"]) * 0.5 + 0.4, float(info["d"]) * 0.5 + 0.4), 0.0])
 		_:
-			if PrigionePezzi.TIPI.has(tipo):
+			if InterniPezzi.TIPI.has(tipo):
+				ok = InterniPezzi.build(tipo, o, r, cols, lamps)
+			elif PrigionePezzi.TIPI.has(tipo):
 				ok = PrigionePezzi.build(tipo, o, r, cols, lamps)
 			elif TOMBE.any(func(x: Array) -> bool: return x[1] == tipo):
 				w._tomba_d(o, tipo, r, cols, lamps)

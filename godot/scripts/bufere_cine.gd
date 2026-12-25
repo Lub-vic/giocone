@@ -95,6 +95,8 @@ func _ready() -> void:
 	if not pura:
 		_cielo_e_orizzonte()
 	_trova_gomiti()
+	_trova_lancio()
+	($Regia as AnimationPlayer).mixer_applied.connect(_lame_in_pugno)
 	_trova_discepoli()
 	_ombre_tutto()
 	for l: Light3D in find_children("Bagliore", "Light3D", true, false):
@@ -106,9 +108,17 @@ func _ready() -> void:
 	if gm != null:
 		# schermo nero finche' il mondo attorno non ha finito di caricarsi: uno scatto lento non deve mangiare l'inizio
 		($Schermo/NeroSchermo as Control).modulate.a = 1.0
-		for i in 8:
-			await get_tree().process_frame
+		gm.skin.attori_fermi = true
+		await CutSalta.calma(self)
+		if not is_inside_tree() or is_queued_for_deletion():
+			return
 	regia.play("entrata")
+
+
+## a che punto e' la regia (zero finche' aspetta dietro il nero)
+func _ora() -> float:
+	var r: AnimationPlayer = $Regia
+	return r.current_animation_position if r.is_playing() else 0.0
 
 
 func _process(dt: float) -> void:
@@ -198,6 +208,7 @@ func _attori(si: bool) -> void:
 func _chiudi() -> void:
 	if gm == null or is_queued_for_deletion():
 		return
+	gm.skin.attori_fermi = false
 	var sk: W3DSkin = gm.skin
 	_attori(true)
 	sk.fade_cine = 0.0
@@ -294,8 +305,8 @@ func _cielo_e_orizzonte() -> void:
 	# controluce freddo dietro le tre: le stacca dal buio e porta le ombre verso la camera
 	var dietro := OmniLight3D.new()
 	dietro.name = "Controluce"
-	dietro.light_color = Color(0.45, 0.6, 1.0)
-	dietro.light_energy = 0.4
+	dietro.light_color = Color(0.72, 0.74, 0.8)
+	dietro.light_energy = 0.15
 	dietro.omni_range = 16.0
 	dietro.shadow_enabled = true
 	add_child(dietro)
@@ -318,7 +329,7 @@ func _tempesta() -> void:
 		return
 	var w: W3DWeather = sk.weather3d
 	if not OS.get_cmdline_user_args().has("--noA"):
-		w.sky_mat.set_shader_parameter("tempesta", 1.0)
+		w.sky_mat.set_shader_parameter("tempesta", 0.35)
 	if not OS.get_cmdline_user_args().has("--noA"):
 		w.sky_mat.set_shader_parameter("nuvole", 1.0)
 	if not OS.get_cmdline_user_args().has("--noB"):
@@ -329,18 +340,18 @@ func _tempesta() -> void:
 	if not OS.get_cmdline_user_args().has("--noA"):
 		w.sky_mat.set_shader_parameter("giorno", 0.0)
 	if not OS.get_cmdline_user_args().has("--noB"):
-		sk.env.fog_light_color = Color(0.13, 0.16, 0.25)
+		pass      # la nebbia e le luci restano dei colori del mondo
 	if not OS.get_cmdline_user_args().has("--noC1"):
-		sk.env.ambient_light_color = Color(0.34, 0.4, 0.62)
+		pass
 	if not OS.get_cmdline_user_args().has("--noC2"):
-		sk.sun.light_color = Color(0.55, 0.65, 1.0)
-	sk.env.background_energy_multiplier = 2.2      # il cielo resta ben visibile anche con la scena scura
-	sk.env.ambient_light_energy *= 0.3      # ombre piu profonde
-	sk.sun.light_energy *= 0.3
+		pass
+	sk.env.background_energy_multiplier = 1.0      # il cielo resta ben visibile anche con la scena scura
+	sk.env.ambient_light_energy *= 1.0      # la luce del mondo, senza oscurare
+	sk.sun.light_energy *= 1.0
 	if not OS.get_cmdline_user_args().has("--noC3"):
-		sk.env.tonemap_exposure = 0.85      # il lampo del meteo moltiplica l esposizione fino a 2.6 volte: le pareti calde virano all arancione
+		sk.env.tonemap_exposure = 1.0      # il lampo del meteo moltiplica l esposizione fino a 2.6 volte: le pareti calde virano all arancione
 	if not OS.get_cmdline_user_args().has("--noD"):
-		w.haze_col = Color(0.3, 0.36, 0.56)      # i banchi di nebbia del meteo hanno la tinta del bioma (qui arancione): erano loro il rosso alle spalle
+		w.haze_col = Color(0.3, 0.31, 0.36)      # i banchi di nebbia del meteo hanno la tinta del bioma (qui arancione): erano loro il rosso alle spalle
 	if _lampo_luce != null:
 		var bolt := 1.0 if has_node("Fulmine") and (get_node("Fulmine") as Node3D).visible else 0.0
 		_lampo_luce.light_energy = bolt * 60.0
@@ -379,7 +390,68 @@ func _piega_gomiti(dt: float) -> void:
 		var av: Node3D = g[1]
 		var alzato := clampf(-b.rotation.x, 0.0, 3.2)
 		var voluto := -(0.28 + alzato * 0.34)      # rotazione negativa = l'avambraccio sale verso il braccio
+		if av.has_meta("presa"):      # chi impugna qualcosa ha l'avambraccio gia' piegato
+			voluto = minf(voluto + float(av.get_meta("presa")["piega"]), 0.0)
 		av.rotation.x = lerpf(av.rotation.x, voluto, k)
+
+
+## le lame del grido (Lame/Lama0..2) nella regia stanno sospese davanti alla camera: qui, appena la regia ha mosso tutto,
+## finiscono nel pugno di chi le tiene, e il pugno si chiude attorno al manico. Al lancio partono dalla mano
+const LAME_DI := ["Pioggia", "Tuono", "Lampo"]
+var _lancio := INF      # quando le lame partono: l'ultima volta che la regia accende Lama0 (si legge dalla timeline, che si puo' spostare)
+var _da_mano := {}
+
+
+func _trova_lancio() -> void:
+	var regia: AnimationPlayer = $Regia
+	for nome in regia.get_animation_list():
+		var a := regia.get_animation(nome)
+		var tr := a.find_track(^"Lame/Lama0:visible", Animation.TYPE_VALUE)
+		if tr < 0 or a.length < 1.0:
+			continue
+		for k in a.track_get_key_count(tr):
+			if bool(a.track_get_key_value(tr, k)):
+				_lancio = a.track_get_key_time(tr, k)
+
+
+func _lame_in_pugno() -> void:
+	var ora := _ora()
+	for i in LAME_DI.size():
+		var lama := get_node_or_null("Lame/Lama%d" % i) as Node3D
+		var av := get_node_or_null("%s/Giro/Figura/Verso/Corpo/Braccio_dx/Avambraccio_dx" % LAME_DI[i]) as Node3D
+		if lama == null or av == null or not av.has_meta("presa"):
+			continue
+		var pugno := av.get_node_or_null("Pugno_dx") as Node3D
+		if pugno == null:
+			continue
+		if ora >= _lancio:
+			pugno.basis = Basis.IDENTITY
+			if _da_mano.has(i) and ora < _lancio + 0.22:
+				lama.global_position = (_da_mano[i] as Vector3).lerp(lama.global_position, smoothstep(0.0, 1.0, (ora - _lancio) / 0.22))
+			continue
+		_da_mano[i] = pugno.global_position
+		if not lama.visible:
+			pugno.basis = Basis.IDENTITY
+			continue
+		var pr: Dictionary = av.get_meta("presa")
+		var e: Vector3 = -(pr["verso"] as Vector3)
+		var u: Vector3 = pr["asse"]
+		var gira := av.global_basis.orthonormalized()
+		var manico := (lama.global_basis.orthonormalized() * (Basis.from_euler(Vector3(0.55, 0.15, -0.25)) * Vector3.UP)).normalized()
+		var d := (gira.inverse() * manico).normalized()
+		var ang := e.angle_to(d)
+		var giusto := clampf(ang, 1.0, 2.1)      # un polso non tiene la lama in fila col braccio
+		if e.cross(d).length() > 0.01 and giusto != ang:
+			d = e.rotated(e.cross(d).normalized(), giusto)
+			lama.global_basis = Basis(Quaternion(manico, (gira * d).normalized())) * lama.global_basis
+		lama.global_position = pugno.global_position
+		pugno.basis = _telaio_presa(d, e) * _telaio_presa(u, e).inverse()
+
+
+func _telaio_presa(a: Vector3, b: Vector3) -> Basis:
+	var x := a.normalized()
+	var y := (b - x * b.dot(x)).normalized()
+	return Basis(x, y, x.cross(y))
 
 
 ## prova (solo da riga di comando): spegne un elemento alla volta per capire cosa colora la scena
@@ -425,7 +497,7 @@ func _spegni_luci_mondo() -> void:
 				_luci_mondo.append([l, l.light_energy])
 	for r: Array in _luci_mondo:
 		if is_instance_valid(r[0]):
-			(r[0] as Light3D).light_energy = float(r[1]) * 0.08
+			(r[0] as Light3D).light_energy = float(r[1]) * 1.0
 
 
 func _ripristina_luci_mondo() -> void:
@@ -485,7 +557,7 @@ func _trova_discepoli() -> void:
 
 ## chi scappa lo fa a modo suo: zigzag, saltelli, corsa china con le braccia a pompare, barcollando con le braccia al cielo
 func _fuga_varia() -> void:
-	var T: float = ($Regia as AnimationPlayer).current_animation_position
+	var T: float = _ora()
 	var u := T - 21.15
 	for d: Array in _disc:
 		var v: Node3D = d[0]

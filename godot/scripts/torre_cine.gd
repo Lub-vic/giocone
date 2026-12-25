@@ -55,8 +55,10 @@ func _ready() -> void:
 		($Schermo/NeroSchermo as Control).modulate.a = 1.0
 		gm.skin._mp("torre_nube", Vector4(gm.torre_centro().x, gm.torre_centro().y, position.y + 25.0, position.y + 36.0))
 		gm.skin._mp("hero_see", 0.0)      # l eroe e dentro la torre: senza, lo shader apre un buco nella porta per mostrarlo
-		for i in 8:      # nero finche' i blocchi attorno alla torre non sono pronti
-			await get_tree().process_frame
+		gm.skin.attori_fermi = true
+		await CutSalta.calma(self)
+		if not is_inside_tree() or is_queued_for_deletion():
+			return
 	regia.play("arrivo")
 
 
@@ -93,6 +95,7 @@ func _attori(si: bool) -> void:
 func _chiudi() -> void:
 	if gm == null or is_queued_for_deletion():
 		return
+	gm.skin.attori_fermi = false
 	var sk: W3DSkin = gm.skin
 	sk._mp("torre_nube", Vector4.ZERO)
 	sk._mp("hero_see", 1.0)

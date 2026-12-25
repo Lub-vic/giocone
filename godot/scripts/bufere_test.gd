@@ -2,7 +2,7 @@ class_name BufereTest
 extends RefCounted
 ## Prova (--buferetest): fa partire la scena delle tre Bufere nel mondo con tempesta e fa scatti in user://bufere_<n>.png.
 
-const SHOTS := [6.0, 9.0, 11.0, 13.9, 22.0, 23.5]
+const SHOTS := [6.0, 9.0, 11.0, 13.9, 15.5, 15.95, 16.2]
 
 
 static func run(m) -> void:

@@ -141,10 +141,28 @@ func _proietta(wp: Vector2, lift := 0.0) -> Vector2:
 	return get_viewport().get_canvas_transform() * wp - position
 
 
+## un punto del mondo 3D -> schermo dell'HUD; INF se sta dietro la camera
+func _proietta3(s3: W3DSkin, p3: Vector3) -> Vector2:
+	if s3.cam.is_position_behind(p3):
+		return Vector2.INF
+	return s3.cam.unproject_position(p3) * Vector2(size.x / s3.vp.size.x, size.y / s3.vp.size.y)
+
+
 func _crosshair(p: Player) -> void:
+	if main.skin is W3DSkin and (main.skin as W3DSkin).vr_tavolo:
+		return      # in VR il mirino sta sul terreno (vr_segnali.gd)
 	var cp: Vector2 = get_viewport().get_canvas_transform() * p.aim_world - position
+	var s3 := main.skin as W3DSkin
+	if s3 != null and s3.cam != null and s3.vp != null:
+		if p.lock != null and is_instance_valid(p.lock):      # agganciato: il mirino sta addosso al nemico, com'e' disegnato in 3D
+			cp = _proietta3(s3, s3.punto_nemico(p.lock))
+		elif s3.tilt_i > 0:      # camera inclinata: la vista 2D non corrisponde piu' (stessa altezza di mouse_aim)
+			var q := p.aim_world / float(Game.TS)
+			cp = _proietta3(s3, Vector3(q.x, s3.elev_at(s3.pos.x, s3.pos.y) + 0.7, q.y))
+		if cp == Vector2.INF:
+			return
 	if p.lock != null and is_instance_valid(p.lock):   # nemico agganciato: parentesi rosse attorno
-		var lc: Vector2 = _proietta(p.lock.position, 0.5)
+		var lc: Vector2 = cp if s3 != null else _proietta(p.lock.position, 0.5)
 		var r := 11.0 + p.lock.radius * 0.6 + sin(Time.get_ticks_msec() / 120.0)
 		var lcol := Color(1.0, 0.3, 0.25)
 		for sx in [-1.0, 1.0]:
@@ -317,12 +335,13 @@ func _minimal(p: Player) -> void:
 		var beat := 0.8 + 0.2 * sin(Time.get_ticks_msec() / 200.0)
 		for i in 14:
 			draw_rect(Rect2(Vector2.ONE * i * 3.0, size - Vector2.ONE * i * 6.0), Color(0.55, 0.0, 0.0, 0.55 * low * beat * (1.0 - i / 14.0)), false, 3.0)
+	var in_vr: bool = main.skin is W3DSkin and (main.skin as W3DSkin).vr_tavolo      # gli archi li disegna vr_segnali.gd ai piedi dell'eroe
 	var at: Vector2 = get_viewport().get_canvas_transform() * p.position - position + Vector2(0, 2)
 	var rows := [[p.hp / p.max_hp, Color(0.85, 0.14, 0.18), 15.0, 3.0], [p.st / p.max_st, Color(0.3, 0.8, 0.4), 19.0, 1.5],
 		[p.mana / p.max_mana, Color(0.35, 0.55, 1.0), 22.0, 1.5]]
 	for row: Array in rows:
 		var k := clampf(float(row[0]), 0.0, 1.0)
-		if k > 0.995:
+		if k > 0.995 or in_vr:
 			continue
 		var a0 := PI * 0.15
 		var a1 := PI * 0.85
@@ -358,6 +377,8 @@ func _draw() -> void:
 
 
 func _draw_base() -> void:
+	if main != null and main.state == "play" and main.side_road != null and main.side_road.play != null and main.side_road.play.casellante != null and main.side_road.play.casellante.locked():
+		return      # la trasformazione del Casellante: niente interfaccia
 	if main != null and main.ufo != null and main.state == "play" and not main.ufo is ClimbTower:
 		return      # in volo c'e' solo l'interfaccia dell'ufo (la scalata usa quella del gioco)
 	if main == null or main.player == null:
@@ -507,7 +528,7 @@ func _draw_base() -> void:
 		for ln in _wrap(main.msg, 54).slice(0, 2):
 			_txt(ln, Vector2(0, ly), Color(0.98, 0.88, 0.72), 9, HORIZONTAL_ALIGNMENT_CENTER, size.x)
 			ly += 10.0
-	if main.prompt != "" and main.state == "play":
+	if main.prompt != "" and main.state == "play" and not (main.skin is W3DSkin and (main.skin as W3DSkin).vr_tavolo):
 		_txt(main.prompt, Vector2(0, size.y - 68), Color(1, 0.92, 0.6), 9, HORIZONTAL_ALIGNMENT_CENTER, size.x)
 		if main.prompt2 != "":
 			_txt(main.prompt2, Vector2(0, size.y - 58), Color(0.82, 0.8, 0.92), 9, HORIZONTAL_ALIGNMENT_CENTER, size.x)
@@ -535,6 +556,8 @@ func _draw_base() -> void:
 			var a: float = clamp((2.6 - main.death_t) / 1.2, 0.0, 1.0)
 			draw_rect(Rect2(Vector2.ZERO, size), Color(0.05, 0, 0.01, 0.78 * a))
 			_txt("GAME OVER", Vector2(0, 142), Color(0.85, 0.12, 0.16, a), 26, HORIZONTAL_ALIGNMENT_CENTER, size.x)
+			if main.boss != null and is_instance_valid(main.boss) and main.boss.is_boss:
+				_continua(main.death_t, 2.6, a)
 		"win":
 			draw_rect(Rect2(Vector2.ZERO, size), Color(0, 0, 0, 0.82))
 			_txt("IL SIGNORE E' CADUTO", Vector2(0, 112), Color(1, 0.82, 0.3), 18, HORIZONTAL_ALIGNMENT_CENTER, size.x)
@@ -633,26 +656,32 @@ func _debug() -> void:
 	var menu = main.DebugMenu
 	var rows: Array = menu.page(main)
 	var inside: bool = main.debug_group >= 0
-	var r := Rect2(110, 20, size.x - 220, size.y - 40)
+	var r := Rect2(70, 14, size.x - 140, size.y - 28)
 	_frame(r, true, 0.95)
-	_txt("DEBUG - " + str(menu.GROUPS[main.debug_group]) if inside else "MENU DEBUG", Vector2(0, 36), GOLD_L, 11, HORIZONTAL_ALIGNMENT_CENTER, size.x)
-	_txt("INVIO AVVIA   ESC GRUPPI   F2 CHIUDI" if inside else "INVIO APRE   ESC CHIUDI",
-			Vector2(0, size.y - 34), Color(0.7, 0.7, 0.8), 7, HORIZONTAL_ALIGNMENT_CENTER, size.x)
+	_txt(str(menu.GROUPS[main.debug_group]) if inside else "MENU DEBUG", Vector2(0, 31), GOLD_L, 11, HORIZONTAL_ALIGNMENT_CENTER, size.x)
+	_txt("INVIO AVVIA   ESC GRUPPI   PAG SU/GIU' SCORRE   F2 CHIUDI" if inside else "INVIO APRE   ESC CHIUDI",
+			Vector2(0, size.y - 21), Color(0.7, 0.7, 0.8), 7, HORIZONTAL_ALIGNMENT_CENTER, size.x)
+	if main.debug_prova:
+		_txt("PROVA IN CORSO: LA PARTITA SALVATA NON CAMBIA", Vector2(0, size.y - 31), Color(0.6, 0.9, 0.75), 7, HORIZONTAL_ALIGNMENT_CENTER, size.x)
 	var n := rows.size()
-	var first := clampi(main.debug_row - 6, 0, maxi(0, n - 13))
-	for i in range(first, mini(n, first + 13)):
-		var y := 56.0 + (i - first) * 14.0
+	var first: int = menu.prima_riga(main, n)
+	for i in range(first, mini(n, first + menu.VISIBILI)):
+		var y := 48.0 + (i - first) * 14.0
+		if str(rows[i][0]) == "#":
+			_txt(str(rows[i][1]), Vector2(r.position.x + 14, y), Color(0.62, 0.5, 0.3), 7)
+			draw_rect(Rect2(r.position.x + 14, y + 2, r.size.x - 28, 1), Color(0.62, 0.5, 0.3, 0.25))
+			continue
 		var sel: bool = i == main.debug_row
 		if sel:
-			draw_rect(Rect2(r.position.x + 8, y - 12, r.size.x - 16, 14), Color(0.4, 0.28, 0.1, 0.8))
-		var label: String = menu.label_of(rows[i]) if inside else str(rows[i][1])
-		_txt(label, Vector2(r.position.x + 18, y), GOLD_L if sel else Color(0.75, 0.73, 0.85), 9)
+			draw_rect(Rect2(r.position.x + 8, y - 10, r.size.x - 16, 14), Color(0.4, 0.28, 0.1, 0.8))
+		var nome := str(rows[i][1])
+		_txt(nome if nome.length() <= 52 else nome.left(50) + "...", Vector2(r.position.x + 22, y), GOLD_L if sel else Color(0.75, 0.73, 0.85), 9)
 		if not inside:
 			_txt(">", Vector2(r.end.x - 24, y), GOLD_L if sel else Color(0.55, 0.55, 0.7), 9)
-	if first > 0:
-		_txt("...", Vector2(r.end.x - 30, 40), Color(0.55, 0.55, 0.7), 8)
-	if first + 13 < n:
-		_txt("...", Vector2(r.end.x - 30, size.y - 46), Color(0.55, 0.55, 0.7), 8)
+	if n > menu.VISIBILI:      # a che punto dell'elenco si e'
+		var h: float = menu.VISIBILI * 14.0
+		draw_rect(Rect2(r.end.x - 7, 38, 2, h), Color(0.3, 0.28, 0.38, 0.6))
+		draw_rect(Rect2(r.end.x - 7, 38 + h * first / n, 2, h * menu.VISIBILI / n), GOLD_L)
 
 
 func _mission_test() -> void:
@@ -792,6 +821,8 @@ func _pick(p: Player) -> void:
 
 
 func _edge_markers() -> void:
+	if main.skin is W3DSkin and (main.skin as W3DSkin).vr_tavolo:
+		return      # in VR il bordo del cartellone non e' il bordo del mondo: le frecce stanno sul tavolo (vr_segnali.gd)
 	if main.side_road != null:      # nello scorrimento la via e' una sola: niente frecce, ne' per tornare indietro
 		return
 	if main.state != "play":
@@ -1567,6 +1598,8 @@ func _climb_extra(c: ClimbTower) -> void:
 		var a: float = clampf((ClimbTower.DEAD_TIME - c.over_t) / 1.2, 0.0, 1.0)
 		draw_rect(Rect2(Vector2.ZERO, size), Color(0.05, 0, 0.01, 0.78 * a))
 		_txt("GAME OVER", Vector2(0, 142), Color(0.85, 0.12, 0.16, a), 26, HORIZONTAL_ALIGNMENT_CENTER, size.x)
+		if c.rules.boss.active():
+			_continua(c.over_t, ClimbTower.DEAD_TIME, a)
 		return
 	var x := size.x * 0.5 - 55.0
 	var boss: ClimbBoss = c.rules.boss
@@ -1606,6 +1639,11 @@ func _climb_extra(c: ClimbTower) -> void:
 		_txt(keys, Vector2(0, size.y - 46), Color(1.0, 0.95, 0.75), 7, HORIZONTAL_ALIGNMENT_CENTER, size.x)
 
 
+## caduti contro un boss: il conto alla rovescia del gettone, sotto GAME OVER
+func _continua(resta: float, tutto: float, a: float) -> void:
+	_txt("CONTINUE?  %d" % clampi(ceili(resta / tutto * 3.0), 1, 3), Vector2(0, 164), Color(0.95, 0.8, 0.45, a), 12, HORIZONTAL_ALIGNMENT_CENTER, size.x)
+
+
 func _side_extra(s: SidePlay) -> void:
 	if s.tuono != null:
 		_tuono_extra(s.tuono)
@@ -1614,12 +1652,16 @@ func _side_extra(s: SidePlay) -> void:
 		var a: float = clampf((SidePlay.DEATH_TIME - s.over_t) / 1.2, 0.0, 1.0)
 		draw_rect(Rect2(Vector2.ZERO, size), Color(0.05, 0, 0.01, 0.78 * a))
 		_txt("GAME OVER", Vector2(0, 142), Color(0.85, 0.12, 0.16, a), 26, HORIZONTAL_ALIGNMENT_CENTER, size.x)
+		if not s.boss_foe().is_empty() or (s.custode != null and is_instance_valid(s.custode) and absf(s.x - s.custode.at) < 24.0):
+			_continua(s.over_t, SidePlay.DEATH_TIME, a)
 		return
 	if s.casellante != null and s.casellante.locked():
 		return      # la trasformazione: niente scritte
 	if s.clock < 18.0:
 		var keys := "LS CAMMINA  A SALTA  B SCHIVA  RS MIRA  RB COLPISCI  RT PESANTE  X FIALA" if main.use_pad else "A D CAMMINA  SPAZIO SALTA  SHIFT SCHIVA  CLICK COLPISCI  DESTRO PESANTE  1 2 MAGIE  Q FIALA"
-		_txt(keys, Vector2(0, size.y - 46), Color(1.0, 0.95, 0.75), 7, HORIZONTAL_ALIGNMENT_CENTER, size.x)
+		var righe := _wrap(Loc.t(keys), 46)      # su due righe: su una usciva dallo schermo
+		for i in righe.size():
+			_txt(righe[i], Vector2(0, size.y - 46 - 9 * (righe.size() - 1 - i)), Color(1.0, 0.95, 0.75), 7, HORIZONTAL_ALIGNMENT_CENTER, size.x)
 	# davanti alla bolla i comandi cambiano
 	elif s.stormo != null and s.stormo.active() and s.stormo.state_t < 12.0:
 		var bubble_keys := "LS CAMMINA  A SALTA  B SCHIVA  RS MUOVI LA BOLLA  X FIALA" if main.use_pad else "A D CAMMINA  SPAZIO SALTA  SHIFT SCHIVA  MOUSE MUOVI LA BOLLA  Q FIALA"
@@ -1627,9 +1669,11 @@ func _side_extra(s: SidePlay) -> void:
 	var boss: Dictionary = s.boss_foe()
 	if not boss.is_empty():
 		var w := 170.0
-		var at := Vector2(size.x * 0.5 - w * 0.5, 36)
+		var at := Vector2(size.x * 0.5 - w * 0.5, 48)      # sotto la riga dell'obiettivo
 		_txt(str(boss.get("nome", "L'ULTIMO CUSTODE" if boss.get("last", false) else "CAVALIERE CADUTO")), Vector2(0, at.y - 4), Color(1.0, 0.85, 0.65), 9, HORIZONTAL_ALIGNMENT_CENTER, size.x)
 		_bar(at, w, 5, clampf(float(boss["hp"]) / float(boss["max"]), 0.0, 1.0), Color(0.85, 0.16, 0.14))
+		if boss.has("guardia"):      # gli occhi di Aracron, o il tempo che la testa resta aperta
+			_bar(at + Vector2(0, 7), w, 2, clampf(float(boss["guardia"]), 0.0, 1.0), Color(0.45, 0.85, 1.0) if boss["aperto"] else Color(1.0, 0.72, 0.3))
 
 
 ## le fonderie: il cuore da difendere, la vita di Tuono, i comandi all'inizio
@@ -1641,6 +1685,8 @@ func _tuono_extra(t: Tuono) -> void:
 	var x := size.x * 0.5 - 60.0
 	_txt("IL CUORE DEL CARRO", Vector2(0, 12), Color(0.7, 0.92, 1.0), 8, HORIZONTAL_ALIGNMENT_CENTER, size.x)
 	_bar(Vector2(x, 16), 120, 4, clampf(t.heart_hp / 100.0, 0.0, 1.0), Color(0.3, 0.75, 0.9) if t.heart_hp > 35.0 else Color(0.9, 0.35, 0.25))
+	if t.group == -1 and t.arena > 0 and t.arena < Tuono.ARENE.size() and t.fine == "" and fposmod(t.clock, 0.8) < 0.5:      # piazza libera: avanti
+		Coinop.chrome(self, "GO >>", Vector2(size.x * 0.88, size.y * 0.36), size.x * 0.12, Coinop.ORO, 1.0, 0.0)
 	var boss: Tuono.Foe = t.boss()
 	if boss != null:
 		_txt("TUONO", Vector2(0, 32), Color(0.8, 1.0, 0.8), 9, HORIZONTAL_ALIGNMENT_CENTER, size.x)

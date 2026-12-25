@@ -33,6 +33,25 @@ static func run(m) -> void:
 		await _foto(m, f, d)
 		m.get_tree().quit(0)
 		return
+	if OS.get_cmdline_user_args().has("--celcoppia"):      # solo il Debito, per il confronto del cell shading
+		f.fase = "fuga"
+		_metti(m, 0, Vector2(11.5, 32.5))
+		f.piano = 0
+		f.colata = -3.0
+		await _wait(m, 5)
+		_metti(m, 0, Vector2(11.5, 33.5))
+		await _wait(m, 80)
+		await _shot(m, "debito_sale")
+		for k in 60:
+			if f.deb == null or f.deb.stato != "sale":
+				break
+			await _wait(m, 5)
+		await _wait(m, 60)
+		await _shot(m, "debito_lotta")
+		await _wait(m, 60)
+		await _shot(m, "debito_lotta2")
+		m.get_tree().quit()
+		return
 	print("COLPO lava ", (d["lava"] as Dictionary).size(), " presse ", (d["presse"] as Array).size(), " nastri ", (d["nastri"] as Array).size(),
 		" punti ", (d["punti"] as Array).size(), " tubo ", (d["tubo"] as Array).size(), " Kilgore ", m.player.position / 16.0)
 	_check(errors, not m.solid(Vector2i((m.player.position / 16.0).floor())), "si entra su un pavimento")
@@ -301,6 +320,8 @@ static func _wait(m, n: int) -> void:
 static func _shot(m, nome: String) -> void:
 	await RenderingServer.frame_post_draw
 	m.get_viewport().get_texture().get_image().save_png("user://colpo_%s.png" % nome)
+	if nome.contains("debito"):
+		await CelColossi.coppia(m, nome)
 
 
 static func _check(errors: Array, ok: bool, what: String) -> void:

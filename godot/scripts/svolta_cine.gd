@@ -104,6 +104,7 @@ func _ready() -> void:
 		# il carro prende la luce del mondo
 		var mat := gm.skin.mat_prop.duplicate() as ShaderMaterial
 		mat.set_shader_parameter("ground_follow", 0.0)
+		mat.set_shader_parameter("curve", 0.0)      # nella scena la via e' piatta: con la curvatura vecchia la scocca finiva sotto terra, i fanalini no
 		mat.set_shader_parameter("floor_min", 0.12)
 		mat.set_shader_parameter("side_cut_exempt", 1.0)
 		($Carro/Scocca as MeshInstance3D).material_override = mat
@@ -125,8 +126,10 @@ func _ready() -> void:
 		process_priority = 1000      # dopo il motore del mondo, che riaccenderebbe eroe e nemici
 		# schermo nero finche' il mondo attorno non ha finito di caricarsi
 		($Schermo/Nero as Control).modulate.a = 1.0
-		for i in 8:
-			await get_tree().process_frame
+		gm.skin.attori_fermi = true
+		await CutSalta.calma(self)
+		if not is_inside_tree() or is_queued_for_deletion():
+			return
 	regia.play("domanda")
 
 
@@ -168,6 +171,7 @@ func suono(nome: String) -> void:
 func _chiudi() -> void:
 	if gm == null or is_queued_for_deletion():
 		return
+	gm.skin.attori_fermi = false
 	var sk: W3DSkin = gm.skin
 	_attori(true)
 	_chiaroscuro_ripristina()
@@ -326,6 +330,7 @@ func _aloni() -> void:
 	var mat := StandardMaterial3D.new()
 	mat.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
 	mat.blend_mode = BaseMaterial3D.BLEND_MODE_ADD
+	mat.disable_fog = true      # con la foschia si vedrebbe il riquadro
 	mat.billboard_mode = BaseMaterial3D.BILLBOARD_ENABLED
 	mat.billboard_keep_scale = true
 	mat.albedo_texture = tex
@@ -392,6 +397,7 @@ func _mat_luce(col: Color, tex: Texture2D = null, billboard := false) -> Standar
 	var m := StandardMaterial3D.new()
 	m.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
 	m.blend_mode = BaseMaterial3D.BLEND_MODE_ADD
+	m.disable_fog = true      # con la foschia si vedrebbe il riquadro
 	m.cull_mode = BaseMaterial3D.CULL_DISABLED
 	m.albedo_color = col
 	m.albedo_texture = tex

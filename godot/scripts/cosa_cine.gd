@@ -49,6 +49,10 @@ func _ready() -> void:
 		regia.play("entrata")
 		return
 	regia.animation_finished.connect(func(_n): _chiudi())
+	($Schermo/NeroSchermo as CanvasItem).modulate.a = 1.0
+	await CutSalta.calma(self)
+	if not is_inside_tree() or _chiusa:
+		return
 	regia.play("entrata")
 
 

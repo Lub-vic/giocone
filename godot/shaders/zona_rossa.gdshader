@@ -6,6 +6,7 @@ render_mode unshaded, blend_mix, depth_draw_never, cull_disabled, shadows_disabl
 
 uniform int scia = 0;
 uniform float avanti = 0.0;      // 0..1 quanto manca: 1 = colpisce
+uniform vec3 acceso = vec3(0.55, 0.0, 0.0);      // il Casellante lo vuole magenta: e' l'unico colore che resta nel suo bianco e nero
 uniform float colpo = 0.0;       // 0..1 appena colpito: lampo, poi svanisce
 
 void fragment() {
@@ -20,9 +21,9 @@ void fragment() {
 	}
 	float pieno = step(lungo, avanti);
 	float battito = 0.85 + 0.15 * sin(TIME * (6.0 + 14.0 * avanti));
-	vec3 col = mix(vec3(0.22, 0.0, 0.0), vec3(0.55, 0.0, 0.0), max(bordo, pieno));
+	vec3 col = mix(acceso * 0.4, acceso, max(bordo, pieno));
 	float a = (0.22 + 0.33 * pieno + 0.6 * bordo) * battito;
-	col = mix(col, vec3(0.8, 0.02, 0.0), colpo);
+	col = mix(col, acceso * 1.45, colpo);
 	a = mix(a, 0.85, colpo) * (1.0 - smoothstep(0.5, 1.0, colpo));
 	ALBEDO = col;
 	ALPHA = a;

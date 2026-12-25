@@ -17,6 +17,7 @@ const LASER_DPS := 75.0
 const LASER_RADIUS := 1.1
 const LASER_HEAT := 0.27       # al secondo di fuoco
 const LASER_COOL := 0.42
+const LASER_GIRO := 2.1        # il suono dura 2,5 secondi: prima che finisca attacca l'altra voce
 
 ## i mostri sotto tiro devono morire: ogni colpo toglie almeno questa parte della loro vita
 const LASER_BITE := 0.2        # ogni decimo di secondo di laser: mezzo secondo per abbatterne uno
@@ -104,6 +105,11 @@ var count_monsters := 0
 var note := ""
 var note_t := 0.0
 var sfx_t := 0.0
+var urti: UfoUrti                # le grandi strutture alla quota dell'ufo (nullo per l'auto, che ha le sue)
+var urto_cd := 0.0
+var voci: Array = []             # il suono del raggio: due voci che si danno il cambio finche' si spara
+var voce := 0
+var prepara_t := 0.0             # le grandi strutture vicine si preparano agli squarci (W3DVivo)
 
 
 func setup(m, with_device: bool) -> void:
@@ -141,16 +147,16 @@ func _ready() -> void:
 
 ## rimette tutto com'era: case, mostri, eroe e telecamera
 func shutdown() -> void:
+	if urti != null:
+		urti.chiudi()
+		urti = null
 	for b in bombs:
 		_free(b["node"])
 	bombs.clear()
 	fires.clear()
-	for id in gone.keys():
-		_unbreak(id, false)
+	W3DVivo.rimetti_tutto(sk)
 	gone.clear()
-	for k in sk.ufo_dirty.keys():
-		sk._rebuild_world_chunk(k)
-	sk.ufo_dirty.clear()
+	count_buildings = 0
 	for d in dead:
 		_revive(d)
 	dead.clear()
@@ -320,6 +326,7 @@ func _ship3() -> Vector3:
 # ------------------------------------------------------------------ ciclo
 func _process(dt: float) -> void:
 	visible = main.state == "play"
+	_suono_laser(dt)
 	if main.state != "play" or main.ufo != self:
 		return
 	note_t -= dt
@@ -345,6 +352,10 @@ func _process(dt: float) -> void:
 		_fires_update(dt)
 		_monsters(dt)
 		_record()
+	prepara_t -= dt
+	if prepara_t <= 0.0:
+		prepara_t = 0.5
+		W3DVivo.prepara_vicino(sk, at - sk.world_off, 45.0)
 	ground = lerpf(ground, _ground_target(), 1.0 - exp(-dt * 2.5))
 	var p: Player = main.player
 	p.position = at * 16.0
@@ -363,8 +374,30 @@ func _fly(dt: float) -> void:
 	var dir := Input.get_vector("move_left", "move_right", "move_up", "move_down")
 	var top := TURBO if Input.is_action_pressed("dash") else SPEED
 	vel = vel.lerp(dir * top, 1.0 - exp(-dt * 3.2))
-	at += vel * dt
-	at = at.clamp(Vector2(16, 16), Vector2(Game.MW - 16, Game.MH - 16))
+	var dove := (at + vel * dt).clamp(Vector2(16, 16), Vector2(Game.MW - 16, Game.MH - 16))
+	if urti == null:
+		urti = UfoUrti.new(sk)
+	urti.prepara(at)
+	urto_cd -= dt
+	var r := urti.muovi(at, dove, ground + ALTITUDE)
+	at = r[0]
+	var n: Vector2 = r[1]
+	if n != Vector2.ZERO:
+		_urto(n, r[2])
+
+
+## contro un muro: la spinta verso il muro si perde (con un piccolo rimbalzo), quella di fianco resta
+func _urto(n: Vector2, punto: Vector2) -> void:
+	var forza := -vel.dot(n)
+	if forza <= 0.0:
+		return
+	vel += n * forza * 1.25
+	if forza < 5.0 or urto_cd > 0.0:
+		return
+	urto_cd = 0.3
+	sk.burst3d(punto * 16.0, Color(1.0, 0.8, 0.4), 16, forza * 5.0, 0.4)
+	main.shake(minf(5.0, forza * 0.25))
+	main.snd2("urto_metallo", "slam")
 
 
 func _aim(dt: float) -> void:
@@ -447,9 +480,6 @@ func _laser(dt: float) -> void:
 		if heat >= 1.0:
 			overheated = true
 			_say("LASER SURRISCALDATO")
-		if sfx_t <= 0.0:
-			sfx_t = 0.22
-			main.snd("laser")
 		laser_tick -= dt
 		if laser_tick <= 0.0:
 			laser_tick = 0.1
@@ -457,6 +487,39 @@ func _laser(dt: float) -> void:
 			sk.burst3d(aim_point() * 16.0, Color(0.45, 0.9, 1.0), 6, 40.0, 0.25)
 	else:
 		heat = maxf(0.0, heat - LASER_COOL * dt)
+
+
+## lo stesso raggio dello scontro nella radura (ufo_laser): dura finche' si spara, le due voci si incrociano
+func _suono_laser(dt: float) -> void:
+	if main.sfx_node == null:
+		return
+	if voci.is_empty():
+		var st: AudioStream = main.sfx_node._find("sfx", "ufo_laser")
+		if st == null:
+			return
+		for i in 2:
+			var v := AudioStreamPlayer.new()
+			v.stream = st
+			v.volume_db = -60.0
+			add_child(v)
+			voci.append(v)
+	var pieno: float = -7.0 + main.sfx_node._db_di("sfx", "ufo_laser") + linear_to_db(maxf(main.sfx_node.sfx_lin, 0.0001))
+	var acceso: bool = laser_on and not rewinding and main.state == "play"
+	var ora: AudioStreamPlayer = voci[voce]
+	if acceso and (not ora.playing or ora.get_playback_position() > LASER_GIRO):
+		voce = 1 - voce
+		ora = voci[voce]
+		ora.volume_db = pieno
+		ora.play()
+	for v: AudioStreamPlayer in voci:
+		if not v.playing:
+			continue
+		if acceso and v == ora:
+			v.volume_db = pieno
+		else:
+			v.volume_db -= 160.0 * dt      # al rilascio si spegne in un attimo, senza schiocco
+			if v.volume_db < -50.0:
+				v.stop()
 
 
 func _laser_pressed() -> bool:
@@ -710,20 +773,19 @@ func _break(t: Dictionary) -> void:
 	if t.has("wall"):
 		info["hole"] = true
 		sk.ufo_holes[t["id"]] = {"chunk": t["chunk"], "p": t["local"], "r": WALL_HOLE * 0.8}
-	elif t.has("piece"):
-		info["piece"] = true
-		sk.ufo_cut[t["id"]] = true
-	elif t.has("key"):
-		info["key"] = t["key"]
-		sk.ufo_cut[t["id"]] = true
-	else:
+		W3DVivo.squarcio(sk, t["id"])
+	elif t.has("cell"):
 		info["cell"] = t["cell"]
 		sk.ufo_gone_cells[t["cell"]] = true
+		_togli(t, building, "luoghi")
+	else:
+		info["piece"] = true
+		sk.ufo_cut[t["id"]] = true
+		_togli(t, building, "pieces")
 	if building:
 		sk.ufo_rubble[t["id"]] = {"chunk": t["chunk"], "p": t["local"], "r": float(t["r"])}
 		count_buildings += 1
-		if t.has("key"):
-			sk.ufo_drop_doors(t["local"], float(t["r"]) + 2.2)
+		W3DVivo.macerie(sk, t["id"])
 		_boom(t["p"], float(t["r"]))
 		sk.burst3d((t["p"] as Vector2) * 16.0, Color(0.55, 0.48, 0.4), 28, 90.0, 0.9)
 		main.shake(4.0)
@@ -734,27 +796,31 @@ func _break(t: Dictionary) -> void:
 		if float(t["r"]) >= 2.5:
 			main.shake(2.5)
 	gone[t["id"]] = info
-	sk._rebuild_world_chunk(t["chunk"])
 	events.append([clock, "broken", {"id": t["id"]}])
 
 
-func _unbreak(id: String, rebuild: bool) -> void:
+## toglie dal mondo il pezzo del bersaglio, senza ricostruire il blocco
+func _togli(t: Dictionary, building: bool, elenco: String) -> void:
+	for piece: Dictionary in sk.chunks.get(t["chunk"], {}).get(elenco, []):
+		if str(piece["id"]) == str(t["id"]):
+			W3DVivo.togli(sk, t["chunk"], t["id"], piece, float(t["r"]) + 2.2 if building and elenco == "pieces" else 0.0)
+			return
+
+
+func _unbreak(id: String) -> void:
 	if not gone.has(id):
 		return
 	var info: Dictionary = gone[id]
 	if info.has("hole"):
 		sk.ufo_holes.erase(id)
-	elif info.has("piece") or info.has("key"):
+	elif info.has("piece"):
 		sk.ufo_cut.erase(id)
 	else:
 		sk.ufo_gone_cells.erase(info["cell"])
 	sk.ufo_rubble.erase(id)
 	if BUILDINGS.has(info["kind"]):
 		count_buildings -= 1
-	if rebuild:
-		sk._rebuild_world_chunk(info["chunk"])
-	else:
-		sk.ufo_dirty[info["chunk"]] = true
+	W3DVivo.rimetti(sk, info["chunk"], id)
 	gone.erase(id)
 
 
@@ -857,7 +923,7 @@ func _rewind(dt: float) -> void:
 		var data: Dictionary = ev[2]
 		match str(ev[1]):
 			"broken":
-				_unbreak(str(data["id"]), true)
+				_unbreak(str(data["id"]))
 			"damage":
 				if bool(data["had"]) and damage.has(data["id"]):
 					damage[data["id"]]["hp"] = data["hp"]

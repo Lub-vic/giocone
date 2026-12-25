@@ -2,6 +2,15 @@ class_name Disegni
 ## I personaggi "disegnati male" (scenes/personaggi/<scena>.tscn): quale scena usa ogni tipo del gioco, e il suo
 ## ritratto (assets/ritratti/<scena>.png, fatto da scripts/ritratti_costruisci.gd) per bestiario, inventario e classi.
 
+## le cutscene prendono le figure come le vede il giocatore: quelle inquietanti, se l'impostazione e' accesa (la tiene W3DSkin)
+static var inquieto := true
+
+
+static func file(nome: String) -> String:
+	var inq := "res://scenes/personaggi/inquieti/%s.tscn" % nome
+	return inq if inquieto and ResourceLoader.exists(inq) else "res://scenes/personaggi/%s.tscn" % nome
+
+
 ## altezza dei personaggi disegnati rispetto alle scene (6 dic: piu' compatti e buffi, -25%; 7 dic riportata a -15%; solo l'altezza, le altre proporzioni restano)
 const ALTEZZA := 0.85
 ## scene che NON si abbassano: canidi (bestia = lupo, volpe), volatili (uccello, corvo, pipistrello, arpia), i colossi dei boss,

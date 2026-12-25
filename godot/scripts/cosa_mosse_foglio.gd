@@ -5,9 +5,9 @@ extends SceneTree
 ## Uscita di base: user://cosa_mosse_foglio.png
 
 const SCALA := 2.0
-const N := 8
-const W := 300
-const H := 220
+const N := 12
+const W := 200
+const H := 190
 
 
 func _initialize() -> void:
@@ -27,12 +27,12 @@ func _initialize() -> void:
 	e.background_color = Color(0.07, 0.08, 0.09)
 	e.ambient_light_source = Environment.AMBIENT_SOURCE_COLOR
 	e.ambient_light_color = Color(0.5, 0.52, 0.56)
-	e.ambient_light_energy = 0.5
+	e.ambient_light_energy = 1.1
 	env.environment = e
 	vp.add_child(env)
 	var luna := DirectionalLight3D.new()
-	luna.rotation = Vector3(-0.8, 2.3, 0)
-	luna.light_energy = 1.3
+	luna.rotation = Vector3(-0.8, 1.2, 0)
+	luna.light_energy = 2.0
 	luna.shadow_enabled = true
 	vp.add_child(luna)
 	var suolo := MeshInstance3D.new()
@@ -48,7 +48,7 @@ func _initialize() -> void:
 	vp.add_child(cosa)
 	var ap: AnimationPlayer = cosa.get_node("Mosse")
 	var cam := Camera3D.new()
-	cam.fov = 50
+	cam.fov = 58
 	vp.add_child(cam)
 	var et := Label.new()
 	et.position = Vector2(6, 4)
@@ -62,13 +62,13 @@ func _initialize() -> void:
 		var imp: float = an.get_meta("impatto", -1.0)
 		for lato: Array in lati:
 			cam.position = lato[0]
-			cam.look_at(Vector3(0, 4.0, 0.5))
+			cam.look_at(Vector3(0, 5.0, 0.5))
 			for k in N:
 				var t := an.length * float(k) / float(N - 1)
 				ap.play(nome)
 				ap.seek(t, true)
 				ap.pause()
-				et.text = "%s %s  t %.2f%s" % [nome, lato[1], t, "  IMPATTO" if imp >= 0.0 and absf(t - imp) < an.length / float(N - 1) * 0.5 else ""]
+				et.text = "%s %s  t %.1f%s" % [nome, lato[1], t, " !" if imp >= 0.0 and absf(t - imp) < an.length / float(N - 1) * 0.5 else ""]
 				for i in 3:
 					await process_frame
 				var img := vp.get_texture().get_image()

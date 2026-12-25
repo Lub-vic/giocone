@@ -1,7 +1,6 @@
 extends SceneTree
-## Anteprima prima/dopo della Cosa: a sinistra la versione di ora, a destra la ricca (piu poligoni, tavolozza e trama dipinta),
-## con lo shader del gioco, il cielo scelto e le sue luci. Foglio: user://cosa_confronto.png
-## Uso: godot --path godot --script res://scripts/cosa_confronto.gd
+## Tavola prima/dopo della Cosa nella luce del gioco: a sinistra la mesh data (o quella di ora), a destra cosa_carne.gd.
+## Uso: godot --path godot --script res://scripts/cosa_confronto.gd -- <vecchia.res> <uscita.png> [zoom]
 
 const W := 800
 const HH := 520
@@ -10,16 +9,25 @@ const HH := 520
 func _initialize() -> void:
 	await process_frame
 	var l: Array = CosaBoss.LUCI_CIELO[CosaBoss.cielo]
+	var arg := OS.get_cmdline_user_args()
+	var vecchia: ArrayMesh = load(arg[0])
+	var nuova := CosaCarne.crea().mesh()
 	var viste := [
 		[Vector3(7.0, 3.0, 11.0), Vector3(0, 3.0, 1.5), 50.0],       # davanti, un po' di lato, dal basso
 		[Vector3(1.6, 3.2, 6.2), Vector3(0.2, 3.0, 2.6), 34.0],      # la testa da vicino
 		[Vector3(-9.0, 4.5, 3.0), Vector3(0, 2.8, 0.2), 48.0],       # di fianco, dal lato opposto
 	]
+	if arg.has("zoom"):
+		viste = [
+			[Vector3(3.4, 5.6, 4.6), Vector3(1.4, 4.9, 1.3), 40.0],      # la testa capovolta
+			[Vector3(-4.6, 4.8, 3.4), Vector3(-0.6, 4.1, 0.7), 44.0],      # il fianco e l uomo assimilato
+			[Vector3(-2.6, 2.6, 6.6), Vector3(0.2, 3.0, 3.6), 44.0],      # la testa del cane dall altro lato
+			[Vector3(5.0, 8.6, 2.6), Vector3(0.4, 6.6, 0.6), 46.0],      # le braccia
+		]
 	var foglio := Image.create(W * 2, HH * viste.size(), false, Image.FORMAT_RGBA8)
 	for col in 2:
-		CosaPezzi.ricco = col == 1
-		var mesh := CosaPezzi.costruisci()
-		print("COSA ", "ricca" if col == 1 else "attuale", " triangoli ", mesh.surface_get_array_len(0) / 3)
+		var mesh: ArrayMesh = nuova if col == 1 else vecchia
+		print("COSA ", "nuova" if col == 1 else "di ora", " triangoli ", mesh.surface_get_array_len(0) / 3)
 		for k in viste.size():
 			var vp := SubViewport.new()
 			vp.size = Vector2i(W, HH)
@@ -75,10 +83,17 @@ func _initialize() -> void:
 			mt.set_shader_parameter("bordo_luce", CosaBoss.BORDO)
 			mt.set_shader_parameter("colori_propri", CosaBoss.COLORI_PROPRI)
 			mt.set_shader_parameter("dramma", CosaBoss.DRAMMA)
-			mt.set_shader_parameter("trama", 1.0 if col == 1 else 0.0)
+			mt.set_shader_parameter("trama", 1.0)
+			mt.set_shader_parameter("trama_viva", 1.0 if col == 1 else 0.0)
 			cosa.material_override = mt
 			cosa.scale = Vector3.ONE * 1.6
 			vp.add_child(cosa)
+			if arg.has("chiara"):
+				e.ambient_light_energy = 1.6
+				e.ambient_light_color = Color(0.8, 0.8, 0.85)
+				riemp.light_color = Color.WHITE
+				riemp.light_energy = 1.3
+				riemp.rotation_degrees = Vector3(-35, 40, 0)
 			var eroe: Node3D = (load("res://scenes/personaggi/eroe.tscn") as PackedScene).instantiate()
 			eroe.position = Vector3(2.6, 0, 8.2)
 			eroe.rotation.y = PI * 1.1
@@ -97,7 +112,6 @@ func _initialize() -> void:
 			img.convert(Image.FORMAT_RGBA8)
 			foglio.blit_rect(img, Rect2i(0, 0, W, HH), Vector2i(col * W, k * HH))
 			vp.queue_free()
-	CosaPezzi.ricco = false
-	foglio.save_png("user://cosa_confronto.png")
+	foglio.save_png(arg[1])
 	print("CONFRONTO OK")
 	quit()

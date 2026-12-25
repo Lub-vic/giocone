@@ -23,12 +23,16 @@ const VICINO := 11.0        # celle dal fienile: la scena e' girata li' (Kilgore
 var gm                      # Main (nullo nell'editor)
 var _prima := {}
 var _t := 0.0
+var _pronta := false
+var _busto_mi: MeshInstance3D      # il pezzo piu' grosso di Kilgore: si cerca una volta sola, non a ogni fotogramma
 
 
 ## chiamata a ogni fotogramma dell'assalto
 static func forse(m) -> void:
 	if Story.flags(m).has(FLAG) or m.state != "play" or m.area != "world" or not m.loading_enabled() or not (m.skin is W3DSkin):
 		return
+	if BarnMission.elapsed(m) > 3.0:
+		prepara(m)
 	if BarnMission.elapsed(m) < BarnMission.duration(m) * QUANDO or (m.player.position / 16.0).distance_to(m.barn_pos) > VICINO:
 		return
 	# un salvataggio ha senso solo se c'e' da salvarsi
@@ -44,10 +48,37 @@ static func forse(m) -> void:
 	play(m)
 
 
+## la figura di Kilgore da mettere nella scena: quella della classe scelta
+static func _scena_eroe(m) -> String:
+	var scena := "res://scenes/personaggi/%s.tscn" % str(Disegni.CLASSI.get(str(m.player.cls), "eroe"))
+	var inq := scena.replace("personaggi/", "personaggi/inquieti/")
+	return inq if m.skin.inquieto and ResourceLoader.exists(inq) else scena
+
+
+static var _pronte := {}      # scene gia' lette, tenute in memoria fino alla cutscene
+
+
+## durante l'assalto legge scena e figure su un altro thread: caricate al momento bloccavano il gioco per piu' di un secondo
+static func prepara(m) -> void:
+	for p: String in [SCENA, _scena_eroe(m)]:
+		if _pronte.has(p):
+			continue
+		match ResourceLoader.load_threaded_get_status(p):
+			ResourceLoader.THREAD_LOAD_LOADED:
+				_pronte[p] = ResourceLoader.load_threaded_get(p)
+				return      # una per fotogramma
+			ResourceLoader.THREAD_LOAD_IN_PROGRESS:
+				pass
+			_:
+				if ResourceLoader.exists(p):
+					ResourceLoader.load_threaded_request(p)
+
+
 static func play(m) -> RampinoCine:
 	var sk: W3DSkin = m.skin
 	var c: RampinoCine = (load(SCENA) as PackedScene).instantiate()
 	c.gm = m
+	c.get_node("Anteprima").free()      # fienile e terra finti dell'editor: tolti PRIMA di entrare nel mondo (dopo, fermavano il gioco per piu' di un secondo)
 	var at: Vector2 = m.barn_pos
 	c.position = Vector3(at.x, sk.elev_at(at.x, at.y), at.y)
 	for mg in sk.megas:
@@ -64,14 +95,9 @@ static func play(m) -> RampinoCine:
 func _ready() -> void:
 	if Engine.is_editor_hint():
 		return             # nell'editor si aggiorna solo la corda
-	if gm != null:
-		$Anteprima.free()      # fienile e terra finti servono solo nell'editor
 	# l'eroe della scena e' quello della classe scelta
 	if gm != null:
-		var scena := "res://scenes/personaggi/%s.tscn" % str(Disegni.CLASSI.get(str(gm.player.cls), "eroe"))
-		var inq := scena.replace("personaggi/", "personaggi/inquieti/")
-		if gm.skin.inquieto and ResourceLoader.exists(inq):
-			scena = inq
+		var scena := _scena_eroe(gm)
 		if ResourceLoader.exists(scena):
 			$Eroe/Corpo.free()
 			var corpo: Node = (load(scena) as PackedScene).instantiate()
@@ -96,8 +122,15 @@ func _ready() -> void:
 	var regia: AnimationPlayer = $Regia
 	regia.animation_finished.connect(func(_n): _chiudi())
 	($Camera as Camera3D).make_current()
-	regia.play("salvataggio")
 	_process(0.0)
+	if gm != null:
+		($Schermo/Nero as CanvasItem).modulate.a = 1.0      # dietro il nero, finche' il gioco non ha ripreso il passo
+		gm.skin.attori_fermi = true
+		await CutSalta.calma(self)
+		if not is_inside_tree() or is_queued_for_deletion():
+			return
+	_pronta = true
+	regia.play("salvataggio")
 
 
 func _process(dt: float) -> void:
@@ -110,7 +143,8 @@ func _process(dt: float) -> void:
 	_attori(false)
 	_luce_figure()
 	_sfondo_cupo()
-	_t += dt
+	if _pronta:
+		_t += dt
 	if _t > 1.5 and (Input.is_action_just_pressed("ui_cancel") or Input.is_action_just_pressed("ui_accept")):
 		_chiudi()
 
@@ -118,19 +152,25 @@ func _process(dt: float) -> void:
 ## il busto di Kilgore, dovunque sia e comunque sia girato: il centro del suo pezzo piu' grosso (la veste, non l'arma)
 func _busto() -> Vector3:
 	var eroe: Node3D = $Eroe
-	var meglio := Vector3(0.0, 1.0, 0.0)
-	var grande := 0.0
-	for mi: MeshInstance3D in eroe.find_children("*", "MeshInstance3D", true, false):
-		var t := Transform3D.IDENTITY
-		var n: Node3D = mi
-		while n != eroe:
-			t = n.transform * t
-			n = n.get_parent()
-		var box: AABB = t * mi.get_aabb()
-		if box.get_volume() > grande:
-			grande = box.get_volume()
-			meglio = box.get_center()
-	return eroe.transform * meglio
+	if not is_instance_valid(_busto_mi) or not eroe.is_ancestor_of(_busto_mi):
+		var grande := 0.0
+		for mi: MeshInstance3D in eroe.find_children("*", "MeshInstance3D", true, false):
+			var box: AABB = _in_eroe(mi) * mi.get_aabb()
+			if box.get_volume() > grande:
+				grande = box.get_volume()
+				_busto_mi = mi
+	if _busto_mi == null:
+		return eroe.transform * Vector3(0.0, 1.0, 0.0)
+	return eroe.transform * (_in_eroe(_busto_mi) * _busto_mi.get_aabb()).get_center()
+
+
+func _in_eroe(mi: Node3D) -> Transform3D:
+	var t := Transform3D.IDENTITY
+	var n: Node3D = mi
+	while n != $Eroe:
+		t = n.transform * t
+		n = n.get_parent()
+	return t
 
 
 ## la corda parte dalla mano della figura: prima rotea tesa di fianco, poi parte secca verso Kilgore
@@ -217,6 +257,8 @@ func _chiudi() -> void:
 	if gm == null or is_queued_for_deletion():
 		return
 	var sk: W3DSkin = gm.skin
+	sk.attori_fermi = false
+	_pronte.clear()
 	_attori(true)
 	_chiaroscuro_ripristina()
 	# ci si ritrova di lato al fienile, fuori dalla mischia e con un po' di vita ripresa
@@ -305,6 +347,7 @@ func _chiaroscuro() -> void:
 	var mt := StandardMaterial3D.new()
 	mt.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
 	mt.blend_mode = BaseMaterial3D.BLEND_MODE_ADD
+	mt.disable_fog = true      # con la foschia si vedrebbe il riquadro
 	mt.billboard_mode = BaseMaterial3D.BILLBOARD_ENABLED
 	mt.billboard_keep_scale = true
 	mt.albedo_texture = tex

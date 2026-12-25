@@ -88,6 +88,9 @@ func _ready() -> void:
 	apply_contour()
 	static_root = Node3D.new()
 	vp.add_child(static_root)
+	vp.child_entered_tree.connect(func(n: Node) -> void:      # le cutscene portano le loro figure
+		if n.get_script() != null:
+			_linee_via(n))
 	_make_fx_meshes()
 	post_rect.visible = false
 	sharp_layer = CanvasLayer.new()
@@ -306,7 +309,12 @@ func _rebuild_static() -> void:
 	var dark := _k(fc, 0.42)
 	var dirs := [Vector2i(1, 0), Vector2i(-1, 0), Vector2i(0, 1), Vector2i(0, -1)]
 	var wood: bool = str(gm.dun.get("type", "")) == "house" if gm.dun is Dictionary else false
-	for y in mh:
+	# ogni luogo col suo pavimento, i suoi muri e la sua luce (interni_stile.gd): lo dice look_pavimento nella scena dell'area
+	var stile: bool = InterniStile.attivo(gm.area_look)
+	var stile_luci: Array = []
+	if stile:
+		stile_luci = _stile_interno(fb, wb, ob, mw, mh)
+	for y in (0 if stile else mh):
 		for x in mw:
 			var c := Vector2i(x, y)
 			var hv := _hash2(x, y)
@@ -428,7 +436,7 @@ func _rebuild_static() -> void:
 			var r4: Rect2i = gm.rooms[ri4]
 			var rc: Vector2 = Vector2(r4.position) + Vector2(r4.size) * 0.5
 			if not bool(gm.area_look.get("prigione", false)):
-					room_lamps.append([rc, _tema_luce(int(room_theme.get(ri4, 4)))])
+					room_lamps.append([rc, gm.area_look.get("luce_stanze", _tema_luce(int(room_theme.get(ri4, 4))))])
 	_extras(fb, ob, wb, mw, mh)
 	decor_lights.clear()
 	_reg_props()
@@ -444,7 +452,11 @@ func _rebuild_static() -> void:
 	pb.sat = 1.75
 	pb.con = 1.4
 	pb.gain = 1.3
-	if gm.rooms is Array and gm.rooms.size() > 0 and not wood:
+	if stile:      # luoghi con un aspetto proprio: colori degli arredi come sono, e niente ossa, paglia e monete del vecchio sotterraneo
+		pb.sat = 1.08
+		pb.con = 1.05
+		pb.gain = 1.0
+	elif gm.rooms is Array and gm.rooms.size() > 0 and not wood:
 		_build_decor(pb, decor_lights)
 	if wood and gm.rooms is Array:
 		# case: una lampada a olio al centro di ogni stanza, luce calda e bassa
@@ -456,6 +468,8 @@ func _rebuild_static() -> void:
 				_hlamp_make(ob, cc3, decor_lights)
 	if gm.area_arredi_on:
 		_arredi_scena(wb, ob, pb, decor_lights)
+	for sl: Array in stile_luci:
+		_luce_propria(sl[0], float(sl[1]), sl[2])
 	_ed_apply_static([wb, ob, pb], ob, decor_lights)
 	_ed_block_adds()
 	if gm.area_arredi_on:
@@ -731,6 +745,34 @@ func ed_prop_delete(p: Prop) -> void:
 	ed_apply_props()
 
 
+## pavimento, muri e manto dell'area secondo i metadati look_* della sua scena; ritorna le luci dei muri (vetrate, vene di lava)
+func _stile_interno(fb: W3DBuilder, wb: W3DBuilder, ob: W3DBuilder, mw: int, mh: int) -> Array:
+	var celle := {}
+	for y in mh:
+		for x in mw:
+			if gm.is_floor(Vector2i(x, y)):
+				celle[Vector2i(x, y)] = true
+	var d := InterniStile.costruisci(gm.area_look, celle, func(c: Vector2i) -> int: return int(gm.room_of[gm.idx(c)]), fb, wb, ob)
+	if d["manto"] != null:
+		static_root.add_child(d["manto"])
+	if bool(gm.area_look.get("tappeto", false)):      # la guida rossa col bordo d'oro (solo dove c'e' qualcuno da onorare)
+		for c: Vector2i in celle:
+			if not gm.has_carpet(c):
+				continue
+			fb.mat = W3DBuilder.M_PLAIN
+			InterniStile._q(fb, c.x, c.y, c.x + 1, c.y + 1, 0.037, Color(0.2, 0.025, 0.035) * (0.9 + 0.2 * InterniStile.nz(c.x * 0.7, c.y * 0.7)) + Color(0, 0, 0, 1))
+			var lato := 0.0 if not gm.has_carpet(c + Vector2i(-1, 0)) else 0.88
+			InterniStile._q(fb, c.x + lato, c.y, c.x + lato + 0.12, c.y + 1, 0.04, gm.area_look.get("colore_accento", GOLD))
+			fb.mat = 0
+	return d["luci"]
+
+
+## una luce con intensita' e colore suoi (non quelli delle torce dell'area)
+func _luce_propria(p: Vector3, en: float, col: Color) -> void:
+	decor_lights.append(p)
+	decor_light_par[Vector2i(roundi(p.x * 100.0), roundi(p.z * 100.0))] = [en, col]
+
+
 ## elementi d'atmosfera: torce con fiamma, travi con lanterne sui corridoi, cerchi runici, candele
 func _extras(fb: W3DBuilder, ob: W3DBuilder, wb: W3DBuilder, mw: int, mh: int) -> void:
 	# torce: staffa di ferro, fiamma emissiva a schegge, anello di bagliore
@@ -740,6 +782,13 @@ func _extras(fb: W3DBuilder, ob: W3DBuilder, wb: W3DBuilder, mw: int, mh: int) -
 			continue
 		var gp: Vector2 = (l as Node2D).global_position / 16.0
 		if ed_hide_keys.has(Vector2i(roundi(gp.x * 100.0), roundi(gp.y * 100.0))):
+			continue
+		if InterniStile.attivo(gm.area_look):
+			# solo le torce dei muri (le lampade hanno il loro arredo), appoggiate alla parete
+			var tn: Node = (l as Node).get_parent()
+			if tn != null and tn.has_meta("torcia"):
+				var tc: Vector2i = tn.get_meta("torcia")
+				InterniStile.torcia(str(gm.area_look.get("torcia", "")), ob, Vector2(tc.x + 0.5, tc.y + 1.16), gm.area_look.get("colore_accento", GOLD))
 			continue
 		reg_static.append(["dec:torch", gp, 0.0, 0, 0])
 		_torch_make(ob, gp)
@@ -767,7 +816,7 @@ func _extras(fb: W3DBuilder, ob: W3DBuilder, wb: W3DBuilder, mw: int, mh: int) -
 	if gm.rooms is Array:
 		for ri3 in gm.rooms.size():
 			var r: Rect2i = gm.rooms[ri3]
-			if r.size.x < 9 or r.size.y < 7 or int(room_theme.get(ri3, 4)) != 3 or bool(gm.area_look.get("prigione", false)):
+			if r.size.x < 9 or r.size.y < 7 or int(room_theme.get(ri3, 4)) != 3 or bool(gm.area_look.get("prigione", false)) or InterniStile.attivo(gm.area_look):
 				continue
 			var cc := Vector2(r.position) + Vector2(r.size) * 0.5
 			var rad := minf(3.0, minf(r.size.x, r.size.y) * 0.33)
@@ -782,6 +831,8 @@ func _extras(fb: W3DBuilder, ob: W3DBuilder, wb: W3DBuilder, mw: int, mh: int) -
 				var p0 := Vector3(cc.x + cos(a2) * (rad - 0.2), 0.034, cc.y + sin(a2) * (rad - 0.2))
 				var p1 := Vector3(cc.x + cos(a3) * (rad - 0.2), 0.034, cc.y + sin(a3) * (rad - 0.2))
 				ob.box(Transform3D(Basis(Vector3.UP, -atan2(p1.z - p0.z, p1.x - p0.x)), (p0 + p1) * 0.5 + Vector3(0, 0.02, 0)), Vector3(p0.distance_to(p1), 0.012, 0.07), col, 0.0, 8)
+	if InterniStile.attivo(gm.area_look):      # le candele sparse sono del vecchio sotterraneo
+		return
 	# candele sparse sul pavimento vicino ai muri
 	for y in range(1, mh - 1):
 		for x in range(1, mw - 1):
@@ -1167,13 +1218,17 @@ func _arredi_blocca() -> void:
 				gm.block[cc] = true
 				decor_cells.append(cc)
 			continue
-		if not DEC_HALF.has(item):
+		if not DEC_HALF.has(item) and not InterniPezzi.TIPI.has(item):
 			continue
 		var pv := Vector2(float(a["x"]), float(a["z"]))
 		if ed_hide_keys.has(Vector2i(roundi(pv.x * 100.0), roundi(pv.y * 100.0))):
 			continue
 		# lo stesso ingombro del codice (_wall_spot): misure lungo il muro, centrate sul punto
 		var d := _dec_dims(item, "N" if absf(sin(float(a["yaw"]))) < 0.7 else "W")
+		if InterniPezzi.TIPI.has(item):
+			d = InterniPezzi.TIPI[item][1]
+			if absf(sin(float(a["yaw"]))) > 0.7:
+				d = Vector2i(d.y, d.x)
 		var x0 := roundi(pv.x - d.x * 0.5)
 		var y0 := roundi(pv.y - d.y * 0.5)
 		for dy in d.y:
@@ -1228,9 +1283,17 @@ func _decor_make(item: String, b: W3DBuilder, p: Vector3, yaw: float, lamps: Arr
 		"cage":
 			_m_cage(b, p, lamps)
 		_:
+			OggettiScene.assicura(item)
 			if OggettiScene.ha(item):      # pezzi del kit (scenes/oggetti): la stessa forma del mondo, dentro la stanza
 				var cc: Array = []
-				OggettiScene.metti(b, item, Transform3D(Basis(Vector3.UP, yaw), p), Vector2(p.x, p.z), r, cc, lamps, false)
+				var ll: Array = []
+				OggettiScene.metti(b, item, Transform3D(Basis(Vector3.UP, yaw), p), Vector2(p.x, p.z), r, cc, ll, false)
+				for e in ll:
+					var lp := Vector3(e.x, e.y, e.z)
+					if InterniPezzi.LUCI.has(item):
+						_luce_propria(lp, float(InterniPezzi.LUCI[item][0]), InterniPezzi.LUCI[item][1])
+					else:
+						lamps.append(lp)
 	dscale = 1.0
 	b.sz = old_sz
 
@@ -1264,6 +1327,12 @@ func _candles_make(ob: W3DBuilder, p: Vector2) -> void:
 
 func _hlamp_make(ob: W3DBuilder, c: Vector2, lamps: Array) -> void:
 	lamps.append(Vector3(c.x, 1.7, c.y))
+	if InterniStile.attivo(gm.area_look):      # nelle case il lume pende dalla trave: ci si passa sotto
+		ob.box(Transform3D(Basis.IDENTITY, Vector3(c.x, 2.9, c.y)), Vector3(0.03, 0.7, 0.03), IRON, 0.0, 8)
+		for ly: float in [2.2, 2.55]:
+			ob.box(Transform3D(Basis.IDENTITY, Vector3(c.x, ly, c.y)), Vector3(0.3, 0.05, 0.3), IRON, 0.05, 8)
+		ob.box(Transform3D(Basis.IDENTITY, Vector3(c.x, 2.37, c.y)), Vector3(0.2, 0.28, 0.2), Color(1.0, 0.75, 0.4, 0.35), 0.0, 8)
+		return
 	ob.cyl(Transform3D(Basis.IDENTITY, Vector3(c.x, 0.0, c.y)), 0.18, 0.12, 0.5, 6, Color(0.2, 0.12, 0.07), 0.08)
 	ob.box(Transform3D(Basis.IDENTITY, Vector3(c.x, 0.62, c.y)), Vector3(0.16, 0.2, 0.16), Color(1.0, 0.75, 0.4, 0.15), 0.0, 8)
 
@@ -1548,6 +1617,7 @@ func _wall_deco(kind: String, wb: W3DBuilder, ob: W3DBuilder, base: Vector3, yaw
 var pool: Array = []
 var pool_pos: Array = []
 var pool_en: Array = []
+var sost_luci: Array = []      # [nodo, energia, colore] delle lampade sostituite (look_sostituti)
 const POOL_N := 10
 const SHADOWED := 3
 
@@ -1596,9 +1666,13 @@ func _real_lights(dt: float) -> void:
 			d_en = float(dpar[0])
 			d_col = dpar[1]
 		cand.append([Vector2(dv.x, dv.z).distance_squared_to(pos), dv, d_en, d_col])
+	for sl: Array in sost_luci:      # lampade e bracieri che hanno preso la forma del luogo: fanno la sua luce
+		if is_instance_valid(sl[0]) and (sl[0] as Node2D).is_inside_tree():
+			var sp: Vector2 = (sl[0] as Node2D).global_position / 16.0
+			cand.append([sp.distance_squared_to(pos), Vector3(sp.x, 1.3, sp.y), sl[1], sl[2]])
 	for rl in room_lamps:
 		var rp: Vector2 = rl[0]
-		cand.append([rp.distance_squared_to(pos) * 1.6, Vector3(rp.x, 3.6, rp.y), 0.55, rl[1]])
+		cand.append([rp.distance_squared_to(pos) * 1.6, Vector3(rp.x, 3.6, rp.y), float(gm.area_look.get("energia_stanze", 0.55)), rl[1]])
 	cand.sort_custom(func(a, b): return a[0] < b[0])
 	var ease := 1.0 - exp(-dt * 6.0)
 	for i in POOL_N:
@@ -2171,14 +2245,31 @@ func _make_generic(n: Node2D, spr: Sprite2D, is_player := false) -> Node3D:
 	if pk != "" and not is_player and not (n is Enemy or n is Villager or n is Ally or n is Critter) and W3DProps.ok(pk):
 		var tw := float(spr.texture.get_width()) / 16.0
 		var th := float(spr.texture.get_height()) / 16.0
-		var mkey := "p3_%s_%d" % [pk, n.get_instance_id() % 3]
+		# negli interni con un aspetto proprio la lampada, il letto, la colonna... sono quelli del luogo (look_sostituti)
+		var sost := str((gm.area_look.get("sostituti", {}) as Dictionary).get(pk, "")) if not world_on else ""
+		if sost != "":
+			OggettiScene.assicura(sost)
+			if InterniPezzi.LUCI.has(sost):
+				sost_luci = sost_luci.filter(func(e: Array) -> bool: return is_instance_valid(e[0]) and e[0] != n)
+				sost_luci.append([n, float(InterniPezzi.LUCI[sost][0]), InterniPezzi.LUCI[sost][1]])
+		var mkey := "p3_%s%s_%d" % [pk, sost, n.get_instance_id() % 3]
 		var pmesh: ArrayMesh
 		var from_base := false
 		if vox_cache.has(mkey):
 			pmesh = vox_cache[mkey]
 			from_base = bool(vox_cache.get(mkey + "_b", false))
 		else:
-			pmesh = _base_prop(pk, tw, th, hash(mkey))
+			if sost != "" and OggettiScene.ha(sost):
+				var sb := W3DBuilder.new()
+				sb.sat = 1.08
+				sb.con = 1.05
+				sb.gain = 1.0
+				var sr0 := RandomNumberGenerator.new()
+				sr0.seed = hash(mkey)
+				OggettiScene.metti(sb, sost, Transform3D.IDENTITY, Vector2.ZERO, sr0, [], [], false)
+				pmesh = sb.mesh()
+			else:
+				pmesh = _base_prop(pk, tw, th, hash(mkey))
 			if pmesh != null:
 				from_base = true
 				vox_cache[mkey] = pmesh
@@ -2663,6 +2754,8 @@ func _sync_node2d(n: Node, is_player := false) -> void:
 		spr = n.get("spr")
 	if spr == null or spr.texture == null:
 		return
+	if n is Enemy and is_instance_valid((n as Enemy).col) and (n as Enemy).col is CosaBoss:      # corpo e testa colpibili della Cosa: si vede solo il colosso (sotto spuntava la melma)
+		return
 	var n2 := n as Node2D
 	if n is Pickup:
 		if world_on and (n2.position / 16.0).distance_squared_to(pos) > 54.0 * 54.0:
@@ -2780,6 +2873,8 @@ func _sync_node2d(n: Node, is_player := false) -> void:
 		node3.position = Vector3(n2.position.x / 16.0, 0.0, n2.position.y / 16.0)
 		if str(d.get("disegno", "")) != "":
 			node3.position.y = _disegno_y(node3.position.x, node3.position.z)
+			if n is Villager:
+				node3.position.y += (n as Villager).rialzo
 			if is_player and gm.side_road != null:     # di fianco: salti, accucciata e rotolata
 				var spd: SidePlay = gm.side_road.play
 				node3.position.y += spd.h
@@ -2795,6 +2890,8 @@ func _sync_node2d(n: Node, is_player := false) -> void:
 			face = (n as CaneAlleato).fissa_dir     # fermo a fissare il buio (cane_alleato.gd)
 		elif moving and str(d.get("disegno", "")) != "":
 			face = dirv           # paesani, animali e alleati disegnati guardano dove vanno
+		elif n is Villager:
+			face = (n as Villager).guarda
 		if gm.side_road != null and face.length() > 0.1:
 			# di tre quarti: guarda dove va, ma mostra un poco il davanti a chi gioca
 			face = (face.normalized() + gm.side_road.toward() * 0.6).normalized()
@@ -2927,6 +3024,8 @@ func _sync_fx() -> void:
 		if n is Hazard:
 			var h: Hazard = n
 			if h.forma > 0:
+				if h.nascosto:
+					continue
 				_zona_rossa(h, id)
 				continue
 			if not dyn.has(id):
@@ -3929,22 +4028,58 @@ func _unfit_landmark(entry: Dictionary) -> bool:
 
 ## una casa comune che occupa la soglia di un altro edificio cede il posto (le botteghe e i luoghi restano)
 func _house_in_a_doorway(house: Dictionary) -> bool:
+	_soglie_aggiorna()
 	var rect := Rect2i(house["c"], house["f"])
 	var door := Vector2i(rect.position.x + rect.size.x / 2, rect.end.y)
-	var after := false
-	for other: Dictionary in gm.landmarks:
-		if is_same(other, house):
-			after = true
-			continue
-		if other["ghost"] or not W3DLandmarks._starts(str(other["n"]), W3DLandmarks.DOORED):
-			continue
-		var theirs := Rect2i(other["c"], other["f"])
-		if rect.has_point(Vector2i(theirs.position.x + theirs.size.x / 2, theirs.end.y)):
-			return true
-		# la soglia della casa dentro un altro edificio: fra due case cede la seconda
-		if theirs.has_point(door) and (not after or not str(other["n"]).begins_with("roof_")):
-			return true
+	var io := int(_soglie_posto.get(house["c"], -1))
+	while io >= 0 and io < gm.landmarks.size() and not is_same(gm.landmarks[io], house):      # due oggetti sulla stessa cella
+		io += 1
+	var visti := {}
+	for by in range(floori(rect.position.y / 16.0), floori(rect.end.y / 16.0) + 1):
+		for bx in range(floori(rect.position.x / 16.0), floori(rect.end.x / 16.0) + 1):
+			for i: int in _soglie.get(Vector2i(bx, by), []):
+				if i == io or visti.has(i):
+					continue
+				visti[i] = true
+				var other: Dictionary = gm.landmarks[i]
+				if other["ghost"]:
+					continue
+				var theirs := Rect2i(other["c"], other["f"])
+				if rect.has_point(Vector2i(theirs.position.x + theirs.size.x / 2, theirs.end.y)):
+					return true
+				# la soglia della casa dentro un altro edificio: fra due case cede la seconda
+				if theirs.has_point(door) and (i < io or not str(other["n"]).begins_with("roof_")):
+					return true
 	return false
+
+
+## gli edifici con una porta, divisi per zone di 16 celle: scorrerli tutti a ogni casa nuova fermava il gioco anche per un secondo
+var _soglie := {}            # zona -> indici in gm.landmarks
+var _soglie_posto := {}      # cella -> primo indice
+var _soglie_fino := 0
+var _soglie_di: Array = []
+
+
+func _soglie_aggiorna() -> void:
+	if not is_same(_soglie_di, gm.landmarks) or _soglie_fino > gm.landmarks.size():
+		_soglie_di = gm.landmarks
+		_soglie_fino = 0
+		_soglie.clear()
+		_soglie_posto.clear()
+	for i in range(_soglie_fino, gm.landmarks.size()):
+		var e: Dictionary = gm.landmarks[i]
+		if not _soglie_posto.has(e["c"]):
+			_soglie_posto[e["c"]] = i
+		if not W3DLandmarks._starts(str(e["n"]), W3DLandmarks.DOORED):
+			continue
+		var r := Rect2i(e["c"], e["f"])
+		for by in range(floori(r.position.y / 16.0), floori(r.end.y / 16.0) + 1):
+			for bx in range(floori(r.position.x / 16.0), floori(r.end.x / 16.0) + 1):
+				var z := Vector2i(bx, by)
+				if not _soglie.has(z):
+					_soglie[z] = []
+				(_soglie[z] as Array).append(i)
+	_soglie_fino = gm.landmarks.size()
 
 
 ## l'edificio che non si disegna non lascia una porta nel vuoto
@@ -4052,7 +4187,8 @@ func _landmarks_slice(j: Dictionary) -> bool:
 	var t0 := Time.get_ticks_usec()
 	while i < list.size() and Time.get_ticks_usec() - t0 < 3000:
 		var entry: Dictionary = list[i]
-		if not entry["ghost"] and not ufo_gone_cells.has(entry["c"]):
+		if not entry["ghost"]:
+			var fumi0 := o.smokes.size()
 			var mk := _mark(o, j["cols"], j["lamps"])
 			piece_lock += 1
 			# gli oggetti della logica (mappa di gioco) non stanno nelle scene dei blocchi: li mette dove dice la logica
@@ -4068,6 +4204,9 @@ func _landmarks_slice(j: Dictionary) -> bool:
 			if piece_kind != "":
 				var foot: Vector2i = entry["f"]
 				_solid(piece_kind, W3DLandmarks.anchor(entry, world_off), mk, o, j["cols"], j["lamps"], maxf(foot.x, foot.y) * 0.5)
+			else:      # case, cappelle e mausolei: ufo e auto li tolgono interi
+				o.luoghi.append({"id": "m%d,%d" % [entry["c"].x, entry["c"].y], "cella": entry["c"], "p": W3DLandmarks.anchor(entry, world_off), "v0": int(mk[0]), "v1": o.v.size(),
+					"cols": (j["cols"] as Array).slice(mk[1]), "lamps": (j["lamps"] as Array).slice(mk[2]), "smokes": o.smokes.slice(fumi0)})
 		i += 1
 	road_guard = was_guarding
 	j["lm_i"] = i
@@ -4081,11 +4220,8 @@ func _landmarks_slice(j: Dictionary) -> bool:
 
 func _finalize(j: Dictionary) -> void:
 	var built: Vector2i = j["k"]
-	for id in ufo_rubble:
-		var heap: Dictionary = ufo_rubble[id]
-		if heap["chunk"] == built:
-			ufo_make_rubble(j["o"], heap["p"], heap["r"], j["lamps"])
 	super(j)
+	W3DVivo.riapplica(self, built)
 	if world_on and not grid_road_fn.is_valid():
 		_mirror_into_logic(built)
 
@@ -4716,7 +4852,6 @@ var near_props_t := 0
 # volo in ufo (ufo_flight.gd): macerie al posto degli edifici bombardati, luoghi della mappa non piu' costruiti
 var ufo_rubble: Dictionary = {}      # id -> {chunk, p (coordinate del motore), r}
 var ufo_gone_cells: Dictionary = {}  # cella del luogo di mappa -> true
-var ufo_dirty: Dictionary = {}       # blocchi da rifare all'uscita
 var side_scroll_temporal_root: Node3D
 var side_scroll_temporal_ufo: Node3D
 var side_scroll_temporal_bubble: Node3D
@@ -4808,6 +4943,11 @@ func apply_contour() -> void:
 	tilt_rect.visible = active and tl > 0
 	_apply_cel()
 	_apply_inquieto()
+	var trt: int = int(gm.settings.get("tratto", 0)) if gm != null else 0
+	for a in OS.get_cmdline_user_args():
+		if a.begins_with("--tratto="):
+			trt = int(a.substr(9))
+	Tratto.nel_gioco(self, trt)
 
 
 ## cell shading (menu debug): parametro globale letto dagli shader di personaggi e oggetti, dove si calcola la luce
@@ -4825,10 +4965,36 @@ func _apply_inquieto() -> void:
 	if on == inquieto:
 		return
 	inquieto = on
+	Disegni.inquieto = on
 	RenderingServer.global_shader_parameter_set("disegno_inquieto", 1.0 if on else 0.0)
-	RenderingServer.global_shader_parameter_set("disegno_contorno", 1.0 if cel_attivo else 0.0)
+	_contorno(cel_attivo)
 	for id in dyn.keys():      # le figure gia in scena si rifanno
 		_drop_dyn(id)
+
+
+## Il contorno nero dei personaggi disegnati sono due passate in piu' su ogni pezzo: spento, restavano invisibili ma si disegnavano
+## lo stesso (tre volte il lavoro per ogni figura). Qui si staccano dai materiali, e si riattaccano se il contorno si accende.
+var _linee := {}      # id del materiale -> [materiale, passata del contorno]
+var contorno_on := false
+
+
+func _contorno(on: bool) -> void:
+	contorno_on = on
+	RenderingServer.global_shader_parameter_set("disegno_contorno", 1.0 if on else 0.0)
+	for r: Array in _linee.values():
+		(r[0] as ShaderMaterial).next_pass = r[1] if on else null
+
+
+func _linee_via(radice: Node) -> void:
+	for mi in radice.find_children("*", "MeshInstance3D", true, false):
+		var m := (mi as MeshInstance3D).material_override as ShaderMaterial
+		if m == null or m.next_pass == null or _linee.has(m.get_instance_id()):
+			continue
+		var linea := m.next_pass as ShaderMaterial
+		if linea != null and linea.shader != null and linea.shader.resource_path.ends_with("disegno_linea.gdshader"):
+			_linee[m.get_instance_id()] = [m, linea]
+			if not contorno_on:
+				m.next_pass = null
 
 
 func _apply_cel() -> void:
@@ -4839,9 +5005,9 @@ func _apply_cel() -> void:
 	cel_attivo = on
 	RenderingServer.global_shader_parameter_set("cel_shading", 1.0 if on else 0.0)
 	if on:
-		RenderingServer.global_shader_parameter_set("disegno_contorno", 1.0)
+		_contorno(true)
 	else:
-		RenderingServer.global_shader_parameter_set("disegno_contorno", 0.0)      # di base spento (Impostazioni progetto)
+		_contorno(false)      # di base spento (Impostazioni progetto)
 
 
 var test_done := false
@@ -4957,22 +5123,29 @@ func ufo_make_rubble(o: W3DBuilder, p: Vector2, radius: float, lamps: Array) -> 
 	o.rn.state = colour_state
 
 
-## le porte delle case distrutte non portano piu' da nessuna parte (tornano quando la casa viene ricostruita)
-func ufo_drop_doors(local: Vector2, radius: float) -> void:
-	for key in house_doors.keys():
-		var dv: Vector3 = house_doors[key]
-		if Vector2(dv.x, dv.y).distance_to(local) < radius:
-			house_doors.erase(key)
-			doors_seen.erase(key)
-			var gp := Vector2(dv.x, dv.y) + world_off
-			var dest := "int|house|%d|%d" % [roundi(gp.x), roundi(gp.y)]
-			for i in range(gm.doors.size() - 1, -1, -1):
-				if str(gm.doors[i]["dest"]) == dest:
-					gm.doors.remove_at(i)
+## la porta di una casa distrutta non porta piu' da nessuna parte (W3DVivo la rida' quando la casa torna)
+func ufo_drop_door(key) -> void:
+	var dv: Vector3 = house_doors[key]
+	house_doors.erase(key)
+	doors_seen.erase(key)
+	var gp := (house_door_orig.get(key, Vector2(dv.x, dv.y)) as Vector2) + world_off
+	var dest := "int|house|%d|%d" % [roundi(gp.x), roundi(gp.y)]
+	for i in range(gm.doors.size() - 1, -1, -1):
+		if str(gm.doors[i]["dest"]) == dest:
+			gm.doors.remove_at(i)
 
 
 ## le case generate dal motore 3D hanno una porta vera: diventa un ingresso per l'interno
+var _porte_di: Array = []      # l'elenco della mappa per cui le porte sono state date
+
+
 func _sync_doors() -> void:
+	if not is_same(_porte_di, gm.map_doors):      # la logica ha rifatto il mondo e svuotato l'elenco: le porte si ridanno tutte
+		_porte_di = gm.map_doors
+		doors_seen.clear()
+		for i in range(gm.doors.size() - 1, -1, -1):
+			if gm.doors[i].has("r"):
+				gm.doors.remove_at(i)
 	for key in house_doors:
 		if doors_seen.has(key):
 			continue
@@ -4998,6 +5171,8 @@ func _world_update() -> void:
 	if wframe % 5 == 1:
 		_stream(false)
 	_flush_rebuilds(get_process_delta_time())
+	if not ufo_holes.is_empty():
+		W3DVivo.aggiorna(self)
 	_run_jobs(45.0 if job_boost else (12.0 if fpv else (7.0 if gm.ufo != null else (6.0 if not pins.is_empty() or vasto.z > 0.0 else 3.5))))
 	pos = sp
 	for k in chunks:
@@ -5535,6 +5710,7 @@ func _cut_now(k: Vector2i, list: Array) -> void:
 	var ch: Dictionary = chunks.get(k, {})
 	if ch.is_empty():
 		return
+	W3DVivo._rimetti_blocco(self, ch)      # gli indici stanno per cambiare
 	var o: W3DBuilder = ch["o"]
 	var spans: Array = []
 	for piece: Dictionary in list:
@@ -5566,21 +5742,12 @@ func _cut_now(k: Vector2i, list: Array) -> void:
 		nc.append_array(o.c.slice(from))
 		if o.tagged:
 			nm.append_array(om.slice(from * 4))
-	# gli altri pezzi: i loro indici scalano di quanto e' stato tolto prima di loro
-	for piece: Dictionary in ch["pieces"]:
-		piece["v0"] = int(piece["v0"]) - _removed_before(spans, int(piece["v0"]))
-		piece["v1"] = int(piece["v1"]) - _removed_before(spans, int(piece["v1"]))
+	_scala_pezzi(o, spans)      # gli altri pezzi: i loro indici scalano di quanto e' stato tolto prima di loro
 	o.v = nv
 	o.c = nc
 	o.mt = nm
 	(ch["omi"] as MeshInstance3D).mesh = o.mesh()
-
-
-static func _removed_before(spans: Array, i: int) -> int:
-	var n := 0
-	for sp: Vector2i in spans:
-		n += clampi(i - sp.x, 0, sp.y - sp.x)
-	return n
+	W3DVivo.riapplica(self, k)
 
 
 func _rebuild_world_chunk(k: Vector2i) -> void:
@@ -6211,6 +6378,10 @@ func _process(dt: float) -> void:
 
 
 var skinpos_done := false
+## una cutscene in corso tiene nascosti paesani e nemici: finche' e' vero non si aggiornano (con l'orda erano meta' del lavoro)
+var attori_fermi := false
+var in_cine := false            # una cutscene sta inquadrando il mondo con la sua camera
+var hud_spento := false
 
 
 var campioni_cerca := 0
@@ -6636,6 +6807,20 @@ func _process_inner(dt: float) -> void:
 			mm_t = 0.35
 			_update_minimap()
 		wu_us += Time.get_ticks_usec() - tw
+	if attori_fermi and str(gm.state) == "play":
+		attori_fermi = false      # rete di sicurezza: si gioca, quindi tutti si muovono
+	# una cutscene inquadra il mondo da terra: le quote stanno nello shader, e senza margine il motore scarta il suolo (buchi neri)
+	var occhio := vp.get_camera_3d()
+	in_cine = str(gm.state) == "fade" and occhio != null and occhio != cam
+	if in_cine and world_on and Engine.get_process_frames() % 15 == 0:
+		_tilt_cull(vp)
+	# barre, mappa e obiettivo mai sopra una cutscene, chiunque li riaccenda; tornano quando si gioca
+	if in_cine and gm.hud.visible:
+		gm.hud.visible = false
+		hud_spento = true
+	elif hud_spento and str(gm.state) == "play":
+		gm.hud.visible = true
+		hud_spento = false
 	# aggiorna gli oggetti del gioco
 	var ts0 := Time.get_ticks_usec()
 	if world_on:
@@ -6650,7 +6835,7 @@ func _process_inner(dt: float) -> void:
 			for gp in gm.props:
 				if is_instance_valid(gp) and _is_game_prop(gp) and (gp as Node2D).position.distance_squared_to(ppx) <= 640000.0:
 					near_props.append(gp)
-		for lst in [gm.enemies, gm.villagers, gm.allies, gm.spirit_nodes, gm.critters, near_props, gm.pickups]:
+		for lst in [] if attori_fermi else [gm.enemies, gm.villagers, gm.allies, gm.spirit_nodes, gm.critters, near_props, gm.pickups]:
 			for n in lst:
 				if not is_instance_valid(n):
 					continue
@@ -6675,7 +6860,7 @@ func _process_inner(dt: float) -> void:
 	_sync_slash()
 	fx_us += Time.get_ticks_usec() - tf0
 	# elimina cio' che non esiste piu'; i proiettili spariscono subito e lasciano scintille d'impatto
-	for id in dyn.keys():
+	for id in ([] if attori_fermi else dyn.keys()):
 		var dd: Dictionary = dyn[id]
 		if dd.has("src"):
 			var sr = (dd["src"] as WeakRef).get_ref()
@@ -6733,8 +6918,11 @@ func _process_inner(dt: float) -> void:
 			if str(gm.area) == CosaBoss.AREA and not fpv:
 				_cam_cosa(dt)
 			else:
+				if _cine_fase >= 0:      # uscendo dalla conca la camera torna quella di sempre
+					_cine_fase = -1
+					cam.near = 2.0
 				cine_giro = 0.0
-			if tilt_i > 0 and world_on and Engine.get_process_frames() % 20 == 0:
+			if (tilt_i > 0 or vr_tavolo) and world_on and Engine.get_process_frames() % 20 == 0:
 				_tilt_cull(vp)
 	if fpv:
 		_fpv_look(dt)
@@ -6758,7 +6946,9 @@ func _process_inner(dt: float) -> void:
 	elif _forge_hero_see:
 		_mp("hero_see", 1.0)
 		_forge_hero_see = false
-	fade_a = lerpf(fade_a, fade_cine if fade_cine > 0.0 else ed.fade if (ed != null and ed.on) else ((gm.ufo.view_radius if gm.ufo != null else (46.0 if fpv or gm.side_road != null else 27.0 + (cam_extra + colosso_alto * _colosso_k) * 0.9 + (90.0 - float(TILTS[tilt_i])) * 0.25)) if world_on else (70.0 if str(gm.area) == CosaBoss.AREA else 48.0)), 0.15)
+	if vr_tavolo:
+		fade_a = maxf(fade_a, vr_raggio)
+	fade_a = lerpf(fade_a, vr_raggio if vr_tavolo else fade_cine if fade_cine > 0.0 else ed.fade if (ed != null and ed.on) else ((gm.ufo.view_radius if gm.ufo != null else (46.0 if fpv or gm.side_road != null else 27.0 + (cam_extra + colosso_alto * _colosso_k) * 0.9 + (90.0 - float(TILTS[tilt_i])) * 0.25)) if world_on else (70.0 if str(gm.area) == CosaBoss.AREA else 48.0)), 0.15)
 	if not fixed_cam:
 		var target_cam_h := (CAM_H_ROOM * CosaBoss.CAMERA_LONTANA + colosso_alto * _colosso_k) if str(gm.area) == CosaBoss.AREA else CAM_H_ROOM
 		if world_on:
@@ -6841,6 +7031,7 @@ func _process_inner(dt: float) -> void:
 	_mp("fade_a", fade_a)
 	_mp("fade_b", fade_a + 18.0)
 	RenderingServer.global_shader_parameter_set("w3d_curve", Vector3(curva, fade_a, fade_a + 18.0))
+	RenderingServer.global_shader_parameter_set("disegno_scena", 1.0 if (gm.state == "cine" or gm.state == "fade") and not (cine != null and cine.active and cine.id == "rituale") else 0.0)      # cutscene: figure con le luci e la grana del mondo (il rituale tiene la sua luce di luna)
 	_mp("floor_min", (0.04 if world_on or str(gm.area) == CosaBoss.AREA else 0.34) if (not fwd or world_on) else 0.0)
 	mat_chr.set_shader_parameter("gamma_in", 2.0)
 	mat_chr.set_shader_parameter("boost", 1.8)
@@ -7138,9 +7329,6 @@ func _fpv_look(dt: float) -> void:
 
 
 func _unhandled_input(ev: InputEvent) -> void:
-	if ev is InputEventKey and ev.pressed and not ev.echo and ev.keycode == KEY_F6:
-		open_cine_editor(ev.shift_pressed)
-		return
 	if cine != null and cine.active:
 		get_viewport().set_input_as_handled()
 		if cine.edit:
@@ -7179,6 +7367,8 @@ func _unhandled_input(ev: InputEvent) -> void:
 
 ## quanta curvatura del mondo resta con la camera inclinata: 1 dall'alto, poi cala (le cutscene hanno la loro camera)
 func tilt_curve() -> float:
+	if vr_tavolo:
+		return 0.0
 	if tilt_i == 0 or not world_on or fpv or (cine != null and cine.active):
 		return 1.0
 	return clampf((float(TILTS[tilt_i]) - 40.0) / 50.0, 0.0, 1.0)
@@ -7191,6 +7381,14 @@ func cycle_tilt() -> void:
 	gm.say("CAMERA DALL'ALTO" if tilt_i == 0 else "CAMERA INCLINATA %d GRADI" % int(TILTS[tilt_i]))
 
 
+## dove si mira su un nemico, nel mondo 3D: il petto; della Cosa il pezzo che si vede (CosaBoss.punto_mira)
+func punto_nemico(e: Enemy) -> Vector3:
+	if e.col is CosaBoss:
+		return (e.col as CosaBoss).punto_mira()
+	var q := e.position / float(Game.TS)
+	return Vector3(q.x, _disegno_y(q.x, q.y) + 0.8 * maxf(e.scl, 0.6), q.y)
+
+
 ## con la camera inclinata il mouse del 2D non corrisponde piu' al suolo: si tira il raggio dalla camera
 ## fino all'altezza del petto dell'eroe. Ritorna la posizione in pixel di gioco.
 func mouse_aim() -> Vector2:
@@ -7198,6 +7396,14 @@ func mouse_aim() -> Vector2:
 	var at: Vector2 = get_viewport().get_mouse_position() * Vector2(vp.size) / screen
 	var from := cam.project_ray_origin(at)
 	var way := cam.project_ray_normal(at)
+	var cs := CosaBoss.istanza
+	if str(gm.area) == CosaBoss.AREA and cs != null and is_instance_valid(cs) and CosaBoss.fase_camera() < 2:
+		# camera rasoterra: si mira a cio' che sta sotto il puntatore, alla distanza della Cosa (il suolo quasi non si vede)
+		var tz := (cs.position.y / 16.0 - from.z) / minf(way.z, -0.05)
+		if way.y < -0.01:
+			tz = minf(tz, (elev_at(pos.x, pos.y) + 0.7 - from.y) / way.y)
+		var q := from + way * maxf(tz, 1.0)
+		return Vector2(q.x, q.z) * Game.TS
 	if way.y > -0.01:
 		return gm.player.get_global_mouse_position()
 	var hit := from + way * ((elev_at(pos.x, pos.y) + 0.7 - from.y) / way.y)
@@ -7232,7 +7438,7 @@ var disegno_stile := 0
 ## il contorno nero dei personaggi disegnati, acceso o spento (parametro globale disegno_contorno)
 func cycle_disegno_contorno() -> void:
 	var on := float(RenderingServer.global_shader_parameter_get("disegno_contorno")) < 0.5
-	RenderingServer.global_shader_parameter_set("disegno_contorno", 1.0 if on else 0.0)
+	_contorno(on)
 	gm.say("CONTORNO DEI PERSONAGGI: " + ("ACCESO" if on else "SPENTO"))
 
 
@@ -7290,12 +7496,14 @@ func disegno_figura(nm: String) -> Node3D:
 		fig.scale.y = Disegni.ALTEZZA      # piu' bassi del 15%, larghezza e profondita' invariate
 	_disegno_epoca(fig)
 	_disegno_luce(fig)
+	Tratto.figura_del_gioco(self, fig)
 	return fig
 
 
 ## i materiali della figura prendono la luce del mondo (fuochi, lanterne, alone, buio lontano) come i personaggi del mondo;
 ## le scene sono condivise fra le copie: ogni materiale si registra una volta, poi _mp lo tiene aggiornato
 func _disegno_luce(fig: Node) -> void:
+	_linee_via(fig)
 	for mi in fig.find_children("*", "MeshInstance3D", true, false):
 		var m := (mi as MeshInstance3D).material_override as ShaderMaterial
 		if m == null or disegno_mats.has(m.get_instance_id()):
@@ -7372,7 +7580,56 @@ func _disegno_epoca(fig: Node) -> void:
 ## i personaggi disegnati non usano lo shader del mondo: la quota e la curvatura dell'orizzonte si aggiungono qui
 func _disegno_y(x: float, z: float) -> float:
 	var dd := Vector2(x - pos.x, z - pos.y).length()
-	return elev_at(x, z) - curve * (0.3 if str(gm.area) == CosaBoss.AREA else 1.0) * dd * dd - smoothstep(fade_a, fade_a + 18.0, dd) * 18.0
+	return elev_at(x, z) - curve * tilt_curve() * (0.3 if str(gm.area) == CosaBoss.AREA else 1.0) * dd * dd - smoothstep(fade_a, fade_a + 18.0, dd) * 18.0
+
+
+## le mosse dei boss (scenes/personaggi/mosse_boss, si cambiano nell'editor; le crea boss_mosse_costruisci.gd):
+## una per ogni attacco di Enemy, aggiunte alla figura come libreria "boss"
+const MOSSE_BOSS := ["anello", "ventaglio", "scatto", "pioggia", "richiamo", "doppio_ventaglio", "firma"]
+
+
+func _mosse_boss(ap: AnimationPlayer) -> void:
+	var scena: String = ap.owner.scene_file_path if ap.owner != null else ""
+	var pth := "res://scenes/personaggi/mosse_boss/%s%s.tres" % ["inq_" if scena.contains("/inquieti/") else "", scena.get_file().get_basename()]
+	if scena != "" and ResourceLoader.exists(pth) and not ap.has_animation_library("boss"):
+		ap.add_animation_library("boss", load(pth))
+
+
+## il colpo dell'animazione cade quando l'attacco parte davvero (tel = 0); poi il boss resta nel recupero finche' non si muove
+func _drive_boss(e: Enemy, d: Dictionary, ap: AnimationPlayer) -> void:
+	var tel := float(e.tel)
+	if tel > float(d.get("tel_prima", 0.0)) + 0.01:      # e' cominciato un attacco
+		var an := "boss/" + str(MOSSE_BOSS[clampi(e.pattern, 0, MOSSE_BOSS.size() - 1)])
+		var impatto := float(ap.get_animation(an).get_meta("impatto", 0.6))
+		if ap.current_animation == an:
+			ap.stop(true)
+		ap.play(an, 0.12)
+		ap.seek(0.0, false)
+		ap.speed_scale = impatto / maxf(tel, 0.1)
+	d["tel_prima"] = tel
+	var ora := ap.current_animation
+	var in_mossa := ap.is_playing() and ora.begins_with("boss/") and ora != "boss/fermo" and ora != "boss/cammina"
+	if in_mossa and tel <= 0.0:
+		ap.speed_scale = 1.0
+	if in_mossa and (tel > 0.0 or float(e.lunge) > 0.0 or float(e.recover_t) > 0.0 or float(d["flow"]) < 0.3):
+		return
+	var want := "boss/cammina" if float(d["flow"]) > 0.4 else "boss/fermo"
+	if ora != want:
+		ap.play(want, 0.35 if in_mossa else 0.25)
+		ap.speed_scale = 1.0
+	if want == "boss/cammina":      # il passo va quanto il boss si sposta davvero: i piedi non pattinano
+		var v := float(ap.get_animation(want).get_meta("velocita", 0.0))
+		var passo := v * absf((ap.get_parent() as Node3D).global_basis.z.length())
+		if passo > 0.01:
+			var dt := maxf(lamp_t - float(d.get("passo_t", lamp_t)), 0.001)
+			var q: Vector2 = e.position / 16.0
+			if d.has("passo_q") and dt < 0.2:
+				d["passo_v"] = lerpf(float(d.get("passo_v", passo)), minf(q.distance_to(d["passo_q"]) / dt, 8.0), 0.15)
+			d["passo_q"] = q
+			ap.speed_scale = clampf(float(d.get("passo_v", passo)) / passo, 0.5, 2.4)
+		else:
+			ap.speed_scale = 1.0
+	d["passo_t"] = lamp_t
 
 
 func _drive_disegno(n: Node, d: Dictionary, is_player: bool) -> void:
@@ -7380,7 +7637,12 @@ func _drive_disegno(n: Node, d: Dictionary, is_player: bool) -> void:
 	if ap == null or not is_instance_valid(ap):
 		ap = (d["node"] as Node3D).find_child("Mosse", true, false) as AnimationPlayer
 		d["ap"] = ap
+		if ap != null and n is Enemy and (n as Enemy).ai == "boss":
+			_mosse_boss(ap)
 	if ap == null:
+		return
+	if n is Enemy and ap.has_animation_library("boss"):
+		_drive_boss(n as Enemy, d, ap)
 		return
 	var atk := false
 	var atk_anim := "attacco"
@@ -7413,6 +7675,8 @@ func _drive_disegno(n: Node, d: Dictionary, is_player: bool) -> void:
 		var gap := (n as Node2D).position.distance_to(gm.player.position)
 		if gap > 60.0 or (n as CaneAlleato).cd > -2.0:
 			want = "corre"
+	elif want == "fermo" and n is CaneAlleato and (n as CaneAlleato).fissa > 0.0 and ap.has_animation("ringhio"):
+		want = "ringhio"      # si pianta basso e fissa il buio
 	if ap.current_animation != want:
 		ap.play(want)
 
@@ -7730,6 +7994,8 @@ func _luci_conca(dt: float) -> void:
 
 var cine_giro := 0.0            # di quanto e' girata la camera dello scontro con la Cosa (radianti): i comandi la seguono
 var _cine_fase := -1
+var _cine_spalla := 0.0        # seconda fase della Cosa: da che spalla guarda la camera (-1 sinistra, 1 destra)
+var _cine_lato := 0.0
 var _cine_mira := Vector3.ZERO
 var _cine_occhio := Vector3.ZERO
 var cine_test := 0
@@ -7779,15 +8045,39 @@ func _cam_cosa(dt: float) -> void:
 	var mira := pl.lerp(co, float(c[6])) + Vector3(0, float(c[7]), 0)
 	var stacco := f != _cine_fase
 	_cine_fase = f
-	var k := 1.0 if stacco else 1.0 - exp(-dt * 3.0)
+	var rollio := float(c[4])
+	var fov := float(c[3])
+	var svelta := 3.0
+	if f < 2 and cs != null and is_instance_valid(cs):      # addosso a Kilgore, da dietro una spalla (CosaBoss.SPALLA)
+		var sp: Array = CosaBoss.SPALLA[f]
+		var vero := Vector3(pos.x, elev_y, pos.y)
+		var lato := float(sp[0])
+		if f == 1:      # sempre la spalla che lascia vedere la testa: cambia lato quando Kilgore passa dall altra parte
+			var dx := vero.x - cs.nido.x / 16.0
+			if stacco or _cine_spalla == 0.0:
+				_cine_spalla = -1.0 if dx > -1.5 else 1.0
+			elif dx < -2.5:
+				_cine_spalla = 1.0
+			elif dx > 1.0:
+				_cine_spalla = -1.0
+			_cine_lato = _cine_spalla if stacco else lerpf(_cine_lato, _cine_spalla, 1.0 - exp(-dt * 2.2))
+			lato = absf(lato) * _cine_lato
+		occhio = vero + Vector3(lato, float(sp[1]), float(sp[2]))
+		occhio.y = maxf(occhio.y, elev_at(occhio.x, occhio.z) + 0.45)
+		mira = Vector3(lerpf(vero.x + lato, cs.nido.x / 16.0, float(sp[5])), elev_y + float(sp[6]), vero.z - float(sp[7]))
+		fov = float(sp[3])
+		rollio = float(sp[4]) * (-_cine_lato if f == 1 else 1.0) + sin(lamp_t * 0.4) * 0.8      # respira, non sta mai del tutto ferma
+		svelta = 6.0
+	var k := 1.0 if stacco else 1.0 - exp(-dt * svelta)
 	_cine_mira = _cine_mira.lerp(mira, k)
 	_cine_occhio = _cine_occhio.lerp(occhio, k)
 	cine_giro = atan2(_cine_occhio.x - _cine_mira.x, _cine_occhio.z - _cine_mira.z)
 	var scossa := Vector3(randf_range(-shake, shake), randf_range(-shake, shake), 0.0) * 0.25
 	cam.position = _cine_occhio + scossa
 	cam.look_at(_cine_mira)
-	cam.rotate_object_local(Vector3(0, 0, 1), deg_to_rad(float(c[4])))
-	cam.fov = float(c[3])
+	cam.rotate_object_local(Vector3(0, 0, 1), deg_to_rad(rollio))
+	cam.fov = fov
+	cam.near = 0.15 if f < 2 else 2.0
 
 
 var sing_stage := 0
@@ -8145,6 +8435,23 @@ func _torre_scatti() -> void:
 	var t0: Vector2i = gm.torre_rect().position
 	var cima: Vector2i = gm.rito_rect().position + gm.RITO_CIMA
 	var spots: Array = [Vector2(t0) + Vector2(4.5, 17.0), Vector2(t0) + Vector2(4.5, 12.0), Vector2(cima) + Vector2(0.5, 18.5), Vector2(cima) + Vector2(0.5, 12.5), Vector2(cima) + Vector2(0.5, 6.5), Vector2(cima) + Vector2(0.5, 1.5)]
+	for a in OS.get_cmdline_user_args():      # --punti=x,y;struttura;...: celle, o tipi di W3DBig (l'eroe si mette davanti)
+		if str(a).begins_with("--punti="):
+			spots = []
+			for q in str(a).substr(8).split(";"):
+				if q == "granaio":
+					spots.append(gm.barn_pos + Vector2(0.0, 7.0))
+					continue
+				if q.begins_with("seme"):      # seme1, seme1:dx:dy = i centri dei biomi
+					spots.append(Vector2(gm.SEEDS[int(q.substr(4, 1))]) + Vector2(float(q.get_slice(":", 1)) if ":" in q else 0.0, float(q.get_slice(":", 2)) if ":" in q else 5.0))
+					continue
+				if "," in q:
+					spots.append(Vector2(float(q.get_slice(",", 0)), float(q.get_slice(",", 1))))
+					continue
+				for big: Dictionary in gm.world_plan["large"]:
+					if big["kind"] == q:
+						spots.append(Vector2(big["pos"] as Vector2i) + Vector2(sin(float(big["yaw"])), cos(float(big["yaw"]))) * minf(float(big["r"]) * 0.45, 8.0))
+						break
 	var spot := torre_step / 2
 	if spot >= spots.size():
 		get_tree().quit()
@@ -8158,5 +8465,5 @@ func _torre_scatti() -> void:
 		torre_step += 1
 	elif now > torre_t:
 		get_viewport().get_texture().get_image().save_png("%storre_%d.png" % [dir, spot])
-		print("TORRESCATTI ", spot, " a ", spots[spot], " quota=", snappedf(elev_at(gm.player.position.x / 16.0, gm.player.position.y / 16.0), 0.01))
+		print("TORRESCATTI ", spot, " a ", spots[spot], " fps=", Engine.get_frames_per_second(), " ", " quota=", snappedf(elev_at(gm.player.position.x / 16.0, gm.player.position.y / 16.0), 0.01))
 		torre_step += 1

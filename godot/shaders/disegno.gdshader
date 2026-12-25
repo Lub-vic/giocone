@@ -7,8 +7,10 @@ shader_type spatial;
 // sono a colori pieni.
 render_mode cull_disabled, specular_disabled, diffuse_lambert;
 
+#include "res://shaders/cel_colossi.gdshaderinc"
 global uniform float disegno_stile;
 global uniform float cel_shading;           // 1 = cell shading (menu debug): tre toni netti, niente tratteggio
+global uniform float disegno_scena;             // 1 = cutscene in corso: le figure prendono luci, toni e grana del mondo
 global uniform float disegno_inquieto;      // 1 = figure inquietanti (menu debug): luce tagliata dal basso, ombre fredde
 global uniform float disegno_contorno;      // senza contorno il colore non esce dai bordi
 global uniform vec3 w3d_player;
@@ -41,6 +43,7 @@ uniform vec3 lamp_col[16];
 // chiaroscuro da cinema (solo nelle cutscene che lo accendono): luce dura da un lato e un filo colorato dall'altro
 uniform float trama = 0.0;                          // la Cosa: pelle dipinta a pixel (vene e chiazze, niente punti luminosi); 0 = niente
 uniform float trama_scala = 22.0;                    // celle per unita
+uniform float trama_viva = 0.0;                     // la Cosa rifinita (cosa_carne.gd): fibre, vene, pelo e osso secondo la materia nei vertici (CUSTOM0)
 uniform float dramma = 0.0;
 uniform vec3 chiave = vec3(1.0, 0.3, 0.3);             // verso la luce, nel mondo
 uniform vec3 filo = vec3(0.0);                         // colore del controluce
@@ -52,12 +55,22 @@ float h1(vec2 p) { return fract(sin(dot(p, vec2(127.1, 311.7))) * 43758.5453); }
 float vn(vec2 p) { vec2 i = floor(p); vec2 f = fract(p); f = f * f * (3.0 - 2.0 * f);
 	return mix(mix(h1(i), h1(i + vec2(1, 0)), f.x), mix(h1(i + vec2(0, 1)), h1(i + vec2(1, 1)), f.x), f.y); }
 
+// rumore morbido nello spazio della figura (niente celle)
+float h31(vec3 p) { p = fract(p * vec3(.1031, .1030, .0973)); p += dot(p, p.yzx + 33.33); return fract((p.x + p.y) * p.z); }
+float vn3(vec3 p) { vec3 i = floor(p); vec3 f = fract(p); f = f * f * (3.0 - 2.0 * f);
+	return mix(mix(mix(h31(i), h31(i + vec3(1, 0, 0)), f.x), mix(h31(i + vec3(0, 1, 0)), h31(i + vec3(1, 1, 0)), f.x), f.y),
+		mix(mix(h31(i + vec3(0, 0, 1)), h31(i + vec3(1, 0, 1)), f.x), mix(h31(i + vec3(0, 1, 1)), h31(i + vec3(1, 1, 1)), f.x), f.y), f.z); }
+
 varying vec3 wpos;
+varying vec3 opos;      // posto sul pezzo, fermo anche quando trema: ci sta attaccata la grana
 varying vec3 rpos;      // posizione a riposo (UV e UV2 della mesh): la trama resta ferma sulla pelle anche quando si muove
+varying vec4 fibra;     // CUSTOM0: xyz posto nella trama (gia stirato lungo fibre e pelo), w materia (1 carne, 2 pelle, 3 pelo, 4 osso)
 
 void vertex() {
 	rpos = vec3(UV, UV2.x);
+	fibra = dot(CUSTOM0.xyz, CUSTOM0.xyz) < 1e-8 ? vec4(0.0) : CUSTOM0;      // i tentacoli delle scene non ce l'hanno: trama vecchia
 	float fr = floor(TIME * fps);
+	opos = VERTEX;
 	VERTEX += (h3(VERTEX * 9.0 + fr * 3.1) - 0.5) * boil;
 	wpos = (MODEL_MATRIX * vec4(VERTEX, 1.0)).xyz;
 	float st = round(disegno_stile);
@@ -98,7 +111,12 @@ void fragment() {
 	vec3 cl = colori_vertici ? COLOR.rgb : col.rgb;
 	vec3 cs = colori_vertici ? COLOR.rgb * 0.45 : col_s.rgb;
 	vec3 glow = vec3(0.0);
-	if (colori_vertici && trama > 0.0 && !luce) {
+	bool celc = colori_vertici && cel_colossi > 0.5 && !luce;
+	if (celc) {
+		cl = cel_tinta(cl, 0.06);
+		cs = cl * 0.45;
+	}
+	if (colori_vertici && trama > 0.0 && !luce && !celc && !(trama_viva > 0.0 && abs(fibra.w) > 0.5)) {
 		vec3 q = floor(rpos * trama_scala) / trama_scala;      // celle quadrate: pennellate a pixel
 		float a = (vn(q.xy * 7.0) + vn(q.yz * 7.0 + 3.1) + vn(q.zx * 7.0 + 7.7)) / 3.0;
 		float b = (vn(q.xy * 2.6) + vn(q.yz * 2.6 + 1.7) + vn(q.zx * 2.6 + 4.3)) / 3.0;
@@ -106,6 +124,32 @@ void fragment() {
 		float carne = step(cl.b, cl.r * 1.15) * step(0.03, max(cl.r, cl.g));      // non gli occhi ne i denti chiari
 		cl *= 1.0 + (a - 0.5) * 0.5 * trama * carne;
 		cl = mix(cl, vec3(0.34, 0.03, 0.07), smoothstep(0.84, 0.93, vena) * 0.9 * trama * carne);
+		cs = cl * 0.45;
+	}
+	if (colori_vertici && trama_viva > 0.0 && fibra.w > 0.5 && !luce && !celc) {
+		// i segni seguono la forma: lungo il muscolo, lungo il pelo; lontano svaniscono, cosi non sfarfallano
+		vec3 pf = fibra.xyz;
+		float mat = floor(fibra.w + 0.5);
+		float vicino = trama_viva * (1.0 - smoothstep(0.35, 1.1, length(fwidth(rpos)) * 34.0));
+		float largo = vn3(rpos * 5.0) - 0.5;
+		if (mat == 1.0) {
+			float f1 = vn3(pf * 34.0);
+			float solco = smoothstep(0.38, 0.12, abs(vn3(pf * 15.0) - 0.5) * 4.0);
+			cl *= 1.0 + ((f1 - 0.5) * 0.7 - solco * 0.4) * vicino + largo * 0.35 * trama_viva;
+			cl = mix(cl, cl * vec3(1.7, 1.15, 1.05), smoothstep(0.7, 0.85, f1) * vicino * 0.6);
+		} else if (mat == 2.0) {
+			float ve = abs(vn3(rpos * 9.0 + vn3(rpos * 17.0) * 0.7) - 0.5);
+			cl *= 1.0 + (vn3(rpos * 42.0) - 0.5) * 0.3 * vicino + largo * 0.4 * trama_viva;
+			cl = mix(cl, cl * vec3(0.55, 0.38, 0.48), smoothstep(0.035, 0.005, ve) * 0.6 * vicino);
+		} else if (mat == 3.0) {
+			float f3 = vn3(pf * 48.0) * 0.6 + vn3(pf * 21.0) * 0.4;
+			cl *= 1.0 + (f3 - 0.5) * 1.5 * vicino;
+		} else {
+			float cr = abs(vn3(pf * 9.0 + 3.0) - 0.5);
+			cl *= 1.0 + (vn3(rpos * 26.0) - 0.5) * 0.35 * vicino - smoothstep(0.05, 0.01, cr) * 0.5 * vicino;
+			cl = mix(cl, cl * vec3(0.7, 0.42, 0.34), smoothstep(0.0, 0.3, largo) * 0.7 * trama_viva);
+		}
+		cl = max(cl, vec3(0.0));
 		cs = cl * 0.45;
 	}
 	vec3 base = mix(mix(cl, cs, disegno_contrasto), cl, lit);
@@ -127,10 +171,11 @@ void fragment() {
 		base = mix(ombra, cl * mix(vec3(0.92, 0.93, 0.9), vec3(1.12, 1.12, 1.08), mondo), tc);
 		if (dot(n, normalize(vec3(0.95, 0.25, -0.1))) > 0.72) base = mix(base, vec3(0.3, 0.46, 0.44), 0.6);
 	}
+	if (celc) base = cl;
 	if (colori_propri <= 0.0) base = mix(vec3(dot(base, vec3(0.3, 0.59, 0.11))), base, disegno_saturazione);
 	if (luce) {
 		base = col.rgb * 1.6;
-	} else if (st >= 1.0 && cel_shading < 0.5 && disegno_inquieto < 0.5) {
+	} else if (st >= 1.0 && !celc && cel_shading < 0.5 && disegno_inquieto < 0.5) {
 		float ang = 0.7 + h1(vec2(fr, 1.0)) * 0.6;
 		vec2 fc = FRAGCOORD.xy / k;
 		float s = (fc.x * cos(ang) + fc.y * sin(ang)) / 5.0 + vn(fc * 0.04 + fr) * 1.5;
@@ -141,7 +186,26 @@ void fragment() {
 		base *= 1.0 - grain + grain * 2.0 * vn(FRAGCOORD.xy * 0.7 / k);
 	}
 	ROUGHNESS = 1.0;
-	if (dramma > 0.0 && !luce) {
+	if (disegno_scena > 0.5 && !luce && !colori_vertici && (dramma > 0.0 || mondo < 0.5)) {
+		// nelle cutscene: stessa materia del mondo. Toni sporchi e poco saturi, macchie e grana dipinte, e le luci vere
+		// della scena (con le ombre e la nebbia) come sulle case. Il colore acceso per conto suo dava l'effetto plastica.
+		vec3 tinta = pow(max(cl, vec3(0.0)), vec3(1.45)) * 1.15;
+		tinta = mix(vec3(dot(tinta, vec3(0.3, 0.59, 0.11))), tinta, 0.62);
+		float grana = (vn3(opos * 9.0) - 0.5) * 0.45 + (vn3(opos * 27.0) - 0.5) * 0.3 + (h31(floor(opos * 60.0)) - 0.5) * 0.2;
+		tinta *= max(1.0 + grana, 0.0);
+		float c = dramma > 0.0 ? smoothstep(-0.2, 0.85, dot(wn, normalize(chiave))) * dramma : smoothstep(-0.3, 0.8, l) * 0.35;
+		ALBEDO = tinta * 0.38;
+		EMISSION = tinta * (vec3(0.03, 0.032, 0.045) + vec3(0.12, 0.11, 0.1) * c);
+		if (dramma > 0.0) {
+			EMISSION += filo * smoothstep(0.35, 0.75, dot(wn, normalize(vec3(-chiave.x, 0.25 * length(chiave), -chiave.z)))) * 0.05;
+		}
+		if (magia.w > 0.0) {
+			vec3 dm = magia.xyz - wpos;
+			float lm = max(length(dm), 0.01);
+			float am = magia.w * smoothstep(26.0, 1.5, lm);
+			EMISSION += tinta * magia_col * am * (max(dot(wn, dm / lm), 0.0) * 0.7 + 0.3) * 0.5;
+		}
+	} else if (dramma > 0.0 && !luce) {
 		vec3 k_dir = normalize(chiave);
 		float c = smoothstep(-0.45, 0.7, dot(wn, k_dir));
 		float contro = smoothstep(0.35, 0.75, dot(wn, normalize(vec3(-k_dir.x, 0.25, -k_dir.z))));
@@ -202,7 +266,9 @@ void fragment() {
 
 // le luci vere (il falo' e le fiamme piu' vicine), con lo stesso tetto del mondo
 void light() {
-	vec3 arriva = DIFFUSE_LIGHT + clamp(dot(NORMAL, LIGHT), 0.0, 1.0) * ATTENUATION * LIGHT_COLOR / PI;
+	float nl = clamp(dot(NORMAL, LIGHT), 0.0, 1.0);
+	if (colori_vertici && cel_colossi > 0.5) nl = cel_banda(dot(NORMAL, LIGHT));
+	vec3 arriva = DIFFUSE_LIGHT + nl * ATTENUATION * LIGHT_COLOR / PI;
 	if (lamp_cap > 0.0) {
 		float forte = max(arriva.r, max(arriva.g, arriva.b));
 		if (forte > lamp_cap) {

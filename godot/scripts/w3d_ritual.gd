@@ -682,7 +682,7 @@ func _build_hands(n: Node3D) -> void:
 	var dn := SideRigs.disegno_di(sk, "hero_x")
 	if dn == "":
 		dn = "eroe"
-	var src: Node3D = (load("res://scenes/personaggi/%s.tscn" % dn) as PackedScene).instantiate()
+	var src: Node3D = (load(Disegni.file(dn)) as PackedScene).instantiate()
 	for s0: float in [-1.0, 1.0]:
 		var side := Node3D.new()
 		n.add_child(side)

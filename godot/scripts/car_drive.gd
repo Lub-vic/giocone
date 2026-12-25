@@ -161,39 +161,6 @@ func _crash(fwd: Vector2) -> void:
 	main.snd("slam")
 
 
-## cio' che si distrugge smette subito di fermare l'auto (il blocco si ridisegna qualche istante dopo)
-func _break(t: Dictionary) -> void:
-	super(t)
-	if not sk.chunks.has(t["chunk"]):
-		return
-	var cols: Array = sk.chunks[t["chunk"]]["cols"]
-	if t.has("piece"):      # il pezzo sa quali sono i suoi ostacoli
-		for cl in t["cols"]:
-			for i in range(cols.size() - 1, -1, -1):
-				if is_same(cols[i], cl):
-					cols.remove_at(i)
-		return
-	if t.has("wall"):
-		return
-	var centre: Vector2 = t.get("hit", (t["p"] as Vector2) - sk.world_off)
-	var size := float(t["r"])
-	for i in range(cols.size() - 1, -1, -1):
-		var cl: Array = cols[i]
-		var gap := (cl[1] as Vector2).distance_to(centre)
-		var mine := false
-		if BUILDINGS.has(t["kind"]):
-			mine = gap < size * 0.8
-		else:      # solo l'ingombro piccolo dell'oggetto travolto: mai quello di una casa a ridosso
-			mine = gap < size * 0.8 and _extent(cl) <= size + 0.5
-		if mine:
-			cols.remove_at(i)
-
-
-## mezza dimensione piu' lunga di un ostacolo
-func _extent(cl: Array) -> float:
-	return float(cl[2]) if cl[0] == "c" else maxf((cl[2] as Vector2).x, (cl[2] as Vector2).y)
-
-
 # ------------------------------------------------------------------ vista e modello
 ## l'auto poggia sul terreno e si inclina con la pendenza, restando rigida
 func _animate_body(dt: float) -> void:

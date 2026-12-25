@@ -28,9 +28,11 @@ static func forse(m) -> void:
 	avvia(m)
 
 
-static func avvia(m) -> void:
+## `da`: da quale parte si comincia (0 il dente, 1 il tetto, 2 la rivelazione), per rivederle dal menu debug
+static func avvia(m, da := 0) -> void:
 	var s := RampinoStoria.new()
 	s.gm = m
+	s.parte = da - 1
 	s.layer = 80
 	corrente = s
 	m.add_child(s)

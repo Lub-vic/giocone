@@ -2,9 +2,11 @@ extends Node3D
 ## L'OSPITE DELLA VETTA (STORIA.md, omaggio a La Cosa): alla vetta innevata un uomo in cappotto di pelliccia e occhiali da neve
 ## spara a un husky che fugge; poi si volta verso Kilgore. Da li' si passa in PRIMA PERSONA e bisogna sparargli (tre colpi,
 ## la testa ne vale due). Se i colpi dell'uomo arrivano troppo vicini si ricomincia dalla mira, senza morire.
-## Ucciso l'uomo, il cane torna e si ferma accanto a Kilgore (diventera' l'alleato).
-## La regia della cutscene sta in scenes/cane/cutscene.tscn (AnimationPlayer "Regia", animazione "entrata"): si modifica in
-## Godot, F6 la fa vedere da sola. Qui ci sono l'aggancio al gioco e il minigioco di tiro.
+## Prima della mira il cane, scappato alle spalle di Kilgore, torna e si ferma accanto a lui, girato contro l'uomo: da li' in poi
+## lo si difende. Un grilletto (LT, tasto destro) mira e stringe l'inquadratura, l'altro (RT, tasto sinistro) spara; senza mirare
+## i colpi si allargano. Ucciso l'uomo il cane si volta verso Kilgore e diventa l'alleato.
+## La regia della cutscene sta in scenes/cane/cutscene.tscn (AnimationPlayer "Regia", animazioni "entrata" e "arriva"): si modifica
+## in Godot, F6 la fa vedere da sola. Qui ci sono l'aggancio al gioco e il minigioco di tiro.
 
 const SCENA := "res://scenes/cane/cutscene.tscn"
 const FLAG := "cane_vetta"            # "visto" a scena partita, "salvato" a uomo ucciso
@@ -15,6 +17,9 @@ const COLPI_PER_PERDERE := 6          # colpi vicini dell'uomo prima che il colp
 const CADENZA_UOMO := 2.4
 const CADENZA_ARMA := 0.45
 const SENSO := 0.0026
+const FOV_LIBERO := 78.0
+const FOV_MIRA := 40.0
+const ROSA := 0.06                    # quanto si allargano i colpi sparati senza mirare (radianti)
 
 var gm                                 # Main (nullo con F6)
 var fine := Callable()
@@ -33,6 +38,13 @@ var _pronta := false
 var _mirino: CanvasLayer
 var _rosso: ColorRect
 var _pistola: Node3D
+var _croce: Control
+var _aiuto: Label
+var mira := 0.0                        # 0 = braccio basso, 1 = mira piena
+var mira_forzata := false              # per la prova
+var _rt_prima := false
+var _ha_mirato := false
+var _ha_sparato := false
 var _caduto_t := 0.0
 var _mouse_prima := Input.MOUSE_MODE_VISIBLE
 var log_colpi: Array = []              # per la prova: [dove, vita rimasta]
@@ -111,8 +123,15 @@ func _ready() -> void:
 	if gm == null:
 		($Rig/Camera as Camera3D).make_current()
 		regia.play("entrata")
+		if regia.has_animation("arriva"):
+			regia.queue("arriva")
 		return
-	regia.animation_finished.connect(func(_n): _inizia_tiro())
+	process_priority = 1000      # dopo il motore del mondo, che riaccenderebbe eroe, paesani e nemici
+	regia.animation_finished.connect(func(n: StringName):
+		if n == &"entrata":
+			_cane_arriva()
+		else:
+			_inizia_tiro())
 	if has_node("Sole"):
 		($Sole as DirectionalLight3D).shadow_enabled = true
 	for nome: String in ["Cielo", "Suolo", "Sole"]:      # in gioco il cielo, il sole e il terreno sono quelli veri
@@ -154,6 +173,10 @@ func _process(dt: float) -> void:
 	if gm == null or is_queued_for_deletion():
 		return
 	var sk: W3DSkin = gm.skin
+	gm.hud.visible = false
+	sk._mp("hero_see", 0.0)
+	# in prima persona il corpo di Kilgore starebbe davanti all'obiettivo
+	_attori(false, fase == "scena" and ($Regia as AnimationPlayer).current_animation != "arriva")
 	sk.curve = 0.0
 	sk.fade_a = VISTA
 	gm.state = "fade"
@@ -165,19 +188,35 @@ func _process(dt: float) -> void:
 	match fase:
 		"scena":
 			if _t > 1.5 and (Input.is_action_just_pressed("ui_cancel") or Input.is_action_just_pressed("ui_accept")):
-				($Regia as AnimationPlayer).seek(($Regia as AnimationPlayer).current_animation_length - 0.05, true)
-				_inizia_tiro()
+				var regia: AnimationPlayer = $Regia
+				var era := regia.current_animation
+				regia.seek(regia.current_animation_length - 0.02, true)
+				if era == "entrata":
+					_t = 0.0
+					_cane_arriva()
+				else:
+					_inizia_tiro()
 		"tiro":
 			_tiro(dt)
 		"caduto":
 			_caduto_t += dt
-			if _caduto_t > 1.8:
+			if _caduto_t > 1.4:
 				_cane_torna()
 		"cane":
 			_caduto_t += dt
 			_guarda(dt)
-			if _caduto_t > 6.2:
+			if _caduto_t > 6.1:
 				_chiudi()
+
+
+## alla vetta ci sono solo loro tre: paesani, nemici e animali del mondo non si vedono finche' dura la scena
+func _attori(si: bool, eroe: bool) -> void:
+	var sk: W3DSkin = gm.skin
+	var io: int = gm.player.get_instance_id()
+	for id in sk.dyn:
+		var n: Variant = sk.dyn[id].get("node")
+		if is_instance_valid(n):
+			(n as Node3D).visible = eroe if id == io else si
 
 
 ## chiamata dalle tracce della regia
@@ -186,6 +225,21 @@ func suono(nome: String) -> void:
 		gm.snd(nome)
 	else:
 		load("res://scripts/suono_prova.gd").suona(self, nome, ($Regia as AnimationPlayer).current_animation_position)
+
+
+## un verso del cane: il suo suono se c'e', altrimenti quello di ripiego
+func verso(nome: String, ripiego: String) -> void:
+	if gm != null:
+		gm.snd2(nome, ripiego)
+
+
+## il cane torna da Kilgore PRIMA dello scontro (animazione "arriva" della regia)
+func _cane_arriva() -> void:
+	var regia: AnimationPlayer = $Regia
+	if regia.has_animation("arriva"):
+		regia.play("arriva")
+	else:
+		_inizia_tiro()
 
 
 # ------------------------------------------------------------------ la mira
@@ -212,6 +266,7 @@ func _costruisci_mirino() -> void:
 	_mirino.name = "Mirino"
 	add_child(_mirino)
 	var croce := Control.new()
+	_croce = croce
 	croce.set_anchors_and_offsets_preset(Control.PRESET_CENTER)
 	croce.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	_mirino.add_child(croce)
@@ -227,6 +282,20 @@ func _costruisci_mirino() -> void:
 	_rosso.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
 	_rosso.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	_mirino.add_child(_rosso)
+	# i comandi, finche' non si e' mirato e sparato
+	_aiuto = Label.new()
+	_aiuto.add_theme_font_override("font", Game.font())
+	_aiuto.add_theme_font_size_override("font_size", 16)
+	_aiuto.add_theme_color_override("font_color", Color(0.92, 0.9, 0.82))
+	_aiuto.add_theme_color_override("font_outline_color", Color(0, 0, 0, 0.8))
+	_aiuto.add_theme_constant_override("outline_size", 4)
+	_aiuto.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	_aiuto.anchor_left = 0.0
+	_aiuto.anchor_right = 1.0
+	_aiuto.anchor_top = 0.88
+	_aiuto.anchor_bottom = 0.95
+	_aiuto.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	_mirino.add_child(_aiuto)
 	# l'arma vera del giocatore in mano, in basso a destra
 	_pistola = Node3D.new()
 	_pistola.name = "ArmaInMano"
@@ -262,10 +331,63 @@ func _arma_vera(dove: Node3D) -> void:
 			copia.rotation.x = PI * 0.5    # lame e aste partono dalla mano verso il basso: si portano in avanti
 			copia.scale = Vector3.ONE * 0.45
 			copia.position = Vector3(0.0, -0.05, 0.1)
+			var punta := _verso_punta(copia)
+			if nome != "arco" and punta != Vector3.ZERO:      # la punta (o la pietra del bastone) va avanti e un po' in alto
+				copia.basis = Basis(Quaternion(punta, Vector3(-0.12, 0.38, -1.0).normalized())).scaled(Vector3.ONE * 0.62)
 		dove.add_child(copia)
 		for mi in copia.find_children("*", "GeometryInstance3D", true, false):
 			(mi as GeometryInstance3D).cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 	fig.queue_free()
+
+
+## dal manico (legno o cuoio) alla punta dell'arma (metallo o pietra), nello spazio del suo nodo
+func _verso_punta(arma: Node3D) -> Vector3:
+	var manico := Vector3.ZERO
+	var punta := Vector3.ZERO
+	var nm := 0
+	var np := 0
+	for mi: MeshInstance3D in arma.find_children("*", "MeshInstance3D", false, false):
+		var centro: Vector3 = (mi.transform * mi.get_aabb()).get_center()
+		var n := str(mi.name)
+		if n.begins_with("Legno") or n.begins_with("Cuoio"):
+			manico += centro
+			nm += 1
+		elif not n.begins_with("Oro"):
+			punta += centro
+			np += 1
+	if nm == 0 or np == 0:
+		return Vector3.ZERO
+	return (punta / np - manico / nm).normalized()
+
+
+## la scia del colpo: una riga di luce che dura un istante, dall'arma a dove e' arrivato
+func _scia(da: Vector3, a: Vector3) -> void:
+	var l := (a - da).length()
+	if l < 0.1:
+		return
+	var bx := BoxMesh.new()
+	bx.size = Vector3(0.025, 0.025, l)
+	var mt := StandardMaterial3D.new()
+	mt.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
+	mt.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
+	mt.albedo_color = Color(1.0, 0.86, 0.5, 0.9)
+	var mi := MeshInstance3D.new()
+	mi.mesh = bx
+	mi.material_override = mt
+	mi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	add_child(mi)
+	mi.look_at_from_position((da + a) * 0.5, a, Vector3.UP)
+	var luce := OmniLight3D.new()
+	luce.light_color = Color(1.0, 0.8, 0.5)
+	luce.light_energy = 3.0
+	luce.omni_range = 5.0
+	add_child(luce)
+	luce.global_position = da
+	var tw := create_tween()
+	tw.tween_property(mt, "albedo_color:a", 0.0, 0.14)
+	tw.parallel().tween_property(luce, "light_energy", 0.0, 0.1)
+	tw.tween_callback(mi.queue_free)
+	tw.tween_callback(luce.queue_free)
 
 
 func _input(ev: InputEvent) -> void:
@@ -273,8 +395,9 @@ func _input(ev: InputEvent) -> void:
 		return
 	if ev is InputEventMouseMotion and Input.mouse_mode == Input.MOUSE_MODE_CAPTURED:
 		var mm := ev as InputEventMouseMotion
-		yaw -= mm.relative.x * SENSO
-		pitch = clampf(pitch - mm.relative.y * SENSO, -1.2, 1.2)
+		var fine_mira := lerpf(1.0, FOV_MIRA / FOV_LIBERO, mira)      # mirando la mano e' piu' ferma
+		yaw -= mm.relative.x * SENSO * fine_mira
+		pitch = clampf(pitch - mm.relative.y * SENSO * fine_mira, -1.2, 1.2)
 	elif fase == "tiro" and ev is InputEventMouseButton and ev.pressed and ev.button_index == MOUSE_BUTTON_LEFT:
 		spara()
 
@@ -282,17 +405,30 @@ func _input(ev: InputEvent) -> void:
 func _tiro(dt: float) -> void:
 	var cam: Camera3D = $Rig/Camera
 	var aim := Input.get_vector("aim_left", "aim_right", "aim_up", "aim_down")
+	mira = move_toward(mira, 1.0 if _vuole_mirare() else 0.0, dt * 4.5)
+	var m := smoothstep(0.0, 1.0, mira)
 	if aim.length() > 0.25:
-		yaw -= aim.x * 2.4 * dt
-		pitch = clampf(pitch - aim.y * 1.8 * dt, -1.2, 1.2)
+		var piano := lerpf(1.0, 0.4, m)
+		yaw -= aim.x * 2.4 * piano * dt
+		pitch = clampf(pitch - aim.y * 1.8 * piano * dt, -1.2, 1.2)
 	cam.position = Vector3(0, 1.7, 0)
 	cam.rotation = Vector3(pitch, yaw, 0)
-	cam.fov = 78.0
+	cam.fov = lerpf(FOV_LIBERO, FOV_MIRA, m)
+	_croce.modulate.a = lerpf(0.35, 1.0, m)
+	_croce.scale = Vector2.ONE * lerpf(2.6, 1.0, m)
+	_ha_mirato = _ha_mirato or mira > 0.9
+	_aiuto.text = "LT  MIRA     RT  SPARA" if gm.use_pad else "TASTO DESTRO  MIRA     TASTO SINISTRO  SPARA"
+	if _ha_mirato and _ha_sparato:
+		_aiuto.modulate.a = maxf(0.0, _aiuto.modulate.a - dt * 0.8)
 	_arma_t = maxf(0.0, _arma_t - dt)
-	_pistola.position = Vector3(0.2, -0.17 + _arma_t * 0.04, -0.5 + _arma_t * 0.14)
+	_pistola.position = Vector3(0.2, -0.17 + _arma_t * 0.04, -0.5 + _arma_t * 0.14).lerp(Vector3(0.12, -0.17 + _arma_t * 0.03, -0.9 + _arma_t * 0.12), m)
 	_pistola.rotation.x = 0.05 + _arma_t * 0.5
-	if Input.is_action_just_pressed("attack"):
+	var rt := false
+	for pad in Input.get_connected_joypads():
+		rt = rt or Input.get_joy_axis(pad, JOY_AXIS_TRIGGER_RIGHT) > 0.5
+	if Input.is_action_just_pressed("attack") or (rt and not _rt_prima):
 		spara()
+	_rt_prima = rt
 	_rosso.color.a = maxf(0.0, _rosso.color.a - dt * 1.4)
 	# l'uomo si sposta di lato e ti punta; ogni tanto spara, e il colpo arriva vicino
 	var uomo: Node3D = $Uomo
@@ -304,12 +440,34 @@ func _tiro(dt: float) -> void:
 		_uomo_spara()
 
 
+## il grilletto sinistro, il tasto destro del mouse o il tasto della parata
+func _vuole_mirare() -> bool:
+	if mira_forzata or Input.is_action_pressed("parry") or Input.is_mouse_button_pressed(MOUSE_BUTTON_RIGHT):
+		return true
+	for pad in Input.get_connected_joypads():
+		if Input.get_joy_axis(pad, JOY_AXIS_TRIGGER_LEFT) > 0.4:
+			return true
+	return false
+
+
 func _verso_locale(da: Vector3, a: Vector3) -> float:
 	return atan2(a.x - da.x, a.z - da.z)
 
 
+## a ogni sparo il cane si schiaccia a terra e gira il muso, poi torna a ringhiare contro l'uomo
+func _cane_sussulta() -> void:
+	var mosse := $Husky/Fig/Mosse as AnimationPlayer
+	if fase != "tiro" or not mosse.has_animation(&"sussulto"):
+		return
+	mosse.play(&"sussulto", 0.05)
+	mosse.seek(0.0)
+	mosse.clear_queue()
+	mosse.queue(&"ringhio")
+
+
 func _uomo_spara() -> void:
 	colpi_subiti += 1
+	_cane_sussulta()
 	var lampo: OmniLight3D = $Uomo/Lampo
 	lampo.light_energy = 7.0
 	get_tree().create_timer(0.09).timeout.connect(func():
@@ -340,13 +498,16 @@ func spara() -> bool:
 	if fase != "tiro" or _arma_t > 0.0:
 		return false
 	_arma_t = CADENZA_ARMA
+	_ha_sparato = true
+	_cane_sussulta()
 	if gm != null and gm.player != null:
 		_arma_t = clampf(float(Rpg.FAM[str(gm.player.weapon()["f"])]["lcd"]) * 1.4, 0.3, 0.9)
 	gm.snd("shot")
 	gm.shake(1.2)
-	var cam: Camera3D = $Rig/Camera
+	var largo := ROSA * (1.0 - smoothstep(0.0, 1.0, mira))
+	var storto := Vector3(randf_range(-largo, largo), randf_range(-largo, largo), 0.0)
 	var origine := global_transform * Vector3(0, 1.7, 0)
-	var dir: Vector3 = global_basis * (Basis.from_euler(Vector3(pitch, yaw, 0)) * Vector3(0, 0, -1))
+	var dir: Vector3 = global_basis * (Basis.from_euler(Vector3(pitch, yaw, 0) + storto) * Vector3(0, 0, -1))
 	var uomo: Node3D = $Uomo
 	var piedi := uomo.global_position
 	var dove := ""
@@ -355,6 +516,8 @@ func spara() -> bool:
 		dove = "testa"
 	elif _dist_raggio(origine, dir, piedi + Vector3(0, 0.15, 0), piedi + Vector3(0, 1.4, 0)) < 0.46:
 		dove = "corpo"
+	var arriva := origine + dir * (origine.distance_to(piedi) if dove != "" else 45.0)
+	_scia(($Rig/Camera as Camera3D).global_transform * Vector3(0.16, -0.12, -1.1), arriva)
 	if dove == "":
 		log_colpi.append(["fuori", vita])
 		return false
@@ -402,41 +565,42 @@ func cam_libera() -> void:
 	cam.rotation = Vector3(pitch, yaw, 0)
 
 
-# ------------------------------------------------------------------ il cane torna
+# ------------------------------------------------------------------ il cane si volta
+## e' gia' accanto a Kilgore: caduto l'uomo smette di puntarlo, si gira e gli viene vicino
 func _cane_torna() -> void:
 	fase = "cane"
 	_caduto_t = 0.0
 	var cane: Node3D = $Husky
-	var regia: AnimationPlayer = $Regia
-	regia.stop(true)      # senza riavvolgerla: il primo fotogramma e' nero
-	var da := Vector3(-0.8, 0, -9)
-	var a := Vector3(-1.1, 0, -2.4)
-	cane.position = da
-	cane.rotation = Vector3(0, _verso_locale(da, a), 0)
+	($Regia as AnimationPlayer).stop(true)      # senza riavvolgerla: il primo fotogramma e' nero
+	var da := cane.position
+	var a := Vector3(-0.95, 0, -1.75)
 	cane.visible = true
-	($Husky/Fig/Mosse as AnimationPlayer).play(&"cammina")
+	var mosse := $Husky/Fig/Mosse as AnimationPlayer
+	mosse.clear_queue()
+	mosse.play(&"cammina", 0.15)
 	var tw := create_tween()
-	tw.tween_property(cane, "position", a, 2.6).set_trans(Tween.TRANS_SINE).set_ease(Tween.EASE_OUT)
-	tw.tween_callback(func():
-		($Husky/Fig/Mosse as AnimationPlayer).play(&"fermo")
-		cane.rotation.y = _verso_locale(a, Vector3(0, 0, 0)))
+	tw.tween_property(cane, "rotation:y", cane.rotation.y - angle_difference(_verso_locale(a, Vector3.ZERO), cane.rotation.y), 1.5).set_trans(Tween.TRANS_SINE)
+	tw.parallel().tween_property(cane, "position", da.lerp(a, 0.5) + Vector3(-0.35, 0, -0.25), 0.8).set_trans(Tween.TRANS_SINE)
+	tw.parallel().tween_property(cane, "position", a, 0.9).set_delay(0.8).set_trans(Tween.TRANS_SINE)
+	tw.tween_callback(func(): mosse.play(&"guarda", 0.2))
 
 
-## durante il ritorno del cane si puo' guardare intorno; la camera lo cerca da sola solo quando e' vicino
+## si puo' ancora guardare intorno, ma la camera cerca da sola il cane
 func _guarda(dt: float) -> void:
 	var cam: Camera3D = $Rig/Camera
 	var aim := Input.get_vector("aim_left", "aim_right", "aim_up", "aim_down")
 	if aim.length() > 0.25:
 		yaw -= aim.x * 2.4 * dt
 		pitch = clampf(pitch - aim.y * 1.8 * dt, -1.2, 1.2)
-	if _caduto_t > 2.8:
+	cam.fov = lerpf(cam.fov, 62.0, minf(1.0, dt * 2.0))
+	if _caduto_t > 0.5:
 		var cane: Vector3 = ($Husky as Node3D).position + Vector3(0, 0.45, 0)
 		var d := cane - Vector3(0, 1.7, 0)
 		yaw = lerp_angle(yaw, atan2(-d.x, -d.z), minf(1.0, dt * 1.4))
 		pitch = lerpf(pitch, atan2(d.y, Vector2(d.x, d.z).length()), minf(1.0, dt * 1.4))
 	cam.rotation = Vector3(pitch, yaw, 0)
-	if _caduto_t > 5.2:
-		($Schermo/NeroSchermo as Control).modulate.a = clampf((_caduto_t - 5.2) / 1.0, 0.0, 1.0)
+	if _caduto_t > 5.0:
+		($Schermo/NeroSchermo as Control).modulate.a = clampf((_caduto_t - 5.0) / 1.0, 0.0, 1.0)
 
 
 func _chiudi() -> void:
@@ -451,6 +615,8 @@ func _chiudi() -> void:
 		var dove := ($Husky as Node3D).global_position
 		CaneAlleato.dopo_la_scena(gm, Vector2(dove.x, dove.z) * 16.0)      # da qui segue Kilgore (cane_alleato.gd)
 	sk.curve = _prima["curve"]
+	sk._mp("hero_see", 1.0)
+	_attori(true, true)
 	gm.day_t = _prima["ora"]
 	gm.set_weather(_prima["meteo"])
 	gm.weather_t = _prima["meteo_t"]
@@ -562,8 +728,8 @@ func _ombre_ripristina() -> void:
 	_ombre_prima.clear()
 
 
-## il cane lascia nella neve piccoli avvallamenti, a coppie sui due lati: ovali morbidi, piu scuri dal lato in ombra e con un
-## bordo appena piu chiaro dal lato della luce (decalcomanie sul suolo, nessuna forma di zampa)
+## il cane lascia nella neve piccoli avvallamenti, a coppie sui due lati: ovali morbidi, solo piu scuri della neve, di
+## piu dal lato in ombra (decalcomanie sul suolo, nessuna forma di zampa)
 var _orma_tex: ImageTexture
 
 
@@ -579,13 +745,8 @@ func _orma_texture() -> ImageTexture:
 			var r := sqrt(u * u + v * v * 0.75)
 			var fondo := smoothstep(1.0, 0.25, r)      # la conca
 			var ombra := clampf(0.5 + 0.5 * (-u * 0.7 - v * 0.7) / maxf(r, 0.2), 0.0, 1.0)      # luce da un lato: l'altro e' in ombra
-			var bordo := smoothstep(0.55, 0.8, r) * smoothstep(1.0, 0.8, r)
 			var scuro := fondo * (0.35 + 0.45 * ombra)
-			var chiaro := bordo * (1.0 - ombra) * 0.5
-			var c := Color(0.42, 0.47, 0.6, scuro * 0.85)
-			if chiaro > scuro:
-				c = Color(0.97, 0.98, 1.0, chiaro * 0.5)
-			img.set_pixel(x, y, c)
+			img.set_pixel(x, y, Color(0.2, 0.23, 0.32, scuro * 0.8))
 	_orma_tex = ImageTexture.create_from_image(img)
 	return _orma_tex
 
@@ -608,11 +769,11 @@ func _orme(_dt: float) -> void:
 		_orme_nodo.name = "Orme"
 		add_child(_orme_nodo)
 	var dir := d.normalized()
-	var lat := Vector3(-dir.z, 0, dir.x) * 0.16 * _orma_lato
+	var lat := Vector3(-dir.z, 0, dir.x) * 0.09 * _orma_lato
 	var qui := p + lat
 	var dc := Decal.new()
 	dc.texture_albedo = _orma_texture()
-	dc.size = Vector3(0.3, 0.6, 0.42)
+	dc.size = Vector3(0.2, 0.6, 0.27)
 	dc.upper_fade = 0.2
 	dc.lower_fade = 0.2
 	_orme_nodo.add_child(dc)

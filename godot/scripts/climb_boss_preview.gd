@@ -43,6 +43,55 @@ static func _pose(m, tower: ClimbTower, tag: String, from: String, state: String
 	await _until(m, tower, tag, state, upto)
 
 
+## Ripresa del duello col cell shading (prova): fotogrammi in user://gigo_film, con --fixed-fps 30. --senzacel = com'e' nel gioco
+static func _film(m, tower: ClimbTower) -> void:
+	DirAccess.make_dir_recursive_absolute(ProjectSettings.globalize_path("user://gigo_film"))
+	var b: ClimbBoss = tower.rules.boss
+	b.start()
+	tower.rules.h["state"] = "walk"
+	await ClimbTest.frames(m, 2)
+	if not OS.get_cmdline_user_args().has("--senzacel"):
+		CelColossi.metti(m, true)
+	await ClimbTest.frames(m, 4)
+	var n := [0]
+	# [stato di partenza ("" = si prosegue), fino a questo stato, secondi in quello stato, dove sta Kilgore]
+	for s: Array in [["", "idle", 1.0, Vector2.ZERO], ["slam_tel", "idle", 0.7, Vector2(34, 30)], ["sweep_tel", "idle", 0.6, Vector2(10, 40)],
+			["toll_tel", "open", 1.8, Vector2(-20, 44)], ["fury", "idle", 0.5, Vector2(0, 40)], ["open", "open", 1.4, Vector2(18, 40)], ["fine", "dead", 1.6, Vector2(18, 40)]]:
+		if s[0] == "fine":
+			for i in ClimbBoss.INS_N:
+				b.shackles[i] = 0.0
+			b.shackles[3] = 1.0
+			b.hp = 1.0
+			b._hit(b.shackle_pos(3))
+		elif s[0] != "":
+			b.chain = 1 if s[0] == "slam_tel" else 0
+			b.tel_time = ClimbBoss.SWEEP_TEL
+			b.side = 3 if s[0] == "open" else 1
+			b.band_x = s[3].x
+			b.p["x"] = s[3].x
+			b.p["z"] = s[3].y
+			b.target = s[3]
+			b.waves.clear()
+			b._go(s[0])
+		print("GIGO FILM ", n[0], " ", s[0])
+		var ultimo := ""
+		for k in 420:
+			b.cool = 999.0
+			tower.rules.h["inv"] = 0.9
+			tower.main.player.hp = tower.main.player.max_hp
+			m.hud.visible = false
+			await m.get_tree().process_frame
+			await RenderingServer.frame_post_draw
+			m.get_viewport().get_texture().get_image().save_jpg("user://gigo_film/f_%04d.jpg" % n[0], 0.92)
+			n[0] += 1
+			if b.state != ultimo:
+				ultimo = b.state
+				print("   ", n[0], " ", ultimo)
+			if b.state == s[1] and b.state_t >= s[2]:
+				break
+	m.get_tree().quit()
+
+
 static func run(m) -> void:
 	m.auto_doors = false
 	await ClimbTest.frames(m, 20)
@@ -85,6 +134,9 @@ static func run(m) -> void:
 			await ClimbTest.shot(m, "intro_%d" % n)
 			print("CAMPANARO SHOT intro_%d" % n)
 		m.get_tree().quit()
+		return
+	if OS.get_cmdline_user_args().has("--gigofilm"):
+		await _film(m, tower)
 		return
 	b.start()
 	tower.rules.h["state"] = "walk"

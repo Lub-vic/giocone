@@ -207,7 +207,7 @@ func camera(sk: W3DSkin, dt: float) -> void:
 	cam.near = 0.3
 	cam.far = 160.0
 	var eye := cam_at + side * CAM_DIST
-	var jitter := Vector3(randf_range(-jolt, jolt), randf_range(-jolt, jolt), 0.0)
+	var jitter := Vector3(randf_range(-jolt, jolt), randf_range(-jolt, jolt) + (play.botto if play != null else 0.0), 0.0)
 	var base := maxf(cam_y + CAM_HIGH + lift * 0.6, sk.elev_at(eye.x, eye.y) + 1.5)
 	var need := maxf(0.0, _see_over(sk, eye) - base)
 	# sale in fretta quando serve, ridiscende con calma

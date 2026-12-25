@@ -13,6 +13,7 @@ var col := Color(1.0, 0.3, 0.2)
 var slow := 0.0
 var forma := 0          # 0 pentacolo; 1 disco rosso; 2 scia rossa fino a "punta" (gli avvisi della Cosa)
 var punta := Vector2.ZERO
+var nascosto := false   # non si disegna: l avviso lo da la mossa stessa (prima e seconda fase della Cosa)
 var t := 0.0
 var tick_t := 0.0
 var fired := false

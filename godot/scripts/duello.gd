@@ -377,6 +377,8 @@ func _new_round(walked_in := false) -> void:
 	state = "intro"
 	t = 0.0
 	freeze = 0.0
+	Coinop.via(play.main)
+	Coinop.dice(play.main, "ROUND %d" % clampi(round_n, 1, 3), {"dur": 0.9 if round_n == 1 else 0.7, "dopo": 0.35 if round_n == 1 else 0.05, "snd": ["conto_1", "conto_2", "conto_3"][clampi(round_n, 1, 3) - 1]})
 	view.ice = 0.0
 	view.charged = 0.0
 	if round_n >= 3:
@@ -516,6 +518,13 @@ func _knock_out(who: Fighter) -> void:
 	other.wins += 1
 	state = "ko"
 	t = 0.0
+	Coinop.via(play.main)
+	Coinop.dice(play.main, "K.O.", {"dur": 1.0, "dopo": 0.15, "wide": 0.2, "pal": Coinop.ROSSO})
+	if other == hero and hero.hp >= hero.max_hp:
+		Coinop.dice(play.main, "PERFECT", {"dur": 0.9})
+	if rival.wins >= 2:      # sfida persa: il conto del gettone, poi si ricomincia da capo
+		for i in 3:
+			Coinop.dice(play.main, "CONTINUE? %d" % (3 - i), {"dur": 0.8, "pal": Coinop.GELO, "snd": "page"})
 	freeze = 0.4
 	view.shadow = 0.4
 	play.shake = 1.1
@@ -1154,6 +1163,7 @@ func step(dt: float, inp: Dictionary) -> void:
 	var p: Player = play.main.player
 	if state == "intro" and t >= (1.4 if round_n == 1 else 0.8):
 		state = "fight"
+		Coinop.dice(play.main, "FIGHT!", {"dur": 0.6, "pal": Coinop.ROSSO, "snd": "conto_fight"})
 	if state == "fight":
 		p.mana = minf(p.max_mana, p.mana + p.max_mana * 0.05 * dt)
 		_drive_hero(dt, inp)
@@ -1167,7 +1177,7 @@ func step(dt: float, inp: Dictionary) -> void:
 		hero.x = clampf(hero.x - s, center - HALF, center + HALF)
 		rival.x = clampf(rival.x + s, center - HALF, center + HALF)
 	_step_dangers(dt)
-	if state == "ko" and t > 2.4:
+	if state == "ko" and t > (4.0 if rival.wins >= 2 else 2.4):
 		if hero.wins >= 2:
 			state = "finale"
 			t = 0.0

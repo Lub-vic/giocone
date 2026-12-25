@@ -1,7 +1,7 @@
 extends Node3D
 ## La trasformazione del Casellante con la regia: scenes/casellante/cutscene.tscn (F6).
 ## La camera sta tutta nella timeline "Regia" (animazione "trasforma"): si ritocca nell'editor.
-## Qui la si fa solo avanzare a passo uno. Spazio = da capo. Con -- --foglio salva user://casellante_regia.png.
+## E la morte (animazione "morte"): tasto M, o -- --morte. Qui la si fa solo avanzare a passo uno. Spazio = da capo. Con -- --foglio salva user://casellante_regia.png.
 
 const PASSO := 12.0
 const ISTANTI := [1.9, 2.4, 2.9, 3.35, 5.0, 6.2, 8.3, 8.8, 9.5, 10.2, 11.5, 13.6]
@@ -9,9 +9,12 @@ const ISTANTI := [1.9, 2.4, 2.9, 3.35, 5.0, 6.2, 8.3, 8.8, 9.5, 10.2, 11.5, 13.6
 @onready var regia: AnimationPlayer = $Regia
 @onready var mosse: AnimationPlayer = $Casellante/Mosse
 var t := 0.0
+var scena := "trasforma"
 
 
 func _ready() -> void:
+	if OS.get_cmdline_user_args().has("--morte"):
+		scena = "morte"
 	if OS.get_cmdline_user_args().has("--foglio"):
 		set_process(false)
 		_foglio()
@@ -20,17 +23,17 @@ func _ready() -> void:
 
 
 func _mostra(a: float) -> void:
-	regia.play("trasforma")
+	regia.play(scena)
 	regia.seek(a, true)
 	regia.pause()
-	mosse.play("trasforma")
+	mosse.play(scena)
 	mosse.seek(a, true)
 	mosse.pause()
 
 
 func _process(dt: float) -> void:
 	t += dt
-	var lung := regia.get_animation("trasforma").length
+	var lung := regia.get_animation(scena).length
 	if t > lung + 1.5:
 		t = 0.0
 	_mostra(floorf(minf(t, lung) * PASSO) / PASSO)
@@ -38,6 +41,9 @@ func _process(dt: float) -> void:
 
 func _unhandled_key_input(ev: InputEvent) -> void:
 	if ev.pressed and (ev as InputEventKey).keycode == KEY_SPACE:
+		t = 0.0
+	if ev.pressed and (ev as InputEventKey).keycode == KEY_M:
+		scena = "trasforma" if scena == "morte" else "morte"
 		t = 0.0
 
 

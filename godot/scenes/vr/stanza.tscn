@@ -1,0 +1,1335 @@
+[gd_scene format=4]
+
+[ext_resource type="Script" path="res://scripts/vr_stanza.gd" id="1_uw7ks"]
+[ext_resource type="Shader" path="res://shaders/vr_stanza.gdshader" id="2_1x0d6"]
+[ext_resource type="ArrayMesh" path="res://scenes/vr/mesh/muri_pavimento_cerato.res" id="3_32230"]
+[ext_resource type="ArrayMesh" path="res://scenes/vr/mesh/muri_pareti_pietra.res" id="4_mkrgw"]
+[ext_resource type="ArrayMesh" path="res://scenes/vr/mesh/muri_pareti_liscio.res" id="5_wv6bf"]
+[ext_resource type="ArrayMesh" path="res://scenes/vr/mesh/muri_boiseriefondosinistra_cerato.res" id="6_rktey"]
+[ext_resource type="ArrayMesh" path="res://scenes/vr/mesh/muri_boiseriefondodestra_cerato.res" id="7_0g5yy"]
+[ext_resource type="ArrayMesh" path="res://scenes/vr/mesh/muri_boiseriesinistra_cerato.res" id="8_otheg"]
+[ext_resource type="ArrayMesh" path="res://scenes/vr/mesh/muri_boiseriedestra1_cerato.res" id="9_13j4a"]
+[ext_resource type="ArrayMesh" path="res://scenes/vr/mesh/muri_boiseriedestra2_cerato.res" id="10_kwxp0"]
+[ext_resource type="ArrayMesh" path="res://scenes/vr/mesh/muri_boiseriedietro1_cerato.res" id="11_phlj0"]
+[ext_resource type="ArrayMesh" path="res://scenes/vr/mesh/muri_boiseriedietro2_cerato.res" id="12_6b8bp"]
+[ext_resource type="ArrayMesh" path="res://scenes/vr/mesh/muri_porta_legno.res" id="13_udxwa"]
+[ext_resource type="ArrayMesh" path="res://scenes/vr/mesh/muri_porta_metallo.res" id="14_8a46d"]
+[ext_resource type="ArrayMesh" path="res://scenes/vr/mesh/muri_porta_pietra.res" id="15_jjmvj"]
+[ext_resource type="ArrayMesh" path="res://scenes/vr/mesh/nicchia_pietre_pietra.res" id="16_o84cn"]
+[ext_resource type="ArrayMesh" path="res://scenes/vr/mesh/nicchia_piombi_metallo.res" id="17_kmw7m"]
+[ext_resource type="ArrayMesh" path="res://scenes/vr/mesh/nicchia_notte_luce.res" id="18_ywq4r"]
+[ext_resource type="ArrayMesh" path="res://scenes/vr/mesh/nicchia_tendasinistra_stoffa.res" id="19_t50q7"]
+[ext_resource type="ArrayMesh" path="res://scenes/vr/mesh/nicchia_tendasinistra_metallo.res" id="20_r300a"]
+[ext_resource type="ArrayMesh" path="res://scenes/vr/mesh/nicchia_tendadestra_stoffa.res" id="21_vgp6v"]
+[ext_resource type="ArrayMesh" path="res://scenes/vr/mesh/nicchia_tendadestra_metallo.res" id="22_m5kxc"]
+[ext_resource type="ArrayMesh" path="res://scenes/vr/mesh/nicchia_bastone_metallo.res" id="23_ew40f"]
+[ext_resource type="Shader" path="res://shaders/vr_alone.gdshader" id="24_o3xt1"]
+[ext_resource type="ArrayMesh" path="res://scenes/vr/mesh/nicchia_davanzale_metallo.res" id="25_w3ngm"]
+[ext_resource type="ArrayMesh" path="res://scenes/vr/mesh/nicchia_davanzale_liscio.res" id="26_sqdmd"]
+[ext_resource type="Shader" path="res://shaders/vr_fiamma.gdshader" id="27_drg0f"]
+[ext_resource type="ArrayMesh" path="res://scenes/vr/mesh/nicchia_davanzale_fiamma.res" id="28_mnjqv"]
+[ext_resource type="ArrayMesh" path="res://scenes/vr/mesh/soffitto_legno.res" id="29_ircbl"]
+[ext_resource type="ArrayMesh" path="res://scenes/vr/mesh/soffitto_pietra.res" id="30_i34ko"]
+[ext_resource type="ArrayMesh" path="res://scenes/vr/mesh/lampadario_metallo.res" id="31_j7yvb"]
+[ext_resource type="ArrayMesh" path="res://scenes/vr/mesh/lampadario_liscio.res" id="32_7rp2o"]
+[ext_resource type="ArrayMesh" path="res://scenes/vr/mesh/lampadario_fiamma.res" id="33_nnj0w"]
+[ext_resource type="ArrayMesh" path="res://scenes/vr/mesh/tavolo_cerato.res" id="34_loq2p"]
+[ext_resource type="ArrayMesh" path="res://scenes/vr/mesh/tavolo_metallo.res" id="35_refq5"]
+[ext_resource type="ArrayMesh" path="res://scenes/vr/mesh/tavolo_coperchio_cerato.res" id="36_13rlr"]
+[ext_resource type="ArrayMesh" path="res://scenes/vr/mesh/tavolo_coperchio_metallo.res" id="37_81bxy"]
+[ext_resource type="ArrayMesh" path="res://scenes/vr/mesh/tavolo_sulbordo_metallo.res" id="38_mqm6b"]
+[ext_resource type="ArrayMesh" path="res://scenes/vr/mesh/tavolo_sulbordo_liscio.res" id="39_rowgt"]
+[ext_resource type="ArrayMesh" path="res://scenes/vr/mesh/tavolo_sulbordo_fiamma.res" id="40_iw5ya"]
+[ext_resource type="ArrayMesh" path="res://scenes/vr/mesh/tavolo_sulbordo_cerato.res" id="41_ppitp"]
+[ext_resource type="ArrayMesh" path="res://scenes/vr/mesh/tavolo_sulbordo_vetro.res" id="42_23xfb"]
+[ext_resource type="ArrayMesh" path="res://scenes/vr/mesh/arredi_tappeto_stoffa.res" id="43_1hnvj"]
+[ext_resource type="ArrayMesh" path="res://scenes/vr/mesh/arredi_sediasinistra_cerato.res" id="44_kp7rk"]
+[ext_resource type="ArrayMesh" path="res://scenes/vr/mesh/arredi_sediasinistra_stoffa.res" id="45_0dspf"]
+[ext_resource type="ArrayMesh" path="res://scenes/vr/mesh/arredi_sediasinistra_metallo.res" id="46_eyk7s"]
+[ext_resource type="ArrayMesh" path="res://scenes/vr/mesh/arredi_sediadestra_cerato.res" id="47_c36dy"]
+[ext_resource type="ArrayMesh" path="res://scenes/vr/mesh/arredi_sediadestra_stoffa.res" id="48_elwdm"]
+[ext_resource type="ArrayMesh" path="res://scenes/vr/mesh/arredi_sediadestra_metallo.res" id="49_660km"]
+[ext_resource type="ArrayMesh" path="res://scenes/vr/mesh/arredi_libreria_cerato.res" id="50_fvt7f"]
+[ext_resource type="ArrayMesh" path="res://scenes/vr/mesh/arredi_libreria_liscio.res" id="51_qyllm"]
+[ext_resource type="ArrayMesh" path="res://scenes/vr/mesh/arredi_libreria_metallo.res" id="52_j553i"]
+[ext_resource type="ArrayMesh" path="res://scenes/vr/mesh/arredi_vetrina_cerato.res" id="53_40bln"]
+[ext_resource type="ArrayMesh" path="res://scenes/vr/mesh/arredi_vetrina_liscio.res" id="54_kxrx2"]
+[ext_resource type="ArrayMesh" path="res://scenes/vr/mesh/arredi_vetrina_vetro.res" id="55_2s0an"]
+[ext_resource type="ArrayMesh" path="res://scenes/vr/mesh/arredi_vetrina_legno.res" id="56_b04s3"]
+[ext_resource type="ArrayMesh" path="res://scenes/vr/mesh/arredi_vetrina_metallo.res" id="57_22tue"]
+[ext_resource type="ArrayMesh" path="res://scenes/vr/mesh/arredi_vetrina_fiamma.res" id="58_qcw7c"]
+[ext_resource type="ArrayMesh" path="res://scenes/vr/mesh/arredi_pendola_cerato.res" id="59_0c02n"]
+[ext_resource type="ArrayMesh" path="res://scenes/vr/mesh/arredi_pendola_liscio.res" id="60_3jaxy"]
+[ext_resource type="ArrayMesh" path="res://scenes/vr/mesh/arredi_pendola_metallo.res" id="61_2itvn"]
+[ext_resource type="ArrayMesh" path="res://scenes/vr/mesh/arredi_pendola_pendolo_metallo.res" id="62_s7taa"]
+[ext_resource type="ArrayMesh" path="res://scenes/vr/mesh/arredi_camino_pietra.res" id="63_opyjl"]
+[ext_resource type="ArrayMesh" path="res://scenes/vr/mesh/arredi_camino_liscio.res" id="64_5ely8"]
+[ext_resource type="ArrayMesh" path="res://scenes/vr/mesh/arredi_camino_metallo.res" id="65_j5vlu"]
+[ext_resource type="ArrayMesh" path="res://scenes/vr/mesh/arredi_camino_legno.res" id="66_wyppe"]
+[ext_resource type="ArrayMesh" path="res://scenes/vr/mesh/arredi_camino_luce.res" id="67_1odcb"]
+[ext_resource type="ArrayMesh" path="res://scenes/vr/mesh/arredi_camino_fiamma.res" id="68_naes7"]
+[ext_resource type="ArrayMesh" path="res://scenes/vr/mesh/arredi_camino_vetro.res" id="69_fy54d"]
+[ext_resource type="ArrayMesh" path="res://scenes/vr/mesh/arredi_banco_cerato.res" id="70_8biry"]
+[ext_resource type="ArrayMesh" path="res://scenes/vr/mesh/arredi_banco_metallo.res" id="71_50emo"]
+[ext_resource type="ArrayMesh" path="res://scenes/vr/mesh/arredi_banco_fiamma.res" id="72_yit8p"]
+[ext_resource type="ArrayMesh" path="res://scenes/vr/mesh/arredi_banco_vetro.res" id="73_po5f8"]
+[ext_resource type="ArrayMesh" path="res://scenes/vr/mesh/arredi_banco_legno.res" id="74_2dybp"]
+[ext_resource type="ArrayMesh" path="res://scenes/vr/mesh/arredi_banco_liscio.res" id="75_4t816"]
+[ext_resource type="ArrayMesh" path="res://scenes/vr/mesh/arredi_mappa_cerato.res" id="76_no7vi"]
+[ext_resource type="ArrayMesh" path="res://scenes/vr/mesh/arredi_mappa_liscio.res" id="77_cdmhr"]
+[ext_resource type="ArrayMesh" path="res://scenes/vr/mesh/arredi_mensola_cerato.res" id="78_kb7yv"]
+[ext_resource type="ArrayMesh" path="res://scenes/vr/mesh/arredi_mensola_vetro.res" id="79_ace1x"]
+[ext_resource type="ArrayMesh" path="res://scenes/vr/mesh/arredi_mensola_legno.res" id="80_tc31h"]
+[ext_resource type="ArrayMesh" path="res://scenes/vr/mesh/arredi_mensola_liscio.res" id="81_6g7vk"]
+[ext_resource type="ArrayMesh" path="res://scenes/vr/mesh/arredi_mensola_metallo.res" id="82_oog8r"]
+[ext_resource type="ArrayMesh" path="res://scenes/vr/mesh/arredi_televisore_legno.res" id="83_2bcmo"]
+[ext_resource type="ArrayMesh" path="res://scenes/vr/mesh/arredi_televisore_cerato.res" id="84_1c3xa"]
+[ext_resource type="ArrayMesh" path="res://scenes/vr/mesh/arredi_televisore_liscio.res" id="85_vman6"]
+[ext_resource type="ArrayMesh" path="res://scenes/vr/mesh/arredi_televisore_metallo.res" id="86_cxhkj"]
+[ext_resource type="Shader" path="res://shaders/vr_tv.gdshader" id="87_xkvdq"]
+[ext_resource type="ArrayMesh" path="res://scenes/vr/mesh/arredi_televisore_tv.res" id="88_26ob4"]
+[ext_resource type="ArrayMesh" path="res://scenes/vr/mesh/arredi_angoli_legno.res" id="89_np263"]
+[ext_resource type="ArrayMesh" path="res://scenes/vr/mesh/arredi_angoli_stoffa.res" id="90_f88lw"]
+[ext_resource type="ArrayMesh" path="res://scenes/vr/mesh/arredi_perterra_liscio.res" id="91_gam1y"]
+[ext_resource type="ArrayMesh" path="res://scenes/vr/mesh/arredi_perterra_metallo.res" id="92_wbp5m"]
+[ext_resource type="ArrayMesh" path="res://scenes/vr/mesh/arredi_perterra_fiamma.res" id="93_bjida"]
+[ext_resource type="ArrayMesh" path="res://scenes/vr/mesh/cartellone_cornice_cerato.res" id="94_yn0i4"]
+[ext_resource type="ArrayMesh" path="res://scenes/vr/mesh/cartellone_cornice_metallo.res" id="95_d1jse"]
+[ext_resource type="ArrayMesh" path="res://scenes/vr/mesh/cartellone_cornice_liscio.res" id="96_cr78b"]
+
+[sub_resource type="ShaderMaterial" id="ShaderMaterial_q2j84"]
+resource_name = "cerato"
+render_priority = 0
+shader = ExtResource("2_1x0d6")
+shader_parameter/materia = 1
+shader_parameter/lucido = 0.1
+shader_parameter/punta = 18.0
+shader_parameter/emette = 0.0
+shader_parameter/trama = 0.9
+shader_parameter/luci = PackedVector4Array(0, 2.28, -0.05, 4.3, 2.55, 0.52, 0, 4.2, 0.15, 2, -3.55, 4, -0.92, 1.03, -0.62, 1.9, 0.92, 0.98, -0.62, 1.9, -2.72, 1.16, -0.18, 2.8, -2.35, 0.8, -1.06, 1.7, 1.75, 2, -2.05, 2.6)
+shader_parameter/luci_col = PackedVector3Array(1.8265017, 1.4064063, 1.004576, 3.2111971, 1.3808148, 0.5459035, 0.874, 1.14, 1.9, 1.5283445, 0.91700673, 0.4737868, 1.4727526, 0.88365155, 0.4565533, 1.8164265, 1.0898559, 0.56309223, 0.41193825, 0.6473316, 0.902341, 1.4033298, 0.8419979, 0.43503225)
+shader_parameter/ambiente = null
+shader_parameter/rimbalzo = null
+
+[sub_resource type="ShaderMaterial" id="ShaderMaterial_vuu5a"]
+resource_name = "pietra"
+render_priority = 0
+shader = ExtResource("2_1x0d6")
+shader_parameter/materia = 2
+shader_parameter/lucido = 0.0
+shader_parameter/punta = 18.0
+shader_parameter/emette = 0.0
+shader_parameter/trama = 0.9
+shader_parameter/luci = PackedVector4Array(0, 2.28, -0.05, 4.3, 2.55, 0.52, 0, 4.2, 0.15, 2, -3.55, 4, -0.92, 1.03, -0.62, 1.9, 0.92, 0.98, -0.62, 1.9, -2.72, 1.16, -0.18, 2.8, -2.35, 0.8, -1.06, 1.7, 1.75, 2, -2.05, 2.6)
+shader_parameter/luci_col = PackedVector3Array(1.8265017, 1.4064063, 1.004576, 3.2111971, 1.3808148, 0.5459035, 0.874, 1.14, 1.9, 1.5283445, 0.91700673, 0.4737868, 1.4727526, 0.88365155, 0.4565533, 1.8164265, 1.0898559, 0.56309223, 0.41193825, 0.6473316, 0.902341, 1.4033298, 0.8419979, 0.43503225)
+shader_parameter/ambiente = null
+shader_parameter/rimbalzo = null
+
+[sub_resource type="ShaderMaterial" id="ShaderMaterial_ydbgp"]
+resource_name = "liscio"
+render_priority = 0
+shader = ExtResource("2_1x0d6")
+shader_parameter/materia = 0
+shader_parameter/lucido = 0.05
+shader_parameter/punta = 18.0
+shader_parameter/emette = 0.0
+shader_parameter/trama = 0.9
+shader_parameter/luci = PackedVector4Array(0, 2.28, -0.05, 4.3, 2.55, 0.52, 0, 4.2, 0.15, 2, -3.55, 4, -0.92, 1.03, -0.62, 1.9, 0.92, 0.98, -0.62, 1.9, -2.72, 1.16, -0.18, 2.8, -2.35, 0.8, -1.06, 1.7, 1.75, 2, -2.05, 2.6)
+shader_parameter/luci_col = PackedVector3Array(1.8265017, 1.4064063, 1.004576, 3.2111971, 1.3808148, 0.5459035, 0.874, 1.14, 1.9, 1.5283445, 0.91700673, 0.4737868, 1.4727526, 0.88365155, 0.4565533, 1.8164265, 1.0898559, 0.56309223, 0.41193825, 0.6473316, 0.902341, 1.4033298, 0.8419979, 0.43503225)
+shader_parameter/ambiente = null
+shader_parameter/rimbalzo = null
+
+[sub_resource type="ShaderMaterial" id="ShaderMaterial_rbrgs"]
+resource_name = "legno"
+render_priority = 0
+shader = ExtResource("2_1x0d6")
+shader_parameter/materia = 1
+shader_parameter/lucido = 0.0
+shader_parameter/punta = 18.0
+shader_parameter/emette = 0.0
+shader_parameter/trama = 0.9
+shader_parameter/luci = PackedVector4Array(0, 2.28, -0.05, 4.3, 2.55, 0.52, 0, 4.2, 0.15, 2, -3.55, 4, -0.92, 1.03, -0.62, 1.9, 0.92, 0.98, -0.62, 1.9, -2.72, 1.16, -0.18, 2.8, -2.35, 0.8, -1.06, 1.7, 1.75, 2, -2.05, 2.6)
+shader_parameter/luci_col = PackedVector3Array(1.8265017, 1.4064063, 1.004576, 3.2111971, 1.3808148, 0.5459035, 0.874, 1.14, 1.9, 1.5283445, 0.91700673, 0.4737868, 1.4727526, 0.88365155, 0.4565533, 1.8164265, 1.0898559, 0.56309223, 0.41193825, 0.6473316, 0.902341, 1.4033298, 0.8419979, 0.43503225)
+shader_parameter/ambiente = null
+shader_parameter/rimbalzo = null
+
+[sub_resource type="ShaderMaterial" id="ShaderMaterial_2k1id"]
+resource_name = "metallo"
+render_priority = 0
+shader = ExtResource("2_1x0d6")
+shader_parameter/materia = 0
+shader_parameter/lucido = 0.6
+shader_parameter/punta = 26.0
+shader_parameter/emette = 0.0
+shader_parameter/trama = 0.9
+shader_parameter/luci = PackedVector4Array(0, 2.28, -0.05, 4.3, 2.55, 0.52, 0, 4.2, 0.15, 2, -3.55, 4, -0.92, 1.03, -0.62, 1.9, 0.92, 0.98, -0.62, 1.9, -2.72, 1.16, -0.18, 2.8, -2.35, 0.8, -1.06, 1.7, 1.75, 2, -2.05, 2.6)
+shader_parameter/luci_col = PackedVector3Array(1.8265017, 1.4064063, 1.004576, 3.2111971, 1.3808148, 0.5459035, 0.874, 1.14, 1.9, 1.5283445, 0.91700673, 0.4737868, 1.4727526, 0.88365155, 0.4565533, 1.8164265, 1.0898559, 0.56309223, 0.41193825, 0.6473316, 0.902341, 1.4033298, 0.8419979, 0.43503225)
+shader_parameter/ambiente = null
+shader_parameter/rimbalzo = null
+
+[sub_resource type="ShaderMaterial" id="ShaderMaterial_0ihh7"]
+resource_name = "luce"
+render_priority = 0
+shader = ExtResource("2_1x0d6")
+shader_parameter/materia = 0
+shader_parameter/lucido = 0.0
+shader_parameter/punta = 18.0
+shader_parameter/emette = 1.0
+shader_parameter/trama = 0.9
+shader_parameter/luci = PackedVector4Array(0, 2.28, -0.05, 4.3, 2.55, 0.52, 0, 4.2, 0.15, 2, -3.55, 4, -0.92, 1.03, -0.62, 1.9, 0.92, 0.98, -0.62, 1.9, -2.72, 1.16, -0.18, 2.8, -2.35, 0.8, -1.06, 1.7, 1.75, 2, -2.05, 2.6)
+shader_parameter/luci_col = PackedVector3Array(1.8265017, 1.4064063, 1.004576, 3.2111971, 1.3808148, 0.5459035, 0.874, 1.14, 1.9, 1.5283445, 0.91700673, 0.4737868, 1.4727526, 0.88365155, 0.4565533, 1.8164265, 1.0898559, 0.56309223, 0.41193825, 0.6473316, 0.902341, 1.4033298, 0.8419979, 0.43503225)
+shader_parameter/ambiente = null
+shader_parameter/rimbalzo = null
+
+[sub_resource type="ShaderMaterial" id="ShaderMaterial_w23mi"]
+resource_name = "stoffa"
+render_priority = 0
+shader = ExtResource("2_1x0d6")
+shader_parameter/materia = 4
+shader_parameter/lucido = 0.0
+shader_parameter/punta = 18.0
+shader_parameter/emette = 0.0
+shader_parameter/trama = 0.55
+shader_parameter/luci = PackedVector4Array(0, 2.28, -0.05, 4.3, 2.55, 0.52, 0, 4.2, 0.15, 2, -3.55, 4, -0.92, 1.03, -0.62, 1.9, 0.92, 0.98, -0.62, 1.9, -2.72, 1.16, -0.18, 2.8, -2.35, 0.8, -1.06, 1.7, 1.75, 2, -2.05, 2.6)
+shader_parameter/luci_col = PackedVector3Array(1.8265017, 1.4064063, 1.004576, 3.2111971, 1.3808148, 0.5459035, 0.874, 1.14, 1.9, 1.5283445, 0.91700673, 0.4737868, 1.4727526, 0.88365155, 0.4565533, 1.8164265, 1.0898559, 0.56309223, 0.41193825, 0.6473316, 0.902341, 1.4033298, 0.8419979, 0.43503225)
+shader_parameter/ambiente = null
+shader_parameter/rimbalzo = null
+
+[sub_resource type="ShaderMaterial" id="ShaderMaterial_74dga"]
+render_priority = 0
+shader = ExtResource("24_o3xt1")
+shader_parameter/tipo = null
+shader_parameter/tinta = Color(1, 0.55, 0.24, 1)
+shader_parameter/forza = 0.28
+
+[sub_resource type="QuadMesh" id="QuadMesh_aku5s"]
+size = Vector2(0.42, 0.42)
+
+[sub_resource type="ShaderMaterial" id="ShaderMaterial_5b0n4"]
+render_priority = 0
+shader = ExtResource("24_o3xt1")
+shader_parameter/tipo = null
+shader_parameter/tinta = Color(1, 0.55, 0.24, 1)
+shader_parameter/forza = 0.28
+
+[sub_resource type="QuadMesh" id="QuadMesh_i8bv8"]
+size = Vector2(0.42, 0.42)
+
+[sub_resource type="ShaderMaterial" id="ShaderMaterial_veov3"]
+render_priority = 0
+shader = ExtResource("24_o3xt1")
+shader_parameter/tipo = null
+shader_parameter/tinta = Color(1, 0.55, 0.24, 1)
+shader_parameter/forza = 0.28
+
+[sub_resource type="QuadMesh" id="QuadMesh_1fwgp"]
+size = Vector2(0.42, 0.42)
+
+[sub_resource type="ShaderMaterial" id="ShaderMaterial_kx4bl"]
+resource_name = "fiamma"
+render_priority = 0
+shader = ExtResource("27_drg0f")
+
+[sub_resource type="ShaderMaterial" id="ShaderMaterial_kljpp"]
+render_priority = 0
+shader = ExtResource("24_o3xt1")
+shader_parameter/tipo = 1
+shader_parameter/tinta = Color(0.5, 0.62, 0.95, 1)
+shader_parameter/forza = 0.07
+
+[sub_resource type="ArrayMesh" id="ArrayMesh_6j5rq"]
+_surfaces = [{
+"aabb": AABB(-0.896, 0.1, -3.95, 0.646, 1.9999999, 2.2),
+"attribute_data": PackedByteArray("AAAAAAAAAAAAAIA/AAAAAAAAgD8AAIA/AAAAAAAAAAAAAIA/AACAPwAAAAAAAIA/"),
+"format": 34359738385,
+"primitive": 3,
+"uv_scale": Vector4(0, 0, 0, 0),
+"vertex_count": 6,
+"vertex_data": PackedByteArray("PQoXv2ZmBkDNzHzAAACAvjMz8z/NzHzArBzavs3MzD0AAOC/PQoXv2ZmBkDNzHzArBzavs3MzD0AAOC/QmBlv83MzD2amfm/")
+}]
+
+[sub_resource type="ShaderMaterial" id="ShaderMaterial_5r4oa"]
+render_priority = 0
+shader = ExtResource("24_o3xt1")
+shader_parameter/tipo = 1
+shader_parameter/tinta = Color(0.5, 0.62, 0.95, 1)
+shader_parameter/forza = 0.07
+
+[sub_resource type="ArrayMesh" id="ArrayMesh_h8apv"]
+_surfaces = [{
+"aabb": AABB(-0.35, 0.1, -3.95, 0.52, 1.9999999, 2.2),
+"attribute_data": PackedByteArray("AAAAAAAAAAAAAIA/AAAAAAAAgD8AAIA/AAAAAAAAAAAAAIA/AACAPwAAAAAAAIA/"),
+"format": 34359738385,
+"primitive": 3,
+"uv_scale": Vector4(0, 0, 0, 0),
+"vertex_count": 6,
+"vertex_data": PackedByteArray("exQuvmZmBkDNzHzAexQuPjMz8z/NzHzAj8L1Pc3MzD0AAOC/exQuvmZmBkDNzHzAj8L1Pc3MzD0AAOC/MzOzvs3MzD2amfm/")
+}]
+
+[sub_resource type="ShaderMaterial" id="ShaderMaterial_5mw10"]
+render_priority = 0
+shader = ExtResource("24_o3xt1")
+shader_parameter/tipo = 1
+shader_parameter/tinta = Color(0.5, 0.62, 0.95, 1)
+shader_parameter/forza = 0.07
+
+[sub_resource type="ArrayMesh" id="ArrayMesh_bdivp"]
+_surfaces = [{
+"aabb": AABB(0.196, 0.1, -3.95, 0.47000003, 1.9999999, 2.2),
+"attribute_data": PackedByteArray("AAAAAAAAAAAAAIA/AAAAAAAAgD8AAIA/AAAAAAAAAAAAAIA/AACAPwAAAAAAAIA/"),
+"format": 34359738385,
+"primitive": 3,
+"uv_scale": Vector4(0, 0, 0, 0),
+"vertex_count": 6,
+"vertex_data": PackedByteArray("AACAPmZmBkDNzHzAPQoXPzMz8z/NzHzA+n4qP83MzD0AAOC/AACAPmZmBkDNzHzA+n4qP83MzD0AAOC/ObRIPs3MzD2amfm/")
+}]
+
+[sub_resource type="ShaderMaterial" id="ShaderMaterial_wqw1f"]
+render_priority = 0
+shader = ExtResource("24_o3xt1")
+shader_parameter/tipo = null
+shader_parameter/tinta = Color(1, 0.55, 0.24, 1)
+shader_parameter/forza = 0.28
+
+[sub_resource type="QuadMesh" id="QuadMesh_7w3gu"]
+size = Vector2(0.34, 0.34)
+
+[sub_resource type="ShaderMaterial" id="ShaderMaterial_tn0xw"]
+render_priority = 0
+shader = ExtResource("24_o3xt1")
+shader_parameter/tipo = null
+shader_parameter/tinta = Color(1, 0.55, 0.24, 1)
+shader_parameter/forza = 0.28
+
+[sub_resource type="QuadMesh" id="QuadMesh_s1ij2"]
+size = Vector2(0.34, 0.34)
+
+[sub_resource type="ShaderMaterial" id="ShaderMaterial_ne0fc"]
+render_priority = 0
+shader = ExtResource("24_o3xt1")
+shader_parameter/tipo = null
+shader_parameter/tinta = Color(1, 0.55, 0.24, 1)
+shader_parameter/forza = 0.28
+
+[sub_resource type="QuadMesh" id="QuadMesh_7utsr"]
+size = Vector2(0.34, 0.34)
+
+[sub_resource type="ShaderMaterial" id="ShaderMaterial_l71ae"]
+render_priority = 0
+shader = ExtResource("24_o3xt1")
+shader_parameter/tipo = null
+shader_parameter/tinta = Color(1, 0.55, 0.24, 1)
+shader_parameter/forza = 0.28
+
+[sub_resource type="QuadMesh" id="QuadMesh_qhne6"]
+size = Vector2(0.34, 0.34)
+
+[sub_resource type="ShaderMaterial" id="ShaderMaterial_q6ugt"]
+render_priority = 0
+shader = ExtResource("24_o3xt1")
+shader_parameter/tipo = null
+shader_parameter/tinta = Color(1, 0.55, 0.24, 1)
+shader_parameter/forza = 0.28
+
+[sub_resource type="QuadMesh" id="QuadMesh_c48da"]
+size = Vector2(0.34, 0.34)
+
+[sub_resource type="ShaderMaterial" id="ShaderMaterial_k5lhu"]
+render_priority = 0
+shader = ExtResource("24_o3xt1")
+shader_parameter/tipo = null
+shader_parameter/tinta = Color(1, 0.55, 0.24, 1)
+shader_parameter/forza = 0.28
+
+[sub_resource type="QuadMesh" id="QuadMesh_iyn2o"]
+size = Vector2(0.34, 0.34)
+
+[sub_resource type="ShaderMaterial" id="ShaderMaterial_pre2m"]
+render_priority = 0
+shader = ExtResource("24_o3xt1")
+shader_parameter/tipo = null
+shader_parameter/tinta = Color(1, 0.55, 0.24, 1)
+shader_parameter/forza = 0.28
+
+[sub_resource type="QuadMesh" id="QuadMesh_d38pn"]
+size = Vector2(0.34, 0.34)
+
+[sub_resource type="ShaderMaterial" id="ShaderMaterial_7pkhh"]
+render_priority = 0
+shader = ExtResource("24_o3xt1")
+shader_parameter/tipo = null
+shader_parameter/tinta = Color(1, 0.55, 0.24, 1)
+shader_parameter/forza = 0.28
+
+[sub_resource type="QuadMesh" id="QuadMesh_3p3og"]
+size = Vector2(0.34, 0.34)
+
+[sub_resource type="ShaderMaterial" id="ShaderMaterial_gfrv2"]
+render_priority = 0
+shader = ExtResource("24_o3xt1")
+shader_parameter/tipo = null
+shader_parameter/tinta = Color(1, 0.55, 0.24, 1)
+shader_parameter/forza = 0.28
+
+[sub_resource type="QuadMesh" id="QuadMesh_nwqoi"]
+size = Vector2(0.42, 0.42)
+
+[sub_resource type="ShaderMaterial" id="ShaderMaterial_wagju"]
+render_priority = 0
+shader = ExtResource("24_o3xt1")
+shader_parameter/tipo = null
+shader_parameter/tinta = Color(1, 0.55, 0.24, 1)
+shader_parameter/forza = 0.28
+
+[sub_resource type="QuadMesh" id="QuadMesh_hnli5"]
+size = Vector2(0.42, 0.42)
+
+[sub_resource type="ShaderMaterial" id="ShaderMaterial_eehfn"]
+resource_name = "vetro"
+render_priority = 0
+shader = ExtResource("2_1x0d6")
+shader_parameter/materia = 0
+shader_parameter/lucido = 1.3
+shader_parameter/punta = 60.0
+shader_parameter/emette = 0.12
+shader_parameter/trama = 0.9
+shader_parameter/luci = PackedVector4Array(0, 2.28, -0.05, 4.3, 2.55, 0.52, 0, 4.2, 0.15, 2, -3.55, 4, -0.92, 1.03, -0.62, 1.9, 0.92, 0.98, -0.62, 1.9, -2.72, 1.16, -0.18, 2.8, -2.35, 0.8, -1.06, 1.7, 1.75, 2, -2.05, 2.6)
+shader_parameter/luci_col = PackedVector3Array(1.8265017, 1.4064063, 1.004576, 3.2111971, 1.3808148, 0.5459035, 0.874, 1.14, 1.9, 1.5283445, 0.91700673, 0.4737868, 1.4727526, 0.88365155, 0.4565533, 1.8164265, 1.0898559, 0.56309223, 0.41193825, 0.6473316, 0.902341, 1.4033298, 0.8419979, 0.43503225)
+shader_parameter/ambiente = null
+shader_parameter/rimbalzo = null
+
+[sub_resource type="ShaderMaterial" id="ShaderMaterial_64cnu"]
+render_priority = 0
+shader = ExtResource("24_o3xt1")
+shader_parameter/tipo = null
+shader_parameter/tinta = Color(1, 0.55, 0.24, 1)
+shader_parameter/forza = 0.28
+
+[sub_resource type="QuadMesh" id="QuadMesh_hn62n"]
+size = Vector2(0.42, 0.42)
+
+[sub_resource type="ShaderMaterial" id="ShaderMaterial_bsue0"]
+render_priority = 0
+shader = ExtResource("24_o3xt1")
+shader_parameter/tipo = null
+shader_parameter/tinta = Color(1, 0.42, 0.14, 1)
+shader_parameter/forza = 0.3
+
+[sub_resource type="QuadMesh" id="QuadMesh_bn52y"]
+size = Vector2(1.9, 1.9)
+
+[sub_resource type="ShaderMaterial" id="ShaderMaterial_csj85"]
+render_priority = 0
+shader = ExtResource("24_o3xt1")
+shader_parameter/tipo = null
+shader_parameter/tinta = Color(1, 0.55, 0.24, 1)
+shader_parameter/forza = 0.28
+
+[sub_resource type="QuadMesh" id="QuadMesh_vhgle"]
+size = Vector2(0.42, 0.42)
+
+[sub_resource type="ShaderMaterial" id="ShaderMaterial_811ck"]
+render_priority = 0
+shader = ExtResource("24_o3xt1")
+shader_parameter/tipo = null
+shader_parameter/tinta = Color(1, 0.55, 0.24, 1)
+shader_parameter/forza = 0.28
+
+[sub_resource type="QuadMesh" id="QuadMesh_r0err"]
+size = Vector2(0.42, 0.42)
+
+[sub_resource type="ShaderMaterial" id="ShaderMaterial_tx0dx"]
+render_priority = 0
+shader = ExtResource("24_o3xt1")
+shader_parameter/tipo = null
+shader_parameter/tinta = Color(1, 0.55, 0.24, 1)
+shader_parameter/forza = 0.28
+
+[sub_resource type="QuadMesh" id="QuadMesh_863l2"]
+size = Vector2(0.42, 0.42)
+
+[sub_resource type="ShaderMaterial" id="ShaderMaterial_cj2y7"]
+render_priority = 0
+shader = ExtResource("24_o3xt1")
+shader_parameter/tipo = null
+shader_parameter/tinta = Color(1, 0.55, 0.24, 1)
+shader_parameter/forza = 0.28
+
+[sub_resource type="QuadMesh" id="QuadMesh_chqvj"]
+size = Vector2(0.3, 0.3)
+
+[sub_resource type="ShaderMaterial" id="ShaderMaterial_8xg6v"]
+render_priority = 0
+shader = ExtResource("24_o3xt1")
+shader_parameter/tipo = null
+shader_parameter/tinta = Color(1, 0.55, 0.24, 1)
+shader_parameter/forza = 0.28
+
+[sub_resource type="QuadMesh" id="QuadMesh_egyh0"]
+size = Vector2(0.42, 0.42)
+
+[sub_resource type="ShaderMaterial" id="ShaderMaterial_1oanu"]
+render_priority = 0
+shader = ExtResource("24_o3xt1")
+shader_parameter/tipo = null
+shader_parameter/tinta = Color(1, 0.55, 0.24, 1)
+shader_parameter/forza = 0.28
+
+[sub_resource type="QuadMesh" id="QuadMesh_ldtri"]
+size = Vector2(0.42, 0.42)
+
+[sub_resource type="ShaderMaterial" id="ShaderMaterial_i5ea7"]
+render_priority = 0
+shader = ExtResource("24_o3xt1")
+shader_parameter/tipo = null
+shader_parameter/tinta = Color(0.45, 0.65, 0.85, 1)
+shader_parameter/forza = 0.1
+
+[sub_resource type="QuadMesh" id="QuadMesh_fa1wd"]
+size = Vector2(0.9, 0.9)
+
+[sub_resource type="ShaderMaterial" id="ShaderMaterial_ixjr1"]
+resource_name = "tv"
+render_priority = 0
+shader = ExtResource("87_xkvdq")
+
+[sub_resource type="ShaderMaterial" id="ShaderMaterial_7ica5"]
+render_priority = 0
+shader = ExtResource("24_o3xt1")
+shader_parameter/tipo = null
+shader_parameter/tinta = Color(1, 0.55, 0.24, 1)
+shader_parameter/forza = 0.28
+
+[sub_resource type="QuadMesh" id="QuadMesh_7ksft"]
+size = Vector2(0.42, 0.42)
+
+[sub_resource type="ShaderMaterial" id="ShaderMaterial_1c8w2"]
+render_priority = 0
+shader = ExtResource("24_o3xt1")
+shader_parameter/tipo = null
+shader_parameter/tinta = Color(0.62, 0.72, 1, 1)
+shader_parameter/forza = 0.35
+
+[sub_resource type="QuadMesh" id="QuadMesh_yh0eh"]
+material = SubResource("ShaderMaterial_1c8w2")
+size = Vector2(0.012, 0.012)
+
+[sub_resource type="QuadMesh" id="QuadMesh_2w8tq"]
+size = Vector2(1.36, 0.765)
+
+[node name="Stanza" type="Node3D" unique_id=1115771001]
+script = ExtResource("1_uw7ks")
+
+[node name="Luci" type="Node3D" parent="." unique_id=723495928]
+
+[node name="Lampadario" type="OmniLight3D" parent="Luci" unique_id=1636589659]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 2.28, -0.05)
+visible = false
+light_color = Color(1, 0.77, 0.55, 1)
+light_energy = 1.75
+light_cull_mask = 0
+omni_range = 4.3
+
+[node name="Camino" type="OmniLight3D" parent="Luci" unique_id=760500276]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 2.55, 0.52, 0)
+visible = false
+light_color = Color(1, 0.43, 0.17, 1)
+light_energy = 3.0
+light_cull_mask = 0
+omni_range = 4.2
+
+[node name="Luna" type="OmniLight3D" parent="Luci" unique_id=2046477312]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0.15, 2, -3.55)
+visible = false
+light_color = Color(0.46, 0.6, 1, 1)
+light_energy = 1.9
+light_cull_mask = 0
+omni_range = 4.0
+
+[node name="CandelaSinistra" type="OmniLight3D" parent="Luci" unique_id=609562271]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -0.92, 1.03, -0.62)
+visible = false
+light_color = Color(1, 0.6, 0.31, 1)
+light_energy = 1.5
+light_cull_mask = 0
+omni_range = 1.9
+
+[node name="CandelaDestra" type="OmniLight3D" parent="Luci" unique_id=131580941]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0.92, 0.98, -0.62)
+visible = false
+light_color = Color(1, 0.6, 0.31, 1)
+light_energy = 1.5
+light_cull_mask = 0
+omni_range = 1.9
+
+[node name="Banco" type="OmniLight3D" parent="Luci" unique_id=266518760]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -2.72, 1.16, -0.18)
+visible = false
+light_color = Color(1, 0.6, 0.31, 1)
+light_energy = 1.8
+light_cull_mask = 0
+omni_range = 2.8
+
+[node name="Tv" type="OmniLight3D" parent="Luci" unique_id=1851545223]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -2.35, 0.8, -1.06)
+visible = false
+light_color = Color(0.42, 0.66, 0.92, 1)
+light_energy = 1.4
+light_cull_mask = 0
+omni_range = 1.7
+
+[node name="Vetrina" type="OmniLight3D" parent="Luci" unique_id=1458260294]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 1.75, 2, -2.05)
+visible = false
+light_color = Color(1, 0.6, 0.31, 1)
+light_energy = 1.4
+light_cull_mask = 0
+omni_range = 2.6
+
+[node name="Muri" type="Node3D" parent="." unique_id=1243337449]
+
+[node name="Pavimento" type="Node3D" parent="Muri" unique_id=1959238135]
+
+[node name="Cerato" type="MeshInstance3D" parent="Muri/Pavimento" unique_id=489797844]
+material_override = SubResource("ShaderMaterial_q2j84")
+cast_shadow = 0
+mesh = ExtResource("3_32230")
+
+[node name="Pareti" type="Node3D" parent="Muri" unique_id=1513366776]
+
+[node name="Pietra" type="MeshInstance3D" parent="Muri/Pareti" unique_id=1633042531]
+material_override = SubResource("ShaderMaterial_vuu5a")
+cast_shadow = 0
+mesh = ExtResource("4_mkrgw")
+
+[node name="Liscio" type="MeshInstance3D" parent="Muri/Pareti" unique_id=1273449768]
+material_override = SubResource("ShaderMaterial_ydbgp")
+cast_shadow = 0
+mesh = ExtResource("5_wv6bf")
+
+[node name="BoiserieFondoSinistra" type="Node3D" parent="Muri" unique_id=1270118387]
+
+[node name="Cerato" type="MeshInstance3D" parent="Muri/BoiserieFondoSinistra" unique_id=278571268]
+material_override = SubResource("ShaderMaterial_q2j84")
+cast_shadow = 0
+mesh = ExtResource("6_rktey")
+
+[node name="BoiserieFondoDestra" type="Node3D" parent="Muri" unique_id=269123146]
+
+[node name="Cerato" type="MeshInstance3D" parent="Muri/BoiserieFondoDestra" unique_id=1502081057]
+material_override = SubResource("ShaderMaterial_q2j84")
+cast_shadow = 0
+mesh = ExtResource("7_0g5yy")
+
+[node name="BoiserieSinistra" type="Node3D" parent="Muri" unique_id=181028835]
+
+[node name="Cerato" type="MeshInstance3D" parent="Muri/BoiserieSinistra" unique_id=1038706534]
+material_override = SubResource("ShaderMaterial_q2j84")
+cast_shadow = 0
+mesh = ExtResource("8_otheg")
+
+[node name="BoiserieDestra1" type="Node3D" parent="Muri" unique_id=1497713354]
+
+[node name="Cerato" type="MeshInstance3D" parent="Muri/BoiserieDestra1" unique_id=2032519627]
+material_override = SubResource("ShaderMaterial_q2j84")
+cast_shadow = 0
+mesh = ExtResource("9_13j4a")
+
+[node name="BoiserieDestra2" type="Node3D" parent="Muri" unique_id=1906087975]
+
+[node name="Cerato" type="MeshInstance3D" parent="Muri/BoiserieDestra2" unique_id=1215583475]
+material_override = SubResource("ShaderMaterial_q2j84")
+cast_shadow = 0
+mesh = ExtResource("10_kwxp0")
+
+[node name="BoiserieDietro1" type="Node3D" parent="Muri" unique_id=1093391177]
+
+[node name="Cerato" type="MeshInstance3D" parent="Muri/BoiserieDietro1" unique_id=1167265645]
+material_override = SubResource("ShaderMaterial_q2j84")
+cast_shadow = 0
+mesh = ExtResource("11_phlj0")
+
+[node name="BoiserieDietro2" type="Node3D" parent="Muri" unique_id=323689206]
+
+[node name="Cerato" type="MeshInstance3D" parent="Muri/BoiserieDietro2" unique_id=2000081227]
+material_override = SubResource("ShaderMaterial_q2j84")
+cast_shadow = 0
+mesh = ExtResource("12_6b8bp")
+
+[node name="Porta" type="Node3D" parent="Muri" unique_id=488534554]
+transform = Transform3D(-1, 0, -8.742278e-08, 0, 1, 0, 8.742278e-08, 0, -1, 0, 0, 2.82)
+
+[node name="Legno" type="MeshInstance3D" parent="Muri/Porta" unique_id=1584474294]
+material_override = SubResource("ShaderMaterial_rbrgs")
+cast_shadow = 0
+mesh = ExtResource("13_udxwa")
+
+[node name="Metallo" type="MeshInstance3D" parent="Muri/Porta" unique_id=1920590626]
+material_override = SubResource("ShaderMaterial_2k1id")
+cast_shadow = 0
+mesh = ExtResource("14_8a46d")
+
+[node name="Pietra" type="MeshInstance3D" parent="Muri/Porta" unique_id=1902359767]
+material_override = SubResource("ShaderMaterial_vuu5a")
+cast_shadow = 0
+mesh = ExtResource("15_jjmvj")
+
+[node name="Nicchia" type="Node3D" parent="." unique_id=1127756316]
+
+[node name="Pietre" type="Node3D" parent="Nicchia" unique_id=1710023481]
+
+[node name="Pietra" type="MeshInstance3D" parent="Nicchia/Pietre" unique_id=496678121]
+material_override = SubResource("ShaderMaterial_vuu5a")
+cast_shadow = 0
+mesh = ExtResource("16_o84cn")
+
+[node name="Piombi" type="Node3D" parent="Nicchia" unique_id=498541292]
+
+[node name="Metallo" type="MeshInstance3D" parent="Nicchia/Piombi" unique_id=1533663894]
+material_override = SubResource("ShaderMaterial_2k1id")
+cast_shadow = 0
+mesh = ExtResource("17_kmw7m")
+
+[node name="Notte" type="Node3D" parent="Nicchia" unique_id=1872894810]
+
+[node name="Luce" type="MeshInstance3D" parent="Nicchia/Notte" unique_id=1233552518]
+material_override = SubResource("ShaderMaterial_0ihh7")
+cast_shadow = 0
+mesh = ExtResource("18_ywq4r")
+
+[node name="TendaSinistra" type="Node3D" parent="Nicchia" unique_id=1346881457]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -1.17, 0, -3.12)
+
+[node name="Stoffa" type="MeshInstance3D" parent="Nicchia/TendaSinistra" unique_id=1777404582]
+material_override = SubResource("ShaderMaterial_w23mi")
+cast_shadow = 0
+mesh = ExtResource("19_t50q7")
+
+[node name="Metallo" type="MeshInstance3D" parent="Nicchia/TendaSinistra" unique_id=1240082983]
+material_override = SubResource("ShaderMaterial_2k1id")
+cast_shadow = 0
+mesh = ExtResource("20_r300a")
+
+[node name="TendaDestra" type="Node3D" parent="Nicchia" unique_id=1569554836]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 1.17, 0, -3.12)
+
+[node name="Stoffa" type="MeshInstance3D" parent="Nicchia/TendaDestra" unique_id=1958340715]
+material_override = SubResource("ShaderMaterial_w23mi")
+cast_shadow = 0
+mesh = ExtResource("21_vgp6v")
+
+[node name="Metallo" type="MeshInstance3D" parent="Nicchia/TendaDestra" unique_id=952872915]
+material_override = SubResource("ShaderMaterial_2k1id")
+cast_shadow = 0
+mesh = ExtResource("22_m5kxc")
+
+[node name="Bastone" type="Node3D" parent="Nicchia" unique_id=1959033959]
+
+[node name="Metallo" type="MeshInstance3D" parent="Nicchia/Bastone" unique_id=636149110]
+material_override = SubResource("ShaderMaterial_2k1id")
+cast_shadow = 0
+mesh = ExtResource("23_ew40f")
+
+[node name="Davanzale" type="Node3D" parent="Nicchia" unique_id=795144744]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0.93, -3.83)
+
+[node name="Alone" type="MeshInstance3D" parent="Nicchia/Davanzale" unique_id=1749145312]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -0.62, 0.23674999, 0)
+material_override = SubResource("ShaderMaterial_74dga")
+cast_shadow = 0
+mesh = SubResource("QuadMesh_aku5s")
+
+[node name="Alone2" type="MeshInstance3D" parent="Nicchia/Davanzale" unique_id=1120010848]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -0.5, 0.14675, 0.06)
+material_override = SubResource("ShaderMaterial_5b0n4")
+cast_shadow = 0
+mesh = SubResource("QuadMesh_i8bv8")
+
+[node name="Alone3" type="MeshInstance3D" parent="Nicchia/Davanzale" unique_id=1530314483]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0.66, 0.18675, 0.02)
+material_override = SubResource("ShaderMaterial_veov3")
+cast_shadow = 0
+mesh = SubResource("QuadMesh_1fwgp")
+
+[node name="Metallo" type="MeshInstance3D" parent="Nicchia/Davanzale" unique_id=298336423]
+material_override = SubResource("ShaderMaterial_2k1id")
+cast_shadow = 0
+mesh = ExtResource("25_w3ngm")
+
+[node name="Liscio" type="MeshInstance3D" parent="Nicchia/Davanzale" unique_id=1431996720]
+material_override = SubResource("ShaderMaterial_ydbgp")
+cast_shadow = 0
+mesh = ExtResource("26_sqdmd")
+
+[node name="Fiamma" type="MeshInstance3D" parent="Nicchia/Davanzale" unique_id=1979299717]
+material_override = SubResource("ShaderMaterial_kx4bl")
+cast_shadow = 0
+mesh = ExtResource("28_mnjqv")
+
+[node name="FasciDiLuna" type="Node3D" parent="Nicchia" unique_id=1832870486]
+
+[node name="Fascio1" type="MeshInstance3D" parent="Nicchia/FasciDiLuna" unique_id=1451651877]
+material_override = SubResource("ShaderMaterial_kljpp")
+cast_shadow = 0
+mesh = SubResource("ArrayMesh_6j5rq")
+
+[node name="Fascio2" type="MeshInstance3D" parent="Nicchia/FasciDiLuna" unique_id=546148433]
+material_override = SubResource("ShaderMaterial_5r4oa")
+cast_shadow = 0
+mesh = SubResource("ArrayMesh_h8apv")
+
+[node name="Fascio3" type="MeshInstance3D" parent="Nicchia/FasciDiLuna" unique_id=925084917]
+material_override = SubResource("ShaderMaterial_5mw10")
+cast_shadow = 0
+mesh = SubResource("ArrayMesh_bdivp")
+
+[node name="Soffitto" type="Node3D" parent="." unique_id=1234370831]
+
+[node name="Legno" type="MeshInstance3D" parent="Soffitto" unique_id=1116390543]
+material_override = SubResource("ShaderMaterial_rbrgs")
+cast_shadow = 0
+mesh = ExtResource("29_ircbl")
+
+[node name="Pietra" type="MeshInstance3D" parent="Soffitto" unique_id=78592424]
+material_override = SubResource("ShaderMaterial_vuu5a")
+cast_shadow = 0
+mesh = ExtResource("30_i34ko")
+
+[node name="Lampadario" type="Node3D" parent="." unique_id=1483095271]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 2.32, -0.05)
+
+[node name="Alone" type="MeshInstance3D" parent="Lampadario" unique_id=645696559]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0.42, 0.18821076, 0)
+material_override = SubResource("ShaderMaterial_wqw1f")
+cast_shadow = 0
+mesh = SubResource("QuadMesh_7w3gu")
+
+[node name="Alone2" type="MeshInstance3D" parent="Lampadario" unique_id=225380650]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0.29698485, 0.18288095, 0.29698485)
+material_override = SubResource("ShaderMaterial_tn0xw")
+cast_shadow = 0
+mesh = SubResource("QuadMesh_s1ij2")
+
+[node name="Alone3" type="MeshInstance3D" parent="Lampadario" unique_id=1034387031]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 2.5716734e-17, 0.19911855, 0.42)
+material_override = SubResource("ShaderMaterial_ne0fc")
+cast_shadow = 0
+mesh = SubResource("QuadMesh_7utsr")
+
+[node name="Alone4" type="MeshInstance3D" parent="Lampadario" unique_id=99559535]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -0.29698485, 0.17302975, 0.29698485)
+material_override = SubResource("ShaderMaterial_l71ae")
+cast_shadow = 0
+mesh = SubResource("QuadMesh_qhne6")
+
+[node name="Alone5" type="MeshInstance3D" parent="Lampadario" unique_id=381155664]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -0.42, 0.16899127, 5.143347e-17)
+material_override = SubResource("ShaderMaterial_q6ugt")
+cast_shadow = 0
+mesh = SubResource("QuadMesh_c48da")
+
+[node name="Alone6" type="MeshInstance3D" parent="Lampadario" unique_id=725832484]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -0.29698485, 0.20216763, -0.29698485)
+material_override = SubResource("ShaderMaterial_k5lhu")
+cast_shadow = 0
+mesh = SubResource("QuadMesh_iyn2o")
+
+[node name="Alone7" type="MeshInstance3D" parent="Lampadario" unique_id=566229077]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -7.71502e-17, 0.18388352, -0.42)
+material_override = SubResource("ShaderMaterial_pre2m")
+cast_shadow = 0
+mesh = SubResource("QuadMesh_d38pn")
+
+[node name="Alone8" type="MeshInstance3D" parent="Lampadario" unique_id=1732409859]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0.29698485, 0.16982351, -0.29698485)
+material_override = SubResource("ShaderMaterial_7pkhh")
+cast_shadow = 0
+mesh = SubResource("QuadMesh_3p3og")
+
+[node name="Metallo" type="MeshInstance3D" parent="Lampadario" unique_id=1304786832]
+material_override = SubResource("ShaderMaterial_2k1id")
+cast_shadow = 0
+mesh = ExtResource("31_j7yvb")
+
+[node name="Liscio" type="MeshInstance3D" parent="Lampadario" unique_id=642179481]
+material_override = SubResource("ShaderMaterial_ydbgp")
+cast_shadow = 0
+mesh = ExtResource("32_7rp2o")
+
+[node name="Fiamma" type="MeshInstance3D" parent="Lampadario" unique_id=123942207]
+material_override = SubResource("ShaderMaterial_kx4bl")
+cast_shadow = 0
+mesh = ExtResource("33_nnj0w")
+
+[node name="Tavolo" type="Node3D" parent="." unique_id=665527960]
+
+[node name="Cerato" type="MeshInstance3D" parent="Tavolo" unique_id=352320281]
+material_override = SubResource("ShaderMaterial_q2j84")
+cast_shadow = 0
+mesh = ExtResource("34_loq2p")
+
+[node name="Metallo" type="MeshInstance3D" parent="Tavolo" unique_id=1070107102]
+material_override = SubResource("ShaderMaterial_2k1id")
+cast_shadow = 0
+mesh = ExtResource("35_refq5")
+
+[node name="Coperchio" type="Node3D" parent="Tavolo" unique_id=6777411]
+
+[node name="Cerato" type="MeshInstance3D" parent="Tavolo/Coperchio" unique_id=93240112]
+material_override = SubResource("ShaderMaterial_q2j84")
+cast_shadow = 0
+mesh = ExtResource("36_13rlr")
+
+[node name="Metallo" type="MeshInstance3D" parent="Tavolo/Coperchio" unique_id=887623972]
+material_override = SubResource("ShaderMaterial_2k1id")
+cast_shadow = 0
+mesh = ExtResource("37_81bxy")
+
+[node name="SulBordo" type="Node3D" parent="Tavolo" unique_id=1417399458]
+
+[node name="Alone" type="MeshInstance3D" parent="Tavolo/SulBordo" unique_id=1136254015]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -0.92, 1.01275, -0.62)
+material_override = SubResource("ShaderMaterial_gfrv2")
+cast_shadow = 0
+mesh = SubResource("QuadMesh_nwqoi")
+
+[node name="Alone2" type="MeshInstance3D" parent="Tavolo/SulBordo" unique_id=562641382]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0.92, 0.96274996, -0.62)
+material_override = SubResource("ShaderMaterial_wagju")
+cast_shadow = 0
+mesh = SubResource("QuadMesh_hnli5")
+
+[node name="Metallo" type="MeshInstance3D" parent="Tavolo/SulBordo" unique_id=1997171791]
+material_override = SubResource("ShaderMaterial_2k1id")
+cast_shadow = 0
+mesh = ExtResource("38_mqm6b")
+
+[node name="Liscio" type="MeshInstance3D" parent="Tavolo/SulBordo" unique_id=2147386181]
+material_override = SubResource("ShaderMaterial_ydbgp")
+cast_shadow = 0
+mesh = ExtResource("39_rowgt")
+
+[node name="Fiamma" type="MeshInstance3D" parent="Tavolo/SulBordo" unique_id=782322496]
+material_override = SubResource("ShaderMaterial_kx4bl")
+cast_shadow = 0
+mesh = ExtResource("40_iw5ya")
+
+[node name="Cerato" type="MeshInstance3D" parent="Tavolo/SulBordo" unique_id=702886023]
+material_override = SubResource("ShaderMaterial_q2j84")
+cast_shadow = 0
+mesh = ExtResource("41_ppitp")
+
+[node name="Vetro" type="MeshInstance3D" parent="Tavolo/SulBordo" unique_id=199727606]
+material_override = SubResource("ShaderMaterial_eehfn")
+cast_shadow = 0
+mesh = ExtResource("42_23xfb")
+
+[node name="Arredi" type="Node3D" parent="." unique_id=1489873398]
+
+[node name="Tappeto" type="Node3D" parent="Arredi" unique_id=1780572455]
+transform = Transform3D(0.99955004, 0, 0.0299955, 0, 1, 0, -0.0299955, 0, 0.99955004, 0, 0, 0.15)
+
+[node name="Stoffa" type="MeshInstance3D" parent="Arredi/Tappeto" unique_id=514167789]
+material_override = SubResource("ShaderMaterial_w23mi")
+cast_shadow = 0
+mesh = ExtResource("43_1hnvj")
+
+[node name="SediaSinistra" type="Node3D" parent="Arredi" unique_id=1064214405]
+transform = Transform3D(-0.21822958, 0, 0.97589743, 0, 1, 0, -0.97589743, 0, -0.21822958, -1.52, 0, 0.12)
+
+[node name="Cerato" type="MeshInstance3D" parent="Arredi/SediaSinistra" unique_id=1571110203]
+material_override = SubResource("ShaderMaterial_q2j84")
+cast_shadow = 0
+mesh = ExtResource("44_kp7rk")
+
+[node name="Stoffa" type="MeshInstance3D" parent="Arredi/SediaSinistra" unique_id=1788645500]
+material_override = SubResource("ShaderMaterial_w23mi")
+cast_shadow = 0
+mesh = ExtResource("45_0dspf")
+
+[node name="Metallo" type="MeshInstance3D" parent="Arredi/SediaSinistra" unique_id=1021905776]
+material_override = SubResource("ShaderMaterial_2k1id")
+cast_shadow = 0
+mesh = ExtResource("46_eyk7s")
+
+[node name="SediaDestra" type="Node3D" parent="Arredi" unique_id=1640215103]
+transform = Transform3D(0.29552025, 0, -0.95533645, 0, 1, 0, 0.95533645, 0, 0.29552025, 1.56, 0, -0.18)
+
+[node name="Cerato" type="MeshInstance3D" parent="Arredi/SediaDestra" unique_id=1015290858]
+material_override = SubResource("ShaderMaterial_q2j84")
+cast_shadow = 0
+mesh = ExtResource("47_c36dy")
+
+[node name="Stoffa" type="MeshInstance3D" parent="Arredi/SediaDestra" unique_id=731282348]
+material_override = SubResource("ShaderMaterial_w23mi")
+cast_shadow = 0
+mesh = ExtResource("48_elwdm")
+
+[node name="Metallo" type="MeshInstance3D" parent="Arredi/SediaDestra" unique_id=360697864]
+material_override = SubResource("ShaderMaterial_2k1id")
+cast_shadow = 0
+mesh = ExtResource("49_660km")
+
+[node name="Libreria" type="Node3D" parent="Arredi" unique_id=45480560]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -2.38, 0, -2.5)
+
+[node name="Cerato" type="MeshInstance3D" parent="Arredi/Libreria" unique_id=1327236839]
+material_override = SubResource("ShaderMaterial_q2j84")
+cast_shadow = 0
+mesh = ExtResource("50_fvt7f")
+
+[node name="Liscio" type="MeshInstance3D" parent="Arredi/Libreria" unique_id=484891157]
+material_override = SubResource("ShaderMaterial_ydbgp")
+cast_shadow = 0
+mesh = ExtResource("51_qyllm")
+
+[node name="Metallo" type="MeshInstance3D" parent="Arredi/Libreria" unique_id=1156770741]
+material_override = SubResource("ShaderMaterial_2k1id")
+cast_shadow = 0
+mesh = ExtResource("52_j553i")
+
+[node name="Vetrina" type="Node3D" parent="Arredi" unique_id=836686204]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 2.12, 0, -2.52)
+
+[node name="Alone" type="MeshInstance3D" parent="Arredi/Vetrina" unique_id=2097101548]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -0.3, 2.34175, 0.05)
+material_override = SubResource("ShaderMaterial_64cnu")
+cast_shadow = 0
+mesh = SubResource("QuadMesh_hn62n")
+
+[node name="Cerato" type="MeshInstance3D" parent="Arredi/Vetrina" unique_id=144447820]
+material_override = SubResource("ShaderMaterial_q2j84")
+cast_shadow = 0
+mesh = ExtResource("53_40bln")
+
+[node name="Liscio" type="MeshInstance3D" parent="Arredi/Vetrina" unique_id=355809991]
+material_override = SubResource("ShaderMaterial_ydbgp")
+cast_shadow = 0
+mesh = ExtResource("54_kxrx2")
+
+[node name="Vetro" type="MeshInstance3D" parent="Arredi/Vetrina" unique_id=972970384]
+material_override = SubResource("ShaderMaterial_eehfn")
+cast_shadow = 0
+mesh = ExtResource("55_2s0an")
+
+[node name="Legno" type="MeshInstance3D" parent="Arredi/Vetrina" unique_id=1628223595]
+material_override = SubResource("ShaderMaterial_rbrgs")
+cast_shadow = 0
+mesh = ExtResource("56_b04s3")
+
+[node name="Metallo" type="MeshInstance3D" parent="Arredi/Vetrina" unique_id=1266787718]
+material_override = SubResource("ShaderMaterial_2k1id")
+cast_shadow = 0
+mesh = ExtResource("57_22tue")
+
+[node name="Fiamma" type="MeshInstance3D" parent="Arredi/Vetrina" unique_id=1764770665]
+material_override = SubResource("ShaderMaterial_kx4bl")
+cast_shadow = 0
+mesh = ExtResource("58_qcw7c")
+
+[node name="Pendola" type="Node3D" parent="Arredi" unique_id=2107182392]
+transform = Transform3D(0.87758255, 0, -0.47942555, 0, 1, 0, 0.47942555, 0, 0.87758255, 3.02, 0, -2.45)
+
+[node name="Cerato" type="MeshInstance3D" parent="Arredi/Pendola" unique_id=978714518]
+material_override = SubResource("ShaderMaterial_q2j84")
+cast_shadow = 0
+mesh = ExtResource("59_0c02n")
+
+[node name="Liscio" type="MeshInstance3D" parent="Arredi/Pendola" unique_id=436151289]
+material_override = SubResource("ShaderMaterial_ydbgp")
+cast_shadow = 0
+mesh = ExtResource("60_3jaxy")
+
+[node name="Metallo" type="MeshInstance3D" parent="Arredi/Pendola" unique_id=541934326]
+material_override = SubResource("ShaderMaterial_2k1id")
+cast_shadow = 0
+mesh = ExtResource("61_2itvn")
+
+[node name="Pendolo" type="Node3D" parent="Arredi/Pendola" unique_id=285013859]
+transform = Transform3D(0.99916536, -0.040847775, 0, 0.040847775, 0.99916536, 0, 0, 0, 1, 0, 1.52, 0.02)
+
+[node name="Metallo" type="MeshInstance3D" parent="Arredi/Pendola/Pendolo" unique_id=696877725]
+material_override = SubResource("ShaderMaterial_2k1id")
+cast_shadow = 0
+mesh = ExtResource("62_s7taa")
+
+[node name="Camino" type="Node3D" parent="Arredi" unique_id=1332954779]
+transform = Transform3D(-4.371139e-08, 0, -1, 0, 1, 0, 1, 0, -4.371139e-08, 3, 0, 0)
+
+[node name="Alone" type="MeshInstance3D" parent="Arredi/Camino" unique_id=333590559]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0.42, 0.2)
+material_override = SubResource("ShaderMaterial_bsue0")
+cast_shadow = 0
+mesh = SubResource("QuadMesh_bn52y")
+
+[node name="Alone2" type="MeshInstance3D" parent="Arredi/Camino" unique_id=594590918]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -0.82, 1.73175, 0.12)
+material_override = SubResource("ShaderMaterial_csj85")
+cast_shadow = 0
+mesh = SubResource("QuadMesh_vhgle")
+
+[node name="Alone3" type="MeshInstance3D" parent="Arredi/Camino" unique_id=967937750]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -0.68, 1.64175, 0.2)
+material_override = SubResource("ShaderMaterial_811ck")
+cast_shadow = 0
+mesh = SubResource("QuadMesh_r0err")
+
+[node name="Alone4" type="MeshInstance3D" parent="Arredi/Camino" unique_id=50376844]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0.84, 1.68175, 0.14)
+material_override = SubResource("ShaderMaterial_tx0dx")
+cast_shadow = 0
+mesh = SubResource("QuadMesh_863l2")
+
+[node name="Pietra" type="MeshInstance3D" parent="Arredi/Camino" unique_id=1697767466]
+material_override = SubResource("ShaderMaterial_vuu5a")
+cast_shadow = 0
+mesh = ExtResource("63_opyjl")
+
+[node name="Liscio" type="MeshInstance3D" parent="Arredi/Camino" unique_id=23860019]
+material_override = SubResource("ShaderMaterial_ydbgp")
+cast_shadow = 0
+mesh = ExtResource("64_5ely8")
+
+[node name="Metallo" type="MeshInstance3D" parent="Arredi/Camino" unique_id=720048588]
+material_override = SubResource("ShaderMaterial_2k1id")
+cast_shadow = 0
+mesh = ExtResource("65_j5vlu")
+
+[node name="Legno" type="MeshInstance3D" parent="Arredi/Camino" unique_id=2099454109]
+material_override = SubResource("ShaderMaterial_rbrgs")
+cast_shadow = 0
+mesh = ExtResource("66_wyppe")
+
+[node name="Luce" type="MeshInstance3D" parent="Arredi/Camino" unique_id=831353863]
+material_override = SubResource("ShaderMaterial_0ihh7")
+cast_shadow = 0
+mesh = ExtResource("67_1odcb")
+
+[node name="Fiamma" type="MeshInstance3D" parent="Arredi/Camino" unique_id=439340064]
+material_override = SubResource("ShaderMaterial_kx4bl")
+cast_shadow = 0
+mesh = ExtResource("68_naes7")
+
+[node name="Vetro" type="MeshInstance3D" parent="Arredi/Camino" unique_id=1888120284]
+material_override = SubResource("ShaderMaterial_eehfn")
+cast_shadow = 0
+mesh = ExtResource("69_fy54d")
+
+[node name="Banco" type="Node3D" parent="Arredi" unique_id=1871238695]
+transform = Transform3D(-4.371139e-08, 0, 1, 0, 1, 0, -1, 0, -4.371139e-08, -2.92, 0, 0.35)
+
+[node name="Alone" type="MeshInstance3D" parent="Arredi/Banco" unique_id=766684422]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -0.62, 0.9975, -0.02)
+material_override = SubResource("ShaderMaterial_cj2y7")
+cast_shadow = 0
+mesh = SubResource("QuadMesh_chqvj")
+
+[node name="Alone2" type="MeshInstance3D" parent="Arredi/Banco" unique_id=1995948435]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0.58, 1.10275, -0.2)
+material_override = SubResource("ShaderMaterial_8xg6v")
+cast_shadow = 0
+mesh = SubResource("QuadMesh_egyh0")
+
+[node name="Alone3" type="MeshInstance3D" parent="Arredi/Banco" unique_id=1464109262]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0.66, 1.01275, -0.1)
+material_override = SubResource("ShaderMaterial_1oanu")
+cast_shadow = 0
+mesh = SubResource("QuadMesh_ldtri")
+
+[node name="Cerato" type="MeshInstance3D" parent="Arredi/Banco" unique_id=1538114252]
+material_override = SubResource("ShaderMaterial_q2j84")
+cast_shadow = 0
+mesh = ExtResource("70_8biry")
+
+[node name="Metallo" type="MeshInstance3D" parent="Arredi/Banco" unique_id=771064553]
+material_override = SubResource("ShaderMaterial_2k1id")
+cast_shadow = 0
+mesh = ExtResource("71_50emo")
+
+[node name="Fiamma" type="MeshInstance3D" parent="Arredi/Banco" unique_id=1786251671]
+material_override = SubResource("ShaderMaterial_kx4bl")
+cast_shadow = 0
+mesh = ExtResource("72_yit8p")
+
+[node name="Vetro" type="MeshInstance3D" parent="Arredi/Banco" unique_id=1819544340]
+material_override = SubResource("ShaderMaterial_eehfn")
+cast_shadow = 0
+mesh = ExtResource("73_po5f8")
+
+[node name="Legno" type="MeshInstance3D" parent="Arredi/Banco" unique_id=810931633]
+material_override = SubResource("ShaderMaterial_rbrgs")
+cast_shadow = 0
+mesh = ExtResource("74_2dybp")
+
+[node name="Liscio" type="MeshInstance3D" parent="Arredi/Banco" unique_id=2058386198]
+material_override = SubResource("ShaderMaterial_ydbgp")
+cast_shadow = 0
+mesh = ExtResource("75_4t816")
+
+[node name="Mappa" type="Node3D" parent="Arredi" unique_id=1513366140]
+transform = Transform3D(-4.371139e-08, 0, 1, 0, 1, 0, -1, 0, -4.371139e-08, -3.27, 1.72, 0.35)
+
+[node name="Cerato" type="MeshInstance3D" parent="Arredi/Mappa" unique_id=1691530500]
+material_override = SubResource("ShaderMaterial_q2j84")
+cast_shadow = 0
+mesh = ExtResource("76_no7vi")
+
+[node name="Liscio" type="MeshInstance3D" parent="Arredi/Mappa" unique_id=1263953400]
+material_override = SubResource("ShaderMaterial_ydbgp")
+cast_shadow = 0
+mesh = ExtResource("77_cdmhr")
+
+[node name="Mensola" type="Node3D" parent="Arredi" unique_id=2025016088]
+transform = Transform3D(-4.371139e-08, 0, 1, 0, 1, 0, -1, 0, -4.371139e-08, -3.17, 2.28, 0.35)
+
+[node name="Cerato" type="MeshInstance3D" parent="Arredi/Mensola" unique_id=1122320767]
+material_override = SubResource("ShaderMaterial_q2j84")
+cast_shadow = 0
+mesh = ExtResource("78_kb7yv")
+
+[node name="Vetro" type="MeshInstance3D" parent="Arredi/Mensola" unique_id=488051647]
+material_override = SubResource("ShaderMaterial_eehfn")
+cast_shadow = 0
+mesh = ExtResource("79_ace1x")
+
+[node name="Legno" type="MeshInstance3D" parent="Arredi/Mensola" unique_id=1348548420]
+material_override = SubResource("ShaderMaterial_rbrgs")
+cast_shadow = 0
+mesh = ExtResource("80_tc31h")
+
+[node name="Liscio" type="MeshInstance3D" parent="Arredi/Mensola" unique_id=374793606]
+material_override = SubResource("ShaderMaterial_ydbgp")
+cast_shadow = 0
+mesh = ExtResource("81_6g7vk")
+
+[node name="Metallo" type="MeshInstance3D" parent="Arredi/Mensola" unique_id=923201432]
+material_override = SubResource("ShaderMaterial_2k1id")
+cast_shadow = 0
+mesh = ExtResource("82_oog8r")
+
+[node name="Televisore" type="Node3D" parent="Arredi" unique_id=1800620802]
+transform = Transform3D(0.49757108, 0, 0.8674232, 0, 1, 0, -0.8674232, 0, 0.49757108, -2.72, 0, -1.28)
+
+[node name="Alone" type="MeshInstance3D" parent="Arredi/Televisore" unique_id=900261752]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -0.07, 0.755, 0.24)
+material_override = SubResource("ShaderMaterial_i5ea7")
+cast_shadow = 0
+mesh = SubResource("QuadMesh_fa1wd")
+
+[node name="Legno" type="MeshInstance3D" parent="Arredi/Televisore" unique_id=1907870954]
+material_override = SubResource("ShaderMaterial_rbrgs")
+cast_shadow = 0
+mesh = ExtResource("83_2bcmo")
+
+[node name="Cerato" type="MeshInstance3D" parent="Arredi/Televisore" unique_id=783753949]
+material_override = SubResource("ShaderMaterial_q2j84")
+cast_shadow = 0
+mesh = ExtResource("84_1c3xa")
+
+[node name="Liscio" type="MeshInstance3D" parent="Arredi/Televisore" unique_id=880283564]
+material_override = SubResource("ShaderMaterial_ydbgp")
+cast_shadow = 0
+mesh = ExtResource("85_vman6")
+
+[node name="Metallo" type="MeshInstance3D" parent="Arredi/Televisore" unique_id=1830467411]
+material_override = SubResource("ShaderMaterial_2k1id")
+cast_shadow = 0
+mesh = ExtResource("86_cxhkj")
+
+[node name="Tv" type="MeshInstance3D" parent="Arredi/Televisore" unique_id=1173311900]
+material_override = SubResource("ShaderMaterial_ixjr1")
+cast_shadow = 0
+mesh = ExtResource("88_26ob4")
+
+[node name="Angoli" type="Node3D" parent="Arredi" unique_id=1149418427]
+
+[node name="Legno" type="MeshInstance3D" parent="Arredi/Angoli" unique_id=2000771702]
+material_override = SubResource("ShaderMaterial_rbrgs")
+cast_shadow = 0
+mesh = ExtResource("89_np263")
+
+[node name="Stoffa" type="MeshInstance3D" parent="Arredi/Angoli" unique_id=2146860820]
+material_override = SubResource("ShaderMaterial_w23mi")
+cast_shadow = 0
+mesh = ExtResource("90_f88lw")
+
+[node name="PerTerra" type="Node3D" parent="Arredi" unique_id=955976622]
+
+[node name="Alone" type="MeshInstance3D" parent="Arredi/PerTerra" unique_id=1427987935]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 1.38, 0.3245436, -2.25)
+material_override = SubResource("ShaderMaterial_7ica5")
+cast_shadow = 0
+mesh = SubResource("QuadMesh_7ksft")
+
+[node name="Liscio" type="MeshInstance3D" parent="Arredi/PerTerra" unique_id=835891]
+material_override = SubResource("ShaderMaterial_ydbgp")
+cast_shadow = 0
+mesh = ExtResource("91_gam1y")
+
+[node name="Metallo" type="MeshInstance3D" parent="Arredi/PerTerra" unique_id=456136124]
+material_override = SubResource("ShaderMaterial_2k1id")
+cast_shadow = 0
+mesh = ExtResource("92_wbp5m")
+
+[node name="Fiamma" type="MeshInstance3D" parent="Arredi/PerTerra" unique_id=2025166901]
+material_override = SubResource("ShaderMaterial_kx4bl")
+cast_shadow = 0
+mesh = ExtResource("93_bjida")
+
+[node name="Pulviscolo" type="CPUParticles3D" parent="." unique_id=1261326122]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 1.5, -2.5)
+cast_shadow = 0
+amount = 70
+lifetime = 14.0
+preprocess = 14.0
+local_coords = true
+mesh = SubResource("QuadMesh_yh0eh")
+emission_shape = 3
+emission_box_extents = Vector3(1.3, 0.8, 0.9)
+direction = Vector3(0.2, -0.1, 0.3)
+spread = 180.0
+gravity = Vector3(0, 0, 0)
+initial_velocity_min = 0.005
+initial_velocity_max = 0.03
+
+[node name="Cartellone" type="Node3D" parent="." unique_id=1447978225]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 1.26, -0.3)
+
+[node name="Cornice" type="Node3D" parent="Cartellone" unique_id=1634981484]
+
+[node name="Cerato" type="MeshInstance3D" parent="Cartellone/Cornice" unique_id=670807372]
+material_override = SubResource("ShaderMaterial_q2j84")
+cast_shadow = 0
+mesh = ExtResource("94_yn0i4")
+
+[node name="Metallo" type="MeshInstance3D" parent="Cartellone/Cornice" unique_id=655258355]
+material_override = SubResource("ShaderMaterial_2k1id")
+cast_shadow = 0
+mesh = ExtResource("95_d1jse")
+
+[node name="Liscio" type="MeshInstance3D" parent="Cartellone/Cornice" unique_id=1907928444]
+material_override = SubResource("ShaderMaterial_ydbgp")
+cast_shadow = 0
+mesh = ExtResource("96_cr78b")
+
+[node name="Schermo" type="MeshInstance3D" parent="Cartellone" unique_id=917886408]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0, 0.004)
+cast_shadow = 0
+mesh = SubResource("QuadMesh_2w8tq")
+
+[node name="Posti" type="Node3D" parent="." unique_id=111639917]
+
+[node name="Titolo" type="Marker3D" parent="Posti" unique_id=1605960174]
+transform = Transform3D(1, 0, 0, 0, 0.9945219, 0.104528464, 0, -0.104528464, 0.9945219, 0, 1.265, -0.32)
+
+[node name="Menu" type="Marker3D" parent="Posti" unique_id=1088464954]
+transform = Transform3D(1.12, 0, 0, 0, 1.1138645, 0.11707188, 0, -0.11707188, 1.1138645, 0, 1.37, -0.66)
+
+[node name="Gioco" type="Marker3D" parent="Posti" unique_id=577727091]
+transform = Transform3D(1.25, 0, 0, 0, 1.2469552, 0.08719559, 0, -0.08719559, 1.2469552, 0, 1.52, -0.74)
+
+[node name="Cinema" type="Marker3D" parent="Posti" unique_id=1619742724]
+transform = Transform3D(1.7, 0, 0, 0, 1.7, 0, 0, 0, 1.7, 0, 1.62, -1.5)
+
+[node name="Testa" type="Marker3D" parent="Posti" unique_id=1240261729]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 1.55, 1.05)

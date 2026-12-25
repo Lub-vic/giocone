@@ -251,6 +251,7 @@ func _build_view() -> void:
 	vp.add_child(cam)
 	cam.current = true
 	OggettiScene.prepara()        # gli oggetti del mondo fatti come scene di Godot (prima dei blocchi in sottofondo)
+	W3DLandmarks.prepara()
 	mat = ShaderMaterial.new()
 	mat.shader = load("res://shaders/w3d.gdshader")
 	mat_chr = ShaderMaterial.new()
@@ -1075,11 +1076,11 @@ func _door_blockers(_j: Dictionary) -> Dictionary:
 
 
 func _cut_pieces(o: W3DBuilder, cols: Array, lamps: Array, extra := {}) -> void:
-	if ufo_cut.is_empty() and extra.is_empty():
+	if extra.is_empty():
 		return
 	var spans: Array = []
 	for piece: Dictionary in o.pieces:
-		if not ufo_cut.has(piece["id"]) and not extra.has(piece["id"]):
+		if not extra.has(piece["id"]):
 			continue
 		spans.append(Vector2i(piece["v0"], piece["v1"]))
 		for cl in piece["cols"]:
@@ -1104,6 +1105,7 @@ func _cut_pieces(o: W3DBuilder, cols: Array, lamps: Array, extra := {}) -> void:
 	for i in range(o.pieces.size() - 1, -1, -1):
 		if extra.has(o.pieces[i]["id"]):
 			o.pieces.remove_at(i)
+	_scala_pezzi(o, spans)
 	spans.sort_custom(func(a, b): return a.x < b.x)
 	var nv := PackedVector3Array()
 	var nc := PackedColorArray()
@@ -1125,6 +1127,28 @@ func _cut_pieces(o: W3DBuilder, cols: Array, lamps: Array, extra := {}) -> void:
 	o.v = nv
 	o.c = nc
 	o.mt = nm
+
+
+## dopo aver tolto dei vertici (tratti [da, a)) i pezzi rimasti tengono gli indici giusti
+func _scala_pezzi(o: W3DBuilder, tolti: Array) -> void:
+	var spans: Array = tolti.duplicate()
+	spans.sort_custom(func(a, b): return a.x < b.x)
+	var uniti: Array = []
+	for sp: Vector2i in spans:
+		if not uniti.is_empty() and sp.x <= (uniti[-1] as Vector2i).y:
+			uniti[-1] = Vector2i(uniti[-1].x, maxi(uniti[-1].y, sp.y))
+		else:
+			uniti.append(sp)
+	for elenco: Array in [o.pieces, o.luoghi]:
+		for piece: Dictionary in elenco:
+			for nome: String in ["v0", "v1"]:
+				var i: int = piece[nome]
+				var n := 0
+				for sp: Vector2i in uniti:
+					if sp.x >= i:
+						break
+					n += mini(i, sp.y) - sp.x
+				piece[nome] = i - n
 
 
 func _finalize(j: Dictionary) -> void:
@@ -1163,13 +1187,9 @@ func _finalize(j: Dictionary) -> void:
 	if j.has("registro"):
 		_cuoci_pezzi(j)
 	# togliere un oggetto rotto dal blocco senza rigenerarlo e' possibile solo se gli indici dei pezzi restano quelli giusti:
-	# niente tagli di altro tipo (squarci dell'ufo, pezzi tolti, cancellazioni dell'editor, blocchi cotti)
-	var slice_ok := not j.has("registro") and ufo_cut.is_empty() and _door_blockers(j).is_empty() and ed_erase.is_empty()
+	# niente cancellazioni dell'editor ne' blocchi che si stanno cuocendo (cio' che distruggono ufo e auto: W3DVivo)
+	var slice_ok := not j.has("registro") and ed_erase.is_empty()
 	_cut_pieces(o, cols, lamps, _door_blockers(j))
-	for hole: Dictionary in ufo_holes.values():
-		if hole["chunk"] == k:
-			slice_ok = false
-			_ed_cut(o, (hole["p"] as Vector2).x, (hole["p"] as Vector2).y, float(hole["r"]))
 	_cotto_liberi(j)          # da qui in poi (modifiche del json dell'editor F12) gli oggetti non vengono dalla scena del blocco
 	_ed_apply(j)
 	if j.has("registro"):
@@ -1195,13 +1215,16 @@ func _finalize(j: Dictionary) -> void:
 		node.add_child(mi)
 		if pt[0] == "o":
 			omi = mi
+	var fumi: Array = []
 	for sp in o.smokes:
-		node.add_child(_make_smoke(sp))
+		var fumo := _make_smoke(sp)
+		node.add_child(fumo)
+		fumi.append([sp, fumo])
 	if chunks.has(k):
 		(chunks[k]["node"] as Node3D).queue_free()    # blocco rigenerato (editor): il vecchio resta visibile fino a questo momento
 	vp.add_child(node)
 	chunks[k] = {"node": node, "cols": cols, "lamps": lamps, "reg": o.reg, "pieces": o.pieces, "breakables": o.breakables, "gmesh": ground_mesh, "hs": j["hs"],
-			"o": o, "omi": omi, "slice": slice_ok and omi != null}
+			"o": o, "omi": omi, "slice": slice_ok and omi != null, "luoghi": o.luoghi, "fumi": fumi}
 
 
 # ------------------------------------------------------------------ terreno
@@ -1240,14 +1263,8 @@ func _bio_pattern(p: Vector2, bio: int, c: Color) -> Color:
 				out = out.lerp(Color(0.085, 0.065, 0.05), 0.8)
 			if s > 0.45 or n_veg2.get_noise_2d(p.x, p.y) > 0.5:
 				out = Color(0.03, 0.08, 0.1)
-		4:        # cattedrale: lastricato a scacchi di marmo, crepe, erba che avanza
-			var cx := floori(p.x / 1.7)
-			var cz := floori(p.y / 1.7)
-			out = Color(0.2, 0.185, 0.23) if (cx + cz) % 2 == 0 else Color(0.11, 0.1, 0.14)
-			var fx := fposmod(p.x / 1.7, 1.0)
-			var fz := fposmod(p.y / 1.7, 1.0)
-			if fx < 0.05 or fz < 0.05:
-				out = Color(0.04, 0.035, 0.05)
+		4:        # cattedrale: altopiano di terra grigia e roccia, erba magra
+			out = Color(0.105, 0.095, 0.1).lerp(Color(0.185, 0.178, 0.2), clampf(0.5 + a * 0.9, 0.0, 1.0))
 			if v > 0.28:
 				out = out.lerp(Color(0.07, 0.11, 0.06), 0.75)
 		5:        # vetta: neve con ombre azzurre e chiazze di ghiaccio
@@ -3791,6 +3808,8 @@ func _mp(k: String, v: Variant) -> void:
 			(om as ShaderMaterial).set_shader_parameter(k, v)
 
 
+var vr_tavolo := false     # VR: il mondo e' in miniatura sul tavolo (vr_modo.gd): piano, senza curvatura
+var vr_raggio := 0.0       # VR: fin dove deve essere costruito il mondo per riempire il tavolo
 var elev_y := 0.0          # quota del terreno sotto il giocatore (la camera la segue)
 
 # prova della camera inclinata (F4): gradi sull'orizzonte, 90 = dall'alto a piombo
@@ -4167,6 +4186,7 @@ func _ed_cut(b: W3DBuilder, ex: float, ez: float, er: float) -> void:
 	var nm := PackedFloat32Array()
 	var bm := b.mats() if b.tagged else PackedFloat32Array()
 	var e2 := er * er
+	var tolti: Array = []
 	for i in range(0, b.v.size() - 2, 3):
 		var a := b.v[i]
 		var bb := b.v[i + 1]
@@ -4174,6 +4194,7 @@ func _ed_cut(b: W3DBuilder, ex: float, ez: float, er: float) -> void:
 		var cx := (a.x + bb.x + d.x) / 3.0 - ex
 		var cz := (a.z + bb.z + d.z) / 3.0 - ez
 		if cx * cx + cz * cz < e2:
+			tolti.append(Vector2i(i, i + 3))
 			continue
 		nv.append(a)
 		nv.append(bb)
@@ -4186,6 +4207,8 @@ func _ed_cut(b: W3DBuilder, ex: float, ez: float, er: float) -> void:
 	b.v = nv
 	b.c = nc
 	b.mt = nm
+	if not tolti.is_empty():
+		_scala_pezzi(b, tolti)
 
 
 func _ed_apply(j: Dictionary) -> void:

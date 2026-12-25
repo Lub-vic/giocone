@@ -148,6 +148,33 @@ int biome_at(vec2 p) {
 	return best;
 }
 
+// rumore a tre scale, ognuna ruotata: nessun reticolo riconoscibile
+float strati(vec2 p) {
+	mat2 r1 = mat2(vec2(0.8, 0.6), vec2(-0.6, 0.8));
+	mat2 r2 = mat2(vec2(0.28, -0.96), vec2(0.96, 0.28));
+	return vnoise(p) * 0.55 + vnoise(r1 * p * 2.3 + 17.0) * 0.29 + vnoise(r2 * p * 5.1 + 43.0) * 0.16;
+}
+
+// grana fine e continua (mai a quadretti): 0..1 attorno a 0.5
+float grana(vec2 w) {
+	mat2 r1 = mat2(vec2(0.8, 0.6), vec2(-0.6, 0.8));
+	return vnoise(r1 * w * 8.3) * 0.6 + vnoise(w.yx * 15.7 + 31.0) * 0.4;
+}
+
+// roccia viva: strati inclinati che seguono la quota, creste chiare, crepe scure e licheni
+vec3 roccia(vec2 w, float quota, vec3 tinta) {
+	vec2 pieghe = vec2(strati(w * 0.45), strati(w * 0.45 + 61.0)) - 0.5;
+	float banco = strati(vec2(dot(w, vec2(0.32, 0.21)) + pieghe.x * 2.6, quota * 1.7 + pieghe.y * 3.4));
+	float massa = strati(w * 0.8 + pieghe * 2.0 + 9.0);
+	vec3 c = tinta * (0.62 + 0.5 * banco + 0.35 * massa);
+	float fessura = abs(strati(w * 0.7 + pieghe * 3.0 + 27.0) - 0.5);
+	c *= 1.0 - 0.55 * (1.0 - smoothstep(0.008, 0.035, fessura));
+	float fine = abs(strati(w * 1.9 - pieghe * 2.0 + 90.0) - 0.47);
+	c *= 1.0 - 0.28 * (1.0 - smoothstep(0.006, 0.028, fine));
+	c = mix(c, tinta * vec3(0.72, 0.86, 0.66), 0.35 * smoothstep(0.62, 0.74, strati(w * 1.3 + 140.0)));
+	return c * (0.9 + 0.2 * grana(w));
+}
+
 vec3 ground_base(vec2 w) {
 	vec3 nz = texture(nmap, w * gmap_inv).rgb * 2.0 - 1.0;
 	float rag = (vnoise(w * 1.4 + 71.0) - 0.5) * 0.14 + (vnoise(w * 4.7 + 29.0) - 0.5) * 0.06;     // orli frastagliati
@@ -180,13 +207,20 @@ vec3 ground_base(vec2 w) {
 		o = vec3(0.055, 0.1, 0.085);
 		o = mix(o, vec3(0.085, 0.065, 0.05), 0.8 * cut(-a, 0.15));
 		o = mix(o, vec3(0.03, 0.08, 0.1), max(cut(s, 0.45), cut(vnoise(w * 0.6 + 8.0) + rag, 0.76)));
-	} else if (bio == 4) {   // cattedrale: lastre di marmo consumate, erba che avanza
-		c = mix(c, vec3(0.20, 0.18, 0.25), 0.5);
-		vec2 q = w / 1.7 + (vec2(vnoise(w * 2.3), vnoise(w * 2.3 + 19.0)) - 0.5) * 0.07;
-		o = mod(floor(q.x) + floor(q.y), 2.0) < 0.5 ? vec3(0.2, 0.185, 0.23) : vec3(0.11, 0.1, 0.14);
-		vec2 j = min(fract(q), 1.0 - fract(q));
-		o = mix(vec3(0.04, 0.035, 0.05), o, cut(min(j.x, j.y), 0.025));
-		o = mix(o, vec3(0.07, 0.11, 0.06), 0.75 * cut(v, 0.28));
+	} else if (bio == 4) {   // cattedrale: altopiano di terra grigia, roccia che affiora, ghiaia ed erba magra
+		c = mix(c, vec3(0.15, 0.14, 0.17), 0.5);
+		float suolo = strati(w * 0.5 + 200.0);
+		o = mix(vec3(0.105, 0.095, 0.1), vec3(0.165, 0.152, 0.155), smoothstep(0.3, 0.7, suolo));
+		vec3 ghiaia = stones(w + 3.1, 2.4, 0.42 * smoothstep(0.45, 0.65, strati(w * 0.3 + 77.0)), 0.1, 61.0);
+		o = mix(o, o * 0.55, ghiaia.y);
+		o = mix(o, vec3(0.2, 0.19, 0.205) * (0.75 + 0.4 * ghiaia.z), ghiaia.x * 0.75);
+		float affiora = strati(w * 0.22 + 310.0) + rag * 0.5;
+		float fuori = smoothstep(0.56, 0.6, affiora);
+		o *= 1.0 - 0.35 * smoothstep(0.52, 0.56, affiora) * (1.0 - fuori);      // l'ombra ai piedi della roccia
+		if (fuori > 0.01) {
+			o = mix(o, roccia(w, 0.0, vec3(0.185, 0.178, 0.2)), fuori);
+		}
+		o = mix(o, vec3(0.07, 0.1, 0.055), 0.7 * cut(v, 0.28) * (1.0 - fuori * 0.8));
 	} else if (bio == 5) {   // vetta: neve, ombre azzurre e ghiaccio
 		c = mix(c, vec3(0.50, 0.58, 0.68), 0.75);
 		o = vec3(0.78, 0.84, 0.91);
@@ -213,15 +247,16 @@ void fragment() {
 	vec3 col = ground_base(w) * 0.82;
 
 	// --- terra: grana a tre toni (pixel piccoli ma definiti)
-	float gr = hsh(floor(w / 0.15));
-	col *= gr < 0.2 ? 0.88 : (gr > 0.88 ? 1.13 : 1.0);
+	float gr = grana(w);
+	col *= 1.0 - 0.13 * smoothstep(0.42, 0.3, gr) + 0.13 * smoothstep(0.62, 0.74, gr);
 	// --- erba: ciuffi a trattini dove il suolo e' verdastro
 	float green = clamp((col.g - max(col.r, col.b)) * 22.0, 0.0, 1.0);
 	{
 		vec2 bc = floor(w / 0.3);
 		vec2 bf = fract(w / 0.3);
 		float bh = hsh(bc + 7.3);
-		if (bh < 0.35 + 0.4 * green) {
+		// solo dove c'e' erba: sulla neve e sulla roccia i trattini, uno per cella, disegnavano una griglia di puntini
+		if (bh < (0.1 + 0.65 * green) * (1.0 - smoothstep(0.2, 0.3, col.b))) {
 			vec2 c = vec2(0.3 + 0.4 * hsh(bc + 1.1), 0.3 + 0.4 * hsh(bc + 2.2));
 			float ang = 1.57 + (hsh(bc + 3.3) - 0.5) * 1.3;
 			vec2 dir = vec2(cos(ang), sin(ang));
@@ -238,6 +273,7 @@ void fragment() {
 	col = mix(col, col * 0.4, pb.y);
 	col = mix(col, vec3(0.2, 0.19, 0.2) * (0.8 + 0.4 * pb.z), pb.x * 0.7);
 
+	float ripido = 0.0;
 	// --- rilievo: le salite si vedono dall'alto (luce da nord-ovest) e i pendii ripidi diventano roccia
 	{
 		vec2 e2 = vec2(2.4);
@@ -249,8 +285,11 @@ void fragment() {
 		float slope = length(gd);
 		float lit = 1.0 + 2.4 * dot(gd, vec2(0.6, 0.8));
 		col *= clamp(lit, 0.5, 1.55);
-		float rk = smoothstep(0.3, 0.62, slope);
-		col = mix(col, vec3(0.2, 0.19, 0.21) * (0.85 + 0.3 * hsh(floor(w * 5.0))), rk * 0.85);
+		float rk = smoothstep(0.34, 0.56, slope + (strati(w * 0.9 + 50.0) - 0.5) * 0.3);
+		if (rk > 0.01) {
+			col = mix(col, roccia(w, wpos.y, vec3(0.2, 0.192, 0.21)) * clamp(lit, 0.6, 1.4), rk * 0.92);
+		}
+		ripido = rk;
 	}
 
 	// --- strade: selciato (villaggio, e a chiazze sulle vie principali) oppure terra battuta dai bordi sfrangiati
@@ -275,7 +314,7 @@ void fragment() {
 		float damp = vnoise(w * 0.55 + 41.0);
 		vec3 dirt = mix(vec3(0.205, 0.148, 0.098), vec3(0.275, 0.208, 0.142), vnoise(w * 1.7 + 9.0));
 		dirt = mix(dirt, vec3(0.15, 0.112, 0.082), smoothstep(0.6, 0.78, damp));
-		dirt *= 0.9 + 0.2 * hsh(floor(w / 0.11));
+		dirt *= 0.88 + 0.24 * grana(w + 7.0);
 		dirt = mix(dirt, dirt * 1.16, smoothstep(-0.22, -0.62, sd) * (0.4 + 0.6 * vnoise(w * 0.9)));
 		vec3 grit = stones(w + 11.3, 1.35, 0.16, 0.04, 33.0);
 		dirt = mix(dirt, dirt * 0.55, grit.y);
@@ -283,8 +322,7 @@ void fragment() {
 		float weeds = smoothstep(-0.5, 0.05, sd) * smoothstep(0.52, 0.72, vnoise(w * 3.3 + 3.0));
 		dirt = mix(dirt, col, weeds * 0.85);
 		// selciato
-		float pg = hsh(floor(w / 0.11));
-		vec3 paving = vec3(0.19, 0.165, 0.142) * (pg < 0.25 ? 0.82 : (pg > 0.85 ? 1.18 : 1.0));
+		vec3 paving = vec3(0.19, 0.165, 0.142) * (0.8 + 0.4 * grana(w + 13.0));
 		vec3 st = stones(w + 3.7, 2.6, 0.55, 0.075, 21.0);
 		paving = mix(paving, paving * 0.45, st.y);
 		paving = mix(paving, vec3(0.24, 0.225, 0.23) * (0.72 + 0.5 * st.z), st.x * 0.75);
@@ -299,7 +337,7 @@ void fragment() {
 		float flow = smoothstep(0.35, 0.65, road_data.a);
 		float shore = smoothstep(-0.42 - wa, -0.42 + wa, wd);
 		vec3 sand = mix(vec3(0.2, 0.18, 0.15), vec3(0.12, 0.11, 0.1), vnoise(w * 2.4 + 7.0));
-		sand *= 0.88 + 0.24 * hsh(floor(w / 0.11));
+		sand *= 0.88 + 0.24 * grana(w + 19.0);
 		vec3 peb = stones(w + 5.9, 3.0, 0.4, 0.09, 47.0);
 		sand = mix(sand, sand * 0.5, peb.y);
 		sand = mix(sand, vec3(0.2, 0.19, 0.19) * (0.7 + 0.5 * peb.z), peb.x * 0.7);
@@ -325,13 +363,13 @@ void fragment() {
 	// --- neve che si posa: chiazze dal bordo netto che si allargano; meno sui sentieri battuti, niente in acqua
 	if (neve > 0.01) {
 		float sn = vnoise(w * 0.35 + 83.0) * 0.55 + vnoise(w * 1.3 + 37.0) * 0.3 + vnoise(w * 4.6) * 0.15;
-		sn -= inside * 0.12;
+		sn -= inside * 0.12 + ripido * 0.16;      // sulla roccia ripida la neve tiene solo a chiazze
 		float th = 0.9 - 0.36 * neve;
-		float sa = max(fwidth(sn), 0.006);
+		float sa = max(fwidth(sn), 0.02);
 		float lay = smoothstep(th - sa, th + sa, sn);
-		float dust = smoothstep(th - 0.12, th, sn) * step(0.72, hsh(floor(w / 0.11)));     // spolverata attorno
+		float dust = smoothstep(th - 0.12, th, sn) * smoothstep(0.5, 0.66, grana(w * 1.3 + 5.0));     // spolverata attorno
 		float dry = 1.0 - smoothstep(0.4, 0.5, road_data.b);
-		vec3 snow_c = vec3(0.34, 0.39, 0.5) * (0.92 + 0.16 * hsh(floor(w / 0.15))) * (0.9 + 0.1 * smoothstep(th, th + 0.1, sn));
+		vec3 snow_c = vec3(0.34, 0.39, 0.5) * (0.92 + 0.16 * grana(w)) * (0.9 + 0.1 * smoothstep(th, th + 0.1, sn));
 		col = mix(col, snow_c, max(lay, dust * 0.7) * dry * min(neve * 4.0, 1.0) * 0.82);
 	}
 

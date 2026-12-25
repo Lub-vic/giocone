@@ -1,11 +1,12 @@
 class_name UfoAimFx
 extends CanvasLayer
 ## Radura, quando si ha un'arma contro l'ufo: scritta cafona anni '80 che lampeggia (stesso stile di "POWER UP!")
-## con in piccolo il tasto da premere. Dall'alto invita a passare in prima persona; in prima persona sta in alto per non
-## coprire il mirino. In piu' l'avviso "SPOSTATI!" quando qualcosa sta per colpire l'eroe (mirando non si guarda a terra).
+## con in piccolo il tasto da premere. Dall'alto invita a passare in prima persona; in prima persona sta sotto al mirino per non
+## coprire il mirino. Poche: una all'arma e una a ogni colpo a segno. In piu' l'avviso "SPOSTATI!" quando qualcosa sta per colpire l'eroe (mirando non si guarda a terra).
 
 const WORDS := ["SHOOT HIM!", "FIRE!!!!", "GET HIM!", "BLAST IT!", "KILL THAT THING!", "NOW OR NEVER!", "BOOM BOOM BOOM!", "TAKE HIM DOWN!"]
-const WORD_TIME := 0.62
+const WORD_TIME := 0.85            # una parola sola, quando si prende l'arma e quando un colpo va a segno
+const HINT_TIME := 4.0             # i tasti: solo all'inizio, poi un promemoria ogni tanto se non si usa l'arma
 # colori che si alternano: riempimento, ombra vicina, ombra lontana
 const PALETTES := [
 	[Color(1.0, 0.93, 0.35), Color(0.9, 0.1, 0.75), Color(0.1, 0.9, 1.0)],
@@ -17,6 +18,12 @@ const PALETTES := [
 var main
 var ctl: Control
 var t := 0.0
+var word_n := -1
+var word_t := 9.0
+var hint_t := 0.0
+var armed_was := false
+var hits_was := 0
+var fps_was := false
 var danger := false
 var danger_was := false
 
@@ -39,27 +46,29 @@ func _process(dt: float) -> void:
 	if danger and not danger_was:
 		main.snd("cock")
 	danger_was = danger
+	if playing:
+		_eventi(dt)
 	ctl.queue_redraw()
 
 
-## scritta cromata inclinata, centrata in "org", larga circa "wide" pixel
+func _eventi(dt: float) -> void:
+	word_t += dt
+	hint_t += dt
+	var armed: bool = main.side_scroll_weapon_t > 0.0 and main.side_scroll_shots_left > 0
+	var fps: bool = main.skin is W3DSkin and (main.skin as W3DSkin).fpv
+	var hits: int = main.side_scroll_ufo_hits
+	if (armed and not armed_was) or hits > hits_was:
+		word_n += 1
+		word_t = 0.0
+	if armed and (not armed_was or fps != fps_was):
+		hint_t = 0.0
+	armed_was = armed
+	hits_was = hits
+	fps_was = fps
+
+
 func _chrome(txt: String, org: Vector2, wide: float, pal: Array, pulse: float, tilt: float) -> void:
-	var f: Font = Game.font()
-	txt = Loc.t(txt)
-	var w := f.get_string_size(txt, HORIZONTAL_ALIGNMENT_LEFT, -1, 8).x
-	if w <= 0.0:
-		return
-	var k := maxf(1.0, floorf(wide / w * 2.0) / 2.0) * pulse
-	var m := Transform2D(Vector2(k, 0.0), Vector2(-0.28 * k, k), Vector2.ZERO)
-	ctl.draw_set_transform_matrix(Transform2D(tilt, org) * m)
-	var p := Vector2(-w * 0.5, 3.0)
-	ctl.draw_string(f, p + Vector2(1.1, 1.1), txt, HORIZONTAL_ALIGNMENT_LEFT, -1, 8, pal[2])
-	ctl.draw_string(f, p + Vector2(0.55, 0.55), txt, HORIZONTAL_ALIGNMENT_LEFT, -1, 8, pal[1])
-	for o in [Vector2(0, 0), Vector2(0.45, 0), Vector2(0, 0.45), Vector2(0.45, 0.45)]:
-		ctl.draw_string(f, p + o, txt, HORIZONTAL_ALIGNMENT_LEFT, -1, 8, pal[0])
-	for i in 10:
-		ctl.draw_rect(Rect2(-w * 0.55, -4.0 + i * 0.95, w * 1.1, 0.2), Color(0, 0, 0, 0.26))
-	ctl.draw_set_transform_matrix(Transform2D.IDENTITY)
+	Coinop.chrome(ctl, txt, org, wide, pal, pulse, tilt)
 
 
 func _small(txt: String, center_x: float, y: float, wide: float, col: Color) -> void:
@@ -79,25 +88,19 @@ func _draw_fx() -> void:
 	var vs: Vector2 = ctl.size
 	var fps: bool = main.skin is W3DSkin and (main.skin as W3DSkin).fpv
 	var armed: bool = main.side_scroll_weapon_t > 0.0 and main.side_scroll_shots_left > 0
+	if word_n >= 0 and word_t < WORD_TIME and not danger:
+		var local := word_t / WORD_TIME
+		var pal: Array = PALETTES[word_n % PALETTES.size()]
+		var punch := 1.0 + 0.35 * maxf(0.0, 1.0 - local * 5.0)      # entra di botto
+		if local < 0.8 or fposmod(t * 24.0, 1.0) < 0.5:
+			_chrome(WORDS[word_n % WORDS.size()], Vector2(vs.x * 0.5, vs.y * (0.7 if fps else 0.38)), vs.x * 0.22, pal, punch, -0.05 if word_n % 2 == 0 else 0.04)
 	if armed:
-		var n := int(t / WORD_TIME)
-		var local := fposmod(t, WORD_TIME) / WORD_TIME
-		var word: String = WORDS[n % WORDS.size()]
-		var pal: Array = PALETTES[n % PALETTES.size()]
-		var punch := 1.0 + 0.35 * maxf(0.0, 1.0 - local * 5.0)      # ogni parola entra di botto
-		var blink := local < 0.86 or fposmod(t * 24.0, 1.0) < 0.5
-		var tilt := (-0.07 if n % 2 == 0 else 0.055) + sin(t * 31.0) * 0.006
-		if blink:
-			if fps:
-				_chrome(word, Vector2(vs.x * 0.5, vs.y * 0.135), vs.x * 0.34, pal, punch, tilt)
-			else:
-				_chrome(word, Vector2(vs.x * 0.5, vs.y * 0.47), vs.x * 0.6, pal, punch, tilt)
 		if fps:
-			var fire: String = Keybinds.pad_text("attack") if main.use_pad else "CLICK O " + Keybinds.key_text("attack")
-			_small("%s: SPARA    COLPI: %d" % [fire, main.side_scroll_shots_left], vs.x * 0.5, vs.y * 0.815, vs.x * 0.34, Color(0.75, 1.0, 1.0))
-		else:
-			var a := 0.75 + 0.25 * sin(t * 9.0)
-			_small("PREMI %s: PRIMA PERSONA" % main.view_key(), vs.x * 0.5, vs.y * 0.62, vs.x * 0.34, Color(0.75, 1.0, 1.0, a))
+			if hint_t < HINT_TIME:
+				var fire: String = Keybinds.pad_text("attack") if main.use_pad else "CLICK O " + Keybinds.key_text("attack")
+				_small("%s: SPARA    COLPI: %d" % [fire, main.side_scroll_shots_left], vs.x * 0.5, vs.y * 0.88, vs.x * 0.26, Color(0.75, 1.0, 1.0))
+		elif fposmod(hint_t, 9.0) < HINT_TIME:      # dall'alto non si spara: se si resta su, ogni tanto lo si ricorda
+			_small("PREMI %s: PRIMA PERSONA" % main.view_key(), vs.x * 0.5, vs.y * 0.88, vs.x * 0.26, Color(0.75, 1.0, 1.0))
 	if danger and fposmod(t * 5.0, 1.0) < 0.65:
-		_chrome("SPOSTATI!", Vector2(vs.x * 0.5, vs.y * 0.69), vs.x * 0.3, [Color(1.0, 0.18, 0.1), Color(0.35, 0.0, 0.0), Color(1.0, 0.85, 0.2)], 1.0, 0.0)
+		_chrome("SPOSTATI!", Vector2(vs.x * 0.5, vs.y * 0.72), vs.x * 0.2, [Color(1.0, 0.18, 0.1), Color(0.35, 0.0, 0.0), Color(1.0, 0.85, 0.2)], 1.0, 0.0)
 		ctl.draw_rect(Rect2(Vector2(2, 2), vs - Vector2(4, 4)), Color(1.0, 0.1, 0.05, 0.55), false, 4.0)

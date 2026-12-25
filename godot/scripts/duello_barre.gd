@@ -1,6 +1,7 @@
 class_name DuelloBarre
 extends Control
-## le barre del duello (duello.gd): energia, round vinti, mana e Cronotone. Nessuna scritta al centro; i comandi
+## le barre del duello (duello.gd): energia, round vinti, mana e Cronotone. In sala giochi: i nomi, e i colpi di fila
+## (ROUND, FIGHT e K.O. li dice coinop.gd); i comandi
 ## restano in basso solo per i primi secondi.
 
 var duel: Duello
@@ -45,6 +46,13 @@ func _draw() -> void:
 			var full := f.power >= 100.0
 			draw_rect(Rect2(x - 2, 35 * u - 2, long * 0.55 + 4, 3 * u + 4), Color(0, 0, 0, 0.8))
 			draw_rect(Rect2(x, 35 * u, long * 0.55 * f.power / 100.0, 3 * u), Color(0.9, 1.0, 1.0) if full and int(duel.clock * 6.0) % 2 == 0 else Color(0.22, 0.72, 0.78))
+	_text("KILGORE", Vector2(W * 0.04 + long * 0.6, 37 * u), int(9 * u), Color(0.86, 0.76, 0.44))
+	var nome := Loc.t("PIOGGIA")
+	var largo := ThemeDB.fallback_font.get_string_size(nome, HORIZONTAL_ALIGNMENT_LEFT, -1, int(9 * u)).x
+	_text(nome, Vector2(W * 0.96 - largo, 37 * u), int(9 * u), Color(0.86, 0.76, 0.44))
+	var fila := duel.clock - duel.rival.chain_at
+	if duel.rival.chain >= 2 and fila < 1.2 and duel.state != "intro":
+		_text("%d HITS" % duel.rival.chain, Vector2(W * 0.04, 62 * u), int((13.0 + 5.0 * maxf(0.0, 1.0 - fila * 8.0)) * u), Color(1.0, 0.86, 0.35, clampf((1.2 - fila) * 4.0, 0.0, 1.0)))
 	var fade := clampf(14.0 - duel.shown_t, 0.0, 1.0)
 	if fade <= 0.0:
 		return

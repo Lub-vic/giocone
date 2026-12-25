@@ -433,7 +433,9 @@ static func _lights(m) -> void:
 	await go(m, m.cell_pos(m.SEEDS[0] + Vector2i(0, 6)), 10)
 	m.persist["journey"] = Missions.RADURA_STAGE - 2
 	at(m, 40.01)
-	check(await _wait_beat(m, "anziano_luci") == "L'ANZIANO", "al minuto 40 l'anziano")
+	# con fotogrammi lunghi l'anziano arriva gia' durante quelli dopo la morte del capobranco
+	var gia := StoryBeats.done(m, "anziano_luci")
+	check(gia or await _wait_beat(m, "anziano_luci") == "L'ANZIANO", "al minuto 40 l'anziano")
 	var sk: W3DSkin = m.skin
 	for row in [["traccia1", 43.01, "cronotone"], ["traccia2", 49.01, "fiala"], ["traccia3", 55.01, "scudo"]]:
 		if row[0] == "traccia2":
@@ -516,7 +518,7 @@ static func _abduction(m) -> void:
 		f.erase(key)
 	f[Story.ESCAPE_INTRO] = true
 	var sk: W3DSkin = m.skin
-	await go(m, m.cell_pos(m.SEEDS[0] + Vector2i(60, 0)), 30)
+	await go(m, m.cell_pos(m.SEEDS[0] + Vector2i(85, 0)), 30)
 	at(m, 0.8)
 	Story.ufo_wait = 30.0
 	m.state = "play"
@@ -545,13 +547,17 @@ static func _flight(m) -> void:
 	check(span >= 90.0, "il volo e' lungo anche partendo dal villaggio")
 	var last := Vector3.ZERO
 	var flown := 0.0
-	var shots := [9.4, 11.6, 13.4]
+	# i tempi del volo si leggono dalla cutscene: cambiandola nell'editor la prova la segue
+	var carro: Array = c.cut["act"]["cart"]
+	var da := float(carro[0]["t"])
+	var al := float(carro[-1]["t"])
+	var shots := [lerpf(da, al, 0.2), lerpf(da, al, 0.5), lerpf(da, al, 0.8)]
 	var t0 := Time.get_ticks_msec()
 	var started := 0
 	var ended := 0
-	while c.active and c.t < 15.1 and Time.get_ticks_msec() - t0 < 120000:
+	while c.active and c.t < al + 0.1 and Time.get_ticks_msec() - t0 < 120000:
 		await m.get_tree().process_frame
-		if c.t >= 8.3 and c.t <= 15.0 and c.acts.has("cart"):
+		if c.t >= da + 0.1 and c.t <= al and c.acts.has("cart"):
 			var q: Vector3 = (c.acts["cart"] as Node3D).position
 			if started == 0:
 				started = Time.get_ticks_msec()

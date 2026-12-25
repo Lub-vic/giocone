@@ -307,13 +307,31 @@ const TORRE_TAGLIO := 70.0      # unita' della scena: i pezzi piu' in alto non s
 static var _torre_dati: Dictionary = {}
 
 
-## i triangoli di muri e passerelle, nelle misure della scena (letti una volta sola)
+## la scena, se OggettiScene.prepara l'ha gia' fatta leggere in sottofondo si prende quella
+static func _letta(path: String) -> PackedScene:
+	if ResourceLoader.load_threaded_get_status(path) in [ResourceLoader.THREAD_LOAD_IN_PROGRESS, ResourceLoader.THREAD_LOAD_LOADED]:
+		return ResourceLoader.load_threaded_get(path) as PackedScene
+	return load(path) as PackedScene
+
+
+## i triangoli di muri e passerelle, nelle misure del mondo e gia' con la foschia in alto. Sono centinaia di migliaia di vertici:
+## ricalcolarli a ogni blocco fermava il gioco piu' di un secondo quando ci si avvicinava alla torre. Si preparano una volta
+## sola, i conti su un altro thread (prepara), e chi arriva prima aspetta
+static var _torre_lavoro := -1
+
+
 static func _torre_pezzi() -> Dictionary:
-	if not _torre_dati.is_empty():
-		return _torre_dati
-	var sc := (load(TORRE_SCENA) as PackedScene).instantiate()
-	var v := PackedVector3Array()
-	var c := PackedColorArray()
+	if _torre_dati.is_empty():
+		_torre_leggi()
+	if _torre_lavoro >= 0:
+		WorkerThreadPool.wait_for_task_completion(_torre_lavoro)
+		_torre_lavoro = -1
+	return _torre_dati
+
+
+static func _torre_leggi() -> void:
+	var sc := (_letta(TORRE_SCENA) as PackedScene).instantiate()
+	var pezzi: Array = []      # [trasformazione, array della superficie]
 	for gruppo: String in ["Muri", "Passerelle"]:
 		var g := sc.get_node_or_null(gruppo) as Node3D
 		if g == null:
@@ -328,41 +346,52 @@ static func _torre_pezzi() -> Dictionary:
 			if (xf * mi.mesh.get_aabb()).position.y > TORRE_TAGLIO:
 				continue
 			for surf in mi.mesh.get_surface_count():
-				var a := mi.mesh.surface_get_arrays(surf)
-				var pv: PackedVector3Array = a[Mesh.ARRAY_VERTEX]
-				var pc: PackedColorArray = a[Mesh.ARRAY_COLOR]
-				var idx: PackedInt32Array = a[Mesh.ARRAY_INDEX] if a[Mesh.ARRAY_INDEX] != null else PackedInt32Array()
-				for k in (idx.size() if not idx.is_empty() else pv.size()):
-					var i: int = idx[k] if not idx.is_empty() else k
-					v.append(xf * pv[i])
-					c.append(pc[i])
+				pezzi.append([xf, mi.mesh.surface_get_arrays(surf)])
 	sc.free()
-	_torre_dati = {"v": v, "c": c}
-	return _torre_dati
+	_torre_dati = {"v": PackedVector3Array(), "c": PackedColorArray()}
+	_torre_lavoro = WorkerThreadPool.add_task(_torre_conti.bind(pezzi))
+
+
+static func _torre_conti(pezzi: Array) -> void:
+	var v := PackedVector3Array()
+	var c := PackedColorArray()
+	for r: Array in pezzi:
+		var xf: Transform3D = r[0]
+		var a: Array = r[1]
+		var pv: PackedVector3Array = xf * (a[Mesh.ARRAY_VERTEX] as PackedVector3Array)
+		var pc: PackedColorArray = a[Mesh.ARRAY_COLOR]
+		if a[Mesh.ARRAY_INDEX] == null or (a[Mesh.ARRAY_INDEX] as PackedInt32Array).is_empty():
+			v.append_array(pv)
+			c.append_array(pc)
+		else:
+			for i: int in a[Mesh.ARRAY_INDEX]:
+				v.append(pv[i])
+				c.append(pc[i])
+	var nebbia := Color(0.09, 0.1, 0.15)
+	v = Transform3D(Basis.from_scale(Vector3.ONE * TORRE_SCALA), Vector3.ZERO) * v
+	for i in v.size():
+		var y := v[i].y
+		if y > 12.0:
+			var col := c[i].lerp(nebbia, smoothstep(12.0, 34.0, y))
+			col.a = 1.0
+			c[i] = col
+		elif c[i].a != 1.0:
+			c[i] = Color(c[i], 1.0)
+	_torre_dati["v"] = v
+	_torre_dati["c"] = c
 
 
 static func _torre(o: W3DBuilder, origin: Vector2, cols: Array, lamps: Array) -> void:
 	var cx := origin.x + 4.5
 	var cz := origin.y + 4.5
-	var nebbia := Color(0.09, 0.1, 0.15)
 	var d := _torre_pezzi()
 	var pv: PackedVector3Array = d["v"]
 	var pc: PackedColorArray = d["c"]
 	var n0 := o.v.size()
 	o.mats()
 	o.tagged = true
-	var nv := PackedVector3Array()
-	var nc := PackedColorArray()
-	nv.resize(pv.size())
-	nc.resize(pv.size())
-	for i in pv.size():
-		var q := pv[i] * TORRE_SCALA
-		nv[i] = q + Vector3(cx, 0.0, cz)
-		var col := pc[i].lerp(nebbia, smoothstep(12.0, 34.0, q.y))
-		col.a = 1.0
-		nc[i] = col
-	o.v.append_array(nv)
-	o.c.append_array(nc)
+	o.v.append_array(Transform3D(Basis.IDENTITY, Vector3(cx, 0.0, cz)) * pv)
+	o.c.append_array(pc)
 	var zeri := PackedFloat32Array()      # nessun materiale dipinto: i blocchi sono gia' modellati, come nella scalata
 	zeri.resize(pv.size() * 4)
 	o.mt.resize(n0 * 4)
@@ -407,15 +436,30 @@ static var _rito_dati: Dictionary = {}
 
 ## IL LUOGO DEL RITO nel mondo: la stessa scena della cutscene (scenes/rituale/scenario.tscn) senza cielo, orizzonte e
 ## boschetti. La base della collina sta alla quota del suolo (la valle e' 5 sotto la cima)
-static func _rito(o: W3DBuilder, cima: Vector2, cols: Array, lamps: Array) -> void:
+static func _rito_pezzi() -> void:
 	if _rito_dati.is_empty():
-		var sc := (load("res://scenes/rituale/scenario.tscn") as PackedScene).instantiate()
+		var sc := (_letta("res://scenes/rituale/scenario.tscn") as PackedScene).instantiate()
 		for nome: String in ["Cielo", "Paesaggio", "Boschi"]:
 			if sc.has_node(nome):
 				sc.get_node(nome).free()
 		_rito_dati = OggettiScene.appiattisci(sc)
 		sc.free()
-	OggettiScene._aggiungi(o, _rito_dati, Transform3D(Basis.IDENTITY, Vector3(cima.x, RITO_CIMA_Y, cima.y)), cols, lamps, Color(0.8, 0.82, 0.88))
+		var cc: PackedColorArray = _rito_dati["c"]
+		for i in cc.size():
+			cc[i] = Color(cc[i].r * 0.8, cc[i].g * 0.82, cc[i].b * 0.88, cc[i].a)
+		_rito_dati["c"] = cc
+
+
+## i due luoghi piu' pesanti si leggono durante il caricamento, non quando il giocatore ci arriva vicino
+static func prepara() -> void:
+	if _torre_dati.is_empty():
+		_torre_leggi()
+	_rito_pezzi()
+
+
+static func _rito(o: W3DBuilder, cima: Vector2, cols: Array, lamps: Array) -> void:
+	_rito_pezzi()
+	OggettiScene._aggiungi(o, _rito_dati, Transform3D(Basis.IDENTITY, Vector3(cima.x, RITO_CIMA_Y, cima.y)), cols, lamps)
 	for muro: Rect2 in RITO_MURI:      # la collina non si attraversa, tranne per la scalinata
 		cols.append(["b", cima + muro.get_center(), muro.size * 0.5, 0.0])
 

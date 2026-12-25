@@ -121,6 +121,7 @@ static func soft_quad(parent: Node3D, size: Vector2, col: Color, add := false) -
 	m.disable_fog = true
 	if add:
 		m.blend_mode = BaseMaterial3D.BLEND_MODE_ADD
+		m.disable_fog = true      # con la foschia si vedrebbe il riquadro
 	var mi := MeshInstance3D.new()
 	var q := QuadMesh.new()
 	q.size = size

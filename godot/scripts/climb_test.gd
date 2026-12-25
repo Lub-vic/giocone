@@ -253,6 +253,7 @@ static func shot(m, file: String) -> void:
 		await m.get_tree().process_frame
 		await RenderingServer.frame_post_draw
 		m.get_viewport().get_texture().get_image().save_png("user://scalata_%s%s.png" % [row[0], file])
+	await CelColossi.coppia(m, file)
 
 
 ## porta l'eroe in un punto della torre e lascia assestare la vista

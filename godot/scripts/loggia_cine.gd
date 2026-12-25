@@ -78,6 +78,10 @@ func _ready() -> void:
 		if posto >= 0 and _sgombra():      # spostato: si aspetta il mondo attorno al nuovo posto
 			for i2 in 40:
 				await get_tree().process_frame
+		gm.skin.attori_fermi = true
+		await CutSalta.calma(self, 4)
+		if not is_inside_tree() or is_queued_for_deletion():
+			return
 	regia.play(anim)
 
 
@@ -157,6 +161,7 @@ func _attori(si: bool) -> void:
 func _chiudi() -> void:
 	if gm == null or is_queued_for_deletion():
 		return
+	gm.skin.attori_fermi = false
 	var sk: W3DSkin = gm.skin
 	_attori(true)
 	gm.player.position = _prima["pos"]

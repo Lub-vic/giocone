@@ -134,7 +134,7 @@ func _riavvolgi(perche: String) -> void:
 func _veste() -> void:
 	if gm == null:
 		return
-	var file := "res://scenes/personaggi/%s.tscn" % str(Disegni.CLASSI.get(str(gm.player.cls), "eroe"))
+	var file := Disegni.file(str(Disegni.CLASSI.get(str(gm.player.cls), "eroe")))
 	if ResourceLoader.exists(file):
 		$Scena/Eroe/Corpo.free()
 		var corpo: Node = (load(file) as PackedScene).instantiate()
@@ -226,7 +226,7 @@ func _mostra() -> void:
 	regia.seek(t, true)
 	regia.pause()
 	scena._corda()
-	($Scena/Schermo/Nero as CanvasItem).modulate.a = clampf((t - 14.8) / 0.55, 0.0, 1.0) if fase == "salva" or fase == "fine" else 0.0
+	($Scena/Schermo/Nero as CanvasItem).modulate.a = clampf((t - 15.8) / 0.55, 0.0, 1.0) if fase == "salva" or fase == "fine" else 0.0
 	($Scena/Schermo/Barra0 as CanvasItem).visible = fase == "salva" or fase == "fine"
 	($Scena/Schermo/Barra1 as CanvasItem).visible = fase == "salva" or fase == "fine"
 	var figura: Node3D = $Scena/Figura
@@ -258,7 +258,7 @@ func _mostra() -> void:
 	var da_qui := Vector3(-10.0, 10.4, mez + 3.6)
 	var mira := Vector3(0.0, 3.0, mez + 0.5)
 	if salva:
-		var k := smoothstep(9.2, 11.0, t)      # tirato su: si stringe sui due
+		var k := smoothstep(9.2, 11.6, t)      # tirato su: si stringe sui due
 		da_qui = da_qui.lerp(Vector3(-4.8, 8.0, -0.2), k)
 		mira = mira.lerp(Vector3(0.0, 6.0, 3.2), k)
 	cam.fov = 50.0

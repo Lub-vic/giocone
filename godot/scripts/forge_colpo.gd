@@ -1149,13 +1149,18 @@ func _azione() -> void:
 	elif testo == "SEGUI IL TUBO":
 		_entra_tubo()
 	elif testo == "RUBA IL CARBURANTE":
-		fase = "fuga"
-		colata = -3.0
-		scia.clear()
-		_blocchi(main, saracinesca, true)
-		main.snd("slam")
-		main.shake(8.0)
-		main.say("IL CARBURANTE E' TUO. LA COLATA SALE")
+		ruba()
+
+
+## il carburante e' preso: comincia la fuga
+func ruba() -> void:
+	fase = "fuga"
+	colata = -3.0
+	scia.clear()
+	_blocchi(main, saracinesca, true)
+	main.snd("slam")
+	main.shake(8.0)
+	main.say("IL CARBURANTE E' TUO. LA COLATA SALE")
 
 
 # ------------------------------------------------------------------ presse, nastri, lava, colata, scale

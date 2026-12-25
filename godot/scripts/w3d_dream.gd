@@ -164,6 +164,7 @@ func _paint(col: Color, add := false) -> StandardMaterial3D:
 		m.cull_mode = BaseMaterial3D.CULL_DISABLED
 	if add:
 		m.blend_mode = BaseMaterial3D.BLEND_MODE_ADD
+		m.disable_fog = true      # con la foschia si vedrebbe il riquadro
 	return m
 
 
@@ -285,7 +286,7 @@ func make_actor(kind: String) -> Node3D:
 		var cubi := n.get_node_or_null("Corpo") as Node3D
 		if cubi != null:
 			cubi.visible = false
-		var fig: Node3D = (load(SAGOMA_DISEGNATA) as PackedScene).instantiate()
+		var fig: Node3D = (load(Disegni.file("sagoma_sogno")) as PackedScene).instantiate()
 		fig.name = "Disegno"
 		fig.scale = Vector3.ONE * W3DSkin.DISEGNO_SCALA      # la scena guarda verso +Z: verso l'obiettivo, come la sagoma
 		n.add_child(fig)
