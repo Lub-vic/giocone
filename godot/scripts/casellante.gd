@@ -28,6 +28,7 @@ var figura: Node3D
 var ap: AnimationPlayer
 var derby: CasellanteDerby = null    # lo scontro in corso
 var tolti: Array = []              # menu debug: i pezzi che il casello ha gia' perso
+var cuore: CuoreCarro              # quello che resta del Carro, da raccogliere
 var carro: Node3D                  # il Carro d'Argento sequestrato, in mezzo al piazzale prima dello scontro
 var segnali: Array = []            # i marcatori della timeline: [tempo, nome]
 var segnale := 0
@@ -320,6 +321,8 @@ func step(dt: float) -> void:
 			derby.step(dt)
 		"muore":
 			_muore()
+		"finito":
+			cuore.step(dt)
 
 
 func _comincia() -> void:
@@ -448,6 +451,9 @@ func _fine() -> void:
 	bn.set_shader_parameter("bn", 0.0)
 	velo.visible = false
 	stato = "finito"
+	carro.visible = false
+	cuore = CuoreCarro.new()
+	cuore.setup(play, at)
 	play.main.snd("level")
 
 
@@ -553,8 +559,11 @@ static func scatti(m) -> void:
 	SideTest.steps(p, int((c.regia.length + 1.0) * 60.0))
 	SideTest.check(c.stato == "finito" and bool(m.persist.get("casellante", false)), "resta battuto")
 	var qui := p.x
+	SideTest.check(not c.cuore.preso and c.cuore.x > p.x, "il cuore del Carro resta a terra, piu' avanti")
 	SideTest.steps(p, 60, {"dir": 1.0})
 	SideTest.check(p.x > qui + 1.0, "la Via e' libera")
+	SideTest.steps(p, 240, {"dir": 1.0})
+	SideTest.check(c.cuore.preso and bool(m.persist.get(CuoreCarro.KEY, false)), "passandoci si raccoglie")
 	SideTest._end(m)
 
 

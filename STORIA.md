@@ -370,12 +370,15 @@ un'arena che sta già nel mondo, sulla Via della Cenere. Il motivo è nella stor
 
 Il piazzale c'è prima dello scontro (medievale, in rovina); durante la trasformazione il futuro lo sostituisce
 (muretto → guardrail, carri → auto, terra → asfalto); dopo torna com'era, con i segni della battaglia.
-**Kilgore tiene un pezzo del Carro (deciso il 26/12/2026)** e nell'Atto IV lo usa per riparare il relitto. *(Proposta mia,
-da confermare: è il **cuore del motore** dell'Atto II, che «batte ancora». Lo raccoglie fra le monete a fine scontro; i tre
-pezzi delle fratture riparano lo scafo, il cuore lo riaccende. Il resto del Carro è perso.)* **[da fare]** Mockup: `tools/mockup_casellante.html`, numero 4.
+**Kilgore tiene il cuore del motore (deciso il 26/12/2026).** Il resto del Carro è perso, ma il cuore resta a terra fra le
+monete e batte ancora. Kilgore lo tiene perché non riesce a lasciarlo, **non perché sappia a cosa serve**: era la sua strada
+per casa («Il resto se lo tenga. Questo batte ancora»). Lo scopre nell'Atto IV: il relitto è l'UFO che lui stesso rimanderà
+indietro, quindi dentro c'è **lo stesso cuore, spento**. I pezzi delle fratture riparano lo scafo, il cuore lo riaccende.
+Indizio nell'Atto I: tornando al relitto dopo la radura, dentro qualcosa batte piano. **[c'è: `scripts/cuore_carro.gd`]**
+Mockup: `tools/mockup_casellante.html`, numero 4.
 **Nel gioco c'è** lo scontro (`godot/scripts/casellante_derby.gd`): il Carro sequestrato, la trasformazione del piazzale, il
 derby, le monete. **Manca:** i punti 1 e 2 (la partenza col Carro, i segni delle ruote), i segni della battaglia sul
-piazzale dopo lo scontro, il Carro segnato come perso negli Atti seguenti, il rumore dei motori.
+piazzale dopo lo scontro, il rumore dei motori.
 
 **Qui si rigioca la scena della figura incappucciata**, dall'altra parte.
 

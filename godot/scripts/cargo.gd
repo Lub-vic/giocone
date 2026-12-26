@@ -231,7 +231,8 @@ static func _build(sk) -> void:
 ## ogni fotogramma: il cuore segue le spalle di Kilgore o sta posato a terra
 static func place(m, dt: float) -> void:
 	var s := Campaign.step(m)
-	var shown: bool = str(s.get("tipo", "")) == "carico" and m.persist.has(KEY) and m.area == "world" and m.ufo == null and not m.side_scroll_active
+	var desto := CuoreCarro.sveglio(m)      # Atto IV: lo stesso cuore, tenuto dal Carro perduto, vicino al relitto
+	var shown: bool = (desto or (str(s.get("tipo", "")) == "carico" and m.persist.has(KEY))) and m.area == "world" and m.ufo == null and not m.side_scroll_active
 	if not shown or not m.skin is W3DSkin or not (m.skin as W3DSkin).world_on:
 		if node != null and is_instance_valid(node):
 			node.visible = false
@@ -245,7 +246,7 @@ static func place(m, dt: float) -> void:
 		if value != null:
 			mat0.set_shader_parameter(key0, value)
 	node.visible = true
-	var carried := str(data(m).get("stato", "")) == "spalle"
+	var carried := desto or str(data(m).get("stato", "")) == "spalle"
 	var at: Vector2 = (m.player.position if carried else ground_pos(m)) / 16.0
 	var face: Vector2 = m.player.face if carried and m.player.face != Vector2.ZERO else Vector2.DOWN
 	var beat := 1.0 + 0.16 * pow(absf(sin(Time.get_ticks_msec() * 0.0042)), 6.0)
@@ -255,7 +256,7 @@ static func place(m, dt: float) -> void:
 		var step_bob := absf(sin(Time.get_ticks_msec() * 0.007)) * 0.09
 		var want := Vector3(back.x, sk.elev_at(at.x, at.y) + 2.15 + step_bob, back.y)
 		node.position = want
-		node.scale = Vector3.ONE * 1.0
+		node.scale = Vector3.ONE * (0.5 if desto else 1.0)      # li' si combatte: piccolo, per non coprire Kilgore
 		node.rotation = Vector3(0.0, atan2(-face.x, -face.y), 0.05 * sin(Time.get_ticks_msec() * 0.007))
 	else:
 		node.position = Vector3(at.x, sk.elev_at(at.x, at.y) + 0.45, at.y)

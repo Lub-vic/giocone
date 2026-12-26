@@ -3933,7 +3933,8 @@ func journey_update() -> void:
 		RampinoStoria.forse(self)
 		if area == "world" and state == "play":
 			(load("res://scripts/cane_cine.gd") as GDScript).forse(self)
-		if persist.has(Cargo.KEY):
+		CuoreCarro.update(self, get_process_delta_time())
+		if persist.has(Cargo.KEY) or Cargo.node != null or CuoreCarro.sveglio(self):
 			Cargo.place(self, get_process_delta_time())
 		if area != "world" and persist.has(Campaign.DEFENCE):
 			Campaign._arm(self)      # in un interno il bastone piantato non si vede
