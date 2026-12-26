@@ -3024,6 +3024,9 @@ func _sync_fx() -> void:
 			_sync_bubble(n)
 			continue
 		var id: int = n.get_instance_id()
+		if n is Reazioni:
+			_reazione(n, id)
+			continue
 		if n is Hazard:
 			var h: Hazard = n
 			if h.forma > 0:
@@ -5865,23 +5868,69 @@ func hit_world_prop(hit_pos: Vector2, face: Vector2, reach: float, arc: float, m
 	gm.snd2("urto_" + mat, "hit")
 	gm.shake(1.2)
 	if left <= 0.0:
-		gm.persist["broken"][key] = true
-		hp_map.erase(key)
-		gm.persist["w3d_hp"] = hp_map
-		ed_hide_keys[hide_key] = true
-		if gm.side_scroll_active:
-			side_scroll_dirty_chunks[target_chunk] = true
-		_queue_cut(target_chunk, target_kind, target_key_pos)
-		gm.burst(cp, Destruct.COL[mat], 18, 70.0, 0.55)
-		gm.snd("kill")
-		gm.shake(2.5)
-		if randf() < 0.35:
-			gm.add_mat("erba" if (target_kind == "hay" or mat == "molle") else ("minerale" if mat in ["pietra", "metallo"] else "legna"), 1)
+		_crolla(target_chunk, target_kind, target_key_pos, mat, cp)
 	else:
 		hp_map[key] = left
 		gm.persist["w3d_hp"] = hp_map
 		gm.popup(cp + Vector2(0, -14), "%d%%" % int(ceil(100.0 * left / hp_tot)), Color(1.0, 0.9, 0.7))
 	return true
+
+
+func _crolla(chunk: Vector2i, kind: String, key_pos: Vector2, mat: String, cp: Vector2) -> void:
+	var key := _world_prop_key(key_pos)
+	var hp_map: Dictionary = gm.persist.get("w3d_hp", {})
+	var hide_key := Vector2i(roundi(key_pos.x * 100.0), roundi(key_pos.y * 100.0))
+	gm.persist["broken"][key] = true
+	hp_map.erase(key)
+	gm.persist["w3d_hp"] = hp_map
+	ed_hide_keys[hide_key] = true
+	if gm.side_scroll_active:
+		side_scroll_dirty_chunks[chunk] = true
+	_queue_cut(chunk, kind, key_pos)
+	gm.burst(cp, Destruct.COL[mat], 18, 70.0, 0.55)
+	gm.snd("kill")
+	gm.shake(2.5)
+	if randf() < 0.35:
+		gm.add_mat("erba" if (kind == "hay" or mat == "molle") else ("minerale" if mat in ["pietra", "metallo"] else "legna"), 1)
+
+
+## pezzi del mondo 3D di certi materiali entro un raggio (px di gioco): per le reazioni del Cronotone (reazioni.gd).
+## Ogni voce: {chunk, kind, p (chiave del pezzo), px (posizione in px di gioco), mat, hp}
+func pezzi_vicini(pos: Vector2, raggio: float, materiali: Array) -> Array:
+	var out: Array = []
+	if not world_on:
+		return out
+	var centro := pos / Game.TS - world_off
+	var r := raggio / Game.TS
+	var broken: Dictionary = gm.persist.get("broken", {})
+	for ck in chunks:
+		for item: Dictionary in chunks[ck].get("pieces", []):
+			var kind := str(item["kind"])
+			if kind in NON_ROMPE or not (item.get("doors", []) as Array).is_empty():
+				continue
+			var key_pos: Vector2 = item["p"]
+			var p := key_pos
+			if kind == "fence" and item.has("a"):
+				p = Geometry2D.get_closest_point_to_segment(centro, item["a"], item["b"])
+			if p.distance_to(centro) > r + clampf(float(item.get("r", 0.0)), 0.0, 3.0) or broken.has(_world_prop_key(key_pos)):
+				continue
+			var info: Array = ROMPE.get(kind, ["legno", 60.0, false])
+			if str(info[0]) in materiali:
+				out.append({"chunk": ck, "kind": kind, "p": key_pos, "px": (p + world_off) * Game.TS, "mat": str(info[0]), "hp": float(info[1])})
+	return out
+
+
+## il fuoco consuma un pezzo; true quando crolla
+func danneggia_pezzo(v: Dictionary, danno: float) -> bool:
+	var key := _world_prop_key(v["p"])
+	var hp_map: Dictionary = gm.persist.get("w3d_hp", {})
+	var left := float(hp_map.get(key, v["hp"])) - danno
+	if left <= 0.0:
+		_crolla(v["chunk"], v["kind"], v["p"], v["mat"], v["px"])
+		return true
+	hp_map[key] = left
+	gm.persist["w3d_hp"] = hp_map
+	return false
 
 
 func _world_init() -> void:
@@ -7529,6 +7578,57 @@ func _disegno_luce(fig: Node) -> void:
 			m.set_shader_parameter(k, mat_chr.get_shader_parameter(k))
 		m.set_shader_parameter("lamp_cap", CHAR_LAMP_CAP)
 		m.set_shader_parameter("luce_k", 1.0)
+
+
+## le zone delle reazioni del Cronotone (reazioni.gd): un disco steso sul terreno, col fuoco che fa anche luce
+const REAZIONE_TIPI := ["fuoco", "acqua", "elettricita", "vento", "magnete", "vapore", "scossa"]
+
+
+func _reazione(z: Reazioni, id: int) -> void:
+	if not dyn.has(id):
+		var mi := MeshInstance3D.new()
+		var m := ShaderMaterial.new()
+		m.shader = load("res://shaders/reazione.gdshader")
+		m.set_shader_parameter("tipo", REAZIONE_TIPI.find(z.tipo))
+		m.render_priority = 1
+		mi.material_override = m
+		mi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+		vp.add_child(mi)
+		if z.tipo == "fuoco" or z.tipo == "scossa" or z.tipo == "elettricita":
+			var luce := OmniLight3D.new()
+			luce.light_color = Reazioni.COLORI[z.tipo]
+			luce.position = Vector3(z.position.x / 16.0, _disegno_y(z.position.x / 16.0, z.position.y / 16.0) + 0.8, z.position.y / 16.0)
+			mi.add_child(luce)
+		dyn[id] = {"node": mi, "model": false, "seen": 0.0, "last": Vector2.ZERO, "ph": 0.0, "flow": 0.0, "kind": "zona", "r": -1.0}
+	var d: Dictionary = dyn[id]
+	var nodo := d["node"] as MeshInstance3D
+	if not is_equal_approx(float(d["r"]), z.radius):      # il vento la allarga: si rifa' la griglia
+		d["r"] = z.radius
+		nodo.mesh = _disco_mesh(z.position / 16.0, z.radius / 16.0)
+	var alfa := clampf(z.t * 5.0, 0.0, 1.0) * clampf((z.life - z.t) * 1.5, 0.0, 1.0)
+	var mat_r := nodo.material_override as ShaderMaterial
+	mat_r.set_shader_parameter("alfa", alfa)
+	mat_r.set_shader_parameter("t", z.t)
+	if nodo.get_child_count() > 0:
+		var luce := nodo.get_child(0) as OmniLight3D
+		luce.omni_range = z.radius / 16.0 * 2.2
+		luce.light_energy = alfa * (1.1 + 0.35 * sin(z.t * 23.0))
+	d["seen"] = lamp_t
+
+
+## disco a griglia che segue il terreno; UV da -1 a 1 dal centro
+func _disco_mesh(a: Vector2, r: float) -> ArrayMesh:
+	var st := SurfaceTool.new()
+	st.begin(Mesh.PRIMITIVE_TRIANGLES)
+	const N := 14
+	for i in N:
+		for j in N:
+			for k: Vector2i in [Vector2i(i, j), Vector2i(i + 1, j), Vector2i(i + 1, j + 1), Vector2i(i, j), Vector2i(i + 1, j + 1), Vector2i(i, j + 1)]:
+				var uv := Vector2(k) / float(N) * 2.0 - Vector2.ONE
+				var p := a + uv * r
+				st.set_uv(uv)
+				st.add_vertex(Vector3(p.x, _disegno_y(p.x, p.y) + 0.07, p.y))
+	return st.commit()
 
 
 ## l avviso rosso a terra della Cosa (disco o scia), steso sul terreno

@@ -386,7 +386,7 @@ static func _use(main, id: String) -> void:
 
 
 ## L'oggetto lanciato collassa in una bolla che ferisce e rallenta i nemici vicini.
-static func throw_impact(main, pos: Vector2, col: Color) -> void:
+static func throw_impact(main, pos: Vector2, col: Color, id := "") -> void:
 	var pl: Player = main.player
 	for e in main.enemies.duplicate():
 		if not is_instance_valid(e) or e.dying:
@@ -402,6 +402,7 @@ static func throw_impact(main, pos: Vector2, col: Color) -> void:
 	pl.shock(pos, int(THROW_RADIUS), col)
 	main.snd("slam")
 	main.shake(3.0)
+	Reazioni.da_oggetto(main, id, pos)      # quello che resta a terra (reazioni.gd)
 
 
 static func _exile_enemy(main, e: Enemy, future_return: bool, future_delay := -1.0) -> bool:

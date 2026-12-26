@@ -270,7 +270,7 @@ var doors: Array = []
 var carved: Array = []
 var use_pad := false
 var show_fps := false
-var settings := {"full": false, "language": "it", "master": 8, "sfx": 8, "amb": 8, "shake": true, "bright": 2, "fps": false, "aim_manual": false, "aim_manual_pad": true, "auto_fire": false, "contorno": false, "gigowatt_lowpoly": true, "antialias": 0, "hud": 0, "tilt": 0, "stile": 0, "inquieto": true, "pennellata": 0, "tratto": 0, "tiltshift": 0, "vr": false, "vr_luce": 1}
+var settings := {"full": false, "language": "it", "master": 8, "sfx": 8, "amb": 8, "shake": true, "bright": 2, "fps": false, "aim_manual": false, "aim_manual_pad": true, "auto_fire": false, "contorno": false, "gigowatt_lowpoly": true, "antialias": 0, "hud": 0, "tilt": 0, "stile": 0, "inquieto": true, "pennellata": 0, "tratto": 0, "tiltshift": 0, "vr": false, "vr_luce": 1, "reazioni": true}
 var opt_sel := 0
 var pause_sel := 0
 const DebugMenu := preload("res://scripts/debug_menu.gd")
@@ -301,6 +301,7 @@ const VOCI_OPZIONI := [
 	{"k": "sfx", "n": "VOLUME EFFETTI", "t": "slider", "max": 10},
 	{"k": "amb", "n": "VOLUME AMBIENTE", "t": "slider", "max": 10},
 	{"k": "shake", "n": "SCUOTIMENTO SCHERMO", "t": "toggle"},
+	{"k": "reazioni", "n": "REAZIONI DEL CRONOTONE", "t": "toggle"},
 	{"k": "bright", "n": "LUMINOSITA", "t": "slider", "max": 5},
 	{"k": "antialias", "n": "ANTIALIAS", "t": "slider", "max": 3},     # 0 spento, poi 2x, 4x, 8x (MSAA)
 	{"k": "hud", "n": "INTERFACCIA", "t": "list", "v": ["COMPATTA", "A COMPARSA", "MINIMA"]},
@@ -505,6 +506,8 @@ func _ready() -> void:
 		load("res://scripts/menu_veri_test.gd").run.call_deferred(self)
 	if OS.get_cmdline_user_args().has("--debitotest"):
 		DebitoTest.run.call_deferred(self)
+	if OS.get_cmdline_user_args().has("--reazionitest"):
+		ReazioniTest.run.call_deferred(self)
 	if OS.get_cmdline_user_args().has("--canealleatotest"):
 		CaneAlleatoTest.run.call_deferred(self)
 	if OS.get_cmdline_user_args().has("--cosatest") or OS.get_cmdline_user_args().has("--cosa"):

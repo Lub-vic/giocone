@@ -137,7 +137,7 @@ func _process(dt: float) -> void:
 			impacting = true
 			impact_t = 0.0
 			done = true
-			Chrono.throw_impact(main, position, col)
+			Chrono.throw_impact(main, position, col, str(res["id"]))
 			if str(res.get("cls", "")) == "echo":       # un eco lanciato non si perde: compare dove la bolla scoppia
 				Echoes.arrive(main, str(res["id"]), position)
 		elif int(throw_t * 40.0) % 2 == 0:

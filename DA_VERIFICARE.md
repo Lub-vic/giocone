@@ -8,6 +8,7 @@
 - **`locale/en.json`**: virgola finale preesistente (il parser di Godot la accetta, altri strumenti no).
 
 ## Da verificare in gioco (giudizio dell'utente in attesa)
+- **Reazioni del Cronotone** (26/12): provate solo con prova automatica e scatti. Da giudicare: raggi, durate e danni (valori in cima a `reazioni.gd`), quanto il fuoco si propaga, se la legna bruciata (resta bruciata nel salvataggio) toglie troppo al paesaggio, aspetto delle zone anche di notte, con la pioggia e in prima persona.
 - **Volo di Lampo**: scariche attorno, a scatti orizzontali (dash), archi verso terra; visto solo nell'anteprima isolata, non in gioco.
 - **Laser dell'UFO**: raggio morbido con alone, aloni e bersaglio a billboard sulle altezze (non confermato dopo la correzione).
 - **Scia di fuoco dell'auto** al salto a 88 mph: fiamme vere, striscia di brace.
