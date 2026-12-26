@@ -373,7 +373,9 @@ Il piazzale c'è prima dello scontro (medievale, in rovina); durante la trasform
 **Kilgore tiene il cuore del motore (deciso il 26/12/2026).** Il resto del Carro è perso, ma il cuore resta a terra fra le
 monete e batte ancora. Kilgore lo tiene perché non riesce a lasciarlo, **non perché sappia a cosa serve**: era la sua strada
 per casa («Il resto se lo tenga. Questo batte ancora»). Lo scopre nell'Atto IV: il relitto è l'UFO che lui stesso rimanderà
-indietro, quindi dentro c'è **lo stesso cuore, spento**. I pezzi delle fratture riparano lo scafo, il cuore lo riaccende.
+indietro, quindi dentro c'è **il suo stesso cuore, spento**: non una copia, ma quello che ha in mano, dopo il viaggio nel tempo.
+Il giro: Fonderie → Carro → Kilgore → UFO → indietro nel tempo → si spegne nella caduta → relitto. Il cuore ha un inizio e
+una fine; è l'UFO a non averne. Quello spento Kilgore lo toglie e lo lascia lì. I pezzi delle fratture riparano lo scafo, il cuore lo riaccende.
 Indizio nell'Atto I: tornando al relitto dopo la radura, dentro qualcosa batte piano. **[c'è: `scripts/cuore_carro.gd`]**
 Mockup: `tools/mockup_casellante.html`, numero 4.
 **Nel gioco c'è** lo scontro (`godot/scripts/casellante_derby.gd`): il Carro sequestrato, la trasformazione del piazzale, il

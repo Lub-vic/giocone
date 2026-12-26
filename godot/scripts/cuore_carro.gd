@@ -2,7 +2,7 @@ class_name CuoreCarro
 extends RefCounted
 ## IL CUORE DEL CARRO (STORIA.md, 26/12): il derby si porta via il Carro d'Argento, ma il cuore del motore resta a terra
 ## fra le monete, e batte ancora. Kilgore lo tiene perche' non riesce a lasciarlo, non perche' sappia a cosa serve. Lo
-## scopre nell'Atto IV: dentro il relitto c'e' lo STESSO cuore, spento. Per questo gia' nell'Atto I il relitto batte piano.
+## scopre nell'Atto IV: dentro il relitto c'e' il SUO cuore, spento dal viaggio nel tempo. Per questo gia' nell'Atto I il relitto batte piano.
 ## La forma e' quella della fuga col carico (Cargo.SCENE). Prova: --siderun --sidecasellante.
 
 const KEY := "cuore_carro"
