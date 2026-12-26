@@ -86,6 +86,8 @@ static func shot(m, name: String) -> void:
 
 static func run(m) -> void:
 	errors.clear()
+	if OS.get_cmdline_user_args().has("--foto"):      # niente disegno fino agli scatti (Casellante._scatto): vuole --fixed-fps 60
+		RenderingServer.render_loop_enabled = false
 	var waited := 0
 	while (m.player == null or m.skin == null or waited < 120) and waited < 3000:
 		await m.get_tree().process_frame

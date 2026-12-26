@@ -538,6 +538,8 @@ func _draw() -> void:
 
 func _draw_base() -> void:
 	if main != null and main.state == "play" and main.side_road != null and main.side_road.play != null and main.side_road.play.casellante != null and main.side_road.play.casellante.locked():
+		if main.side_road.play.casellante.derby != null:
+			_derby_extra(main.side_road.play.casellante.derby)
 		return      # la trasformazione del Casellante: niente interfaccia
 	if main != null and main.ufo != null and main.state == "play" and not main.ufo is ClimbTower:
 		return      # in volo c'e' solo l'interfaccia dell'ufo (la scalata usa quella del gioco)
@@ -2171,6 +2173,46 @@ func _side_extra(s: SidePlay) -> void:
 		_bar(at, w, 5, clampf(float(boss["hp"]) / float(boss["max"]), 0.0, 1.0), Color(0.85, 0.16, 0.14))
 		if boss.has("guardia"):      # gli occhi di Aracron, o il tempo che la testa resta aperta
 			_bar(at + Vector2(0, 7), w, 2, clampf(float(boss["guardia"]), 0.0, 1.0), Color(0.45, 0.85, 1.0) if boss["aperto"] else Color(1.0, 0.72, 0.3))
+
+
+## il derby della Cenere: i pezzi del casello ancora in piedi, l'auto (o la vita, a piedi) e i comandi all'inizio
+func _derby_extra(d: CasellanteDerby) -> void:
+	if d.fase == "arriva":
+		if d.t > 0.5 and d.t < 3.6:      # l'unica cosa che dice
+			_txt("LEI E' GIA' PASSATO. NON HA PAGATO.", Vector2(0, size.y - 40), Color(0.95, 0.95, 0.95), 10, HORIZONTAL_ALIGNMENT_CENTER, size.x)
+		return
+	if d.fase == "fine":
+		return
+	_txt("IL CASELLANTE", Vector2(0, 12), Color(0.95, 0.95, 0.95), 9, HORIZONTAL_ALIGNMENT_CENTER, size.x)
+	var tot := 0.0
+	for k: String in CasellanteDerby.PEZZI:
+		tot += float(CasellanteDerby.PEZZI[k])
+	var x := size.x * 0.5 - 120.0
+	for k: String in CasellanteDerby.PEZZI:
+		var w := 240.0 * float(CasellanteDerby.PEZZI[k]) / tot - 3.0
+		var su := float(d.pezzi[k]) > 0.0
+		_bar(Vector2(x, 17), w, 5, clampf(float(d.pezzi[k]) / float(CasellanteDerby.PEZZI[k]), 0.0, 1.0), Color.WHITE if float(d.flash.get(k, 0.0)) > 0.3 else Color(0.95, 0.16, 0.68))
+		if k != "sr":      # le due sbarre hanno un nome solo
+			var largo := w * 2.0 + 3.0 if k == "sl" else w
+			su = su or (k == "sl" and float(d.pezzi["sr"]) > 0.0)
+			_txt("SBARRE" if k == "sl" else str(CasellanteDerby.NOMI[k]), Vector2(x, 31), Color(0.9, 0.9, 0.9) if su else Color(0.4, 0.4, 0.42), 6, HORIZONTAL_ALIGNMENT_CENTER, largo)
+		x += w + 3.0
+	var p: Player = main.player
+	_txt("KILGORE", Vector2(6, size.y - 30), Color(0.9, 0.9, 0.9), 7)
+	_bar(Vector2(6, size.y - 27), 80, 5, clampf(p.hp / p.max_hp, 0.0, 1.0), Color(0.8, 0.12, 0.15))
+	if d.piedi:
+		_txt("PRENDI UN'AUTO:  %s" % (Keybinds.pad_text("attack") if main.use_pad else "CLICK"), Vector2(0, size.y - 46), Color(1, 1, 1), 9, HORIZONTAL_ALIGNMENT_CENTER, size.x)
+	else:
+		_txt("AUTO", Vector2(6, size.y - 13), Color(0.9, 0.9, 0.9), 7)
+		_bar(Vector2(6, size.y - 10), 80, 5, clampf(d.hp / float(CasellanteDerby.MEZZI[d.me.kind]["hp"]), 0.0, 1.0), Color(0.85, 0.85, 0.88))
+		if d.t < 16.0:
+			var keys := ("LS STERZA  RT GAS  LT FRENO  A FRENO A MANO  TIENI %s RAMPINO, LASCIA PER LANCIARE" % Keybinds.pad_text("attack")) if main.use_pad \
+					else "W S GAS E FRENO  A D STERZA  SPAZIO FRENO A MANO  TIENI CLICK RAMPINO, LASCIA PER LANCIARE"
+			var righe := _wrap(Loc.t(keys), 46)
+			for i in righe.size():
+				_txt(righe[i], Vector2(0, size.y - 8 - 9 * (righe.size() - 1 - i)), Color(1.0, 1.0, 1.0), 7, HORIZONTAL_ALIGNMENT_CENTER, size.x)
+		elif d.t < 24.0:
+			_txt("DI MUSO FAI MALE, DI FIANCO LO SUBISCI", Vector2(0, size.y - 8), Color(1, 1, 1), 7, HORIZONTAL_ALIGNMENT_CENTER, size.x)
 
 
 ## le fonderie: il cuore da difendere, la vita di Tuono, i comandi all'inizio

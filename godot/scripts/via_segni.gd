@@ -14,7 +14,7 @@ static func posa(p: SidePlay) -> void:
 		return
 	var rng := RandomNumberGenerator.new()      # non tocca l'estrazione degli incontri
 	rng.seed = int(p.main.world_seed) + 3317
-	var fine := p.start_x + (p.length - p.start_x) * Casellante.PARTE - Casellante.ARENA - 4.0
+	var fine := Casellante.posto(p) - Casellante.ARENA - 4.0
 	var inizio := p.start_x + (fine - p.start_x) * INIZIO
 	if fine - inizio < 20.0:
 		return

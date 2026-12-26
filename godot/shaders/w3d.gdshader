@@ -7,6 +7,7 @@ global uniform sampler2D w3d_elev : filter_linear;
 global uniform vec4 w3d_elev_info;   // xy = 1 / dimensioni della mappa (celle), z = scala delle quote (0 = spente: interni)
 global uniform vec4 w3d_side_cut;    // vista di fianco: xy = punto della strada, zw = verso la camera (zero = spenta)
 global uniform vec4 w3d_arena;       // lo scontro col Casellante: xy = centro, zw = via (lunga quanto la parte sostituita, 0..1)
+global uniform vec4 w3d_derby;       // il derby del Casellante: xy = centro del piazzale, z = raggio in cui il paese non si disegna (0 = spento)
 uniform float side_cut_exempt = 0.0;
 uniform float near_cut = 0.0;       // cutscene: cio' che sta fra la camera e l'azione si dissolve (distanza dalla camera; 0 = spento)
 uniform float hero_see = 1.0;       // trasparenza attorno all'eroe quando tetti, chiome e muri gli stanno davanti (0 = spenta)
@@ -127,6 +128,9 @@ void fragment() {
 		if (lungo > -32.0 * ak && lungo < 22.0 * ak && largo > -7.0 && largo < 26.0 && wpos.y > elev(wpos.xz) + 0.12) {
 			discard;
 		}
+	}
+	if (side_cut_exempt < 0.5 && w3d_derby.z > 0.0 && distance(wpos.xz, w3d_derby.xy) < w3d_derby.z && wpos.y > elev(wpos.xz) + 0.12) {
+		discard;
 	}
 	// cio' che si alza davanti alla strada non si disegna: il terreno e le cose basse restano
 	if (side_cut_exempt < 0.5 && dot(w3d_side_cut.zw, w3d_side_cut.zw) > 0.5

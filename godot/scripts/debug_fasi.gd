@@ -106,8 +106,8 @@ const ATTO3 := [
 	["a3_via", "ALL'INIZIO DELLA VIA"],
 	["a3_via:stormo", "BOSS: LO STORMO"],
 	["a3_via:casellante", "BOSS: IL CASELLANTE, CON LA TRASFORMAZIONE"],
-	["a3_via:casellante2", "IL CASELLANTE: SECONDA FASE"],
-	["a3_via:casellante3", "IL CASELLANTE: TERZA FASE"],
+	["a3_via:casellante2", "IL CASELLANTE: DERBY, SENZA SBARRE"],
+	["a3_via:casellante3", "IL CASELLANTE: DERBY, SENZA SBARRE E MOTORE"],
 	["a3_via:aracron", "BOSS: IL BARONE ARACRON"],
 	["a3_via:aracron2", "ARACRON: SECONDA FASE"],
 	["a3_via:aracron3", "ARACRON: TERZA FASE"],
@@ -183,8 +183,8 @@ const BOSS := [
 	["a3_falciatore:boss", "IL FALCIATORE"],
 	["a3_via:stormo", "LO STORMO"],
 	["a3_via:casellante", "IL CASELLANTE"],
-	["a3_via:casellante2", "IL CASELLANTE, SECONDA FASE"],
-	["a3_via:casellante3", "IL CASELLANTE, TERZA FASE"],
+	["a3_via:casellante2", "IL CASELLANTE, SENZA SBARRE"],
+	["a3_via:casellante3", "IL CASELLANTE, SENZA SBARRE E MOTORE"],
 	["a3_via:aracron", "IL BARONE ARACRON"],
 	["a3_via:aracron2", "IL BARONE ARACRON, SECONDA FASE"],
 	["a3_via:aracron3", "IL BARONE ARACRON, TERZA FASE"],
@@ -1009,14 +1009,11 @@ static func _corsa(m, g: int, s: Dictionary, parte: String) -> void:
 			var c: Casellante = p.casellante
 			p._restart_at(c.at - 9.0)
 			c.visto = true      # senza rivedere la trasformazione
+			c.tolti = [] if parte == "casellante_morte" else (["sl", "sr"] if parte == "casellante2" else ["sl", "sr", "mo"])
 			c._comincia()
+			c.tolti = []
 			if parte == "casellante_morte":
-				c._togli_bersagli()
-				c.stato = "muore"
-				c.t = 0.0
-			else:
-				c.fase = int(parte.right(1)) - 2
-				c.hp = c.max_hp * (0.65 if parte == "casellante2" else 0.32)
+				c.derby_vinto()
 		"aracron", "aracron2", "aracron3":
 			p._restart_at(p.length - 26.0)
 			if not await _finche(m, g, func() -> bool: return m.side_road == null or p.custode != null, 10.0) or m.side_road == null:
