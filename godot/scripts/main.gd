@@ -3937,7 +3937,7 @@ func journey_update() -> void:
 	PlayLog.tick(self, get_process_delta_time())
 	if side_scroll_active:
 		return
-	if persist["bosses"].has("boss_jailer"):
+	if persist["bosses"].has("boss_jailer") and not NightDebt.active:      # di notte la storia tace
 		if area == "world":
 			StoryClock.start(self)      # gia' partito all'uscita dalle celle; serve ai salvataggi senza orologio
 		Story.update(self, get_process_delta_time())

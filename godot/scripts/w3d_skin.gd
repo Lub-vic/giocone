@@ -4329,11 +4329,15 @@ func _road_hidden(cell: Vector2i) -> bool:
 
 ## selciato del villaggio nel punto: pieno dentro, poi le pietre si diradano per qualche passo (mai un taglio netto)
 func _village_paving(at: Vector2) -> float:
+	if gm.SEEDS.is_empty():      # il mondo si sta ricostruendo
+		return 0.0
 	var out := ((at - Vector2(gm.SEEDS[0]) - Vector2(0.5, 0.5)).abs() - Vector2(VILLAGE_KEEP) - Vector2(0.5, 0.5)).max(Vector2.ZERO)
 	return VILLAGE_PAVED * clampf(1.0 - out.length() / PAVED_FADE, 0.0, 1.0)
 
 
 func _in_village(cell: Vector2i) -> bool:
+	if gm.SEEDS.is_empty():
+		return false
 	var d: Vector2i = cell - gm.SEEDS[0]
 	return absi(d.x) <= VILLAGE_KEEP.x and absi(d.y) <= VILLAGE_KEEP.y
 

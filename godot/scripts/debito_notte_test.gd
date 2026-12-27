@@ -66,8 +66,12 @@ static func run(m) -> void:
 	if m.state != "alba" or NightDebt.bottino <= 0:
 		errori.append("l'alba non arriva")
 	await _scatto(m, "alba")
+	var primo: String = NightDebt.luogo
 	NightDebt.scegli(m, 0)
 	await _wait(m, 60)
+	print("NOTTE luoghi: ", primo, " -> ", NightDebt.luogo, " libero=", m.free_at(m.player.position, 6.0))
+	if NightDebt.luogo == primo or NightDebt.luogo == "VESPRA":
+		errori.append("il luogo non cambia")
 	if NightDebt.notte != 2 or m.state != "play":
 		errori.append("la seconda notte non parte")
 	var atteso: int = NightDebt.bottino
@@ -117,6 +121,16 @@ static func run(m) -> void:
 static func _foto(m) -> void:
 	await NightDebt.avvia(m)
 	await _wait(m, 20)
+	if OS.get_cmdline_user_args().has("--luoghi"):
+		for i in 4:
+			NightDebt.t = 0.0
+			await _wait(m, 30)
+			print("NOTTE luogo ", i, ": ", NightDebt.luogo, " nemici=", m.enemies.size())
+			await _scatto(m, "luogo%d" % i)
+			if i < 3:
+				NightDebt.scegli(m, 0)
+		m.get_tree().quit()
+		return
 	NightDebt.t = 0.0
 	var c: Enemy = m.spawn_enemy("reaper", m.player.position + Vector2(70, 20), 1.0, false, Color.WHITE)
 	c.awake = true

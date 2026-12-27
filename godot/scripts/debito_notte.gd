@@ -14,6 +14,8 @@ static var notte := 1
 static var t := 0.0              # secondi dentro la notte
 static var bottino := 0          # in gioco: si perde morendo
 static var usati: Array = []
+static var luogo := ""            # il nome del posto di questa notte
+static var visitati: Array = []   # i luoghi gia' visti in questa partita
 static var scelta := 0           # riga scelta alla schermata dell'alba
 static var alba_da := 0          # istante dell'alba: per un attimo i tasti non contano (si arriva attaccando)
 static var fine := {}            # riepilogo per la schermata finale
@@ -49,11 +51,7 @@ static func prepara(m) -> void:
 	m.persist["bosses"] = {"boss_jailer": true}
 	Story.flags(m)[Story.INV] = true
 	Story.flags(m)[Story.CHRONO] = true
-	if m.skin is W3DSkin:
-		var at: Vector2 = (BufereCine.ORIGINE + (m.skin as W3DSkin).world_off) * 16.0
-		m.player.position = at
-		m.ensure_area(at, 2)
-		m.player.cam.reset_smoothing()
+	visitati = []
 	m.spawns.clear()
 	for e in m.enemies.duplicate():
 		e.queue_free()
@@ -69,13 +67,70 @@ static func _nuova_notte(m) -> void:
 	_campione = false
 	_anime0 = m.run_souls_total
 	Chrono.tech = maxf(Chrono.tech, 9.0 * (notte - 1))      # il mondo si contamina una notte dopo l'altra
-	m.say("NOTTE %d. IL DEBITO SI ALZA." % notte)
+	_cambia_luogo(m)
+	m.say("NOTTE %d, %s: IL DEBITO SI ALZA." % [notte, luogo])
+
+
+## ogni notte in un posto diverso, fra i luoghi con un nome del mondo; prima quelli di un tipo non ancora visto
+static func _cambia_luogo(m) -> void:
+	luogo = "VESPRA"
+	var liberi: Array = m.pois.filter(func(p): return not visitati.has(p))
+	var tipi := visitati.map(func(p): return p["type"])
+	var nuovi: Array = liberi.filter(func(p): return not tipi.has(p["type"]))
+	var scelte := nuovi if not nuovi.is_empty() else liberi
+	scelte.shuffle()
+	for po: Dictionary in scelte:
+		var centro: Vector2 = m.cell_pos(po["cell"])
+		m.persist["opened"]["poi:%d" % int(po["id"])] = true      # niente "luogo scoperto" sopra l'annuncio della notte
+		m.ensure_area(centro, 2)
+		var at := _punto_libero(m, centro)
+		if at.x < 0.0:
+			continue
+		visitati.append(po)
+		luogo = str(po["n"])
+		m.player.position = at
+		m.player.cam.reset_smoothing()
+		return
+
+
+static func _punto_libero(m, centro: Vector2) -> Vector2:
+	for r in range(0, 9):
+		for k in maxi(1, r * 6):
+			var p: Vector2 = centro + Vector2.from_angle(TAU * k / maxi(1, r * 6)) * r * 16.0
+			var c := Vector2i(floori(p.x / Game.TS), floori(p.y / Game.TS))
+			if m.inb(c) and _sgombro(m, c):
+				return p
+	return Vector2(-1, -1)
+
+
+static func _sgombro(m, c: Vector2i) -> bool:
+	for dy in range(-1, 2):
+		for dx in range(-1, 2):
+			var v := c + Vector2i(dx, dy)
+			if not m.inb(v) or not m.is_floor(v) or m.block.has(v):
+				return false
+	return true
+
+
+## appena il 3D ha costruito il posto nuovo: se si e' finiti dentro un ingombro si scosta
+static func _assesta(m) -> void:
+	if m.free_at(m.player.position, 6.0):
+		return
+	for r in range(1, 12):
+		for k in r * 8:
+			var p: Vector2 = m.player.position + Vector2.from_angle(TAU * k / (r * 8)) * r * 8.0
+			if m.free_at(p, 8.0):
+				m.player.position = p
+				m.player.cam.reset_smoothing()
+				return
 
 
 static func tick(m, real: float) -> void:
 	m.spawns.clear()      # niente popolazione normale del mondo: solo le ondate della notte
 	t += real
 	m.run_t += real
+	if t > 0.3 and t < 1.5:
+		_assesta(m)
 	if _sali_di_livello(m):
 		return
 	_ondate(m, real)
