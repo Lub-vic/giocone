@@ -177,7 +177,7 @@ Simulando gli orari, l'attesa più lunga senza un evento programmato fino alla r
   resta chiuso. Animazione provvisoria: l'eroe vola dall'altra parte, senza fune disegnata. Non si usa in combattimento.
 - **Diverso dalla trama:** il Sanatorio è a est e si apre dalle Fonderie, quindi il primo sigillo usa una ricerca nel
   cimitero; la guida non ha inseguimento.
-- **Non fatto:** Campanaro, stealth, Forge in prima persona, Casellante, riavvolgimento a piedi, meccaniche speciali dei
+- **Non fatto:** Campanaro, stealth, Forge in prima persona, riavvolgimento a piedi, meccaniche speciali dei
   boss (notte che si ripete, copie, scalata), Incappucciato, messaggi nel sonno, finali e fase del 1985.
 
 **Prove:** `-- --attitest` gioca le 27 tappe nel mondo vero (luoghi, guardie, ondate, rampino, strada del carro, mezzi;

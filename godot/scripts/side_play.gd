@@ -778,10 +778,11 @@ func step(dt: float) -> void:
 		_place_hero()
 		return
 	p.tick_vitals(dt)
-	if casellante != null and casellante.locked():      # la trasformazione: tutto fermo
+	if casellante != null and casellante.locked():      # la trasformazione e il derby: la corsa sta ferma
 		casellante.step(dt)
 		_update_debris(dt)
-		_place_hero()
+		if casellante.derby == null or over != "":      # nel derby Kilgore lo sposta lui
+			_place_hero()
 		return
 	if tuono != null:
 		tuono.step(dt)
