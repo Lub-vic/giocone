@@ -3023,18 +3023,33 @@ func _sync_scudi() -> void:
 		var id: int = e.get_instance_id() + 7
 		if not dyn.has(id):
 			var mi := MeshInstance3D.new()
-			mi.mesh = _ring_mesh(Color(0.45, 0.6, 0.85))
-			mi.material_override = mat_chr
+			mi.mesh = _quadro_mesh()
+			var ms := ShaderMaterial.new()
+			ms.shader = load("res://shaders/reazione.gdshader")
+			ms.set_shader_parameter("tipo", 7)
+			ms.render_priority = 2
+			mi.material_override = ms
 			mi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 			vp.add_child(mi)
 			dyn[id] = {"node": mi, "model": false, "seen": 0.0, "last": Vector2.ZERO, "ph": 0.0, "flow": 0.0, "kind": "zona"}
 		var nodo := dyn[id]["node"] as Node3D
 		var x: float = e.position.x / 16.0
 		var z: float = e.position.y / 16.0
-		var r: float = (e.radius + 9.0) / 16.0 * (1.0 + 0.07 * sin(lamp_t * 5.0))
+		var r: float = (e.radius + 15.0) / 16.0 * (1.0 + 0.07 * sin(lamp_t * 5.0))
 		nodo.position = Vector3(x, _disegno_y(x, z) + 0.2, z)
 		nodo.scale = Vector3(r, 1.0, r)
+		((nodo as MeshInstance3D).material_override as ShaderMaterial).set_shader_parameter("t", lamp_t)
 		dyn[id]["seen"] = lamp_t
+
+
+## quadrato piatto con UV da -1 a 1, per i dischi che si spostano
+func _quadro_mesh() -> ArrayMesh:
+	var st := SurfaceTool.new()
+	st.begin(Mesh.PRIMITIVE_TRIANGLES)
+	for k: Vector2 in [Vector2(-1, -1), Vector2(1, -1), Vector2(1, 1), Vector2(-1, -1), Vector2(1, 1), Vector2(-1, 1)]:
+		st.set_uv(k)
+		st.add_vertex(Vector3(k.x, 0.0, k.y))
+	return st.commit()
 
 
 func _sync_fx() -> void:

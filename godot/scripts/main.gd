@@ -3600,7 +3600,7 @@ func build_cloister(c: Vector2i) -> void:
 
 func objective() -> String:
 	if NightDebt.active:
-		return "NOTTE %d  -  ALBA FRA %d''  -  BOTTINO IN GIOCO %d" % [NightDebt.notte, maxi(0, int(NightDebt.DURATA_NOTTE - NightDebt.t)), NightDebt.bottino]
+		return "NOTTE %d, %d'', BOTTINO %d" % [NightDebt.notte, maxi(0, int(NightDebt.DURATA_NOTTE - NightDebt.t)), NightDebt.bottino]
 	if side_road != null:
 		return side_road.objective()
 	if side_scroll_active:

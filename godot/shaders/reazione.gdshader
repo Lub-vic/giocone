@@ -1,7 +1,7 @@
 shader_type spatial;
 render_mode unshaded, cull_disabled, depth_draw_never, blend_mix;
 // Zone a terra delle reazioni del Cronotone (reazioni.gd). Tinte basse e sporche, per stare nel mondo gotico.
-// tipo: 0 fuoco, 1 acqua, 2 elettricita, 3 vento, 4 magnete, 5 vapore, 6 acqua elettrificata
+// tipo: 0 fuoco, 1 acqua, 2 elettricita, 3 vento, 4 magnete, 5 vapore, 6 acqua elettrificata, 7 scudo temporale dei campioni
 
 uniform int tipo = 0;
 uniform float alfa = 1.0;
@@ -52,6 +52,12 @@ void fragment() {
 		float sbuffo = n(q * 3.0 + vec2(t * 0.8, t * 0.5)) * 0.6 + n(q * 7.0 - vec2(t, 0.0)) * 0.4;
 		col = vec3(0.36, 0.38, 0.43);
 		a = bordo * smoothstep(0.25, 0.75, sbuffo) * 0.6;
+	}
+	if (tipo == 7) {
+		float anello = smoothstep(0.14, 0.04, abs(length(UV) - 0.82));
+		float tacche = step(0.25, fract(atan(UV.y, UV.x) * 1.91 + t * 0.6));
+		col = vec3(0.2, 0.34, 0.55);
+		a = anello * (0.3 + 0.45 * tacche);
 	}
 	ALBEDO = col;
 	ALPHA = a * alfa;

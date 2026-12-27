@@ -8,6 +8,9 @@ static func run(m) -> void:
 	RenderingServer.render_loop_enabled = false
 	for i in 20:
 		await m.get_tree().process_frame
+	if OS.get_cmdline_user_args().has("--foto"):
+		await _foto(m)
+		return
 	var errori := []
 	if not m.title_options().has("NIGHT OF THE LIVING DEBT"):
 		errori.append("manca la voce nel menu")
@@ -33,6 +36,7 @@ static func run(m) -> void:
 	m.player.chrono = 0.0
 	var da := Time.get_ticks_msec()
 	for i in 300:
+		NightDebt.t = 0.0      # con la grafica i fotogrammi sono lenti: l'alba non deve arrivare qui
 		vicino.position = m.player.position + Vector2(90, 0)
 		await _wait(m, 1)
 	var secondi := (Time.get_ticks_msec() - da) / 1000.0      # il gioco conta il tempo vero
@@ -107,6 +111,28 @@ static func run(m) -> void:
 
 	print("DEBITO NOTTE TEST: ", "OK" if errori.is_empty() else "ERRORI " + str(errori))
 	m.get_tree().quit(0 if errori.is_empty() else 1)
+
+
+## solo gli scatti (scudo, alba, riepilogo), in pochi fotogrammi
+static func _foto(m) -> void:
+	await NightDebt.avvia(m)
+	await _wait(m, 20)
+	NightDebt.t = 0.0
+	var c: Enemy = m.spawn_enemy("reaper", m.player.position + Vector2(70, 20), 1.0, false, Color.WHITE)
+	c.awake = true
+	await _wait(m, 8)
+	NightDebt.t = 0.0
+	await _scatto(m, "scudo")
+	NightDebt.bottino = 420
+	NightDebt.t = NightDebt.DURATA_NOTTE
+	m.state = "play"
+	await _wait(m, 3)
+	await _scatto(m, "alba")
+	m.meta["eco"] = {"oggetti": ["greco"], "bottino": 420, "notte": 1}
+	NightDebt.morto(m)
+	await _scatto(m, "fine")
+	print("NOTTE foto fatte")
+	m.get_tree().quit()
 
 
 static func _wait(m, frames: int) -> void:
