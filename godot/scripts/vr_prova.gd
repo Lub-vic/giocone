@@ -118,6 +118,7 @@ static func run(v) -> void:
 	else:
 		_vero(v.modo == v.GIOCO, "dopo la cutscene si torna al tavolo")
 	_presa(v)
+	_ricentratura(v)
 	await _scatto(v, "ingrandito", 40)
 	# un interno
 	v.scala = v.SCALA_BASE
@@ -147,6 +148,27 @@ static func _presa(v) -> void:
 	v.occhi = Vector3.ZERO
 	var mis := Vector2(1.36, 0.765)
 	_vero(v.punto_schermo(Vector3.ZERO, mis).is_equal_approx(v.get_tree().root.get_visible_rect().size * 0.5), "puntamento: centro dello schermo")
+
+
+## da qualunque punto e direzione della stanza vera si finisce davanti al tavolo, rivolti verso di lui
+static func _ricentratura(v) -> void:
+	var meta: Vector3 = v.stanza.get_node("Posti/Testa").position
+	for caso in [[Vector3(0, 1.6, 0), Vector3.ZERO], [Vector3(1.4, 1.1, -0.9), Vector3(-25, 137, 8)], [Vector3(-2.2, 0.0, 1.7), Vector3(40, -90, 0)]]:
+		var p: Vector3 = caso[0]
+		var b := Basis.from_euler((caso[1] as Vector3) * (PI / 180.0))
+		v.ricentra(p, b)
+		var g := Basis(Vector3.UP, v.giro)
+		var qui: Vector3 = v.occhi + g * p
+		var avanti: Vector3 = g * -b.z
+		_vero(qui.is_equal_approx(meta) and absf(avanti.x) < 0.001 and avanti.z < 0.0, "ricentratura da %s, girato di %d gradi" % [p, int(caso[1].y)])
+		# e subito dopo la presa del tavolo non fa saltare la vista
+		var prima: Vector3 = v.occhi
+		v.afferra(Vector3.ZERO, Vector3(0.2, 1, 0.3), false, true)
+		v.afferra(Vector3.ZERO, Vector3(0.2, 1, 0.3), false, true)
+		_vero(v.occhi.is_equal_approx(prima), "la presa dopo la ricentratura non sposta nulla")
+		v.afferra(Vector3.ZERO, Vector3.ZERO, false, false)
+	v.occhi = Vector3.ZERO
+	v.giro = 0.0
 
 
 static func _vero(ok: bool, cosa: String) -> void:

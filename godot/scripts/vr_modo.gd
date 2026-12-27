@@ -11,6 +11,8 @@ extends Node
 ##  - lo schermo: cutscene, prima persona, volo e scorrimento hanno una camera loro: si guardano sul cartellone grande.
 ##
 ## Mani: grip destro = afferra il tavolo (sposta il punto di vista); i due grip insieme = ruota e ingrandisce il mondo.
+## Punto di vista: all'avvio ci si ritrova davanti al tavolo (Posti/Testa), ovunque si stia nella stanza vera. Per tornarci:
+## grip sinistro + levetta destra premuta (HOME da tastiera), oppure la ricentratura del visore.
 ## Grip sinistro + levetta sinistra premuta (F6 da tastiera) = luce della stanza: accesa, bassa, bassissima, spenta (resta solo il tavolo).
 ## Nei menu si punta con la mano destra e si sceglie col grilletto. Pad e tastiera funzionano sempre.
 ## Prova senza visore: --vrprova (stanza vista da una camera normale, scatti in user://vr_*.png)
@@ -70,6 +72,8 @@ var scala := SCALA_BASE
 var occhi := Vector3.ZERO    # dove sta il giocatore rispetto alla stanza (metri) e come e' girato
 var giro := 0.0
 var presa := {}
+var da_ricentrare := true    # appena il visore e' tracciato, si va davanti al tavolo
+var tracciato_t := 0.0
 var assi := {}
 var tasti := {}
 
@@ -109,6 +113,9 @@ func _ready() -> void:
 		if not xr.is_initialized() and not xr.initialize():
 			_non_disponibile()
 			return
+		# il visore indossato dopo l'avvio, o ricentrato dal suo menu: si rifa' il posto davanti al tavolo
+		xr.connect("session_focussed", ricentra_presto, CONNECT_ONE_SHOT)
+		xr.connect("pose_recentered", ricentra_presto)
 		DisplayServer.window_set_vsync_mode(DisplayServer.VSYNC_DISABLED)   # il ritmo lo da' il visore
 		Engine.max_fps = 0
 	W3D.add_globals()
@@ -298,6 +305,7 @@ func _process(dt: float) -> void:
 		modo_t = 0.0
 		cambio = maxf(cambio - dt, 0.0)
 	_comandi(dt)
+	_ricentra_se_serve(dt)
 	# prima di giocare la stanza e' sempre accesa; in partita (pause e cutscene comprese) vale l'impostazione.
 	# Dal titolo, col cursore sulla voce della luce, si vede in anteprima il livello scelto
 	var menu: bool = str(gm.state) == "options" and str(gm.OPTIONS[gm.opt_sel]["k"]) == "vr_luce"
@@ -537,6 +545,34 @@ func _finestra(gioco: bool) -> void:
 
 
 # ------------------------------------------------------------------ mani
+func ricentra_presto() -> void:
+	da_ricentrare = true
+	tracciato_t = 0.0
+
+
+## aspetta che il visore sia tracciato da un momento (nei primi fotogrammi la posizione non c'e' o salta)
+func _ricentra_se_serve(dt: float) -> void:
+	if finto or not da_ricentrare:
+		return
+	var t := XRServer.get_tracker("head") as XRPositionalTracker
+	var posa: XRPose = t.get_pose("default") if t != null else null
+	if posa == null or not posa.has_tracking_data:
+		tracciato_t = 0.0
+		return
+	tracciato_t += dt
+	if tracciato_t >= 0.5:
+		ricentra(testa.position / scala, testa.basis)
+
+
+## porta la testa in Posti/Testa, rivolta al tavolo. Posizione (metri) e orientamento della testa nell'area di gioco vera
+func ricentra(p: Vector3, b: Basis) -> void:
+	da_ricentrare = false
+	presa = {}
+	giro = -atan2(b.z.x, b.z.z)      # solo la direzione in orizzontale: il tavolo resta in piano
+	var meta: Vector3 = (stanza.get_node("Posti/Testa") as Marker3D).position
+	occhi = meta - Basis(Vector3.UP, giro) * p
+
+
 func _comandi(_dt: float) -> void:
 	raggio.visible = false
 	if finto or not mano_dx.get_has_tracking_data():
@@ -576,7 +612,11 @@ func _comandi(_dt: float) -> void:
 	_pad(JOY_BUTTON_DPAD_DOWN, b and due)      # terza magia
 	_pad(JOY_BUTTON_DPAD_RIGHT, x and due)      # usa l'oggetto
 	_pad(JOY_BUTTON_DPAD_UP, y and due)      # seconda magia
-	_pad(JOY_BUTTON_RIGHT_STICK, mano_dx.is_button_pressed("primary_click"))
+	_pad(JOY_BUTTON_RIGHT_STICK, mano_dx.is_button_pressed("primary_click") and not due)
+	var centra_giu := due and mano_dx.is_button_pressed("primary_click")
+	if centra_giu and not _centra_prima:
+		ricentra(testa.position / scala, testa.basis)
+	_centra_prima = centra_giu
 	_pad(JOY_BUTTON_LEFT_STICK, mano_sx.is_button_pressed("primary_click") and not due)
 	var luce_giu := due and mano_sx.is_button_pressed("primary_click")
 	if luce_giu and not _luce_prima:
@@ -586,6 +626,7 @@ func _comandi(_dt: float) -> void:
 
 
 var _luce_prima := false
+var _centra_prima := false
 
 
 func cambia_luce() -> void:
@@ -595,14 +636,18 @@ func cambia_luce() -> void:
 
 
 func _unhandled_key_input(ev: InputEvent) -> void:
-	if attivo and ev is InputEventKey and ev.pressed and not ev.echo and ev.keycode == KEY_F6:
+	if not attivo or not (ev is InputEventKey and ev.pressed and not ev.echo):
+		return
+	if ev.keycode == KEY_F6:
 		cambia_luce()
+	elif ev.keycode == KEY_HOME:
+		ricentra_presto()
 
 
 ## il tavolo si afferra: con la destra ci si sposta, con le due mani si gira e si ingrandisce. Posizioni in metri.
 func afferra(ps: Vector3, pd: Vector3, sx: bool, dx: bool) -> void:
 	var come := "due" if sx and dx else ("una" if dx else "")
-	if come == "" or modo in [TITOLO, CINEMA]:
+	if come == "":
 		presa = {}
 		return
 	var b := Basis(Vector3.UP, giro)
@@ -621,7 +666,8 @@ func afferra(ps: Vector3, pd: Vector3, sx: bool, dx: bool) -> void:
 		b = Basis(Vector3.UP, giro)
 		scala = clampf(float(presa["scala"]) * float(presa["dist"]) / maxf(Vector2(v.x, v.z).length(), 0.08), SCALA_VICINA, SCALA_LONTANA)
 	occhi = (presa["punto"] as Vector3) - b * m
-	occhi = Vector3(clampf(occhi.x, -1.8, 1.8), clampf(occhi.y, -0.8, 0.9), clampf(occhi.z, -1.8, 1.8))
+	# larghi: dopo la ricentratura 'occhi' compensa anche dove si sta nella stanza vera (e l'altezza, da seduti)
+	occhi = Vector3(clampf(occhi.x, -4.0, 4.0), clampf(occhi.y, -1.5, 2.0), clampf(occhi.z, -4.0, 4.0))
 
 
 ## la mano destra come un mouse sul cartellone
