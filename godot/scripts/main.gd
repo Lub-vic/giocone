@@ -343,7 +343,7 @@ var run_boss_alive := false
 var run_souls_total := 0
 var run_result := {}
 var run_elite_t := 0.0
-var meta := {"ceneri": 0, "runs": 0, "best": 0.0, "wins": 0}
+var meta := {"ceneri": 0, "runs": 0, "best": 0.0, "wins": 0, "debito_banca": 0, "debito_notti": 0, "eco": {}}
 const RUN_BOSSES := ["boss_wraith", "boss_gargoyle", "boss_forge", "vampire"]
 const RUN_BOSS_T := [420.0, 900.0, 1500.0, 2160.0]
 var title_sel := 0
@@ -506,6 +506,8 @@ func _ready() -> void:
 		load("res://scripts/menu_veri_test.gd").run.call_deferred(self)
 	if OS.get_cmdline_user_args().has("--debitotest"):
 		DebitoTest.run.call_deferred(self)
+	if OS.get_cmdline_user_args().has("--debitonottetest"):
+		NightDebtTest.run.call_deferred(self)
 	if OS.get_cmdline_user_args().has("--reazionitest"):
 		ReazioniTest.run.call_deferred(self)
 	if OS.get_cmdline_user_args().has("--canealleatotest"):
@@ -653,6 +655,7 @@ void fragment(){
 	build_ui()
 	testing = OS.get_cmdline_user_args().size() > 0
 	run_mode = OS.get_cmdline_user_args().has("--run")
+	NightDebt.reset()
 	load_meta()
 	if not testing and not is_demo():
 		title_save = load_save() if has_save() else {}
@@ -706,6 +709,8 @@ func title_options() -> Array:
 	var voci := ["NUOVA PARTITA", "IMPOSTAZIONI"]
 	if not title_save.is_empty():
 		voci.push_front("CONTINUA")
+	if not is_demo():
+		voci.insert(voci.size() - 1, "NIGHT OF THE LIVING DEBT")
 	return voci
 
 
@@ -807,6 +812,8 @@ func start_run(cls_id: String) -> void:
 	player.cam.reset_smoothing()
 	state = "story"
 	say("LA VALLE DI VESPRA")
+	if NightDebt.active:
+		NightDebt.prepara(self)
 
 
 func run_need(lv: int) -> int:
@@ -952,6 +959,9 @@ func run_spawn_pos(dmin: float, dmax: float) -> Vector2:
 
 
 func run_update(real: float) -> void:
+	if NightDebt.active:
+		NightDebt.tick(self, real)
+		return
 	run_t += real
 	# livello: le anime sono esperienza
 	var need := run_need(player.lv)
@@ -3309,7 +3319,7 @@ func index_spawns() -> void:
 
 
 func spawn_tick() -> void:
-	if side_scroll_active or area != "world" or player == null:
+	if side_scroll_active or area != "world" or player == null or NightDebt.active:      # di notte solo le ondate
 		return
 	var pc := Vector2i(floori(player.position.x / (CH * Game.TS)), floori(player.position.y / (CH * Game.TS)))
 	for dy in range(-3, 4):
@@ -3589,6 +3599,8 @@ func build_cloister(c: Vector2i) -> void:
 
 
 func objective() -> String:
+	if NightDebt.active:
+		return "NOTTE %d  -  ALBA FRA %d''  -  BOTTINO IN GIOCO %d" % [NightDebt.notte, maxi(0, int(NightDebt.DURATA_NOTTE - NightDebt.t)), NightDebt.bottino]
 	if side_road != null:
 		return side_road.objective()
 	if side_scroll_active:
@@ -6084,6 +6096,7 @@ func summon() -> void:
 	r = Echoes.maybe(self, r)
 	r = SealOne.forced_roll(self, r)      # la tappa del visore: arriva la maschera da sub       # ogni tanto, al posto dell'oggetto, torna indietro un personaggio (echoes.gd)
 	PlayLog.note(self, "evocazione", "%s %s" % [r["cls"], r["id"]])
+	NightDebt.ricorda(r)
 	Consigli.fatto(self, "evoca")
 	player.pity = player.pity + 1 if str(r["cls"]) == "junk" else 0
 	TemporalLocks.on_summon(self)
@@ -6091,6 +6104,20 @@ func summon() -> void:
 	var key := Keybinds.pad_text("summon") if use_pad else Keybinds.key_text("summon")
 	if Consigli.volte(self, "lancia") < 3:      # chi ha imparato a scagliare non ha piu' bisogno di leggerlo
 		say(Loc.t("PREMI %s DURANTE LA BOLLA PER LANCIARE" % key))
+
+
+## ricarica del Cronotone in combattimento: da sola un'evocazione ogni 33 secondi, con le uccisioni circa ogni 20-30
+const RICARICA_AL_SECONDO := 3.0
+const RAGGIO_COMBATTIMENTO := 220.0
+
+
+func ricarica_chrono(dt: float) -> void:
+	if state != "play" or player == null or player.chrono >= Chrono.MAX_E or is_instance_valid(active_chrono_bubble) or not Story.has_chrono(self):
+		return
+	for e in enemies:
+		if is_instance_valid(e) and e.awake and not e.dying and e.position.distance_squared_to(player.position) < RAGGIO_COMBATTIMENTO * RAGGIO_COMBATTIMENTO:
+			chrono_gain(RICARICA_AL_SECONDO * dt)
+			return
 
 
 ## ricarica del Cronotone uccidendo
@@ -10395,6 +10422,8 @@ func _activate_title_selection() -> void:
 			start_game({}, "negromante")      # si gioca solo con Kilgore
 		"ESCI":
 			get_tree().quit()
+		"NIGHT OF THE LIVING DEBT":
+			NightDebt.avvia(self)
 		_:
 			opt_from = "title"
 			opt_sel = 0
@@ -10727,6 +10756,14 @@ func _unhandled_input(ev: InputEvent) -> void:
 		if Time.get_ticks_msec() / 1000.0 - demo_t0 > 3.0 and ((ev is InputEventKey and ev.pressed and not ev.echo) or (ev is InputEventJoypadButton and ev.pressed)):
 			Engine.time_scale = 1.0
 			get_tree().reload_current_scene()
+		return
+	if state == "alba":
+		if ev.is_action_pressed("ui_up") or ev.is_action_pressed("ui_down"):
+			NightDebt.scelta = 1 - NightDebt.scelta
+		elif Time.get_ticks_msec() - NightDebt.alba_da < 900:
+			pass
+		elif ev.is_action_pressed("ui_accept") and not (ev is InputEventMouseButton):
+			NightDebt.scegli(self, NightDebt.scelta)
 		return
 	if state == "results":
 		if (ev is InputEventKey and ev.pressed and not ev.echo) or (ev is InputEventJoypadButton and ev.pressed):
@@ -15378,7 +15415,7 @@ func _process(_dt: float) -> void:
 	else:
 		Engine.time_scale = debug_speed      # 1, o 4 con TEMPO DI GIOCO x4 del menu debug
 	if skin is W3DSkin and (skin as W3DSkin).fpv:      # in prima persona il mouse e' della mira, ma nei menu serve il puntatore
-		var nei_menu: bool = inv_open or state in ["pause", "debug", "dialog", "story", "map", "journal", "bestiary", "menu", "options", "controls", "remap", "travel", "craft", "pick"]
+		var nei_menu: bool = inv_open or state in ["pause", "debug", "dialog", "story", "map", "journal", "bestiary", "menu", "options", "controls", "remap", "travel", "craft", "pick", "alba", "results"]
 		if nei_menu and Input.mouse_mode == Input.MOUSE_MODE_CAPTURED:
 			Input.mouse_mode = Input.MOUSE_MODE_HIDDEN if use_pad else Input.MOUSE_MODE_VISIBLE
 		elif not nei_menu and state == "play" and Input.mouse_mode != Input.MOUSE_MODE_CAPTURED:
@@ -15389,7 +15426,9 @@ func _process(_dt: float) -> void:
 	if state == "dying":
 		death_t -= real
 		if death_t <= 0.0:
-			if run_mode and run_revives <= 0:
+			if NightDebt.active:
+				NightDebt.morto(self)
+			elif run_mode and run_revives <= 0:
 				end_run(false)
 			else:
 				if run_mode:
@@ -15399,6 +15438,7 @@ func _process(_dt: float) -> void:
 		new_cycle()
 	if run_mode and player != null and state == "play" and area == "world":
 		run_update(real)
+	ricarica_chrono(real)
 	if chain > 0 and state == "play":
 		chain_t -= real
 		if chain_t <= 0.0:

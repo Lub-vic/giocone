@@ -249,6 +249,8 @@ func setup(m, k: String, hp_mult := 1.0, is_elite := false, tint := Color.WHITE)
 		nm = c["name"]
 		sprite_name = c["spr"]
 		souls_mult = hp_mult
+		if Story.has_chrono(m):
+			shield_state = 1      # i piu' forti si aprono solo col Cronotone (temporal_locks.gd)
 	else:
 		var d: Array = DEFS[k]
 		ai = d[3]
@@ -657,6 +659,8 @@ func _process(dt: float) -> void:
 					cd = 2.4
 					main.spawn_hazard(position, 32.0, 0.8, 0.15, dmg, 0.0, Color(0.9, 0.3, 0.2))
 		"champ":
+			if shield_state > 0:
+				TemporalLocks.champ_tick(self, dt)
 			_champ_ai(dt, u, d)
 		"boss":
 			if shield_state > 0:

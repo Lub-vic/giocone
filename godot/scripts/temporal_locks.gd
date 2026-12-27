@@ -38,6 +38,9 @@ static func touch_door(m) -> void:
 
 
 static func on_summon(m) -> void:
+	if not Story.has_chrono(m):
+		return
+	abbatti_scudi(m, m.player.position, SHIELD_RANGE)
 	if not active(m):
 		return
 	if m.area == "world" and not Story.is_done(m, SEAL_FLAG) and not m.persist["bosses"].has(SHIELDED_BOSS) and m.ENTR.has(SEALED_DOOR):
@@ -48,13 +51,35 @@ static func on_summon(m) -> void:
 			m.shake(6.0)
 			m.say("IL SIGILLO TEMPORALE SI SPEZZA: LA CRIPTA E' APERTA")
 			m.save_game()
+
+
+## evocazione vicina o bomba spazio-temporale: gli scudi nel raggio cadono
+static func abbatti_scudi(m, centro: Vector2, raggio: float) -> void:
+	var caduto := false
 	for e in m.enemies:
-		if is_instance_valid(e) and e.shield_state > 0 and e.position.distance_to(m.player.position) <= SHIELD_RANGE:
+		if is_instance_valid(e) and e.shield_state > 0 and e.position.distance_to(centro) <= raggio:
 			e.shield_state = 2
 			e.shield_t = SHIELD_DOWN
 			m.burst(e.position, Color(0.5, 0.9, 1.0), 40, 90.0, 0.7)
-			m.shake(5.0)
-			m.say("LO SCUDO TEMPORALE E' CADUTO: COLPISCI ORA!")
+			caduto = true
+	if caduto:
+		m.shake(5.0)
+		m.say("LO SCUDO TEMPORALE E' CADUTO: COLPISCI ORA!")
+
+
+## lo scudo dei campioni: si spiega (e si carica il Cronotone) solo la prima volta; poi basta la ricarica normale
+static func champ_tick(e, delta: float) -> void:
+	var m = e.main
+	if e.shield_state == 1 and not e.shield_told:
+		e.shield_told = true
+		if not bool(m.persist.get("scudo_campioni", false)):
+			m.persist["scudo_campioni"] = true
+			m.player.chrono = Chrono.MAX_E
+			m.say("I PIU' FORTI HANNO UNO SCUDO FUORI DAL TEMPO: EVOCA VICINO A LORO (%s)" % Keybinds.key_text("summon"))
+	elif e.shield_state == 2:
+		e.shield_t -= delta
+		if e.shield_t <= 0.0:
+			e.shield_state = 1
 
 
 ## chiamata dal custode quando e' sveglio; shield_state: 0 nessuno scudo, 1 alzato, 2 abbassato

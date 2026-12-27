@@ -1,0 +1,129 @@
+class_name NightDebtTest
+extends RefCounted
+## Prova (--debitonottetest, con --fixed-fps 60): scudo dei campioni, ricarica in combattimento, due notti, incasso,
+## morte con eco e recupero. Non salva niente. Scatti in user://debito_*.png con la grafica accesa.
+
+
+static func run(m) -> void:
+	RenderingServer.render_loop_enabled = false
+	for i in 20:
+		await m.get_tree().process_frame
+	var errori := []
+	if not m.title_options().has("NIGHT OF THE LIVING DEBT"):
+		errori.append("manca la voce nel menu")
+	await NightDebt.avvia(m)
+	await _wait(m, 30)
+	if not (NightDebt.active and m.run_mode and m.state == "play"):
+		errori.append("la modalita' non parte: stato " + str(m.state))
+	await _wait(m, 200)
+	var conta := {}
+	for e in m.enemies:
+		var k := "%s elite=%s horde=%s meta=%s sveglio=%s d=%d" % [e.kind, e.elite, e.horde, e.get_meta_list(), e.awake, int(e.position.distance_to(m.player.position) / 100.0) * 100]
+		conta[k] = int(conta.get(k, 0)) + 1
+	print("NOTTE dettaglio ", conta)
+	print("NOTTE nemici=", m.enemies.size(), " obiettivo=", m.objective())
+	await _scatto(m, "notte")
+	if m.enemies.is_empty():
+		errori.append("nessuna ondata")
+
+	# ricarica: da sola, con un nemico sveglio vicino
+	var vicino: Enemy = m.spawn_enemy("zombie", m.player.position + Vector2(60, 0), 1.0, false, Color.WHITE)
+	vicino.hp = 1e6
+	vicino.awake = true
+	m.player.chrono = 0.0
+	var da := Time.get_ticks_msec()
+	for i in 300:
+		vicino.position = m.player.position + Vector2(90, 0)
+		await _wait(m, 1)
+	var secondi := (Time.get_ticks_msec() - da) / 1000.0      # il gioco conta il tempo vero
+	print("NOTTE carica dopo ", secondi, " s di combattimento=", m.player.chrono)
+	if m.player.chrono < minf(100.0, secondi * 3.0) * 0.6:
+		errori.append("il Cronotone non si ricarica da solo")
+
+	# scudo del campione: regge ai colpi, cade con la bomba
+	var c: Enemy = m.spawn_enemy("reaper", m.player.position + Vector2(70, 30), 1.0, false, Color.WHITE)
+	c.hp = 1000.0
+	await _wait(m, 3)
+	c.hurt(100.0, Vector2.RIGHT, 0.0, false)
+	var con_scudo := 1000.0 - c.hp
+	await _scatto(m, "scudo")
+	Chrono.throw_impact(m, c.position, Color.WHITE, "cuscino")
+	await _wait(m, 3)
+	var hp: float = c.hp
+	c.hurt(100.0, Vector2.RIGHT, 0.0, false)
+	print("NOTTE danno al campione: con scudo=", con_scudo, " senza=", hp - c.hp, " stato=", c.shield_state)
+	if con_scudo > 40.0 or hp - c.hp < 90.0:
+		errori.append("lo scudo del campione non funziona")
+
+	# alba: un'altra notte, poi incasso
+	m.run_souls_total += 100
+	NightDebt.t = NightDebt.DURATA_NOTTE
+	await _wait(m, 5)
+	if m.state != "alba" or NightDebt.bottino <= 0:
+		errori.append("l'alba non arriva")
+	await _scatto(m, "alba")
+	NightDebt.scegli(m, 0)
+	await _wait(m, 60)
+	if NightDebt.notte != 2 or m.state != "play":
+		errori.append("la seconda notte non parte")
+	var atteso: int = NightDebt.bottino
+	NightDebt.t = NightDebt.DURATA_NOTTE
+	await _wait(m, 5)
+	atteso = NightDebt.bottino
+	NightDebt.scegli(m, 1)
+	if m.state != "results" or int(m.meta["debito_banca"]) != atteso:
+		errori.append("l'incasso non va in banca")
+
+	# morte: il bottino passa all'eco, che torna la partita dopo e, battuto, lo restituisce
+	await NightDebt.avvia(m)
+	await _wait(m, 30)
+	NightDebt.ricorda({"cls": "use", "id": "greco"})
+	m.run_souls_total += 200
+	m.player.hp = 0.0
+	NightDebt.morto(m)
+	var lasciato: Dictionary = m.meta["eco"]
+	print("NOTTE lasciato all'eco=", lasciato)
+	if int(lasciato.get("bottino", 0)) <= 0 or lasciato.get("oggetti", []) != ["greco"]:
+		errori.append("l'eco non custodisce il bottino")
+	await NightDebt.avvia(m)
+	await _wait(m, 30)
+	NightDebt.t = 21.0
+	for i in 40:
+		if NightDebt.eco != null:
+			break
+		await _wait(m, 5)
+	if NightDebt.eco == null:
+		errori.append("l'eco non compare")
+	else:
+		NightDebt.eco.position = m.player.position + Vector2(80, 0)
+		await _wait(m, 220)
+		await _scatto(m, "eco")
+		NightDebt.eco.shield_state = 0
+		NightDebt.eco.hurt(1e7, Vector2.RIGHT, 0.0, false)
+		await _wait(m, 5)
+		print("NOTTE dopo l'eco: bottino=", NightDebt.bottino, " eco=", m.meta["eco"])
+		if NightDebt.bottino < int(lasciato["bottino"]) or not (m.meta["eco"] as Dictionary).is_empty():
+			errori.append("battere l'eco non restituisce il bottino")
+
+	print("DEBITO NOTTE TEST: ", "OK" if errori.is_empty() else "ERRORI " + str(errori))
+	m.get_tree().quit(0 if errori.is_empty() else 1)
+
+
+static func _wait(m, frames: int) -> void:
+	RenderingServer.render_loop_enabled = false
+	for i in frames:
+		if m.state == "pick":
+			m.picks = []
+			m.state = "play"
+		if m.player.hp > 0.0:
+			m.player.hp = m.player.max_hp
+		await m.get_tree().process_frame
+
+
+static func _scatto(m, nome: String) -> void:
+	if DisplayServer.get_name() == "headless":
+		return
+	RenderingServer.render_loop_enabled = true
+	for i in 3:
+		await RenderingServer.frame_post_draw
+	m.get_viewport().get_texture().get_image().save_png("user://debito_%s.png" % nome)

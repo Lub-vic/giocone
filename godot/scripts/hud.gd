@@ -561,6 +561,12 @@ func _draw_base() -> void:
 			sy += 12.0
 		_txt("PREMI UN TASTO PER INIZIARE", Vector2(0, size.y - 19), Color(1, 0.85, 0.5), 9, HORIZONTAL_ALIGNMENT_CENTER, size.x)
 		return
+	if main.state == "alba":
+		_alba()
+		return
+	if main.state == "results" and NightDebt.active:
+		_fine_debito()
+		return
 	if main.state == "results":
 		var rr: Dictionary = main.run_result
 		draw_rect(Rect2(Vector2.ZERO, size), Color(0.02, 0.0, 0.04, 0.97))
@@ -1563,6 +1569,36 @@ func _logo(y: float) -> void:
 	if _logo_tex == null:
 		_logo_tex = load("res://assets/ui/titolo.png")
 	draw_texture(_logo_tex, Vector2(roundf((size.x - _logo_tex.get_width()) * 0.5) + 3.0, y))      # +3: si centrano le lettere, l'ombra sporge a destra
+
+
+## Night of the Living Debt: la scelta a ogni alba e il riepilogo (debito_notte.gd)
+func _alba() -> void:
+	draw_rect(Rect2(Vector2.ZERO, size), Color(0.02, 0.0, 0.04, 0.96))
+	_txt("SPUNTA L'ALBA", Vector2(0, 58), Color(0.95, 0.72, 0.3), 22, HORIZONTAL_ALIGNMENT_CENTER, size.x)
+	_txt("NOTTE %d SUPERATA" % NightDebt.notte, Vector2(0, 92), Color(0.88, 0.84, 0.95), 9, HORIZONTAL_ALIGNMENT_CENTER, size.x)
+	_txt("BOTTINO IN GIOCO %d" % NightDebt.bottino, Vector2(0, 108), Color(1, 0.8, 0.4), 12, HORIZONTAL_ALIGNMENT_CENTER, size.x)
+	var righe := ["UN'ALTRA NOTTE", "INCASSO E TORNO"]
+	for i in 2:
+		var y := 148.0 + i * 18
+		if i == NightDebt.scelta:
+			_voce_centrata(righe[i], y)
+		else:
+			_txt(righe[i], Vector2(0, y), Color(0.72, 0.7, 0.82), 9, HORIZONTAL_ALIGNMENT_CENTER, size.x)
+	_txt("SE CADI PERDI TUTTO IL BOTTINO", Vector2(0, 200), Color(0.75, 0.5, 0.55), 9, HORIZONTAL_ALIGNMENT_CENTER, size.x)
+	_tasti([["SU/GIU", "SU/GIU", "SCEGLI"], ["INVIO", "A", "CONFERMA"]], 255)
+
+
+func _fine_debito() -> void:
+	var f: Dictionary = NightDebt.fine
+	draw_rect(Rect2(Vector2.ZERO, size), Color(0.02, 0.0, 0.04, 0.97))
+	_txt("DEBITO SALDATO" if f["salvo"] else "IL DEBITO TI HA PRESO", Vector2(0, 60), Color(0.95, 0.72, 0.3) if f["salvo"] else Color(0.85, 0.15, 0.2), 18, HORIZONTAL_ALIGNMENT_CENTER, size.x)
+	var y := 104.0
+	for ln in ["NOTTE %d" % int(f["notte"]), "NEMICI UCCISI  %d" % int(f["uccisi"]), "INCASSATO  %d" % int(f["bottino"]), "IN BANCA  %d" % int(f["banca"])]:
+		_txt(ln, Vector2(0, y), Color(0.88, 0.84, 0.95), 9, HORIZONTAL_ALIGNMENT_CENTER, size.x)
+		y += 16.0
+	if not f["salvo"] and not (main.meta.get("eco", {}) as Dictionary).is_empty():
+		_txt("IL TUO ECO CUSTODISCE CIO' CHE HAI PERSO", Vector2(0, y + 10), Color(0.7, 0.6, 1.0), 9, HORIZONTAL_ALIGNMENT_CENTER, size.x)
+	_txt("PREMI UN TASTO", Vector2(0, size.y - 24), Color(0.7, 0.68, 0.8), 9, HORIZONTAL_ALIGNMENT_CENTER, size.x)
 
 
 func _title() -> void:

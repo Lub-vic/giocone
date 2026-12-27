@@ -3016,7 +3016,29 @@ func _sync_node2d(n: Node, is_player := false) -> void:
 	d["seen"] = lamp_t
 
 
+func _sync_scudi() -> void:
+	for e in gm.enemies:
+		if not is_instance_valid(e) or e.shield_state != 1 or not e.visible:
+			continue
+		var id: int = e.get_instance_id() + 7
+		if not dyn.has(id):
+			var mi := MeshInstance3D.new()
+			mi.mesh = _ring_mesh(Color(0.45, 0.6, 0.85))
+			mi.material_override = mat_chr
+			mi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+			vp.add_child(mi)
+			dyn[id] = {"node": mi, "model": false, "seen": 0.0, "last": Vector2.ZERO, "ph": 0.0, "flow": 0.0, "kind": "zona"}
+		var nodo := dyn[id]["node"] as Node3D
+		var x: float = e.position.x / 16.0
+		var z: float = e.position.y / 16.0
+		var r: float = (e.radius + 9.0) / 16.0 * (1.0 + 0.07 * sin(lamp_t * 5.0))
+		nodo.position = Vector3(x, _disegno_y(x, z) + 0.2, z)
+		nodo.scale = Vector3(r, 1.0, r)
+		dyn[id]["seen"] = lamp_t
+
+
 func _sync_fx() -> void:
+	_sync_scudi()
 	for n in gm.fx.get_children():
 		if not is_instance_valid(n):
 			continue

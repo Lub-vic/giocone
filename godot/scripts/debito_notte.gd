@@ -1,0 +1,223 @@
+class_name NightDebt
+extends RefCounted
+## NIGHT OF THE LIVING DEBT: modalita' a parte (voce del menu principale), la storia e il suo salvataggio non si toccano.
+## Notti a ondate a Vespra; a ogni alba si sceglie se incassare il bottino o restare per una notte peggiore. Chi muore
+## perde il bottino in gioco, e alla partita dopo il suo eco, con gli oggetti che aveva, lo aspetta per restituirglielo
+## se viene battuto. Usa l'impianto a ondate di main.gd (run_mode). Numeri DA TARARE in partita.
+
+const DURATA_NOTTE := 100.0
+const OGGETTI_ECO := 6           # quanti degli ultimi oggetti evocati si porta dietro l'eco
+const PAUSA_ECO := 6.0           # ogni quanto l'eco ne lancia uno
+
+static var active := false
+static var notte := 1
+static var t := 0.0              # secondi dentro la notte
+static var bottino := 0          # in gioco: si perde morendo
+static var usati: Array = []
+static var scelta := 0           # riga scelta alla schermata dell'alba
+static var alba_da := 0          # istante dell'alba: per un attimo i tasti non contano (si arriva attaccando)
+static var fine := {}            # riepilogo per la schermata finale
+static var eco: Enemy = null
+static var eco_bottino := 0
+static var eco_oggetti: Array = []
+static var _eco_cd := 0.0
+static var _onda := 0.0
+static var _campione := false
+static var _anime0 := 0
+
+
+static func reset() -> void:
+	active = false
+	eco = null
+
+
+static func avvia(m) -> void:
+	active = true
+	m.run_mode = true
+	m.start_game({}, "negromante")
+
+
+## chiamata da main.start_run, a mondo pronto
+static func prepara(m) -> void:
+	notte = 1
+	bottino = 0
+	usati = []
+	fine = {}
+	eco = null
+	m.player.run_w = {}           # niente armi automatiche: si combatte col bastone e col Cronotone
+	m.run_revives = 0
+	m.persist["bosses"] = {"boss_jailer": true}
+	Story.flags(m)[Story.INV] = true
+	Story.flags(m)[Story.CHRONO] = true
+	if m.skin is W3DSkin:
+		var at: Vector2 = (BufereCine.ORIGINE + (m.skin as W3DSkin).world_off) * 16.0
+		m.player.position = at
+		m.ensure_area(at, 2)
+		m.player.cam.reset_smoothing()
+	m.spawns.clear()
+	for e in m.enemies.duplicate():
+		e.queue_free()
+	m.enemies.clear()
+	m.player.chrono = Chrono.MAX_E
+	m.state = "play"
+	_nuova_notte(m)
+
+
+static func _nuova_notte(m) -> void:
+	t = 0.0
+	_onda = 1.0
+	_campione = false
+	_anime0 = m.run_souls_total
+	Chrono.tech = maxf(Chrono.tech, 9.0 * (notte - 1))      # il mondo si contamina una notte dopo l'altra
+	m.say("NOTTE %d. IL DEBITO SI ALZA." % notte)
+
+
+static func tick(m, real: float) -> void:
+	m.spawns.clear()      # niente popolazione normale del mondo: solo le ondate della notte
+	t += real
+	m.run_t += real
+	if _sali_di_livello(m):
+		return
+	_ondate(m, real)
+	_tick_eco(m, real)
+	if t >= DURATA_NOTTE:
+		_alba(m)
+
+
+## le anime sono esperienza; si scelgono solo potenziamenti, niente armi automatiche
+static func _sali_di_livello(m) -> bool:
+	var need: int = m.run_need(m.player.lv)
+	if m.player.souls < need:
+		return false
+	m.player.souls -= need
+	m.player.lv += 1
+	var scelte: Array = m.run_roll().filter(func(u): return u["kind"] == "u")
+	if scelte.is_empty():
+		return false
+	m.picks = scelte
+	m.pick_sel = 0
+	m.snd("level")
+	m.state = "pick"
+	return true
+
+
+static func _ondate(m, real: float) -> void:
+	_onda -= real
+	var tetto := mini(60, 7 + notte * 4)
+	if _onda <= 0.0 and m.enemies.size() < tetto:
+		_onda = maxf(0.8, 2.4 - notte * 0.18)
+		var b: Dictionary = Game.BIO[mini(notte - 1, Game.BIO.size() - 1)]
+		var pool: Array = b["pool"]
+		for i in mini(7, 2 + notte / 2):
+			var pos: Vector2 = m.run_spawn_pos(150.0, 220.0)
+			if pos.x < 0.0:
+				continue
+			var e: Enemy = m.spawn_enemy(pool[randi() % pool.size()], pos, 0.7 + notte * 0.2, false, Color.WHITE)
+			if notte >= 4 and randf() < minf(0.5, 0.12 * (notte - 3)):
+				e.arm_future()
+			elif notte >= 2 and randf() < minf(0.6, 0.14 * (notte - 1)):
+				e.arm_modern()
+			e.awake = true
+			e.set_process(true)
+	if not _campione and t >= DURATA_NOTTE * 0.45:
+		var cp: Array = m.CHAMP_POOL[1 + (notte - 1) % 6]
+		var pos2: Vector2 = m.run_spawn_pos(160.0, 220.0)
+		if pos2.x >= 0.0:
+			_campione = true
+			var c: Enemy = m.spawn_enemy(cp[randi() % cp.size()], pos2, 0.8 + notte * 0.2, false, Color.WHITE)
+			c.awake = true
+			c.set_process(true)
+			m.say("UN CAMPIONE SI AVVICINA")
+
+
+static func _alba(m) -> void:
+	bottino += (m.run_souls_total - _anime0 + 50) * notte
+	for e in m.enemies.duplicate():
+		e.queue_free()
+	m.enemies.clear()
+	eco = null
+	for z: Reazioni in Reazioni.zone(m):
+		z.spegni()
+	scelta = 0
+	alba_da = Time.get_ticks_msec()
+	m.state = "alba"
+	m.snd("level")
+
+
+## 0 = un'altra notte, 1 = incasso e torno
+static func scegli(m, riga: int) -> void:
+	if riga == 0:
+		notte += 1
+		m.player.hp = minf(m.player.max_hp, m.player.hp + m.player.max_hp * 0.4)
+		m.player.flasks = m.player.max_flasks
+		m.state = "play"
+		_nuova_notte(m)
+		return
+	m.meta["debito_banca"] = int(m.meta["debito_banca"]) + bottino
+	_chiudi(m, true)
+
+
+static func morto(m) -> void:
+	# il bottino di questa notte va perso insieme al resto; l'eco lo custodisce
+	var perso: int = bottino + (m.run_souls_total - _anime0) * notte
+	if perso > 0:
+		m.meta["eco"] = {"oggetti": usati.duplicate(), "bottino": perso, "notte": notte}
+	_chiudi(m, false)
+
+
+static func _chiudi(m, salvo: bool) -> void:
+	Engine.time_scale = 1.0
+	m.meta["debito_notti"] = maxi(int(m.meta["debito_notti"]), notte)
+	m.save_meta()
+	fine = {"salvo": salvo, "notte": notte, "bottino": bottino if salvo else 0, "banca": int(m.meta["debito_banca"]), "uccisi": m.player.kills}
+	m.state = "results"
+
+
+static func ricorda(r: Dictionary) -> void:
+	if not active or str(r["cls"]) == "echo":
+		return
+	usati.append(str(r["id"]))
+	if usati.size() > OGGETTI_ECO:
+		usati.pop_front()
+
+
+# ------------------------------------------------------------------ l'eco
+static func _tick_eco(m, real: float) -> void:
+	var dati: Dictionary = m.meta.get("eco", {})
+	if eco == null:
+		if dati.is_empty() or notte != mini(2, int(dati.get("notte", 1))) or t < 20.0:
+			return
+		var pos: Vector2 = m.run_spawn_pos(150.0, 200.0)
+		if pos.x < 0.0:
+			return
+		eco = m.spawn_enemy("plague_doc", pos, 1.0 + notte * 0.2, false, Color.WHITE)
+		eco.nm = "IL TUO ECO"
+		eco.spr.modulate = Color(0.65, 0.55, 1.1, 0.85)
+		eco.awake = true
+		eco.set_process(true)
+		eco_bottino = int(dati.get("bottino", 0))
+		eco_oggetti = dati.get("oggetti", [])
+		_eco_cd = 3.0
+		m.say("IL TUO ECO E' TORNATO. HA CIO' CHE HAI PERSO.")
+		m.snd("roar")
+		return
+	if not is_instance_valid(eco) or eco.dying:
+		eco = null
+		bottino += eco_bottino
+		m.meta["eco"] = {}
+		m.say("ECO SCONFITTO: RECUPERI %d" % eco_bottino)
+		return
+	_eco_cd -= real
+	if _eco_cd > 0.0 or eco.position.distance_to(m.player.position) > 260.0:
+		return
+	_eco_cd = PAUSA_ECO
+	_lancia(m, str(eco_oggetti.pick_random()) if not eco_oggetti.is_empty() else "greco")
+
+
+## l'eco lancia uno degli oggetti: prima l'avviso a terra, poi il colpo e la sua proprieta'
+static func _lancia(m, id: String) -> void:
+	var dove: Vector2 = m.player.position
+	m.spawn_hazard(dove, 34.0, 1.0, 0.15, eco.dmg, 0.0, Color(0.6, 0.4, 1.0))
+	m.get_tree().create_timer(1.0, false).timeout.connect(func():
+		if is_instance_valid(m) and active and m.state == "play":
+			Reazioni.da_oggetto(m, id, dove))

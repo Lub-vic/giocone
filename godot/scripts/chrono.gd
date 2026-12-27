@@ -388,6 +388,7 @@ static func _use(main, id: String) -> void:
 ## L'oggetto lanciato collassa in una bolla che ferisce e rallenta i nemici vicini.
 static func throw_impact(main, pos: Vector2, col: Color, id := "") -> void:
 	var pl: Player = main.player
+	TemporalLocks.abbatti_scudi(main, pos, THROW_RADIUS + 16.0)
 	for e in main.enemies.duplicate():
 		if not is_instance_valid(e) or e.dying:
 			continue
