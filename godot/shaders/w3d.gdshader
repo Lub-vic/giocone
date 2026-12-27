@@ -129,7 +129,7 @@ void fragment() {
 			discard;
 		}
 	}
-	if (side_cut_exempt < 0.5 && w3d_derby.z > 0.0 && distance(wpos.xz, w3d_derby.xy) < w3d_derby.z && wpos.y > elev(wpos.xz) + 0.12) {
+	if (side_cut_exempt < 0.5 && w3d_derby.z > 0.0 && distance(wpos.xz, w3d_derby.xy) < w3d_derby.z && wpos.y > elev(wpos.xz) + 0.35) {
 		discard;
 	}
 	// cio' che si alza davanti alla strada non si disegna: il terreno e le cose basse restano

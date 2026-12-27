@@ -7,7 +7,7 @@ extends RefCounted
 ## Misure in celle dal centro del piazzale: x a destra, z verso la camera, angolo 0 = muso verso +z.
 
 const AR := 32.0                   # raggio dell'arena
-const LIBERO := 46.0               # fin dove il paese di prima non si disegna (non deve coprire la vista)
+const LIBERO := AR + 1.0           # fin dove cio' che sta in piedi non si disegna: oltre il bordo il mondo resta
 const BW := 1.9                    # mezza larghezza e mezza lunghezza del mostro
 const BL := 4.6
 const MEZZI := {
@@ -19,15 +19,16 @@ const MEZZI := {
 const PEZZI := {"sl": 17.0, "sr": 17.0, "mo": 34.0, "ca": 36.0, "cab": 46.0}      # quanto regge ogni pezzo
 const NOMI := {"mo": "MOTORE", "ca": "CANNONE", "cab": "CABINA"}
 const A_PIEDI := 0.3               # quanta vita toglie un colpo a chi e' rimasto senz'auto
-const ARRIVO := 6.4                # la scena unica: il blocco sulla Via, la visuale che sale, la fusione col Carro
-const SALITA := Vector2(1.4, 4.8)  # fra quali secondi la visuale passa dal fianco all'alto, senza stacchi
-const PASSAGGIO := Vector2(2.0, 5.0)     # il gabelliere va dalla Via al Carro trasformandosi
-const ENTRA := Vector2(4.2, 5.2)   # la sua auto entra dal fondo (prima coprirebbe lui sulla Via)
-const BALZO := Vector2(5.2, 6.0)   # Kilgore salta sulla sua auto
-const CADUTA := 0.7                # quanto ci mette un pezzo del casello ad arrivare sul Carro
-const TORNA := 9.0                 # il ritorno: la scena d'arrivo all'indietro, poi lui finisce di morire sulla Via
-const SCESA := 5.0                 # in quanti secondi la visuale ridiscende di lato
-const PEZZI_QUANDO := {"telaio": 2.8, "sl": 3.3, "sr": 3.6, "mo": 4.1}
+const ARRIVO := 11.0   # la scena unica: la frase, la trasformazione sulla Via, la salita, la fusione col Carro
+const SALITA := Vector2(4.8, 8.6)   # fra quali secondi la visuale passa dal fianco all'alto, senza stacchi
+const TRASFORMA := Vector2(1.8, 9.0)   # quando il suo corpo cambia: con calma, e per meta' si vede da vicino, di lato
+const PASSAGGIO := Vector2(6.6, 9.2)   # quando il gabelliere va dalla Via al Carro
+const ENTRA := Vector2(8.6, 9.8)   # la sua auto entra dal fondo (prima coprirebbe lui sulla Via)
+const BALZO := Vector2(9.7, 10.6)   # Kilgore salta sulla sua auto
+const CADUTA := 1.0   # quanto ci mette un pezzo del casello ad arrivare sul Carro
+const TORNA := 12.0   # il ritorno: la scena d'arrivo all'indietro, poi lui finisce di morire sulla Via
+const SCESA := 7.0   # in quanti secondi si ripercorre all'indietro l'arrivo
+const PEZZI_QUANDO := {"telaio": 6.6, "sl": 7.2, "sr": 7.6, "mo": 8.2}
 const FINE := 3.4                  # il mostro che cede, prima della cutscene della morte
 const TORRE := 2.1                 # altezza a cui spunta il gabelliere
 const GRANDE := 1.35               # il gabelliere sul casello e' un po' piu' grande che sulla Via: si deve leggere dall'alto
@@ -112,8 +113,6 @@ var torre := 0.0                   # dove e' girato il gabelliere
 var auto := {}                     # comandi delle prove
 var stat := {"subiti": 0, "a_piedi": 0, "lanci": 0, "colpi": 0}
 
-var _asfalto: Node3D
-var _rail: Array = []              # [nodo, posto, quando]
 var _mostro: Node3D
 var _parti := {}
 var _carro: Node3D
@@ -143,6 +142,11 @@ func _in_scena() -> bool:
 	return fase == "arriva" or fase == "torna"
 
 
+## quanto del suo corpo e' cambiato (0..1), a passo costante
+func _trasformato() -> float:
+	return 1.0 if not _in_scena() else clampf((_tv() - TRASFORMA.x) / (TRASFORMA.y - TRASFORMA.x), 0.0, 1.0)
+
+
 ## il tempo della scena d'arrivo: avanti quando comincia, all'indietro quando finisce (la stessa strada, a rovescio)
 func _tv() -> float:
 	if fase == "torna":
@@ -162,13 +166,7 @@ func setup(cas: Casellante, senza_arrivo := false, tolti: Array = []) -> void:
 	sk = play.sk
 	rng = play.rng
 	var o := centro_mondo()
-	# il piano d'asfalto sta sopra il punto piu' alto del terreno: le gobbe restano sotto
-	var alto := -1e9
-	for i in 24:
-		for j in 9:
-			var p := o + Vector2.from_angle(TAU * i / 24.0) * (AR * j / 8.0)
-			alto = maxf(alto, sk.elev_at(p.x, p.y))
-	centro = Vector3(o.x, alto + 0.15, o.y)
+	centro = Vector3(o.x, sk.elev_at(o.x, o.y), o.y)
 	_da_strada = play.node_pos(play.x, 0.0) - centro
 	c._piazza()
 	_lui_strada = c.figura.transform
@@ -202,8 +200,9 @@ func shutdown() -> void:
 
 
 # ------------------------------------------------------------------ nodi
+## un punto dell'arena: la quota e' quella del terreno vero li' sotto, piu' "y"
 func _mondo(x: float, z: float, y := 0.0) -> Vector3:
-	return centro + Vector3(x, y, z)
+	return Vector3(centro.x + x, sk.elev_at(centro.x + x, centro.z + z) + y, centro.z + z)
 
 
 func _metti(mesh: Mesh, padre: Node3D = null, mat: Material = null) -> MeshInstance3D:
@@ -253,19 +252,9 @@ static func _striscia(apre := 1.0) -> ArrayMesh:
 
 
 func _costruisci() -> void:
-	var suolo := _tinta(1.9).duplicate() as ShaderMaterial
-	suolo.set_shader_parameter("suolo", 1.0)
-	suolo.set_shader_parameter("centro", Vector2(centro.x, centro.z))
-	_asfalto = _metti(DerbyModelli.piazzale(AR + 0.8), null, suolo)
+	# niente piano d'asfalto ne' guardrail: si combatte sulla terra del piazzale, quella del mondo
 	_lume = _omni(Color(0.95, 0.96, 1.0), 5.0, 6.0)
 	_lume_lui = _omni(Color(0.9, 0.92, 1.0), 6.0, 9.0)
-	var n := 64
-	for i in n:
-		var a := TAU * i / n
-		var posto := Transform3D(Basis(Vector3.UP, a), _mondo(sin(a) * (AR + 0.5), cos(a) * (AR + 0.5)))
-		_rail.append([_metti(DerbyModelli.maglia("rail")), posto, fposmod(absf(wrapf(a, -PI, PI)) / PI, 1.0)])
-		if i % 8 == 0:
-			_rail.append([_metti(DerbyModelli.maglia("lampione")), Transform3D(posto.basis, _mondo(sin(a) * (AR + 1.4), cos(a) * (AR + 1.4))), 0.5 + 0.5 * absf(wrapf(a, -PI, PI)) / PI])
 	_mostro = Node3D.new()
 	_nodo(_mostro)
 	_parti["telaio"] = _metti(DerbyModelli.maglia("mostro"), _mostro)
@@ -437,7 +426,7 @@ func step(dt: float) -> void:
 
 func _arriva(prima: float) -> void:
 	# i suoni e i contraccolpi della trasformazione: i marcatori della sua timeline, portati sui tempi di questa scena
-	var q_anim := c.ap.get_animation("trasforma").length * _fra(PASSAGGIO)
+	var q_anim := c.ap.get_animation("trasforma").length * _trasformato()
 	while c.segnale < c.segnali.size() and float(c.segnali[c.segnale][0]) <= q_anim:
 		var parti: PackedStringArray = str(c.segnali[c.segnale][1]).split(" ")
 		if parti[0] == "suono" and parti.size() > 1:
@@ -464,7 +453,8 @@ func _ritorno(prima: float) -> void:
 		elif parti[0] == "botto":
 			_affondo(1.2)
 		c.segnale += 1
-	if prima < 2.8 and t >= 2.8:      # il Carro va in pezzi
+	var rotto: float = 0.3 + SCESA * (1.0 - float(PEZZI_QUANDO["telaio"]) / ARRIVO)
+	if prima < rotto and t >= rotto:      # il Carro va in pezzi
 		_botto(1.0)
 		_affondo(1.4)
 		_scintille(bx * 0.5, bz * 0.5, 40, 90.0)
@@ -1202,12 +1192,6 @@ func _vista(dt: float) -> void:
 		c.bn.set_shader_parameter("bn", _fra(SALITA))
 		c.bn.set_shader_parameter("contrasto", lerpf(1.3, 1.05, _fra(SALITA)))
 	RenderingServer.global_shader_parameter_set("w3d_derby", Vector4(centro.x, centro.z, LIBERO * su, 0.0))
-	_asfalto.position = centro + Vector3(0, -2.5 * (1.0 - su), 0)
-	for q: Array in _rail:
-		var k := 1.0 if not _in_scena() else floorf(clampf((_tv() - 2.2 - float(q[2]) * 1.0) / 0.3, 0.0, 1.0) * 4.0) / 4.0
-		var posto: Transform3D = q[1]
-		(q[0] as Node3D).visible = k > 0.0
-		(q[0] as Node3D).transform = Transform3D(posto.basis, posto.origin - Vector3(0, (1.0 - k) * 6.0, 0))
 	_vista_mostro(dt)
 	var tutti: Array[Mezzo] = cars.duplicate()
 	if not piedi:
@@ -1223,8 +1207,6 @@ func _vista(dt: float) -> void:
 				if str(f.name).begins_with("Faro"):
 					((f as MeshInstance3D).material_override as StandardMaterial3D).albedo_color = Color(1, 1, 1) if q == me else Color(1.0, 0.14, 0.72)
 	_vista_eroe(su)
-	var muso := _mondo(me.x + sin(me.a) * 1.8, me.z + cos(me.a) * 1.8)
-	(_asfalto as MeshInstance3D).material_override.set_shader_parameter("faro", Vector4(muso.x, muso.z, sin(me.a), cos(me.a)) if not piedi else Vector4.ZERO)
 	_cerchio.visible = near != null and fase == "lotta"
 	if _cerchio.visible:
 		_cerchio.transform = Transform3D(Basis.from_scale(Vector3(near.r * 1.35, 1.0, near.r * 1.35)), _mondo(near.x, near.z, 0.12))
@@ -1245,13 +1227,12 @@ func _vista(dt: float) -> void:
 
 func _vista_mostro(_dt: float) -> void:
 	var giu := 1.0 if fase == "torna" else (minf(1.0, t * 0.35) if fase == "fine" else 0.0)
-	_mostro.visible = fase != "torna" or _tv() > 2.6      # il Carro e' perso: va in pezzi e non resta
+	_mostro.visible = fase != "torna" or _tv() > PEZZI_QUANDO["telaio"]      # il Carro e' perso: va in pezzi e non resta
 	var trema := sin(c.clock * 40.0) * 0.03 if bst == "mira" else 0.0
 	# prima e' il Carro fermo in mezzo al piazzale; fatta la fusione, il mostro arretra al suo posto
 	var indietro := _fra(Vector2(PASSAGGIO.y, ARRIVO - 0.2))
-	var terra := sk.elev_at(centro.x, centro.z - 2.0) - centro.y
 	var z := lerpf(-2.0, bz, indietro)
-	_mostro.transform = Transform3D(Basis.from_euler(Vector3(trema, ba * indietro, giu * 0.12)), _mondo(bx * indietro, z, -giu * 0.5 + terra * (1.0 - _fra(Vector2(SALITA.x, SALITA.x + 1.6)))))
+	_mostro.transform = Transform3D(Basis.from_euler(Vector3(trema, ba * indietro, giu * 0.12)), _mondo(bx * indietro, z, -giu * 0.5))
 	for k: String in ["telaio", "sl", "sr", "mo"]:
 		var n: Node3D = _parti[k]
 		var q := _caduto(PEZZI_QUANDO[k])
@@ -1289,8 +1270,8 @@ func _vista_mostro(_dt: float) -> void:
 		c.posa("cannone", 0.6 + charge * 0.8)
 	elif fase == "torna":
 		c.posa("morte", c.ap.get_animation("morte").length * clampf(t / TORNA, 0.0, 1.0))
-	elif passa < 1.0:
-		c.posa("trasforma", c.ap.get_animation("trasforma").length * passa)
+	elif _trasformato() < 1.0:
+		c.posa("trasforma", c.ap.get_animation("trasforma").length * _trasformato())
 	else:
 		c.posa("attesa", ora * (3.0 if bst == "stordito" else 1.0))
 	if passa >= 1.0 and fase != "torna":
@@ -1327,8 +1308,7 @@ func _vista_eroe(su: float) -> void:
 	if not piedi and absf(sin(me.a)) > 0.2:
 		guarda = signf(sin(me.a))
 	if sale < 1.0:      # fino al balzo resta sulla Via, dove si e' fermato
-		var sotto := -2.5 * (1.0 - _fra(Vector2(SALITA.x, SALITA.x + 1.6)))      # dov'e' l'asfalto che sta salendo
-		var da := Vector3(_da_strada.x, maxf(_da_strada.y, sotto), _da_strada.z)
+		var da := Vector3(_da_strada.x, 0.0, _da_strada.z)
 		q = da.lerp(q, sale) + Vector3(0, sin(sale * PI) * 4.0, 0)
 		guarda = 1.0
 	var m := _mondo(q.x, q.z, q.y)

@@ -380,7 +380,7 @@ Indizio nell'Atto I: tornando al relitto dopo la radura, dentro qualcosa batte p
 Mockup: `tools/mockup_casellante.html`, numero 4.
 **La scena d'inizio è una sola ripresa (27/12):** si arriva di lato, il Casellante dice la sua frase, la visuale sale
 senza stacchi mentre lui e il casello si fondono col Carro. Alla fine la stessa strada al contrario: la visuale
-ridiscende e lui muore sulla Via. Niente più tratto di autostrada visto di lato.
+ridiscende e lui muore sulla Via. Niente più tratto di autostrada visto di lato. Si combatte sulla terra vera del piazzale: niente asfalto né guardrail.
 **Nel gioco c'è** lo scontro (`godot/scripts/casellante_derby.gd`): il Carro sequestrato, la trasformazione del piazzale, il
 derby, le monete. **Manca:** i punti 1 e 2 (la partenza col Carro, i segni delle ruote), i segni della battaglia sul
 piazzale dopo lo scontro, il rumore dei motori.

@@ -2214,7 +2214,7 @@ func _side_extra(s: SidePlay) -> void:
 ## il derby della Cenere: i pezzi del casello ancora in piedi, l'auto (o la vita, a piedi) e i comandi all'inizio
 func _derby_extra(d: CasellanteDerby) -> void:
 	if d.fase == "arriva":
-		if d.t > 0.5 and d.t < 3.6:      # l'unica cosa che dice
+		if d.t > 0.6 and d.t < 4.6:      # l'unica cosa che dice
 			_txt("LEI E' GIA' PASSATO. NON HA PAGATO.", Vector2(0, size.y - 40), Color(0.95, 0.95, 0.95), 10, HORIZONTAL_ALIGNMENT_CENTER, size.x)
 		return
 	if d.fase == "fine" or d.fase == "torna":
