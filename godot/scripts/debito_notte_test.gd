@@ -122,6 +122,24 @@ static func _foto(m) -> void:
 	await NightDebt.avvia(m)
 	await _wait(m, 20)
 	if OS.get_cmdline_user_args().has("--luoghi"):
+		for partita in [0, 1, 3, 6]:
+			m.meta["debito_partite"] = partita
+			await NightDebt.avvia(m)
+			await _wait(m, 20)
+			var riga := "NOTTE partite=%d:" % partita
+			for i in 3:
+				NightDebt.scegli(m, 0)
+				await _wait(m, 5)
+				riga += "  %s %d" % [NightDebt.luogo, int(NightDebt._distanza / 16.0)]
+			print(riga, "  rotta=", int(rad_to_deg(NightDebt._rotta)))
+		var rotte := {}
+		for i in 40:
+			NightDebt._scegli_rotta(m)
+			rotte[int(rad_to_deg(NightDebt._rotta))] = true
+		print("NOTTE rotte possibili=", rotte.keys())
+		m.meta["debito_partite"] = 0
+		await NightDebt.avvia(m)
+		await _wait(m, 20)
 		for i in 4:
 			NightDebt.t = 0.0
 			await _wait(m, 30)

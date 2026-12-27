@@ -16,9 +16,17 @@ static var bottino := 0          # in gioco: si perde morendo
 static var usati: Array = []
 static var luogo := ""            # il nome del posto di questa notte
 static var visitati: Array = []   # i luoghi gia' visti in questa partita
-const PASSO := 320.0              # di quanto almeno ci si allontana da Vespra a ogni notte (16 px = 1 casella)
+const PASSO := 960.0              # quanto ci si allontana da Vespra a ogni notte, nella prima partita (16 px = 1 casella)
+const PASSO_PER_PARTITA := 400.0  # e quanto in piu' a ogni partita gia' finita
+const PASSO_MAX := 4000.0         # oltre, il mondo finisce
 static var _partenza := Vector2.ZERO
 static var _distanza := 0.0
+static var _rotta := 0.0          # la direzione di questa partita (radianti)
+
+
+## ogni partita finita allunga il passo: alla stessa notte si e' piu' lontani della volta prima
+static func passo(m) -> float:
+	return minf(PASSO_MAX, PASSO + PASSO_PER_PARTITA * int(m.meta["debito_partite"]))
 static var scelta := 0           # riga scelta alla schermata dell'alba
 static var alba_da := 0          # istante dell'alba: per un attimo i tasti non contano (si arriva attaccando)
 static var fine := {}            # riepilogo per la schermata finale
@@ -86,14 +94,23 @@ static func _cambia_luogo(m) -> void:
 			m.player.cam.reset_smoothing()
 		else:
 			_partenza = m.player.position
+		_scegli_rotta(m)
 		return
-	# i piu' vicini fra quelli oltre l'ultimo, con un po' di caso e preferendo un tipo non ancora visto
-	var oltre: Array = m.pois.filter(func(p): return m.cell_pos(p["cell"]).distance_to(_partenza) > _distanza + PASSO)
-	oltre.sort_custom(func(a, b): return m.cell_pos(a["cell"]).distance_squared_to(_partenza) < m.cell_pos(b["cell"]).distance_squared_to(_partenza))
-	var scelte: Array = oltre.slice(0, 5)
+	# i primi oltre la meta di questa notte (e oltre l'ultimo), con un po' di caso e preferendo un tipo non ancora visto
+	var meta_notte := maxf((notte - 1) * passo(m), _distanza + 160.0)
+	var lontananza := func(p): return m.cell_pos(p["cell"]).distance_to(_partenza)
+	var liberi: Array = m.pois.filter(func(p): return not visitati.has(p))
+	liberi.sort_custom(func(a, b): return lontananza.call(a) < lontananza.call(b))
+	var oltre: Array = liberi.filter(func(p): return lontananza.call(p) >= meta_notte)
+	if oltre.is_empty():      # in fondo al mondo: i piu' lontani che restano
+		oltre = liberi.slice(-3)
+	var in_rotta: Array = oltre.filter(func(p): return _scarto(m, p) < PI / 4.0)
+	if not in_rotta.is_empty():
+		oltre = in_rotta + oltre.filter(func(p): return not in_rotta.has(p))
+	var scelte: Array = oltre.slice(0, clampi(in_rotta.size(), 1, 3) if not in_rotta.is_empty() else 3)
 	scelte.shuffle()
 	var tipi := visitati.map(func(p): return p["type"])
-	var ordinate: Array = scelte.filter(func(p): return not tipi.has(p["type"])) + scelte.filter(func(p): return tipi.has(p["type"])) + oltre.slice(5)
+	var ordinate: Array = scelte.filter(func(p): return not tipi.has(p["type"])) + scelte.filter(func(p): return tipi.has(p["type"])) + oltre.slice(scelte.size())
 	for po: Dictionary in ordinate:
 		var centro: Vector2 = m.cell_pos(po["cell"])
 		m.persist["opened"]["poi:%d" % int(po["id"])] = true      # niente "luogo scoperto" sopra l'annuncio della notte
@@ -107,6 +124,23 @@ static func _cambia_luogo(m) -> void:
 		m.player.position = at
 		m.player.cam.reset_smoothing()
 		return
+
+
+## ogni partita prende una strada diversa: si sorteggia uno degli otto settori che hanno abbastanza luoghi lontani
+## (tutti con la stessa probabilita', anche se il mondo e' piu' fitto da una parte)
+static func _scegli_rotta(m) -> void:
+	var conta := {}
+	for p: Dictionary in m.pois:
+		var v: Vector2 = m.cell_pos(p["cell"]) - _partenza
+		if v.length() > PASSO * 2.0:
+			var settore := posmod(roundi(v.angle() / (PI / 4.0)), 8)
+			conta[settore] = int(conta.get(settore, 0)) + 1
+	var buoni: Array = conta.keys().filter(func(k): return conta[k] >= 4)
+	_rotta = randf() * TAU if buoni.is_empty() else wrapf(int(buoni.pick_random()) * PI / 4.0, -PI, PI)
+
+
+static func _scarto(m, p: Dictionary) -> float:
+	return absf(angle_difference(_rotta, (m.cell_pos(p["cell"]) - _partenza).angle()))
 
 
 static func _punto_libero(m, centro: Vector2) -> Vector2:
@@ -238,6 +272,7 @@ static func morto(m) -> void:
 
 static func _chiudi(m, salvo: bool) -> void:
 	Engine.time_scale = 1.0
+	m.meta["debito_partite"] = int(m.meta["debito_partite"]) + 1
 	m.meta["debito_notti"] = maxi(int(m.meta["debito_notti"]), notte)
 	m.save_meta()
 	fine = {"salvo": salvo, "notte": notte, "bottino": bottino if salvo else 0, "banca": int(m.meta["debito_banca"]), "uccisi": m.player.kills}
