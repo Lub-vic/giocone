@@ -78,7 +78,7 @@ static func chain(m) -> Variant:
 	var scelti := _regole(m, area)
 	if not scelti.is_empty():
 		out = scelti + out
-	if area == "d0":
+	if area in ["d0", Voce.AREA]:
 		out.append("prigione_intro")      # una volta sola, poi il loop "prigione"
 		out.append("prigione")
 	elif area == "world":

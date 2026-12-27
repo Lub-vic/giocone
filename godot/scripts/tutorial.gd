@@ -129,6 +129,8 @@ static func _pool(m) -> Array:
 			return []
 		if m.area == "world" and sk.world_on:
 			return OUT + BASE      # le basi restano valide per chi non le ha ancora usate
+	if m.area == Voce.AREA:
+		return Voce.comandi(BASE)
 	return BASE if m.area == "d0" else []
 
 

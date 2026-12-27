@@ -10,6 +10,7 @@ extends RefCounted
 ## [id, nome]; id "#" = titoletto
 const ATTO1 := [
 	["#", "LE CELLE"],
+	["a1_voce", "INIZIO: LA VOCE ERI TU"],
 	["a1_celle", "INIZIO: LE CELLE DEL RISVEGLIO"],
 	["a1_carceriere", "BOSS: IL CARCERIERE"],
 	["#", "IL VILLAGGIO INVASO"],
@@ -544,6 +545,13 @@ const FASI1 := {
 
 
 static func _atto1(m, g: int, fase: String) -> void:
+	if fase == "voce":      # l'inizio del gioco: un'area sua (voce.gd)
+		_azzera(m)
+		m.persist["journey"] = 0
+		_eroe(m, 1, 0, 0)
+		m.persist["bosses"].erase("boss_jailer")
+		await _dungeon(m, g, Voce.AREA)
+		return
 	var dati: Array = FASI1[fase]
 	var tappa := int(dati[0])
 	var f: Dictionary = Story.flags(m)

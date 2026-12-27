@@ -1,0 +1,359 @@
+[gd_scene format=3]
+
+[ext_resource type="Script" path="res://scripts/vista_area.gd" id="1_jieft"]
+[ext_resource type="MeshLibrary" path="res://scenes/aree/pianta3d.tres" id="2_b6i0s"]
+
+[node name="Area" type="Node3D" unique_id=664268876]
+script = ExtResource("1_jieft")
+metadata/look_colore_eroe = Color(0.95, 0.85, 0.74, 1)
+metadata/look_colore_pavimento = Color(0.16, 0.152, 0.16, 1)
+metadata/look_colore_muri_base = Color(0.19, 0.1805, 0.209, 1)
+metadata/look_temi_tinte = Array[Color]([Color(0.82, 0.95, 1.3, 1), Color(1.4, 1.1, 0.62, 1), Color(1.2, 0.86, 0.78, 1), Color(1.15, 0.8, 1.45, 1), Color(1.15, 0.98, 0.78, 1)])
+metadata/look_temi_luci = Array[Color]([Color(0.45, 0.6, 1, 1), Color(1, 0.72, 0.3, 1), Color(1, 0.35, 0.22, 1), Color(0.7, 0.4, 1, 1), Color(0.95, 0.7, 0.4, 1)])
+metadata/look_tetto_luci_2d = 5.5
+metadata/look_molt_luci_2d = 2.6
+metadata/look_colore_torce_2d = Color(1, 0.6, 0.3, 1)
+metadata/look_fog_densita = 0.012
+metadata/look_fog_colore = Color(0.05, 0.05, 0.08, 1)
+metadata/look_esposizione = 0.9
+metadata/look_mattoni = true
+metadata/look_filari = true
+metadata/look_macerie = false
+metadata/look_muschio = false
+metadata/look_prigione = true
+metadata/look_mattoni_corsi = 2
+metadata/look_mattoni_fuga = 0.02
+metadata/look_mattoni_tono_min = 0.78
+metadata/look_mattoni_tono_var = 0.5
+metadata/look_fuga_scurezza = 0.3
+metadata/look_muro_filari = PackedFloat32Array(0.5, 1, 1.5, 2, 2.5)
+metadata/look_filare_spessore = 0.05
+metadata/look_filare_scurezza = 0.5
+metadata/look_ciottoli = true
+metadata/look_ciottoli_colore = Color(0.4, 0.39, 0.36, 1)
+metadata/look_ciottoli_dim = Vector3(0.36, 0.14, 0.3)
+metadata/look_luce_ambiente = 0.8
+metadata/look_colore_ambiente = Color(0.46, 0.46, 0.5, 1)
+metadata/look_luce_eroe = 1.5
+metadata/look_colore_torce = Color(1, 0.56, 0.26, 1)
+metadata/look_energia_torce = 1.2
+metadata/look_tinta_pavimento = Color(1, 0.97, 0.93, 1)
+metadata/look_luminosita_pavimento = 0.92
+metadata/look_colore_muri = Color(0.3, 0.29, 0.28, 1)
+metadata/nota = "PROTOTIPO «La voce eri tu» (voce.gd). Voce = punti della storia (meta k). La fila di sbarre fra i due corridoi la mette voce.gd lungo z = 19.5."
+metadata/mw = 60
+metadata/mh = 40
+metadata/rooms = Array[Rect2i]([Rect2i(10, 12, 36, 7), Rect2i(10, 19, 36, 7)])
+metadata/themes = Array[int]([0, 0])
+metadata/temi = Array[int]([0, 0])
+metadata/exit_cell = Vector2i(0, 0)
+metadata/boss_kind = ""
+metadata/boss_pos = Vector2(0, 0)
+metadata/boss_tint = Color(1, 1, 1, 1)
+metadata/camp_locks = []
+
+[node name="Pianta" type="GridMap" parent="." unique_id=1206094951]
+mesh_library = ExtResource("2_b6i0s")
+cell_size = Vector3(1, 1, 1)
+cell_center_x = false
+cell_center_y = false
+cell_center_z = false
+data = {
+"cells": PackedInt32Array(10, 12, 0, 11, 12, 0, 12, 12, 0, 13, 12, 0, 14, 12, 0, 15, 12, 0, 16, 12, 0, 17, 12, 0, 18, 12, 0, 19, 12, 0, 20, 12, 0, 21, 12, 0, 22, 12, 0, 23, 12, 0, 24, 12, 0, 25, 12, 0, 26, 12, 0, 27, 12, 0, 28, 12, 0, 29, 12, 0, 30, 12, 0, 31, 12, 0, 32, 12, 0, 33, 12, 0, 34, 12, 0, 35, 12, 0, 36, 12, 0, 37, 12, 0, 38, 12, 0, 39, 12, 0, 40, 12, 0, 41, 12, 0, 42, 12, 0, 43, 12, 0, 44, 12, 0, 45, 12, 0, 10, 13, 0, 11, 13, 0, 12, 13, 0, 13, 13, 0, 14, 13, 0, 15, 13, 0, 16, 13, 0, 17, 13, 0, 18, 13, 0, 19, 13, 0, 20, 13, 0, 21, 13, 0, 22, 13, 0, 23, 13, 0, 24, 13, 0, 25, 13, 0, 26, 13, 0, 27, 13, 0, 28, 13, 0, 29, 13, 0, 30, 13, 0, 31, 13, 0, 32, 13, 0, 33, 13, 0, 34, 13, 0, 35, 13, 0, 36, 13, 0, 37, 13, 0, 38, 13, 0, 39, 13, 0, 40, 13, 0, 41, 13, 0, 42, 13, 0, 43, 13, 0, 44, 13, 0, 45, 13, 0, 10, 14, 0, 11, 14, 0, 12, 14, 0, 13, 14, 0, 14, 14, 0, 15, 14, 0, 16, 14, 0, 17, 14, 0, 18, 14, 0, 19, 14, 0, 20, 14, 0, 21, 14, 0, 22, 14, 0, 23, 14, 0, 24, 14, 0, 25, 14, 0, 26, 14, 0, 27, 14, 0, 28, 14, 0, 29, 14, 0, 30, 14, 0, 31, 14, 0, 32, 14, 0, 33, 14, 0, 34, 14, 0, 35, 14, 0, 36, 14, 0, 37, 14, 0, 38, 14, 0, 39, 14, 0, 40, 14, 0, 41, 14, 0, 42, 14, 0, 43, 14, 0, 44, 14, 0, 45, 14, 0, 10, 15, 0, 11, 15, 0, 12, 15, 0, 13, 15, 0, 14, 15, 0, 15, 15, 0, 16, 15, 0, 17, 15, 0, 18, 15, 0, 19, 15, 0, 20, 15, 0, 21, 15, 0, 22, 15, 0, 23, 15, 0, 24, 15, 0, 25, 15, 0, 26, 15, 0, 27, 15, 0, 28, 15, 0, 29, 15, 0, 30, 15, 0, 31, 15, 0, 32, 15, 0, 33, 15, 0, 34, 15, 0, 35, 15, 0, 36, 15, 0, 37, 15, 0, 38, 15, 0, 39, 15, 0, 40, 15, 0, 41, 15, 0, 42, 15, 0, 43, 15, 0, 44, 15, 0, 45, 15, 0, 10, 16, 0, 11, 16, 0, 12, 16, 0, 13, 16, 0, 14, 16, 0, 15, 16, 0, 16, 16, 0, 17, 16, 0, 18, 16, 0, 19, 16, 0, 20, 16, 0, 21, 16, 0, 22, 16, 0, 23, 16, 0, 24, 16, 0, 25, 16, 0, 26, 16, 0, 27, 16, 0, 28, 16, 0, 29, 16, 0, 30, 16, 0, 31, 16, 0, 32, 16, 0, 33, 16, 0, 34, 16, 0, 35, 16, 0, 36, 16, 0, 37, 16, 0, 38, 16, 0, 39, 16, 0, 40, 16, 0, 41, 16, 0, 42, 16, 0, 43, 16, 0, 44, 16, 0, 45, 16, 0, 10, 17, 0, 11, 17, 0, 12, 17, 0, 13, 17, 0, 14, 17, 0, 15, 17, 0, 16, 17, 0, 17, 17, 0, 18, 17, 0, 19, 17, 0, 20, 17, 0, 21, 17, 0, 22, 17, 0, 23, 17, 0, 24, 17, 0, 25, 17, 0, 26, 17, 0, 27, 17, 0, 28, 17, 0, 29, 17, 0, 30, 17, 0, 31, 17, 0, 32, 17, 0, 33, 17, 0, 34, 17, 0, 35, 17, 0, 36, 17, 0, 37, 17, 0, 38, 17, 0, 39, 17, 0, 40, 17, 0, 41, 17, 0, 42, 17, 0, 43, 17, 0, 44, 17, 0, 45, 17, 0, 10, 18, 0, 11, 18, 0, 12, 18, 0, 13, 18, 0, 14, 18, 0, 15, 18, 0, 16, 18, 0, 17, 18, 0, 18, 18, 0, 19, 18, 0, 20, 18, 0, 21, 18, 0, 22, 18, 0, 23, 18, 0, 24, 18, 0, 25, 18, 0, 26, 18, 0, 27, 18, 0, 28, 18, 0, 29, 18, 0, 30, 18, 0, 31, 18, 0, 32, 18, 0, 33, 18, 0, 34, 18, 0, 35, 18, 0, 36, 18, 0, 37, 18, 0, 38, 18, 0, 39, 18, 0, 40, 18, 0, 41, 18, 0, 42, 18, 0, 43, 18, 0, 44, 18, 0, 45, 18, 0, 10, 19, 0, 11, 19, 0, 12, 19, 0, 13, 19, 0, 14, 19, 0, 15, 19, 0, 16, 19, 0, 17, 19, 0, 18, 19, 0, 19, 19, 0, 20, 19, 0, 21, 19, 0, 22, 19, 0, 23, 19, 0, 24, 19, 0, 25, 19, 0, 26, 19, 0, 27, 19, 0, 28, 19, 0, 29, 19, 0, 30, 19, 0, 31, 19, 0, 32, 19, 0, 33, 19, 0, 34, 19, 0, 35, 19, 0, 36, 19, 0, 37, 19, 0, 38, 19, 0, 39, 19, 0, 40, 19, 0, 41, 19, 0, 42, 19, 0, 43, 19, 0, 44, 19, 0, 45, 19, 0, 10, 20, 0, 11, 20, 0, 12, 20, 0, 13, 20, 0, 14, 20, 0, 15, 20, 0, 16, 20, 0, 17, 20, 0, 18, 20, 0, 19, 20, 0, 20, 20, 0, 21, 20, 0, 22, 20, 0, 23, 20, 0, 24, 20, 0, 25, 20, 0, 26, 20, 0, 27, 20, 0, 28, 20, 0, 29, 20, 0, 30, 20, 0, 31, 20, 0, 32, 20, 0, 33, 20, 0, 34, 20, 0, 35, 20, 0, 36, 20, 0, 37, 20, 0, 38, 20, 0, 39, 20, 0, 40, 20, 0, 41, 20, 0, 42, 20, 0, 43, 20, 0, 44, 20, 0, 45, 20, 0, 10, 21, 0, 11, 21, 0, 12, 21, 0, 13, 21, 0, 14, 21, 0, 15, 21, 0, 16, 21, 0, 17, 21, 0, 18, 21, 0, 19, 21, 0, 20, 21, 0, 21, 21, 0, 22, 21, 0, 23, 21, 0, 24, 21, 0, 25, 21, 0, 26, 21, 0, 27, 21, 0, 28, 21, 0, 29, 21, 0, 30, 21, 0, 31, 21, 0, 32, 21, 0, 33, 21, 0, 34, 21, 0, 35, 21, 0, 36, 21, 0, 37, 21, 0, 38, 21, 0, 39, 21, 0, 40, 21, 0, 41, 21, 0, 42, 21, 0, 43, 21, 0, 44, 21, 0, 45, 21, 0, 10, 22, 0, 11, 22, 0, 12, 22, 0, 13, 22, 0, 14, 22, 0, 15, 22, 0, 16, 22, 0, 17, 22, 0, 18, 22, 0, 19, 22, 0, 20, 22, 0, 21, 22, 0, 22, 22, 0, 23, 22, 0, 24, 22, 0, 25, 22, 0, 26, 22, 0, 27, 22, 0, 28, 22, 0, 29, 22, 0, 30, 22, 0, 31, 22, 0, 32, 22, 0, 33, 22, 0, 34, 22, 0, 35, 22, 0, 36, 22, 0, 37, 22, 0, 38, 22, 0, 39, 22, 0, 40, 22, 0, 41, 22, 0, 42, 22, 0, 43, 22, 0, 44, 22, 0, 45, 22, 0, 10, 23, 0, 11, 23, 0, 12, 23, 0, 13, 23, 0, 14, 23, 0, 15, 23, 0, 16, 23, 0, 17, 23, 0, 18, 23, 0, 19, 23, 0, 20, 23, 0, 21, 23, 0, 22, 23, 0, 23, 23, 0, 24, 23, 0, 25, 23, 0, 26, 23, 0, 27, 23, 0, 28, 23, 0, 29, 23, 0, 30, 23, 0, 31, 23, 0, 32, 23, 0, 33, 23, 0, 34, 23, 0, 35, 23, 0, 36, 23, 0, 37, 23, 0, 38, 23, 0, 39, 23, 0, 40, 23, 0, 41, 23, 0, 42, 23, 0, 43, 23, 0, 44, 23, 0, 45, 23, 0, 10, 24, 0, 11, 24, 0, 12, 24, 0, 13, 24, 0, 14, 24, 0, 15, 24, 0, 16, 24, 0, 17, 24, 0, 18, 24, 0, 19, 24, 0, 20, 24, 0, 21, 24, 0, 22, 24, 0, 23, 24, 0, 24, 24, 0, 25, 24, 0, 26, 24, 0, 27, 24, 0, 28, 24, 0, 29, 24, 0, 30, 24, 0, 31, 24, 0, 32, 24, 0, 33, 24, 0, 34, 24, 0, 35, 24, 0, 36, 24, 0, 37, 24, 0, 38, 24, 0, 39, 24, 0, 40, 24, 0, 41, 24, 0, 42, 24, 0, 43, 24, 0, 44, 24, 0, 45, 24, 0, 10, 25, 0, 11, 25, 0, 12, 25, 0, 13, 25, 0, 14, 25, 0, 15, 25, 0, 16, 25, 0, 17, 25, 0, 18, 25, 0, 19, 25, 0, 20, 25, 0, 21, 25, 0, 22, 25, 0, 23, 25, 0, 24, 25, 0, 25, 25, 0, 26, 25, 0, 27, 25, 0, 28, 25, 0, 29, 25, 0, 30, 25, 0, 31, 25, 0, 32, 25, 0, 33, 25, 0, 34, 25, 0, 35, 25, 0, 36, 25, 0, 37, 25, 0, 38, 25, 0, 39, 25, 0, 40, 25, 0, 41, 25, 0, 42, 25, 0, 43, 25, 0, 44, 25, 0, 45, 25, 0)
+}
+
+[node name="Torce" type="Node3D" parent="." unique_id=1768994286]
+
+[node name="Oggetti" type="Node3D" parent="." unique_id=1849835202]
+
+[node name="Nemici" type="Node3D" parent="." unique_id=726677217]
+
+[node name="Arredi3D" type="Node3D" parent="." unique_id=892943315]
+
+[node name="torch" type="Marker3D" parent="Arredi3D" unique_id=1598535959]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 11, 0, 12.95)
+gizmo_extents = 0.4
+metadata/k = "dec:torch"
+metadata/st = "1077"
+metadata/os = "777"
+metadata/en = 3.0
+metadata/col = Color(1, 0.56, 0.26, 1)
+
+[node name="torch2" type="Marker3D" parent="Arredi3D" unique_id=1595532480]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 15.6, 0, 12.95)
+gizmo_extents = 0.4
+metadata/k = "dec:torch"
+metadata/st = "1154"
+metadata/os = "777"
+metadata/en = 3.2
+metadata/col = Color(1, 0.56, 0.26, 1)
+
+[node name="torch3" type="Marker3D" parent="Arredi3D" unique_id=1497521885]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 21, 0, 12.95)
+gizmo_extents = 0.4
+metadata/k = "dec:torch"
+metadata/st = "1231"
+metadata/os = "777"
+metadata/en = 3.8
+metadata/col = Color(1, 0.56, 0.26, 1)
+
+[node name="torch4" type="Marker3D" parent="Arredi3D" unique_id=1877888896]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 27.5, 0, 12.95)
+gizmo_extents = 0.4
+metadata/k = "dec:torch"
+metadata/st = "1308"
+metadata/os = "777"
+metadata/en = 3.8
+metadata/col = Color(1, 0.56, 0.26, 1)
+
+[node name="torch5" type="Marker3D" parent="Arredi3D" unique_id=385656961]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 34.5, 0, 12.95)
+gizmo_extents = 0.4
+metadata/k = "dec:torch"
+metadata/st = "1385"
+metadata/os = "777"
+metadata/en = 4.0
+metadata/col = Color(1, 0.56, 0.26, 1)
+
+[node name="torch6" type="Marker3D" parent="Arredi3D" unique_id=1571349462]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 39, 0, 12.95)
+gizmo_extents = 0.4
+metadata/k = "dec:torch"
+metadata/st = "1462"
+metadata/os = "777"
+metadata/en = 4.0
+metadata/col = Color(1, 0.56, 0.26, 1)
+
+[node name="torch7" type="Marker3D" parent="Arredi3D" unique_id=761232524]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 44.5, 0, 12.95)
+gizmo_extents = 0.4
+metadata/k = "dec:torch"
+metadata/st = "1539"
+metadata/os = "777"
+metadata/en = 4.0
+metadata/col = Color(1, 0.56, 0.26, 1)
+
+[node name="torch8" type="Marker3D" parent="Arredi3D" unique_id=2051142541]
+transform = Transform3D(-1, 0, -8.742278e-08, 0, 1, 0, 8.742278e-08, 0, -1, 21.5, 0, 23.6)
+gizmo_extents = 0.4
+metadata/k = "dec:torch"
+metadata/st = "1616"
+metadata/os = "777"
+metadata/en = 2.4
+metadata/col = Color(0.42, 0.55, 0.85, 1)
+
+[node name="torch9" type="Marker3D" parent="Arredi3D" unique_id=1543004034]
+transform = Transform3D(-1, 0, -8.742278e-08, 0, 1, 0, 8.742278e-08, 0, -1, 33, 0, 23.6)
+gizmo_extents = 0.4
+metadata/k = "dec:torch"
+metadata/st = "1693"
+metadata/os = "777"
+metadata/en = 2.4
+metadata/col = Color(0.42, 0.55, 0.85, 1)
+
+[node name="muro_cella" type="Marker3D" parent="Arredi3D" unique_id=526497829]
+transform = Transform3D(-4.371139e-08, 0, 1, 0, 1, 0, -1, 0, -4.371139e-08, 31.5, 0, 13.5)
+gizmo_extents = 0.4
+metadata/k = "dec:muro_cella"
+metadata/st = "1770"
+metadata/os = "777"
+
+[node name="muro_cella2" type="Marker3D" parent="Arredi3D" unique_id=1913850432]
+transform = Transform3D(-4.371139e-08, 0, 1, 0, 1, 0, -1, 0, -4.371139e-08, 31.5, 0, 17.5)
+gizmo_extents = 0.4
+metadata/k = "dec:muro_cella"
+metadata/st = "1847"
+metadata/os = "777"
+
+[node name="paglia_marcia" type="Marker3D" parent="Arredi3D" unique_id=1810731243]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 12.4, 0, 15.2)
+gizmo_extents = 0.4
+metadata/k = "dec:paglia_marcia"
+metadata/st = "1924"
+metadata/os = "777"
+
+[node name="paglia_marcia2" type="Marker3D" parent="Arredi3D" unique_id=883266144]
+transform = Transform3D(0.76604444, 0, 0.6427876, 0, 1, 0, -0.6427876, 0, 0.76604444, 11.6, 0, 17.6)
+gizmo_extents = 0.4
+metadata/k = "dec:paglia_marcia"
+metadata/st = "2001"
+metadata/os = "777"
+
+[node name="branda" type="Marker3D" parent="Arredi3D" unique_id=135286340]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 11.6, 0, 13)
+gizmo_extents = 0.4
+metadata/k = "dec:branda"
+metadata/st = "2078"
+metadata/os = "777"
+
+[node name="secchio" type="Marker3D" parent="Arredi3D" unique_id=75226160]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 15.5, 0, 13.2)
+gizmo_extents = 0.4
+metadata/k = "dec:secchio"
+metadata/st = "2155"
+metadata/os = "777"
+
+[node name="pozza_acqua" type="Marker3D" parent="Arredi3D" unique_id=845940907]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 14.6, 0, 17.4)
+gizmo_extents = 0.4
+metadata/k = "dec:pozza_acqua"
+metadata/st = "2232"
+metadata/os = "777"
+
+[node name="ceppi_muro" type="Marker3D" parent="Arredi3D" unique_id=444887441]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 24.5, 0, 12.3)
+gizmo_extents = 0.4
+metadata/k = "dec:ceppi_muro"
+metadata/st = "2309"
+metadata/os = "777"
+
+[node name="scheletro_incatenato" type="Marker3D" parent="Arredi3D" unique_id=1079940375]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 30, 0, 12.3)
+gizmo_extents = 0.4
+metadata/k = "dec:scheletro_incatenato"
+metadata/st = "2386"
+metadata/os = "777"
+
+[node name="paglia_marcia3" type="Marker3D" parent="Arredi3D" unique_id=595940115]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 22, 0, 17.6)
+gizmo_extents = 0.4
+metadata/k = "dec:paglia_marcia"
+metadata/st = "2463"
+metadata/os = "777"
+
+[node name="grata_scolo" type="Marker3D" parent="Arredi3D" unique_id=1460494930]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 25, 0, 15.6)
+gizmo_extents = 0.4
+metadata/k = "dec:grata_scolo"
+metadata/st = "2540"
+metadata/os = "777"
+
+[node name="ceppi_muro2" type="Marker3D" parent="Arredi3D" unique_id=2119703586]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 36.8, 0, 12.3)
+gizmo_extents = 0.4
+metadata/k = "dec:ceppi_muro"
+metadata/st = "2617"
+metadata/os = "777"
+
+[node name="scheletro_incatenato2" type="Marker3D" parent="Arredi3D" unique_id=1264476692]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 42, 0, 12.3)
+gizmo_extents = 0.4
+metadata/k = "dec:scheletro_incatenato"
+metadata/st = "2694"
+metadata/os = "777"
+
+[node name="pozza_acqua2" type="Marker3D" parent="Arredi3D" unique_id=1017537983]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 40, 0, 17.4)
+gizmo_extents = 0.4
+metadata/k = "dec:pozza_acqua"
+metadata/st = "2771"
+metadata/os = "777"
+
+[node name="paglia_marcia4" type="Marker3D" parent="Arredi3D" unique_id=982356469]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 12.6, 0, 21.9)
+gizmo_extents = 0.4
+metadata/k = "dec:paglia_marcia"
+metadata/st = "2848"
+metadata/os = "777"
+
+[node name="pozza_acqua3" type="Marker3D" parent="Arredi3D" unique_id=1937310804]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 20.5, 0, 22.6)
+gizmo_extents = 0.4
+metadata/k = "dec:pozza_acqua"
+metadata/st = "2925"
+metadata/os = "777"
+
+[node name="grata_scolo2" type="Marker3D" parent="Arredi3D" unique_id=1096758047]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 29, 0, 22)
+gizmo_extents = 0.4
+metadata/k = "dec:grata_scolo"
+metadata/st = "3002"
+metadata/os = "777"
+
+[node name="paglia_marcia5" type="Marker3D" parent="Arredi3D" unique_id=874441601]
+transform = Transform3D(0.49999997, 0, 0.86602545, 0, 1, 0, -0.86602545, 0, 0.49999997, 37, 0, 22.8)
+gizmo_extents = 0.4
+metadata/k = "dec:paglia_marcia"
+metadata/st = "3079"
+metadata/os = "777"
+
+[node name="secchio2" type="Marker3D" parent="Arredi3D" unique_id=1461081219]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 15.4, 0, 23)
+gizmo_extents = 0.4
+metadata/k = "dec:secchio"
+metadata/st = "3156"
+metadata/os = "777"
+
+[node name="Voce" type="Node3D" parent="." unique_id=1356510792]
+
+[node name="Risveglio" type="Marker3D" parent="Voce" unique_id=1513724070]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 12.4, 0, 15.2)
+gizmo_extents = 0.4
+metadata/k = "risveglio"
+metadata/nome = "Risveglio"
+
+[node name="RisveglioAccanto" type="Marker3D" parent="Voce" unique_id=1954369565]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 15.4, 0, 22)
+gizmo_extents = 0.4
+metadata/k = "ombra"
+metadata/nome = "RisveglioAccanto"
+
+[node name="Leva" type="Marker3D" parent="Voce" unique_id=1977166431]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 17.5, 0, 20)
+gizmo_extents = 0.4
+metadata/k = "leva"
+metadata/nome = "Leva"
+
+[node name="Guardia" type="Marker3D" parent="Voce" unique_id=558374448]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 27, 0, 15.5)
+gizmo_extents = 0.4
+metadata/k = "guardia"
+metadata/nome = "Guardia"
+
+[node name="Carceriere" type="Marker3D" parent="Voce" unique_id=987668017]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 43, 0, 15.5)
+gizmo_extents = 0.4
+metadata/k = "carceriere"
+metadata/nome = "Carceriere"
+
+[node name="PortaCella" type="Marker3D" parent="Voce" unique_id=1599613858]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 17.5, 0, 15.5)
+gizmo_extents = 0.4
+metadata/k = "porta"
+metadata/nome = "PortaCella"
+
+[node name="PortaSala" type="Marker3D" parent="Voce" unique_id=1833783738]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 31.5, 0, 15.5)
+gizmo_extents = 0.4
+metadata/k = "porta"
+metadata/nome = "PortaSala"
+
+[node name="Barile1" type="Marker3D" parent="Voce" unique_id=318835727]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 19, 0, 13)
+gizmo_extents = 0.4
+metadata/k = "rompe"
+metadata/nome = "Barile1"
+
+[node name="Cassa1" type="Marker3D" parent="Voce" unique_id=594096423]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 20, 0, 17)
+gizmo_extents = 0.4
+metadata/k = "rompe"
+metadata/nome = "Cassa1"
+
+[node name="Barile2" type="Marker3D" parent="Voce" unique_id=809152703]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 28, 0, 17)
+gizmo_extents = 0.4
+metadata/k = "rompe"
+metadata/nome = "Barile2"
+
+[node name="Cassa2" type="Marker3D" parent="Voce" unique_id=1478380942]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 34, 0, 13)
+gizmo_extents = 0.4
+metadata/k = "rompe"
+metadata/nome = "Cassa2"
+
+[node name="Barile3" type="Marker3D" parent="Voce" unique_id=1200892265]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 38, 0, 17)
+gizmo_extents = 0.4
+metadata/k = "rompe"
+metadata/nome = "Barile3"

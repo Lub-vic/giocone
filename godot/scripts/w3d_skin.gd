@@ -457,7 +457,7 @@ func _rebuild_static() -> void:
 		pb.sat = 1.08
 		pb.con = 1.05
 		pb.gain = 1.0
-	elif gm.rooms is Array and gm.rooms.size() > 0 and not wood:
+	elif gm.rooms is Array and gm.rooms.size() > 0 and not wood and str(gm.area) != Voce.AREA:
 		_build_decor(pb, decor_lights)
 	if wood and gm.rooms is Array:
 		# case: una lampada a olio al centro di ogni stanza, luce calda e bassa
@@ -3259,9 +3259,9 @@ func _base_prop(kind: String, tw: float, th: float, sd: int) -> ArrayMesh:
 		if kind.begins_with("tbig_"):
 			sx = 1.35
 			sz2 = 1.35
-	elif kind.begins_with("barrel_top"):
+	elif kind.begins_with("barrel"):
 		_barrel(o, z, r, cols)
-	elif kind.begins_with("crate_top"):
+	elif kind.begins_with("crate"):
 		_crate(o, z, r, cols)
 	elif kind.begins_with("hay_top"):
 		_hay(o, z, r, cols)
@@ -7026,7 +7026,9 @@ func _process_inner(dt: float) -> void:
 			gm.ufo.camera(dt)
 		else:
 			_update_cam()
-			if str(gm.area) == CosaBoss.AREA and not fpv:
+			if str(gm.area) == Voce.AREA and not fpv:
+				Voce.camera(self, dt)
+			elif str(gm.area) == CosaBoss.AREA and not fpv:
 				_cam_cosa(dt)
 			else:
 				if _cine_fase >= 0:      # uscendo dalla conca la camera torna quella di sempre
@@ -7568,7 +7570,7 @@ func _disegno_name(n: Node, is_player: bool) -> String:
 	elif n is Enemy and n == NightDebt.eco:      # l'eco e' Kilgore di una partita fa
 		nm = str(Disegni.CLASSI.get(str(gm.player.cls), "eroe"))
 	elif n is Enemy:
-		nm = Disegni.scena_nemico(str((n as Enemy).kind))
+		nm = str(n.get_meta("figura")) if n.has_meta("figura") else Disegni.scena_nemico(str((n as Enemy).kind))
 		if str(gm.area) == CastelMalora.AREA:      # gli invitati e la servitu' di Castel Malora
 			var vs := CastelMalora.veste(n as Enemy)
 			if vs != "":

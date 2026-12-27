@@ -76,6 +76,9 @@ static func _controlla(m, id: String) -> void:
 	if id.begins_with("cut:"):
 		no.call(scena, "la cutscene non e' partita")
 		return
+	if id == "a1_voce":
+		no.call(m.area == Voce.AREA, "area sbagliata")
+		return
 	if id.begins_with("a1_"):
 		var tappa := int(DebugFasi.FASI1[id.substr(3)][0])
 		no.call((m.area == "d0") == (tappa == -2), "area sbagliata")

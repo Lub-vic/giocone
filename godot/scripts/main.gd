@@ -270,7 +270,7 @@ var doors: Array = []
 var carved: Array = []
 var use_pad := false
 var show_fps := false
-var settings := {"full": false, "language": "it", "master": 8, "sfx": 8, "amb": 8, "shake": true, "bright": 2, "fps": false, "aim_manual": false, "aim_manual_pad": true, "auto_fire": false, "contorno": false, "gigowatt_lowpoly": true, "antialias": 0, "hud": 0, "tilt": 0, "stile": 0, "inquieto": true, "pennellata": 0, "tratto": 0, "tiltshift": 0, "vr": false, "vr_luce": 1, "reazioni": true}
+var settings := {"full": false, "language": "it", "master": 8, "sfx": 8, "amb": 8, "shake": true, "bright": 2, "fps": false, "aim_manual": false, "aim_manual_pad": true, "auto_fire": false, "contorno": false, "gigowatt_lowpoly": true, "antialias": 0, "hud": 0, "tilt": 0, "stile": 0, "inquieto": true, "pennellata": 0, "tratto": 0, "tiltshift": 0, "vr": false, "vr_luce": 1, "reazioni": true, "celle_viste": false}
 var opt_sel := 0
 var pause_sel := 0
 const DebugMenu := preload("res://scripts/debug_menu.gd")
@@ -498,6 +498,8 @@ func _ready() -> void:
 		CastelloTest.run.call_deferred(self)
 	if OS.get_cmdline_user_args().has("--maloratest"):
 		MaloraTest.run.call_deferred(self)
+	if OS.get_cmdline_user_args().has("--vocetest") or OS.get_cmdline_user_args().has("--voce"):
+		VoceTest.run.call_deferred(self)
 	if OS.get_cmdline_user_args().has("--kittest"):
 		DebugKitTest.run.call_deferred(self)
 	if OS.get_cmdline_user_args().has("--cineconfronto"):
@@ -1222,9 +1224,9 @@ func start_game(ld: Dictionary, cls_id := "negromante") -> void:
 		player.hp = player.max_hp
 		player.st = player.max_st
 		player.flasks = player.max_flasks
-	var d0_start: bool = ld.is_empty() and (not testing or OS.get_cmdline_user_args().has("--startd0"))   # nuova partita: si parte nelle segrete
+	var d0_start: bool = ld.is_empty() and (not testing or OS.get_cmdline_user_args().has("--startd0") or VoceTest.attiva())   # nuova partita: si parte nelle segrete
 	if d0_start:
-		var prova_area := "d0"
+		var prova_area := "d0" if testing and not VoceTest.attiva() else Voce.AREA      # si comincia con «La voce eri tu»; le prove vecchie restano nelle Celle
 		for ua in OS.get_cmdline_user_args():
 			if str(ua).begins_with("--area="):
 				prova_area = str(ua).substr(7)      # prova: parte da un'altra area (d1..d7, dF)
@@ -1232,6 +1234,8 @@ func start_game(ld: Dictionary, cls_id := "negromante") -> void:
 		player.position = Vector2(center(rooms[0])) * Game.TS + Vector2(8, 36)
 		if prova_area == "d0":
 			last_fire = prison_start()
+		elif prova_area == Voce.AREA:
+			last_fire = Voce.inizio()
 	else:
 		build_area("world")
 	if d0_start:
@@ -1244,6 +1248,9 @@ func start_game(ld: Dictionary, cls_id := "negromante") -> void:
 		if str(lf["area"]) == "d7":      # partite salvate nella vecchia arena del campanile, che non c'e' piu': si riparte davanti alla torre
 			lf["area"] = "world"
 			c = free_near((ENTR["d7"] as Vector2i) + Vector2i(0, 9))
+		if str(lf["area"]) == Voce.AREA and persist["bosses"].has("boss_jailer"):      # lasciata fra la vittoria e l'uscita
+			lf["area"] = "world"
+			c = (ENTR["d0"] as Vector2i) + Vector2i(0, 2)
 		last_fire = {"area": lf["area"], "cell": c}
 		if lf["area"] != "world":
 			build_area(lf["area"])
@@ -1251,11 +1258,15 @@ func start_game(ld: Dictionary, cls_id := "negromante") -> void:
 	if defer_far_chunks():
 		ensure_area(player.position, 2)      # l'area d'arrivo; le altre si completano avvicinandosi
 	player.cam.reset_smoothing()
-	var next_state := "story" if d0_start else "play"
+	# le Celle cominciano al buio, senza schermate di testo: la storia la racconta il gioco
+	var next_state := "story" if d0_start and area != Voce.AREA else "play"
 	if loading_enabled():
 		await end_loading(next_state)
 	else:
 		state = next_state
+	if area == Voce.AREA:
+		msg_t = 0.0
+		return
 	say("KILGORE T. SI RISVEGLIA" if d0_start else "BENTORNATO")
 
 
@@ -1507,6 +1518,11 @@ func build_area(a: String) -> void:
 	elif a == CastelMalora.AREA:
 		# Castel Malora (castello.gd, scena scenes/aree/castello.tscn): la missione secondaria «L'ora ferma»
 		CastelMalora.genera(self)
+		amb_target = dun["amb"]
+		sfx_node.ambient("dun")
+	elif a == Voce.AREA:
+		# l'inizio del gioco, «La voce eri tu» (voce.gd, scena scenes/aree/voce.tscn)
+		Voce.genera(self)
 		amb_target = dun["amb"]
 		sfx_node.ambient("dun")
 	elif a == CosaBoss.AREA:
@@ -3619,6 +3635,8 @@ func objective() -> String:
 		return "CUSTODE IN ARRIVO %d:%02d" % [left / 60, left % 60]
 	if area == CastelMalora.AREA:
 		return CastelMalora.obiettivo(self)
+	if area == Voce.AREA:
+		return Voce.obiettivo()
 	if not persist["bosses"].has("boss_jailer"):
 		return "ESCI DALLE CELLE: SCONFIGGI IL CARCERIERE (F5: SALTA LE CELLE)"
 	var story_obj := Story.objective(self)
@@ -10157,7 +10175,7 @@ func change_area(dest: String) -> void:
 func _change_with_loading(dest: String) -> void:
 	fade.color.a = 0.0      # il velo nero sta sopra l'HUD e coprirebbe la schermata
 	phase = 0
-	await begin_loading(area == "d0" and dest == "world" and not persist.has(StoryClock.T0))
+	await begin_loading(area in ["d0", Voce.AREA] and dest == "world" and not persist.has(StoryClock.T0))
 	_do_change(dest)
 	await end_loading("play")
 	msg_t = 3.0             # il nome della zona non deve scadere dietro la schermata
@@ -10167,8 +10185,10 @@ func _do_change(dest: String) -> void:
 	var prev := area
 	build_area(dest)
 	if dest == "world":
-		if prev == "d0":
+		if prev in ["d0", Voce.AREA]:
 			last_fire = {"area": "world", "cell": SEEDS[0] + Vector2i(3, 0)}
+		if prev == Voce.AREA:      # si esce dalla porta delle Celle
+			returns[prev] = ENTR["d0"]
 		var c: Vector2i = returns.get(prev, SEEDS[0])
 		ensure_area(cell_pos(c), 2)
 		player.position = cell_pos(free_near(c + Vector2i(0, 1)))
@@ -10177,7 +10197,7 @@ func _do_change(dest: String) -> void:
 				lock_pos = d["pos"]
 		say(Game.BIO[biome[idx(c)]]["n"])
 		PaeseVivo.riassesta(self)      # mentre si era via il tempo e' passato
-		if prev == "d0":
+		if prev in ["d0", Voce.AREA]:
 			Story.on_prison_exit(self)
 	elif dest == CosaBoss.AREA:
 		player.position = cell_pos(exit_cell) + Vector2(0, -24)
@@ -10707,7 +10727,7 @@ func _unhandled_input(ev: InputEvent) -> void:
 			else:
 				DebugFasi.vai(self, "dentro", selected)
 		return
-	if ev is InputEventKey and ev.pressed and not ev.echo and ev.keycode == KEY_F5 and state == "play" and area == "d0" and not persist["bosses"].has("boss_jailer"):
+	if ev is InputEventKey and ev.pressed and not ev.echo and ev.keycode == KEY_F5 and state == "play" and area in ["d0", Voce.AREA] and not persist["bosses"].has("boss_jailer"):
 		skip_d0()
 		return
 	if ev is InputEventKey and ev.pressed and not ev.echo and ev.keycode == KEY_F10:
@@ -15524,6 +15544,9 @@ func _process(_dt: float) -> void:
 		if CastelMalora.azione(self) != "":      # porte, documenti, armadi: Castel Malora
 			near_obj = null
 			prompt = ("A  " if use_pad else "E  ") + CastelMalora.azione(self)
+		if Voce.azione(self) != "":      # il sussurro e la leva: «La voce eri tu»
+			near_obj = null
+			prompt = ("A  " if use_pad else "E  ") + Voce.azione(self)
 		if near_obj != null:
 			match near_obj.kind:
 				"bonfire":
@@ -15593,6 +15616,7 @@ func _process(_dt: float) -> void:
 		PaeseVivo.step(self, dt_necro)
 		ForgeColpo.step(self, dt_necro)
 		CastelMalora.step(self, dt_necro)
+		Voce.step(self, dt_necro)
 		Debito.step(self, dt_necro)
 		Stealth.step(self, dt_necro)
 		SealOne.update(self, dt_necro)

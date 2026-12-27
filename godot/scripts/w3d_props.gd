@@ -4,7 +4,7 @@ extends RefCounted
 ## Le unita' sono 1 = 16 px; il modello e' centrato sull'origine (x,z) e poggia su y = 0.
 
 static func ok(kind: String) -> bool:
-	for p in ["roof_", "top_dead", "top_sick", "tbig_", "boulder_", "bush_", "fence_", "lamp_top", "crate_top", "barrel_top", "hay_top",
+	for p in ["roof_", "top_dead", "top_sick", "tbig_", "boulder_", "bush_", "fence_", "lamp_top", "crate", "barrel", "hay_top",
 			"sack_top", "woodpile", "wall_top", "grave_", "column_top", "skullpile", "cart_top", "bonfire", "well_top", "stall_top",
 			"table_top", "hearth_top", "bed_top", "cauldron_top", "rack_top", "shelf_top", "chair_top", "rug_top", "anvil_top", "pew_top", "door_top", "exit", "door", "stairs_top", "campfire_top", "portal", "brazier", "altar", "shrine", "res_", "qitem", "lever", "key", "dig", "candelabra", "bell", "arena_core", "mausoleum_top", "ruin_tower", "tower_top", "chapel_top", "smithy_top", "archive_top", "sanatorium_top", "mill_top", "cathedral_top", "pond_", "circle_top", "arch_top", "stump_", "log_top", "chest", "tomb", "statue_top", "signpost", "bone_"]:
 		if kind.begins_with(p):

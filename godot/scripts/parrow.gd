@@ -72,7 +72,7 @@ func _process(dt: float) -> void:
 			else:
 				_end()
 			return
-	if life <= 0.0 or (at_height(4.2) and main.solid_at(position)):      # sopra i tetti si passa
+	if life <= 0.0 or (at_height(4.2) and main.solid_at(position) and not Voce.passa(main, position)):      # sopra i tetti si passa
 		_end()
 		return
 	if at_height(2.0) and main.light_break(position, 4.0):

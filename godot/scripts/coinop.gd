@@ -58,7 +58,7 @@ static func via(m) -> void:
 
 ## i custodi dei sotterranei: chiamata dal gioco quando sa chi e' il boss in campo
 static func guarda(m, e: Enemy) -> void:
-	if e == null or not CUSTODI.has(e.kind) or e.max_hp <= 0.0:
+	if e == null or not CUSTODI.has(e.kind) or e.max_hp <= 0.0 or str(m.area) == Voce.AREA:      # nelle Celle che si ripetono niente sala giochi
 		return
 	if e.get_instance_id() != _boss_id:
 		_boss_id = e.get_instance_id()

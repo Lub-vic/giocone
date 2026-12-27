@@ -270,7 +270,7 @@ Niente punti deboli sui nemici normali. La mira serve in pochi scontri costruiti
 
 | Parte | Titolo | Durata | Oggetto che cambia il gioco |
 |---|---|---|---|
-| Prologo | Le Celle | 20 min | — |
+| Prologo | La voce eri tu | 5 min | — |
 | Atto I | La notte delle luci | 1 h 20 | Cronotone |
 | Atto II | Il Carro d'Argento | 1 h 40 | Rampino |
 | Atto III | I tre sigilli | 3 h | Riavvolgimento + 1 |
@@ -281,8 +281,13 @@ Niente punti deboli sui nemici normali. La mira serve in pochi scontri costruiti
 
 ---
 
-### Prologo — Le Celle (20 min) [c'è]
-Risveglio, la voce, il Carceriere. Si esce solo sconfiggendolo.
+### Prologo — La voce eri tu (circa 5 min) [c'è, rifatto il 28 dic]
+Kilgore si sveglia in cella: un'ombra oltre le sbarre lo chiama per nome, la porta si apre da sola, qualcuno abbatte la
+guardia per lui. Il Carceriere dice «Siete in due» e lo uccide. Il tempo torna indietro e Kilgore si sveglia nel
+corridoio accanto: oltre le sbarre c'è lui stesso che rifà le mosse appena giocate, e la voce, la leva e il colpo
+devono essere i suoi. Quando l'altro sparisce, il Carceriere resta di spalle e comincia lo scontro vero.
+Vinto lo scontro, qualcuno lo chiama ancora dal buio e se ne va: è il primo indizio che il Signore è Kilgore.
+Le vecchie Celle restano come sotterraneo in cui si può tornare.
 
 ### Atto I — La notte delle luci (1 h 20) [in gran parte c'è]
 1. Le luci in lontananza (cutscene, al posto del fuggiasco, che non poteva sapere dell'uscita): Kilgore segue la freccia e per strada lo rapisce l'ufo. **[modificato 13 dic]**
