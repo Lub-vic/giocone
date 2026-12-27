@@ -549,7 +549,7 @@ static func _foto(m, p: SidePlay, c: Casellante) -> void:
 	c._comincia()
 	SideTest.steps(p, 2)
 	var d := c.derby
-	for q: float in ([3.6] if OS.get_cmdline_user_args().has("--breve") else [1.0, 3.5, 5.5, 7.4, 9.0, 10.8]):
+	for q: float in ([3.6] if OS.get_cmdline_user_args().has("--breve") else [5.0, 7.7, 8.4, 9.0, 9.3, 9.6, 9.95, 10.6]):
 		SideTest.steps(p, int((q - d.t) * 60.0))
 		await _scatto(m, "1_arrivo_%.1f" % q)
 	if OS.get_cmdline_user_args().has("--arrivo"):      # solo la scena d'arrivo
@@ -598,9 +598,10 @@ static func _scatto(m, nome: String) -> void:
 	RenderingServer.render_loop_enabled = false
 
 
-## un fotogramma ogni tre passi (20 al secondo): l'arrivo, qualche secondo di guida, la fine e il ritorno
+## un fotogramma ogni tre passi (20 al secondo): l'arrivo, qualche secondo di guida, la fine e il ritorno.
 static func _clip(m, p: SidePlay, c: Casellante) -> void:
 	DirAccess.make_dir_recursive_absolute("user://clip")
+	RenderingServer.render_loop_enabled = false      # mentre il mondo si carica non si disegna (vedi _scatto: serve --fixed-fps)
 	m.ensure_area(m.player.position, 2)
 	SideTest.steps(p, 2)
 	await SideTest.frames(m, 150)

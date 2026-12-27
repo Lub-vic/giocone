@@ -19,16 +19,21 @@ const MEZZI := {
 const PEZZI := {"sl": 17.0, "sr": 17.0, "mo": 34.0, "ca": 36.0, "cab": 46.0}      # quanto regge ogni pezzo
 const NOMI := {"mo": "MOTORE", "ca": "CANNONE", "cab": "CABINA"}
 const A_PIEDI := 0.3               # quanta vita toglie un colpo a chi e' rimasto senz'auto
-const ARRIVO := 11.0   # la scena unica: la frase, la trasformazione sulla Via, la salita, la fusione col Carro
-const SALITA := Vector2(4.8, 8.6)   # fra quali secondi la visuale passa dal fianco all'alto, senza stacchi
-const TRASFORMA := Vector2(1.8, 9.0)   # quando il suo corpo cambia: con calma, e per meta' si vede da vicino, di lato
-const PASSAGGIO := Vector2(6.6, 9.2)   # quando il gabelliere va dalla Via al Carro
-const ENTRA := Vector2(8.6, 9.8)   # la sua auto entra dal fondo (prima coprirebbe lui sulla Via)
-const BALZO := Vector2(9.7, 10.6)   # Kilgore salta sulla sua auto
+const ARRIVO := 12.0   # la scena unica: la frase, la trasformazione sulla Via, i passi, il salto, la fusione col Carro
+const SALITA := Vector2(7.0, 10.6)   # fra quali secondi la visuale passa dal fianco all'alto, senza stacchi
+const TRASFORMA := Vector2(1.8, 7.2)   # quando il suo corpo cambia: fermo sulla Via, e per buona parte si vede da vicino, di lato
+const PASSI := Vector2(7.2, 8.6)   # qualche passo pesante verso il Carro
+const PASSO_LUNGO := 3.2           # celle per ogni giro della camminata (1.7 s): cosi' i piedi non scivolano
+const PASSO_SVELTO := 1.6
+const CARICA := Vector2(8.6, 9.05) # si accuccia
+const VOLO := Vector2(9.05, 9.9)   # salta a mazza alzata e sfonda il tetto
+const LANCIO := Vector2(2.9, 3.9)  # nel ritorno: quando il Carro scoppia, vola sulla Via
+const ENTRA := Vector2(9.6, 10.8)   # la sua auto entra dal fondo (prima coprirebbe lui sulla Via)
+const BALZO := Vector2(10.8, 11.6)   # Kilgore salta sulla sua auto
 const CADUTA := 1.0   # quanto ci mette un pezzo del casello ad arrivare sul Carro
-const TORNA := 12.0   # il ritorno: la scena d'arrivo all'indietro, poi lui finisce di morire sulla Via
+const TORNA := 14.0   # il ritorno: l'esplosione lo sbalza sulla Via, la visuale ridiscende, e li' finisce di morire
 const SCESA := 7.0   # in quanti secondi si ripercorre all'indietro l'arrivo
-const PEZZI_QUANDO := {"telaio": 6.6, "sl": 7.2, "sr": 7.6, "mo": 8.2}
+const PEZZI_QUANDO := {"telaio": 7.6, "sl": 8.0, "sr": 8.3, "mo": 8.8}
 const FINE := 3.4                  # il mostro che cede, prima della cutscene della morte
 const TORRE := 2.1                 # altezza a cui spunta il gabelliere
 const GRANDE := 1.35               # il gabelliere sul casello e' un po' piu' grande che sulla Via: si deve leggere dall'alto
@@ -131,6 +136,10 @@ var _lume: OmniLight3D             # segue Kilgore
 var _lume_lui: OmniLight3D
 var _da_strada := Vector3.ZERO     # dov'e' Kilgore quando tutto comincia (rispetto al centro)
 var _lui_strada := Transform3D()   # e dov'e' il gabelliere
+var _lui_tetto := Transform3D()    # da dove viene sbalzato
+var _mossa := ""                   # la posa di adesso, e da dove ci si arriva (fusione fra una e l'altra)
+var _mossa_t := 0.0
+var _fusa := {}
 
 
 ## 0..1 fra due istanti della scena d'arrivo (1 a scontro cominciato)
@@ -434,7 +443,13 @@ func _arriva(prima: float) -> void:
 		elif parti[0] == "botto":
 			_affondo(1.2)
 		c.segnale += 1
-	for q: Array in [["telaio", PEZZI_QUANDO["telaio"] + CADUTA], ["sl", PEZZI_QUANDO["sl"] + CADUTA], ["sr", PEZZI_QUANDO["sr"] + CADUTA], ["mo", PEZZI_QUANDO["mo"] + CADUTA], ["figura", PASSAGGIO.y]]:
+	if prima < PASSI.y and t >= PASSI.y:
+		play.main.snd("slam")
+	if prima < VOLO.x and t >= VOLO.x:      # lo stacco da terra
+		var p := c.figura.position - centro
+		_scintille(p.x, p.z, 14, 40.0)
+		_affondo(0.5)
+	for q: Array in [["telaio", PEZZI_QUANDO["telaio"] + CADUTA], ["sl", PEZZI_QUANDO["sl"] + CADUTA], ["sr", PEZZI_QUANDO["sr"] + CADUTA], ["mo", PEZZI_QUANDO["mo"] + CADUTA], ["figura", VOLO.y]]:
 		if prima < float(q[1]) and t >= float(q[1]) and float(pezzi.get(q[0], 1.0)) > 0.0:
 			_botto(1.0 if q[0] == "figura" else 0.6)
 			_affondo(1.2 if q[0] == "figura" else 0.6)
@@ -445,7 +460,7 @@ func _arriva(prima: float) -> void:
 
 func _ritorno(prima: float) -> void:
 	var lung := c.ap.get_animation("morte").length
-	var q_anim := lung * clampf(t / TORNA, 0.0, 1.0)
+	var q_anim := lung * _morte_a()
 	while c.segnale < c.segnali.size() and float(c.segnali[c.segnale][0]) <= q_anim:
 		var parti: PackedStringArray = str(c.segnali[c.segnale][1]).split(" ")
 		if parti[0] == "suono" and parti.size() > 1:
@@ -453,11 +468,13 @@ func _ritorno(prima: float) -> void:
 		elif parti[0] == "botto":
 			_affondo(1.2)
 		c.segnale += 1
-	var rotto: float = 0.3 + SCESA * (1.0 - float(PEZZI_QUANDO["telaio"]) / ARRIVO)
-	if prima < rotto and t >= rotto:      # il Carro va in pezzi
+	if prima < LANCIO.x and t >= LANCIO.x:      # il Carro va in pezzi
 		_botto(1.0)
 		_affondo(1.4)
-		_scintille(bx * 0.5, bz * 0.5, 40, 90.0)
+		_scintille(bx, bz, 40, 90.0)
+	if prima < LANCIO.y and t >= LANCIO.y:      # e lui sbatte sulla Via
+		_botto(0.6)
+		_affondo(0.9)
 
 
 func _tocca(x: float, z: float, rad: float) -> Dictionary:
@@ -1227,10 +1244,10 @@ func _vista(dt: float) -> void:
 
 func _vista_mostro(_dt: float) -> void:
 	var giu := 1.0 if fase == "torna" else (minf(1.0, t * 0.35) if fase == "fine" else 0.0)
-	_mostro.visible = fase != "torna" or _tv() > PEZZI_QUANDO["telaio"]      # il Carro e' perso: va in pezzi e non resta
+	_mostro.visible = fase != "torna" or t < LANCIO.x      # il Carro e' perso: va in pezzi e non resta
 	var trema := sin(c.clock * 40.0) * 0.03 if bst == "mira" else 0.0
 	# prima e' il Carro fermo in mezzo al piazzale; fatta la fusione, il mostro arretra al suo posto
-	var indietro := _fra(Vector2(PASSAGGIO.y, ARRIVO - 0.2))
+	var indietro := 1.0 if fase == "torna" else _fra(Vector2(VOLO.y + 0.2, ARRIVO - 0.2))      # battuto, resta dov'e'
 	var z := lerpf(-2.0, bz, indietro)
 	_mostro.transform = Transform3D(Basis.from_euler(Vector3(trema, ba * indietro, giu * 0.12)), _mondo(bx * indietro, z, -giu * 0.5))
 	for k: String in ["telaio", "sl", "sr", "mo"]:
@@ -1258,9 +1275,9 @@ func _vista_mostro(_dt: float) -> void:
 		var k := clampf(1.0 - bt / 0.9, 0.05, 1.0)
 		_zona.transform = Transform3D(Basis(Vector3(2.1, 0, 0), Vector3.UP, Vector3(0, 0, 34.0 * k)), Vector3(0, 0.05, BL + 0.4))
 	# il gabelliere spunta dal tetto dalla vita in su, e si gira verso Kilgore
-	var passa := _fra(PASSAGGIO)
+	var a_terra := (fase == "arriva" and t < VOLO.y) or (fase == "torna" and t >= LANCIO.x)      # non e' (o non e' piu') nel casello
 	c.figura.visible = true
-	c.gambe(passa < 1.0 or fase == "torna")
+	c.gambe(a_terra)
 	var ora := c.clock
 	if fase == "lotta" and (bar[0]["t"] > 0.0 or bar[1]["t"] > 0.0):
 		c.posa("spazzata", 0.9 + minf(0.85, maxf(bar[0]["t"], bar[1]["t"]) * 0.75))
@@ -1268,13 +1285,11 @@ func _vista_mostro(_dt: float) -> void:
 		c.posa("cannone", 1.42 + sparo * 0.75)
 	elif fase == "lotta" and charge > 0.0:
 		c.posa("cannone", 0.6 + charge * 0.8)
-	elif fase == "torna":
-		c.posa("morte", c.ap.get_animation("morte").length * clampf(t / TORNA, 0.0, 1.0))
-	elif _trasformato() < 1.0:
-		c.posa("trasforma", c.ap.get_animation("trasforma").length * _trasformato())
+	elif a_terra:
+		pass      # ci pensa _lui_in_scena
 	else:
 		c.posa("attesa", ora * (3.0 if bst == "stordito" else 1.0))
-	if passa >= 1.0 and fase != "torna":
+	if not a_terra:
 		c.armi(pezzi["sl"] > 0.0 or pezzi["sr"] > 0.0, pezzi["ca"] > 0.0)
 	var bersaglio := atan2(me.x - bx, me.z - bz) - ba
 	if bst == "stordito":
@@ -1283,17 +1298,106 @@ func _vista_mostro(_dt: float) -> void:
 		torre = lerp_angle(torre, bersaglio, 0.12)
 	var vita := (c.figura.get_node("Bacino") as Node3D).position.y * Casellante.SCALA * GRANDE
 	var b := _mostro.transform.basis * Basis(Vector3.UP, torre - PI * 0.5)
+	if fase == "arriva" and t >= VOLO.y:      # e' atterrato di spalle: si volta verso Kilgore
+		b = b * Basis(Vector3.UP, PI * (1.0 - smoothstep(0.0, 1.0, clampf((t - VOLO.y - 0.25) / 0.8, 0.0, 1.0))))
 	if bst == "stordito":
 		b = b * Basis(Vector3.RIGHT, sin(ora * 5.0) * 0.12)
 	var alto := TORRE - vita - giu * 2.5
 	c.figura.transform = Transform3D(b.scaled_local(Vector3.ONE * Casellante.SCALA * GRANDE * (1.0 + 0.08 * float(flash.get("ca", 0.0)))), _mostro.transform * Vector3(0, alto + 0.4, -1.0))
-	if passa < 1.0:      # dalla Via al tetto del casello, con un arco
-		var sul_tetto := c.figura.transform
-		c.figura.transform = _lui_strada.interpolate_with(sul_tetto, passa)
-		c.figura.position.y += sin(passa * PI) * 4.0
-	_lume_lui.position = _mostro.transform * Vector3(0, 5.0, -1.0) + Vector3(-2.0, 2.5, 3.0)
+	if a_terra:
+		_lui_in_scena(c.figura.transform)
+	elif fase != "arriva":
+		_lui_tetto = c.figura.transform
+	_lume_lui.position = (c.figura.position + Vector3(0, 3.0, 0) if a_terra else _mostro.transform * Vector3(0, 5.0, -1.0)) + Vector3(-2.0, 2.5, 3.0)
 	if fase == "fine" and int(ora * 12.0) % 3 == 0:
 		_scintille(bx + rng.randf_range(-2, 2), bz + rng.randf_range(-3, 3), 6, 50.0)
+
+
+## la figura girata verso "a" (0 = +z), grande "k"
+func _verso(a: float, k: float) -> Basis:
+	return Basis(Vector3.UP, a - PI * 0.5).scaled(Vector3.ONE * k)
+
+
+func _angolo(b: Basis) -> float:
+	return atan2(b.x.x, b.x.z)
+
+
+const GIUNTI := ["Bacino", "Bacino/CosciaD", "Bacino/CosciaS", "Bacino/CosciaD/Stinco", "Bacino/CosciaS/Stinco", "Bacino/Vita", "Bacino/Vita/Torace",
+	"Bacino/Vita/Torace/BraccioD", "Bacino/Vita/Torace/BraccioS", "Bacino/Vita/Torace/BraccioD/Avambraccio", "Bacino/Vita/Torace/BraccioS/Avambraccio"]
+
+
+## una posa; cambiando mossa ci si arriva in due decimi, senza scatti. "piega" flette le gambe: 1 = accucciato
+func _posa(nome: String, quando: float, piega := 0.0) -> void:
+	if nome != _mossa:
+		_fusa.clear()
+		if _mossa != "":
+			for g: String in GIUNTI:
+				var n := c.figura.get_node(g) as Node3D
+				_fusa[g] = [n.quaternion, n.position]
+		_mossa = nome
+		_mossa_t = t
+	c.posa(nome, quando)
+	var k := clampf((t - _mossa_t) / 0.2, 0.0, 1.0)
+	if k < 1.0:
+		for g: String in _fusa:
+			var n := c.figura.get_node(g) as Node3D
+			n.quaternion = (_fusa[g][0] as Quaternion).slerp(n.quaternion, k)
+			n.position = (_fusa[g][1] as Vector3).lerp(n.position, k)
+	if piega > 0.0:
+		for g: Array in [["Bacino/CosciaD", 88.0], ["Bacino/CosciaS", 62.0], ["Bacino/CosciaD/Stinco", -132.0], ["Bacino/CosciaS/Stinco", -112.0]]:
+			var n := c.figura.get_node(g[0]) as Node3D
+			n.rotation_degrees.z = lerpf(n.rotation_degrees.z, g[1], piega)
+
+
+## il gabelliere quando non e' nel casello. All'arrivo: si trasforma fermo sulla Via, fa qualche passo, si accuccia, salta e
+## sfonda il tetto. Al ritorno: lo scoppio lo sbalza sulla Via, dove muore
+func _lui_in_scena(sul_tetto: Transform3D) -> void:
+	var k0 := Casellante.SCALA
+	var da := _lui_strada.origin
+	var a0 := _angolo(_lui_strada.basis)
+	if fase == "torna":
+		var v := clampf((t - LANCIO.x) / (LANCIO.y - LANCIO.x), 0.0, 1.0)
+		_posa("morte", c.ap.get_animation("morte").length * _morte_a())
+		if v >= 1.0:
+			c.figura.transform = _lui_strada
+			return
+		var su := _lui_tetto.origin.lerp(da, v) + Vector3(0, 4.0 * v * (1.0 - v) * 6.0, 0)
+		# vola all'indietro, scomposto, e si raddrizza toccando terra
+		var b := _verso(lerp_angle(_angolo(_lui_tetto.basis), a0, v), lerpf(k0 * GRANDE, k0, v)) * Basis(Vector3.BACK, sin(v * PI) * 0.9)
+		c.figura.transform = Transform3D(b, su)
+		return
+	if t < PASSI.x:
+		_posa("trasforma", c.ap.get_animation("trasforma").length * _trasformato())
+		c.figura.transform = _lui_strada
+		return
+	var via := Vector2(sul_tetto.origin.x - da.x, sul_tetto.origin.z - da.z)
+	var verso := atan2(via.x, via.y)
+	# i passi avanzano a scatti come la figura (12 al secondo): piede e terreno vanno insieme
+	var tp := floorf((clampf(t, PASSI.x, PASSI.y) - PASSI.x) * 12.0) / 12.0
+	var fatti := minf(tp * PASSO_SVELTO / 1.7 * PASSO_LUNGO, via.length() * 0.5)
+	var qui := Vector2(da.x, da.z) + via.normalized() * fatti
+	var terra := Vector3(qui.x, sk.elev_at(qui.x, qui.y), qui.y)
+	var a := lerp_angle(a0, verso, smoothstep(0.0, 1.0, clampf((t - PASSI.x) / 0.5, 0.0, 1.0)))
+	if t < PASSI.y:
+		_posa("cammina", tp * PASSO_SVELTO)
+		c.figura.transform = Transform3D(_verso(a, k0), terra)
+		return
+	if t < CARICA.y:      # giu' sulle gambe, la mazza dietro
+		var g := clampf((t - CARICA.x) / (CARICA.y - CARICA.x), 0.0, 1.0)
+		var giu := sin(minf(1.0, g * 1.25) * PI * 0.5)
+		_posa("mazzata", 0.4 * g, giu)
+		c.figura.transform = Transform3D(_verso(a, k0), terra - Vector3(0, 0.95 * giu, 0))
+		return
+	# in volo si va dritti e a passo costante, e si sale e si scende come un peso; la mazza cala mentre atterra
+	var v := clampf((t - VOLO.x) / (VOLO.y - VOLO.x), 0.0, 1.0)
+	_posa("mazzata", lerpf(0.5, 1.6, v), 0.55 * sin(v * PI))
+	var dove := (terra - Vector3(0, 0.95 * (1.0 - minf(1.0, v * 5.0)), 0)).lerp(sul_tetto.origin, v) + Vector3(0, 4.0 * v * (1.0 - v) * 6.5, 0)
+	c.figura.transform = Transform3D(_verso(verso, lerpf(k0, k0 * GRANDE, v)) * Basis(Vector3.BACK, -0.35 * v), dove)
+
+
+## quanto della morte si e' visto (0..1): comincia quando tocca terra
+func _morte_a() -> float:
+	return clampf((t - LANCIO.y) / (TORNA - LANCIO.y), 0.0, 1.0)
 
 
 ## Kilgore: in piedi sul tetto dell'auto, o a piedi. E' la figura di sempre: la si sposta e basta

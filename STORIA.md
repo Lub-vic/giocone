@@ -369,7 +369,7 @@ un'arena che sta già nel mondo, sulla Via della Cenere. Il motivo è nella stor
    il relitto è quindi l'unica via rimasta.
 
 Il piazzale c'è prima dello scontro (medievale, in rovina); durante la trasformazione il futuro lo sostituisce
-(muretto → guardrail, carri → auto, terra → asfalto); dopo torna com'era, con i segni della battaglia.
+(carri → auto; la terra resta quella vera del piazzale); dopo torna com'era, con i segni della battaglia.
 **Kilgore tiene il cuore del motore (deciso il 26/12/2026).** Il resto del Carro è perso, ma il cuore resta a terra fra le
 monete e batte ancora. Kilgore lo tiene perché non riesce a lasciarlo, **non perché sappia a cosa serve**: era la sua strada
 per casa («Il resto se lo tenga. Questo batte ancora»). Lo scopre nell'Atto IV: il relitto è l'UFO che lui stesso rimanderà
@@ -379,8 +379,8 @@ una fine; è l'UFO a non averne. Quello spento Kilgore lo toglie e lo lascia lì
 Indizio nell'Atto I: tornando al relitto dopo la radura, dentro qualcosa batte piano. **[c'è: `scripts/cuore_carro.gd`]**
 Mockup: `tools/mockup_casellante.html`, numero 4.
 **La scena d'inizio è una sola ripresa (27/12):** si arriva di lato, il Casellante dice la sua frase, la visuale sale
-senza stacchi mentre lui e il casello si fondono col Carro. Alla fine la stessa strada al contrario: la visuale
-ridiscende e lui muore sulla Via. Niente più tratto di autostrada visto di lato. Si combatte sulla terra vera del piazzale: niente asfalto né guardrail.
+senza stacchi. Lui si trasforma fermo sulla Via, fa qualche passo pesante, salta a mazza alzata e sfonda il tetto del
+Carro: così si fondono. Alla fine lo scoppio lo sbalza sulla Via mentre la visuale ridiscende, e lì muore. Niente più tratto di autostrada visto di lato. Si combatte sulla terra vera del piazzale: niente asfalto né guardrail.
 **Nel gioco c'è** lo scontro (`godot/scripts/casellante_derby.gd`): il Carro sequestrato, la trasformazione del piazzale, il
 derby, le monete. **Manca:** i punti 1 e 2 (la partenza col Carro, i segni delle ruote), i segni della battaglia sul
 piazzale dopo lo scontro, il rumore dei motori.

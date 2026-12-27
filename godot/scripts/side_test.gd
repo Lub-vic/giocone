@@ -89,6 +89,8 @@ static func run(m) -> void:
 	if OS.get_cmdline_user_args().has("--foto"):      # niente disegno fino agli scatti (Casellante._scatto): vuole --fixed-fps 60
 		RenderingServer.render_loop_enabled = false
 	var waited := 0
+	if OS.get_cmdline_user_args().has("--clip"):
+		RenderingServer.render_loop_enabled = false      # il filmato: nell'attesa non si disegna (vedi Casellante._clip)
 	while (m.player == null or m.skin == null or waited < 120) and waited < 3000:
 		await m.get_tree().process_frame
 		waited += 1
