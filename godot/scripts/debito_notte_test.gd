@@ -131,6 +131,19 @@ static func _foto(m) -> void:
 	m.meta["eco"] = {"oggetti": ["greco"], "bottino": 420, "notte": 1}
 	NightDebt.morto(m)
 	await _scatto(m, "fine")
+	await NightDebt.avvia(m)
+	await _wait(m, 20)
+	for i in 40:
+		NightDebt.t = 21.0
+		await _wait(m, 1)
+		if NightDebt.eco != null:
+			break
+	if NightDebt.eco != null:
+		NightDebt.eco.position = m.player.position + Vector2(48, 4)
+		NightDebt.eco.speed = 0.0
+		NightDebt.eco.gun_cd = 99.0
+		await _wait(m, 6)
+		await _scatto(m, "kilgore")
 	print("NOTTE foto fatte")
 	m.get_tree().quit()
 

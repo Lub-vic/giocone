@@ -192,7 +192,7 @@ static func _tick_eco(m, real: float) -> void:
 			return
 		eco = m.spawn_enemy("plague_doc", pos, 1.0 + notte * 0.2, false, Color.WHITE)
 		eco.nm = "IL TUO ECO"
-		eco.spr.modulate = Color(0.65, 0.55, 1.1, 0.85)
+		eco.spr.modulate = Color(0.65, 0.55, 1.1, 0.85)      # in 3D ha la figura di Kilgore (w3d_skin)
 		eco.awake = true
 		eco.set_process(true)
 		eco_bottino = int(dati.get("bottino", 0))

@@ -1959,7 +1959,7 @@ func _flash(node: Node3D, on: bool) -> void:
 		var mi := c as GeometryInstance3D
 		if mi.material_override is ShaderMaterial and (mi.material_override as ShaderMaterial).shader.resource_path.ends_with("w3d_outline.gdshader"):
 			continue
-		mi.material_overlay = flash_mat if on else null
+		mi.material_overlay = flash_mat if on else (node.get_meta("velo") if node.has_meta("velo") else null)
 
 
 func burst3d(p2: Vector2, col: Color, n: int, speed: float, life: float) -> void:
@@ -2322,6 +2322,8 @@ func _td_name(n: Node, is_player: bool) -> String:
 		return "ch:" + str(gm.player.veh["id"])
 	if is_player:
 		nm = {"cavaliere": "hero", "cacciatore": "hunter", "negromante": "necro", "chierico": "cleric"}.get(str(gm.player.cls), "")
+	elif n is Enemy and n == NightDebt.eco:
+		nm = "necro"
 	elif n is Enemy:
 		var k := str((n as Enemy).kind)
 		if Enemy.CHAMPS.has(k):
@@ -2860,6 +2862,14 @@ func _sync_node2d(n: Node, is_player := false) -> void:
 			okey = "npc"
 		if okey != "" and tdn == "" and char_mode == 2:      # i personaggi a blocchi (cubetti) non hanno contorno nero
 			_add_outline(node, okey)
+		if n is Enemy and n == NightDebt.eco:      # spettro viola, per non confonderlo col Kilgore vero
+			var spettro := StandardMaterial3D.new()
+			spettro.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
+			spettro.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
+			spettro.albedo_color = Color(0.36, 0.22, 0.62, 0.45)
+			for mi: MeshInstance3D in node.find_children("*", "MeshInstance3D", true, false):
+				mi.material_overlay = spettro
+			node.set_meta("velo", spettro)
 		dyn[id] = {"node": node, "kind": kind, "model": model, "last": n2.position, "ph": randf() * 6.0, "flow": 0.0, "td": tdn, "road": gm.side_road != null, "disegno": dname}
 	var d: Dictionary = dyn[id]
 	if bool(d.get("road", false)) != (gm.side_road != null) or (gm.side_road == null and is_player and char_mode == 0 and str(d.get("td", "")) != _td_name(n, true)):
@@ -7551,6 +7561,8 @@ func _disegno_name(n: Node, is_player: bool) -> String:
 	var nm := ""
 	if is_player:
 		nm = str(Disegni.CLASSI.get(str(gm.player.cls), "eroe")) if (gm.player.veh as Dictionary).is_empty() else ""
+	elif n is Enemy and n == NightDebt.eco:      # l'eco e' Kilgore di una partita fa
+		nm = str(Disegni.CLASSI.get(str(gm.player.cls), "eroe"))
 	elif n is Enemy:
 		nm = Disegni.scena_nemico(str((n as Enemy).kind))
 		if str(gm.area) == CastelMalora.AREA:      # gli invitati e la servitu' di Castel Malora
