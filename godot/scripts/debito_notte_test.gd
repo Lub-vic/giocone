@@ -70,7 +70,7 @@ static func run(m) -> void:
 	NightDebt.scegli(m, 0)
 	await _wait(m, 60)
 	print("NOTTE luoghi: ", primo, " -> ", NightDebt.luogo, " libero=", m.free_at(m.player.position, 6.0))
-	if NightDebt.luogo == primo or NightDebt.luogo == "VESPRA":
+	if primo != "VESPRA" or NightDebt.luogo == "VESPRA":
 		errori.append("il luogo non cambia")
 	if NightDebt.notte != 2 or m.state != "play":
 		errori.append("la seconda notte non parte")
@@ -125,7 +125,7 @@ static func _foto(m) -> void:
 		for i in 4:
 			NightDebt.t = 0.0
 			await _wait(m, 30)
-			print("NOTTE luogo ", i, ": ", NightDebt.luogo, " nemici=", m.enemies.size())
+			print("NOTTE luogo ", i, ": ", NightDebt.luogo, " distanza=", int(NightDebt._distanza / 16.0), " nemici=", m.enemies.size())
 			await _scatto(m, "luogo%d" % i)
 			if i < 3:
 				NightDebt.scegli(m, 0)

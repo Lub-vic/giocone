@@ -16,6 +16,9 @@ static var bottino := 0          # in gioco: si perde morendo
 static var usati: Array = []
 static var luogo := ""            # il nome del posto di questa notte
 static var visitati: Array = []   # i luoghi gia' visti in questa partita
+const PASSO := 320.0              # di quanto almeno ci si allontana da Vespra a ogni notte (16 px = 1 casella)
+static var _partenza := Vector2.ZERO
+static var _distanza := 0.0
 static var scelta := 0           # riga scelta alla schermata dell'alba
 static var alba_da := 0          # istante dell'alba: per un attimo i tasti non contano (si arriva attaccando)
 static var fine := {}            # riepilogo per la schermata finale
@@ -71,15 +74,27 @@ static func _nuova_notte(m) -> void:
 	m.say("NOTTE %d, %s: IL DEBITO SI ALZA." % [notte, luogo])
 
 
-## ogni notte in un posto diverso, fra i luoghi con un nome del mondo; prima quelli di un tipo non ancora visto
+## si parte sempre dalla via principale di Vespra; poi a ogni notte un luogo con un nome piu' lontano del precedente
 static func _cambia_luogo(m) -> void:
-	luogo = "VESPRA"
-	var liberi: Array = m.pois.filter(func(p): return not visitati.has(p))
-	var tipi := visitati.map(func(p): return p["type"])
-	var nuovi: Array = liberi.filter(func(p): return not tipi.has(p["type"]))
-	var scelte := nuovi if not nuovi.is_empty() else liberi
+	if notte == 1:
+		luogo = "VESPRA"
+		_distanza = 0.0
+		if m.skin is W3DSkin:
+			_partenza = (BufereCine.ORIGINE + (m.skin as W3DSkin).world_off) * 16.0
+			m.ensure_area(_partenza, 2)
+			m.player.position = _partenza
+			m.player.cam.reset_smoothing()
+		else:
+			_partenza = m.player.position
+		return
+	# i piu' vicini fra quelli oltre l'ultimo, con un po' di caso e preferendo un tipo non ancora visto
+	var oltre: Array = m.pois.filter(func(p): return m.cell_pos(p["cell"]).distance_to(_partenza) > _distanza + PASSO)
+	oltre.sort_custom(func(a, b): return m.cell_pos(a["cell"]).distance_squared_to(_partenza) < m.cell_pos(b["cell"]).distance_squared_to(_partenza))
+	var scelte: Array = oltre.slice(0, 5)
 	scelte.shuffle()
-	for po: Dictionary in scelte:
+	var tipi := visitati.map(func(p): return p["type"])
+	var ordinate: Array = scelte.filter(func(p): return not tipi.has(p["type"])) + scelte.filter(func(p): return tipi.has(p["type"])) + oltre.slice(5)
+	for po: Dictionary in ordinate:
 		var centro: Vector2 = m.cell_pos(po["cell"])
 		m.persist["opened"]["poi:%d" % int(po["id"])] = true      # niente "luogo scoperto" sopra l'annuncio della notte
 		m.ensure_area(centro, 2)
@@ -87,6 +102,7 @@ static func _cambia_luogo(m) -> void:
 		if at.x < 0.0:
 			continue
 		visitati.append(po)
+		_distanza = centro.distance_to(_partenza)
 		luogo = str(po["n"])
 		m.player.position = at
 		m.player.cam.reset_smoothing()
