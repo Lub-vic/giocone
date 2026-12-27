@@ -2217,7 +2217,7 @@ func _derby_extra(d: CasellanteDerby) -> void:
 		if d.t > 0.5 and d.t < 3.6:      # l'unica cosa che dice
 			_txt("LEI E' GIA' PASSATO. NON HA PAGATO.", Vector2(0, size.y - 40), Color(0.95, 0.95, 0.95), 10, HORIZONTAL_ALIGNMENT_CENTER, size.x)
 		return
-	if d.fase == "fine":
+	if d.fase == "fine" or d.fase == "torna":
 		return
 	_txt("IL CASELLANTE", Vector2(0, 12), Color(0.95, 0.95, 0.95), 9, HORIZONTAL_ALIGNMENT_CENTER, size.x)
 	var tot := 0.0

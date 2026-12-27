@@ -9,8 +9,6 @@ extends RefCounted
 const FIGURA := "res://scenes/casellante/casellante.tscn"
 const REGIA := "res://scenes/casellante/cutscene.tscn"
 const STRADA := "res://scenes/casellante/autostrada.tscn"      # il casello moderno: si ritocca nell editor
-const COMPARE := Vector2(4.2, 12.6)      # fra quali secondi della trasformazione prende il posto del paese
-const SPARISCE := Vector2(6.9, 8.9)      # e fra quali secondi della morte il paese torna
 const SCALA := 0.85                # nella via e' alto circa tre volte Kilgore
 const VOLTA := 0.55                # di quanto si gira verso la camera (come nella cutscene)
 const DISTANZA := 5.6              # dove sta Kilgore durante la trasformazione (nella scena della cutscene)
@@ -21,7 +19,7 @@ const PREMIO := 400
 var play: SidePlay
 var at := 0.0                      # la sua cella di partenza
 var bx := 0.0
-var stato := "uomo"                # uomo, cine, lotta, muore, finito
+var stato := "uomo"                # uomo, lotta (tutto il derby, arrivo e ritorno compresi), finito
 var t := 0.0                       # tempo nello stato
 var clock := 0.0
 var figura: Node3D
@@ -257,7 +255,7 @@ func _uomo() -> void:
 
 ## dopo una caduta si ricomincia da capo
 func reset() -> void:
-	if stato == "finito" or stato == "muore" or (stato == "cine" and scena == "morte"):
+	if stato == "finito" or (derby != null and derby.fase == "torna"):
 		return
 	_via_derby()
 	_nuova_figura()
@@ -281,7 +279,7 @@ func _via_derby() -> void:
 
 ## la trasformazione e il derby: la corsa di lato sta ferma
 func locked() -> bool:
-	return stato in ["cine", "lotta"] and over_libero()
+	return stato == "lotta" and over_libero()
 
 
 func over_libero() -> bool:
@@ -290,7 +288,7 @@ func over_libero() -> bool:
 
 ## si combatte: l'arena si chiude
 func active() -> bool:
-	return stato in ["cine", "lotta", "muore"]
+	return stato == "lotta"
 
 
 func indietro() -> float:
@@ -302,7 +300,7 @@ func avanti() -> float:
 
 
 func barra() -> Dictionary:
-	if stato != "lotta" or (derby != null and derby.fase == "arriva"):
+	if stato != "lotta" or (derby != null and derby.fase in ["arriva", "torna"]):
 		return {}
 	return {"nome": "IL CASELLANTE", "hp": 1.0, "max": 1.0}
 
@@ -315,12 +313,8 @@ func step(dt: float) -> void:
 			_posa("antico", fposmod(clock, ap.get_animation("antico").length))
 			if absf(play.x - at) < ARENA and play.x >= at - DISTANZA * SCALA - 0.6 and play.over == "":
 				_comincia()
-		"cine":
-			_cine()
 		"lotta":
 			derby.step(dt)
-		"muore":
-			_muore()
 		"finito":
 			cuore.step(dt)
 
@@ -341,52 +335,10 @@ func _comincia() -> void:
 	visto = true
 
 
-func _cine() -> void:
-	var lung := regia.length
-	var q := floorf(minf(t, lung) * 12.0) / 12.0
-	_posa(scena, q)
-	_moderno(0.0)      # niente tratto di autostrada sulla Via: il presente lo porta il piazzale
-	while segnale < segnali.size() and float(segnali[segnale][0]) <= t:      # suoni e contraccolpi: i marcatori della timeline
-		var parti: PackedStringArray = str(segnali[segnale][1]).split(" ")
-		if parti[0] == "suono" and parti.size() > 1:
-			play.main.snd(parti[1])
-		elif parti[0] == "botto":
-			play.affondo(1.6)
-		segnale += 1
-	bn.set_shader_parameter("bn", float(_valore("Filtro/Velo:material:shader_parameter/bn", q, 1.0)))
-	bn.set_shader_parameter("verde", float(_valore("Filtro/Velo:material:shader_parameter/verde", q, 0.0)))
-	if t > 1.0 and CutSalta.chiesto():      # ESC o START
-		t = lung + 0.6
-	if t < lung + 0.6:
-		return
-	if scena == "morte":
-		_fine()
-	else:
-		visto = true
-		_lotta_inizia()
-
-
-func _valore(path: String, quando: float, se_manca: Variant) -> Variant:
-	var tr := regia.find_track(NodePath(path), Animation.TYPE_VALUE)
-	return se_manca if tr < 0 else regia.value_track_interpolate(tr, quando)
-
-
-## la camera della cutscene, portata nel mondo (la chiama side_road.camera)
+## la camera del derby, anche quando sale e ridiscende (la chiama side_road.camera)
 func camera(cam: Camera3D) -> void:
 	if derby != null:
 		derby.camera(cam)
-		return
-	if stato != "cine":
-		return
-	var q := floorf(minf(t, regia.length) * 12.0) / 12.0
-	var b := _terna(at)
-	var pos: Vector3 = _valore("Camera:position", q, Vector3(-2.3, 3.0, 12.0))
-	var rot: Vector3 = _valore("Camera:rotation_degrees", q, Vector3.ZERO)
-	var local := Basis.from_euler(Vector3(deg_to_rad(rot.x), deg_to_rad(rot.y), deg_to_rad(rot.z)))
-	cam.fov = float(_valore("Camera:fov", q, 38.0))
-	cam.global_transform = Transform3D(b * local, play.node_pos(at, 0.0) + b * (pos * SCALA) + Vector3(0, play.botto * 0.6, 0))
-	cam.h_offset = float(_valore("Camera:h_offset", q, 0.0)) * SCALA
-	cam.v_offset = float(_valore("Camera:v_offset", q, 0.0)) * SCALA
 
 
 func _lotta_inizia() -> void:
@@ -407,17 +359,9 @@ func _lotta_inizia() -> void:
 		bn.set_shader_parameter("contrasto", 1.3)
 
 
-## il casello e' smontato: il Carro e' perso, lui torna sulla Via a morire
+## il casello e' smontato: il Carro e' perso, lui torna sulla Via a morire. La visuale ridiscende senza stacchi
+## (casellante_derby.gd, fase "torna")
 func derby_vinto() -> void:
-	_via_derby()
-	play.main.player.spr.visible = true
-	stato = "muore"
-	t = 1.0
-	_muore()
-
-
-## lo stacco sulla cutscene della morte
-func _muore() -> void:
 	if not pagato:
 		pagato = true
 		Coinop.via(play.main)
@@ -425,6 +369,15 @@ func _muore() -> void:
 		play.earned += PREMIO
 		play.main.player.add_souls(PREMIO)
 		play.main.persist["casellante"] = true
+	play.main.player.inv = 1.0
+	_scegli_scena("morte")
+	derby.fase = "torna"
+	derby.t = 0.0
+
+
+func torna_finita() -> void:
+	_via_derby()
+	play.main.player.spr.visible = true
 	play.main.player.inv = 1.0
 	bx = at
 	_piazza()
@@ -436,9 +389,7 @@ func _muore() -> void:
 	play.face = 1.0
 	play.aim = Vector2.RIGHT
 	play._place_hero()
-	_scegli_scena("morte")
-	stato = "cine"
-	t = 0.0
+	_fine()
 
 
 ## restano per terra il cappello, il bastone e le due monete; la via e' libera
@@ -467,7 +418,7 @@ static func prova(m) -> void:
 	p.checkpoint = p.x
 
 
-## le prove (--siderun --sidecasellante). Senza altro: l'incontro, il derby e la morte. --cine: il foglio della trasformazione.
+## le prove (--siderun --sidecasellante). Senza altro: l'incontro, il derby e la morte. --clip: i fotogrammi di un filmato dell'arrivo e della fine (user://clip).
 ## --partita: il pilota finto gioca intere partite, senza immagini. --foto: gli scatti del derby
 static func scatti(m) -> void:
 	var arg := OS.get_cmdline_user_args()
@@ -483,6 +434,10 @@ static func scatti(m) -> void:
 	SideTest.check(p.fires.any(func(f): return float(f["x"]) < c.at - ARENA and float(f["x"]) > c.at - ARENA - 42.0), "poco prima c'e' un falo'")
 	p._restart_at(c.at - 9.0)
 	p.checkpoint = p.x
+	if arg.has("--clip"):
+		await _clip(m, p, c)
+		SideTest._end(m)
+		return
 	if arg.has("--partita"):
 		await _partite(p, c)
 		SideTest._end(m)
@@ -500,10 +455,6 @@ static func scatti(m) -> void:
 			break
 		SideTest.steps(p, 1, {"dir": 1.0})
 	SideTest.check(c.stato == "lotta" and c.derby != null and c.derby.fase == "arriva", "avvicinandosi parte la scena, gia' nel derby")
-	if arg.has("--cine"):
-		await _foglio_cine(m, p, c)
-		SideTest._end(m)
-		return
 	SideTest.steps(p, int(CasellanteDerby.ARRIVO * 60.0) + 5)
 	SideTest.check(c.stato == "lotta" and c.derby != null and c.derby.fase == "lotta", "dopo la trasformazione si combatte")
 	SideTest.steps(p, 300)
@@ -550,8 +501,9 @@ static func scatti(m) -> void:
 	d._smonta(99.0, "b", d.bx, d.bz, true)
 	SideTest.check(d.fase == "fine", "smontata la cabina e' finita")
 	SideTest.steps(p, 215)
-	SideTest.check(c.locked() and c.scena == "morte" and c.derby == null, "parte la cutscene della morte")
-	SideTest.steps(p, int((c.regia.length + 1.0) * 60.0))
+	SideTest.check(c.locked() and c.derby != null and c.derby.fase == "torna", "smontato il casello, la visuale ridiscende")
+	SideTest.steps(p, int(CasellanteDerby.TORNA * 60.0) + 5)
+	SideTest.check(c.derby == null, "l'arena non c'e' piu'")
 	SideTest.check(c.stato == "finito" and bool(m.persist.get("casellante", false)), "resta battuto")
 	var qui := p.x
 	SideTest.check(not c.cuore.preso and c.cuore.x > p.x, "il cuore del Carro resta a terra, piu' avanti")
@@ -646,25 +598,37 @@ static func _scatto(m, nome: String) -> void:
 	RenderingServer.render_loop_enabled = false
 
 
-static func _aggiungi(m, foglio: Image, i: int, colonne: int) -> void:
-	await RenderingServer.frame_post_draw
-	var img: Image = m.get_viewport().get_texture().get_image()
-	img.resize(480, 270)
-	img.convert(Image.FORMAT_RGBA8)
-	foglio.blit_rect(img, Rect2i(0, 0, 480, 270), Vector2i((i % colonne) * 480, (i / colonne) * 270))
-
-
-static func _foglio_cine(m, p: SidePlay, c: Casellante, nome := "casellante_cine_gioco") -> void:
-	var n := 32
-	var foglio := Image.create(480 * 4, 270 * 8, false, Image.FORMAT_RGBA8)
-	for i in n:
-		var q := c.regia.length * (i + 0.5) / n
-		SideTest.steps(p, maxi(0, int(roundf((q - c.t) * 60.0))))
-		await SideTest.frames(m, 4)
-		await _aggiungi(m, foglio, i, 4)
-		if nome == "casellante_morte_gioco" and i in [1, 5, 12, 15, 23, 27]:
-			await SideTest.shot(m, "casellante_morte_%d" % i)
-	foglio.save_png("user://%s.png" % nome)
-	SideTest.steps(p, 90)
-	if c.scena == "trasforma":
-		SideTest.check(c.stato == "lotta", "dopo la trasformazione si combatte")
+## un fotogramma ogni tre passi (20 al secondo): l'arrivo, qualche secondo di guida, la fine e il ritorno
+static func _clip(m, p: SidePlay, c: Casellante) -> void:
+	DirAccess.make_dir_recursive_absolute("user://clip")
+	m.ensure_area(m.player.position, 2)
+	SideTest.steps(p, 2)
+	await SideTest.frames(m, 150)
+	p.x = c.at - 9.0
+	var n := 0
+	var fine := 0
+	var dopo := 0
+	for i in 900:
+		var d := c.derby
+		p.main.player.hp = p.main.player.max_hp
+		if d != null and d.fase == "lotta":
+			fine += 1
+			p.auto = {}
+			d.auto = d.pilota(SideTest.DT * 3.0)
+			if fine == 50:
+				for k: String in ["l", "r", "b", "b", "b"]:
+					if d.fase == "lotta":
+						d._smonta(99.0, k, d.bx, d.bz, true)
+		if c.stato == "finito":
+			dopo += 1
+			if dopo > 30:
+				break
+		for k in 3:
+			SideTest.steps(p, 1, {"dir": 1.0} if c.stato == "uomo" else {})
+		RenderingServer.render_loop_enabled = true
+		await RenderingServer.frame_post_draw
+		var img: Image = m.get_viewport().get_texture().get_image()
+		img.save_jpg("user://clip/%04d.jpg" % n, 0.9)
+		n += 1
+		RenderingServer.render_loop_enabled = false
+	print("DERBY clip fotogrammi ", n)
