@@ -19,7 +19,13 @@ const MEZZI := {
 const PEZZI := {"sl": 17.0, "sr": 17.0, "mo": 34.0, "ca": 36.0, "cab": 46.0}      # quanto regge ogni pezzo
 const NOMI := {"mo": "MOTORE", "ca": "CANNONE", "cab": "CABINA"}
 const A_PIEDI := 0.3               # quanta vita toglie un colpo a chi e' rimasto senz'auto
-const ARRIVO := 4.2                # la salita del piazzale e la fusione col Carro
+const ARRIVO := 6.4                # la scena unica: il blocco sulla Via, la visuale che sale, la fusione col Carro
+const SALITA := Vector2(1.4, 4.8)  # fra quali secondi la visuale passa dal fianco all'alto, senza stacchi
+const PASSAGGIO := Vector2(2.0, 5.0)     # il gabelliere va dalla Via al Carro trasformandosi
+const ENTRA := Vector2(4.2, 5.2)   # la sua auto entra dal fondo (prima coprirebbe lui sulla Via)
+const BALZO := Vector2(5.2, 6.0)   # Kilgore salta sulla sua auto
+const CADUTA := 0.7                # quanto ci mette un pezzo del casello ad arrivare sul Carro
+const PEZZI_QUANDO := {"telaio": 2.8, "sl": 3.3, "sr": 3.6, "mo": 4.1}
 const FINE := 3.4                  # il mostro che cede, prima della cutscene della morte
 const TORRE := 2.1                 # altezza a cui spunta il gabelliere
 const GRANDE := 1.35               # il gabelliere sul casello e' un po' piu' grande che sulla Via: si deve leggere dall'alto
@@ -122,6 +128,13 @@ var _tenuto := false
 var _tinte := {}
 var _lume: OmniLight3D             # segue Kilgore
 var _lume_lui: OmniLight3D
+var _da_strada := Vector3.ZERO     # dov'e' Kilgore quando tutto comincia (rispetto al centro)
+var _lui_strada := Transform3D()   # e dov'e' il gabelliere
+
+
+## 0..1 fra due istanti della scena d'arrivo (1 a scontro cominciato)
+func _fra(q: Vector2) -> float:
+	return 1.0 if fase != "arriva" else smoothstep(0.0, 1.0, clampf((t - q.x) / (q.y - q.x), 0.0, 1.0))
 
 
 ## prima dello scontro: il Carro sequestrato, in mezzo al piazzale (lo si vede dalla Via)
@@ -143,6 +156,9 @@ func setup(cas: Casellante, senza_arrivo := false, tolti: Array = []) -> void:
 			var p := o + Vector2.from_angle(TAU * i / 24.0) * (AR * j / 8.0)
 			alto = maxf(alto, sk.elev_at(p.x, p.y))
 	centro = Vector3(o.x, alto + 0.15, o.y)
+	_da_strada = play.node_pos(play.x, 0.0) - centro
+	c._piazza()
+	_lui_strada = c.figura.transform
 	_costruisci()
 	for k: String in tolti:
 		pezzi[k] = 0.0
@@ -400,11 +416,22 @@ func step(dt: float) -> void:
 
 
 func _arriva(prima: float) -> void:
-	for q: Array in [["telaio", 1.3], ["sl", 1.75], ["sr", 1.95], ["mo", 2.2], ["figura", 2.7]]:      # quando ogni pezzo piomba sul Carro
-		if prima < float(q[1]) + 0.25 and t >= float(q[1]) + 0.25 and float(pezzi.get(q[0], 1.0)) > 0.0:
+	if prima < 0.2 and t >= 0.2:
+		play.main.say("IL CASELLANTE: LEI E' GIA' PASSATO. NON HA PAGATO.")
+	# i suoni e i contraccolpi della trasformazione: i marcatori della sua timeline, portati sui tempi di questa scena
+	var q_anim := c.ap.get_animation("trasforma").length * _fra(PASSAGGIO)
+	while c.segnale < c.segnali.size() and float(c.segnali[c.segnale][0]) <= q_anim:
+		var parti: PackedStringArray = str(c.segnali[c.segnale][1]).split(" ")
+		if parti[0] == "suono" and parti.size() > 1:
+			play.main.snd(parti[1])
+		elif parti[0] == "botto":
+			_affondo(1.2)
+		c.segnale += 1
+	for q: Array in [["telaio", PEZZI_QUANDO["telaio"] + CADUTA], ["sl", PEZZI_QUANDO["sl"] + CADUTA], ["sr", PEZZI_QUANDO["sr"] + CADUTA], ["mo", PEZZI_QUANDO["mo"] + CADUTA], ["figura", PASSAGGIO.y]]:
+		if prima < float(q[1]) and t >= float(q[1]) and float(pezzi.get(q[0], 1.0)) > 0.0:
 			_botto(1.0 if q[0] == "figura" else 0.6)
 			_affondo(1.2 if q[0] == "figura" else 0.6)
-			_scintille(bx, bz, 16)
+			_scintille(0.0, -2.0, 16)
 			if q[0] == "figura":
 				play.main.snd2("casellante_fase", "roar")
 
@@ -1125,16 +1152,25 @@ func _scia(x: float, z: float, a: float, lungo: float) -> void:
 
 ## quanto e' gia' caduto al suo posto un pezzo (l'arrivo): 0 = lassu', 1 = a posto
 func _caduto(quando: float) -> float:
-	return 1.0 if fase != "arriva" else clampf((t - quando) / 0.25, 0.0, 1.0)
+	return 1.0 if fase != "arriva" else smoothstep(0.0, 1.0, clampf((t - quando) / CADUTA, 0.0, 1.0))
 
 
 func _vista(dt: float) -> void:
 	# il futuro sostituisce il piazzale: prima l'asfalto, poi il guardrail tutt'attorno
-	var su := 1.0 if fase != "arriva" else clampf(t / 0.9, 0.0, 1.0)
+	var su := _fra(Vector2(SALITA.x, SALITA.x + 1.6))
+	for n in nodi:      # le luci dell'arena si accendono con lei, non di colpo
+		if is_instance_valid(n) and n is Light3D:
+			var l := n as Light3D
+			if not l.has_meta("piena"):
+				l.set_meta("piena", l.light_energy)
+			l.light_energy = float(l.get_meta("piena")) * su
+	if fase == "arriva":      # il bianco e nero scende insieme alla visuale
+		c.bn.set_shader_parameter("bn", _fra(SALITA))
+		c.bn.set_shader_parameter("contrasto", lerpf(1.3, 1.05, _fra(SALITA)))
 	RenderingServer.global_shader_parameter_set("w3d_derby", Vector4(centro.x, centro.z, LIBERO * su, 0.0))
 	_asfalto.position = centro + Vector3(0, -2.5 * (1.0 - su), 0)
 	for q: Array in _rail:
-		var k := 1.0 if fase != "arriva" else floorf(clampf((t - 0.5 - float(q[2]) * 1.0) / 0.3, 0.0, 1.0) * 4.0) / 4.0
+		var k := 1.0 if fase != "arriva" else floorf(clampf((t - 2.2 - float(q[2]) * 1.0) / 0.3, 0.0, 1.0) * 4.0) / 4.0
 		var posto: Transform3D = q[1]
 		(q[0] as Node3D).visible = k > 0.0
 		(q[0] as Node3D).transform = Transform3D(posto.basis, posto.origin - Vector3(0, (1.0 - k) * 6.0, 0))
@@ -1143,8 +1179,9 @@ func _vista(dt: float) -> void:
 	if not piedi:
 		tutti.append(me)
 	for q in tutti:
+		q.node.visible = su > 0.0 and (q != me or fase != "arriva" or t > ENTRA.x)
 		var alza := q.r * 0.55 * absf(sin(q.roll)) + (float(MEZZI[q.kind]["tetto"]) if absf(wrapf(q.roll, -PI, PI)) > 2.0 else 0.0)
-		q.node.transform = Transform3D(Basis.from_euler(Vector3(q.pitch, q.a, q.roll)), _mondo(q.x, q.z, q.y + alza - 1.2 * (1.0 - su) + (0.7 if q.kind == "pezzo" else 0.0)))
+		q.node.transform = Transform3D(Basis.from_euler(Vector3(q.pitch, q.a, q.roll)), _mondo(q.x, q.z + (14.0 * (1.0 - _fra(ENTRA)) if q == me else 0.0), q.y + alza - 1.2 * (1.0 - su) + (0.7 if q.kind == "pezzo" else 0.0)))
 		if q.fuoco != null:
 			q.fuoco.scale = Vector3.ONE * (0.9 + 0.35 * sin(c.clock * 17.0 + q.x))
 		if q.foe or q == me:
@@ -1175,15 +1212,21 @@ func _vista(dt: float) -> void:
 func _vista_mostro(_dt: float) -> void:
 	var giu := minf(1.0, t * 0.35) if fase == "fine" else 0.0
 	var trema := sin(c.clock * 40.0) * 0.03 if bst == "mira" else 0.0
-	_mostro.transform = Transform3D(Basis.from_euler(Vector3(trema, ba, giu * 0.12)), _mondo(bx, bz, -giu * 0.5))
+	# prima e' il Carro fermo in mezzo al piazzale; fatta la fusione, il mostro arretra al suo posto
+	var indietro := _fra(Vector2(PASSAGGIO.y, ARRIVO - 0.2))
+	var terra := sk.elev_at(centro.x, centro.z - 2.0) - centro.y
+	var z := lerpf(-2.0, bz, indietro)
+	_mostro.transform = Transform3D(Basis.from_euler(Vector3(trema, ba, giu * 0.12)), _mondo(bx, z, -giu * 0.5 + terra * (1.0 - _fra(Vector2(SALITA.x, SALITA.x + 1.6)))))
 	for k: String in ["telaio", "sl", "sr", "mo"]:
 		var n: Node3D = _parti[k]
-		var q := _caduto({"telaio": 1.3, "sl": 1.75, "sr": 1.95, "mo": 2.2}[k])
+		var q := _caduto(PEZZI_QUANDO[k])
 		n.visible = q > 0.0 and float(pezzi.get(k, 1.0)) > 0.0
-		n.position = Vector3(0, 1.75 if k == "mo" else 0.0, -4.0 if k == "mo" else 0.0) + Vector3(0, (1.0 - q) * 22.0, 0)
+		# il casello si smembra e si stringe sul Carro: ogni pezzo arriva dalla sua parte
+		var da: Vector3 = {"telaio": Vector3(0, -3.0, 0), "sl": Vector3(-13, 3, 0), "sr": Vector3(13, 3, 0), "mo": Vector3(0, 4, -14)}[k]
+		n.position = Vector3(0, 1.75 if k == "mo" else 0.0, -4.0 if k == "mo" else 0.0) + da * (1.0 - q)
 		n.scale = Vector3.ONE * (1.0 + 0.14 * float(flash.get(k, 0.0)))
 	# il Carro d'Argento: prima e' li' fermo, poi il telaio se lo prende e diventa il muso
-	var preso := _caduto(1.3)
+	var preso := _caduto(PEZZI_QUANDO["telaio"])
 	_carro.transform = Transform3D(Basis.from_scale(Vector3.ONE * lerpf(1.0, 1.25, preso)), Vector3(0, lerpf(0.0, 1.1, preso), lerpf(0.0, 2.35, preso)))
 	_carro.scale *= 1.0 + 0.1 * float(flash.get("cab", 0.0))
 	for i in 2:
@@ -1199,8 +1242,9 @@ func _vista_mostro(_dt: float) -> void:
 		var k := clampf(1.0 - bt / 0.9, 0.05, 1.0)
 		_zona.transform = Transform3D(Basis(Vector3(2.1, 0, 0), Vector3.UP, Vector3(0, 0, 34.0 * k)), Vector3(0, 0.05, BL + 0.4))
 	# il gabelliere spunta dal tetto dalla vita in su, e si gira verso Kilgore
-	var arrivo := _caduto(2.7)
-	c.figura.visible = arrivo > 0.0
+	var passa := _fra(PASSAGGIO)
+	c.figura.visible = true
+	c.gambe(passa < 1.0)
 	var ora := c.clock
 	if fase == "lotta" and (bar[0]["t"] > 0.0 or bar[1]["t"] > 0.0):
 		c.posa("spazzata", 0.9 + minf(0.85, maxf(bar[0]["t"], bar[1]["t"]) * 0.75))
@@ -1208,9 +1252,12 @@ func _vista_mostro(_dt: float) -> void:
 		c.posa("cannone", 1.42 + sparo * 0.75)
 	elif fase == "lotta" and charge > 0.0:
 		c.posa("cannone", 0.6 + charge * 0.8)
+	elif passa < 1.0:
+		c.posa("trasforma", c.ap.get_animation("trasforma").length * passa)
 	else:
 		c.posa("attesa", ora * (3.0 if bst == "stordito" else 1.0))
-	c.armi(pezzi["sl"] > 0.0 or pezzi["sr"] > 0.0, pezzi["ca"] > 0.0)
+	if passa >= 1.0:
+		c.armi(pezzi["sl"] > 0.0 or pezzi["sr"] > 0.0, pezzi["ca"] > 0.0)
 	var bersaglio := atan2(me.x - bx, me.z - bz) - ba
 	if bst == "stordito":
 		bersaglio = torre + sin(ora * 6.0) * 0.1
@@ -1220,8 +1267,12 @@ func _vista_mostro(_dt: float) -> void:
 	var b := _mostro.transform.basis * Basis(Vector3.UP, torre - PI * 0.5)
 	if bst == "stordito":
 		b = b * Basis(Vector3.RIGHT, sin(ora * 5.0) * 0.12)
-	var alto := TORRE - vita + (1.0 - arrivo) * 22.0 - giu * 2.5
+	var alto := TORRE - vita - giu * 2.5
 	c.figura.transform = Transform3D(b.scaled_local(Vector3.ONE * Casellante.SCALA * GRANDE * (1.0 + 0.08 * float(flash.get("ca", 0.0)))), _mostro.transform * Vector3(0, alto + 0.4, -1.0))
+	if passa < 1.0:      # dalla Via al tetto del casello, con un arco
+		var sul_tetto := c.figura.transform
+		c.figura.transform = _lui_strada.interpolate_with(sul_tetto, passa)
+		c.figura.position.y += sin(passa * PI) * 4.0
 	_lume_lui.position = _mostro.transform * Vector3(0, 5.0, -1.0) + Vector3(-2.0, 2.5, 3.0)
 	if fase == "fine" and int(ora * 12.0) % 3 == 0:
 		_scintille(bx + rng.randf_range(-2, 2), bz + rng.randf_range(-3, 3), 6, 50.0)
@@ -1230,6 +1281,7 @@ func _vista_mostro(_dt: float) -> void:
 ## Kilgore: in piedi sul tetto dell'auto, o a piedi. E' la figura di sempre: la si sposta e basta
 func _vista_eroe(su: float) -> void:
 	var p: Player = play.main.player
+	var sale := _fra(BALZO)
 	var y := 0.0 if piedi else float(MEZZI[me.kind]["tetto"])
 	var q := Vector3(me.x, y - 1.2 * (1.0 - su), me.z)
 	if salto > 0.0:
@@ -1237,6 +1289,11 @@ func _vista_eroe(su: float) -> void:
 		q = salto_da.lerp(q, k) + Vector3(0, sin(k * PI) * 3.0, 0)
 	if not piedi and absf(sin(me.a)) > 0.2:
 		guarda = signf(sin(me.a))
+	if sale < 1.0:      # fino al balzo resta sulla Via, dove si e' fermato
+		var sotto := -2.5 * (1.0 - _fra(Vector2(SALITA.x, SALITA.x + 1.6)))      # dov'e' l'asfalto che sta salendo
+		var da := Vector3(_da_strada.x, maxf(_da_strada.y, sotto), _da_strada.z)
+		q = da.lerp(q, sale) + Vector3(0, sin(sale * PI) * 4.0, 0)
+		guarda = 1.0
 	var m := _mondo(q.x, q.z, q.y)
 	p.position = Vector2(m.x, m.z) * Game.TS
 	_lume.position = m + Vector3(-1.0, 3.2, 2.5)
@@ -1262,27 +1319,37 @@ func _vista_eroe(su: float) -> void:
 		_catena.multimesh.set_instance_transform(i, x)
 
 
-## dall'alto, da sud: come nel mockup. All'arrivo si alza dalla Via
+## dall'alto, da sud: come nel mockup. All'arrivo parte dalla visuale di lato (quella che side_road ha appena messo
+## su "cam") e sale fin li' senza stacchi
 func camera(cam: Camera3D) -> void:
-	var k := 1.0 if fase != "arriva" else smoothstep(0.0, 1.0, clampf((t - 2.9) / (ARRIVO - 2.9), 0.0, 1.0))
-	var pitch := lerpf(0.42, 0.92, k)
-	var dist := lerpf(27.0, 47.0, k)
-	var qui := Vector2(0.0, -8.0).lerp(fuoco, k)
+	var k := _fra(SALITA)
+	var pitch := 0.92
+	var dist := 47.0
+	var qui := fuoco
 	if fase == "fine":
 		var z := smoothstep(0.0, 1.0, clampf(t / 1.4, 0.0, 1.0))
 		dist = lerpf(47.0, 30.0, z)
 		pitch = lerpf(0.92, 0.7, z)
 		qui = fuoco.lerp(Vector2(bx, bz), z)
 	var tr := Vector3(sin(c.clock * 71.0), sin(c.clock * 83.0), 0) * scossa * 0.5
-	var m := _mondo(qui.x, qui.y, lerpf(2.5, 0.5, k)) + tr
+	var m := _mondo(qui.x, qui.y, 0.5) + tr
+	var alta := Transform3D(Basis.IDENTITY, m + Vector3(0, sin(pitch), cos(pitch)) * dist).looking_at(m, Vector3.UP)
 	cam.projection = Camera3D.PROJECTION_PERSPECTIVE
 	cam.fov = 38.0
 	cam.near = 0.5
 	cam.far = 200.0
 	cam.h_offset = 0.0
 	cam.v_offset = 0.0
-	cam.position = m + Vector3(0, sin(pitch), cos(pitch)) * dist
-	cam.look_at(m, Vector3.UP)
+	if k < 1.0:
+		# lo sguardo va da Kilgore al centro della visuale alta: cosi' lui non esce mai di quadro mentre si sale
+		var di_lato := cam.global_transform
+		var lui := centro + _da_strada + Vector3(0, 1.5, 0)
+		var dove := di_lato.origin.lerp(alta.origin, k) + Vector3(0, sin(k * PI) * 5.0, 0)
+		var mira := Transform3D(Basis.IDENTITY, dove).looking_at(lui.lerp(m, k), Vector3.UP)
+		var preso := Transform3D(di_lato.basis.slerp(mira.basis, smoothstep(0.0, 0.35, k)), dove)
+		cam.global_transform = preso
+	else:
+		cam.global_transform = alta
 	RenderingServer.global_shader_parameter_set("w3d_side_cut", Vector4.ZERO)
 
 

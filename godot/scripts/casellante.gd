@@ -302,7 +302,7 @@ func avanti() -> float:
 
 
 func barra() -> Dictionary:
-	if stato != "lotta":
+	if stato != "lotta" or (derby != null and derby.fase == "arriva"):
 		return {}
 	return {"nome": "IL CASELLANTE", "hp": 1.0, "max": 1.0}
 
@@ -336,22 +336,16 @@ func _comincia() -> void:
 	play._clear_enemies()
 	play._place_hero()
 	velo.visible = true
-	if visto:
-		_lotta_inizia()
-		return
-	_scegli_scena("trasforma")
-	stato = "cine"
-	t = 0.0
+	_scegli_scena("trasforma")      # la trasformazione avviene dentro il derby, mentre la visuale sale (casellante_derby.gd)
+	_lotta_inizia()
+	visto = true
 
 
 func _cine() -> void:
 	var lung := regia.length
 	var q := floorf(minf(t, lung) * 12.0) / 12.0
 	_posa(scena, q)
-	if scena == "morte":
-		_moderno(clampf(1.0 - (q - SPARISCE.x) / (SPARISCE.y - SPARISCE.x), 0.0, 1.0))
-	else:
-		_moderno(clampf((q - COMPARE.x) / (COMPARE.y - COMPARE.x), 0.0, 1.0))
+	_moderno(0.0)      # niente tratto di autostrada sulla Via: il presente lo porta il piazzale
 	while segnale < segnali.size() and float(segnali[segnale][0]) <= t:      # suoni e contraccolpi: i marcatori della timeline
 		var parti: PackedStringArray = str(segnali[segnale][1]).split(" ")
 		if parti[0] == "suono" and parti.size() > 1:
@@ -408,6 +402,9 @@ func _lotta_inizia() -> void:
 		m.set_shader_parameter("bordo_luce", Vector3(0.85, 0.88, 0.95))
 	derby = CasellanteDerby.new()
 	derby.setup(self, visto and play.falls > 0, tolti)
+	if derby.fase == "arriva" and derby.t < CasellanteDerby.ARRIVO:
+		bn.set_shader_parameter("bn", 0.0)      # si parte a colori, dalla Via
+		bn.set_shader_parameter("contrasto", 1.3)
 
 
 ## il casello e' smontato: il Carro e' perso, lui torna sulla Via a morire
@@ -502,15 +499,13 @@ static func scatti(m) -> void:
 		if c.stato != "uomo":
 			break
 		SideTest.steps(p, 1, {"dir": 1.0})
-	SideTest.check(c.stato == "cine", "avvicinandosi parte la trasformazione")
+	SideTest.check(c.stato == "lotta" and c.derby != null and c.derby.fase == "arriva", "avvicinandosi parte la scena, gia' nel derby")
 	if arg.has("--cine"):
 		await _foglio_cine(m, p, c)
 		SideTest._end(m)
 		return
-	c.t = c.regia.length + 0.7
-	c.segnale = c.segnali.size()
-	SideTest.steps(p, 5)
-	SideTest.check(c.stato == "lotta" and c.derby != null, "dopo la trasformazione comincia il derby")
+	SideTest.steps(p, int(CasellanteDerby.ARRIVO * 60.0) + 5)
+	SideTest.check(c.stato == "lotta" and c.derby != null and c.derby.fase == "lotta", "dopo la trasformazione si combatte")
 	SideTest.steps(p, 300)
 	var d := c.derby
 	SideTest.check(d.fase == "lotta" and not d.piedi, "si guida")
@@ -600,13 +595,13 @@ static func _foto(m, p: SidePlay, c: Casellante) -> void:
 	c.visto = false
 	p.x = c.at - 5.0
 	c._comincia()
-	c.t = c.regia.length + 0.7
-	c.segnale = c.segnali.size()
 	SideTest.steps(p, 2)
 	var d := c.derby
-	for q: float in ([3.6] if OS.get_cmdline_user_args().has("--breve") else [0.8, 1.9, 2.8, 3.6]):
+	for q: float in ([3.6] if OS.get_cmdline_user_args().has("--breve") else [0.5, 2.2, 3.0, 3.6, 4.6, 6.3]):
 		SideTest.steps(p, int((q - d.t) * 60.0))
 		await _scatto(m, "1_arrivo_%.1f" % q)
+	if OS.get_cmdline_user_args().has("--arrivo"):      # solo la scena d'arrivo
+		return
 	SideTest.steps(p, 60)
 	var fatti := {}
 	for i in 60 * 100:
