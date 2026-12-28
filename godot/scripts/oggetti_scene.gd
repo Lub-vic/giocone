@@ -155,7 +155,10 @@ static func prepara(forza := false) -> void:
 	WorkerThreadPool.wait_for_group_task_completion(gruppo)
 	for d: Dictionary in fatti:
 		_nuovi[d["path"]] = d
-	for path: String in varianti("cattedrale") + [W3DLandmarks.CAMPANILE_NUOVO]:      # la cattedrale rifatta e il piede del campanile (CattedraleNuova)
+	var rifatti: Array = varianti("cattedrale") + [W3DLandmarks.CAMPANILE_NUOVO]
+	for tipo: String in RovineGotiche.ROVINE:
+		rifatti += varianti(tipo)
+	for path: String in rifatti:      # la cattedrale rifatta, il piede del campanile (CattedraleNuova) e le grandi rovine (RovineGotiche)
 		var nuovo := path.replace("scenes/oggetti/", "scenes/oggetti_nuovi/")
 		if ResourceLoader.exists(nuovo):
 			var root := (ResourceLoader.load(nuovo) as PackedScene).instantiate()

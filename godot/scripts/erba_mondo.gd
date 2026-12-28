@@ -64,6 +64,17 @@ func _occupato(gm: Node, p: Vector2) -> void:
 		for x in OCC.x:
 			if navata.has_point(da + Vector2i(x, y)) or (bl.has(da + Vector2i(x, y)) and not rito.has_point(da + Vector2i(x, y))):
 				b[y * OCC.x + x] = 255
+	if str(gm.area) == "world" and RovineVere.nuova:      # il castello in rovina ha il suo lastricato
+		for big: Dictionary in gm.world_plan.get("large", []):
+			var ce := Vector2(big["pos"] as Vector2i)
+			if str(big["kind"]) != "castle_ruin" or not Rect2(Vector2(da), Vector2(OCC)).grow(40.0).has_point(ce):
+				continue
+			var gi := Basis(Vector3.UP, -float(big.get("yaw", 0.0)))
+			for y in OCC.y:
+				for x in OCC.x:
+					var q := gi * Vector3(da.x + x - ce.x, 0.0, da.y + y - ce.y)
+					if absf(q.x) < 29.0 and absf(q.z) < 23.0:
+						b[y * OCC.x + x] = 255
 	var im := Image.create_from_data(OCC.x, OCC.y, false, Image.FORMAT_R8, b)
 	if _tex == null:
 		_tex = ImageTexture.create_from_image(im)

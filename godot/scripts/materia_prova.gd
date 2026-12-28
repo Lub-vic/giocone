@@ -677,6 +677,12 @@ static func _luogo(m, sk: W3DSkin, tr: SceneTree, dove: String, quali: String) -
 				c = m.ENTR["d7"] + Vector2i(0, 3)
 			elif q == "torre":
 				c = m.torre_rect().position + Vector2i(4, 12)
+			for big: Dictionary in m.world_plan.get("large", []):      # castle_ruin_dx_dz: una grande rovina, spostati di tanto
+				if q.begins_with(str(big["kind"])):
+					var sp := q.trim_prefix(str(big["kind"]) + "_").split("_")
+					var gi := CastelloIngresso._gira(big, Vector2(float(sp[0]), float(sp[1])))
+					c = big["pos"] as Vector2i + Vector2i(gi.round())
+					break
 			await _pronti(m, sk, tr, c)
 			for i in 60:
 				for e in m.enemies.duplicate():

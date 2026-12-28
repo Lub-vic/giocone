@@ -1,0 +1,699 @@
+class_name RovineGotiche
+extends CattedraleNuova
+## Le grandi rovine della grafica nuova, stessa mano della cattedrale. Ingombri, varchi e bracieri sono quelli della scena di
+## sempre (le collisioni restano le sue). Le salva tetti_fuori_costruisci.gd in scenes/oggetti_nuovi/<tipo>/, coi pezzi come nodi.
+## Muri grandi: il paramento e' fatto di facce sole sopra la malta scura, i conci interi stanno dove il muro finisce o sporge.
+
+const ROVINE := ["castello_in_rovina"]
+const ARDESIA := Color(0.098, 0.092, 0.108)
+const RIGA := 0.74
+const CHIARO := {"Muri": 1.62, "Sculture": 1.55, "Tetti": 1.35, "Legno": 1.35, "Ferro": 1.2}      # la pietra delle rovine sta all'aperto: piu' chiara di quella della cattedrale
+
+var no := FastNoiseLite.new()
+
+
+static func rovina(tipo: String, seme: int) -> Dictionary:
+	var g := RovineGotiche.new()
+	g.r.seed = seme
+	g.no.seed = seme % 1000
+	g.no.frequency = 0.16
+	for f: RefCounted in [g.ferro, g.pietra, g.legno, g.cera, g.stoffa, g.muri, g.tetto, g.vetri]:
+		(f.rn as RandomNumberGenerator).seed = g.r.randi()
+	g.call("_" + tipo)
+	var out := {}
+	for q: Array in [["Muri", g.muri, 15.0], ["Tetti", g.tetto, 8.0], ["Finestre", g.vetri, 7.0], ["Ferro", g.ferro, 8.0], ["Sculture", g.pietra, 15.0], ["Legno", g.legno, 9.0], ["Cera", g.cera, 7.0], ["Stoffa", g.stoffa, 7.0]]:
+		if (q[1].v as PackedVector3Array).size() > 0:
+			var k: float = CHIARO.get(q[0], 1.0)
+			for i in (q[1].c as PackedColorArray).size():
+				var c: Color = q[1].c[i]
+				q[1].c[i] = Color(c.r * k, c.g * k, c.b * k, c.a)
+			out[q[0]] = [q[1], q[2]]
+	return out
+
+
+# ------------------------------------------------------------------ il mestiere delle rovine
+func _umido(v: float) -> Color:
+	var c := _v(CONCIO, 0.11) * lerpf(0.76, 1.0, smoothstep(0.0, 2.4, v))
+	c.a = 1.0
+	return c
+
+
+## muro lungo da u0 a u1. cima(u): dove finisce; vano(v): [a, b] aperto, o []
+func parato(t: Transform3D, u0: float, u1: float, spesso: float, cima: Callable, vano := Callable(), dietro := true) -> void:
+	var top := 0.0
+	for i in 25:
+		top = maxf(top, cima.call(lerpf(u0, u1, i / 24.0)))
+	var v := 0.0
+	var riga := 0
+	muri.t = t
+	while v < top - 0.15:
+		var h := RIGA * r.randf_range(0.9, 1.1)
+		var tratti: Array = [[u0, u1]]
+		var bu: Array = vano.call(v + h * 0.5) if vano.is_valid() else []
+		if not bu.is_empty():
+			tratti = [[u0, bu[0]], [bu[1], u1]]
+		for tr: Array in tratti:
+			var lung: float = tr[1] - tr[0]
+			if lung < 0.15:
+				continue
+			var n := maxi(1, roundi(lung / 1.42))
+			var tagli: Array = [tr[0]]
+			for i in range(1, n):
+				tagli.append(tr[0] + lung * (i + (0.25 if riga % 2 == 0 else -0.22) + r.randf_range(-0.12, 0.12)) / n)
+			tagli.append(tr[1])
+			for i in n:
+				var a: float = tagli[i]
+				var b: float = tagli[i + 1]
+				var ci: float = cima.call((a + b) * 0.5)
+				if v + h * 0.55 > ci:
+					continue
+				var c := _umido(v)
+				if v + h * 2.3 > ci or (not bu.is_empty() and (i == 0 or i == n - 1)):      # qui il muro finisce: conci interi
+					var s := spesso * 0.5 + r.randf_range(-0.05, 0.05)
+					muri.prisma(PackedVector2Array([_p(a + 0.02, v), _p(b - 0.02, v), _p(b - 0.02, v + h - 0.02), _p(a + 0.02, v + h - 0.02)]), -s if dietro else 0.0, s, 0.0, c)
+					continue
+				for e: float in ([-1.0, 1.0] if dietro else [1.0]):
+					if e > 0.0 and r.randf() < 0.10:      # ogni tanto uno sporge
+						muri.prisma(PackedVector2Array([_p(a + 0.03, v + 0.03), _p(b - 0.03, v + 0.03), _p(b - 0.03, v + h - 0.03), _p(a + 0.03, v + h - 0.03)]), 0.0, spesso * 0.5 + 0.10, 0.0, c)
+					else:
+						_quadro(a + 0.03, b - 0.03, v + 0.03, v + h - 0.03, e * spesso * 0.5, c)
+					_quadro(a, b, v, v + h, e * (spesso * 0.5 - 0.05), SCURO)
+		v += h
+		riga += 1
+	muri.t = Transform3D.IDENTITY
+
+
+func _quadro(a: float, b: float, v0: float, v1: float, y: float, c: Color) -> void:
+	muri.faccia(PackedVector3Array([Vector3(a, y, -v0), Vector3(b, y, -v0), Vector3(b, y, -v1), Vector3(a, y, -v1)]), Vector3((a + b) * 0.5, 0, -(v0 + v1) * 0.5), Vector3.RIGHT, c)
+
+
+## merlo gotico: un concio alto col cappello a punta
+func merlo(p: Vector3, giro: float, largo: float, alto: float, sp: float) -> void:
+	pietra.t = Transform3D(Basis(Vector3.UP, giro + r.randf_range(-0.03, 0.03)), p)
+	var b := PackedVector2Array([Vector2(-largo, -sp) * 0.5, Vector2(largo, -sp) * 0.5, Vector2(largo, sp) * 0.5, Vector2(-largo, sp) * 0.5])
+	var c := _v(CONCIO, 0.12)
+	pietra.prisma(b, 0.0, alto, 0.0, c)
+	var g := PackedVector2Array()
+	for q in b:
+		g.append(q * 1.16)
+	pietra.prisma(g, alto, alto + 0.13, 0.0, c * 1.15)
+	for e: float in [-1.0, 1.0]:      # due falde
+		pietra.faccia(PackedVector3Array([Vector3(-largo * 0.58, alto + 0.13, e * sp * 0.58), Vector3(largo * 0.58, alto + 0.13, e * sp * 0.58), Vector3(largo * 0.58, alto + 0.46, 0), Vector3(-largo * 0.58, alto + 0.46, 0)]), Vector3(0, alto, 0), Vector3.RIGHT, c * 1.12)
+		pietra.faccia(PackedVector3Array([Vector3(e * largo * 0.58, alto + 0.13, -sp * 0.58), Vector3(e * largo * 0.58, alto + 0.13, sp * 0.58), Vector3(e * largo * 0.58, alto + 0.46, 0)]), Vector3(0, alto, 0), Vector3.UP, c * 1.05)
+	pietra.t = Transform3D.IDENTITY
+
+
+## un tratto di cinta fra a e b: cammino di ronda, mensole, merli, contrafforti. frana: [all'inizio, alla fine]
+func cinta(a: Vector2, b: Vector2, fuori: Vector2, alta: float, spesso: float, frana: Array, ricca := true) -> void:
+	var fu := Vector3(fuori.x, 0, fuori.y)
+	var t := parete(Vector3(a.x, 0, a.y), fu)
+	var lu := a.distance_to(b)
+	var se := signf(t.basis.x.dot(Vector3(b.x - a.x, 0, b.y - a.y)))
+	var sale := a.x * 1.7 + a.y * 3.1
+	var cima := func(u: float) -> float:
+		var d := absf(u)
+		var x := alta - maxf(0.0, no.get_noise_2d(d * 1.1, sale) - 0.16) * 13.0
+		if frana[0]:
+			x = minf(x, 1.1 + d * 1.25 + no.get_noise_1d(d * 9.0) * 1.2)
+		if frana[1]:
+			x = minf(x, 1.1 + (lu - d) * 1.25 + no.get_noise_1d(d * 9.0 + 70.0) * 1.2)
+		return maxf(x, 0.8)
+	parato(t, minf(0.0, se * lu), maxf(0.0, se * lu), spesso, cima)
+	var passo := 1.62
+	var n := int(lu / passo)
+	for i in n:
+		var d := (i + 0.5) * lu / n
+		var intero: bool = cima.call(se * d) > alta - 0.05 and cima.call(se * (d - 0.8)) > alta - 0.4 and cima.call(se * (d + 0.8)) > alta - 0.4
+		if not intero:
+			continue
+		var p := t * Vector3(se * d, 0, 0)
+		var giro := atan2(fu.x, fu.z)
+		pietra.t = Transform3D(Basis(Vector3.UP, giro), p + Vector3(0, alta + 0.02, 0) + fu * 0.10)
+		pietra.cassa(Vector3(lu / n - 0.03, 0.18, spesso + 0.55), _v(CONCIO * 0.94, 0.10), 0.03)
+		pietra.t = Transform3D.IDENTITY
+		merlo(p + fu * (spesso * 0.5 + 0.10) + Vector3(0, alta + 0.1, 0), giro, 0.98, 1.05, 0.46)
+		if ricca:
+			pietra.t = Transform3D(Basis(Vector3.UP, giro), p + fu * (spesso * 0.5 + 0.12) + Vector3(0, alta - 0.34, 0))
+			pietra.cassa(Vector3(0.34, 0.56, 0.34), CONCIO * 0.86)
+			pietra.t = Transform3D.IDENTITY
+	if ricca:
+		var m := maxi(1, roundi(lu / 6.2))
+		for i in m:
+			var d := (i + 0.5) * lu / m
+			var ci: float = minf(cima.call(se * d), alta - 1.0)
+			if ci < 3.0:
+				continue
+			for lato: float in [1.0, -1.0]:
+				var p := t * Vector3(se * d, 0, 0) + fu * lato * (spesso * 0.5 + 0.14)
+				for q in 3:
+					muri.t = Transform3D(Basis(Vector3.UP, atan2(fu.x, fu.z)), p + Vector3(0, ci * (q + 0.5) / 3.2, 0) - fu * lato * q * 0.09)
+					muri.cassa(Vector3(1.15 - q * 0.16, ci / 3.2, 0.62), _umido(q * 1.4), 0.10)
+				muri.t = Transform3D.IDENTITY
+				if ci > alta - 1.2 and i % 2 == 0 and lato > 0.0:
+					doccione(p + fu * 0.25 + Vector3(0, ci - 0.1, 0), atan2(fu.x, fu.z), 1.7)
+		for i in m:
+			var u := se * (i + 0.02) * lu / m
+			if i > 0 and cima.call(u) > 5.4:      # feritoie a croce
+				vetri.t = t
+				vetri.prisma(PackedVector2Array([_p(u - 0.09, 2.6), _p(u + 0.09, 2.6), _p(u + 0.09, 4.5), _p(u - 0.09, 4.5)]), -spesso * 0.5 - 0.03, spesso * 0.5 + 0.03, 0.0, SCURO * 0.4)
+				vetri.prisma(PackedVector2Array([_p(u - 0.34, 3.65), _p(u + 0.34, 3.65), _p(u + 0.34, 3.85), _p(u - 0.34, 3.85)]), -spesso * 0.5 - 0.03, spesso * 0.5 + 0.03, 0.0, SCURO * 0.4)
+				vetri.t = Transform3D.IDENTITY
+
+
+## torre tonda. cima(angolo) = altezza. dentro: a che quota sta il solaio che si vede da sopra
+func tonda(ce: Vector3, ra: float, cima: Callable, dentro: float) -> void:
+	var n := roundi(TAU * ra / 1.28)
+	var top := 0.0
+	for i in n:
+		top = maxf(top, cima.call(TAU * i / n))
+	var v := 0.0
+	var riga := 0
+	while v < top - 0.15:
+		var h := RIGA * r.randf_range(0.92, 1.08)
+		var rr := ra - 0.30 * smoothstep(0.0, 2.6, v)
+		for i in n:
+			var a0 := TAU * (i + (0.5 if riga % 2 == 0 else 0.0)) / n
+			var a1 := a0 + TAU / n
+			var ci: float = cima.call(fposmod((a0 + a1) * 0.5, TAU))
+			if v + h * 0.55 > ci:
+				continue
+			var d0 := Vector3(cos(a0), 0, sin(a0))
+			var d1 := Vector3(cos(a1), 0, sin(a1))
+			var c := _umido(v)
+			if v + h * 2.3 > ci or r.randf() < 0.06:
+				var q0 := ce + d0 * rr
+				var q1 := ce + d1 * rr
+				var q2 := ce + d1 * (rr - 0.85)
+				var q3 := ce + d0 * (rr - 0.85)
+				muri.prisma(PackedVector2Array([Vector2(q0.x, q0.z), Vector2(q1.x, q1.z), Vector2(q2.x, q2.z), Vector2(q3.x, q3.z)]), ce.y + v, ce.y + v + h - 0.02, 0.0, c)
+				continue
+			var s := 0.03 / rr
+			var e0 := Vector3(cos(a0 + s), 0, sin(a0 + s)) * rr + ce
+			var e1 := Vector3(cos(a1 - s), 0, sin(a1 - s)) * rr + ce
+			var y := Vector3.UP
+			muri.faccia(PackedVector3Array([e0 + y * (v + 0.03), e1 + y * (v + 0.03), e1 + y * (v + h - 0.03), e0 + y * (v + h - 0.03)]), ce + y * v, Vector3.UP, c)
+			muri.faccia(PackedVector3Array([ce + d0 * (rr - 0.07) + y * v, ce + d1 * (rr - 0.07) + y * v, ce + d1 * (rr - 0.07) + y * (v + h), ce + d0 * (rr - 0.07) + y * (v + h)]), ce + y * v, Vector3.UP, SCURO)
+			if v > dentro - 0.7:      # il rovescio, dove da sopra si guarda dentro
+				var me := ce + (d0 + d1) * 0.5 * (rr + 2.0) + y * v
+				muri.faccia(PackedVector3Array([ce + d0 * (rr - 0.8) + y * v, ce + d1 * (rr - 0.8) + y * v, ce + d1 * (rr - 0.8) + y * (v + h), ce + d0 * (rr - 0.8) + y * (v + h)]), me, Vector3.UP, c * 0.7)
+		v += h
+		riga += 1
+	_solaio(ce + Vector3(0, dentro, 0), ra - 0.9, ra - 0.9, true)
+
+
+## il solaio di una torre scoperchiata: assi, qualcuna caduta nel buio
+func _solaio(ce: Vector3, rx: float, rz: float, tondo: bool) -> void:
+	var g := PackedVector3Array()
+	for i in 14:
+		var d := Vector3(cos(TAU * i / 14.0), 0, sin(TAU * i / 14.0))
+		if not tondo:
+			d /= maxf(absf(d.x), absf(d.z))
+		g.append(ce + Vector3(d.x * rx, -0.5, d.z * rz) * Vector3(1.05, 1, 1.05))
+	muri.faccia(g, ce - Vector3(0, 2, 0), Vector3.RIGHT, SCURO * 0.45)
+	var n := maxi(3, int(rx * 2.0 / 0.52))
+	for i in n:
+		var x := lerpf(-rx, rx, (i + 0.5) / n)
+		var l := sqrt(maxf(0.05, 1.0 - pow(x / rx, 2.0))) * rz if tondo else rz
+		if r.randf() < 0.22:
+			continue
+		var a := -l
+		var b := l
+		if r.randf() < 0.4:
+			b = l * r.randf_range(-0.3, 0.6)
+		legno.t = Transform3D(Basis(Vector3.UP, r.randf_range(-0.03, 0.03)), ce + Vector3(x, r.randf_range(-0.06, 0.02), (a + b) * 0.5))
+		legno.cassa(Vector3(rx * 2.0 / n - 0.05, 0.10, b - a), _v(LEGNO * 0.95, 0.22), 0.0, 0.02, Vector3.BACK)
+	legno.t = Transform3D.IDENTITY
+
+
+## la corona di una torre tonda: mensole, parapetto sporgente, merli
+func corona(ce: Vector3, ra: float, merli := true) -> void:
+	var n := roundi(TAU * ra / 1.55)
+	for i in n:
+		var a := TAU * (i + 0.5) / n
+		var d := Vector3(cos(a), 0, sin(a))
+		var giro := atan2(d.x, d.z)
+		pietra.t = Transform3D(Basis(Vector3.UP, giro), ce + d * (ra + 0.05) - Vector3(0, 0.36, 0))
+		pietra.cassa(Vector3(0.36, 0.60, 0.46), CONCIO * 0.86)
+		pietra.t = Transform3D(Basis(Vector3.UP, giro), ce + d * (ra - 0.05) + Vector3(0, 0.12, 0))
+		pietra.cassa(Vector3(TAU * (ra + 0.35) / n - 0.02, 0.36, 0.80), _v(CONCIO * 1.04, 0.08), 0.05)
+		pietra.t = Transform3D.IDENTITY
+		if merli and r.randf() > 0.10:
+			merlo(ce + d * (ra + 0.05) + Vector3(0, 0.28, 0), giro, 0.88, 0.95, 0.46)
+
+
+## tetto a cono di lastre, coi buchi: buco = angolo dove e' sfondato, o -1
+func cono(p: Vector3, ra: float, alta: float, buco := -1.0) -> void:
+	var giri := 12
+	for g in giri:
+		var f0 := float(g) / giri
+		var f1 := float(g + 1) / giri
+		var r0 := ra * (1.0 - f0) * (1.0 + 0.10 * (1.0 - f0))      # la falda si apre verso la gronda
+		var r1 := ra * (1.0 - f1) * (1.0 + 0.10 * (1.0 - f1))
+		var n := maxi(6, roundi(TAU * r0 / 0.74))
+		for i in n:
+			var a0 := TAU * (i + (g % 2) * 0.5) / n
+			var a1 := a0 + TAU / n * 0.97
+			if buco >= 0.0 and absf(angle_difference((a0 + a1) * 0.5, buco)) < 0.62 + r.randf_range(-0.2, 0.2) and f0 > 0.10 and f0 < 0.62:
+				continue
+			var sc := r.randf_range(0.02, 0.10)
+			var d0 := Vector3(cos(a0), 0, sin(a0))
+			var d1 := Vector3(cos(a1), 0, sin(a1))
+			tetto.faccia(PackedVector3Array([p + d0 * (r0 + sc) + Vector3(0, alta * f0 - 0.07, 0), p + d1 * (r0 + sc) + Vector3(0, alta * f0 - 0.07, 0), p + d1 * r1 + Vector3(0, alta * f1 + 0.05, 0), p + d0 * r1 + Vector3(0, alta * f1 + 0.05, 0)]), p + Vector3(0, alta * f0 - 0.3, 0), Vector3.UP, _v(ARDESIA, 0.20))
+	if buco >= 0.0:
+		for i in 7:
+			var a := buco + (i - 3) * 0.24
+			legno.palo(p + Vector3(cos(a), 0, sin(a)) * ra * 0.94 + Vector3(0, 0.15, 0), p + Vector3(cos(a) * ra * 0.30, alta * 0.66, sin(a) * ra * 0.30), 0.075, 0.06, 4, LEGNO * 0.85)
+		tetto.palo(p + Vector3(0, 0.05, 0), p + Vector3(0, alta * 0.6, 0), ra * 0.80, ra * 0.10, 10, SCURO * 0.5)
+	guglia(p + Vector3(0, alta - 0.12, 0), 2.0)
+
+
+## torre quadra dal muro spesso; rotta: cade in diagonale verso "verso"
+func quadra(ce: Vector3, lx: float, lz: float, alta: float, verso := Vector2.ZERO, frana := 0.0) -> void:
+	var minimo := alta
+	for q: Array in [[Vector3.BACK, lx, lz], [Vector3.FORWARD, lx, lz], [Vector3.RIGHT, lz, lx], [Vector3.LEFT, lz, lx]]:
+		var fu: Vector3 = q[0]
+		var t := parete(ce + fu * (float(q[2]) * 0.5 - 0.45), fu)
+		var cima := func(u: float) -> float:
+			if frana <= 0.0:
+				return alta
+			var w := t * Vector3(u, 0, 0) - ce
+			var x := Vector2(w.x / lx, w.z / lz).dot(verso) + 0.12
+			return alta - maxf(0.0, x) * frana + no.get_noise_2d(w.x * 6.0 + ce.x, w.z * 6.0) * 1.6
+		parato(t, -float(q[1]) * 0.5 + (0.0 if absf(fu.z) > 0.5 else 0.9), float(q[1]) * 0.5 - (0.0 if absf(fu.z) > 0.5 else 0.9), 0.9, cima)
+		for i in 5:
+			minimo = minf(minimo, cima.call((i / 4.0 - 0.5) * float(q[1]) * 0.9))
+	_solaio(ce + Vector3(0, clampf(minimo - 0.9, 0.6, alta - 0.9), 0), lx * 0.5 - 0.9, lz * 0.5 - 0.9, false)
+	if frana <= 0.0:
+		for q: Array in [[Vector3.BACK, lx, lz], [Vector3.FORWARD, lx, lz], [Vector3.RIGHT, lz, lx], [Vector3.LEFT, lz, lx]]:
+			var fu: Vector3 = q[0]
+			var la := Vector3.UP.cross(fu)
+			var n := maxi(2, roundi(float(q[1]) / 1.55))
+			var giro := atan2(fu.x, fu.z)
+			for i in n:
+				var p := ce + la * (((i + 0.5) / n - 0.5) * float(q[1])) + fu * float(q[2]) * 0.5
+				pietra.t = Transform3D(Basis(Vector3.UP, giro), p + Vector3(0, alta - 0.38, 0) + fu * 0.05)
+				pietra.cassa(Vector3(0.34, 0.58, 0.42), CONCIO * 0.86)
+				pietra.t = Transform3D(Basis(Vector3.UP, giro), p + Vector3(0, alta + 0.10, 0) - fu * 0.05)
+				pietra.cassa(Vector3(float(q[1]) / n, 0.34, 0.80), _v(CONCIO * 1.04, 0.08), 0.04)
+				pietra.t = Transform3D.IDENTITY
+				merlo(p + Vector3(0, alta + 0.26, 0), giro, 0.88, 0.95, 0.46)
+	else:
+		macerie(ce + Vector3(verso.x * lx * 0.75, 0, verso.y * lz * 0.75), 2.4, 16)
+
+
+func macerie(ce: Vector3, largo: float, n: int) -> void:
+	for i in n:
+		var a := r.randf() * TAU
+		var d := sqrt(r.randf()) * largo
+		var s := r.randf_range(0.20, 0.52) * (1.15 - 0.5 * d / largo)
+		var p := ce + Vector3(cos(a) * d, s * 0.35, sin(a) * d)
+		if i % 3 == 0:
+			muri.t = Transform3D(Basis.from_euler(Vector3(r.randf_range(-0.4, 0.4), r.randf() * TAU, r.randf_range(-0.4, 0.4))), p)
+			muri.cassa(Vector3(s * 2.0, s * 1.05, s * 1.2), _v(CONCIO * 0.95, 0.16), 0.04)
+			muri.t = Transform3D.IDENTITY
+		else:
+			pietra.roccia(p, Vector3(s, s * 0.7, s * 0.9), _v(CONCIO * 0.9, 0.16))
+
+
+## colonna a fascio; intera porta il capitello
+func colonna(p: Vector3, alta: float, ra: float, intera: bool) -> void:
+	pietra.palo(p, p + Vector3(0, 0.42, 0), ra * 1.55, ra * 1.3, 8, CONCIO * 0.85)
+	pietra.palo(p + Vector3(0, 0.40, 0), p + Vector3(0, alta, 0), ra * 0.78, ra * 0.74, 8, CONCIO)
+	for i in 4:
+		var d := Vector3(cos(i * PI / 2 + PI / 4), 0, sin(i * PI / 2 + PI / 4)) * ra * 0.78
+		pietra.palo(p + d + Vector3(0, 0.40, 0), p + d + Vector3(0, alta - (0.0 if intera else r.randf_range(0.1, 0.8)), 0), ra * 0.27, ra * 0.27, 5, CONCIO * 1.12)
+	if intera:
+		pietra.palo(p + Vector3(0, alta - 0.05, 0), p + Vector3(0, alta + 0.45, 0), ra * 0.85, ra * 1.5, 8, CONCIO * 1.08)
+
+
+## braciere di ferro: la luce sta gia' nelle lampade della scena di sempre
+func braciere(p: Vector3) -> void:
+	for i in 3:
+		var a := TAU * i / 3.0 + 0.4
+		var d := Vector3(cos(a), 0, sin(a))
+		ferro.palo(p + d * 0.34, p + d * 0.13 + Vector3(0, 0.75, 0), 0.032, 0.032, 4, FERRO)
+	ferro.palo(p + Vector3(0, 0.62, 0), p + Vector3(0, 0.98, 0), 0.14, 0.36, 8, FERRO)
+	for i in 8:
+		var a := TAU * i / 8.0
+		var d := Vector3(cos(a), 0, sin(a)) * 0.35
+		ferro.palo(p + d + Vector3(0, 0.95, 0), p + d * 1.12 + Vector3(0, 1.20, 0), 0.030, 0.005, 3, FERRO)
+	for i in 5:
+		cera.roccia(p + Vector3(r.randf_range(-0.16, 0.16), 1.0, r.randf_range(-0.16, 0.16)), Vector3(0.10, 0.09, 0.10), FUOCO if i % 2 == 0 else Color(0.45, 0.10, 0.04, 0.72))
+
+
+## lastricato a facce sole, che si perde nella terra
+func lastre(da: Vector2, a: Vector2, y: float, passo: float, col: Color, piene: float) -> void:
+	var nz := roundi((a.y - da.y) / passo)
+	for iz in nz:
+		var z0 := lerpf(da.y, a.y, float(iz) / nz)
+		var z1 := lerpf(da.y, a.y, float(iz + 1) / nz)
+		var x := da.x + (0.0 if iz % 2 == 0 else -passo * 0.4)
+		while x < a.x - 0.1:
+			var l := passo * r.randf_range(0.8, 1.4)
+			var x0 := maxf(x, da.x)
+			var x1 := minf(x + l, a.x)
+			x += l
+			if x1 - x0 < 0.2 or no.get_noise_2d((x0 + x1) * 1.4, z0 * 2.8) * 1.6 + r.randf_range(-0.10, 0.10) > piene:
+				continue
+			var h := y + r.randf_range(0.0, 0.035)
+			var g := 0.035
+			muri.faccia(PackedVector3Array([Vector3(x0 + g, h, z0 + g), Vector3(x1 - g, h, z0 + g), Vector3(x1 - g, h, z1 - g), Vector3(x0 + g, h, z1 - g)]), Vector3((x0 + x1) * 0.5, -1.0, z0), Vector3.RIGHT, _v(col, 0.07))
+
+
+func gabbia(p: Vector3, lunga: float) -> void:
+	ferro.palo(p, p - Vector3(0, lunga, 0), 0.030, 0.030, 3, FERRO)
+	var c := p - Vector3(0, lunga, 0)
+	ferro.palo(c - Vector3(0, 0.32, 0), c, 0.42, 0.05, 8, FERRO)
+	for i in 8:
+		var d := Vector3(cos(TAU * i / 8.0), 0, sin(TAU * i / 8.0)) * 0.40
+		ferro.palo(c + d - Vector3(0, 0.3, 0), c + d * 0.9 - Vector3(0, 1.75, 0), 0.028, 0.028, 3, FERRO)
+	ferro.palo(c - Vector3(0, 1.75, 0), c - Vector3(0, 1.85, 0), 0.38, 0.30, 8, FERRO)
+	stoffa.palo(c - Vector3(0, 1.72, 0), c - Vector3(0.06, 0.85, 0.05), 0.24, 0.11, 6, STOFFA)      # chi ci e' rimasto
+
+
+# ------------------------------------------------------------------ il castello: x -30..30, z -24..24, il portone a sud
+func _castello_in_rovina() -> void:
+	const X := 30.0
+	const Z := 24.0
+	const H := 7.4
+	muri.faccia(PackedVector3Array([Vector3(-X, 0.03, -Z), Vector3(X, 0.03, -Z), Vector3(X, 0.03, Z), Vector3(-X, 0.03, Z)]), Vector3(0, -3, 0), Vector3.RIGHT, Color(0.066, 0.063, 0.066))
+	lastre(Vector2(-X + 1, -Z + 1), Vector2(X - 1, Z - 1), 0.05, 1.25, CONCIO * 0.60, 0.13)
+	lastre(Vector2(-3.4, -7.0), Vector2(3.4, Z + 3.0), 0.09, 1.0, CONCIO * 0.80, 0.42)      # la via che porta al mastio
+	# la cinta, con le tre brecce di sempre
+	for q: Array in [[Vector2(-X, -Z), Vector2(-19.3, -Z), Vector2.UP, [false, true]], [Vector2(-12.5, -Z), Vector2(X, -Z), Vector2.UP, [true, false]],
+			[Vector2(X, -Z), Vector2(X, 1.95), Vector2.RIGHT, [false, true]], [Vector2(X, 9.13), Vector2(X, Z), Vector2.RIGHT, [true, false]],
+			[Vector2(X, Z), Vector2(11.0, Z), Vector2.DOWN, [false, false]], [Vector2(-11.0, Z), Vector2(-X, Z), Vector2.DOWN, [false, false]],
+			[Vector2(-X, Z), Vector2(-X, -9.33), Vector2.LEFT, [false, true]], [Vector2(-X, -16.5), Vector2(-X, -Z), Vector2.LEFT, [true, false]]]:
+		cinta(q[0], q[1], q[2], H, 2.0, q[3])
+	macerie(Vector3(-15.9, 0, -Z - 0.4), 2.6, 14)
+	macerie(Vector3(X + 1.4, 0, 5.5), 2.4, 14)
+	macerie(Vector3(-X - 1.4, 0, -12.9), 2.4, 14)
+	# le torri d'angolo: due col tetto, due crollate
+	tonda(Vector3(-X, 0, -Z), 4.5, func(_a: float) -> float: return 11.0, 10.2)
+	corona(Vector3(-X, 11.0, -Z), 4.3, false)
+	cono(Vector3(-X, 11.3, -Z), 4.6, 7.4, 0.9)
+	tonda(Vector3(X, 0, Z), 4.5, func(_a: float) -> float: return 11.6, 10.6)
+	corona(Vector3(X, 11.6, Z), 4.3)
+	for q: Array in [[Vector3(X, 0, -Z), 11.6, -0.6], [Vector3(-X, 0, Z), 9.6, 2.4]]:
+		var alta: float = q[1]
+		var ve: float = q[2]
+		tonda(q[0], 4.5, func(a: float) -> float: return alta - maxf(0.0, cos(a - ve) + 0.25) * alta * 0.50 + no.get_noise_2d(cos(a) * 14.0, sin(a) * 14.0 + ve * 30.0) * 2.4, alta * 0.34)
+		macerie((q[0] as Vector3) + Vector3(cos(ve), 0, sin(ve)) * 4.9, 2.8, 24)
+	quadra(Vector3(-X, 0, 0), 6.8, 6.8, 10.4)
+	quadra(Vector3(X, 0, 0), 6.8, 6.8, 10.2, Vector2(0.4, 1.0), 7.5)
+	# il portone: due torri, l'arco, la saracinesca a meta'
+	quadra(Vector3(-7.4, 0, Z), 7.2, 7.2, 11.9)
+	quadra(Vector3(7.4, 0, Z), 7.2, 7.2, 12.2, Vector2(1.0, -0.5), 5.0)
+	for ex: float in [-1.0, 1.0]:
+		for ez: float in [-1.0, 1.0]:
+			pinnacolo(Vector3(-7.4 + ex * 3.55, 11.9, Z + ez * 3.55), 1.2, 0.34, 2.2)
+	var pf := parete(Vector3(0, 0, Z), Vector3.BACK)
+	const PA := 3.0
+	const PV := 2.9
+	parato(pf, -3.8, 3.8, 2.6, func(u: float) -> float: return 9.2 - maxf(0.0, u - 0.6) * 0.45, func(v: float) -> Array:
+		if v <= PV:
+			return [-PA - 0.3, PA + 0.3]
+		var q := pow(1.3 * PA, 2.0) - pow(v - PV, 2.0)
+		var x := (sqrt(q) - 0.3 * PA) if q > 0.0 else 0.0
+		return [-x - 0.2, x + 0.2] if x > 0.05 else [])
+	portale(parete(Vector3(0, 0, Z + 0.6), Vector3.BACK), PA, PV, 1.3, 0.72, 2)
+	ghiera(pietra, parete(Vector3(0, 0, Z - 0.9), Vector3.FORWARD), 0.0, 0.0, PV, PA, 1.3, 0.34, -0.2, 0.50, CONCIO * 1.1, 5)
+	for i in 9:      # la saracinesca, sollevata, coi denti
+		var x := (i - 4) * 0.62
+		var y0 := 4.35 + r.randf_range(-0.15, 0.10)
+		ferro.palo(Vector3(x, 7.2 - absf(x) * 0.7, Z), Vector3(x, y0, Z), 0.075, 0.075, 4, FERRO)
+		ferro.palo(Vector3(x, y0, Z), Vector3(x, y0 - 0.38, Z), 0.10, 0.008, 4, FERRO)
+	for y: float in [4.75, 5.5, 6.2]:
+		var l := 2.6 - (y - 4.75) * 0.75
+		ferro.palo(Vector3(-l, y, Z), Vector3(l, y, Z), 0.065, 0.065, 4, FERRO)
+	for i in 4:
+		merlo(Vector3(-2.7 + i * 1.5, 9.1, Z + 1.05), 0.0, 0.95, 0.95, 0.46)
+	guglia(Vector3(-1.95, 10.3, Z + 1.05), 1.6)
+	for e: float in [-1.0, 1.0]:
+		santo(Vector3(e * 4.55, 0.0, Z + 3.85), 0.0, 2.1)
+		doccione(Vector3(e * 7.4 - 2.6, 8.6, Z + 3.6), -0.35, 2.0)
+		doccione(Vector3(e * 7.4 + 2.6, 8.6, Z + 3.6), 0.35, 2.0)
+		finestra(parete(Vector3(0, 0, Z + 3.62), Vector3.BACK), e * 7.4, 5.0, 0.55, 3.0, false)
+		braciere(Vector3(e * 3.0, 0, Z + 5.5))
+		# il barbacane davanti
+		var x := e * 3.6
+		parato(parete(Vector3(x, 0, Z + 3.7), Vector3.RIGHT * e), -8.3 if e > 0.0 else 0.0, 0.0 if e > 0.0 else 8.3, 1.4, func(u: float) -> float: return 4.6 - maxf(0.0, absf(u) - 3.0) * 0.55 + no.get_noise_2d(u * 5.0, e * 40.0) * 1.8)
+		pinnacolo(Vector3(x, 0.0, Z + 12.0), 3.4, 0.42, 2.4)
+		candele(Vector3(e * 2.55, 0.0, Z + 4.4), 7, 0.28)
+	_stendardo(Vector3(-7.4, 4.7, Z + 3.80), 1.5, 3.4)
+	gabbia(Vector3(-2.2, 9.0, Z + 1.75), 3.2)
+	ferro.palo(Vector3(-2.2, 9.1, Z + 0.8), Vector3(-2.2, 9.1, Z + 2.0), 0.07, 0.05, 4, FERRO)
+	corvo(Vector3(8.6, 8.4, Z + 3.1), 0.5)
+	for i in 9:      # il ponte levatoio
+		if i in [3, 7]:
+			continue
+		legno.t = Transform3D(Basis(Vector3.UP, r.randf_range(-0.03, 0.03)), Vector3(r.randf_range(-0.15, 0.15), 0.14, Z + 3.1 + i * 0.86))
+		legno.cassa(Vector3(5.0 + r.randf_range(-0.4, 0.2), 0.16, 0.76), _v(LEGNO, 0.2), 0.03, 0.03)
+	legno.t = Transform3D.IDENTITY
+	# il muro interno e le sue torrette
+	cinta(Vector2(-27.1, -6), Vector2(-7.7, -6), Vector2.DOWN, H, 1.8, [false, false])
+	cinta(Vector2(7.7, -6), Vector2(16.3, -6), Vector2.DOWN, H, 1.8, [false, true])
+	cinta(Vector2(19.7, -6), Vector2(27.1, -6), Vector2.DOWN, H, 1.8, [true, false])
+	quadra(Vector3(-5.5, 0, -6), 4.4, 4.4, 10.6)
+	quadra(Vector3(5.5, 0, -6), 4.4, 4.4, 10.8, Vector2(1.0, -1.0), 7.0)
+	for e: float in [-1.0, 1.0]:
+		var fr := parete(Vector3(0, 0, -3.78), Vector3.BACK)
+		ghiera(pietra, fr, e * 5.5, 0.0, 3.2, 0.95, 1.7, 0.22, -0.05, 0.30, CONCIO * 1.12, 4)
+		vetri.t = fr
+		vetri.prisma(PackedVector2Array([_p(e * 5.5 - 0.95, 0), _p(e * 5.5 + 0.95, 0), _p(e * 5.5 + 0.95, 3.2), _p(e * 5.5, 4.7), _p(e * 5.5 - 0.95, 3.2)]), 0.0, 0.03, 0.0, SCURO)
+		vetri.t = Transform3D.IDENTITY
+		santo(Vector3(e * 5.5, 0.0, -3.62), 0.0, 1.75)
+	for q: Array in [[Vector3(-24, 0, -4), Vector3(0.5, 0, 0), 11, 0.67], [Vector3(24, 0, 22), Vector3(0, 0, -0.5), 9, 0.80]]:      # le scale per la ronda
+		for i in q[2]:
+			var hh: float = (i + 1) * q[3]
+			var p: Vector3 = q[0] + q[1] * (i + 0.5)
+			muri.t = Transform3D(Basis.IDENTITY, p + Vector3(0, hh * 0.5, 0))
+			muri.cassa(Vector3(0.52 if q[1].x != 0.0 else 1.6, hh, 1.6 if q[1].x != 0.0 else 0.52), _v(CONCIO * 1.05, 0.10), 0.03)
+	muri.t = Transform3D.IDENTITY
+	_mastio()
+	_sala()
+	_cappella_del_castello()
+	_cortile()
+
+
+func _mastio() -> void:
+	lastre(Vector2(-8.4, -20.4), Vector2(8.4, -7.4), 0.10, 1.0, CONCIO * 0.78, 0.36)
+	var alto := func(k: float, giu: float) -> Callable:
+		return func(u: float) -> float: return 13.6 - maxf(0.0, no.get_noise_2d(u * 0.8, k) + giu) * 13.0
+	# nord, est, ovest (col varco), sud (col portale)
+	var tn := parete(Vector3(0, 0, -21.5), Vector3.FORWARD)
+	var te := parete(Vector3(9.5, 0, -15.0), Vector3.RIGHT)
+	var tw := parete(Vector3(-9.5, 0, -15.0), Vector3.LEFT)
+	var ts := parete(Vector3(0, 0, -8.5), Vector3.BACK)
+	parato(tn, -8.6, 8.6, 2.2, alto.call(10.0, 0.0))
+	parato(te, -5.6, 5.6, 2.2, alto.call(90.0, 0.02))
+	parato(tw, -5.6, 5.6, 2.2, alto.call(150.0, 0.10), func(v: float) -> Array: return [0.1, 3.15] if v < 3.8 + absf(sin(v * 3.0)) * 0.3 else [])
+	const A := 1.6
+	const VI := 2.7
+	parato(ts, -8.6, 8.6, 2.2, alto.call(220.0, 0.14), func(v: float) -> Array:
+		if v <= VI:
+			return [-A - 0.15, A + 0.15]
+		var q := pow(1.5 * A, 2.0) - pow(v - VI, 2.0)
+		var x := (sqrt(q) - 0.5 * A) if q > 0.0 else 0.0
+		return [-x - 0.15, x + 0.15] if x > 0.0 else [])
+	portale(ts, A, VI, 1.5, 1.14, 2)
+	for e: float in [-1.0, 1.0]:
+		var q0 := Vector3(e * 2.55, 3.5, -7.1)
+		var q1 := Vector3(0, 7.0, -7.1)
+		var di := (q1 - q0).normalized()
+		pietra.t = Transform3D(Basis(di, Vector3.BACK.cross(di), Vector3.BACK), (q0 + q1) * 0.5)
+		pietra.cassa(Vector3(q0.distance_to(q1), 0.30, 0.70), CONCIO * 1.12, 0.05)
+		pietra.t = Transform3D.IDENTITY
+		_stendardo(Vector3(e * 4.6, 9.2, -7.28), 1.35, 4.4)
+		braciere(Vector3(e, 0, -10.1))
+		doccione(Vector3(e * 3.0, 9.6, -7.35), e * 0.3, 2.0)
+	guglia(Vector3(0, 7.0, -7.1), 1.7)
+	for t: Transform3D in [te, tw]:      # le bifore alte: in tutto il rudere la sola luce e' quella di Castel Malora
+		for u: float in [-3.6, 3.9]:
+			var fu := t.basis.y
+			finestra(t.translated(fu * 1.12), u, 5.2, 0.62, 4.0, false)
+			finestra(parete(t.origin - fu * 1.12, -fu), -u, 5.2, 0.62, 4.0, false)
+	for u: float in [-6.0, -3.4]:
+		finestra(tn.translated(Vector3.FORWARD * 1.12), u, 5.0, 0.62, 4.4, false)
+	# quattro torri tonde, due ancora col tetto aguzzo
+	for q: Array in [[Vector3(-9.5, 0, -21.5), 14.2, 7.4, 0.6], [Vector3(9.5, 0, -8.5), 14.4, 7.6, -1.0]]:
+		var alta: float = q[1]
+		tonda(q[0], 3.0, func(_a: float) -> float: return alta, alta - 0.8)
+		corona((q[0] as Vector3) + Vector3(0, alta, 0), 2.8, false)
+		cono((q[0] as Vector3) + Vector3(0, alta + 0.3, 0), 3.15, q[2], q[3])
+	tonda(Vector3(9.5, 0, -21.5), 3.0, func(_a: float) -> float: return 14.6, 13.6)
+	corona(Vector3(9.5, 14.6, -21.5), 2.8)
+	tonda(Vector3(-9.5, 0, -8.5), 3.0, func(a: float) -> float: return 12.8 - maxf(0.0, cos(a - 2.2) + 0.3) * 6.0 + no.get_noise_2d(cos(a) * 12.0, sin(a) * 12.0) * 2.4, 4.4)
+	macerie(Vector3(-12.4, 0, -4.4), 1.6, 12)
+	# il tramezzo, le colonne, i costoloni della volta caduta
+	parato(parete(Vector3(-2.5, 0, -17.0), Vector3.RIGHT), -3.6, 3.6, 1.2, func(u: float) -> float: return 8.4 - maxf(0.0, -u) * 1.2 + no.get_noise_1d(u * 9.0) * 1.8)
+	for i in 4:
+		var x := -6.5 + i * 4.2
+		var intera := i % 2 == 0
+		colonna(Vector3(x, 0, -11.8), 9.4 if intera else 6.4, 0.55, intera)
+		if x > -2.0:
+			ghiera(pietra, parete(Vector3(x, 0, -16.1), Vector3.RIGHT), 0.0, 9.7, 9.7, 4.0, 1.15, 0.46, -0.26, 0.26, CONCIO * 1.05, 6, 1.0 if intera else 0.36)
+	# il trono, vuoto, davanti alla vetrata spenta
+	pietra.t = Transform3D(Basis.IDENTITY, Vector3(3.5, 0.28, -19.2))
+	pietra.cassa(Vector3(7.0, 0.56, 2.8), CONCIO * 0.86, 0.06)
+	pietra.t = Transform3D(Basis.IDENTITY, Vector3(3.5, 0.82, -19.5))
+	pietra.cassa(Vector3(5.2, 0.54, 2.0), CONCIO * 0.98, 0.06)
+	pietra.t = Transform3D(Basis.IDENTITY, Vector3(3.5, 1.42, -20.0))
+	pietra.cassa(Vector3(1.4, 0.66, 0.9), CONCIO * 1.1, 0.05)
+	pietra.t = Transform3D(Basis.IDENTITY, Vector3(3.5, 2.4, -20.35))
+	pietra.cassa(Vector3(1.5, 2.6, 0.34), CONCIO * 1.15, 0.05)
+	pietra.t = Transform3D.IDENTITY
+	for e: float in [-1.0, 1.0]:
+		pinnacolo(Vector3(3.5 + e * 0.85, 1.1, -20.3), 2.5, 0.15, 1.5)
+		candele(Vector3(3.5 + e * 2.9, 0.56, -18.4), 8, 0.30)
+	guglia(Vector3(3.5, 3.6, -20.35), 1.5)
+	var ti := parete(Vector3(0, 0, -20.38), Vector3.BACK)
+	for i in 3:
+		finestra(ti, 3.5 + (i - 1) * 2.0, 4.6, 0.72, 5.6 - absf(i - 1) * 1.1, false)
+	braciere(Vector3(3.5, 0, -17.6))
+	for i in 9:      # la guida rossa, a brandelli
+		if i in [2, 6]:
+			continue
+		var z := -17.2 + i * 0.95
+		var a := 0.9 + r.randf_range(-0.12, 0.05)
+		var cx := lerpf(3.5, 0.0, i / 8.0)
+		stoffa.faccia(PackedVector3Array([Vector3(cx - a, 0.16, z), Vector3(cx + a, 0.16, z), Vector3(cx - 0.3 + a, 0.16, z + 0.98), Vector3(cx - 0.3 - a, 0.16, z + 0.98)]), Vector3(cx, -1, z), Vector3.RIGHT, _v(VINO, 0.14))
+	legno.palo(Vector3(-8.6, 12.9, -17.3), Vector3(-3.2, 7.4, -14.0), 0.26, 0.24, 4, LEGNO)      # travi del tetto, cadute di traverso
+	legno.palo(Vector3(8.4, 12.2, -13.0), Vector3(3.0, 9.8, -11.6), 0.26, 0.22, 4, LEGNO)
+
+
+func _sala() -> void:
+	lastre(Vector2(6.8, 7.6), Vector2(25.2, 16.4), 0.10, 1.1, CONCIO * 0.74, 0.34)
+	var cima := func(k: float) -> Callable:
+		return func(u: float) -> float: return 8.6 - maxf(0.0, no.get_noise_2d(u * 0.7, k) + 0.12) * 12.0
+	var tn := parete(Vector3(0, 0, 6.8), Vector3.FORWARD)
+	parato(tn, -9.43, -6.0, 1.5, cima.call(300.0))
+	parato(tn, -26.0, -12.57, 1.5, cima.call(300.0))
+	ghiera(pietra, tn, -11.0, 0.0, 2.6, 1.55, 1.5, 0.42, -0.86, 0.86, CONCIO * 1.1, 5)
+	parato(parete(Vector3(16.0, 0, 17.2), Vector3.BACK), -10.0, 10.0, 1.5, cima.call(360.0))
+	for x: float in [6.0, 26.0]:
+		var fu := Vector3.LEFT if x < 10.0 else Vector3.RIGHT
+		for q: Array in [[7.5, 10.35], [13.65, 16.5]]:
+			var t := parete(Vector3(x, 0, 0), fu)
+			var se := signf(t.basis.x.z)
+			parato(t, minf(se * q[0], se * q[1]), maxf(se * q[0], se * q[1]), 1.5, cima.call(420.0 + x))
+	for i in 4:
+		var x := 8.5 + i * 5.0
+		for t: Transform3D in [parete(Vector3(0, 0, 17.98), Vector3.BACK), parete(Vector3(0, 0, 16.42), Vector3.FORWARD)]:
+			finestra(t, signf(t.basis.x.x) * x, 2.2, 0.62, 3.6, false)
+		if i < 3:
+			pinnacolo(Vector3(x + 2.5, 0.0, 18.1), 5.6, 0.36, 2.0)
+	for i in 4:
+		var x := 9.5 + i * 4.4
+		var intera := i != 2
+		for e: float in [-1.0, 1.0]:
+			colonna(Vector3(x, 0, 12.0 + e * 2.2), 6.6 if intera or e > 0.0 else 3.1, 0.50, intera or e > 0.0)
+		ghiera(pietra, parete(Vector3(x, 0, 12.0), Vector3.RIGHT), 0.0, 7.0, 7.0, 1.95, 1.35, 0.42, -0.24, 0.24, CONCIO * 1.06, 5, 1.0 if intera else 0.3)
+	braciere(Vector3(7.0, 0, 12.0))
+	macerie(Vector3(18.3, 0, 11.6), 1.6, 10)
+	gabbia(Vector3(13.9, 9.4, 12.0), 3.4)
+	_stendardo(Vector3(10.95, 5.6, 18.05), 1.2, 2.8)
+	_stendardo(Vector3(20.95, 5.6, 18.05), 1.2, 2.8)
+
+
+func _cappella_del_castello() -> void:
+	lastre(Vector2(-23.4, 9.1), Vector2(-10.7, 16.9), 0.10, 0.95, CONCIO * 0.80, 0.40)
+	var cima := func(k: float) -> Callable:
+		return func(u: float) -> float: return 8.2 - maxf(0.0, no.get_noise_2d(u * 0.7, k) + 0.08) * 11.0
+	for e: float in [-1.0, 1.0]:
+		var fu := Vector3.BACK * e
+		var t := parete(Vector3(0, 0, 13.0 + e * 4.6), fu)
+		var se := signf(t.basis.x.x)
+		parato(t, minf(-24.0 * se, -10.0 * se), maxf(-24.0 * se, -10.0 * se), 1.4, cima.call(500.0 + e * 40.0))
+		for i in 3:
+			finestra(t.translated(fu * 0.72), se * (-21.0 + i * 4.0), 1.9, 0.58, 4.0, false)
+			finestra(parete(Vector3(0, 0, 13.0 + e * 3.88), -fu), -se * (-21.0 + i * 4.0), 1.9, 0.58, 4.0, false)
+			if i < 2:
+				pinnacolo(Vector3(-19.0 + i * 4.0, 0.0, 13.0 + e * 5.4), 5.2, 0.32, 1.9)
+	var est := parete(Vector3(-10.0, 0, 13.0), Vector3.RIGHT)
+	parato(est, -3.9, 3.9, 1.4, func(u: float) -> float: return 9.4 - absf(u) * 0.95 + no.get_noise_1d(u * 8.0) * 0.8)
+	rosone(est, 0.0, 6.3, 0.95, 0.72)
+	ghiera(pietra, est, 0.0, 0.0, 2.6, 1.05, 1.6, 0.24, 0.5, 0.95, CONCIO * 1.12, 4)
+	vetri.t = est
+	vetri.prisma(PackedVector2Array([_p(-1.05, 0), _p(1.05, 0), _p(1.05, 2.6), _p(0, 4.2), _p(-1.05, 2.6)]), 0.68, 0.74, 0.0, SCURO)      # murata
+	vetri.t = Transform3D.IDENTITY
+	santo(Vector3(-9.05, 0, 13.0), PI / 2, 1.5)
+	# l'arco trionfale e l'abside a tre lati
+	for q: Array in [[9.1, 11.6], [14.4, 16.9]]:
+		parato(parete(Vector3(-24.0, 0, 0), Vector3.LEFT), q[0], q[1], 1.4, func(_u: float) -> float: return 7.0)
+	ghiera(pietra, parete(Vector3(-24.0, 0, 13.0), Vector3.RIGHT), 0.0, 0.0, 3.6, 1.42, 1.7, 0.46, -0.78, 0.78, CONCIO * 1.1, 5)
+	for q: Array in [[Vector2(-24.0, 17.6), Vector2(-27.4, 15.07)], [Vector2(-27.4, 15.07), Vector2(-27.4, 10.93)], [Vector2(-27.4, 10.93), Vector2(-24.0, 8.4)]]:
+		var a: Vector2 = q[0]
+		var b: Vector2 = q[1]
+		var me := (a + b) * 0.5
+		var fu2 := Vector2(b.y - a.y, a.x - b.x).normalized()
+		if fu2.dot(me - Vector2(-24.0, 13.0)) < 0.0:
+			fu2 = -fu2
+		var fu := Vector3(fu2.x, 0, fu2.y)
+		var t := parete(Vector3(me.x, 0, me.y), fu)
+		var l := a.distance_to(b) * 0.5
+		parato(t, -l, l, 1.4, func(u: float) -> float: return 7.6 + no.get_noise_2d(u * 5.0, me.x * 9.0 + me.y * 7.0) * 1.6)
+		finestra(t.translated(fu * 0.72), 0.0, 1.8, 0.62, 4.6, false)
+		finestra(parete(Vector3(me.x, 0, me.y) - fu * 0.72, -fu), 0.0, 1.8, 0.62, 4.6, false)
+	muri.t = Transform3D(Basis.IDENTITY, Vector3(-25.8, 0.5, 13.0))
+	muri.cassa(Vector3(1.2, 1.0, 2.3), CONCIO * 1.1, 0.06)
+	muri.t = Transform3D.IDENTITY
+	bara(Transform3D(Basis.IDENTITY, Vector3(-25.8, 1.0, 13.0)), 2.0)
+	braciere(Vector3(-24.5, 0, 11.5))
+	for e: float in [-1.0, 1.0]:
+		candele(Vector3(-24.9, 0.0, 13.0 + e * 1.0), 8, 0.28)
+		candele(Vector3(-23.2, 0.0, 13.0 + e * 2.6), 6, 0.24)
+
+
+func _cortile() -> void:
+	# la scuderia: pali, tettoia sfondata, balle marce
+	for i in 5:
+		legno.palo(Vector3(-10.0 + i * 2.0, 0, 20.3), Vector3(-10.0 + i * 2.0, 2.3, 20.3), 0.14, 0.12, 5, LEGNO)
+	legno.palo(Vector3(-10.3, 2.35, 20.3), Vector3(-1.7, 2.25, 20.3), 0.12, 0.12, 4, LEGNO)
+	for i in 16:
+		if i in [5, 6, 11]:
+			continue
+		var x := -10.1 + i * 0.53
+		var l := r.randf_range(2.4, 2.9)
+		legno.t = Transform3D(Basis(Vector3.RIGHT, -0.28) * Basis(Vector3.UP, r.randf_range(-0.03, 0.03)), Vector3(x, 2.75, 21.4))
+		legno.cassa(Vector3(0.48, 0.09, l), _v(LEGNO * 0.9, 0.22), 0.0, 0.02, Vector3.BACK)
+	legno.t = Transform3D.IDENTITY
+	# il pozzo, con l'arco di ferro
+	for i in 12:
+		var a := TAU * i / 12.0
+		pietra.t = Transform3D(Basis(Vector3.UP, -a), Vector3(cos(a) * 1.42, 0.5, 8.0 + sin(a) * 1.42))
+		pietra.cassa(Vector3(0.52, 1.0, 0.74), _v(CONCIO, 0.14), 0.08)
+	pietra.t = Transform3D.IDENTITY
+	vetri.palo(Vector3(0, 0.0, 8), Vector3(0, 0.30, 8), 1.25, 1.25, 10, SCURO * 0.3)
+	for e: float in [-1.0, 1.0]:
+		ferro.palo(Vector3(e * 1.45, 0.9, 8), Vector3(e * 1.25, 2.6, 8), 0.07, 0.06, 5, FERRO)
+		ferro.palo(Vector3(e * 1.25, 2.6, 8), Vector3(0, 3.4, 8), 0.06, 0.06, 5, FERRO)
+	guglia(Vector3(0, 3.35, 8), 0.9)
+	ferro.palo(Vector3(0, 3.35, 8), Vector3(0, 0.4, 8), 0.028, 0.028, 3, FERRO)
+	# il carro dei morti, rimasto li' col carico
+	var tc := Transform3D(Basis(Vector3.UP, 0.5) * Basis(Vector3.BACK, 0.10), Vector3(10.0, 0.75, -1.0))
+	for i in 4:
+		legno.t = tc.translated_local(Vector3(0, 0, -0.52 + i * 0.35))
+		legno.cassa(Vector3(2.7, 0.10, 0.32), _v(LEGNO, 0.2), 0.02)
+	legno.t = Transform3D.IDENTITY
+	for e: float in [-1.0, 1.0]:
+		var c := tc * Vector3(-0.2, -0.1, e * 0.85)
+		for i in 10:
+			var p0 := tc.basis * Vector3(cos(TAU * i / 10.0), sin(TAU * i / 10.0), 0) * 0.62
+			var p1 := tc.basis * Vector3(cos(TAU * (i + 1) / 10.0), sin(TAU * (i + 1) / 10.0), 0) * 0.62
+			legno.palo(c + p0, c + p1, 0.06, 0.06, 4, LEGNO * 0.8)
+			if i % 2 == 0:
+				legno.palo(c, c + p0, 0.035, 0.035, 3, LEGNO)
+	bara(tc * Transform3D(Basis(Vector3.UP, PI / 2), Vector3(0, 0.06, 0)), 2.0)
+	# il tronco di torre caduto, col suo tetto
+	var ax := Basis(Vector3.UP, 0.6) * Vector3.RIGHT
+	for i in 4:
+		var p := Vector3(-19.0, 1.25, -16.0) - ax * (3.0 - i * 1.75) + Vector3(0, -0.12 * i, 0)
+		pietra.palo(p, p + ax * 1.66, 1.42 - i * 0.05, 1.42 - i * 0.05, 12, _v(CONCIO, 0.14))
+	tetto.palo(Vector3(-19.0, 0.8, -16.0) + ax * 4.1, Vector3(-19.0, 0.3, -16.0) + ax * 6.4, 1.25, 0.08, 10, ARDESIA)
+	macerie(Vector3(-26.0, 0, 5.0), 2.6, 10)
+	macerie(Vector3(25.0, 0, -14.0), 3.4, 16)
+	macerie(Vector3(0.5, 0, 17.5), 1.6, 5)
+	for q: Array in [[Vector3(-13.6, 0, -4.7), 0.0], [Vector3(-20.0, 0, -4.7), 0.0], [Vector3(12.0, 0, -4.7), 0.0]]:
+		santo(q[0], q[1], 1.5)
+		candele((q[0] as Vector3) + Vector3(0.9, 0, 0.3), 6, 0.24)
