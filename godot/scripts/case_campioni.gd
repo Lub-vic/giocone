@@ -10,7 +10,7 @@ extends RefCounted
 
 const FORME := ["sbalzo", "elle", "torre", "portico"]
 const MURI_COL := [Color(0.25, 0.235, 0.235), Color(0.21, 0.15, 0.11), Color(0.30, 0.27, 0.24)]
-const TETTI_COL := [Color(0.22, 0.14, 0.12), Color(0.15, 0.155, 0.17), Color(0.19, 0.16, 0.13), Color(0.15, 0.18, 0.145)]
+const TETTI_COL := [Color(0.22, 0.14, 0.12), Color(0.21, 0.11, 0.12), Color(0.19, 0.16, 0.13), Color(0.15, 0.18, 0.145)]
 const BUIO := Color(0.04, 0.035, 0.04)
 const ALZO := 0.32      # quanto il tetto sta sopra la cima dei muri (sotto, il buio della gronda)
 

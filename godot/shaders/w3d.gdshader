@@ -2,6 +2,8 @@ shader_type spatial;
 // Mondo 3D low-poly: colori nei vertici, normali piatte, curvatura "pianetino", dissolvenza a bolla e luci finte.
 render_mode cull_disabled, world_vertex_coords, specular_disabled, diffuse_lambert;
 
+#include "materia.gdshaderinc"
+
 global uniform vec3 w3d_player;
 global uniform sampler2D w3d_elev : filter_linear;
 global uniform vec4 w3d_elev_info;   // xy = 1 / dimensioni della mappa (celle), z = scala delle quote (0 = spente: interni)
@@ -86,7 +88,7 @@ void vertex() {
 		float alto = max(VERTEX.y - base_y - elev(VERTEX.xz) * ground_follow, 0.0);
 		vec2 pende = vec2(dvn(VERTEX.xz * 0.15) - 0.5, dvn(VERTEX.xz * 0.15 + 7.3) - 0.5);
 		VERTEX.xz += pende * DIS_STORTO * alto;
-		VERTEX += (dh3(VERTEX * 3.0 + floor(TIME * DIS_FPS) * 3.1) - 0.5) * DIS_BOIL;
+		VERTEX += (dh3(VERTEX * 3.0 + floor(TIME * DIS_FPS) * 3.1) - 0.5) * DIS_BOIL * (1.0 - materia);
 	}
 	vec2 d = VERTEX.xz - w3d_player.xz;
 	float dist = length(d);
@@ -178,7 +180,7 @@ void fragment() {
 		col = mix(vec3(ll), col, sat_k) * boost;
 	}
 	int mat_id = int(mat_v.w + 0.5);
-	if ((patt > 0.5 || dis_v > 0.5) && vcol.a > 0.99 && mat_id != 7) {
+	if ((patt > 0.5 || dis_v > 0.5) && vcol.a > 0.99 && mat_id < 7) {
 		// la trama e' ancorata al mondo: normale e direzione delle file dalla geometria NON piegata (niente scorrimento)
 		vec3 wnw = normalize(cross(dFdx(wpos), dFdy(wpos)));
 		float ny = abs(wnw.y);
@@ -228,7 +230,7 @@ void fragment() {
 			roof = false;
 			wall = false;
 		}
-		if ((roof || wall) && dis_v < 0.5) {
+		if ((roof || wall) && dis_v < 0.5 && materia < 0.5) {
 			float ch = roof ? 0.72 : 0.9;
 			float cs = roof ? 1.6 : 2.1;
 			float yy = wpos.y / ch;
@@ -276,7 +278,63 @@ void fragment() {
 		float punti = smoothstep(0.84, 0.9, dvn(pp * 16.0 + 31.0));
 		col = mix(col, col * vec3(1.5, 0.8, 0.45), punti * 0.5 * forza);
 	}
-	if (dis_v > 0.5 && vcol.a > 0.99) {
+	float mt_r = 1.0;
+	if (materia > 0.5 && vcol.a > 0.99 && gamma_in < 1.5) {
+		// la materia: grana e rilievo a pixel, ancorati alla superficie NON piegata
+		// (la direzione si prende dai numeri piccoli della camera e si arrotonda: moltiplicata per le centinaia di celle della
+		// mappa, la minima imprecisione da un pixel all'altro diventava rumore)
+		vec3 vicino = mat3(INV_VIEW_MATRIX) * VERTEX;
+		vicino.y = wpos.y;
+		vec3 wm = normalize(cross(dFdx(vicino), dFdy(vicino)));
+		wm *= dot(wm, wn) < 0.0 ? -1.0 : 1.0;
+		vec3 lat = vec3(1.0, 0.0, 0.0);
+		vec3 giu = vec3(0.0, 0.0, 1.0);
+		vec2 q = wpos.xz;
+		if (wm.y < 0.95) {
+			float az = round(atan(wm.z, wm.x) * 12.0) / 12.0;
+			float ripa = max(round(length(wm.xz) * 24.0) / 24.0, 0.25);       // seno della pendenza
+			lat = vec3(-sin(az), 0.0, cos(az));
+			giu = normalize(vec3(cos(az) * wm.y, -ripa, sin(az) * wm.y));
+			q = vec2(dot(wpos.xz, lat.xz), -wpos.y / ripa);
+		}
+		int mm = mat_id == 7 ? 0 : mat_id;
+		if (mm == 3 && dis_v < 0.5 && wm.y > 0.3 && wm.y < 0.92) {
+			mm = 4;      // i tetti di assi diventano scandole, a file che scendono
+		} else if (mm == 3 && dot(mat_v.xyz, mat_v.xyz) > 0.01 && abs(dot(normalize(mat_v.xyz), wm)) < 0.9) {
+			vec3 vena = normalize(round(normalize(mat_v.xyz) * 24.0));
+			vec3 wq = normalize(round(wm * 12.0));
+			vec3 trav = cross(wq, vena);
+			q = vec2(dot(wpos, vena), dot(wpos, trav));
+			lat = vena;
+			giu = normalize(trav);
+		}
+		if (mat_id >= 8) {
+			// pezzi modellati uno per uno (tetti veri): la grana della piazzetta, senza file disegnate ne' chiazze
+			vec2 cc = floor(q * 16.0);
+			vec3 hh = mat_id == 9 ? vec3(mt_legno(cc), mt_legno(cc + vec2(1.0, 0.0)), mt_legno(cc + vec2(0.0, 1.0)))
+				: vec3(mt_coccio(cc), mt_coccio(cc + vec2(1.0, 0.0)), mt_coccio(cc + vec2(0.0, 1.0)));
+			col = mix(col, vec3(dot(col, vec3(0.3, 0.59, 0.11))), 0.12) * (0.62 + hh.x * 0.76);
+			NORMAL = normalize(fn - mat3(VIEW_MATRIX) * (lat * (hh.y - hh.x) + giu * (hh.z - hh.x)) * 0.9);
+		} else {
+		q = (floor(q * MT_TEXEL) + 0.5) / MT_TEXEL;
+		vec2 g0 = mt_grana(mm, q);
+		vec2 dg = vec2(mt_grana(mm, q + vec2(1.0 / MT_TEXEL, 0.0)).x, mt_grana(mm, q + vec2(0.0, 1.0 / MT_TEXEL)).x) - g0.x;
+		dg *= MT_TEXEL / 12.0;      // stessa pendenza qualunque sia la finezza della trama
+		dg = clamp(dg * 1.1, vec2(-0.55), vec2(0.55));
+		col *= mix(1.0, g0.y / mt_media(mm), 0.8);      // la chiarezza media resta quella di sempre: cambia solo la trama
+		// il tempo: fuliggine e muffa a chiazze, colate scure. Niente riflessi: e' tutto opaco
+		float sporco = mt_vn(q * 0.55 + 11.0) * 0.6 + mt_vn(q * 1.9 + 4.0) * 0.4;
+		col = mix(col, vec3(dot(col, vec3(0.3, 0.59, 0.11))), 0.06);
+		col *= mm == 4 ? 1.06 - 0.36 * smoothstep(0.45, 0.8, sporco) : 1.10 - 0.52 * smoothstep(0.45, 0.8, sporco);
+		if (mm == 4) {
+			col = mix(col, col * vec3(0.55, 0.68, 0.42), smoothstep(0.55, 0.75, mt_vn(q * 0.9 + 40.0)) * 0.55);      // muschio
+		}
+		float bagna = materia_bagnato * smoothstep(0.3, 0.8, wm.y);
+		col *= 1.0 - 0.35 * bagna;
+		NORMAL = normalize(fn - mat3(VIEW_MATRIX) * (lat * dg.x + giu * dg.y));
+		}
+	}
+	if (dis_v > 0.5 && vcol.a > 0.99 && materia < 0.5) {
 		// disegnati: luce e ombra in due toni, col confine che si muove a scatti (sopra le trame, leggere)
 		float kk = max(VIEWPORT_SIZE.y / 440.0, 0.5);
 		float fr = floor(TIME * DIS_FPS);
@@ -319,6 +377,10 @@ void fragment() {
 	// alone dell'eroe: cuore caldo e pallido che sfuma dolcemente, per pixel (nessun blocco, nessun quadrato)
 	float hg = 1.0 - smoothstep(0.0, 21.0, dist);
 	hg = hg * (0.45 + 0.55 * hg);
+	if (materia > 0.5) {
+		add *= 0.60;      // grafica nuova: la luce la fanno i fuochi veri; di quella finta resta il riverbero
+		hg *= 0.55;
+	}
 	add += vec3(0.90, 0.83, 0.74) * hero_glow * hg * (0.6 + 0.4 * max(wn.y, 0.0)) * 2.3;
 	if (lamp_cap > 0.0) {
 		// i personaggi, gia' piu' chiari del resto, vicino alle fiamme diventavano macchie bianche: la somma delle luci
@@ -331,7 +393,7 @@ void fragment() {
 	float lum = 1.0 - smoothstep(fade_a * 0.45, fade_b, dist);
 	float floor_l = floor_min + (1.0 - floor_min) * lum;   // il buio non e' mai totale: i colori restano leggibili anche lontano dalle luci
 	ALBEDO = col * floor_l * lum_mix(lum);
-	ROUGHNESS = 1.0;
+	ROUGHNESS = mt_r;
 	EMISSION = col * (vec3(em) + add * 0.62) * lum + col * 0.045 * (1.0 - smoothstep(fade_a * 0.5, fade_b, dist));
 }
 
@@ -339,7 +401,11 @@ void fragment() {
 // le luci vere (il falo' e le fiamme piu' vicine). Stesso calcolo di quello standard del motore; con lamp_cap la somma
 // che arriva sui personaggi ha lo stesso tetto delle luci simulate.
 void light() {
-	vec3 arriva = DIFFUSE_LIGHT + clamp(dot(NORMAL, LIGHT), 0.0, 1.0) * ATTENUATION * LIGHT_COLOR / PI;
+	vec3 vicina = clamp(dot(NORMAL, LIGHT), 0.0, 1.0) * ATTENUATION * LIGHT_COLOR / PI;
+	if (materia > 0.5) {      // vicino alla fiamma la luce satura invece di bruciare i colori
+		vicina /= 1.0 + 0.30 * max(vicina.r, vicina.g);
+	}
+	vec3 arriva = DIFFUSE_LIGHT + vicina;
 	if (lamp_cap > 0.0) {
 		float forte = max(arriva.r, max(arriva.g, arriva.b));
 		if (forte > lamp_cap) {

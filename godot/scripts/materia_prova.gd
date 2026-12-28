@@ -1,0 +1,365 @@
+extends RefCounted
+## Prova (--materiaprova): fotografa gli stessi punti del mondo con la grafica di sempre (a) e con quella nuova (b), e misura
+## la fluidita'. --dove=C:/cartella --solo=piazza,giorno. Non salva la partita.
+
+const PUNTI := [["piazza", Vector2(0, 0), 0.93, "", 0], ["case", Vector2(-14, 6), 0.93, "", 1], ["pioggia", Vector2(10, -8), 0.90, "rain", 0],
+	["giorno", Vector2(4, 10), 0.5, "", 0], ["fuori", Vector2(38, 14), 0.5, "", 3],
+	["basso", Vector2(-14, 6), 0.5, "", 3], ["colline", Vector2.INF, 0.5, "", 3]]      # INF = il punto piu' alto nei dintorni
+
+
+static func run(m) -> void:
+	var dove := "user://materia"
+	var solo := ""
+	for s: String in OS.get_cmdline_user_args():
+		if s.begins_with("--dove="):
+			dove = s.trim_prefix("--dove=")
+		if s.begins_with("--solo="):
+			solo = s.trim_prefix("--solo=")
+	var tr: SceneTree = m.get_tree()
+	for i in 20:
+		await tr.process_frame
+	m.debug_prova = true
+	m.testing = true
+	m.auto_doors = false
+	m.build_area("world")
+	m.persist["bosses"] = {"boss_jailer": true}
+	Story.flags(m)[Story.INV] = true
+	m.player.position = m.cell_pos(m.SEEDS[0]) + Vector2(0, 64)
+	m.state = "play"
+	var sk := m.skin as W3DSkin
+	while not sk.world_on:
+		await tr.process_frame
+	for i in 60:
+		await tr.process_frame
+		m.state = "play"
+		if DebugFasi.scena_in_corso(m):
+			await DebugFasi.ferma_scene(m)
+	DisplayServer.window_set_vsync_mode(DisplayServer.VSYNC_DISABLED)
+	Engine.max_fps = 0
+	var paese := Vector2(m.SEEDS[0])
+	if "--profilo" in OS.get_cmdline_user_args():
+		await _profilo(m, sk, tr)
+		tr.quit()
+		return
+	if "--chi" in OS.get_cmdline_user_args():
+		await _chi(m, sk, tr)
+		tr.quit()
+		return
+	if "--figure" in OS.get_cmdline_user_args():
+		await _figure(m, sk, tr, dove)
+		tr.quit()
+		return
+	if "--giro" in OS.get_cmdline_user_args():
+		await _giro(m, sk, tr)
+		tr.quit()
+		return
+	for q: Array in PUNTI:
+		if solo != "" and not str(q[0]) in solo.split(","):
+			continue
+		m.day_t = q[2]
+		m.set_weather(q[3])
+		m.weather_t = 9999.0
+		m.weather_forced = true
+		m.settings["tilt"] = q[4]
+		var qui: Vector2 = q[1]
+		if qui == Vector2.INF:
+			var alto := -1.0
+			for a in 48:
+				for ra in range(40, 200, 10):
+					var o := Vector2.from_angle(TAU * a / 48.0) * ra
+					var pp: Vector2 = m.cell_pos(Vector2i(paese + o)) / 16.0
+					var h: float = sk.elev_at(pp.x, pp.y)
+					if h > alto:
+						alto = h
+						qui = o
+			print("MATERIA collina alta %.1f a %s" % [alto, qui])
+		var c: Vector2i = m.free_near(Vector2i(paese + qui))
+		m.player.position = m.cell_pos(c)
+		for g in 2:
+			m.settings["materia"] = g
+			m.boss = null
+			for e in m.enemies.duplicate():      # niente champion che copre l'eroe; i nemici comuni a distanza di sguardo
+				if is_instance_valid(e) and e.position.distance_to(m.player.position) < 400.0:
+					e.queue_free()
+					m.enemies.erase(e)
+			for i in (170 if g == 0 else 70):
+				m.player.hp = m.player.max_hp
+				m.state = "play" if str(m.state) != "play" else m.state
+				m.player.position = m.cell_pos(c)
+				m.day_t = q[2]
+				await tr.process_frame
+			var t0 := Time.get_ticks_usec()
+			for i in 80:
+				m.player.hp = m.player.max_hp
+				m.player.position = m.cell_pos(c)
+				m.day_t = q[2]
+				await tr.process_frame
+			var fps := 80.0e6 / (Time.get_ticks_usec() - t0)
+			await RenderingServer.frame_post_draw
+			var im: Image = m.get_viewport().get_texture().get_image()
+			im.save_png("%s/%s_%s.png" % [dove, q[0], "ab"[g]])
+			print("MATERIA %-8s %s  %5.1f fps  blocchi in coda %d  accesa=%s  vista=%s  cella=%s  luci=%d" % [q[0], ["sempre", "nuova"][g], fps, sk.jobs.size(), Materia.accesa, sk.vp.size, c, sk.pool.filter(func(l): return l.visible).size()])
+	tr.quit()
+
+
+## --giro: fluidita' alternata nello stesso punto (sempre/nuova, piu' volte), poi spegnere, entrare in un sotterraneo e tornare
+static func _giro(m, sk: W3DSkin, tr: SceneTree) -> void:
+	m.day_t = 0.5
+	m.weather_t = 9999.0
+	m.weather_forced = true
+	m.set_weather("")
+	var c: Vector2i = m.free_near(Vector2i(Vector2(m.SEEDS[0]) + Vector2(4, 10)))
+	var tempi: Array = [[], []]
+	for k in (0 if "--nofps" in OS.get_cmdline_user_args() else 8):
+		var g := k % 2
+		m.settings["materia"] = g
+		var t0 := 0
+		for i in (150 if k == 0 else 80):
+			if i == (110 if k == 0 else 40):
+				t0 = Time.get_ticks_usec()
+			m.player.hp = m.player.max_hp
+			m.state = "play"
+			m.player.position = m.cell_pos(c)
+			m.day_t = 0.5
+			await tr.process_frame
+		(tempi[g] as Array).append(snappedf((Time.get_ticks_usec() - t0) / 40000.0, 0.1))
+	print("MATERIA ms per fotogramma  sempre=%s  nuova=%s" % [tempi[0], tempi[1]])
+	for passo: Array in [["nuova", "world", 1], ["spenta", "world", 0], ["riaccesa", "world", 1], ["sotterraneo", "d1", 1], ["ritorno", "world", 1]]:
+		m.settings["materia"] = passo[2]
+		if str(m.area) != str(passo[1]):
+			m.build_area(passo[1])
+			if passo[1] == "world":
+				m.player.position = m.cell_pos(c)
+		for i in 60:
+			m.player.hp = m.player.max_hp
+			m.state = "play"
+			await tr.process_frame
+		var atteso: bool = passo[1] == "world" and passo[2] == 1
+		print("MATERIA %-12s accesa=%s atteso=%s vista=%s ssao=%.1f/%.1f mantello=%s  %s" % [passo[0], Materia.accesa, atteso, sk.vp.size,
+				sk.env.ssao_radius, sk.env.ssao_intensity, Materia.mantello != null, "OK" if Materia.accesa == atteso else "ERRORE"])
+
+
+## --profilo: chi pesa. Ogni variante misurata piu' volte, alternata, con i tempi veri della scheda video e del processore
+static func _profilo(m, sk: W3DSkin, tr: SceneTree) -> void:
+	m.weather_t = 9999.0
+	m.weather_forced = true
+	m.set_weather("")
+	var c: Vector2i = m.free_near(Vector2i(Vector2(m.SEEDS[0]) + Vector2(4, 10)))
+	for x: String in OS.get_cmdline_user_args():
+		if x.begins_with("--aa="):
+			m.settings["antialias"] = int(x.trim_prefix("--aa="))
+	m.settings["tilt"] = 3      # come gioca l'utente
+	m.settings["full"] = true
+	for x: String in OS.get_cmdline_user_args():
+		if x.begins_with("--inclina="):
+			m.settings["tilt"] = int(x.trim_prefix("--inclina="))
+	m.apply_settings()
+	print("MATERIA antialias %d  schermo %s" % [m.settings["antialias"], DisplayServer.window_get_size()])
+	var rid := sk.vp.get_viewport_rid()
+	RenderingServer.viewport_set_measure_render_time(rid, true)
+	if "--comeprima" in OS.get_cmdline_user_args():
+		Materia.prova_senza = ["riquadri"]
+	var prove := [["di sempre", 0, []], ["nuova", 1, []], ["senza erba", 1, ["erba"]]]
+	var dati := {}
+	for giro in 3:
+		for q: Array in prove:
+			m.settings["materia"] = q[1]
+			Materia.prova_senza = (q[2] as Array) + (["riquadri"] if "--comeprima" in OS.get_cmdline_user_args() else [])
+			var g: Array = []
+			var pr: Array = []
+			var tot: Array = []
+			var t0 := Time.get_ticks_usec()
+			for i in (90 if giro == 0 and q[1] == 0 else 30):
+				m.player.hp = m.player.max_hp
+				m.state = "play"
+				m.player.position = m.cell_pos(c) + Vector2(sin(i * 0.2) * 40.0, cos(i * 0.2) * 40.0)
+				m.day_t = 0.5
+				if i == 5:
+					RenderingServer.global_shader_parameter_set("materia", 1.0 if q[1] == 1 and not "shader" in (q[2] as Array) else 0.0)
+				await tr.process_frame
+				var ora := Time.get_ticks_usec()
+				if i == 20:
+					var tri := [0, 0, 0, 0]
+					for k in 2:
+						tri[k * 2] = RenderingServer.viewport_get_render_info(rid, k, RenderingServer.VIEWPORT_RENDER_INFO_PRIMITIVES_IN_FRAME) / 1000
+						tri[k * 2 + 1] = RenderingServer.viewport_get_render_info(rid, k, RenderingServer.VIEWPORT_RENDER_INFO_DRAW_CALLS_IN_FRAME)
+					if giro == 1:
+						print("MATERIA %-15s vista %d mila triangoli in %d disegni, ombre %d mila in %d" % [q[0], tri[0], tri[1], tri[2], tri[3]])
+				if i >= 12:
+					g.append(RenderingServer.viewport_get_measured_render_time_gpu(rid))
+					pr.append(Performance.get_monitor(Performance.TIME_PROCESS) * 1000.0)
+					tot.append((ora - t0) / 1000.0)
+				t0 = ora
+			var riga: Array = dati.get_or_add(q[0], [[], [], []])
+			for k in 3:
+				var l: Array = [g, pr, tot][k]
+				l.sort()
+				(riga[k] as Array).append(l[l.size() / 2])
+	Materia.crono.sort()
+	print("MATERIA mantello: mediana %.2f ms, peggiore %.2f ms" % [Materia.crono[Materia.crono.size() / 2], Materia.crono[-1]])
+	for n: String in dati:
+		var med := (dati[n] as Array).map(func(l: Array):
+			l.sort()
+			return snappedf(l[l.size() / 2], 0.1))
+		print("MATERIA %-15s scheda video %5.1f ms   processore %5.1f ms   fotogramma %5.1f ms   (scheda, tutte: %s)" % [n, med[0], med[1], med[2], dati[n][0].map(func(x): return snappedf(x, 0.1))])
+
+
+## --chi: dove va il tempo del processore. Censimento dei disegni e prove a pezzi spenti, alternate
+static func _chi(m, sk: W3DSkin, tr: SceneTree) -> void:
+	m.weather_t = 9999.0
+	m.weather_forced = true
+	m.set_weather("")
+	var c: Vector2i = m.free_near(Vector2i(Vector2(m.SEEDS[0]) + Vector2(4, 10)))
+	m.settings["tilt"] = 3
+	m.settings["antialias"] = 2
+	m.settings["materia"] = 1
+	m.apply_settings()
+	var rid := sk.vp.get_viewport_rid()
+	RenderingServer.viewport_set_measure_render_time(rid, true)
+	var dati := {}
+	var prove := ["tutto", "senza ombra sole", "senza ombre fiamme", "senza ombre", "di sempre", "figure come prima"]
+	for giro in (1 if "--soloconto" in OS.get_cmdline_user_args() else 3):
+		for q: String in prove:
+			m.settings["materia"] = 0 if q == "di sempre" else 1
+			Materia.prova_senza = ["figure"] if q == "figure come prima" else []
+			if q == "figure come prima":
+				for id in sk.dyn:
+					var nf := sk.dyn[id].get("node") as Node3D
+					if nf != null and is_instance_valid(nf):
+						nf.remove_meta("senza_ombra")
+						for x: Node in nf.find_children("*", "GeometryInstance3D", true, false):
+							if x.has_meta("ombra_tolta"):
+								x.remove_meta("ombra_tolta")
+								(x as GeometryInstance3D).cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_ON
+			sk.sun.shadow_enabled = not q in ["senza ombra sole", "senza ombre"]
+			for i in 3:
+				(sk.pool[i] as OmniLight3D).shadow_enabled = not q in ["senza ombre fiamme", "senza ombre"]
+			var riga: Array = dati.get_or_add(q, [[], [], [], [], []])
+			var t0 := Time.get_ticks_usec()
+			for i in (120 if giro == 0 and q == "tutto" else 32):
+				m.player.hp = m.player.max_hp
+				m.state = "play"
+				m.player.position = m.cell_pos(c) + Vector2(sin(i * 0.2) * 40.0, cos(i * 0.2) * 40.0)
+				m.day_t = 0.5
+				if i == 14:
+					sk.set_process(q != "senza skin")
+					m.set_process(q != "senza gioco")
+				await tr.process_frame
+				var ora := Time.get_ticks_usec()
+				if i >= 18:
+					riga[0].append((ora - t0) / 1000.0)
+					riga[1].append(RenderingServer.viewport_get_measured_render_time_cpu(rid))
+					riga[2].append(RenderingServer.viewport_get_measured_render_time_gpu(rid))
+					riga[3].append(RenderingServer.viewport_get_render_info(rid, 1, RenderingServer.VIEWPORT_RENDER_INFO_DRAW_CALLS_IN_FRAME))
+					riga[4].append(RenderingServer.viewport_get_render_info(rid, 1, RenderingServer.VIEWPORT_RENDER_INFO_PRIMITIVES_IN_FRAME) / 1000)
+				t0 = ora
+			sk.set_process(true)
+			m.set_process(true)
+	for q: String in dati:
+		var v: Array = dati[q].map(func(l: Array):
+			l.sort()
+			return l[l.size() / 2])
+		print("MATERIA %-19s fotogramma %5.1f  invio disegni %5.1f  scheda %5.1f ms  ombre %d disegni %d mila" % [q, v[0], v[1], v[2], v[3], v[4]])
+	for l: Node in sk.vp.find_children("*", "Light3D", true, false):
+		if (l as Light3D).is_visible_in_tree() and (l as Light3D).shadow_enabled:
+			print("MATERIA luce con ombra: %s  padre %s  raggio %.0f  dist %.0f" % [l.name, l.get_parent().name, (l as OmniLight3D).omni_range if l is OmniLight3D else -1.0, Vector2((l as Node3D).global_position.x, (l as Node3D).global_position.z).distance_to(sk.pos)])
+	var gruppi := {}
+	for id in sk.dyn:
+		var nd := sk.dyn[id].get("node") as Node3D
+		if nd == null or not is_instance_valid(nd):
+			continue
+		var pz := nd.find_children("*", "MeshInstance3D", true, false).size()
+		var dd := Vector2(nd.global_position.x, nd.global_position.z).distance_to(sk.pos)
+		var src = instance_from_id(id)
+		var chi: String = (str(src.get("kind")) if src != null and src.get("kind") != null else (src.get_class() if src != null else "?")) + ("  VISIBILE" if nd.is_visible_in_tree() else "  nascosto") + ("  vicino" if dd < 24.0 else ("  medio" if dd < 40 else "  LONTANO"))
+		var gg: Array = gruppi.get_or_add(chi, [0, 0])
+		gg[0] += 1
+		gg[1] += pz
+	var gk := gruppi.keys()
+	gk.sort_custom(func(x, y): return gruppi[x][1] > gruppi[y][1])
+	for n: String in gk.slice(0, 16):
+		print("MATERIA  figura %-34s quante %d, pezzi %d" % [n, gruppi[n][0], gruppi[n][1]])
+	# censimento: chi sono i disegni
+	var conto := {}
+	for g: Node in sk.vp.find_children("*", "GeometryInstance3D", true, false):
+		var gi := g as GeometryInstance3D
+		if not gi.is_visible_in_tree() or not (gi is MeshInstance3D) or (gi as MeshInstance3D).mesh == null:
+			continue
+		var su: Node = gi
+		while su.get_parent() != sk.vp and su.get_parent() != null:
+			su = su.get_parent()
+		var nome := "blocchi"
+		if not gi.has_meta("riquadro"):
+			nome = str(su.name).rstrip("0123456789").left(22) + ("" if su.get_script() == null else ":" + str(su.get_script().resource_path.get_file()))
+			if su.scene_file_path != "":
+				nome = su.scene_file_path.get_base_dir().get_file()
+		var r: Array = conto.get_or_add(nome, [0, 0, 0])
+		r[0] += 1
+		var om := gi.cast_shadow != GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+		r[1] += (gi as MeshInstance3D).mesh.get_surface_count() if om else 0
+		var a := RenderingServer.mesh_get_surface((gi as MeshInstance3D).mesh.get_rid(), 0) if (gi as MeshInstance3D).mesh.get_surface_count() > 0 else {}
+		if om:
+			r[2] += int(a.get("index_count", a.get("vertex_count", 0))) / 3
+	var ord := conto.keys()
+	ord.sort_custom(func(x, y): return conto[x][1] > conto[y][1])
+	for n: String in ord.slice(0, 14):
+		print("MATERIA  %-34s maglie %d, con ombra %d, triangoli %d mila" % [n, conto[n][0], conto[n][1], conto[n][2] / 1000])
+
+
+## --figure: Kilgore e i mostri fermi nello stesso posto e nella stessa posa, grafica di sempre (a) e nuova (b); inoltre un
+## primo piano (_a2/_b2) con la camera vicina. --chi_c=scheletro,goblin sceglie le scene
+static func _figure(m, sk: W3DSkin, tr: SceneTree, dove: String) -> void:
+	m.weather_t = 9999.0
+	m.weather_forced = true
+	m.set_weather("")
+	m.settings["tilt"] = 3
+	m.apply_settings()
+	var scelte := "eroe,cavaliere_caduto,goblin,scheletro"
+	var ora := 0.93
+	for x: String in OS.get_cmdline_user_args():
+		if x.begins_with("--chi_c="):
+			scelte = x.trim_prefix("--chi_c=")
+		if x.begins_with("--ora="):
+			ora = float(x.trim_prefix("--ora="))
+	var c: Vector2i = m.free_near(Vector2i(Vector2(m.SEEDS[0]) + Vector2(-14, 6)))
+	var figs: Array = []
+	for g in 2:
+		m.settings["materia"] = g
+		for i in (150 if g == 0 else 50):
+			for e in m.enemies.duplicate():
+				if is_instance_valid(e):
+					e.queue_free()
+			m.enemies.clear()
+			m.boss = null
+			m.player.hp = m.player.max_hp
+			m.state = "play"
+			m.player.position = m.cell_pos(c)
+			m.day_t = ora
+			await tr.process_frame
+		if figs.is_empty():
+			var nomi := scelte.split(",")
+			for i in nomi.size():
+				var h := sk._make_disegno(nomi[i])
+				h.scale = Vector3.ONE * W3DSkin.DISEGNO_SCALA
+				var x := sk.pos.x + (i - (nomi.size() - 1) * 0.5) * 2.0
+				var z := sk.pos.y + 1.7
+				h.position = Vector3(x, sk._disegno_y(x, z), z)
+				h.rotation.y = PI + (i - 1.5) * 0.25
+				figs.append(h)
+			for i in 20:
+				await tr.process_frame
+		await RenderingServer.frame_post_draw
+		m.get_viewport().get_texture().get_image().save_png("%s/figure_%s.png" % [dove, "ab"[g]])
+		# primo piano: la stessa vista, piu' stretta
+		var h0: float = sk.cam.fov
+		for i in 40:
+			sk.cam.fov = 11.0
+			m.player.position = m.cell_pos(c)
+			m.day_t = ora
+			await tr.process_frame
+			sk.cam.fov = 11.0
+		sk.cam.fov = 11.0
+		await RenderingServer.frame_post_draw
+		m.get_viewport().get_texture().get_image().save_png("%s/figure2_%s.png" % [dove, "ab"[g]])
+		sk.cam.fov = h0
+	print("MATERIA figure fatte: ", scelte)

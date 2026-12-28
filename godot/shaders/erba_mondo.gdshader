@@ -1,0 +1,87 @@
+shader_type spatial;
+// L'ERBA VERA del mondo aperto (grafica nuova, scripts/materia.gd). Nessun lavoro del processore: un tappeto di ciuffi segue
+// l'eroe a passi di griglia; dove crescono lo decidono qui le stesse mappe del suolo (strade, acqua, verde, bioma).
+render_mode cull_disabled, world_vertex_coords, specular_disabled, diffuse_lambert, shadows_disabled;
+
+#include "materia.gdshaderinc"
+
+global uniform vec3 w3d_player;
+global uniform sampler2D w3d_elev : filter_linear;
+global uniform vec4 w3d_elev_info;
+
+uniform sampler2D gmap : filter_linear, repeat_disable;
+uniform sampler2D nmap : filter_linear, repeat_disable, hint_default_black;
+uniform vec2 gmap_inv = vec2(0.0005, 0.0007);
+uniform sampler2D occupato : filter_nearest, repeat_disable, hint_default_black;      // celle con case e muri sopra: li' niente erba
+uniform vec2 occ_da = vec2(0.0);
+uniform float curve = 0.017;
+uniform float neve = 0.0;
+uniform ivec2 griglia = ivec2(140, 104);
+uniform float passo = 0.32;
+
+varying flat vec3 tin;
+varying float su;
+
+float elev(vec2 p) {
+	return w3d_elev_info.z <= 0.0 ? 0.0 : textureLod(w3d_elev, clamp(p * w3d_elev_info.xy, vec2(0.0), vec2(1.0)), 0.0).r * w3d_elev_info.z;
+}
+
+void vertex() {
+	ivec2 g = ivec2(INSTANCE_ID % griglia.x, INSTANCE_ID / griglia.x) - griglia / 2;
+	vec2 cella = floor(w3d_player.xz / passo) + vec2(g);
+	vec2 cs = mod(cella, 977.0);          // numeri piccoli: il caso resta caso anche lontano dall'origine
+	float a = mt_h(cs + 3.1);
+	float b = mt_h(cs + 17.7);
+	float c = mt_h(cs + 41.3);
+	vec2 p = (cella + 0.5 + (vec2(a, b) - 0.5) * 1.1) * passo;
+	vec4 strada = textureLod(gmap, p * gmap_inv, 0.0);
+	vec4 suolo = textureLod(nmap, p * gmap_inv, 0.0);
+	float sd = (strada.r - 0.5) * 8.0;
+	int bio = int(texelFetch(nmap, clamp(ivec2(floor(p)) * 2 + 1, ivec2(0), textureSize(nmap, 0) - 1), 0).a * 255.0 + 0.5);
+	float prato = smoothstep(0.0, 0.9, sd + (mt_vn(p * 1.3) - 0.5) * 0.8);
+	float chiazza = smoothstep(0.30, 0.62, mt_vn(p * 0.42 + 9.0) * 0.65 + mt_vn(p * 1.5) * 0.35 + (suolo.g - 0.5) * 0.5);
+	float quanta = prato * mix(0.16, 1.0, chiazza) + 0.02;
+	if (strada.b > 0.40 || bio == 5 || bio == 6) {
+		quanta = 0.0;
+	}
+	vec2 oc = (floor(p) + 0.5 - occ_da) / vec2(textureSize(occupato, 0));
+	if (all(greaterThan(oc, vec2(0.0))) && all(lessThan(oc, vec2(1.0))) && textureLod(occupato, oc, 0.0).r > 0.5) {
+		quanta = 0.0;
+	}
+	if (bio == 4) {
+		quanta *= 0.35;
+	}
+	float gr = c < quanta ? (0.55 + 0.6 * a) * (0.6 + 0.5 * prato * chiazza) : 0.0;
+	float an = b * 6.2832;
+	vec3 v = VERTEX * vec3(gr, gr * (0.7 + 0.5 * c / max(quanta, 0.01)), gr);
+	v.xz = mat2(vec2(cos(an), sin(an)), vec2(-sin(an), cos(an))) * v.xz;
+	su = UV.y;
+	float k = su * su;
+	float raf = 0.5 + 0.5 * sin(TIME * 0.8 - p.x * 0.35 + p.y * 0.2);
+	v.x += (sin(TIME * 2.4 + p.x * 1.3 + p.y) * 0.05 + raf * 0.13) * k * step(0.01, gr);
+	vec2 d = p - w3d_player.xz;
+	float q = smoothstep(0.95, 0.15, length(d));          // si piega dove passa l'eroe
+	v.xz += normalize(d + 0.001) * q * 0.32 * k * step(0.01, gr);
+	v.y *= 1.0 - q * 0.5;
+	vec3 w = vec3(p.x, elev(p), p.y) + v;
+	float dist = length(w.xz - w3d_player.xz);
+	w.y -= curve * dist * dist;
+	VERTEX = w;
+	NORMAL = vec3(0.0, 1.0, 0.0);
+	vec3 verde = mix(vec3(0.040, 0.050, 0.032), vec3(0.074, 0.067, 0.044), a * mt_h(cs + 71.0));
+	verde = mix(verde, vec3(0.042, 0.054, 0.050), bio == 1 ? 0.6 : 0.0);
+	verde = mix(verde, vec3(0.026, 0.056, 0.024), bio == 2 ? 0.5 : 0.0);
+	verde = mix(verde, vec3(0.034, 0.052, 0.034), bio == 3 ? 0.5 : 0.0);
+	tin = mix(verde * (0.85 + 0.3 * b), vec3(0.36, 0.41, 0.5), neve * 0.7);
+}
+
+void fragment() {
+	ALBEDO = tin * mix(0.50, 1.25, floor(su * 4.0 + 0.5) / 4.0);
+	NORMAL = normalize((VIEW_MATRIX * vec4(0.0, 1.0, 0.0, 0.0)).xyz);
+	ROUGHNESS = 1.0;
+}
+
+void light() {
+	vec3 vicina = clamp(dot(NORMAL, LIGHT), 0.0, 1.0) * ATTENUATION * LIGHT_COLOR / PI;
+	DIFFUSE_LIGHT += vicina / (1.0 + 0.9 * max(vicina.r, vicina.g)) * 0.8;
+}

@@ -341,6 +341,8 @@ static func _raccogli(n: Node, xf: Transform3D, d: Dictionary, is_root: bool) ->
 			return
 		if not is_root:
 			x = xf * (n as Node3D).transform
+	if str(n.name).begins_with("Tegole") and "--senzategole" in OS.get_cmdline_user_args():      # solo per misurare quanto pesano
+		return
 	if n is Marker3D:
 		d["segni"][str(n.name)] = x.origin
 	if n is MeshInstance3D and (n as MeshInstance3D).mesh != null:

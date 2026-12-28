@@ -270,7 +270,7 @@ var doors: Array = []
 var carved: Array = []
 var use_pad := false
 var show_fps := false
-var settings := {"full": false, "language": "it", "master": 8, "sfx": 8, "amb": 8, "shake": true, "bright": 2, "fps": false, "aim_manual": false, "aim_manual_pad": true, "auto_fire": false, "contorno": false, "gigowatt_lowpoly": true, "antialias": 0, "hud": 0, "tilt": 0, "stile": 0, "inquieto": true, "pennellata": 0, "tratto": 0, "tiltshift": 0, "vr": false, "vr_luce": 1, "reazioni": true, "celle_viste": false}
+var settings := {"full": false, "language": "it", "master": 8, "sfx": 8, "amb": 8, "shake": true, "bright": 2, "fps": false, "aim_manual": false, "aim_manual_pad": true, "auto_fire": false, "contorno": false, "gigowatt_lowpoly": true, "antialias": 0, "hud": 0, "tilt": 0, "stile": 0, "inquieto": true, "pennellata": 0, "tratto": 0, "tiltshift": 0, "materia": 0, "vr": false, "vr_luce": 1, "reazioni": true, "celle_viste": false}
 var opt_sel := 0
 var pause_sel := 0
 const DebugMenu := preload("res://scripts/debug_menu.gd")
@@ -306,6 +306,7 @@ const VOCI_OPZIONI := [
 	{"k": "antialias", "n": "ANTIALIAS", "t": "slider", "max": 3},     # 0 spento, poi 2x, 4x, 8x (MSAA)
 	{"k": "hud", "n": "INTERFACCIA", "t": "list", "v": ["COMPATTA", "A COMPARSA", "MINIMA"]},
 	{"k": "tilt", "n": "CAMERA", "t": "list", "v": ["DALL'ALTO", "72 GRADI", "60 GRADI", "48 GRADI"]},     # anche F4 in partita
+	{"k": "materia", "n": "GRAFICA", "t": "list", "v": ["DI SEMPRE", "NUOVA (PROVA)"]},     # scripts/materia.gd: per ora solo nel mondo aperto
 	{"k": "tiltshift", "n": "TILT-SHIFT", "t": "list", "v": ["NO", "LEGGERO", "MEDIO", "FORTE"]},
 	{"k": "fps", "n": "MOSTRA FPS", "t": "toggle"},
 	{"k": "aim_manual_pad", "n": "MIRA MANUALE (PAD)", "t": "toggle"},
@@ -504,6 +505,8 @@ func _ready() -> void:
 		DebugKitTest.run.call_deferred(self)
 	if OS.get_cmdline_user_args().has("--cineconfronto"):
 		load("res://scripts/cine_confronto.gd").run.call_deferred(self)
+	if OS.get_cmdline_user_args().has("--materiaprova"):
+		load("res://scripts/materia_prova.gd").run.call_deferred(self)
 	if OS.get_cmdline_user_args().has("--menuveri"):
 		load("res://scripts/menu_veri_test.gd").run.call_deferred(self)
 	if OS.get_cmdline_user_args().has("--debitotest"):

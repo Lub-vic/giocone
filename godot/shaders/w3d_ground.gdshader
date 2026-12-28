@@ -3,6 +3,8 @@ shader_type spatial;
 // (la distanza dal sentiero viene da una mappa globale; il bordo e' irregolare ma sempre definito, mai sfumato).
 render_mode cull_disabled, world_vertex_coords, specular_disabled, diffuse_lambert;
 
+#include "materia.gdshaderinc"
+
 global uniform vec3 w3d_player;
 global uniform float cel_shading;       // 1 = cell shading (menu debug)
 global uniform sampler2D w3d_elev : filter_linear;
@@ -244,6 +246,13 @@ void fragment() {
 	NORMAL = fn;
 	vec3 wn = normalize((INV_VIEW_MATRIX * vec4(fn, 0.0)).xyz);
 	vec2 w = wpos.xz + map_off;
+	vec2 mt_g = vec2(0.0);      // la pendenza del rilievo (materia)
+	float mt_r = 0.95;
+	if (materia > 0.5) {
+		w = (floor(w * MT_TEXEL) + 0.5) / MT_TEXEL;
+		float g0 = mt_vn(w * 2.1) + mt_vn(w * 5.5) * 0.5;
+		mt_g = (vec2(mt_vn((w + vec2(0.083, 0.0)) * 2.1) + mt_vn((w + vec2(0.083, 0.0)) * 5.5) * 0.5, mt_vn((w + vec2(0.0, 0.083)) * 2.1) + mt_vn((w + vec2(0.0, 0.083)) * 5.5) * 0.5) - g0) * 0.6;
+	}
 	vec3 col = ground_base(w) * 0.82;
 
 	// --- terra: grana a tre toni (pixel piccoli ma definiti)
@@ -256,7 +265,7 @@ void fragment() {
 		vec2 bf = fract(w / 0.3);
 		float bh = hsh(bc + 7.3);
 		// solo dove c'e' erba: sulla neve e sulla roccia i trattini, uno per cella, disegnavano una griglia di puntini
-		if (bh < (0.1 + 0.65 * green) * (1.0 - smoothstep(0.2, 0.3, col.b))) {
+		if (materia < 0.5 && bh < (0.1 + 0.65 * green) * (1.0 - smoothstep(0.2, 0.3, col.b))) {
 			vec2 c = vec2(0.3 + 0.4 * hsh(bc + 1.1), 0.3 + 0.4 * hsh(bc + 2.2));
 			float ang = 1.57 + (hsh(bc + 3.3) - 0.5) * 1.3;
 			vec2 dir = vec2(cos(ang), sin(ang));
@@ -292,6 +301,10 @@ void fragment() {
 		ripido = rk;
 	}
 
+	if (materia > 0.5) {      // sotto l'erba vera il prato e' terra bruna e muschio, non grigio
+		float pr = mt_vn(w * 0.42 + 9.0) * 0.65 + mt_vn(w * 1.5) * 0.35;
+		col = mix(col, mix(vec3(0.098, 0.084, 0.074), vec3(0.066, 0.075, 0.052), smoothstep(0.35, 0.6, pr)) * (0.8 + 0.4 * gr), 0.65 * (1.0 - ripido) * (1.0 - smoothstep(0.2, 0.3, col.b)));
+	}
 	// --- strade: selciato (villaggio, e a chiazze sulle vie principali) oppure terra battuta dai bordi sfrangiati
 	vec4 road_data = texture(gmap, w * gmap_inv);
 	float sd = (road_data.r - 0.5) * 8.0;
@@ -332,6 +345,20 @@ void fragment() {
 		vec3 st = stones(w + 3.7, 2.6, 0.55, 0.075, 21.0);
 		paving = mix(paving, paving * 0.45, st.y);
 		paving = mix(paving, vec3(0.24, 0.225, 0.23) * (0.72 + 0.5 * st.z), st.x * 0.75);
+		if (materia > 0.5 && cob > 0.01) {
+			// il selciato: pietre vere una per una, con lo smusso che prende la luce
+			vec4 ci = mt_ciottoli(w, 0.86);
+			paving = mix(vec3(0.088, 0.074, 0.062), mix(vec3(0.225, 0.210, 0.204), vec3(0.222, 0.188, 0.162), step(0.80, ci.w)) * (0.72 + 0.56 * fract(ci.w * 7.3)), ci.x);
+			paving *= (0.78 + 0.44 * mt_vn(w * 4.0)) * (mt_h(floor(w * MT_TEXEL) + 5.0) > 0.955 ? 0.6 : 1.0);
+			// fango secco che copre a tratti le pietre, e muschio nelle fughe
+			float fango = smoothstep(0.5, 0.72, mt_vn(w * 0.55 + 19.0) * 0.65 + mt_vn(w * 2.3) * 0.35);
+			paving = mix(paving, dirt * 0.62, fango * 0.75);
+			paving = mix(paving, vec3(0.062, 0.078, 0.042), (1.0 - ci.x) * smoothstep(0.45, 0.7, mt_vn(w * 0.8 + 60.0)) * 0.7);
+			ci.yz *= 1.0 - fango * 0.7;
+			float ck = cob * inside;
+			mt_g = mix(mt_g, -ci.yz * 1.7 + mt_g * 0.5, ck);
+			mt_r = mix(mt_r, mix(0.9, 0.55 + 0.25 * mt_vn(w * 0.7), ci.x), ck);
+		}
 		col = mix(col, mix(dirt, paving, cob), inside);
 	}
 	col *= 1.0 - rim * mix(0.14, 0.4, cob);
@@ -405,10 +432,35 @@ void fragment() {
 	float dist = length(wpos.xz - w3d_player.xz);
 	float hg = 1.0 - smoothstep(0.0, 21.0, dist);
 	hg = hg * (0.45 + 0.55 * hg);
+	if (materia > 0.5) {
+		add *= 0.60;      // grafica nuova: la luce la fanno i fuochi veri; di quella finta resta il riverbero
+		hg *= 0.55;
+	}
 	add += vec3(0.90, 0.83, 0.74) * hero_glow * hg * (0.6 + 0.4 * max(wn.y, 0.0)) * 2.3;
 	float lum = 1.0 - smoothstep(fade_a * 0.45, fade_b, dist);
 	float floor_l = floor_min + (1.0 - floor_min) * lum;
 	ALBEDO = col * floor_l * mix(1.0, lum, 0.55);
 	ROUGHNESS = 1.0;
+	if (materia > 0.5) {
+		float acqua = smoothstep(0.48, 0.52, road_data.b);
+		float bagna = materia_bagnato * (0.5 + 0.5 * mt_vn(w * 0.5));
+		ALBEDO *= 1.0 - 0.35 * bagna * (1.0 - acqua);
+		ROUGHNESS = mix(mix(mt_r, 0.3, bagna * 0.8), 0.22, acqua);
+		mt_g *= mix(1.0, 0.25, acqua);
+		NORMAL = normalize(fn - mat3(VIEW_MATRIX) * vec3(mt_g.x, 0.0, mt_g.y));
+	}
 	EMISSION = col * add * 0.62 * lum + col * 0.045 * (1.0 - smoothstep(fade_a * 0.5, fade_b, dist));
+}
+
+
+// come il calcolo standard del motore; con la materia si aggiunge un velo di riflesso solo quando piove
+void light() {
+	vec3 vicina = clamp(dot(NORMAL, LIGHT), 0.0, 1.0) * ATTENUATION * LIGHT_COLOR / PI;
+	if (materia > 0.5) {      // vicino alla fiamma la luce satura invece di bruciare i colori
+		vicina /= 1.0 + 0.22 * max(vicina.r, vicina.g);
+	}
+	DIFFUSE_LIGHT += vicina;
+	if (materia > 0.5) {
+		SPECULAR_LIGHT += materia_bagnato * mt_riflesso(NORMAL, LIGHT, VIEW, ROUGHNESS) * ATTENUATION * LIGHT_COLOR;
+	}
 }

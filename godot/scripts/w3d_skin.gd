@@ -1620,6 +1620,7 @@ func _wall_deco(kind: String, wb: W3DBuilder, ob: W3DBuilder, base: Vector3, yaw
 var pool: Array = []
 var pool_pos: Array = []
 var pool_en: Array = []
+var luci_giu := 0.0             # quanto piu' basse stanno le fiamme (grafica nuova, scripts/materia.gd)
 var sost_luci: Array = []      # [nodo, energia, colore] delle lampade sostituite (look_sostituti)
 const POOL_N := 10
 const SHADOWED := 3
@@ -1697,7 +1698,7 @@ func _real_lights(dt: float) -> void:
 			ce = lerpf(ce, te, ease)
 		pool_pos[i] = cur
 		pool_en[i] = ce
-		ol.position = cur
+		ol.position = cur - Vector3(0, luci_giu, 0)      # una volta sola per fotogramma: spostarla dopo fa ridisegnare le ombre ogni volta
 		var fl := 1.0 + sin(lamp_t * 11.0 + cur.x * 3.1) * 0.07 + sin(lamp_t * 23.0 + cur.z) * 0.04
 		ol.light_energy = ce * fl
 		ol.visible = ce > 0.02
@@ -7035,6 +7036,8 @@ func _process_inner(dt: float) -> void:
 					_cine_fase = -1
 					cam.near = 2.0
 				cine_giro = 0.0
+			if world_on and not vr_tavolo and Engine.get_process_frames() % 10 == 5:
+				_ombre_figure()
 			if (tilt_i > 0 or vr_tavolo) and world_on and Engine.get_process_frames() % 20 == 0:
 				_tilt_cull(vp)
 	if fpv:
@@ -7163,6 +7166,7 @@ func _process_inner(dt: float) -> void:
 	mat_prop.set_shader_parameter("boost", 0.42 if world_on else 0.9)
 	mat_prop.set_shader_parameter("sat_k", 1.1)
 	mat_prop.set_shader_parameter("floor_min", (0.04 if world_on or str(gm.area) == CosaBoss.AREA else 0.34) if (not fwd or world_on) else 0.0)
+	Materia.giro(self, dt)      # la grafica nuova (Impostazioni > GRAFICA): dopo meteo e luci, li regola
 	if want_shot:
 		_shot(dt)
 
@@ -7524,8 +7528,63 @@ func mouse_aim() -> Vector2:
 
 
 ## le quote sono aggiunte nello shader: da inclinata il motore scarterebbe cose che invece si vedono
-func _tilt_cull(node: Node) -> void:
+## I blocchi del mondo hanno un ingombro su misura: alto quanto colline e curvatura, stretto ai lati. Col margine largo in
+## tutte le direzioni ogni pezzo di mondo, anche lontano, veniva ridisegnato nelle ombre di ogni fiamma (28 dic).
+const RIQ_SU := 32.0
+const RIQ_GIU := 90.0
+
+
+## una figura e' fatta di 40-65 pezzi e ognuno si ridisegna in ogni ombra: oltre questa distanza l'ombra non si vede, si spegne
+const OMBRA_FIG := 24.0
+
+
+func _ombre_figure() -> void:
+	for id in dyn:
+		var nd := dyn[id].get("node") as Node3D
+		if nd == null or not is_instance_valid(nd):
+			continue
+		var dist := Vector2(nd.global_position.x, nd.global_position.z).distance_to(pos)
+		var spenta := bool(nd.get_meta("senza_ombra", false))
+		var vuole := dist > OMBRA_FIG + (-2.0 if spenta else 2.0)
+		if vuole == spenta or "figure" in Materia.prova_senza:
+			continue
+		nd.set_meta("senza_ombra", vuole)
+		for x: Node in nd.find_children("*", "GeometryInstance3D", true, false):
+			var g := x as GeometryInstance3D
+			if vuole and g.cast_shadow == GeometryInstance3D.SHADOW_CASTING_SETTING_ON:
+				g.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+				g.set_meta("ombra_tolta", true)
+			elif not vuole and g.has_meta("ombra_tolta"):
+				g.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_ON
+				g.remove_meta("ombra_tolta")
+
+
+func _riquadri_blocchi() -> void:
+	for k in chunks:
+		var nd := chunks[k]["node"] as Node3D
+		if nd != null and is_instance_valid(nd):
+			_riquadri(nd)
+
+
+func _riquadri(node: Node) -> void:
 	for child in node.get_children():
+		var mi := child as MeshInstance3D
+		if mi != null and mi.mesh != null and int(mi.get_meta("riquadro", 0)) != mi.mesh.get_instance_id():
+			var b := mi.global_transform.basis
+			if b.is_equal_approx(Basis.IDENTITY):
+				var a := mi.mesh.get_aabb()
+				mi.custom_aabb = AABB(a.position - Vector3(1.5, RIQ_GIU, 1.5), a.size + Vector3(3.0, RIQ_GIU + RIQ_SU, 3.0))
+				mi.extra_cull_margin = 0.0
+				mi.set_meta("riquadro", mi.mesh.get_instance_id())
+		_riquadri(child)
+
+
+func _tilt_cull(node: Node) -> void:
+	if node == vp and world_on and not "riquadri" in Materia.prova_senza:
+		_riquadri_blocchi()
+	for child in node.get_children():
+		if child.has_meta("riquadro"):
+			continue
 		if child is GeometryInstance3D and (child as GeometryInstance3D).extra_cull_margin < SideRoad.CULL_MARGIN:
 			(child as GeometryInstance3D).extra_cull_margin = SideRoad.CULL_MARGIN
 		_tilt_cull(child)
