@@ -74,10 +74,11 @@ vec2 mt_seme(vec2 g) {
 	return vec2(0.5 * mod(g.y, 2.0), 0.0) + 0.5 + (vec2(mt_h(g), mt_h(g + 57.3)) - 0.5) * 0.62;
 }
 
-// ciottoli: ogni pietra e' intera, stondata e staccata dalle altre. x = copertura, yz = pendenza (spigolo e giacitura),
+// ciottoli: ogni pietra e' intera, bombata, storta e affondata a modo suo nella terra (dal 28 dic: prima erano facce piane con le
+// fughe pulite, sembrava un piastrellato). x = quanto sporge dal terreno in quel punto (sotto zero c'e' terra), yz = pendenza,
 // w = sorte della pietra; ce = il suo centro: e' li' che si decide se c'e' o no, cosi' sul bordo non ci sono pietre tagliate
 vec4 mt_ciottoli(vec2 w, float cella, out vec2 ce) {
-	vec2 p = w / cella;
+	vec2 p = w / cella + (vec2(mt_vn(w * 1.3 + 3.0), mt_vn(w * 1.3 + 61.0)) - 0.5) * 0.62 + (vec2(mt_vn(w * 4.6), mt_vn(w * 4.6 + 27.0)) - 0.5) * 0.16;
 	vec2 n = floor(p);
 	vec2 mg = n;
 	vec2 mr = vec2(0.0);
@@ -100,13 +101,14 @@ vec4 mt_ciottoli(vec2 w, float cella, out vec2 ce) {
 		som += k;
 		verso += dr * k;
 	}
-	float ed = -log(som) / 20.0 - 0.035 - 0.055 * mt_h(mg + 11.0) + (mt_vn(w * 5.0) - 0.5) * 0.035;      // fughe mai uguali, orlo scheggiato
+	float ed = -log(som) / 20.0;
 	verso /= som;
-	float h = smoothstep(0.0, 0.035, ed);
-	float sp = h * (1.0 - smoothstep(0.05, 0.13, ed));      // lo smusso
-	vec2 giace = (vec2(mt_h(mg + 21.0), mt_h(mg + 33.0)) - 0.5) * 0.46 * h;      // ognuna affonda dalla sua parte
+	float fondo = mt_h(mg + 11.0);
+	vec2 pende = vec2(mt_h(mg + 21.0), mt_h(mg + 33.0)) - 0.5;      // ognuna affonda dalla sua parte
+	float terra = mt_vn(w * 0.7 + 5.0) * 0.45 + mt_vn(w * 2.9 + 15.0) * 0.33 + mt_vn(w * 8.5) * 0.22;      // la terra arriva dove vuole
+	float alt = ed - 0.035 - 0.15 * fondo * fondo - max(terra - 0.36, 0.0) * 0.42 + dot(pende, mr) * 0.34;
 	ce = w + mr * cella;
-	return vec4(h, verso * sp * 1.05 + giace, id);
+	return vec4(alt, verso * (1.0 - smoothstep(0.02, 0.36, ed)) * 0.62 + pende * 0.40, id);
 }
 
 // il ciuffo di fronde piu' vicino: ritorna la distanza dal suo centro; lf = la sua sorte

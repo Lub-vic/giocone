@@ -475,11 +475,20 @@ void fragment() {
 		}
 		float c_e = step(sorte * 0.92 + 0.03, ci_sta);
 		float fango = smoothstep(0.5, 0.72, mt_vn(w * 0.55 + 19.0) * 0.65 + mt_vn(w * 2.3) * 0.35) * (via ? 0.7 : 0.35);
-		vec3 pietra = mix(vec3(0.225, 0.210, 0.204), vec3(0.222, 0.182, 0.152), step(0.80, ci.w)) * (0.60 + 0.66 * fract(ci.w * 7.3));
-		pietra *= (0.76 + 0.48 * mt_vn(w * 4.0)) * (mt_h(floor(w * MT_TEXEL * 0.6) + 5.0) > 0.975 ? 0.68 : 1.0);
-		pietra = mix(pietra, vec3(0.20, 0.148, 0.10) * 0.7, fango);
-		col = mix(col * (1.0 - 0.25 * c_e * (1.0 - ci.x)), pietra, ci.x * c_e);
-		mt_g = mix(mt_g, -ci.yz * (via ? 1.0 : 1.7) * (1.0 - fango * 0.5) + mt_g * 0.4, ci.x * c_e);
+		vec3 suolo = col;
+		float h0 = mt_vn(w * 5.2 + 40.0);      // la faccia non e' piana: gobbe, tacche, scheggiature
+		vec2 gobbe = vec2(mt_vn(w * 5.2 + vec2(40.34, 40.0)) - h0, mt_vn(w * 5.2 + vec2(40.0, 40.34)) - h0) * 2.0;
+		float h1 = mt_vn(w * 13.0 + 70.0);
+		gobbe += vec2(mt_vn(w * 13.0 + vec2(70.5, 70.0)) - h1, mt_vn(w * 13.0 + vec2(70.0, 70.5)) - h1) * 0.75;
+		float copre = smoothstep(-0.012, 0.040, ci.x) * c_e;
+		float sporca = 1.0 - smoothstep(0.0, 0.17, ci.x + (h1 - 0.5) * 0.12 + (h0 - 0.5) * 0.10);      // la terra risale sui bordi e resta nelle tacche
+		vec3 pietra = mix(vec3(0.200, 0.186, 0.178), vec3(0.196, 0.164, 0.138), smoothstep(0.55, 0.95, ci.w)) * (0.74 + 0.38 * fract(ci.w * 7.3));
+		pietra *= 0.66 + 0.40 * h0 + 0.28 * h1;
+		pietra = mix(pietra, suolo * 1.12, clamp(sporca * 0.72 + 0.14, 0.0, 1.0));
+		pietra = mix(pietra, vec3(0.20, 0.148, 0.10) * 0.7, fango * 0.8);
+		float orlo = c_e * (1.0 - smoothstep(0.0, 0.07, abs(ci.x + 0.03)));      // un filo d'ombra dove la pietra entra nella terra
+		col = mix(suolo * (1.0 - 0.22 * orlo), pietra, copre);
+		mt_g = mix(mt_g, -ci.yz * (via ? 0.9 : 1.25) * (1.0 - fango * 0.5) + gobbe * (1.0 - 0.6 * sporca) + mt_g * 0.5, copre);
 	}
 
 	// --- costa e fiumi: bordo netto e irregolare come i sentieri, riva di ghiaia bagnata e filo di schiuma
