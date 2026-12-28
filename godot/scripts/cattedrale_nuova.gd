@@ -260,6 +260,7 @@ func rosone(t: Transform3D, uc: float, vc: float, ra: float, y: float) -> void:
 	for i in 8:
 		oc.append(_p(uc + cos(TAU * i / 8.0) * ra * 0.25, vc + sin(TAU * i / 8.0) * ra * 0.25))
 	vetri.prisma(oc, y, y + 0.07, 0.0, VETRO)
+	pietra.t = Transform3D.IDENTITY
 	vetri.t = Transform3D.IDENTITY
 	for i in 12:
 		var an := TAU * i / 12.0

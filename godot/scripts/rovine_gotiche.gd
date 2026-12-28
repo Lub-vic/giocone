@@ -4,10 +4,10 @@ extends CattedraleNuova
 ## sempre (le collisioni restano le sue). Le salva tetti_fuori_costruisci.gd in scenes/oggetti_nuovi/<tipo>/, coi pezzi come nodi.
 ## Muri grandi: il paramento e' fatto di facce sole sopra la malta scura, i conci interi stanno dove il muro finisce o sporge.
 
-const ROVINE := ["castello_in_rovina"]
+const ROVINE := ["castello_in_rovina", "monastero_in_rovina"]
 const ARDESIA := Color(0.098, 0.092, 0.108)
 const RIGA := 0.74
-const CHIARO := {"Muri": 1.62, "Sculture": 1.55, "Tetti": 1.35, "Legno": 1.35, "Ferro": 1.2}      # la pietra delle rovine sta all'aperto: piu' chiara di quella della cattedrale
+const CHIARO := {"Muri": 1.62, "Sculture": 1.55, "Tetti": 1.35, "Legno": 1.35, "Ferro": 1.2, "Finestre": 0.50}      # la pietra delle rovine sta all'aperto: piu' chiara di quella della cattedrale
 
 var no := FastNoiseLite.new()
 
@@ -26,7 +26,7 @@ static func rovina(tipo: String, seme: int) -> Dictionary:
 			var k: float = CHIARO.get(q[0], 1.0)
 			for i in (q[1].c as PackedColorArray).size():
 				var c: Color = q[1].c[i]
-				q[1].c[i] = Color(c.r * k, c.g * k, c.b * k, c.a)
+				q[1].c[i] = Color(c.r * k, c.g * k, c.b * k, lerpf(c.a, 1.0, 0.45) if q[0] == "Finestre" else c.a)
 			out[q[0]] = [q[1], q[2]]
 	return out
 
@@ -697,3 +697,233 @@ func _cortile() -> void:
 	for q: Array in [[Vector3(-13.6, 0, -4.7), 0.0], [Vector3(-20.0, 0, -4.7), 0.0], [Vector3(12.0, 0, -4.7), 0.0]]:
 		santo(q[0], q[1], 1.5)
 		candele((q[0] as Vector3) + Vector3(0.9, 0, 0.3), 6, 0.24)
+
+
+# ------------------------------------------------------------------ il monastero: chiostro x/z -8..8, cappella a nord, refettorio a est
+## un'arcata del chiostro fra due colonne: arco acuto, il pieno sopra, la cornice
+func arcata(a: Vector3, b: Vector3, fuori: Vector3, vi: float, alta: float) -> void:
+	var t := parete((a + b) * 0.5, fuori)
+	var m := a.distance_to(b) * 0.5
+	var ap := m - 0.34
+	ghiera(pietra, t, 0.0, vi, vi, ap, 1.5, 0.20, -0.30, 0.30, CONCIO * 1.12, 3)
+	var ar := arco(0.0, vi, ap + 0.18, 1.5, 3)
+	ar.insert(0, Vector2(-m, vi))
+	ar.append(Vector2(m, vi))
+	muri.t = t
+	for i in ar.size() - 1:
+		if ar[i + 1].x - ar[i].x > 0.03:
+			muri.prisma(PackedVector2Array([_p(ar[i].x, ar[i].y), _p(ar[i + 1].x, ar[i + 1].y), _p(ar[i + 1].x, alta), _p(ar[i].x, alta)]), -0.24, 0.24, 0.0, _v(CONCIO, 0.06))
+	muri.t = Transform3D.IDENTITY
+	pietra.t = t
+	pietra.prisma(PackedVector2Array([_p(-m, alta), _p(m - 0.03, alta), _p(m - 0.03, alta + 0.24), _p(-m, alta + 0.24)]), -0.42, 0.42, 0.05, _v(CONCIO * 1.1, 0.08))
+	pietra.t = Transform3D.IDENTITY
+
+
+func _panca(ce: Vector3, lunga: float, giro: float) -> void:
+	legno.t = Transform3D(Basis(Vector3.UP, giro), ce + Vector3(0, 0.44, 0))
+	legno.cassa(Vector3(lunga, 0.09, 0.40), _v(LEGNO, 0.18), 0.02, 0.02)
+	for e: float in [-1.0, 1.0]:
+		legno.t = Transform3D(Basis(Vector3.UP, giro), ce + Basis(Vector3.UP, giro) * Vector3(e * (lunga * 0.5 - 0.12), 0.21, 0))
+		legno.cassa(Vector3(0.10, 0.42, 0.36), LEGNO * 0.85)
+	legno.t = Transform3D.IDENTITY
+
+
+func _monastero_in_rovina() -> void:
+	const H := 8.0
+	lastre(Vector2(-9.4, -9.2), Vector2(9.4, -6.4), 0.07, 0.95, CONCIO * 0.80, 0.46)      # il deambulatorio
+	lastre(Vector2(-9.4, 6.4), Vector2(9.4, 9.2), 0.07, 0.95, CONCIO * 0.80, 0.46)
+	lastre(Vector2(-9.4, -6.4), Vector2(-6.4, 6.4), 0.07, 0.95, CONCIO * 0.80, 0.46)
+	lastre(Vector2(6.4, -6.4), Vector2(9.4, 6.4), 0.07, 0.95, CONCIO * 0.80, 0.46)
+	lastre(Vector2(-1.4, 1.6), Vector2(1.4, 6.4), 0.07, 0.9, CONCIO * 0.70, 0.30)
+	# il chiostro: dove le colonne stanno in piedi reggono gli archi, altrove restano i mozziconi
+	var angoli := [Vector3(-H, 0, -H), Vector3(H, 0, -H), Vector3(H, 0, H), Vector3(-H, 0, H)]
+	var retta := {}
+	for lato in 4:
+		var a: Vector3 = angoli[lato]
+		var b: Vector3 = angoli[(lato + 1) % 4]
+		var fu: Vector3 = [Vector3.FORWARD, Vector3.RIGHT, Vector3.BACK, Vector3.LEFT][lato]
+		var intere: Array = []
+		for i in 8:
+			var p := a.lerp(b, i / 7.0)
+			var k := Vector2i((p * 10.0).round().x, (p * 10.0).round().z)
+			if not retta.has(k):
+				retta[k] = r.randf() > (0.20 if lato != 2 else 0.35)
+				if not (lato == 2 and i in [3, 4]):
+					colonna(p, 2.9 if retta[k] else r.randf_range(0.9, 2.2), 0.36, retta[k])
+			intere.append(retta[k] and not (lato == 2 and i in [3, 4]))
+		for i in 7:
+			if intere[i] and intere[i + 1]:
+				arcata(a.lerp(b, i / 7.0), a.lerp(b, (i + 1) / 7.0), fu, 3.3, 5.0)
+				if i % 3 == 1:
+					doccione(a.lerp(b, (i + 0.5) / 7.0) + fu * 0.3 + Vector3(0, 5.0, 0), atan2(fu.x, fu.z), 1.2)
+			elif r.randf() < 0.5:
+				macerie(a.lerp(b, (i + 0.5) / 7.0), 0.9, 4)
+		if intere[0]:
+			pinnacolo(a + Vector3(0, 5.1, 0), 0.7, 0.24, 1.5)
+	# la fontana secca, col monaco senza volto
+	for i in 10:
+		var an := TAU * i / 10.0
+		pietra.t = Transform3D(Basis(Vector3.UP, -an), Vector3(cos(an) * 1.62, 0.38, sin(an) * 1.62))
+		pietra.cassa(Vector3(0.44, 0.76, 1.06), _v(CONCIO, 0.12), 0.07)
+	pietra.t = Transform3D.IDENTITY
+	vetri.palo(Vector3.ZERO, Vector3(0, 0.40, 0), 1.45, 1.45, 10, SCURO * 0.4)
+	santo(Vector3(0, 0.15, 0), 0.0, 1.55)
+	candele(Vector3(0.75, 0.40, 0.75), 6, 0.24)
+	candele(Vector3(-0.8, 0.40, 0.6), 5, 0.20)
+	for q: Vector2 in [Vector2(-4.2, -3.8), Vector2(-2.6, -4.3), Vector2(3.4, -4.1), Vector2(4.9, -3.5), Vector2(-4.6, 3.6), Vector2(4.3, 3.9)]:      # i frati, sotto le loro lastre
+		var g := Basis(Vector3.UP, r.randf_range(-0.12, 0.12))
+		pietra.t = Transform3D(g * Basis(Vector3.BACK, r.randf_range(-0.05, 0.05)), Vector3(q.x, 0.10, q.y))
+		pietra.cassa(Vector3(0.95, 0.20, 1.95), _v(CONCIO * 0.95, 0.10), 0.05)
+		pietra.t = Transform3D(g, Vector3(q.x, 0.22, q.y))
+		pietra.cassa(Vector3(0.12, 0.05, 1.2), CONCIO * 1.3)
+		pietra.t = Transform3D(g, Vector3(q.x, 0.22, q.y - 0.25))
+		pietra.cassa(Vector3(0.58, 0.05, 0.12), CONCIO * 1.3)
+		if r.randf() < 0.6:
+			candele(Vector3(q.x + 0.1, 0.18, q.y + 0.9), 4, 0.18)
+	pietra.t = Transform3D.IDENTITY
+	_cappella_del_monastero()
+	_refettorio()
+
+
+func _cappella_del_monastero() -> void:
+	lastre(Vector2(-3.7, -20.5), Vector2(3.7, -8.6), 0.09, 0.9, CONCIO * 0.82, 0.42)
+	var cima := func(k: float) -> Callable:
+		return func(u: float) -> float: return 6.6 - maxf(0.0, no.get_noise_2d(u * 1.1, k) + 0.08) * 9.0
+	for e: float in [-1.0, 1.0]:
+		var fu := Vector3.RIGHT * e
+		var t := parete(Vector3(e * 4.2, 0, -15.0), fu)
+		parato(t, -5.5, 5.5, 1.0, cima.call(600.0 + e * 50.0))
+		for i in 3:
+			var u := (i - 1) * 3.6
+			finestra(t.translated(fu * 0.52), u, 1.5, 0.48, 3.4, i == 0)
+			finestra(parete(Vector3(e * 3.68, 0, -15.0), -fu), -u, 1.5, 0.48, 3.4, i == 0)
+		for i in 4:
+			var z := -20.4 + i * 3.6
+			muri.t = Transform3D(Basis.IDENTITY, Vector3(e * 4.9, 1.6, z))
+			muri.cassa(Vector3(0.62, 3.2, 0.62), _umido(1.0), 0.10)
+			muri.t = Transform3D.IDENTITY
+			pinnacolo(Vector3(e * 4.85, 3.1, z), 1.3, 0.22, 1.6)
+	# l'abside
+	var tn := parete(Vector3(0, 0, -21.0), Vector3.FORWARD)
+	parato(tn, -4.7, 4.7, 1.0, func(u: float) -> float: return 8.6 - absf(u) * 0.62 + no.get_noise_1d(u * 7.0) * 1.0)
+	for i in 3:
+		var u := (i - 1) * 2.2
+		finestra(tn.translated(Vector3.FORWARD * 0.52), u, 1.9, 0.60, 4.8 - absf(i - 1) * 1.0, true)
+		finestra(parete(Vector3(0, 0, -20.48), Vector3.BACK), u, 1.9, 0.60, 4.8 - absf(i - 1) * 1.0, true)
+	# la facciata: portale, rosone, campanile a vela
+	var ts := parete(Vector3(0, 0, -9.0), Vector3.BACK)
+	const A := 0.88
+	const VI := 2.0
+	parato(ts, -4.7, 4.7, 1.0, func(u: float) -> float: return 9.2 - absf(u) * 1.12, func(v: float) -> Array:
+		if v <= VI:
+			return [-A - 0.12, A + 0.12]
+		var q := pow(1.5 * A, 2.0) - pow(v - VI, 2.0)
+		var x := (sqrt(q) - 0.5 * A) if q > 0.0 else 0.0
+		return [-x - 0.12, x + 0.12] if x > 0.0 else [])
+	portale(ts, A, VI, 1.5, 0.52, 2)
+	rosone(ts, 0.0, 5.4, 0.95, 0.52)
+	for e: float in [-1.0, 1.0]:
+		var q0 := Vector3(e * 4.8, 3.95, -9.0)
+		var q1 := Vector3(e * 1.05, 8.2, -9.0)
+		var di := (q1 - q0).normalized()
+		pietra.t = Transform3D(Basis(di, Vector3.BACK.cross(di), Vector3.BACK), (q0 + q1) * 0.5)
+		pietra.cassa(Vector3(q0.distance_to(q1), 0.26, 1.20), CONCIO * 1.12, 0.05)
+		pietra.t = Transform3D.IDENTITY
+		for i in 5:
+			var q := q0.lerp(q1, (i + 0.5) / 5.0) + Vector3(0, 0.10, 0.4)
+			pietra.palo(q, q + Vector3(e * 0.16, 0.24, 0), 0.10, 0.075, 4, CONCIO * 1.1)
+			pietra.palo(q + Vector3(e * 0.16, 0.24, 0), q + Vector3(e * 0.08, 0.48, 0), 0.085, 0.012, 4, CONCIO * 1.1)
+		santo(Vector3(e * 2.35, 0.0, -8.25), 0.0, 1.25)
+		candele(Vector3(e * 1.65, 0.0, -8.1), 6, 0.22)
+		pinnacolo(Vector3(e * 4.6, 4.0, -9.0), 1.5, 0.30, 2.0)
+		doccione(Vector3(e * 3.4, 4.6, -8.45), e * 0.35, 1.5)
+		pietra.t = Transform3D(Basis.IDENTITY, Vector3(e * 0.95, 9.3, -9.0))
+		pietra.cassa(Vector3(0.52, 2.0, 0.85), _v(CONCIO, 0.06), 0.05)
+		pietra.t = Transform3D.IDENTITY
+	ghiera(pietra, ts, 0.0, 10.3, 10.3, 0.70, 1.5, 0.52, -0.42, 0.42, CONCIO * 1.1, 3)
+	guglia(Vector3(0, 11.65, -9.0), 1.5)
+	ferro.palo(Vector3(-0.7, 10.2, -9.0), Vector3(0.7, 10.2, -9.0), 0.06, 0.06, 4, FERRO)
+	ferro.palo(Vector3(0, 10.15, -9.0), Vector3(0, 9.75, -9.0), 0.10, 0.30, 8, FERRO * 1.6)      # la campana
+	ferro.palo(Vector3(0, 9.75, -9.0), Vector3(0, 9.35, -9.0), 0.30, 0.44, 8, FERRO * 1.6)
+	# costoloni della volta: uno intero, gli altri spezzati
+	for i in 3:
+		ghiera(pietra, parete(Vector3(0, 0, -12.0 - i * 3.0), Vector3.BACK), 0.0, 3.9, 3.9, 3.3, 1.25, 0.36, -0.20, 0.20, CONCIO * 1.08, 5, 1.0 if i == 1 else r.randf_range(0.2, 0.45))
+	# altare, ceri, panche
+	muri.t = Transform3D(Basis.IDENTITY, Vector3(0, 0.5, -20.0))
+	muri.cassa(Vector3(2.3, 1.0, 0.95), CONCIO * 1.12, 0.06)
+	muri.t = Transform3D.IDENTITY
+	bara(Transform3D(Basis(Vector3.UP, PI / 2 - 0.05), Vector3(0, 1.0, -20.0)), 1.8)
+	for e: float in [-1.0, 1.0]:
+		var c := Vector3(e * 1.7, 0, -19.0)      # i candelabri: la luce e' quella di sempre
+		ferro.palo(c, c + Vector3(0, 0.10, 0), 0.26, 0.10, 6, FERRO)
+		ferro.palo(c, c + Vector3(0, 1.30, 0), 0.045, 0.035, 5, FERRO)
+		for q in 3:
+			var d := Vector3((q - 1) * 0.26, 0, 0)
+			ferro.palo(c + Vector3(0, 1.05, 0), c + d + Vector3(0, 1.32, 0), 0.028, 0.045, 4, FERRO)
+			cera.palo(c + d + Vector3(0, 1.32, 0), c + d + Vector3(0, 1.56, 0), 0.045, 0.040, 5, CERA)
+			cera.palo(c + d + Vector3(0, 1.57, 0), c + d + Vector3(0, 1.70, 0), 0.032, 0.004, 4, FUOCO)
+	for q: Vector2 in [Vector2(-2.2, -17.1), Vector2(-0.9, -16.3), Vector2(2.15, -16.9), Vector2(1.9, -14.3), Vector2(-2.3, -13.9)]:
+		orante(Vector3(q.x, 0, q.y), PI + q.x * 0.10)
+
+
+## un frate in ginocchio, di pietra o quasi
+func orante(p: Vector3, guarda: float) -> void:
+	var c := _v(CONCIO * 1.35, 0.08)
+	pietra.t = Transform3D(Basis(Vector3.UP, guarda + r.randf_range(-0.15, 0.15)).scaled(Vector3.ONE * 1.25), p)
+	pietra.palo(Vector3(0, 0, -0.18), Vector3(0, 0.42, -0.08), 0.40, 0.26, 7, c)
+	pietra.palo(Vector3(0, 0.12, -0.55), Vector3(0, 0.16, -0.10), 0.12, 0.22, 6, c)
+	pietra.palo(Vector3(0, 0.38, -0.10), Vector3(0, 0.92, 0.06), 0.26, 0.19, 7, c)
+	pietra.palo(Vector3(0, 0.88, 0.05), Vector3(0, 1.02, 0.10), 0.22, 0.12, 6, c)
+	pietra.palo(Vector3(0, 0.98, 0.08), Vector3(0, 1.24, 0.24), 0.15, 0.07, 6, c)
+	pietra.palo(Vector3(0, 1.05, 0.20), Vector3(0, 1.03, 0.27), 0.075, 0.065, 5, SCURO * 0.6)
+	for e: float in [-1.0, 1.0]:
+		pietra.palo(Vector3(e * 0.19, 0.86, 0.06), Vector3(e * 0.18, 0.62, 0.30), 0.075, 0.070, 5, c)
+		pietra.palo(Vector3(e * 0.18, 0.62, 0.30), Vector3(e * 0.02, 0.84, 0.42), 0.065, 0.040, 5, c)
+	pietra.t = Transform3D.IDENTITY
+
+
+func _refettorio() -> void:
+	lastre(Vector2(10.4, -3.6), Vector2(19.6, 3.6), 0.08, 1.0, CONCIO * 0.74, 0.34)
+	var cima := func(k: float) -> Callable:
+		return func(u: float) -> float: return 4.9 - maxf(0.0, no.get_noise_2d(u * 1.2, k) + 0.12) * 8.0
+	var tn := parete(Vector3(15.0, 0, -4.0), Vector3.FORWARD)
+	parato(tn, 2.9, 5.0, 1.0, cima.call(700.0))
+	parato(tn, -5.0, 1.7, 1.0, cima.call(700.0))
+	var te := parete(Vector3(20.0, 0, 0), Vector3.RIGHT)
+	parato(te, -3.5, 3.5, 1.0, func(u: float) -> float: return 6.2 - absf(u) * 0.75 + no.get_noise_1d(u * 8.0) * 0.7)
+	var ts := parete(Vector3(15.0, 0, 4.0), Vector3.BACK)
+	parato(ts, -5.0, 5.0, 1.0, cima.call(760.0))
+	var tw := parete(Vector3(10.0, 0, 0), Vector3.LEFT)
+	parato(tw, -3.5, -0.75, 1.0, cima.call(800.0))
+	parato(tw, 0.75, 3.5, 1.0, cima.call(800.0))
+	ghiera(pietra, tw, 0.0, 0.0, 2.0, 0.76, 1.5, 0.34, -0.56, 0.56, CONCIO * 1.12, 4)
+	for x: float in [-3.0, 0.0, 3.0]:
+		finestra(ts.translated(Vector3.BACK * 0.52), x, 1.3, 0.42, 2.4, false)
+		finestra(parete(Vector3(15.0, 0, 3.48), Vector3.FORWARD), -x, 1.3, 0.42, 2.4, false)
+	# il camino, con la canna ancora in piedi
+	muri.t = Transform3D(Basis.IDENTITY, Vector3(20.0, 3.9, 0))
+	muri.cassa(Vector3(1.05, 7.8, 1.3), _v(CONCIO, 0.05), 0.08)
+	muri.t = Transform3D.IDENTITY
+	fascia(Vector3(20.0, 0, 0), 1.05, 1.3, 7.6, false)
+	ghiera(pietra, parete(Vector3(19.5, 0, 0), Vector3.LEFT), 0.0, 0.0, 1.0, 0.80, 1.3, 0.24, -0.1, 0.28, CONCIO * 1.12, 4)
+	vetri.t = parete(Vector3(19.48, 0, 0), Vector3.LEFT)
+	vetri.prisma(PackedVector2Array([_p(-0.78, 0), _p(0.78, 0), _p(0.78, 1.0), _p(0, 2.0), _p(-0.78, 1.0)]), 0.0, 0.04, 0.0, SCURO * 0.4)
+	vetri.t = Transform3D.IDENTITY
+	# la tavola, apparecchiata per nessuno
+	for i in 3:
+		legno.t = Transform3D(Basis.IDENTITY, Vector3(15.4, 0.86, -0.32 + i * 0.32))
+		legno.cassa(Vector3(5.0 - r.randf_range(0.0, 0.3), 0.11, 0.30), _v(LEGNO, 0.18), 0.02)
+	for x: float in [13.3, 15.4, 17.5]:
+		legno.t = Transform3D(Basis.IDENTITY, Vector3(x, 0.40, 0))
+		legno.cassa(Vector3(0.16, 0.80, 0.72), LEGNO * 0.85)
+	legno.t = Transform3D.IDENTITY
+	for i in 5:
+		var p := Vector3(13.5 + i * 0.95, 0.92, 0.22 if i % 2 == 0 else -0.24)
+		ferro.palo(p, p + Vector3(0, 0.07, 0), 0.10, 0.17, 7, FERRO * 1.5)
+	candele(Vector3(15.3, 0.92, 0), 7, 0.24)
+	_panca(Vector3(13.8, 0, 1.15), 1.2, 0.0)
+	_panca(Vector3(16.4, 0, 1.0), 2.2, 0.08)
+	_panca(Vector3(14.3, 0, -0.85), 1.2, 0.0)
+	_panca(Vector3(16.7, 0, -0.9), 1.8, 0.0)
+	legno.palo(Vector3(11.2, 0.2, 3.2), Vector3(14.6, 4.6, 3.7), 0.18, 0.16, 4, LEGNO)
+	macerie(Vector3(11.6, 0, 2.7), 0.8, 6)
