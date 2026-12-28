@@ -2266,6 +2266,7 @@ func _make_generic(n: Node2D, spr: Sprite2D, is_player := false) -> Node3D:
 		for tm: MeshInstance3D in torre.find_children("*", "MeshInstance3D"):
 			tm.material_override = mat
 			tm.extra_cull_margin = 60.0
+		CampanaCine.veste(torre)
 		torre.add_to_group("torre_campana")
 		_ingombri_torre(torre, n.position / 16.0)
 		vp.add_child(torre)
@@ -7470,6 +7471,8 @@ func _process_inner(dt: float) -> void:
 	RovineVere.nuova = fwd and int(gm.settings.get("materia", 0)) == 1
 	if world_on and RovineVere.nuova != blocchi_nuovi:      # cambiata la grafica: i blocchi gia' in piedi si rifanno, dal piu' vicino
 		blocchi_nuovi = RovineVere.nuova
+		for torre: Node3D in get_tree().get_nodes_in_group("torre_campana"):
+			CampanaCine.veste(torre)
 		var da_rifare := chunks.keys()
 		da_rifare.sort_custom(func(a: Vector2i, b: Vector2i) -> bool: return _lontano(a) < _lontano(b))
 		pending_rebuild.clear()

@@ -31,6 +31,14 @@ static func centro_torre(m) -> Vector2:
 	return m.player.position / 16.0
 
 
+## con la grafica nuova la torre e il bosco attorno sono quelli gotici (campana_nuova_costruisci.gd): stessi nodi, altra mesh
+static func veste(torre: Node3D) -> void:
+	for q: Array in [["Pietre", "torre", "torre_gotica"], ["Bosco", "bosco", "bosco_gotico"]]:
+		var mi := torre.get_node_or_null(str(q[0])) as MeshInstance3D
+		if mi != null:
+			mi.mesh = load("res://scenes/campana/mesh/%s.res" % q[2 if RovineVere.nuova else 1])
+
+
 ## chiamata mentre si va alla campana: il paesaggio fino all'orizzonte si costruisce un po' per volta, cosi' quando la
 ## scena parte c'e' gia' e il gioco non si ferma
 static func prepara(m) -> void:
@@ -77,6 +85,7 @@ func _ready() -> void:
 		return
 	var sk: W3DSkin = gm.skin
 	# la torre della scena prende il posto di quella del mondo (che il gioco nasconde quando l'eroe e' lontano)
+	veste($Torre)
 	for pezzo: MeshInstance3D in $Torre.find_children("*", "MeshInstance3D"):
 		pezzo.material_override = sk.mat
 	($Torre/Campana as Node3D).visible = false
@@ -110,6 +119,7 @@ func _process(dt: float) -> void:
 	var sk: W3DSkin = gm.skin
 	sk.curve = 0.0
 	sk.fade_a = VISTA
+	sk.sun.shadow_normal_bias = 3.0      # le ombre arrivano lontano: di taglio sui contrafforti facevano le righe
 	gm.state = "fade"
 	($Quota/Camera as Camera3D).make_current()
 	_mondo(terreno)
@@ -153,6 +163,7 @@ func _chiudi() -> void:
 		return
 	var sk: W3DSkin = gm.skin
 	sk.photo(1.0, 1.0)
+	sk.sun.shadow_normal_bias = _prima.get("bias", sk.sun.shadow_normal_bias)
 	sk.vasto = Vector3.ZERO
 	sk.job_boost = false
 	_mondo(true, true)
@@ -178,6 +189,7 @@ func _luci_e_ombre() -> void:
 	var sk: W3DSkin = gm.skin
 	sk.photo(1.35, 0.85)
 	sk.sun.shadow_enabled = true
+	_prima["bias"] = sk.sun.shadow_normal_bias
 	for pezzo: MeshInstance3D in $Torre.find_children("*", "MeshInstance3D"):
 		pezzo.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_ON
 	var cima := Vector3(position.x, $Quota.position.y + 11.3, position.z)
@@ -190,7 +202,7 @@ func _luci_e_ombre() -> void:
 	l.omni_range = 26.0
 	l.omni_attenuation = 1.2
 	l.shadow_enabled = true
-	l.shadow_normal_bias = 1.5
+	l.shadow_normal_bias = 5.0
 	add_child(l)
 	l.global_position = cima + Vector3(0, 0.5, 0) + (cam.global_position - cima).normalized() * 3.5
 	# aloni

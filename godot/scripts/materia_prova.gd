@@ -265,6 +265,7 @@ static func _zone(m, sk: W3DSkin, tr: SceneTree, dove: String, ora: float) -> vo
 		punti.append(["bio%dl" % i, Vector2(m.SEEDS[i]) + Vector2(-26, 24)])
 	punti.append(["palafitte", Vector2(m.SEEDS[3]) + Vector2(22, 10)])
 	punti.append(["fiume", Vector2(m.SEEDS[0]) + Vector2(70, 10)])
+	punti.append(["campana", Vector2(294, 504)])      # la torre della Campana dei Condannati
 	var quali := ""
 	var tempo := ""
 	for x: String in OS.get_cmdline_user_args():

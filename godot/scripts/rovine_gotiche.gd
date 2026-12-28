@@ -2340,3 +2340,106 @@ func _obelisco() -> void:
 	candele(Vector3(-0.44, 0.18, 0.56), 3, 0.08)
 	edera(Vector3(-0.30, 0.45, 0.36), Vector3.BACK, 1.9, 0.22)
 	edera(Vector3(0.36, 0.45, 0.0), Vector3.RIGHT, 2.3, 0.28)
+
+
+# ------------------------------------------------------------------ la torre della Campana dei Condannati: origine al centro, la porta a z = 3.2
+## Misure della torre di sempre (campana_build/base.gd): mezzo lato 3,2, la campana sta fra 10,6 e 12,8. La scrive
+## campana_nuova_costruisci.gd in scenes/campana/mesh/, vale nel mondo e nella cutscene.
+func _torre_della_campana() -> void:
+	const L := 3.2
+	const PIANO := 9.8      # il pavimento della cella campanaria
+	for q: Array in [[Vector3.BACK, 0], [Vector3.FORWARD, 1], [Vector3.RIGHT, 2], [Vector3.LEFT, 3]]:
+		var fu: Vector3 = q[0]
+		var giro := atan2(fu.x, fu.z)
+		var m := L if absf(fu.z) > 0.5 else L - 0.9
+		var vano := (func(v: float) -> Array: return [-0.95, 0.95] if v < 3.0 else []) if q[1] == 0 else Callable()
+		parato(parete(fu * (L - 0.45), fu), -m, m, 0.9, func(_u: float) -> float: return PIANO, vano, false)
+		var t := parete(fu * L, fu)
+		if q[1] == 0:
+			vetri.t = t
+			var nero := PackedVector2Array([_p(-0.95, 0.0), _p(0.95, 0.0)])
+			var ar := arco(0.0, 1.9, 0.95, 1.6, 4)
+			ar.reverse()
+			for x in ar:
+				nero.append(_p(x.x, x.y))
+			vetri.prisma(nero, -0.4, 0.02, 0.0, Color(0.020, 0.015, 0.025))
+			vetri.t = Transform3D.IDENTITY
+			portale(t, 0.95, 1.9, 1.6, 0.16)
+			rosone(t, 0.0, 6.9, 0.95, 0.10)
+			santo(Vector3(-1.95, 0.0, L + 0.34), 0.0, 1.05)
+			santo(Vector3(1.95, 0.0, L + 0.34), 0.0, 1.05)
+			candele(Vector3(-1.45, 0.0, L + 0.75), 7, 0.24)
+			candele(Vector3(1.40, 0.0, L + 0.80), 5, 0.20)
+		else:
+			finestra(t, 0.0, 5.6, 0.62, 2.7, false)
+			_manto(fu * (L + 0.02) + Vector3.UP.cross(fu) * 1.3, fu, 5.2, 1.0)
+			_manto(fu * (L + 0.02) - Vector3.UP.cross(fu) * 1.0, fu, 3.4, 1.2)
+			_manto(fu * (L + 0.02) + Vector3.UP.cross(fu) * 1.7, fu, 8.4, 0.7)
+		# la cella campanaria: due archi a sesto acuto per lato su una colonna, e il muro che li chiude sopra
+		for e: float in [-1.0, 1.0]:
+			ghiera(pietra, t, e * 1.08, PIANO + 0.1, 12.35, 0.86, 1.5, 0.24, -0.62, 0.04, CONCIO * 1.12, 5)
+		pietra.palo(fu * (L - 0.30) + Vector3(0, PIANO, 0), fu * (L - 0.30) + Vector3(0, 12.3, 0), 0.17, 0.15, 8, CONCIO * 1.1)
+		_timpano(t, 1.08, 12.35, 1.10, 14.2)
+		for i in 5:      # la balaustra
+			for e: float in [-1.0, 1.0]:
+				var x := Vector3.UP.cross(fu) * (e * 1.08 + (i - 2) * 0.32) + fu * (L - 0.18)
+				pietra.palo(x + Vector3(0, PIANO + 0.1, 0), x + Vector3(0, PIANO + 0.72, 0), 0.055, 0.055, 4, CONCIO)
+		pietra.t = Transform3D(Basis(Vector3.UP, giro), fu * (L - 0.18) + Vector3(0, PIANO + 0.80, 0))
+		pietra.cassa(Vector3(L * 2.0 - 1.4, 0.14, 0.26), CONCIO * 1.1, 0.03)
+		pietra.t = Transform3D.IDENTITY
+		for i in 5:
+			merlo(fu * (L + 0.12) + Vector3.UP.cross(fu) * (i - 2) * 1.08 + Vector3(0, 14.42, 0), giro, 0.70, 0.62, 0.34)
+	for y: float in [3.75, PIANO, 14.3]:
+		fascia(Vector3.ZERO, L * 2.0, L * 2.0, y)
+	for sx: float in [-1.0, 1.0]:
+		for sz: float in [-1.0, 1.0]:
+			pila(Vector3(sx * 3.35, 0, sz * 3.35), 1.55, 3.7)      # contrafforti a gradoni
+			pila(Vector3(sx * 3.25, 3.5, sz * 3.25), 1.22, 3.3, false)
+			pila(Vector3(sx * 3.10, 6.6, sz * 3.10), 0.98, 3.2, false)
+			pila(Vector3(sx * 2.72, PIANO - 0.2, sz * 2.72), 1.02, 4.5, false)      # i quattro pilastri della cella
+			pinnacolo(Vector3(sx * 3.62, 6.7, sz * 3.62), 0.75, 0.22, 1.5)
+			pinnacolo(Vector3(sx * 3.02, 14.4, sz * 3.02), 1.15, 0.30, 2.1)
+			doccione(Vector3(sx * 3.35, 9.95, sz * 3.35), atan2(sx, sz), 1.35)
+			if sz < 0.0:
+				_manto(Vector3(sx * 3.35, 0.2, sz * 4.14), Vector3.FORWARD, 4.4, 0.7)
+				_manto(Vector3(sx * 4.14, 0.2, sz * 3.35), Vector3(sx, 0, 0), 5.2, 0.7)
+	_solaio(Vector3(0, PIANO + 0.05, 0), L - 0.7, L - 0.7, false)
+	legno.palo(Vector3(-2.7, 13.05, 0), Vector3(2.7, 13.05, 0), 0.20, 0.20, 6, LEGNO)      # la trave della campana
+	_guglia_di_scandole(Vector3(0, 14.5, 0), 2.75, 5.9)
+	for q: Array in [[-1, 1, 1, 1], [1, 1, 1, -1], [1, -1, -1, -1], [-1, -1, -1, 1]]:      # il pieno sotto le scandole: dagli spigoli non passa luce
+		muri.faccia(PackedVector3Array([Vector3(q[0] * 2.7, 14.45, q[1] * 2.7), Vector3(q[2] * 2.7, 14.45, q[3] * 2.7), Vector3(0, 20.25, 0)]), Vector3(0, 15, 0), Vector3.UP, SCURO * 0.4)
+	guglia(Vector3(0, 20.2, 0), 1.9)
+	for q: Array in [[Vector3.BACK, 0.0], [Vector3.FORWARD, 0.0], [Vector3.RIGHT, 0.0], [Vector3.LEFT, 0.0]]:      # abbaini ciechi sulla guglia
+		var fu: Vector3 = q[0]
+		_guglia_di_scandole(fu * 2.05 + Vector3(0, 15.6, 0), 0.52, 1.5)
+		pila(fu * 2.05 + Vector3(0, 14.6, 0), 0.80, 1.1, false)
+		guglia(fu * 2.05 + Vector3(0, 17.0, 0), 0.7)
+	corvo(Vector3(1.2, PIANO + 0.90, L - 0.18), 0.4)
+	corvo(Vector3(-L + 0.18, PIANO + 0.90, -1.3), -1.4)
+	macerie(Vector3(4.6, 0, -2.2), 1.2, 7)
+	macerie(Vector3(-4.7, 0, 1.2), 1.0, 5)
+
+
+## il muro sopra due archi accostati, da sotto l'imposta fino a "alto": strisce verticali tagliate sul profilo dell'arco
+func _timpano(t: Transform3D, uc: float, vi: float, a: float, alto: float) -> void:
+	var ar := arco(uc, vi, a - 0.06, 1.5, 6)
+	muri.t = t
+	for e: float in [-1.0, 1.0]:
+		for i in ar.size() - 1:
+			var p0 := Vector2(ar[i].x * e, ar[i].y)
+			var p1 := Vector2(ar[i + 1].x * e, ar[i + 1].y)
+			if p0.x > p1.x:
+				var z := p0
+				p0 = p1
+				p1 = z
+			if p1.x - p0.x < 0.02:
+				continue
+			muri.prisma(PackedVector2Array([_p(p0.x, p0.y), _p(p1.x, p1.y), _p(p1.x, alto), _p(p0.x, alto)]), -0.55, -0.02, 0.0, _v(CONCIO, 0.10))
+	muri.t = Transform3D.IDENTITY
+
+
+## edera fitta: piu' strati, larga in basso e a lingue in alto
+func _manto(p: Vector3, fu: Vector3, alta: float, larga: float) -> void:
+	var la := Vector3.UP.cross(fu)
+	for i in 5:
+		edera(p + la * r.randf_range(-0.25, 0.25) * larga, fu, alta * [1.0, 0.8, 0.6, 0.45, 0.35][i], larga * [0.45, 0.6, 0.8, 1.0, 1.1][i])

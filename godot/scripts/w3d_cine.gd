@@ -78,7 +78,7 @@ static func precarica() -> void:
 	if _cache.is_empty():
 		_cache = _read_all()      # le sette regie: si leggono ora, mentre il mondo si prepara
 	var paths: Array = []
-	paths.append_array(["res://scenes/rampino/cutscene.tscn", "res://scenes/campana/cutscene.tscn", "res://scenes/campana/torre.tscn",
+	paths.append_array(["res://scenes/rampino/cutscene.tscn", "res://scenes/campana/cutscene.tscn", "res://scenes/campana/torre.tscn", "res://scenes/campana/mesh/torre_gotica.res", "res://scenes/campana/mesh/bosco_gotico.res",
 			"res://scenes/luci/cutscene.tscn", "res://scenes/bufere/cutscene.tscn", "res://scenes/svolta/cutscene.tscn",
 			"res://scenes/loggia/cutscene.tscn", "res://scenes/ufo/segni_relitto.tscn", "res://scenes/personaggi/eroe.tscn"])
 	for p: String in paths:
