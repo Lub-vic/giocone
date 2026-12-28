@@ -483,11 +483,14 @@ func _rebuild_static() -> void:
 		var bld: W3DBuilder = pr[0]
 		if bld.v.size() == 0:
 			continue
-		var mi := MeshInstance3D.new()
-		mi.mesh = bld.mesh()
-		mi.material_override = mat
-		mi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_ON if pr[1] else GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
-		static_root.add_child(mi)
+		# grafica nuova: a riquadri, cosi' la scheda video disegna solo cio' che si inquadra
+		for pezzo: W3DBuilder in (SotterraneiNuovi.a_riquadri(bld) if CasaNuova.accesa else [bld]):
+			var mi := MeshInstance3D.new()
+			mi.mesh = pezzo.mesh()
+			mi.material_override = mat
+			mi.extra_cull_margin = 3.0      # lo shader curva il mondo: il riquadro vero e' un poco piu' grande
+			mi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_ON if pr[1] else GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+			static_root.add_child(mi)
 
 
 # ------------------------------------------------------------------ editor: oggetti-nodo (colonne, statue, tombe, tavoli...) dei dungeon e delle case
@@ -790,7 +793,10 @@ func _extras(fb: W3DBuilder, ob: W3DBuilder, wb: W3DBuilder, mw: int, mh: int) -
 	# torce: staffa di ferro, fiamma emissiva a schegge, anello di bagliore
 	for f in gm.flick:
 		var l = f[0]
-		if not is_instance_valid(l) or not (l as CanvasItem).is_visible_in_tree():
+		if not is_instance_valid(l) or not (l as CanvasItem).visible:
+			continue
+		# il disegno 2D della torcia viene nascosto dopo il primo giro: ricostruendo l'area non vuol dire che sia spenta
+		if not (l as CanvasItem).is_visible_in_tree() and not (l as Node).get_parent().has_meta("torcia"):
 			continue
 		var gp: Vector2 = (l as Node2D).global_position / 16.0
 		if ed_hide_keys.has(Vector2i(roundi(gp.x * 100.0), roundi(gp.y * 100.0))):
@@ -1664,7 +1670,15 @@ func _real_lights(dt: float) -> void:
 	var cand: Array = []
 	for f in gm.flick:
 		var l = f[0]
-		if not is_instance_valid(l) or not (l as CanvasItem).is_visible_in_tree():
+		if not is_instance_valid(l):
+			continue
+		if CasaNuova.accesa and (l as CanvasItem).visible and (l as Node).get_parent().has_meta("torcia") and not str(gm.area).begins_with("int|house"):
+			var tm: Vector2i = (l as Node).get_parent().get_meta("torcia")      # grafica nuova: le fiamme a muro fanno luce davvero
+			var tp := Vector2(tm.x + 0.5, tm.y + 1.7)
+			if not ed_hide_keys.has(Vector2i(roundi((l as Node2D).global_position.x / 16.0 * 100.0), roundi((l as Node2D).global_position.y / 16.0 * 100.0))):
+				cand.append([tp.distance_squared_to(pos) * 1.3, Vector3(tp.x, 1.9, tp.y), float(gm.area_look.get("energia_torce", 1.6)) * 0.75, gm.area_look.get("colore_torce", Color(1.0, 0.68, 0.36)) as Color])
+			continue
+		if not (l as CanvasItem).is_visible_in_tree():
 			continue
 		var gp: Vector2 = (l as Node2D).global_position / 16.0
 		if not world_on and ed_hide_keys.has(Vector2i(roundi(gp.x * 100.0), roundi(gp.y * 100.0))):

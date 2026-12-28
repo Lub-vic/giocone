@@ -37,6 +37,7 @@ uniform float fade_a = 54.0;       // inizio della bolla: gli oggetti iniziano a
 uniform float fade_b = 72.0;       // fine della bolla: spariti
 uniform float gamma_in = 1.0;      // 2.2: converte i colori sRGB dei personaggi in lineare (evita il lavaggio)
 uniform float boost = 1.0;         // luminosita' del materiale (personaggi piu' brillanti)
+uniform float malato = 0.0;        // grafica nuova, interni: quanto e' malata la luce di cio' che brilla (scripts/materia.gd)
 uniform float trama_k = 1.0;       // grafica nuova: quanto si sente la trama (dentro casa meno: scripts/materia.gd)
 uniform float sat_k = 1.0;         // saturazione del materiale
 uniform float patt = 1.0;          // trame calcolate: tegole sui tetti, blocchi sui muri (T per accenderle/spegnerle)
@@ -329,6 +330,13 @@ void fragment() {
 			col *= 0.74 + 0.52 * fibra;
 			col *= 1.0 - 0.35 * smoothstep(0.34, 0.22, fibra);      // le spaccature
 			nw = wn;
+		} else if (mat_id == 19) {      // pietra tagliata al chiuso (sotterranei_nuovi.gd): grana fine, umido che scurisce il piede dei muri, niente neve ne' muschio
+			vec2 qs = vec2(dot(wpos.xz, vec2(0.8, 0.6)), wpos.y);
+			col *= (0.93 + 0.14 * mt_vn(wpos.xz * 9.0 + wpos.y * 7.0)) * (0.94 + 0.12 * mt_vn(qs * vec2(2.0, 5.0)));
+			float um = mt_vn(wpos.xz * 0.55 + 7.0) * 0.6 + mt_vn(wpos.xz * 2.1 + wpos.y * 0.8) * 0.4;
+			col *= 1.0 - 0.34 * smoothstep(0.42, 0.78, um);
+			col *= mix(0.62, 1.0, smoothstep(0.0, 0.9, wpos.y + 1.2 * smoothstep(0.55, 0.85, wn.y)));
+			nw = wn;
 		} else if (mat_id == 15) {      // massi e lastre: la forma la fanno i pezzi; qui grana, vene orizzontali appena accennate e cio' che si posa sopra
 			float vena_r = mt_vn(vec2(dot(wpos.xz, vec2(0.35, 0.25)), wpos.y * 5.0 + mt_vn(wpos.xz * 1.1) * 1.2));
 			float grana_r = mt_vn(wpos.xz * 9.0 + wpos.y * 7.0);
@@ -453,6 +461,17 @@ void fragment() {
 		NORMAL = mt_norma(fn - mat3(VIEW_MATRIX) * (lat * dg.x + giu * dg.y));
 		}
 	}
+	if (materia > 0.5 && malato > 0.01 && vcol.a > 0.99 && mat_id > 0) {
+		// INTERNI, LO SPORCO (28 dic, «un po'», non molto): unto e fuliggine a chiazze per terra, colature che scendono dai muri
+		vec3 ps = (floor(wpos * 16.0) + 0.5) / 16.0;
+		float piano = smoothstep(0.55, 0.85, wn.y);
+		float ch = mt_vn(ps.xz * 0.62 + ps.y * 0.5 + 23.0) * 0.55 + mt_vn(ps.xz * 2.7 + ps.y * 1.3 + 3.0) * 0.30 + mt_vn(ps.xz * 7.0 + ps.y * 5.0) * 0.15;
+		float unto = smoothstep(0.50, 0.68, ch) * 0.40;
+		float lungo = dot(ps.xz, vec2(-wn.z, wn.x));
+		float cola = smoothstep(0.56, 0.78, mt_vn(vec2(lungo * 5.5, ps.y * 0.55 + 9.0))) * smoothstep(0.30, 0.60, mt_vn(vec2(lungo * 1.1 + 4.0, ps.y * 0.3)));
+		float sp = max(unto, cola * 0.46 * (1.0 - piano));
+		col = mix(col, dot(col, vec3(0.3, 0.59, 0.11)) * vec3(0.50, 0.42, 0.29), sp);
+	}
 	if (any(isnan(NORMAL))) {      // rete di sicurezza: un pixel non valido il bagliore lo spalmerebbe in una palla bianca
 		NORMAL = fn;
 	}
@@ -514,6 +533,9 @@ void fragment() {
 	}
 	float lum = 1.0 - smoothstep(fade_a * 0.45, fade_b, dist);
 	float floor_l = floor_min + (1.0 - floor_min) * lum;   // il buio non e' mai totale: i colori restano leggibili anche lontano dalle luci
+	if (materia > 0.5 && vcol.a < 0.99) {
+		col = mix(col, dot(col, vec3(0.3, 0.59, 0.11)) * vec3(1.04, 1.06, 0.66), malato * 0.55) * (1.0 - 0.32 * malato);
+	}
 	ALBEDO = col * floor_l * lum_mix(lum);
 	ROUGHNESS = mt_r;
 	EMISSION = col * (vec3(em) + add * 0.62) * lum + col * 0.045 * (1.0 - smoothstep(fade_a * 0.5, fade_b, dist));

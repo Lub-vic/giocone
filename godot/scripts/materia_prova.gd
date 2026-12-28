@@ -21,6 +21,13 @@ static func run(m) -> void:
 	m.debug_prova = true
 	m.testing = true
 	m.auto_doors = false
+	for x: String in OS.get_cmdline_user_args():
+		if x.begins_with("--casa="):      # gli interni non aspettano il mondo: la prova dura un terzo
+			m.state = "play"
+			DisplayServer.window_set_vsync_mode(DisplayServer.VSYNC_DISABLED)
+			await _casa(m, m.skin as W3DSkin, tr, dove, x.trim_prefix("--casa="))
+			tr.quit()
+			return
 	m.build_area("world")
 	m.persist["bosses"] = {"boss_jailer": true}
 	Story.flags(m)[Story.INV] = true
@@ -317,17 +324,30 @@ static func _casa(m, sk: W3DSkin, tr: SceneTree, dove: String, quali: String) ->
 	for ch in m.get_children():
 		if ch is CanvasLayer:
 			ch.visible = false
+	var stanze: Array = []
+	for x: String in OS.get_cmdline_user_args():
+		if x.begins_with("--stanze="):
+			stanze = Array(x.trim_prefix("--stanze=").split(","))
 	for casa: String in quali.split(","):
-		m.build_area("int|house|" + casa.replace("_", "|"))
+		var tc := Time.get_ticks_msec()
+		var intera := casa.begins_with("d") or casa.begins_with("int_")      # --casa=d1,int_chapel_324_311 [--stanze=0,2]
+		m.build_area((casa.replace("_", "|") if casa.begins_with("int_") else casa) if intera else "int|house|" + casa.replace("_", "|"))
 		m.state = "play"
+		if intera:
+			for e in m.enemies:
+				if is_instance_valid(e):
+					e.queue_free()
+			m.enemies.clear()
 		for g in ([1] if "--solonuova" in OS.get_cmdline_user_args() else [0, 1]):
 			m.settings["materia"] = g
 			for i in 10:
 				await tr.process_frame
 			for ri in m.rooms.size():
+				if not stanze.is_empty() and not str(ri) in stanze:
+					continue
 				var c: Vector2i = m.free_near(m.center(m.rooms[ri]))
 				var figs: Array = []
-				var nomi := ["cavaliere_caduto", "goblin", "scheletro"]
+				var nomi := ["cavaliere_caduto", "goblin", "scheletro"] if not intera else []
 				for i in nomi.size():
 					var f := sk._make_disegno(nomi[i])
 					f.scale = Vector3.ONE * W3DSkin.DISEGNO_SCALA
@@ -345,7 +365,7 @@ static func _casa(m, sk: W3DSkin, tr: SceneTree, dove: String, quali: String) ->
 				var ms := (Time.get_ticks_usec() - t0) / 60000.0
 				await RenderingServer.frame_post_draw
 				m.get_viewport().get_texture().get_image().save_png("%s/casa_%s_%d_%s.png" % [dove, casa, ri, "ab"[g]])
-				print("MATERIA casa %s stanza %d %s  %.1f ms  accesa=%s" % [casa, ri, ["sempre", "nuova"][g], ms, Materia.accesa])
+				print("MATERIA casa %s stanza %d %s  %.1f ms  accesa=%s  da inizio area %d ms" % [casa, ri, ["sempre", "nuova"][g], ms, Materia.accesa, Time.get_ticks_msec() - tc])
 				for f: Node3D in figs:
 					f.queue_free()
 

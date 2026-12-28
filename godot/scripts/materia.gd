@@ -48,6 +48,8 @@ static func giro(sk: W3DSkin, dt: float) -> void:
 		return
 	for mt: ShaderMaterial in [sk.mat, sk.mat_prop]:
 		mt.set_shader_parameter("trama_k", _trama(sk))
+		if sk.world_on:
+			mt.set_shader_parameter("malato", 0.0)
 	if sk.vp.size != RIS:
 		_misura(sk, RIS)
 	var wet: float = sk.weather3d.wet if sk.weather3d != null else 0.0
@@ -109,12 +111,39 @@ static func _giro_casa(sk: W3DSkin, dt: float) -> void:
 	e.glow_bloom = 0.02
 	e.glow_hdr_threshold = 1.1
 	e.glow_hdr_luminance_cap = 1.7
-	sk.hero_light.light_energy *= 0.55
+	sk.hero_light.light_energy *= 0.55 if str(sk.gm.area).begins_with("int|house") else 0.85      # nei sotterranei si combatte: attorno a Kilgore si deve vedere
+	# LUCI MALATE (28 dic): il fuoco e' itterico, il freddo e' livido, l'aria ha un fondo di bile; e qualche fiamma sta morendo.
+	# Quanto, lo dice look_luce_malata nella scena dell'area (0 = luci sane)
+	var casa := str(sk.gm.area).begins_with("int|house")
+	var mal := float(sk.gm.area_look.get("luce_malata", 0.42 if casa else 0.62))
+	var t: float = sk.lamp_t
+	for mt: ShaderMaterial in [sk.mat, sk.mat_prop]:
+		mt.set_shader_parameter("malato", mal)
 	for l: OmniLight3D in sk.pool:
 		if l.visible:
-			l.light_energy *= 1.05
+			l.light_color = malata(l.light_color, mal)
+			l.light_energy *= 1.05 * _morente(l.position, t, mal)
+	sk.hero_light.light_color = sk.hero_light.light_color.lerp(Color(0.84, 0.92, 0.74), mal)
+	e.ambient_light_color = e.ambient_light_color.lerp(Color(0.40, 0.47, 0.33), mal * 0.75)
+	e.fog_light_color = e.fog_light_color.lerp(Color(0.052, 0.060, 0.034), mal * 0.75)
 	if not "mantello" in prova_senza:
 		_mantello(sk, dt)
+
+
+static func malata(c: Color, quanto: float) -> Color:
+	var caldo := clampf((c.r - c.b) * 1.8 + 0.25, 0.0, 1.0)
+	var rosso := clampf((0.62 - c.g / maxf(c.r, 0.01)) * 3.0, 0.0, 1.0) * caldo      # braci e candele di sangue: livido, non giallo
+	var m := Color(0.50, 0.70, 0.55).lerp(Color(0.84, 0.80, 0.42), caldo).lerp(Color(0.88, 0.52, 0.34), rosso)
+	return c.lerp(m, quanto)
+
+
+## il respiro lento di ogni fiamma, e i cedimenti: ognuna a tempi suoi, mai tutte insieme
+static func _morente(p: Vector3, t: float, quanto: float) -> float:
+	var s := InterniStile.h(roundf(p.x), roundf(p.z), 7.0)
+	var k := 1.0 + 0.07 * sin(t * (0.9 + s) + s * 40.0)
+	var cede := smoothstep(0.76, 0.88, InterniStile.nz(t * 0.55 + s * 90.0, s * 13.0, 8.0))
+	k *= 1.0 - cede * (0.30 + 0.28 * InterniStile.nz(t * 9.0, s * 31.0, 9.0))
+	return lerpf(1.0, k, clampf(quanto * 1.6, 0.0, 1.0))
 
 
 static func _misura(sk: W3DSkin, r: Vector2i) -> void:
@@ -127,6 +156,8 @@ static func _senza(x: String) -> bool:
 
 
 static func _spegni(_sk: W3DSkin) -> void:
+	for mt: ShaderMaterial in [_sk.mat, _sk.mat_prop]:
+		mt.set_shader_parameter("malato", 0.0)
 	_sk.env.glow_enabled = false
 	_sk.luci_giu = 0.0
 	_sk.world_real = 0 if OS.get_cmdline_user_args().has("--noreal") else 4

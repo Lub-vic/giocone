@@ -26,8 +26,9 @@ static func _finestra_qui(c: Vector2i) -> bool:
 	return celle.has(c + Vector2i(-1, 1)) or celle.has(c + Vector2i(1, 1))
 
 
-static func voluta(area: String, look: Dictionary) -> bool:
-	return area.begins_with("int|house") and not look.has("malora") and str(look.get("muro", "")) == "intonaco"
+## tutti gli interni con un aspetto loro (look_pavimento); Castel Malora ha pezzi e luci suoi e resta com'e'
+static func voluta(_area: String, look: Dictionary) -> bool:
+	return InterniStile.attivo(look) and not look.has("malora")
 
 
 static func h(x: float, y: float, s := 0.0) -> float:

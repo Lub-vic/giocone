@@ -308,8 +308,13 @@ static func pareti(tp: String, celle: Dictionary, look: Dictionary, wb: W3DBuild
 	if tp == "basalto":
 		_colonne(celle, roccia, col, wb)
 	else:
+		var n0 := wb.v.size()
 		_massa(tp, celle, roccia, col, wb)
+		if CasaNuova.accesa:
+			SotterraneiNuovi.affina(wb, n0, 0.55)
 	# cio' che esce dalla parete: un punto del bordo, con z verso la sala
+	var n1 := ob.v.size()
+	var ossa := W3DBuilder.new()      # a parte: sono gia' pezzi piccoli, non vanno spezzati
 	for c: Vector2i in roccia:
 		for d: Vector2i in InterniStile.LATI:
 			if not celle.has(c + d):
@@ -322,7 +327,16 @@ static func pareti(tp: String, celle: Dictionary, look: Dictionary, wb: W3DBuild
 			var n := _pend(celle, p).normalized()
 			if n == Vector2.ZERO:
 				continue
-			_orlo(tp, Transform3D(Basis(Vector3.UP, atan2(n.x, n.y)), Vector3(p.x, 0, p.y)), c.x * 4.0 + d.x, c.y * 4.0 + d.y, col, acc, ob, luci)
+			var tb := Transform3D(Basis(Vector3.UP, atan2(n.x, n.y)), Vector3(p.x, 0, p.y))
+			_orlo(tp, tb, c.x * 4.0 + d.x, c.y * 4.0 + d.y, col, acc, ob, luci)
+			if CasaNuova.accesa and d.y >= 0:      # la parete a sud volta le spalle alla camera
+				SotterraneiNuovi.orlo(tp, tb, c.x * 4.0 + d.x, c.y * 4.0 + d.y, col, ossa)
+	if CasaNuova.accesa:
+		SotterraneiNuovi.affina(ob, n1, 0.40, 0.07)      # una volta sola: ogni chiamata ricopia le facce
+		var n2 := ob.v.size()
+		ob.v.append_array(ossa.v)
+		ob.c.append_array(ossa.c)
+		ob.take_mats(ossa, n2)
 
 
 ## roccia continua: la rete segue il bordo curvo, sale quasi dritta e si perde nel nero
@@ -407,6 +421,9 @@ static func _colonne(celle: Dictionary, roccia: Dictionary, col: Color, wb: W3DB
 						if d > 2.4:
 							continue
 						var hh := lerpf(0.55, 2.3, smoothstep(0.1, 1.0, d)) + 1.2 * smoothstep(0.9, 2.4, d) + (InterniStile.h(i, j, 71) - 0.4) * 1.1 + (InterniStile.nz(p.x * 0.5, p.y * 0.5, 72) - 0.5) * 0.9
+						if CasaNuova.accesa:
+							SotterraneiNuovi.colonna(wb, p, r, maxf(0.35, hh), InterniStile.k(col, (0.7 + 0.6 * InterniStile.h(i, j, 73)) * lerpf(1.0, 0.06, smoothstep(0.7, 2.2, d))))
+							continue
 						wb.cyl(Transform3D(Basis(Vector3.UP, 0.0), Vector3(p.x, 0, p.y)), r, r * 0.95, maxf(0.35, hh), 6, InterniStile.k(col, (0.7 + 0.6 * InterniStile.h(i, j, 73)) * lerpf(1.0, 0.06, smoothstep(0.7, 2.2, d))), 0.05)
 
 

@@ -11,6 +11,7 @@ extends RefCounted
 ##                   per stanza
 ##   look_malora     (solo Castel Malora) pavimenti, muri e lumi li fa CastelloStile
 ##   look_torcia     fiaccola cera cristallo fungo gas lanterna candelabro globo
+##   look_luce_malata  (solo grafica nuova) quanto la luce e' itterica e livida: 0 sana .. 1; di suo 0.62, nelle case 0.42
 ##   look_colore_pavimento, look_colore_muri, look_colore_accento   le tinte
 ##   look_sostituti  {oggetto del gioco: arredo del kit}: la lampada delle caverne e' un fungo, quella del ghiaccio un cristallo
 ## Se look_pavimento manca, l'area si disegna come prima (le Celle del Risveglio hanno il loro disegno). Gli arredi stanno in
@@ -153,6 +154,9 @@ static func _pavimento(tp: String, celle: Dictionary, col: Color, look: Dictiona
 	var acc: Color = look.get("colore_accento", Color(0.6, 0.45, 0.2))
 	if CasaNuova.accesa and tp in ["cotto", "assi"]:
 		Callable(CasaNuova, tp).call(fb, celle, col)
+		return
+	if CasaNuova.accesa and tp in SotterraneiNuovi.PAVIMENTI:
+		SotterraneiNuovi.pavimento(tp, celle, col, look, fb, ob, luci)
 		return
 	match tp:
 		"tombali":      # lastre lunghe, qualcuna e' il coperchio di una tomba: croce e righe incise
@@ -382,6 +386,9 @@ static func _cella(tp: String, c: Vector2i, facce: Array, muro: Dictionary, col:
 	ob.mat = 0
 	if CasaNuova.accesa and tp == "intonaco":
 		CasaNuova.cella(c, facce, col, acc, wb, ob, luci)
+		return
+	if CasaNuova.accesa and tp in SotterraneiNuovi.MURI:
+		SotterraneiNuovi.cella(tp, c, facce, muro, col, acc, wb, ob, luci)
 		return
 	match tp:
 		"loculi":       # tre piani di nicchie: chiuse da una lastra, vuote, o con le ossa in vista
