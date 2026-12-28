@@ -449,11 +449,41 @@ static func _rito_pezzi() -> void:
 			if sc.has_node(nome):
 				sc.get_node(nome).free()
 		_rito_dati = OggettiScene.appiattisci(sc)
+		_rito_nuovo(sc)
 		sc.free()
 		var cc: PackedColorArray = _rito_dati["c"]
 		for i in cc.size():
 			cc[i] = Color(cc[i].r * 0.8, cc[i].g * 0.82, cc[i].b * 0.88, cc[i].a)
 		_rito_dati["c"] = cc
+
+
+## lo stesso luogo per la grafica nuova: il terreno lo rifa' RocceNuove.collina, il resto della scena e' quello
+static var _rito_nuovi: Dictionary = {}
+
+
+static func _rito_nuovo(sc: Node) -> void:
+	var libero := PackedVector2Array()
+	for g: String in ["Lapidi", "Obelischi", "Albero", "Sterpi"]:
+		if sc.has_node(g):
+			for n in sc.get_node(g).get_children():
+				if n is Node3D:
+					libero.append(Vector2((n as Node3D).position.x, (n as Node3D).position.z))
+	var terra: PackedVector3Array = OggettiScene.appiattisci(sc.get_node("Terra"))["v"]
+	sc.get_node("Terra").free()
+	_rito_nuovi = OggettiScene.appiattisci(sc)
+	var cc: PackedColorArray = _rito_nuovi["c"]
+	for i in cc.size():      # pietra grigia, non blu
+		var l := cc[i].r * 0.3 + cc[i].g * 0.59 + cc[i].b * 0.11
+		cc[i] = Color(lerpf(cc[i].r, l * 1.02, 0.7) * 0.8, lerpf(cc[i].g, l, 0.7) * 0.8, lerpf(cc[i].b, l * 1.02, 0.7) * 0.8, cc[i].a)
+	var b := RocceNuove.collina(terra, libero)
+	var vv: PackedVector3Array = _rito_nuovi["v"]
+	var mm: PackedFloat32Array = _rito_nuovi["mt"]
+	vv.append_array(b.v)
+	cc.append_array(b.c)
+	mm.append_array(b.mt)
+	_rito_nuovi["v"] = vv
+	_rito_nuovi["c"] = cc
+	_rito_nuovi["mt"] = mm
 
 
 ## i due luoghi piu' pesanti si leggono durante il caricamento, non quando il giocatore ci arriva vicino
@@ -465,7 +495,7 @@ static func prepara() -> void:
 
 static func _rito(o: W3DBuilder, cima: Vector2, cols: Array, lamps: Array) -> void:
 	_rito_pezzi()
-	OggettiScene._aggiungi(o, _rito_dati, Transform3D(Basis.IDENTITY, Vector3(cima.x, RITO_CIMA_Y, cima.y)), cols, lamps)
+	OggettiScene._aggiungi(o, _rito_nuovi if RovineVere.nuova else _rito_dati, Transform3D(Basis.IDENTITY, Vector3(cima.x, RITO_CIMA_Y, cima.y)), cols, lamps)
 	for muro: Rect2 in RITO_MURI:      # la collina non si attraversa, tranne per la scalinata
 		cols.append(["b", cima + muro.get_center(), muro.size * 0.5, 0.0])
 

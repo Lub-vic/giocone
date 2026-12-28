@@ -90,7 +90,7 @@ void vertex() {
 		vec2 pende = vec2(dvn(VERTEX.xz * 0.15) - 0.5, dvn(VERTEX.xz * 0.15 + 7.3) - 0.5);
 		VERTEX.xz += pende * DIS_STORTO * alto;
 		VERTEX += (dh3(VERTEX * 3.0 + floor(TIME * DIS_FPS) * 3.1) - 0.5) * DIS_BOIL * (1.0 - materia);
-		if (mat_v.w > 10.5 && materia > 0.5) {      // il vento passa fra le chiome, piano
+		if (mat_v.w > 10.5 && mat_v.w < 14.45 && materia > 0.5) {      // il vento passa fra le chiome, piano
 			float raf = 0.5 + 0.5 * sin(TIME * 0.8 - wpos.x * 0.35 + wpos.z * 0.2);
 			VERTEX.xz += vec2(sin(TIME * 1.7 + wpos.x * 1.1 + wpos.y) * 0.035 + raf * 0.05, sin(TIME * 1.4 + wpos.z * 1.3) * 0.03) * min(alto * 0.5, 1.3);
 		}
@@ -293,21 +293,33 @@ void fragment() {
 		vec3 tondo = mt_norma(mat_v.xyz);
 		float su = clamp((mat_v.w - float(mat_id)) / 0.8 + 0.5, 0.0, 1.0);      // dal basso all'alto della massa
 		vec3 nw = mt_norma(tondo + wn * 0.55);
-		if (mat_id == 14) {
+		if (mat_id == 17) {      // terreno in pendenza (la collina del rito): terra e muschio, roccia dove e' ripido; la luce e' liscia
+			vec2 qt = (floor(wpos.xz * MT_TEXEL) + 0.5) / MT_TEXEL;
+			float n1 = mt_vn(qt * 0.42 + 9.0) * 0.65 + mt_vn(qt * 1.5) * 0.35;
+			float n2 = mt_vn(qt * 5.5);
+			vec3 suolo = mix(vec3(0.098, 0.084, 0.074), vec3(0.060, 0.076, 0.050), smoothstep(0.36, 0.60, n1)) * (0.78 + 0.44 * n2);
+			float ban = mt_vn(vec2(dot(qt, vec2(0.3, 0.22)), wpos.y * 3.2 + n1 * 2.0));
+			vec3 sasso = vec3(0.135, 0.130, 0.140) * (0.66 + 0.55 * ban) * (0.88 + 0.24 * n2);
+			col = mix(sasso * 0.72, suolo * 0.50, smoothstep(0.66, 0.84, tondo.y + (n1 - 0.5) * 0.22));
+			nw = mt_norma(tondo + vec3(mt_vn(qt * 2.1) - 0.5, 0.0, mt_vn(qt * 2.1 + 31.0) - 0.5) * 0.55);
+		} else if (mat_id == 14) {
 			vec3 lat = mt_norma(cross(wn, vec3(0.0, 1.0, 0.001)));
 			float fibra = mt_vn(vec2(dot(wpos, lat) * 9.0 + mt_vn(wpos.xz * 2.0 + wpos.y * 1.3) * 2.2, wpos.y * 1.5));
 			col *= 0.74 + 0.52 * fibra;
 			col *= 1.0 - 0.35 * smoothstep(0.34, 0.22, fibra);      // le spaccature
 			nw = wn;
-		} else if (mat_id == 15) {      // massi: strati, qualche crepa, muschio solo dove l'acqua si ferma
-			vec2 pq = wpos.xz + wpos.y * vec2(0.7, -0.5);
-			float strato = mt_vn(vec2(dot(pq, vec2(0.5, 0.3)), wpos.y * 3.4 + mt_vn(pq * 0.9) * 1.6));
-			float cr = abs(mt_vn(pq * 0.9 + 13.0) + (mt_vn(pq * 3.1) - 0.5) * 0.25 - 0.5);
-			col *= (0.80 + 0.40 * strato) * (0.92 + 0.16 * mt_vn(wpos.xz * 7.0 + wpos.y * 5.0));
-			col *= 1.0 - 0.45 * smoothstep(0.028, 0.010, cr);
-			float mus = smoothstep(0.52, 0.62, mt_vn(wpos.xz * 1.3 + 5.0) * 0.7 + mt_vn(wpos.xz * 4.7) * 0.3) * smoothstep(0.45, 0.8, wn.y);
-			float grigio = dot(col, vec3(0.3, 0.59, 0.11));
-			col = mix(col, grigio * vec3(0.80, 0.98, 0.52), mus * 0.8);
+		} else if (mat_id == 15) {      // massi e lastre: la forma la fanno i pezzi; qui grana, vene orizzontali appena accennate e cio' che si posa sopra
+			float vena_r = mt_vn(vec2(dot(wpos.xz, vec2(0.35, 0.25)), wpos.y * 5.0 + mt_vn(wpos.xz * 1.1) * 1.2));
+			float grana_r = mt_vn(wpos.xz * 9.0 + wpos.y * 7.0);
+			col *= (0.90 + 0.20 * vena_r) * (0.90 + 0.20 * grana_r);
+			float lr = dot(col, vec3(0.3, 0.59, 0.11));
+			float posa = smoothstep(0.55, 0.85, wn.y);
+			float chiazza = mt_vn(wpos.xz * 1.6 + 5.0) * 0.65 + mt_vn(wpos.xz * 5.3) * 0.35;
+			if (lr > 0.30) {      // in vetta: neve
+				col = mix(col, vec3(0.74, 0.80, 0.87), posa * smoothstep(0.30, 0.42, chiazza));
+			} else if (lr > 0.075) {      // muschio spento, solo dove l'acqua si ferma
+				col = mix(col, lr * vec3(0.78, 0.92, 0.56), posa * smoothstep(0.50, 0.62, chiazza) * 0.75);
+			}
 			nw = wn;
 		} else {
 			float lung = length(mat_v.xyz);
