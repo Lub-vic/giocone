@@ -304,7 +304,7 @@ static func colonna(b: W3DBuilder, p: Vector2, r: float, alta: float, col: Color
 
 
 ## divide una costruzione in riquadri di `lato` celle: si disegna solo quello che la camera inquadra, non tutto il sotterraneo
-static func a_riquadri(b: W3DBuilder, lato := 14.0) -> Array:
+static func a_riquadri(b: W3DBuilder, lato := 7.0) -> Array:
 	var out := {}
 	var mt := b.mats() if b.tagged else PackedFloat32Array()
 	var da := 0

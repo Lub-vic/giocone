@@ -254,6 +254,7 @@ func _rebuild_static() -> void:
 		_drop_dyn(k)
 	built_area = gm.area
 	built_grid_id = gm.grid.size()
+	RovineVere.nuova = fwd and int(gm.settings.get("materia", 0)) == 1      # subito: gli arredi della prima stanza nascono qui
 	CasaNuova.accesa = Materia.interno(self)      # le case dentro a pezzi veri (grafica nuova)
 	room_lamps.clear()
 	reg_static.clear()      # prima di muri, travi e candele: anche loro sono arredi registrati (scena dell'area, F12)
@@ -2269,17 +2270,17 @@ func _make_generic(n: Node2D, spr: Sprite2D, is_player := false) -> Node3D:
 		_ingombri_torre(torre, n.position / 16.0)
 		vp.add_child(torre)
 		return torre
-	if pk != "" and not is_player and not (n is Enemy or n is Villager or n is Ally or n is Critter) and W3DProps.ok(pk):
+	# negli interni con un aspetto proprio la lampada, il letto, la colonna, la bara... sono quelli del luogo (look_sostituti)
+	var sost := str((gm.area_look.get("sostituti", {}) as Dictionary).get(pk, "")) if pk != "" and not world_on else ""
+	if pk != "" and not is_player and not (n is Enemy or n is Villager or n is Ally or n is Critter) and (W3DProps.ok(pk) or InterniPezzi.TIPI.has(sost)):
 		var tw := float(spr.texture.get_width()) / 16.0
 		var th := float(spr.texture.get_height()) / 16.0
-		# negli interni con un aspetto proprio la lampada, il letto, la colonna... sono quelli del luogo (look_sostituti)
-		var sost := str((gm.area_look.get("sostituti", {}) as Dictionary).get(pk, "")) if not world_on else ""
 		if sost != "":
 			OggettiScene.assicura(sost)
 			if InterniPezzi.LUCI.has(sost):
 				sost_luci = sost_luci.filter(func(e: Array) -> bool: return is_instance_valid(e[0]) and e[0] != n)
 				sost_luci.append([n, float(InterniPezzi.LUCI[sost][0]), InterniPezzi.LUCI[sost][1]])
-		var mkey := "p3_%s%s_%d" % [pk, sost, n.get_instance_id() % 3]
+		var mkey := "p3_%s%s_%d%s" % [pk, sost, n.get_instance_id() % 3, "n" if sost != "" and RovineVere.nuova else ""]
 		var pmesh: ArrayMesh
 		var from_base := false
 		if vox_cache.has(mkey):

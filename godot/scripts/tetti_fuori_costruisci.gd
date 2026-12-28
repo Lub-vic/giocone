@@ -5,7 +5,7 @@ extends SceneTree
 
 func _init() -> void:
 	var arg := OS.get_cmdline_user_args()
-	for tipo: String in (Array(arg) if arg.size() > 0 else TettiFuori.TIPI + DettagliGotici.TIPI + ["cattedrale", "campanile_alto"] + RovineGotiche.ROVINE):
+	for tipo: String in (Array(arg) if arg.size() > 0 else TettiFuori.TIPI + DettagliGotici.TIPI + ["cattedrale", "campanile_alto"] + RovineGotiche.ROVINE + ArrediGotici.ARREDI):
 		DirAccess.make_dir_recursive_absolute(ProjectSettings.globalize_path("res://scenes/oggetti_nuovi/" + tipo))
 		var i := 0
 		for path: String in (OggettiScene.varianti(tipo) if tipo != "campanile_alto" else ["res://scenes/oggetti/campanile_alto/campanile_alto_1.tscn"]):
@@ -19,7 +19,10 @@ func _init() -> void:
 				pezzi = CattedraleNuova.costruisci(tipo, 77, _aperture(root0))
 			if tipo in RovineGotiche.ROVINE:
 				pezzi = RovineGotiche.rovina(tipo, 77 + i * 31, root0.get_meta("cols", []))
-			pezzi.merge(DettagliGotici.fai(tipo, root0, hash(tipo) + i * 71))
+			if tipo in ArrediGotici.ARREDI:
+				pezzi = ArrediGotici.arredo(tipo, 77 + i * 31 + hash(tipo) % 1000, i)
+			else:
+				pezzi.merge(DettagliGotici.fai(tipo, root0, hash(tipo) + i * 71))
 			for nome: String in pezzi:
 				var b: RefCounted = pezzi[nome][0]
 				_sfoltisci(b, -0.25 if nome == "Copertura" else -0.90)

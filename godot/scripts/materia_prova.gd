@@ -366,8 +366,48 @@ static func _casa(m, sk: W3DSkin, tr: SceneTree, dove: String, quali: String) ->
 				await RenderingServer.frame_post_draw
 				m.get_viewport().get_texture().get_image().save_png("%s/casa_%s_%d_%s.png" % [dove, casa, ri, "ab"[g]])
 				print("MATERIA casa %s stanza %d %s  %.1f ms  accesa=%s  da inizio area %d ms" % [casa, ri, ["sempre", "nuova"][g], ms, Materia.accesa, Time.get_ticks_msec() - tc])
+				if g == 1 and "--sonda" in OS.get_cmdline_user_args():
+					await _sonda(m, sk, tr, casa, c)
 				for f: Node3D in figs:
 					f.queue_free()
+
+
+## --casa=... --sonda: quanto pesa ogni gruppo di pezzi della stanza (disegnato e come ombra), spegnendone uno alla volta
+static func _sonda(m, sk: W3DSkin, tr: SceneTree, casa: String, c: Vector2i) -> void:
+	var rid := sk.vp.get_viewport_rid()
+	RenderingServer.viewport_set_measure_render_time(rid, true)
+	var misura := func() -> Array:
+		var gpu := 0.0
+		var cpu := 0.0
+		for i in 45:
+			m.player.position = m.cell_pos(c)
+			await tr.process_frame
+			if i >= 15:
+				gpu += RenderingServer.viewport_get_measured_render_time_gpu(rid) / 30.0
+				cpu += RenderingServer.viewport_get_measured_render_time_cpu(rid) / 30.0
+		return [gpu, cpu, RenderingServer.get_rendering_info(RenderingServer.RENDERING_INFO_TOTAL_PRIMITIVES_IN_FRAME), RenderingServer.get_rendering_info(RenderingServer.RENDERING_INFO_TOTAL_DRAW_CALLS_IN_FRAME)]
+	print("MATERIA sonda %s tutto %s" % [casa, await misura.call()])
+	var fissi: Array = sk.static_root.find_children("*", "GeometryInstance3D", true, false).filter(func(x: GeometryInstance3D) -> bool: return x.visible)
+	var ombre := fissi.filter(func(x: GeometryInstance3D) -> bool: return x.cast_shadow != GeometryInstance3D.SHADOW_CASTING_SETTING_OFF)
+	for x: GeometryInstance3D in ombre:
+		x.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	print("MATERIA sonda %s stanza senza ombre (%d pezzi) %s" % [casa, ombre.size(), await misura.call()])
+	for x: GeometryInstance3D in fissi:
+		x.visible = false
+	print("MATERIA sonda %s senza stanza (%d pezzi) %s" % [casa, fissi.size(), await misura.call()])
+	for x: GeometryInstance3D in fissi:
+		x.visible = true
+	for x: GeometryInstance3D in ombre:
+		x.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_ON
+	var luci: Array = sk.vp.find_children("*", "Light3D", true, false).filter(func(x: Light3D) -> bool: return x.visible and x.shadow_enabled)
+	var peso: Array = []
+	for x: Node in sk.vp.find_children("*", "MeshInstance3D", true, false):
+		var mi := x as MeshInstance3D
+		if mi.is_visible_in_tree() and mi.mesh != null and mi.global_position.distance_to(sk.cam.global_position) < 60.0:
+			peso.append([mi.mesh.get_faces().size() / 3, str(sk.vp.get_path_to(mi)).right(50), (mi.global_transform * mi.get_aabb()).size.snapped(Vector3.ONE * 0.1), mi.cast_shadow])
+	peso.sort_custom(func(p: Array, q: Array) -> bool: return p[0] > q[0])
+	print("MATERIA sonda %s pesi %s" % [casa, peso.slice(0, 14)])
+	print("MATERIA sonda %s luci con ombra: %s" % [casa, luci.map(func(x: Light3D) -> String: return "%s %s" % [x.get_class(), x.name])])
 
 
 ## --profilo: chi pesa. Ogni variante misurata piu' volte, alternata, con i tempi veri della scheda video e del processore
@@ -632,6 +672,7 @@ static func _fila(m, sk: W3DSkin, tr: SceneTree, dove: String, quali: String) ->
 			var x := 0.0
 			var pos: Array = []
 			for nm: String in nomi:
+				OggettiScene.assicura(nm.rstrip("0123456789").trim_suffix("_"))
 				var d: Dictionary = OggettiScene._per_path["res://scenes/oggetti/%s/%s.tscn" % [nm.rstrip("0123456789").trim_suffix("_"), nm]]
 				var b := AABB((d["v"] as PackedVector3Array)[0], Vector3.ZERO)
 				for v in d["v"]:

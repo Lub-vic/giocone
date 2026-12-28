@@ -159,16 +159,7 @@ static func prepara(forza := false) -> void:
 	for tipo: String in RovineGotiche.ROVINE:
 		rifatti += varianti(tipo)
 	for path: String in rifatti:      # la cattedrale rifatta, il piede del campanile (CattedraleNuova) e le grandi rovine (RovineGotiche)
-		var nuovo := path.replace("scenes/oggetti/", "scenes/oggetti_nuovi/")
-		if ResourceLoader.exists(nuovo):
-			var root := (ResourceLoader.load(nuovo) as PackedScene).instantiate()
-			var g := appiattisci(root)
-			var d := dati_file(path).duplicate() if path != nuovo else g      # collisioni e luci restano quelle di sempre
-			for k: String in ["v", "c", "mt"]:
-				d[k] = g[k]
-			d["path"] = path
-			root.free()
-			_nuovi[path] = d
+		_vesti(path)
 	_pronto = true
 	var tot := 0
 	for k in _cache:
@@ -219,11 +210,29 @@ static func varianti(tipo: String) -> Array:
 	return out
 
 
+## la forma della grafica nuova per una variante: collisioni e luci restano quelle di sempre
+static func _vesti(path: String) -> void:
+	var nuovo := path.replace("scenes/oggetti/", "scenes/oggetti_nuovi/")
+	if not ResourceLoader.exists(nuovo):
+		return
+	var root := (ResourceLoader.load(nuovo) as PackedScene).instantiate()
+	var g := appiattisci(root)
+	root.free()
+	var d := dati_file(path).duplicate() if path != nuovo else g
+	for k: String in ["v", "c", "mt"]:
+		d[k] = g[k]
+	d["path"] = path
+	_nuovi[path] = d
+
+
 ## gli arredi degli interni (InterniPezzi) si caricano solo quando servono: il mondo non ne ha bisogno e l'avvio non si allunga
 static func assicura(tipo: String) -> void:
 	if not _cache.has(tipo) and InterniPezzi.TIPI.has(tipo):
 		prepara()
 		_carica(tipo, false)
+		if tipo in ArrediGotici.ARREDI:
+			for path: String in varianti(tipo):
+				_vesti(path)
 
 
 static func ha(tipo: String) -> bool:
