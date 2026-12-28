@@ -7,8 +7,10 @@ extends RefCounted
 const RIS := Vector2i(960, 540)      # la stessa di sempre: a 640x360 sgranava tutto (28 dic)
 
 const TRAMA_CASA := 0.4      # dentro casa la trama e' tenue (richiesta del 28 dic: era troppo marcata)
+const TRAMA_MONDO := 0.5     # e fuori dal villaggio
 const FUOCHI := 7            # fiamme con luce vera insieme (di sempre: 4); le ombre restano ai due fuochi piu' vicini
-const CALDO := Color(0.96, 0.74, 0.58)      # la tinta dei fuochi di sempre: niente arancio
+const CALDO := Color(1.0, 0.66, 0.40)       # fuoco vero, fra la tinta di sempre e quella della piazzetta
+const PIAZZA := 8.5          # raggio dello spiazzo lastricato attorno al falo' del villaggio
 
 static var accesa := false          # in questo fotogramma
 static var mantello: MantelloVivo = null
@@ -43,7 +45,7 @@ static func giro(sk: W3DSkin, dt: float) -> void:
 	if not on:
 		return
 	for mt: ShaderMaterial in [sk.mat, sk.mat_prop]:
-		mt.set_shader_parameter("trama_k", 1.0 if sk.world_on else TRAMA_CASA)
+		mt.set_shader_parameter("trama_k", _trama(sk))
 	if sk.vp.size != RIS:
 		_misura(sk, RIS)
 	var wet: float = sk.weather3d.wet if sk.weather3d != null else 0.0
@@ -53,13 +55,14 @@ static func giro(sk: W3DSkin, dt: float) -> void:
 		return
 	# forme e ombre della piazzetta, tinte del gioco di sempre (richiesta del 28 dic: niente saturazione in piu'). Il chiarore finto attorno all'eroe lo spengono gli shader.
 	sk.world_real = FUOCHI
-	sk.luci_giu = 3.6      # il gioco le tiene alte sette celle: da li' schiacciano tutto, piu' basse scolpiscono
+	sk.luci_giu = 4.7      # il gioco le tiene alte sette celle: da li' schiacciano tutto, piu' basse scolpiscono
 	var e: Environment = sk.env
 	var buio: float = 1.0 - (sk.weather3d.daylight if sk.weather3d != null else 0.0)
 	e.glow_enabled = not _senza("alone")
 	e.glow_intensity = 0.45
 	e.glow_bloom = 0.02
 	e.glow_hdr_threshold = 1.1
+	e.glow_hdr_luminance_cap = 1.7      # uno scoppio bianco resta uno scoppio: senza tetto diventava un faro
 	e.ambient_light_color = e.ambient_light_color.lerp(Color(0.42, 0.45, 0.54), 0.6)
 	e.ambient_light_energy = lerpf(e.ambient_light_energy * 1.3, 0.22, buio)
 	sk.sun.light_color = sk.sun.light_color.lerp(Color(0.62, 0.70, 0.86), 0.6 * buio)
@@ -69,7 +72,7 @@ static func giro(sk: W3DSkin, dt: float) -> void:
 		if not l.visible:
 			continue
 		l.light_color = l.light_color.lerp(CALDO, 0.8)
-		l.light_energy *= lerpf(0.34, 0.48, buio) * (0.92 + 0.05 * sin(t * 7.3 + l.position.x) + 0.03 * sin(t * 13.1 + l.position.z))
+		l.light_energy *= lerpf(0.34, 1.05, buio) * (0.92 + 0.05 * sin(t * 7.3 + l.position.x) + 0.03 * sin(t * 13.1 + l.position.z))
 		if not is_equal_approx(l.omni_range, 17.0):      # riscriverlo uguale fa ridisegnare le ombre: solo quando cambia
 			l.omni_range = 17.0
 			l.omni_attenuation = 1.2
@@ -77,12 +80,21 @@ static func giro(sk: W3DSkin, dt: float) -> void:
 		erba = ErbaMondo.new()
 		sk.vp.add_child(erba)
 	erba.visible = not _senza("erba")
+	var ce := Vector2(sk.gm.SEEDS[0]) + Vector2(3.5, 0.5)      # il falo' (vedi world_off)
+	sk.mat_ground.set_shader_parameter("piazza", Vector3(ce.x, ce.y, PIAZZA))
 	erba.segui(sk.mat_ground, sk.gm, sk.pos)
 	# niente SSAO: nel mondo aperto costringe a ridisegnare tutta la geometria (quasi il doppio del tempo di scheda video)
 	if not "mantello" in prova_senza:
 		var t0 := Time.get_ticks_usec()
 		_mantello(sk, dt)
 		crono.append((Time.get_ticks_usec() - t0) / 1000.0)
+
+
+## nel villaggio la trama e' piena (cosi' e' piaciuto), poi si attenua lungo la strada senza stacchi
+static func _trama(sk: W3DSkin) -> float:
+	if not sk.world_on:
+		return TRAMA_CASA
+	return lerpf(1.0, TRAMA_MONDO, smoothstep(34.0, 70.0, sk.pos.distance_to(Vector2(sk.gm.SEEDS[0]))))
 
 
 ## dentro casa: niente sole ne' erba. La luce la fanno camino, lumi e finestre; quella finta sull'eroe si abbassa
@@ -94,6 +106,7 @@ static func _giro_casa(sk: W3DSkin, dt: float) -> void:
 	e.glow_intensity = 0.45
 	e.glow_bloom = 0.02
 	e.glow_hdr_threshold = 1.1
+	e.glow_hdr_luminance_cap = 1.7
 	sk.hero_light.light_energy *= 0.55
 	for l: OmniLight3D in sk.pool:
 		if l.visible:

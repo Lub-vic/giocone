@@ -69,7 +69,7 @@ func _occupato(gm: Node, p: Vector2) -> void:
 func segui(suolo: ShaderMaterial, gm: Node, p: Vector2) -> void:
 	_occupato(gm, p)
 	var m := material_override as ShaderMaterial
-	for k in ["gmap", "nmap", "gmap_inv", "curve", "neve"]:
+	for k in ["gmap", "nmap", "gmap_inv", "curve", "neve", "piazza"]:
 		var v: Variant = suolo.get_shader_parameter(k)
 		if v != null:
 			m.set_shader_parameter(k, v)

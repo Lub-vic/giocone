@@ -7172,6 +7172,7 @@ func _process_inner(dt: float) -> void:
 	mat_prop.set_shader_parameter("boost", 0.42 if world_on else 0.9)
 	mat_prop.set_shader_parameter("sat_k", 1.1)
 	mat_prop.set_shader_parameter("floor_min", (0.04 if world_on or str(gm.area) == CosaBoss.AREA else 0.34) if (not fwd or world_on) else 0.0)
+	RovineVere.nuova = fwd and int(gm.settings.get("materia", 0)) == 1
 	Materia.giro(self, dt)      # la grafica nuova (Impostazioni > GRAFICA): dopo meteo e luci, li regola
 	if want_shot:
 		_shot(dt)

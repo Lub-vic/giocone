@@ -2,7 +2,7 @@ extends RefCounted
 ## Prova (--materiaprova): fotografa gli stessi punti del mondo con la grafica di sempre (a) e con quella nuova (b), e misura
 ## la fluidita'. --dove=C:/cartella --solo=piazza,giorno. Non salva la partita.
 
-const PUNTI := [["piazza", Vector2(0, 0), 0.93, "", 0], ["case", Vector2(-14, 6), 0.93, "", 1], ["pioggia", Vector2(10, -8), 0.90, "rain", 0],
+const PUNTI := [["falo", Vector2(1, 3), 0.93, "", 3], ["falo0", Vector2(1, 3), 0.93, "", 0], ["piazza", Vector2(0, 0), 0.93, "", 0], ["case", Vector2(-14, 6), 0.93, "", 1], ["pioggia", Vector2(10, -8), 0.90, "rain", 0],
 	["giorno", Vector2(4, 10), 0.5, "", 0], ["fuori", Vector2(38, 14), 0.5, "", 3],
 	["basso", Vector2(-14, 6), 0.5, "", 3], ["colline", Vector2.INF, 0.5, "", 3]]      # INF = il punto piu' alto nei dintorni
 
@@ -37,6 +37,9 @@ static func run(m) -> void:
 	DisplayServer.window_set_vsync_mode(DisplayServer.VSYNC_DISABLED)
 	Engine.max_fps = 0
 	var paese := Vector2(m.SEEDS[0])
+	for x: String in OS.get_cmdline_user_args():
+		if x.begins_with("--senza="):
+			Materia.prova_senza = Array(x.trim_prefix("--senza=").split(","))
 	if "--profilo" in OS.get_cmdline_user_args():
 		await _profilo(m, sk, tr)
 		tr.quit()
@@ -50,6 +53,10 @@ static func run(m) -> void:
 		tr.quit()
 		return
 	for x: String in OS.get_cmdline_user_args():
+		if x.begins_with("--zone="):      # --zone=0.5 (ora del giorno) [--quali=0,3] [--tempo=snow]
+			await _zone(m, sk, tr, dove, float(x.trim_prefix("--zone=")))
+			tr.quit()
+			return
 		if x.begins_with("--casa="):
 			await _casa(m, sk, tr, dove, x.trim_prefix("--casa="))
 			tr.quit()
@@ -81,6 +88,8 @@ static func run(m) -> void:
 		var c: Vector2i = m.free_near(Vector2i(paese + qui))
 		m.player.position = m.cell_pos(c)
 		for g in 2:
+			if g == 0 and "--solonuova" in OS.get_cmdline_user_args():
+				continue
 			m.settings["materia"] = g
 			m.boss = null
 			for e in m.enemies.duplicate():      # niente champion che copre l'eroe; i nemici comuni a distanza di sguardo
@@ -142,6 +151,64 @@ static func _giro(m, sk: W3DSkin, tr: SceneTree) -> void:
 		var atteso: bool = passo[1] != "d1" and passo[2] == 1
 		print("MATERIA %-12s accesa=%s atteso=%s vista=%s ssao=%.1f/%.1f mantello=%s  %s" % [passo[0], Materia.accesa, atteso, sk.vp.size,
 				sk.env.ssao_radius, sk.env.ssao_intensity, Materia.mantello != null, "OK" if Materia.accesa == atteso else "ERRORE"])
+
+
+## tutte le regioni del mondo aperto, prima (a) e dopo (b), con l'inclinazione della camera a 48 gradi
+static func _zone(m, sk: W3DSkin, tr: SceneTree, dove: String, ora: float) -> void:
+	var punti: Array = []
+	for i in range(1, m.SEEDS.size()):
+		punti.append(["bio%d" % i, Vector2(m.SEEDS[i]) + Vector2(3, 5)])
+		punti.append(["bio%dl" % i, Vector2(m.SEEDS[i]) + Vector2(-26, 24)])
+	punti.append(["palafitte", Vector2(m.SEEDS[3]) + Vector2(22, 10)])
+	punti.append(["fiume", Vector2(m.SEEDS[0]) + Vector2(70, 10)])
+	var quali := ""
+	var tempo := ""
+	for x: String in OS.get_cmdline_user_args():
+		if x.begins_with("--quali="):
+			quali = x.trim_prefix("--quali=")
+		if x.begins_with("--tempo="):
+			tempo = x.trim_prefix("--tempo=")
+	m.settings["tilt"] = 3
+	m.settings["antialias"] = 2
+	m.settings["materia"] = 1
+	m.apply_settings()
+	for ch in m.get_children():
+		if ch is CanvasLayer:
+			ch.visible = false
+	var lotta := "--lotta" in OS.get_cmdline_user_args()
+	m.settings["auto_fire"] = lotta
+	for n in punti.size():
+		if quali != "" and not str(n) in quali.split(","):
+			continue
+		var q: Array = punti[n]
+		var c: Vector2i = m.free_near(Vector2i(q[1]))
+		var sola := "--solonuova" in OS.get_cmdline_user_args()
+		for g in ([1] if sola else [0, 1]):
+			m.settings["materia"] = g
+			var t0 := 0
+			for i in (150 if g == 0 or sola else 60):
+				if i == (110 if g == 0 or sola else 20):
+					t0 = Time.get_ticks_usec()
+				if lotta and i % 60 == 5:
+					m.add_group(c + Vector2i(0, -5), 4)
+					m.add_group(c + Vector2i(5, 3), 3)
+				for e in m.enemies.duplicate():
+					if not lotta and is_instance_valid(e) and e.position.distance_to(m.player.position) < 500.0:
+						e.queue_free()
+						m.enemies.erase(e)
+				m.boss = null
+				m.player.hp = m.player.max_hp
+				m.state = "play"
+				m.player.position = m.cell_pos(c)
+				m.day_t = ora
+				m.set_weather(tempo)
+				m.weather_t = 9999.0
+				m.weather_forced = true
+				await tr.process_frame
+			var ms := (Time.get_ticks_usec() - t0) / 40000.0
+			await RenderingServer.frame_post_draw
+			m.get_viewport().get_texture().get_image().save_png("%s/%szona_%02d_%d_%s.png" % [dove, "lotta_" if lotta else tempo + ("_" if tempo != "" else ""), n, roundi(ora * 100.0), "ab"[g]])
+			print("MATERIA zona %d %s %s ms %.1f bioma %d cella %s accesa=%s" % [n, q[0], ["sempre", "nuova"][g], ms, m.biome_at(c.x, c.y), c, Materia.accesa])
 
 
 ## --casa=143_601,...: dentro le case, stanza per stanza, prima (a) e dopo (b), con qualche figura ferma, e i tempi

@@ -14,6 +14,7 @@ uniform sampler2D nmap : filter_linear, repeat_disable, hint_default_black;
 uniform vec2 gmap_inv = vec2(0.0005, 0.0007);
 uniform sampler2D occupato : filter_nearest, repeat_disable, hint_default_black;      // celle con case e muri sopra: li' niente erba
 uniform vec2 occ_da = vec2(0.0);
+uniform vec3 piazza = vec3(0.0);
 uniform float curve = 0.017;
 uniform float neve = 0.0;
 uniform ivec2 griglia = ivec2(140, 104);
@@ -38,22 +39,24 @@ void vertex() {
 	vec4 suolo = textureLod(nmap, p * gmap_inv, 0.0);
 	float sd = (strada.r - 0.5) * 8.0;
 	int bio = int(texelFetch(nmap, clamp(ivec2(floor(p)) * 2 + 1, ivec2(0), textureSize(nmap, 0) - 1), 0).a * 255.0 + 0.5);
+	if (piazza.z > 0.0) {
+		sd = min(sd, (length((p - piazza.xy) * vec2(1.0, 1.15)) - piazza.z) * 0.6 + 0.6);
+	}
 	float prato = smoothstep(0.0, 0.9, sd + (mt_vn(p * 1.3) - 0.5) * 0.8);
 	float chiazza = smoothstep(0.30, 0.62, mt_vn(p * 0.42 + 9.0) * 0.65 + mt_vn(p * 1.5) * 0.35 + (suolo.g - 0.5) * 0.5);
 	float quanta = prato * mix(0.16, 1.0, chiazza) + 0.02;
-	if (strada.b > 0.40 || bio == 5 || bio == 6) {
+	if (strada.b > 0.40 || bio == 5) {
 		quanta = 0.0;
 	}
 	vec2 oc = (floor(p) + 0.5 - occ_da) / vec2(textureSize(occupato, 0));
 	if (all(greaterThan(oc, vec2(0.0))) && all(lessThan(oc, vec2(1.0))) && textureLod(occupato, oc, 0.0).r > 0.5) {
 		quanta = 0.0;
 	}
-	if (bio == 4) {
-		quanta *= 0.35;
-	}
+	quanta *= bio == 4 ? 0.35 : bio == 6 ? 0.10 : bio == 2 ? 1.25 : 1.0;
+	float alta = bio == 2 ? 1.25 : bio == 3 ? 1.5 : bio == 4 ? 1.3 : 1.0;      // felci, giunchi, stoppie
 	float gr = c < quanta ? (0.55 + 0.6 * a) * (0.6 + 0.5 * prato * chiazza) : 0.0;
 	float an = b * 6.2832;
-	vec3 v = VERTEX * vec3(gr, gr * (0.7 + 0.5 * c / max(quanta, 0.01)), gr);
+	vec3 v = VERTEX * vec3(gr, gr * alta * (0.7 + 0.5 * c / max(quanta, 0.01)), gr);
 	v.xz = mat2(vec2(cos(an), sin(an)), vec2(-sin(an), cos(an))) * v.xz;
 	su = UV.y;
 	float k = su * su;
@@ -72,6 +75,7 @@ void vertex() {
 	verde = mix(verde, vec3(0.042, 0.054, 0.050), bio == 1 ? 0.6 : 0.0);
 	verde = mix(verde, vec3(0.026, 0.056, 0.024), bio == 2 ? 0.5 : 0.0);
 	verde = mix(verde, vec3(0.034, 0.052, 0.034), bio == 3 ? 0.5 : 0.0);
+	verde = bio == 4 ? mix(verde, vec3(0.078, 0.070, 0.058), 0.7) : bio == 6 ? vec3(0.030, 0.026, 0.026) : verde;
 	tin = mix(verde * (0.85 + 0.3 * b), vec3(0.36, 0.41, 0.5), neve * 0.7);
 }
 
@@ -83,5 +87,5 @@ void fragment() {
 
 void light() {
 	vec3 vicina = clamp(dot(NORMAL, LIGHT), 0.0, 1.0) * ATTENUATION * LIGHT_COLOR / PI;
-	DIFFUSE_LIGHT += vicina / (1.0 + 0.9 * max(vicina.r, vicina.g)) * 0.8;
+	DIFFUSE_LIGHT += vicina / (1.0 + 0.5 * max(vicina.r, vicina.g));
 }

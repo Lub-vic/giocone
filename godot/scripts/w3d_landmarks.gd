@@ -201,6 +201,12 @@ static func _generic(sk, name: String, o: W3DBuilder, p: Vector2, foot: Vector2i
 	var t: Texture2D = Game.tex(name)
 	var tw := float(t.get_width()) / 16.0
 	var th := float(t.get_height()) / 16.0
+	if "--generici" in OS.get_cmdline_user_args():
+		print("GENERICO ", name)
+	if RovineVere.build(name, o, p, tw, th, r):
+		if not _starts(name, FLAT):
+			cols.append(["b", p, Vector2(foot) * 0.42, 0.0])
+		return
 	var key := "map:" + name
 	if not sk.map_mesh_cache.has(key):
 		var mesh: ArrayMesh = sk._base_prop(name, tw, th, hash(name))

@@ -22,6 +22,7 @@ uniform vec4 lamps[16];
 uniform vec3 lamp_col[16];
 uniform sampler2D gmap : filter_linear, repeat_disable;   // R = distanza con segno dal bordo (0.5 = bordo, scala 8 unita'); G = selciato: 0 terra, 0.6 a chiazze, 1 pieno; B = acqua (0.5 = riva, distanza in celle); A = quanto e' fiume
 uniform sampler2D nmap : filter_linear, repeat_disable, hint_default_black;   // R terra, G erba, B macchie (rumori -1..1), A bioma (indice / 255)
+uniform vec3 piazza = vec3(0.0);           // lo spiazzo del falo' lastricato (grafica nuova): centro in celle, raggio
 uniform float neve = 0.0;                  // neve posata (0..1)
 uniform vec2 map_off = vec2(0.0);   // da coordinate del mondo a celle della mappa (nel gioco 0; la vista dell'editor sta spostata)
 uniform vec2 gmap_inv = vec2(0.0005, 0.0007);              // 1 / dimensioni della mappa (celle)
@@ -177,7 +178,30 @@ vec3 roccia(vec2 w, float quota, vec3 tinta) {
 	return c * (0.9 + 0.2 * grana(w));
 }
 
-vec3 ground_base(vec2 w) {
+// quanto si e' lontani dalla crepa di lava piu' vicina (fonderie): 0 = in mezzo alla crepa
+float crepa(vec2 w) {
+	return abs(vnoise(w * 0.5 + 70.0) + (vnoise(w * 1.9) - 0.5) * 0.18 - 0.5);
+}
+
+// il rilievo proprio di ogni bioma (grafica nuova): solo forma, la luce la fanno le luci vere
+float forma_bioma(vec2 w, int bio) {
+	if (bio == 5) {      // neve: dune basse che il vento ha tirato
+		return mt_vn(w * vec2(0.55, 0.95) + 4.0) * 3.2 + mt_vn(w * vec2(1.3, 2.6)) * 0.9;
+	}
+	if (bio == 6) {      // cenere: croste bombate, col labbro rialzato lungo le crepe
+		float k = crepa(w);
+		return smoothstep(0.012, 0.055, k) * 1.5 - smoothstep(0.05, 0.16, k) * 0.7;
+	}
+	if (bio == 2) {      // sottobosco: gobbe di radici e muschio
+		return mt_vn(w * 0.9 + 7.0) * 1.5;
+	}
+	if (bio == 3) {      // fango: conche larghe
+		return mt_vn(w * 0.6 + 2.0) * 1.8;
+	}
+	return 0.0;
+}
+
+vec3 ground_base(vec2 w, out int bio) {
 	vec3 nz = texture(nmap, w * gmap_inv).rgb * 2.0 - 1.0;
 	float rag = (vnoise(w * 1.4 + 71.0) - 0.5) * 0.14 + (vnoise(w * 4.7 + 29.0) - 0.5) * 0.06;     // orli frastagliati
 	float a = nz.r + rag;
@@ -189,7 +213,7 @@ vec3 ground_base(vec2 w) {
 	c = mix(c, vec3(0.08, 0.105, 0.07), 0.35 * cut(v, 0.12) + 0.4 * cut(v, 0.4));
 	c = mix(c, vec3(0.11, 0.05, 0.045), 0.3 * cut(s, 0.62));
 	vec2 warp = (vec2(vnoise(w * 0.22 + 300.0), vnoise(w * 0.22 - 300.0)) - 0.5) * 3.0 + (vec2(vnoise(w * 1.1), vnoise(w * 1.1 + 53.0)) - 0.5) * 0.9;
-	int bio = biome_at(w + warp);
+	bio = biome_at(w + warp);
 	if (bio < 1 || bio > 6) {
 		return c;
 	}
@@ -232,14 +256,28 @@ vec3 ground_base(vec2 w) {
 		c = mix(c, vec3(0.16, 0.06, 0.04), 0.6);
 		o = vec3(0.065, 0.055, 0.06);
 		o = mix(o, vec3(0.11, 0.09, 0.095), 0.8 * cut(a, 0.3));
-		float crack = abs(vnoise(w * 0.5 + 70.0) + (vnoise(w * 1.9) - 0.5) * 0.18 - 0.5);
+		float crack = crepa(w);
+		if (materia > 0.5) {      // la crosta si scalda verso la crepa
+			o = mix(o, vec3(0.17, 0.055, 0.03), 0.75 * (1.0 - smoothstep(0.016, 0.06, crack)));
+		}
 		o = mix(o, vec3(0.95, 0.32, 0.06), 1.0 - cut(crack, 0.016));
 	}
 	return mix(c, o, 0.92);
 }
 
+// distanza dal bordo della strada (o della piazza del falo') e quanto e' lastricato, senza sfrangiature: serve al centro delle pietre
+vec2 lastrico(vec2 p) {
+	vec4 g = textureLod(gmap, p * gmap_inv, 0.0);
+	vec2 o = vec2((g.r - 0.5) * 8.0, g.g);
+	if (piazza.z > 0.0) {
+		float dp = length((p - piazza.xy) * vec2(1.0, 1.15)) - piazza.z + (vnoise(p * 0.45 + 13.0) - 0.5) * 4.2;
+		o = vec2(min(o.x, dp * 0.6), max(o.y, 1.0 - smoothstep(-0.2, 0.6, dp)));
+	}
+	return o;
+}
+
 void fragment() {
-	vec3 fn = normalize(cross(dFdx(VERTEX), dFdy(VERTEX)));
+	vec3 fn = mt_norma(cross(dFdx(VERTEX), dFdy(VERTEX)));
 	if (dot(fn, VIEW) < 0.0) {
 		fn = -fn;
 	}
@@ -253,7 +291,21 @@ void fragment() {
 		float g0 = mt_vn(w * 2.1) + mt_vn(w * 5.5) * 0.5;
 		mt_g = (vec2(mt_vn((w + vec2(0.083, 0.0)) * 2.1) + mt_vn((w + vec2(0.083, 0.0)) * 5.5) * 0.5, mt_vn((w + vec2(0.0, 0.083)) * 2.1) + mt_vn((w + vec2(0.0, 0.083)) * 5.5) * 0.5) - g0) * 0.6;
 	}
-	vec3 col = ground_base(w) * 0.82;
+	int bio = 0;
+	vec3 col = ground_base(w, bio) * 0.82;
+	float lava = 0.0;
+	if (materia > 0.5) {
+		if (bio >= 2 && bio != 4) {
+			float f0 = forma_bioma(w, bio);
+			mt_g += vec2(forma_bioma(w + vec2(0.083, 0.0), bio) - f0, forma_bioma(w + vec2(0.0, 0.083), bio) - f0) * 1.3;
+		}
+		if (bio == 6) {
+			// non tutte le crepe sono vive: dove la lava si e' freddata resta la spaccatura
+			float cal = smoothstep(0.38, 0.62, mt_vn(w * 0.16 + 33.0) * 0.75 + mt_vn(w * 0.5) * 0.25);
+			lava = (1.0 - smoothstep(0.012, 0.019, crepa(w))) * cal;
+			col = mix(col, vec3(0.045, 0.026, 0.022), smoothstep(0.25, 0.45, col.r) * (1.0 - cal) * 0.9);
+		}
+	}
 
 	// --- terra: grana a tre toni (pixel piccoli ma definiti)
 	float gr = grana(w);
@@ -303,7 +355,7 @@ void fragment() {
 
 	if (materia > 0.5) {      // sotto l'erba vera il prato e' terra bruna e muschio, non grigio
 		float pr = mt_vn(w * 0.42 + 9.0) * 0.65 + mt_vn(w * 1.5) * 0.35;
-		col = mix(col, mix(vec3(0.098, 0.084, 0.074), vec3(0.066, 0.075, 0.052), smoothstep(0.35, 0.6, pr)) * (0.8 + 0.4 * gr), 0.65 * (1.0 - ripido) * (1.0 - smoothstep(0.2, 0.3, col.b)));
+		col = mix(col, mix(vec3(0.098, 0.084, 0.074), vec3(0.066, 0.075, 0.052), smoothstep(0.35, 0.6, pr)) * (0.8 + 0.4 * gr), (bio == 0 ? 0.65 : bio == 6 ? 0.0 : 0.16) * (1.0 - ripido) * (1.0 - smoothstep(0.2, 0.3, col.b)));
 	}
 	// --- strade: selciato (villaggio, e a chiazze sulle vie principali) oppure terra battuta dai bordi sfrangiati
 	vec4 road_data = texture(gmap, w * gmap_inv);
@@ -311,6 +363,12 @@ void fragment() {
 	// la pavimentazione si legge un po' spostata a caso: dove cambia, il confine e' frastagliato e non un taglio dritto
 	vec2 jog = vec2(vnoise(w * 0.9 + 71.0), vnoise(w * 0.9 + 23.0)) - 0.5 + (vec2(vnoise(w * 2.7 + 7.0), vnoise(w * 2.7 + 57.0)) - 0.5) * 0.5;
 	float laid = texture(gmap, (w + jog * 1.5) * gmap_inv).g;
+	if (materia > 0.5 && piazza.z > 0.0) {      // attorno al falo' il selciato riempie la piazza e si perde a pietre sparse
+		vec2 pd = (w - piazza.xy) * vec2(1.0, 1.15);
+		float dp = length(pd) - piazza.z + (vnoise(w * 0.45 + 13.0) - 0.5) * 4.2;
+		sd = min(sd, dp * 0.6);
+		laid = max(laid, 1.0 - smoothstep(-0.2, 0.6, dp));
+	}
 	float full = smoothstep(0.72, 0.9, laid);
 	float patches = smoothstep(0.1, 0.5, laid) * (1.0 - full)
 		* smoothstep(0.4, 0.56, vnoise(w * 0.31 + 17.0) * 0.78 + vnoise(w * 1.15) * 0.22);
@@ -345,23 +403,31 @@ void fragment() {
 		vec3 st = stones(w + 3.7, 2.6, 0.55, 0.075, 21.0);
 		paving = mix(paving, paving * 0.45, st.y);
 		paving = mix(paving, vec3(0.24, 0.225, 0.23) * (0.72 + 0.5 * st.z), st.x * 0.75);
-		if (materia > 0.5 && cob > 0.01) {
-			// il selciato: pietre vere una per una, con lo smusso che prende la luce
-			vec4 ci = mt_ciottoli(w, 0.86);
-			paving = mix(vec3(0.088, 0.074, 0.062), mix(vec3(0.225, 0.210, 0.204), vec3(0.222, 0.188, 0.162), step(0.80, ci.w)) * (0.72 + 0.56 * fract(ci.w * 7.3)), ci.x);
-			paving *= (0.78 + 0.44 * mt_vn(w * 4.0)) * (mt_h(floor(w * MT_TEXEL) + 5.0) > 0.955 ? 0.6 : 1.0);
-			// fango secco che copre a tratti le pietre, e muschio nelle fughe
-			float fango = smoothstep(0.5, 0.72, mt_vn(w * 0.55 + 19.0) * 0.65 + mt_vn(w * 2.3) * 0.35);
-			paving = mix(paving, dirt * 0.62, fango * 0.75);
-			paving = mix(paving, vec3(0.062, 0.078, 0.042), (1.0 - ci.x) * smoothstep(0.45, 0.7, mt_vn(w * 0.8 + 60.0)) * 0.7);
-			ci.yz *= 1.0 - fango * 0.7;
-			float ck = cob * inside;
-			mt_g = mix(mt_g, -ci.yz * 1.7 + mt_g * 0.5, ck);
-			mt_r = mix(mt_r, mix(0.9, 0.55 + 0.25 * mt_vn(w * 0.7), ci.x), ck);
+		if (materia > 0.5) {
+			paving = dirt * 0.62;      // fra una pietra e l'altra c'e' la stessa terra della strada, solo piu' in ombra
 		}
 		col = mix(col, mix(dirt, paving, cob), inside);
 	}
-	col *= 1.0 - rim * mix(0.14, 0.4, cob);
+	col *= 1.0 - rim * mix(0.14, materia > 0.5 ? 0.14 : 0.4, cob);
+	if (materia > 0.5 && sd < 1.4 && laid > 0.06) {
+		// il selciato: pietre intere posate nella terra. Fitte in mezzo, verso il bordo ne mancano; fuori paese sono piccole e rade
+		bool via = full < 0.5;
+		vec2 ce;
+		vec4 ci = mt_ciottoli(w, via ? 0.56 : 0.80, ce);
+		vec2 la = lastrico(ce);
+		float sorte = fract(ci.w * 9.7);
+		float ci_sta = 1.0 - smoothstep(-0.95, 0.25, la.x);      // 1 in mezzo alla strada, 0 poco fuori
+		if (via) {
+			ci_sta *= smoothstep(0.1, 0.5, la.y) * smoothstep(0.38, 0.62, vnoise(ce * 0.31 + 17.0) * 0.78 + vnoise(ce * 1.15) * 0.22);
+		}
+		float c_e = step(sorte * 0.92 + 0.03, ci_sta);
+		float fango = smoothstep(0.5, 0.72, mt_vn(w * 0.55 + 19.0) * 0.65 + mt_vn(w * 2.3) * 0.35) * (via ? 0.7 : 0.35);
+		vec3 pietra = mix(vec3(0.225, 0.210, 0.204), vec3(0.222, 0.182, 0.152), step(0.80, ci.w)) * (0.60 + 0.66 * fract(ci.w * 7.3));
+		pietra *= (0.76 + 0.48 * mt_vn(w * 4.0)) * (mt_h(floor(w * MT_TEXEL * 0.6) + 5.0) > 0.975 ? 0.68 : 1.0);
+		pietra = mix(pietra, vec3(0.20, 0.148, 0.10) * 0.7, fango);
+		col = mix(col * (1.0 - 0.25 * c_e * (1.0 - ci.x)), pietra, ci.x * c_e);
+		mt_g = mix(mt_g, -ci.yz * (via ? 1.0 : 1.7) * (1.0 - fango * 0.5) + mt_g * 0.4, ci.x * c_e);
+	}
 
 	// --- costa e fiumi: bordo netto e irregolare come i sentieri, riva di ghiaia bagnata e filo di schiuma
 	if (road_data.b > 0.004) {
@@ -450,6 +516,9 @@ void fragment() {
 		NORMAL = normalize(fn - mat3(VIEW_MATRIX) * vec3(mt_g.x, 0.0, mt_g.y));
 	}
 	EMISSION = col * add * 0.62 * lum + col * 0.045 * (1.0 - smoothstep(fade_a * 0.5, fade_b, dist));
+	if (lava > 0.0) {      // la lava fa luce da se', e respira piano
+		EMISSION += vec3(0.27, 0.062, 0.009) * lava * (1.0 - inside) * lum * (0.75 + 0.25 * sin(TIME * 0.9 + mt_vn(w * 0.3) * 9.0));
+	}
 }
 
 

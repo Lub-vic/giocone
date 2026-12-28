@@ -4,6 +4,9 @@ global uniform float materia;
 global uniform float materia_bagnato;      // quanto e' bagnato il mondo (pioggia)
 const float MT_TEXEL = 28.0;               // pixel dipinti per cella: piu' fini dei pixel dello schermo, se no pietre e terra sembrano sgranate
 
+// un triangolo visto di taglio puo' dare una direzione nulla: normalizzata darebbe un pixel non valido, che il bagliore spalma in una palla bianca
+vec3 mt_norma(vec3 v) { float q = dot(v, v); return q > 1e-20 ? v * inversesqrt(q) : vec3(0.0, 0.0, 1.0); }
+
 float mt_h(vec2 p) { p = fract(p * vec2(0.1031, 0.1030)); p += dot(p, p.yx + 33.33); return fract((p.x + p.y) * p.x); }
 float mt_vn(vec2 p) {
 	vec2 i = floor(p); vec2 f = fract(p); f = f * f * (3.0 - 2.0 * f);
@@ -66,36 +69,44 @@ float mt_media(int m) {
 	return m == 4 ? 0.80 : m == 1 ? 0.86 : m == 3 ? 0.88 : m == 5 ? 0.97 : m == 2 ? 0.90 : m == 6 ? 1.0 : 1.0;
 }
 
-// ciottoli: x = altezza 0..1, yz = pendenza della pietra (spigolo e giacitura), w = sorte della pietra
-vec4 mt_ciottoli(vec2 w, float cella) {
+// dove cade la pietra della cella g: file sfalsate e mosse a caso
+vec2 mt_seme(vec2 g) {
+	return vec2(0.5 * mod(g.y, 2.0), 0.0) + 0.5 + (vec2(mt_h(g), mt_h(g + 57.3)) - 0.5) * 0.62;
+}
+
+// ciottoli: ogni pietra e' intera, stondata e staccata dalle altre. x = copertura, yz = pendenza (spigolo e giacitura),
+// w = sorte della pietra; ce = il suo centro: e' li' che si decide se c'e' o no, cosi' sul bordo non ci sono pietre tagliate
+vec4 mt_ciottoli(vec2 w, float cella, out vec2 ce) {
 	vec2 p = w / cella;
 	vec2 n = floor(p);
-	vec2 f = fract(p);
-	vec2 mg = vec2(0.0);
+	vec2 mg = n;
 	vec2 mr = vec2(0.0);
 	float md = 8.0;
 	for (int j = -1; j <= 1; j++) for (int i = -1; i <= 1; i++) {
-		vec2 g = vec2(float(i), float(j));
-		vec2 r = g + 0.5 + (vec2(mt_h(n + g), mt_h(n + g + 57.3)) - 0.5) * 0.66 - f;
+		vec2 g = n + vec2(float(i), float(j));
+		vec2 r = g + mt_seme(g) - p;
 		float d = dot(r, r);
 		if (d < md) { md = d; mr = r; mg = g; }
 	}
-	float ed = 8.0;
+	float id = mt_h(mg + 3.7);
+	float som = 0.0;
 	vec2 verso = vec2(0.0);
 	for (int j = -2; j <= 2; j++) for (int i = -2; i <= 2; i++) {
+		if (i == 0 && j == 0) { continue; }
 		vec2 g = mg + vec2(float(i), float(j));
-		vec2 r = g + 0.5 + (vec2(mt_h(n + g), mt_h(n + g + 57.3)) - 0.5) * 0.66 - f;
-		vec2 dr = r - mr;
-		if (dot(dr, dr) > 0.0001) {
-			float e = dot(0.5 * (mr + r), normalize(dr));
-			if (e < ed) { ed = e; verso = normalize(dr); }
-		}
+		vec2 r = g + mt_seme(g) - p;
+		vec2 dr = normalize(r - mr);
+		float k = exp(-20.0 * dot(0.5 * (mr + r), dr));      // minimo morbido fra i lati: gli angoli vengono tondi
+		som += k;
+		verso += dr * k;
 	}
-	float id = mt_h(n + mg + 3.7);
-	float h = smoothstep(0.045, 0.17, ed);
-	float sp = smoothstep(0.03, 0.06, ed) * (1.0 - smoothstep(0.12, 0.19, ed));      // lo smusso
-	vec2 giace = (vec2(mt_h(n + mg + 21.0), mt_h(n + mg + 33.0)) - 0.5) * 0.35 * h;
-	return vec4(h, verso * sp * 0.95 + giace, id);
+	float ed = -log(som) / 20.0 - 0.035 - 0.055 * mt_h(mg + 11.0) + (mt_vn(w * 5.0) - 0.5) * 0.035;      // fughe mai uguali, orlo scheggiato
+	verso /= som;
+	float h = smoothstep(0.0, 0.035, ed);
+	float sp = h * (1.0 - smoothstep(0.05, 0.13, ed));      // lo smusso
+	vec2 giace = (vec2(mt_h(mg + 21.0), mt_h(mg + 33.0)) - 0.5) * 0.46 * h;      // ognuna affonda dalla sua parte
+	ce = w + mr * cella;
+	return vec4(h, verso * sp * 1.05 + giace, id);
 }
 
 // luce vera su una superficie: diffusa piu' il riflesso (piu' liscio = piu' stretto e forte)

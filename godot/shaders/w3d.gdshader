@@ -167,7 +167,7 @@ void fragment() {
 			}
 		}
 	}
-	vec3 fn = normalize(cross(dFdx(VERTEX), dFdy(VERTEX)));
+	vec3 fn = mt_norma(cross(dFdx(VERTEX), dFdy(VERTEX)));
 	if (dot(fn, VIEW) < 0.0) {
 		fn = -fn;
 	}
@@ -183,7 +183,7 @@ void fragment() {
 	int mat_id = int(mat_v.w + 0.5);
 	if ((patt > 0.5 || dis_v > 0.5) && vcol.a > 0.99 && mat_id < 7) {
 		// la trama e' ancorata al mondo: normale e direzione delle file dalla geometria NON piegata (niente scorrimento)
-		vec3 wnw = normalize(cross(dFdx(wpos), dFdy(wpos)));
+		vec3 wnw = mt_norma(cross(dFdx(wpos), dFdy(wpos)));
 		float ny = abs(wnw.y);
 		vec3 tg = cross(wnw, vec3(0.0, 1.0, 0.0));
 		tg = length(tg) > 0.05 ? normalize(tg) : vec3(1.0, 0.0, 0.0);
@@ -254,7 +254,7 @@ void fragment() {
 	}
 	if (w3d_sporco > 0.0 && dis_v < 0.5 && vcol.a > 0.99 && gamma_in < 1.5) {
 		// prima persona: sporco uniforme sulle pareti (fuliggine, ruggine, colate verticali), ancorato al mondo
-		vec3 wg = normalize(cross(dFdx(wpos), dFdy(wpos)));
+		vec3 wg = mt_norma(cross(dFdx(wpos), dFdy(wpos)));
 		float vert = 1.0 - smoothstep(0.25, 0.85, abs(wg.y));
 		vec2 pp = vec2(wpos.x + wpos.z, wpos.y);
 		float n1 = dvn(pp * vec2(2.6, 0.55));
@@ -286,35 +286,35 @@ void fragment() {
 		// mappa, la minima imprecisione da un pixel all'altro diventava rumore)
 		vec3 vicino = mat3(INV_VIEW_MATRIX) * VERTEX;
 		vicino.y = wpos.y;
-		vec3 wm = normalize(cross(dFdx(vicino), dFdy(vicino)));
+		vec3 wm = mt_norma(cross(dFdx(vicino), dFdy(vicino)));
 		wm *= dot(wm, wn) < 0.0 ? -1.0 : 1.0;
 		vec3 lat = vec3(1.0, 0.0, 0.0);
 		vec3 giu = vec3(0.0, 0.0, 1.0);
 		vec2 q = wpos.xz;
 		if (wm.y < 0.95) {
-			float az = round(atan(wm.z, wm.x) * 12.0) / 12.0;
+			float az = dot(wm.xz, wm.xz) > 1e-6 ? round(atan(wm.z, wm.x) * 12.0) / 12.0 : 0.0;      // il sotto dei pezzi, voltato in giu', non ha un verso: l'angolo non sarebbe un numero
 			float ripa = max(round(length(wm.xz) * 24.0) / 24.0, 0.25);       // seno della pendenza
 			lat = vec3(-sin(az), 0.0, cos(az));
-			giu = normalize(vec3(cos(az) * wm.y, -ripa, sin(az) * wm.y));
+			giu = mt_norma(vec3(cos(az) * wm.y, -ripa, sin(az) * wm.y));
 			q = vec2(dot(wpos.xz, lat.xz), -wpos.y / ripa);
 		}
 		int mm = mat_id == 7 ? 0 : mat_id;
 		if (mm == 3 && dis_v < 0.5 && wm.y > 0.3 && wm.y < 0.92) {
 			mm = 4;      // i tetti di assi diventano scandole, a file che scendono
-		} else if (mm == 3 && dot(mat_v.xyz, mat_v.xyz) > 0.01 && abs(dot(normalize(mat_v.xyz), wm)) < 0.9) {
-			vec3 vena = normalize(round(normalize(mat_v.xyz) * 24.0));
-			vec3 wq = normalize(round(wm * 12.0));
+		} else if (mm == 3 && dot(mat_v.xyz, mat_v.xyz) > 0.01 && abs(dot(mt_norma(mat_v.xyz), wm)) < 0.9) {
+			vec3 vena = mt_norma(round(mt_norma(mat_v.xyz) * 24.0));
+			vec3 wq = mt_norma(round(wm * 12.0));
 			vec3 trav = cross(wq, vena);
 			q = vec2(dot(wpos, vena), dot(wpos, trav));
 			lat = vena;
-			giu = normalize(trav);
+			giu = mt_norma(trav);
 		}
 		if (mat_id >= 8) {
 			// pezzi modellati uno per uno (tetti veri): la grana della piazzetta, senza file disegnate ne' chiazze
 			if (mat_id == 10) {      // travi e assi delle case: la vena corre nel verso del pezzo
-				vec3 vena = normalize(round(normalize(mat_v.xyz) * 24.0));
-				vec3 wq = normalize(round(wm * 12.0));
-				lat = normalize(cross(wq, vena) + vec3(0.0001));
+				vec3 vena = mt_norma(round(mt_norma(mat_v.xyz) * 24.0));
+				vec3 wq = mt_norma(round(wm * 12.0));
+				lat = mt_norma(cross(wq, vena) + vec3(0.0001));
 				giu = vena;
 				q = vec2(dot(wpos, lat), dot(wpos, giu)) * 1.3;
 			}
@@ -326,7 +326,7 @@ void fragment() {
 			}
 			hh = mix(vec3(0.5), hh, trama_k);
 			col = mix(col, vec3(dot(col, vec3(0.3, 0.59, 0.11))), mat_id == 10 ? 0.0 : 0.12) * (0.62 + hh.x * 0.76);
-			NORMAL = normalize(fn - mat3(VIEW_MATRIX) * (lat * (hh.y - hh.x) + giu * (hh.z - hh.x)) * 0.9);
+			NORMAL = mt_norma(fn - mat3(VIEW_MATRIX) * (lat * (hh.y - hh.x) + giu * (hh.z - hh.x)) * 0.9);
 		} else {
 		q = (floor(q * MT_TEXEL) + 0.5) / MT_TEXEL;
 		vec2 g0 = mt_grana(mm, q);
@@ -343,8 +343,11 @@ void fragment() {
 		}
 		float bagna = materia_bagnato * smoothstep(0.3, 0.8, wm.y);
 		col *= 1.0 - 0.35 * bagna;
-		NORMAL = normalize(fn - mat3(VIEW_MATRIX) * (lat * dg.x + giu * dg.y));
+		NORMAL = mt_norma(fn - mat3(VIEW_MATRIX) * (lat * dg.x + giu * dg.y));
 		}
+	}
+	if (any(isnan(NORMAL))) {      // rete di sicurezza: un pixel non valido il bagliore lo spalmerebbe in una palla bianca
+		NORMAL = fn;
 	}
 	if (dis_v > 0.5 && vcol.a > 0.99 && materia < 0.5) {
 		// disegnati: luce e ombra in due toni, col confine che si muove a scatti (sopra le trame, leggere)
