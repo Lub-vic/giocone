@@ -60,7 +60,7 @@ static func step(m, dt: float) -> void:
 		if m.player.position.distance_to(m.cell_pos(m.SEEDS[reg])) > (float(RAGGI[reg]) + 40.0) * 16.0:
 			continue
 		var z := _zona(m, reg)
-		_guarda(m, reg, z, 300 if z["pronta"] else 5000)
+		_guarda(m, reg, z, 300 if z["pronta"] or z.get("lontano", false) else 5000)
 		z["t"] = float(z["t"]) - dt
 		if float(z["t"]) <= 0.0:
 			z["t"] = 1.0
@@ -102,6 +102,7 @@ static func _guarda(m, reg: int, z: Dictionary, budget: int) -> void:
 		z["i"] = 0
 		var mancano := int(z["saltate"])
 		z["saltate"] = 0
+		z["lontano"] = mancano > tutte.size() / 3      # il borgo non e' ancora costruito: si riprova piano, non a tutta forza a ogni fotogramma
 		if mancano > tutte.size() / 3:
 			return      # il paese non e' ancora costruito: si riprova
 		_luoghi(m, z)

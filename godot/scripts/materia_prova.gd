@@ -48,6 +48,10 @@ static func run(m) -> void:
 		await _chi(m, sk, tr)
 		tr.quit()
 		return
+	if "--costi" in OS.get_cmdline_user_args():
+		await _costi(m, sk, tr)
+		tr.quit()
+		return
 	if "--figure" in OS.get_cmdline_user_args():
 		await _figure(m, sk, tr, dove)
 		tr.quit()
@@ -368,18 +372,20 @@ static func _profilo(m, sk: W3DSkin, tr: SceneTree) -> void:
 	RenderingServer.viewport_set_measure_render_time(rid, true)
 	if "--comeprima" in OS.get_cmdline_user_args():
 		Materia.prova_senza = ["riquadri"]
-	var prove := [["di sempre", 0, []], ["nuova", 1, []], ["senza erba", 1, ["erba"]], ["shader vecchio", 1, ["shader"]], ["nuova ombre 2048", 1, ["o2048"]], ["di sempre 2048", 0, ["o2048"]]]
+	# tutte a grafica nuova: cambiarla fa ricostruire il mondo e sporca i tempi (vecchia contro nuova: --zone)
+	var prove := [["nuova", 1, []], ["senza erba", 1, ["erba"]], ["senza alone", 1, ["alone"]], ["senza mantello", 1, ["mantello"]], ["shader vecchio", 1, ["shader"]]]
+	m.settings["materia"] = 1
+	await _pronti(m, sk, tr, c)
 	var dati := {}
-	for giro in 3:
+	for giro in 5:
 		for q: Array in prove:
 			m.settings["materia"] = q[1]
 			Materia.prova_senza = (q[2] as Array) + (["riquadri"] if "--comeprima" in OS.get_cmdline_user_args() else [])
-			RenderingServer.directional_shadow_atlas_set_size(2048 if "o2048" in q[2] else 4096, true)
 			var g: Array = []
 			var pr: Array = []
 			var tot: Array = []
 			var t0 := Time.get_ticks_usec()
-			for i in (160 if giro == 0 else 70):
+			for i in 70:
 				m.player.hp = m.player.max_hp
 				m.state = "play"
 				m.player.position = m.cell_pos(c) + Vector2(sin(i * 0.2) * 40.0, cos(i * 0.2) * 40.0)
@@ -705,3 +711,84 @@ static func _pronti(m, sk: W3DSkin, tr: SceneTree, c: Vector2i) -> void:
 			print("MATERIA blocchi pronti in %d fotogrammi" % i)
 			return
 	print("MATERIA blocchi NON pronti")
+
+
+## --costi [--la=x_y]: dove va il tempo del processore. Spegne un tipo di script alla volta e guarda quanto si accorcia il fotogramma
+static func _costi(m, sk: W3DSkin, tr: SceneTree) -> void:
+	var c: Vector2i = m.free_near(Vector2i(Vector2(m.SEEDS[0]) + Vector2(4, 10)))
+	for x: String in OS.get_cmdline_user_args():
+		if x.begins_with("--la="):
+			c = m.free_near(Vector2i(int(x.trim_prefix("--la=").get_slice("_", 0)), int(x.get_slice("_", 1))))
+	m.settings["tilt"] = 3
+	m.settings["antialias"] = 2
+	m.settings["materia"] = 1
+	m.apply_settings()
+	await _pronti(m, sk, tr, c)
+	var gira := func(n: int) -> float:
+		var t: Array = []
+		for i in n:
+			var t0 := Time.get_ticks_usec()
+			m.state = "play"
+			m.player.hp = m.player.max_hp
+			m.player.position = m.cell_pos(c)
+			m.day_t = 0.5
+			await tr.process_frame
+			if i > 4:
+				t.append((Time.get_ticks_usec() - t0) / 1000.0)
+		t.sort()
+		return t[t.size() / 2]
+	await gira.call(60)
+	if "--passeggiata" in OS.get_cmdline_user_args():      # si cammina avanti e indietro per 40 celle: mediana, media, peggiori
+		for g: int in ([0, 1] if "--duegrafiche" in OS.get_cmdline_user_args() else [1]):
+			m.settings["materia"] = g
+			await _pronti(m, sk, tr, c)
+			var t: Array = []
+			var p0: Vector2 = m.cell_pos(c)
+			for i in 700:
+				var t0 := Time.get_ticks_usec()
+				m.state = "play"
+				m.player.hp = m.player.max_hp
+				m.player.position = p0 + Vector2(sin(i * TAU / 700.0) * 20.0 * 16.0, 0.0)
+				m.day_t = 0.5
+				await tr.process_frame
+				if i > 10:
+					t.append((Time.get_ticks_usec() - t0) / 1000.0)
+			t.sort()
+			var so := 0.0
+			for x: float in t:
+				so += x
+			print("MATERIA passeggiata %s  mediana %.1f  media %.1f  1%% peggiore %.0f  peggiore %.0f ms  oltre 40 ms: %d" % [["vecchia", "nuova"][g], t[t.size() / 2], so / t.size(), t[int(t.size() * 0.99)], t[-1], t.filter(func(x): return x > 40.0).size()])
+		return
+	var u0 := [sk.skin_us, sk.wu_us, sk.sync_us, sk.fx_us, sk.lamp_us]
+	var base: float = await gira.call(100)
+	var u1 := [sk.skin_us, sk.wu_us, sk.sync_us, sk.fx_us, sk.lamp_us]
+	print("MATERIA fotogramma %.1f ms, dentro il motore 3D: tutto %.2f  mondo %.2f  figure %.2f  effetti %.2f  luci %.2f" % ([base] + range(5).map(func(i): return (u1[i] - u0[i]) / 100000.0)))
+	print("MATERIA process %.1f fisica %.1f nodi %d oggetti %d" % [Performance.get_monitor(Performance.TIME_PROCESS) * 1000.0, Performance.get_monitor(Performance.TIME_PHYSICS_PROCESS) * 1000.0, Performance.get_monitor(Performance.OBJECT_NODE_COUNT), Performance.get_monitor(Performance.OBJECT_COUNT)])
+	var gruppi := {}
+	var pila: Array = [tr.root]
+	while not pila.is_empty():
+		var n: Node = pila.pop_back()
+		pila.append_array(n.get_children())
+		if n.is_processing() or n.is_physics_processing() or n.is_processing_internal():
+			var sc: Script = n.get_script()
+			(gruppi.get_or_add(sc.resource_path.get_file() if sc != null else n.get_class(), []) as Array).append(n)
+	var righe: Array = []
+	for g: String in gruppi:
+		var prima: float = await gira.call(24)
+		var stato: Array = []
+		for n in gruppi[g]:
+			if is_instance_valid(n):
+				stato.append([n, n.is_processing(), n.is_physics_processing(), n.is_processing_internal()])
+				n.set_process(false)
+				n.set_physics_process(false)
+				n.set_process_internal(false)
+		var senza: float = await gira.call(24)
+		for q in stato:
+			if is_instance_valid(q[0]):
+				q[0].set_process(q[1])
+				q[0].set_physics_process(q[2])
+				q[0].set_process_internal(q[3])
+		righe.append([prima - senza, g, stato.size()])
+	righe.sort_custom(func(a, b): return a[0] > b[0])
+	for q in righe.slice(0, 14):
+		print("MATERIA   %-34s x%-4d vale %.1f ms" % [q[1], q[2], q[0]])

@@ -41,7 +41,12 @@ static func noto(m) -> bool:
 	return m.persist.has(CastelMalora.KEY) and (m.persist[CastelMalora.KEY]["fatti"] as Dictionary).has("noto")
 
 
+static var _riguarda := 0      # chi e' lontano ricontrolla ogni venti fotogrammi
+
+
 static func step(m, _dt: float) -> void:
+	if m.area == "world" and Engine.get_process_frames() < _riguarda:
+		return
 	if m.area != "world" or not aperto(m) or not (m.skin is W3DSkin):
 		_via()
 		return
@@ -51,6 +56,7 @@ static func step(m, _dt: float) -> void:
 	_manda(m)
 	var d: float = m.player.position.distance_to(p)
 	if d > VEDE:
+		_riguarda = Engine.get_process_frames() + 20
 		_via()
 		return
 	if not _libero and d < 30.0 * 16.0:      # adesso il castello e' costruito: ci si mette dove si puo' stare
@@ -81,7 +87,7 @@ static func _manda(m) -> void:
 
 
 static func azione(m) -> String:
-	if _p == Vector2.INF or not aperto(m) or m.state != "play" or m.player.position.distance_to(_p) > 26.0:
+	if _p == Vector2.INF or m.state != "play" or m.player.position.distance_to(_p) > 26.0 or not aperto(m):
 		return ""
 	if Story.urgent(m):
 		return ""

@@ -7915,12 +7915,20 @@ func mm_color(c: Vector2i) -> Color:
 	return Color(0.32, 0.29, 0.38)
 
 
+var mm_visto: Array = []
+var mm_dove := Vector2i.ZERO
+
+
 func update_minimap(real: float) -> void:
 	mm_t -= real
 	if mm_t > 0.0 or mm_img == null:
 		return
 	mm_t = 0.2
 	var pc := Vector2i(floori(player.position.x / Game.TS), floori(player.position.y / Game.TS))
+	if mm_visto == [mm_img, area] and (pc - mm_dove).length_squared() < 9:
+		return      # si vede molto piu' lontano di tre celle: inutile rileggere tutto a ogni passo
+	mm_visto = [mm_img, area]
+	mm_dove = pc
 	var dirty := false
 	var rad := 24 if (skin != null and is_instance_valid(skin)) else 10     # in 3D si vede molto piu' lontano: la mappa si rivela di conseguenza
 	for dy in range(-rad, rad + 1):
@@ -15479,8 +15487,10 @@ func _process(_dt: float) -> void:
 				if state == "play" and not side_scroll_active:
 					say(Game.BIO[bi]["n"])
 	if player != null and state == "play" and area != "" and ufo == null:
-		if not free_at(player.position, player.radius):
-			stuck_t += real
+		if Engine.get_process_frames() % 4 != 0:
+			pass      # basta uno sguardo ogni quattro fotogrammi
+		elif not free_at(player.position, player.radius):
+			stuck_t += real * 4.0
 			if stuck_t > 0.4:
 				var pc2 := Vector2i(floori(player.position.x / Game.TS), floori(player.position.y / Game.TS))
 				player.position = cell_pos(free_near(pc2))
@@ -15524,6 +15534,8 @@ func _process(_dt: float) -> void:
 		near_obj = null
 		var bd := 22.0
 		for p in props:
+			if not INTERACT.has(p.kind):
+				continue
 			var pp: Vector2 = p.position
 			if p.kind == "gate_top":
 				pp = cell_pos(p.cell + Vector2i(0, 1))
@@ -15675,7 +15687,7 @@ func _process(_dt: float) -> void:
 		var cam_shk := (Vector2(randf_range(-1, 1), randf_range(-1, 1)) * shake_v).round() if shake_v > 0.4 else Vector2.ZERO
 		player.cam.offset = cam_snap + cam_shk
 		if not side_scroll_active and ufo == null:
-			for p in props.duplicate():
+			for p in props.filter(func(x): return x.kind == "loot" or x.kind == "chest") if Engine.get_process_frames() % 3 == 0 else []:
 				if p.kind == "loot" and p.item.get("k", "") == "shard" and p.position.distance_to(player.position) < 34.0:
 					take_item(p)
 					continue

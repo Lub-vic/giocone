@@ -157,6 +157,9 @@ func _ready() -> void:
 
 func _exit_tree() -> void:
 	bg_sync()
+	if _mm_lavoro >= 0:      # la minimappa in lavorazione su un altro thread
+		WorkerThreadPool.wait_for_task_completion(_mm_lavoro)
+		_mm_lavoro = -1
 	var w := get_window()
 	w.content_scale_mode = Window.CONTENT_SCALE_MODE_VIEWPORT
 	w.content_scale_size = Vector2i(480, 270)
@@ -2806,6 +2809,8 @@ func _sync_node2d(n: Node, is_player := false) -> void:
 		var dname := ""
 		if char_mode == 3 and chr:          # anche nello scorrimento laterale (5 dic)
 			dname = _disegno_name(n, is_player)
+			if dname != "" and not is_player and world_on and not in_cine and str(gm.state) == "play" and not _figura_pronta(dname):
+				return      # arriva fra qualche fotogramma
 		var cm0 := char_mode == 0 or (char_mode == 3 and dname == "" and not fpv)
 		var blocchi := char_mode == 1 or (char_mode == 3 and fpv)
 		# di fianco i modelli "dall'alto" sono macchie schiacciate: gli stessi disegni, composti a cubi in piedi
@@ -5283,56 +5288,130 @@ func _river_game(p: Vector2) -> bool:
 
 
 ## minimappa del mondo 3D: strade, case e bordo dell'isola nella finestra di 70x50 celle attorno al giocatore
+## la minimappa si disegna su un altro thread: tremilacinquecento celle rilette tre volte al secondo davano ogni volta uno scatto
+var _mm_lavoro := -1
+var _mm_fatta: Array = []      # [immagine] appena il thread finisce
+
+
 func _update_minimap() -> void:
+	if _mm_lavoro >= 0:
+		if not WorkerThreadPool.is_task_completed(_mm_lavoro):
+			return
+		WorkerThreadPool.wait_for_task_completion(_mm_lavoro)
+		_mm_lavoro = -1
+		if world_on and not _mm_fatta.is_empty():
+			gm.mm3d = ImageTexture.create_from_image(_mm_fatta[0])
+	if gm.SEEDS.is_empty() or gm.outside.size() != Game.MW * Game.MH or gm.water.size() != gm.outside.size():
+		return
+	var pc := Vector2i(floori(gm.player.position.x / 16.0), floori(gm.player.position.y / 16.0))
+	# copie: le liste si condividono finche' nessuno le cambia, i dizionari sono piccoli
+	var d := {"pc": pc, "fuori": gm.outside, "grid": gm.grid, "acqua": gm.water, "ponte": gm.bridge, "strada": gm.road, "gen": gm.gen_chunks.duplicate(),
+		"a": segs_a, "b": segs_b, "w": segs_w, "porte": house_doors.values(), "off": world_off, "ch": gm.CH}
+	_mm_fatta = []
+	_mm_lavoro = WorkerThreadPool.add_task(_minimappa.bind(d, _mm_fatta))
+
+
+func _minimappa(d: Dictionary, esito: Array) -> void:
 	var W: int = Game.MW
 	var H: int = Game.MH
 	var cw := mini(70, W)
 	var ch := mini(50, H)
-	var pc := Vector2i(floori(gm.player.position.x / 16.0), floori(gm.player.position.y / 16.0))
+	var pc: Vector2i = d["pc"]
 	var ox := clampi(pc.x - cw / 2, 0, W - cw)
 	var oy := clampi(pc.y - ch / 2, 0, H - ch)
+	var fuori: PackedByteArray = d["fuori"]
+	var grid: PackedByteArray = d["grid"]
+	var acqua: PackedByteArray = d["acqua"]
+	var ponte: PackedByteArray = d["ponte"]
+	var strada: PackedByteArray = d["strada"]
+	var gen: Dictionary = d["gen"]
+	var lato: int = d["ch"]
+	var off: Vector2 = d["off"]
 	var im := Image.create(cw, ch, false, Image.FORMAT_RGBA8)
 	im.fill(Color(0.07, 0.065, 0.07))
 	for y in ch:
 		for x in cw:
-			var c := Vector2i(ox + x, oy + y)
-			if gm.outside[gm.idx(c)] == 1 and gm.grid[gm.idx(c)] == 0 and gm.gen_chunks.has(Vector2i(c.x / gm.CH, c.y / gm.CH)):
-				im.set_pixel(x, y, Color(0.02, 0.05, 0.08))
-	for y in ch:
-		for x in cw:
-			var wi: int = gm.idx(Vector2i(ox + x, oy + y))
-			if gm.water.size() > wi and gm.water[wi] == 1 and gm.bridge[wi] == 0:
+			var i := (oy + y) * W + ox + x
+			if acqua[i] == 1 and ponte[i] == 0:
 				im.set_pixel(x, y, Color(0.13, 0.3, 0.48))
-	for i in segs_a.size():
-		var a: Vector2 = segs_a[i] + world_off - Vector2(ox, oy)
-		var b: Vector2 = segs_b[i] + world_off - Vector2(ox, oy)
+			elif fuori[i] == 1 and grid[i] == 0 and gen.has(Vector2i((ox + x) / lato, (oy + y) / lato)):
+				im.set_pixel(x, y, Color(0.02, 0.05, 0.08))
+	var sa: PackedVector2Array = d["a"]
+	var sb: PackedVector2Array = d["b"]
+	var sw: PackedFloat32Array = d["w"]
+	for i in sa.size():
+		var a: Vector2 = sa[i] + off - Vector2(ox, oy)
+		var b: Vector2 = sb[i] + off - Vector2(ox, oy)
 		if maxf(a.x, b.x) < -2 or minf(a.x, b.x) > cw + 2 or maxf(a.y, b.y) < -2 or minf(a.y, b.y) > ch + 2:
 			continue
 		var steps := int(a.distance_to(b) * 1.5) + 1
-		var hw := maxi(0, int(segs_w[i] * 0.5))
+		var hw := maxi(0, int(sw[i] * 0.5))
 		for q in steps + 1:
 			var pt := a.lerp(b, float(q) / steps)
 			for dy in range(-hw, hw + 1):
 				for dx in range(-hw, hw + 1):
 					var px := int(pt.x) + dx
 					var py := int(pt.y) + dy
-					if px >= 0 and py >= 0 and px < cw and py < ch and not (gm.outside[gm.idx(Vector2i(ox + px, oy + py))] == 1 and gm.grid[gm.idx(Vector2i(ox + px, oy + py))] == 0):
-						im.set_pixel(px, py, Color(0.5, 0.45, 0.36))
+					if px >= 0 and py >= 0 and px < cw and py < ch:
+						var ci := (oy + py) * W + ox + px
+						if not (fuori[ci] == 1 and grid[ci] == 0):
+							im.set_pixel(px, py, Color(0.5, 0.45, 0.36))
 	for y in ch:
 		for x in cw:
-			var ri: int = gm.idx(Vector2i(ox + x, oy + y))
-			if gm.road[ri] == 1 and gm.water[ri] == 0 and not _road_hidden(Vector2i(ox + x, oy + y)):
+			var ri := (oy + y) * W + ox + x
+			if strada[ri] == 1 and acqua[ri] == 0 and not _road_hidden(Vector2i(ox + x, oy + y)):
 				im.set_pixel(x, y, Color(0.5, 0.45, 0.36))
-	for key in house_doors:
-		var dv: Vector3 = house_doors[key]
-		var hp := Vector2(dv.x, dv.y) + world_off - Vector2(ox, oy)
+	for dv: Vector3 in d["porte"]:
+		var hp := Vector2(dv.x, dv.y) + off - Vector2(ox, oy)
 		for dy in range(-1, 2):
 			for dx in range(-1, 2):
 				var px2 := int(hp.x) + dx
 				var py2 := int(hp.y) + dy
 				if px2 >= 0 and py2 >= 0 and px2 < cw and py2 < ch:
 					im.set_pixel(px2, py2, Color(0.55, 0.32, 0.2))
-	gm.mm3d = ImageTexture.create_from_image(im)
+	esito.append(im)
+
+
+## le figure disegnate si leggono dal disco in sottofondo, una alla volta: la prima comparsa di un mostro nuovo fermava il gioco
+## anche mezzo secondo. Chi serve subito passa davanti; finche' non e' pronta la figura non si vede (succede a cinquanta celle)
+var _fig_coda: Array = []
+var _fig_ora := ""
+var _fig_avviata := false
+
+
+func _figure_in_arrivo() -> void:
+	if not _fig_avviata:
+		_fig_avviata = true
+		for f in ResourceLoader.list_directory("res://scenes/personaggi"):
+			if f.ends_with(".tscn"):
+				_fig_coda.append(_fig_nome(f.trim_suffix(".tscn")))
+	if _fig_ora != "":
+		var path := "res://scenes/personaggi/%s.tscn" % _fig_ora
+		var st := ResourceLoader.load_threaded_get_status(path)
+		if st == ResourceLoader.THREAD_LOAD_IN_PROGRESS:
+			return
+		if st == ResourceLoader.THREAD_LOAD_LOADED and not disegno_scene.has(_fig_ora):
+			disegno_scene[_fig_ora] = ResourceLoader.load_threaded_get(path)
+		_fig_ora = ""
+	while _fig_ora == "" and not _fig_coda.is_empty():
+		var nm: String = _fig_coda.pop_front()
+		if not disegno_scene.has(nm) and ResourceLoader.load_threaded_request("res://scenes/personaggi/%s.tscn" % nm, "PackedScene") == OK:
+			_fig_ora = nm
+
+
+func _fig_nome(nm: String) -> String:
+	return "inquieti/" + nm if inquieto and ResourceLoader.exists("res://scenes/personaggi/inquieti/%s.tscn" % nm.get_file()) else nm
+
+
+## la figura e' gia' in memoria? Se no la mette in cima alla coda
+func _figura_pronta(nome: String) -> bool:
+	var nm := _fig_nome(nome)
+	if disegno_scene.has(nm):
+		return true
+	if nm != _fig_ora and (_fig_coda.is_empty() or _fig_coda[0] != nm):
+		_fig_coda.erase(nm)
+		_fig_coda.push_front(nm)
+	return false
 
 
 ## al posto di un edificio bombardato: travi annerite, pietre, mozziconi di muro, braci e fumo
@@ -6608,20 +6687,35 @@ func _live_flames() -> void:
 			n.visible = false
 
 
+var _lam_cand: Array = []      # [distanza, luce, nodo o null]: la classifica si rifa' ogni sei fotogrammi, le posizioni sempre
+var _lam_quando := -1
+var _lam_dove := Vector2.INF
+
+
 func _world_lamps() -> void:
+	if Engine.get_process_frames() >= _lam_quando or _lam_dove.distance_squared_to(pos) > 4.0:
+		_lam_quando = Engine.get_process_frames() + 6
+		_lam_dove = pos
+		_lam_cand = []
+		for k in chunks:
+			for l in chunks[k]["lamps"]:
+				var lv: Vector4 = l
+				var wp := Vector2(lv.x, lv.z) + world_off
+				_lam_cand.append([wp.distance_squared_to(pos), Vector4(wp.x, lv.y, wp.y, lv.w), null, 0.0])
+		for f in gm.flick:
+			if is_instance_valid(f[0]):
+				var fp0: Vector2 = (f[0] as Node2D).global_position / 16.0
+				_lam_cand.append([fp0.distance_squared_to(pos), Vector4(fp0.x, 1.6, fp0.y, minf(1.4, float(f[1]) * 0.6)), f[0], 1.0])
+		_lam_cand.sort_custom(func(a, b): return a[0] < b[0])
+		_lam_cand = _lam_cand.slice(0, 16 + world_real + 4)      # oltre non ne servono
 	var cand: Array = []
-	for k in chunks:
-		for l in chunks[k]["lamps"]:
-			var lv: Vector4 = l
-			var wp := Vector2(lv.x, lv.z) + world_off
-			cand.append([wp.distance_squared_to(pos), Vector4(wp.x, lv.y, wp.y, lv.w)])
-	for f in gm.flick:
-		var fl2 = f[0]
-		if not is_instance_valid(fl2):
-			continue
-		var fp: Vector2 = (fl2 as Node2D).global_position / 16.0
-		cand.append([fp.distance_squared_to(pos), Vector4(fp.x, 1.6, fp.y, minf(1.4, float(f[1]) * 0.6))])
-	cand.sort_custom(func(a, b): return a[0] < b[0])
+	for q in _lam_cand:
+		if q[3] > 0.0:
+			if not is_instance_valid(q[2]):
+				continue
+			var fp: Vector2 = (q[2] as Node2D).global_position / 16.0
+			q[1] = Vector4(fp.x, 1.6, fp.y, (q[1] as Vector4).w)
+		cand.append(q)
 	# le luci piu' vicine sono vere (con ombre proiettate da case, alberi e personaggi); le altre restano finte
 	var nreal := mini(world_real, cand.size())
 	for ri in pool.size():
@@ -7098,6 +7192,7 @@ func _process_inner(dt: float) -> void:
 		var tw := Time.get_ticks_usec()
 		_world_update()
 		_unstick(dt)
+		_figure_in_arrivo()
 		mm_t -= dt
 		if mm_t <= 0.0:
 			mm_t = 0.35
