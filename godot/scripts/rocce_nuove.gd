@@ -138,6 +138,26 @@ static func masso(o: W3DBuilder, r: RandomNumberGenerator, _vec: Dictionary) -> 
 	o.segna_disegno(0)
 
 
+## blocchi di ghiaccio: spaccati come i massi, azzurri e spenti; la neve sopra la posa lo shader. Qualche cristallo ai lati
+static func ghiaccio(o: W3DBuilder, r: RandomNumberGenerator) -> void:
+	var gh := Color(0.36, 0.47, 0.56)
+	var a := r.randf() * TAU
+	for q in 4:
+		var s := 1.15 if q == 0 else r.randf_range(0.45, 0.8)
+		var p := PackedVector2Array()
+		for v in contorno(r, 7):
+			p.append(v * s)
+		var c := Vector3.ZERO if q == 0 else Vector3(cos(a), 0, sin(a)) * r.randf_range(0.95, 1.35)
+		o.parte("masso")
+		blocco(o, Transform3D(Basis(Vector3(sin(a), 0, -cos(a)), r.randf_range(0.0, 0.22)), c), p, s * r.randf_range(0.9, 1.25), _k(gh, r.randf_range(0.9, 1.1)), r, 3 if q == 0 else 2)
+		a += r.randf_range(1.5, 2.6)
+	for q in 3:
+		a = TAU * q / 3.0 + r.randf()
+		o.parte("cristallo")
+		FabbricaOggetti.cristallo(o, Vector3(cos(a), 0, sin(a)) * 0.8, Vector3(cos(a) * 1.15, r.randf_range(1.0, 1.9), sin(a) * 1.15), r.randf_range(0.14, 0.24), Color(0.42, 0.56, 0.66))
+	o.segna_disegno(0)
+
+
 ## il terreno del luogo del rito rifatto. `v`, `c`: i triangoli della scena (la cima sta a 0, il piano a -5). `libero`: punti
 ## da lasciare sgombri (lapidi, obelischi). Rende un costruttore pronto da aggiungere al mondo
 static func collina(v: PackedVector3Array, libero: PackedVector2Array) -> W3DBuilder:

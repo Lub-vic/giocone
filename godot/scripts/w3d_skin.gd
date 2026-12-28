@@ -3583,6 +3583,60 @@ func _firma_3d(a: String) -> String:
 	return "3d:%d:%d:%d" % [hash(ks), nv, nb]
 
 
+## prova --casestrada: genera tutta la mappa ed elenca gli edifici che stanno sulla strada disegnata
+func _case_sulla_strada() -> void:
+	for cy in ceili(float(Game.MH) / gm.CH) + 1:
+		for cx in ceili(float(Game.MW) / gm.CH) + 1:
+			gm.gen_chunk(cx, cy)
+	for cy in ceili(float(Game.MH) / gm.CH):
+		for cx in ceili(float(Game.MW) / gm.CH):
+			gm.finalize_chunk(Vector2i(cx, cy))
+	_index_landmarks()
+	var tutti := 0
+	var male := 0
+	for e: Dictionary in gm.landmarks:
+		if e["ghost"] or not W3DLandmarks._starts(str(e["n"]), W3DLandmarks.DOORED):
+			continue
+		tutti += 1
+		var dentro := _nella_strada(e)
+		if dentro > 0.0:
+			male += 1
+			print("SULLA STRADA %s cella %s ingombro %s di %.1f" % [e["n"], e["c"], e["f"], dentro])
+	print("CASE E STRADE: edifici %d, sulla strada %d" % [tutti, male])
+	for arg in OS.get_cmdline_user_args():      # --pianta=x,y: la zona vista dall'alto (# edificio, o strada, + asse)
+		if arg.begins_with("--pianta="):
+			var q := arg.trim_prefix("--pianta=").split(",")
+			_pianta(Vector2i(int(q[0]), int(q[1])))
+
+
+func _pianta(centro: Vector2i) -> void:
+	var case_ := {}
+	for e: Dictionary in gm.landmarks:
+		if not e["ghost"] and W3DLandmarks._starts(str(e["n"]), W3DLandmarks.DOORED):
+			for y in (e["f"] as Vector2i).y:
+				for x in (e["f"] as Vector2i).x:
+					case_[(e["c"] as Vector2i) + Vector2i(x, y)] = true
+	for y in range(centro.y - 18, centro.y + 19):
+		var riga := "PIANTA %d " % y
+		for x in range(centro.x - 40, centro.x + 41):
+			var c := Vector2i(x, y)
+			var d := _game_road_dist(Vector2(c) + Vector2(0.5, 0.5) - world_off)
+			riga += "#" if case_.has(c) else ("+" if d < -0.7 else ("o" if d < 0.0 else ("~" if gm.water[gm.idx(c)] == 1 else ".")))
+		print(riga)
+
+
+## di quanto la strada disegnata entra nell'edificio (celle; 0 = non lo tocca)
+func _nella_strada(e: Dictionary) -> float:
+	var r := Rect2(Vector2(e["c"] as Vector2i), Vector2(e["f"] as Vector2i)).grow(-0.25)
+	var minimo := 0.0
+	var nx := ceili(r.size.x * 2.0)
+	var ny := ceili(r.size.y * 2.0)
+	for y in ny + 1:
+		for x in nx + 1:
+			minimo = minf(minimo, _game_road_dist(r.position + r.size * Vector2(float(x) / nx, float(y) / ny) - world_off))
+	return -minimo
+
+
 ## per la VISTA DEL MONDO nell'editor (scripts/vista_mondo.gd): colori della mappa di tutte le celle, quote, world_off.
 ## Solo un riferimento: si riscrive ogni volta con --scrivifiumi, il gioco non lo legge
 func _scrivi_terreno_vista() -> void:
@@ -4665,6 +4719,7 @@ func _game_roads_build() -> void:
 	n_road.seed = int(gm.world_seed) + 211
 	n_road.frequency = 0.09
 	n_road.fractal_octaves = 2
+	_case_segna()
 	var links := _village_link_paths()
 	village_links = []
 	for link in links:
@@ -4685,21 +4740,97 @@ func _game_roads_build() -> void:
 		print("W3D strade della mappa: tratti=", count, " ms=", Time.get_ticks_msec() - t0)
 
 
+## LA STRADA GIRA ATTORNO AGLI EDIFICI: le vie principali puntano dritte al centro dei quartieri e le case ci nascono sopra
+## (gli edifici con la porta non si spostano mai). La logica resta com'e': cambia solo dove la via si disegna.
+var case_chiuse := {}      # celle degli edifici con una di margine: li' l'asse della via non passa
+var case_vicine := {}      # celle a tre passi da un edificio
+
+
+func _case_segna() -> void:
+	case_chiuse = {}
+	case_vicine = {}
+	var rr: Array = []
+	for e: Dictionary in gm.landmarks:
+		if not e["ghost"] and W3DLandmarks._starts(str(e["n"]), W3DLandmarks.DOORED):
+			rr.append(Rect2i(e["c"], e["f"]))
+	for po: Dictionary in gm.pois:      # la cappella dei luoghi nasce solo quando l'eroe si avvicina (main.gd, legacy_build)
+		if str(po["type"]) == "church" and PoiData.by_id(str(po.get("tpl", ""))).is_empty():
+			rr.append(Rect2i((po["cell"] as Vector2i) + Vector2i(-2, -7), gm.tex_fp("chapel_top_ash")))
+	for r: Rect2i in rr:
+		for giro in [[3, case_vicine], [1, case_chiuse]]:
+			var g := r.grow(int(giro[0]))
+			for y in range(g.position.y, g.end.y):
+				for x in range(g.position.x, g.end.x):
+					(giro[1] as Dictionary)[Vector2i(x, y)] = true
+
+
+## le celle di una via, con i tratti che attraversano un edificio sostituiti dal giro piu' corto che lo evita
+func _gira_le_case(cells: Array) -> Array:
+	var out: Array = []
+	var i := 0
+	var n := cells.size()
+	while i < n:
+		if not case_chiuse.has(cells[i]):
+			out.append(cells[i])
+			i += 1
+			continue
+		var j := i
+		var box := Rect2i(cells[i], Vector2i.ONE)
+		while j < n and case_chiuse.has(cells[j]):
+			box = box.expand(cells[j])
+			j += 1
+		if j >= n:
+			break                  # la via finisce contro l'edificio: si ferma prima
+		if out.is_empty():
+			i = j                  # la via comincia dentro l'edificio: parte da fuori
+			continue
+		var da: Vector2i = out[out.size() - 1]
+		var giro := _giro(da, cells[j], box.expand(da).expand(cells[j]).grow(16))
+		if giro.is_empty():        # nessun passaggio: resta com'era
+			for k in range(i, j):
+				out.append(cells[k])
+		else:
+			for k in range(1, giro.size() - 1):
+				out.append(giro[k])
+		i = j
+	return out
+
+
+func _giro(da: Vector2i, a: Vector2i, zona: Rect2i) -> Array:
+	var g := AStarGrid2D.new()
+	g.region = zona
+	g.diagonal_mode = AStarGrid2D.DIAGONAL_MODE_ONLY_IF_NO_OBSTACLES
+	g.update()
+	for y in range(zona.position.y, zona.end.y):
+		for x in range(zona.position.x, zona.end.x):
+			var c := Vector2i(x, y)
+			if not gm.inb(c) or case_chiuse.has(c) or gm.water[gm.idx(c)] == 1:
+				g.set_point_solid(c, true)
+			elif case_vicine.has(c):
+				g.set_point_weight_scale(c, 1.3)
+	g.set_point_solid(da, false)
+	g.set_point_solid(a, false)
+	return g.get_id_path(da, a)
+
+
 ## asse morbido di una via: media mobile sugli scalini, un punto ogni tre celle, ondulazione e angoli arrotondati
 func _road_axis(cells: Array, wobble: float) -> PackedVector2Array:
 	var n := cells.size()
 	var coarse := PackedVector2Array()
 	var i := 0
 	while true:
-		var reach := mini(4, mini(i, n - 1 - i))
+		var stretta: bool = case_vicine.has(cells[i])      # fra le case la via segue il passaggio, senza tagliare gli angoli
+		var reach := mini(1 if stretta else 4, mini(i, n - 1 - i))
 		var total := Vector2.ZERO
 		for d in range(-reach, reach + 1):
 			total += Vector2(cells[i + d])
 		coarse.append(total / (reach * 2 + 1) + Vector2(0.5, 0.5))
 		if i == n - 1:
 			break
-		i = mini(i + 3, n - 1)
+		i = mini(i + (2 if stretta else 3), n - 1)
 	for k in range(1, coarse.size() - 1):
+		if case_vicine.has(Vector2i(coarse[k].floor())):
+			continue
 		var side := (coarse[k + 1] - coarse[k - 1]).orthogonal().normalized()
 		coarse[k] += side * n_road.get_noise_2d(coarse[k].x * 1.7, coarse[k].y * 1.7) * wobble * 2.0
 	if coarse.size() < 3:
@@ -4716,7 +4847,7 @@ func _road_axis(cells: Array, wobble: float) -> PackedVector2Array:
 func _road_ribbon(cells: Array, half: float, wobble: float, paved: float) -> int:
 	if cells.size() < 2:
 		return 0
-	var axis := _road_axis(cells, wobble)
+	var axis := _road_axis(_gira_le_case(cells), wobble)
 	var w: int = Game.MW
 	var tw := w * GRES
 	var th: int = Game.MH * GRES
@@ -4766,6 +4897,11 @@ func _game_road_dist(p: Vector2) -> float:
 	return game_road_sd[tz * tw + tx]
 
 
+## le lastre davanti alle porte si fermano prima della strada della mappa (vedi _house_contorno)
+func _lastra_in_strada(p: Vector2) -> bool:
+	return world_on and _game_road_dist(p) < 0.5
+
+
 ## suolo, erba, sassi, alberi e rilievi evitano sia le vie del motore 3D sia le strade della mappa di gioco.
 ## Case e lotti usano _road_near e restano disposti come prima.
 func _road_dist_sub(p: Vector2, sub: Array) -> Vector2:
@@ -4806,6 +4942,35 @@ func _gmap_init() -> void:
 	mat_ground.set_shader_parameter("sat_k", 1.25)
 
 
+## L'acqua e' segnata a caselle: sfumata solo sulla casella accanto, la riva restava a scalini con gli angoli retti.
+## Qui si sfuma su RIVA_R caselle per lato (pesi binomiali), prima in riga e poi in colonna. minimo: 1 tutta l'acqua, 2 solo i fiumi
+const RIVA_R := 4
+const RIVA_PESI := [70.0 / 256.0, 56.0 / 256.0, 28.0 / 256.0, 8.0 / 256.0, 1.0 / 256.0]
+
+
+func _riva_morbida(wet: PackedByteArray, cw: int, ch: int, minimo: int) -> PackedFloat32Array:
+	var out := PackedFloat32Array()
+	out.resize(cw * ch)
+	var righe := PackedFloat32Array()
+	righe.resize(cw * ch)
+	var bagnato := false
+	for i in cw * ch:
+		if wet[i] >= minimo:
+			bagnato = true
+			var x := i % cw
+			for d in range(maxi(-RIVA_R, -x), mini(RIVA_R, cw - 1 - x) + 1):
+				righe[i + d] += RIVA_PESI[absi(d)]
+	if not bagnato:
+		return out
+	for z in ch:
+		for x in cw:
+			var v := righe[z * cw + x]
+			if v > 0.0:
+				for d in range(maxi(-RIVA_R, -z), mini(RIVA_R, ch - 1 - z) + 1):
+					out[(z + d) * cw + x] += v * RIVA_PESI[absi(d)]
+	return out
+
+
 func _gmap_fill(j: Dictionary) -> void:
 	if gmap_img == null or not world_on:
 		return
@@ -4838,11 +5003,11 @@ func _gmap_fill(j: Dictionary) -> void:
 		j["nm_tile"] = nimg
 		j["gm_at"] = lo
 	var sliced: bool = j.get("gm_sliced", false) and not in_bg
-	# celle d'acqua del blocco (con una cella di margine), lette una volta sola: servono a smussare la riva
-	var cx0 := floori(float(tx0) / GRES) - 1
-	var cz0 := floori(float(tz0) / GRES) - 1
-	var cw := floori(float(tx1) / GRES) + 2 - cx0
-	var ch := floori(float(tz1) / GRES) + 2 - cz0
+	# celle d'acqua del blocco (col margine che serve a smussare), lette una volta sola: servono a smussare la riva
+	var cx0 := floori(float(tx0) / GRES) - 1 - RIVA_R
+	var cz0 := floori(float(tz0) / GRES) - 1 - RIVA_R
+	var cw := floori(float(tx1) / GRES) + 2 + RIVA_R - cx0
+	var ch := floori(float(tz1) / GRES) + 2 + RIVA_R - cz0
 	var wet := PackedByteArray()      # 0 terra, 1 mare, 2 fiume
 	wet.resize(cw * ch)
 	if edge_fn.is_valid():
@@ -4851,6 +5016,8 @@ func _gmap_fill(j: Dictionary) -> void:
 				var cp := Vector2(cx0 + cx + 0.5, cz0 + cz + 0.5) - world_off
 				if bool(edge_fn.call(cp)):
 					wet[cz * cw + cx] = 2 if river_fn.is_valid() and bool(river_fn.call(cp)) else 1
+	var mari := _riva_morbida(wet, cw, ch, 1)
+	var fiumi := _riva_morbida(wet, cw, ch, 2)
 	var t_in := Time.get_ticks_usec()
 	for tz in range(maxi(tz0, int(j.get("gm_row", tz0))), tz1):
 		if sliced and Time.get_ticks_usec() - t_in > 3000:
@@ -4878,12 +5045,11 @@ func _gmap_fill(j: Dictionary) -> void:
 			var river := 0.0
 			for oz in 3:
 				for ox in 3:
-					var kind := wet[(iz - 1 + oz - cz0) * cw + ix - 1 + ox - cx0]
-					if kind != 0:
-						sea += wx[ox] * wz[oz]
-						if kind == 2:
-							river += wx[ox] * wz[oz]
+					var ki := (iz - 1 + oz - cz0) * cw + ix - 1 + ox - cx0
+					sea += mari[ki] * wx[ox] * wz[oz]
+					river += fiumi[ki] * wx[ox] * wz[oz]
 			var flow := river / sea if sea > 0.001 else 0.0
+			sea = clampf(0.5 + (sea - 0.5) * 2.6, 0.0, 1.0)      # la sfumatura larga raddrizza gli scalini; cosi' la riva resta stretta
 			if edge_fn.is_valid() and bool(edge_fn.call(pe)):
 				img.set_pixel(tx - shift.x, tz - shift.y, Color(1.0, 0, sea, flow))      # in acqua: niente sentiero
 				continue
@@ -6715,6 +6881,10 @@ func _process_inner(dt: float) -> void:
 	if OS.get_cmdline_user_args().has("--cuociaree") and world_on and lamp_t > 1.0 and not test_done:
 		test_done = true
 		_cuoci_aree()
+		get_tree().quit()
+	if OS.get_cmdline_user_args().has("--casestrada") and world_on and lamp_t > 1.0 and not test_done:
+		test_done = true
+		_case_sulla_strada()
 		get_tree().quit()
 	if OS.get_cmdline_user_args().has("--scrivifiumi") and world_on and lamp_t > 1.0 and not test_done:
 		test_done = true

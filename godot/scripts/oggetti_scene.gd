@@ -351,17 +351,35 @@ static func appiattisci(root: Node) -> Dictionary:
 ## IL FOGLIAME (grafica nuova): i pezzi delle chiome prendono il materiale 11 (foglie), 12 (foglie gia' modellate, i cespugli)
 ## o 13 (aghi), e al posto della venatura la direzione tonda della chioma: le foglie le disegna w3d.gdshader. Con la grafica
 ## di sempre questi numeri valgono 0, come prima.
-const FRONDE := ["Quercia", "Salice", "Mangrovia", "Pino", "AbeteInnevato", "Cipresso", "Cespuglio", "AlberoBruciato", "AlberoSecco", "AlberoGigante", "Masso"]
+const FRONDE := ["Quercia", "Salice", "Mangrovia", "Pino", "AbeteInnevato", "Cipresso", "Cespuglio", "AlberoBruciato", "AlberoSecco", "AlberoGigante", "Masso", "FunghiGiganti", "CerchioDiFunghi", "BlocchiDiGhiaccio"]
 static var traccia: Array = []      # solo per la prova --vicino: [percorso, posto] degli oggetti messi
 static var tracciare := false
 
 
+## tombe, menhir e rovine sciolte: i pezzi di pietra grigia prendono la pietra dei massi (15); legno, muschio e luci restano
+const PIETRE := ["Lapide", "Croce", "Obelisco", "Sarcofago", "TombaAperta", "CerchioDiMenhir", "OmettoDiPietre", "ArcoDiRoccia", "ArcoInRovina",
+	"ColonneCrollate", "RovineDiMarmo", "GugliaDiBasalto", "Edicola", "BlocchiDiGhiaccio"]
+
+
+static func _pietra(d: Dictionary, v0: int) -> void:
+	var cc: PackedColorArray = d["c"]
+	var mm: PackedFloat32Array = d["mt"]
+	for i in range(v0, cc.size()):
+		var c := cc[i]
+		var alto := maxf(c.r, maxf(c.g, c.b))
+		if c.a > 0.99 and mm[i * 4 + 3] == W3DBuilder.DISEGNO and alto > 0.09 and alto - minf(c.r, minf(c.g, c.b)) < alto * 0.2:
+			mm[i * 4 + 3] = W3DBuilder.DISEGNO + 15.0
+	d["mt"] = mm
+
+
 static func _fronda(nome: String, d: Dictionary, v0: int) -> void:
+	if d.get("pietra", false):
+		_pietra(d, v0)
 	if not d.get("pianta", false):
 		return
 	var m := 0.0
 	for q: Array in [["Chioma", 11.0], ["Fiamma", 11.0], ["Cuore", 11.0], ["RamiCadenti", 12.0], ["Foglie", 12.0], ["Palco", 13.0],
-			["Tronco", 14.0], ["Costole", 14.0], ["Radici", 14.0], ["Ramo", 14.0], ["Fusti", 14.0], ["Masso", 15.0], ["Sasso", 15.0]]:
+			["Tronco", 14.0], ["Costole", 14.0], ["Radici", 14.0], ["Ramo", 14.0], ["Fusti", 14.0], ["Masso", 15.0], ["Sasso", 15.0], ["Cappello", 12.0]]:
 		if nome.begins_with(q[0]):
 			m = q[1]
 	if m == 0.0 or (m == 14.0 and nome.begins_with("RamiC")):
@@ -398,6 +416,9 @@ static func _raccogli(n: Node, xf: Transform3D, d: Dictionary, is_root: bool) ->
 		for q: String in FRONDE:
 			if str(n.name).begins_with(q):
 				d["pianta"] = true
+		for q: String in PIETRE:
+			if str(n.name).begins_with(q):
+				d["pietra"] = true
 	if n is Node3D:
 		if not (n as Node3D).visible:
 			return

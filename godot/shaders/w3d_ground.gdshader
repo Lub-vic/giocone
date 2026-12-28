@@ -28,6 +28,7 @@ uniform vec2 map_off = vec2(0.0);   // da coordinate del mondo a celle della map
 uniform vec2 gmap_inv = vec2(0.0005, 0.0007);              // 1 / dimensioni della mappa (celle)
 
 varying vec3 wpos;
+varying float acqua_v;
 
 float elev(vec2 p) {
 	if (w3d_elev_info.z <= 0.0) {
@@ -38,6 +39,10 @@ float elev(vec2 p) {
 }
 
 void vertex() {
+	if (textureSize(gmap, 0).x > 8) {      // la riva scende piano nell'acqua: il reticolo (-0.5 nelle caselle d'acqua) la tagliava a gradini neri
+		float riva = textureLod(gmap, (VERTEX.xz + map_off) * gmap_inv, 0.0).b;
+		VERTEX.y = mix(VERTEX.y < -0.3 ? -0.08 : VERTEX.y, -0.40, smoothstep(0.50, 1.0, riva));
+	}
 	VERTEX.y += elev(VERTEX.xz);
 	wpos = VERTEX;
 	vec2 d = VERTEX.xz - w3d_player.xz;
@@ -179,18 +184,41 @@ vec3 roccia(vec2 w, float quota, vec3 tinta) {
 }
 
 // quanto si e' lontani dalla crepa di lava piu' vicina (fonderie): 0 = in mezzo alla crepa
-float crepa(vec2 w) {
+// pend: di quanto cresce per ogni passo di mondo (grafica nuova), cosi' il rilievo si ricava senza rifare il conto
+float crepa(vec2 w, out vec2 pend) {
+	pend = vec2(0.0);
+	if (materia > 0.5) {
+		// grafica nuova: la crosta si e' spaccata a zolle storte. Le crepe si allargano, si chiudono e muoiono: mai un filo uguale
+		vec2 q = w * 0.34 + (vec2(mt_vn(w * 0.45 + 3.0), mt_vn(w * 0.45 + 47.0)) - 0.5) * 1.5 + (vec2(mt_vn(w * 1.9 + 11.0), mt_vn(w * 1.9 + 71.0)) - 0.5) * 0.34;
+		vec2 b = floor(q);
+		float f1 = 9.0;
+		float f2 = 9.0;
+		vec2 r1 = vec2(1.0, 0.0);
+		vec2 r2 = vec2(1.0, 0.0);
+		for (int j = -1; j <= 1; j++) {
+			for (int i = -1; i <= 1; i++) {
+				vec2 g = b + vec2(float(i), float(j));
+				vec2 r = g + 0.12 + 0.76 * vec2(hsh(g + 3.7), hsh(g + 91.3)) - q;
+				float d = dot(r, r);
+				if (d < f1) { f2 = f1; r2 = r1; f1 = d; r1 = r; } else if (d < f2) { f2 = d; r2 = r; }
+			}
+		}
+		float aperta = smoothstep(0.30, 0.78, mt_vn(w * 0.21 + 61.0) * 0.7 + mt_vn(w * 0.8 + 9.0) * 0.3);
+		pend = (r1 / max(sqrt(f1), 0.001) - r2 / max(sqrt(f2), 0.001)) * (0.30 * 0.34);
+		return max(sqrt(f2) - sqrt(f1), 0.0) * 0.30 + mix(0.020, -0.012, aperta);
+	}
 	return abs(vnoise(w * 0.5 + 70.0) + (vnoise(w * 1.9) - 0.5) * 0.18 - 0.5);
+}
+
+// cenere: croste bombate, col labbro rialzato lungo le crepe (k = distanza dalla crepa)
+float forma_crosta(float k) {
+	return smoothstep(0.012, 0.055, k) * 1.5 - smoothstep(0.05, 0.16, k) * 0.7;
 }
 
 // il rilievo proprio di ogni bioma (grafica nuova): solo forma, la luce la fanno le luci vere
 float forma_bioma(vec2 w, int bio) {
 	if (bio == 5) {      // neve: dune basse che il vento ha tirato
 		return mt_vn(w * vec2(0.55, 0.95) + 4.0) * 3.2 + mt_vn(w * vec2(1.3, 2.6)) * 0.9;
-	}
-	if (bio == 6) {      // cenere: croste bombate, col labbro rialzato lungo le crepe
-		float k = crepa(w);
-		return smoothstep(0.012, 0.055, k) * 1.5 - smoothstep(0.05, 0.16, k) * 0.7;
 	}
 	if (bio == 2) {      // sottobosco: gobbe di radici e muschio
 		return mt_vn(w * 0.9 + 7.0) * 1.5;
@@ -201,7 +229,9 @@ float forma_bioma(vec2 w, int bio) {
 	return 0.0;
 }
 
-vec3 ground_base(vec2 w, out int bio) {
+vec3 ground_base(vec2 w, out int bio, out float crack, out vec2 crack_p) {
+	crack = 1.0;
+	crack_p = vec2(0.0);
 	vec3 nz = texture(nmap, w * gmap_inv).rgb * 2.0 - 1.0;
 	float rag = (vnoise(w * 1.4 + 71.0) - 0.5) * 0.14 + (vnoise(w * 4.7 + 29.0) - 0.5) * 0.06;     // orli frastagliati
 	float a = nz.r + rag;
@@ -256,9 +286,10 @@ vec3 ground_base(vec2 w, out int bio) {
 		c = mix(c, vec3(0.16, 0.06, 0.04), 0.6);
 		o = vec3(0.065, 0.055, 0.06);
 		o = mix(o, vec3(0.11, 0.09, 0.095), 0.8 * cut(a, 0.3));
-		float crack = crepa(w);
+		crack = crepa(w, crack_p);
 		if (materia > 0.5) {      // la crosta si scalda verso la crepa
-			o = mix(o, vec3(0.17, 0.055, 0.03), 0.75 * (1.0 - smoothstep(0.016, 0.06, crack)));
+			o = mix(o, vec3(0.15, 0.050, 0.028), 0.6 * (1.0 - smoothstep(0.012, 0.035, crack)));
+			o *= 0.86 + 0.28 * smoothstep(0.02, 0.10, crack);      // le zolle sono piu' chiare al centro
 		}
 		o = mix(o, vec3(0.95, 0.32, 0.06), 1.0 - cut(crack, 0.016));
 	}
@@ -282,6 +313,7 @@ void fragment() {
 		fn = -fn;
 	}
 	NORMAL = fn;
+	acqua_v = 0.0;
 	vec3 wn = normalize((INV_VIEW_MATRIX * vec4(fn, 0.0)).xyz);
 	vec2 w = wpos.xz + map_off;
 	vec2 mt_g = vec2(0.0);      // la pendenza del rilievo (materia)
@@ -292,18 +324,28 @@ void fragment() {
 		mt_g = (vec2(mt_vn((w + vec2(0.083, 0.0)) * 2.1) + mt_vn((w + vec2(0.083, 0.0)) * 5.5) * 0.5, mt_vn((w + vec2(0.0, 0.083)) * 2.1) + mt_vn((w + vec2(0.0, 0.083)) * 5.5) * 0.5) - g0) * 0.6;
 	}
 	int bio = 0;
-	vec3 col = ground_base(w, bio) * 0.82;
+	float kr = 1.0;
+	vec2 kr_p = vec2(0.0);
+	vec3 col = ground_base(w, bio, kr, kr_p) * 0.82;
 	float lava = 0.0;
+	vec2 acqua_g = vec2(0.0);      // increspatura dell'acqua
 	if (materia > 0.5) {
-		if (bio >= 2 && bio != 4) {
+		if (bio == 6) {
+			float k0 = forma_crosta(kr);
+			mt_g += vec2(forma_crosta(kr + kr_p.x * 0.083) - k0, forma_crosta(kr + kr_p.y * 0.083) - k0) * 1.3;
+		} else if (bio >= 2 && bio != 4) {
 			float f0 = forma_bioma(w, bio);
 			mt_g += vec2(forma_bioma(w + vec2(0.083, 0.0), bio) - f0, forma_bioma(w + vec2(0.0, 0.083), bio) - f0) * 1.3;
 		}
 		if (bio == 6) {
 			// non tutte le crepe sono vive: dove la lava si e' freddata resta la spaccatura
 			float cal = smoothstep(0.38, 0.62, mt_vn(w * 0.16 + 33.0) * 0.75 + mt_vn(w * 0.5) * 0.25);
-			lava = (1.0 - smoothstep(0.012, 0.019, crepa(w))) * cal;
-			col = mix(col, vec3(0.045, 0.026, 0.022), smoothstep(0.25, 0.45, col.r) * (1.0 - cal) * 0.9);
+			lava = (1.0 - smoothstep(0.002, 0.017, kr)) * cal;
+			float cuore = 1.0 - smoothstep(-0.008, 0.006, kr);      // giallo solo dove e' larga, rosso cupo sull'orlo, crosta che ci galleggia
+			float crosta = smoothstep(0.50, 0.62, mt_vn(w * 3.1 + TIME * 0.05) * 0.6 + mt_vn(w * 7.0) * 0.4);
+			vec3 fusa = mix(vec3(0.42, 0.075, 0.02), vec3(0.86, 0.33, 0.06), cuore) * (1.0 - 0.72 * crosta);
+			lava *= 1.0 - 0.6 * crosta;
+			col = mix(col, mix(vec3(0.030, 0.020, 0.019), fusa, cal), 1.0 - smoothstep(0.010, 0.017, kr));
 		}
 	}
 
@@ -454,8 +496,26 @@ void fragment() {
 		vec3 sea_c = mix(vec3(0.025, 0.055, 0.08), vec3(0.05, 0.1, 0.14), smoothstep(0.2, 0.85, still));
 		vec3 river_c = mix(vec3(0.06, 0.17, 0.27), vec3(0.22, 0.45, 0.58), smoothstep(0.35, 0.85, wn * 0.45 + wv * 0.55));
 		vec3 water = mix(sea_c, river_c, flow);
+		if (materia > 0.5) {
+			// acqua vera: bassa e bruna alla riva, nera al largo; increspature lente che si muovono, niente macchie chiare
+			float fondo = smoothstep(0.0, 0.42, wd);
+			vec2 cor = w + warp * 2.0;
+			float o1 = mt_vn(rot1 * cor * vec2(1.1, 2.6) + vec2(TIME * 0.10, TIME * 0.22));
+			float o2 = mt_vn(rot2 * cor * vec2(2.1, 4.2) - vec2(TIME * 0.17, TIME * 0.12));
+			float onda = o1 * 0.62 + o2 * 0.38;
+			vec3 basso = bio == 3 ? vec3(0.050, 0.060, 0.040) : vec3(0.064, 0.066, 0.058);
+			vec3 largo = mix(bio == 3 ? vec3(0.016, 0.036, 0.033) : vec3(0.022, 0.042, 0.058), vec3(0.046, 0.092, 0.118), flow);
+			water = mix(basso, largo, fondo);
+			water += vec3(0.050, 0.078, 0.090) * smoothstep(0.54, 0.74, onda) * (0.45 + 0.55 * flow);
+			water *= 0.90 + 0.20 * still;
+			if (bio == 3) {      // lenticchia d'acqua a chiazze, piu' fitta verso la riva
+				float len = smoothstep(0.56, 0.64, mt_vn(w * 0.55 + 21.0) * 0.6 + mt_vn(w * 2.3 + onda * 0.2) * 0.4 - fondo * 0.10);
+				water = mix(water, vec3(0.062, 0.088, 0.036) * (0.7 + 0.6 * mt_vn(w * 9.0)), len * 0.85);
+			}
+			acqua_g = vec2(o1 - 0.5, o2 - 0.5) * smoothstep(-0.02, 0.12, wd);
+		}
 		float foam = (1.0 - smoothstep(0.07 - wa, 0.07 + wa, wd)) * step(0.35, vnoise(w * 3.7 + 23.0));
-		water = mix(water, vec3(0.3, 0.42, 0.48), foam * mix(0.55, 0.85, flow));
+		water = mix(water, materia > 0.5 ? vec3(0.17, 0.20, 0.20) : vec3(0.3, 0.42, 0.48), foam * (materia > 0.5 ? 0.80 * step(0.55, vnoise(w * 5.1 + TIME * 0.12)) : mix(0.55, 0.85, flow)));
 		col = mix(col, water, smoothstep(-wa, wa, wd));
 	}
 
@@ -512,7 +572,9 @@ void fragment() {
 		float bagna = materia_bagnato * (0.5 + 0.5 * mt_vn(w * 0.5));
 		ALBEDO *= 1.0 - 0.35 * bagna * (1.0 - acqua);
 		ROUGHNESS = mix(mix(mt_r, 0.3, bagna * 0.8), 0.22, acqua);
-		mt_g *= mix(1.0, 0.25, acqua);
+		mt_g = mix(mt_g, acqua_g * 0.9, acqua);
+		acqua_v = acqua;
+		fn = normalize(mix(fn, mat3(VIEW_MATRIX) * vec3(0.0, 1.0, 0.0), acqua));      // lo specchio d'acqua e' piano: non si vedono i triangoli del fondo
 		NORMAL = normalize(fn - mat3(VIEW_MATRIX) * vec3(mt_g.x, 0.0, mt_g.y));
 	}
 	EMISSION = col * add * 0.62 * lum + col * 0.045 * (1.0 - smoothstep(fade_a * 0.5, fade_b, dist));
@@ -531,6 +593,6 @@ void light() {
 	}
 	DIFFUSE_LIGHT += vicina;
 	if (materia > 0.5) {
-		SPECULAR_LIGHT += materia_bagnato * mt_riflesso(NORMAL, LIGHT, VIEW, ROUGHNESS) * ATTENUATION * LIGHT_COLOR;
+		SPECULAR_LIGHT += max(materia_bagnato, acqua_v * 0.9) * mt_riflesso(NORMAL, LIGHT, VIEW, ROUGHNESS) * ATTENUATION * LIGHT_COLOR;
 	}
 }

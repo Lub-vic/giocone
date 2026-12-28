@@ -251,6 +251,7 @@ static func _scaled(sk, o: W3DBuilder, kind: String, p: Vector2, size: Vector2, 
 	if kind == "house":
 		var doors_before: Dictionary = sk.house_doors.duplicate()
 		sk.plain_house = true
+		sk.plain_size = size
 		sk._house(part, p, yaw, r, own_cols, own_lamps)
 		sk.plain_house = false
 		sk.house_doors = doors_before

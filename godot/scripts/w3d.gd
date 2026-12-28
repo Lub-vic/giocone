@@ -22,6 +22,7 @@ var mega_cols: Dictionary = {}  # collisioni delle grandi strutture, per posizio
 var megas: Array = []           # grandi strutture pianificate: [tipo, posizione, rotazione] (le costruisce il blocco che contiene il centro)
 var clear_pts: Array = []        # Vector3(x, z, raggio): zone da tenere libere (falo', portali, oggetti di gioco)
 var no_base_fires := false
+var plain_size := Vector2.ZERO  # e l'ingombro a cui verra' ridotta (W3DLandmarks._scaled)
 var plain_house := false        # casa senza recinto e cataste (le case dei luoghi della mappa)
 var field_n := 0
 var pier_n := 0
@@ -658,6 +659,8 @@ static func _blocco_leggi(ps: PackedScene, tipi: Dictionary) -> Array:
 			if n3 == null:
 				continue
 			d = OggettiScene.appiattisci(n3)
+			if inst != null and inst.resource_path.get_base_dir().get_file() in AlberiNuovi.TIPI:
+				d["path"] = inst.resource_path      # ritoccato a mano nel blocco: con la grafica nuova vale comunque il modello rifatto
 		out.append({"key": gen, "d": d, "t": t, "tinta": tinta, "pezzo": pezzo, "b": bb, "porta": porta})
 	if root != null:
 		root.free()
@@ -2536,6 +2539,11 @@ func _house_corpo(o: W3DBuilder, p: Vector2, yaw: float, r: RandomNumberGenerato
 		"busy": (house_roofs[rk2]["busy"] as Array).duplicate() if house_roofs.has(rk2) else []}
 
 
+## il mondo di gioco ha strade sue, che il motore non conosce (w3d_skin.gd)
+func _lastra_in_strada(_p: Vector2) -> bool:
+	return false
+
+
 ## attorno alla casa: vialetto fino alla strada, recinto, barili, casse e cataste; il collisore del corpo (resta l'ultimo)
 func _house_contorno(o: W3DBuilder, p: Vector2, yaw: float, r: RandomNumberGenerator, cols: Array, info: Dictionary, col_corpo := true) -> void:
 	var t0: Transform3D = info["t"]
@@ -2549,6 +2557,11 @@ func _house_contorno(o: W3DBuilder, p: Vector2, yaw: float, r: RandomNumberGener
 		var swp: Vector3 = t0 * spl
 		var srd := _road_near(Vector2(swp.x, swp.z))
 		if float(srd["d"]) < float(srd["w"]) * 0.5 + 1.2:     # il vialetto finisce prima della strada, mai sopra
+			break
+		var vero := Vector2(swp.x, swp.z)      # dove cadra' la lastra: le case dei luoghi si rimpiccioliscono dopo
+		if plain_house:
+			vero = p + (vero - p) * Vector2(plain_size.x * 0.5 / (float(info["d"]) * 0.5 + 0.4), plain_size.y * 0.5 / (w * 0.5 + 0.4))
+		if _lastra_in_strada(vero):
 			break
 		var lz := 0.5 + dr.randf() * 0.15
 		if not OggettiScene.metti(o, "lastra", Transform3D(ab * Basis.from_scale(Vector3(1.0, 1.0, lz / 0.5)), Vector3(swp.x, 0.0, swp.z)), Vector2(swp.x, swp.z), dr, [], [], false):

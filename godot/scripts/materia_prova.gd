@@ -165,7 +165,7 @@ static func _vicino(m, sk: W3DSkin, tr: SceneTree, dove: String, quali: String) 
 			ora = float(x.trim_prefix("--ora="))
 	m.settings["tilt"] = 3
 	m.settings["antialias"] = 2
-	m.settings["materia"] = 1
+	m.settings["materia"] = 0 if "--vecchia" in OS.get_cmdline_user_args() else 1
 	m.apply_settings()
 	m.settings["auto_fire"] = false
 	for ch in m.get_children():
@@ -213,6 +213,19 @@ static func _vicino(m, sk: W3DSkin, tr: SceneTree, dove: String, quali: String) 
 			await RenderingServer.frame_post_draw
 			m.get_viewport().get_texture().get_image().save_png("%s/vicino_%s.png" % [dove, tipo])
 			print("MATERIA vicino %s a %s zona %d" % [tipo, meglio, s])
+	if "--riva" in OS.get_cmdline_user_args():      # la riva del fiume piu' vicina al villaggio
+		var riva := Vector2i(-1, -1)
+		var pa := Vector2i(m.SEEDS[0])
+		for ra in range(20, 160, 2):
+			for an in 60:
+				var c := pa + Vector2i(Vector2.from_angle(TAU * an / 60.0) * ra)
+				if riva.x < 0 and m.inb(c) and m.water[m.idx(c)] != 0:
+					riva = c
+		if riva.x >= 0:
+			await fermo.call(m.free_near(riva), 170)
+			await RenderingServer.frame_post_draw
+			m.get_viewport().get_texture().get_image().save_png("%s/vicino_riva.png" % dove)
+			print("MATERIA riva a ", riva)
 	print("MATERIA non trovati ", tipi)
 
 

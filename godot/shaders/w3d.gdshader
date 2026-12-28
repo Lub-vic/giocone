@@ -322,6 +322,9 @@ void fragment() {
 			}
 			nw = wn;
 		} else {
+			if (mat_id == 12) {      // cappelli dei funghi, fronde cadenti: chiazze fini, appena
+				col *= 0.80 + 0.40 * (mt_vn(wpos.xz * 5.5 + wpos.y * 3.0) * 0.6 + mt_vn(wpos.xz * 13.0) * 0.4);
+			}
 			float lung = length(mat_v.xyz);
 			bool pezzo = lung > 1.0002 && mat_id != 12;
 			float u = abs((lung - 1.0) / 0.4 - 1.001);      // 0 al centro della fronda, 1 sull'orlo

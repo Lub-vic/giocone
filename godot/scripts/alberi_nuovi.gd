@@ -5,7 +5,7 @@ extends RefCounted
 ## uno, che pendono. Le scene stanno in scenes/oggetti_nuovi/<tipo>/ (alberi_costruisci.gd), stessi nomi di scenes/oggetti/:
 ## OggettiScene le mette al posto delle altre quando la grafica nuova e' accesa. Tronchi, collisioni e misure non cambiano.
 
-const TIPI := ["quercia", "pino", "abete_innevato", "cipresso", "salice", "mangrovia", "cespuglio", "masso"]
+const TIPI := ["quercia", "pino", "abete_innevato", "cipresso", "salice", "mangrovia", "cespuglio", "masso", "funghi_giganti", "cerchio_di_funghi", "blocchi_di_ghiaccio"]
 
 
 ## il costruttore di sempre, ma le palle delle chiome diventano masse di fronde
@@ -24,6 +24,9 @@ static func costruisci(tipo: String, o: W3DBuilder, r: RandomNumberGenerator, ve
 		"abete_innevato": _pino(o, r, vec, true)
 		"cipresso": _cipresso(o, r, vec)
 		"cespuglio": _cespuglio(o, r, vec)
+		"funghi_giganti": FunghiNuovi.giganti(o, r, vec)
+		"cerchio_di_funghi": FunghiNuovi.cerchio(o, r)
+		"blocchi_di_ghiaccio": RocceNuove.ghiaccio(o, r)
 		"masso": RocceNuove.masso(o, r, vec)
 		"salice": FabbricaOggetti._salice(o, r, [["c", Vector2.ZERO, 0.55]], [], {})
 		"mangrovia": FabbricaOggetti._mangrovia(o, r, [["c", Vector2.ZERO, 0.5]], [], {})
