@@ -53,9 +53,16 @@ func _occupato(gm: Node, p: Vector2) -> void:
 	var b := PackedByteArray()
 	b.resize(OCC.x * OCC.y)
 	var bl: Dictionary = gm.block
+	# i muri della collina del rito sono rettangoli: l'erba li' non si toglie (la collina la copre), o finirebbe a righe dritte
+	var rito := Rect2i()
+	if str(gm.area) == "world" and gm.world_has_rito:
+		rito = Rect2i((gm.rito_rect() as Rect2i).position + (gm.RITO_CIMA as Vector2i) - Vector2i(9, 9), Vector2i(18, 17))
+	var navata := Rect2i()      # la cattedrale ha il suo pavimento: niente erba fra le colonne
+	if str(gm.area) == "world" and gm.world_has_cathedral:
+		navata = gm.cathedral_rect()
 	for y in OCC.y:
 		for x in OCC.x:
-			if bl.has(da + Vector2i(x, y)):
+			if navata.has_point(da + Vector2i(x, y)) or (bl.has(da + Vector2i(x, y)) and not rito.has_point(da + Vector2i(x, y))):
 				b[y * OCC.x + x] = 255
 	var im := Image.create_from_data(OCC.x, OCC.y, false, Image.FORMAT_R8, b)
 	if _tex == null:

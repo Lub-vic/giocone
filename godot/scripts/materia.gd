@@ -40,6 +40,8 @@ static func giro(sk: W3DSkin, dt: float) -> void:
 		accesa = on
 		RenderingServer.global_shader_parameter_set("materia", 1.0 if on else 0.0)
 		_misura(sk, RIS if on else Vector2i(960, 540))
+		# ombre del sole a 2048: 34 punti per cella, gia' piu' fini di un pixel della vista. Vale circa 3 ms, che ripagano erba e trame
+		RenderingServer.directional_shadow_atlas_set_size(2048 if on else 4096, true)
 		if not on:
 			_spegni(sk)
 	if not on:

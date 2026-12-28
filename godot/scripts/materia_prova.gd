@@ -57,6 +57,14 @@ static func run(m) -> void:
 			await _zone(m, sk, tr, dove, float(x.trim_prefix("--zone=")))
 			tr.quit()
 			return
+		if x.begins_with("--fila="):
+			await _fila(m, sk, tr, dove, x.trim_prefix("--fila="))
+			tr.quit()
+			return
+		if x.begins_with("--luogo="):
+			await _luogo(m, sk, tr, dove, x.trim_prefix("--luogo="))
+			tr.quit()
+			return
 		if x.begins_with("--vicino="):
 			await _vicino(m, sk, tr, dove, x.trim_prefix("--vicino="))
 			tr.quit()
@@ -187,7 +195,7 @@ static func _vicino(m, sk: W3DSkin, tr: SceneTree, dove: String, quali: String) 
 			m.weather_forced = true
 			await tr.process_frame
 	var tipi := Array(quali.split(","))
-	for s: int in ([5] if tipi == ["abete_innevato"] else [2, 3, 1, 5, 0]):
+	for s: int in ([5] if tipi == ["abete_innevato"] else [2, 3, 1, 4, 5, 0]):
 		if tipi.is_empty():
 			break
 		OggettiScene.traccia.clear()
@@ -213,6 +221,11 @@ static func _vicino(m, sk: W3DSkin, tr: SceneTree, dove: String, quali: String) 
 			await RenderingServer.frame_post_draw
 			m.get_viewport().get_texture().get_image().save_png("%s/vicino_%s.png" % [dove, tipo])
 			print("MATERIA vicino %s a %s zona %d" % [tipo, meglio, s])
+			if "--vento" in OS.get_cmdline_user_args():      # otto scatti in fila, per guardare come si muove
+				for k in 8:
+					await fermo.call(m.free_near(Vector2i(meglio + Vector2(2, 3))), 14)
+					await RenderingServer.frame_post_draw
+					m.get_viewport().get_texture().get_image().save_png("%s/vento_%s_%d.png" % [dove, tipo, k])
 	if "--riva" in OS.get_cmdline_user_args():      # la riva del fiume piu' vicina al villaggio
 		var riva := Vector2i(-1, -1)
 		var pa := Vector2i(m.SEEDS[0])
@@ -261,10 +274,14 @@ static func _zone(m, sk: W3DSkin, tr: SceneTree, dove: String, ora: float) -> vo
 		var sola := "--solonuova" in OS.get_cmdline_user_args()
 		for g in ([1] if sola else [0, 1]):
 			m.settings["materia"] = g
+			var tempi: Array = []      # stessa attesa per tutte e due, e la mediana: uno scatto isolato non conta
 			var t0 := 0
-			for i in (150 if g == 0 or sola else 60):
-				if i == (110 if g == 0 or sola else 20):
-					t0 = Time.get_ticks_usec()
+			await _pronti(m, sk, tr, c)
+			for i in 230:
+				var ora_us := Time.get_ticks_usec()
+				if i > 110:
+					tempi.append((ora_us - t0) / 1000.0)
+				t0 = ora_us
 				if lotta and i % 60 == 5:
 					m.add_group(c + Vector2i(0, -5), 4)
 					m.add_group(c + Vector2i(5, 3), 3)
@@ -281,7 +298,8 @@ static func _zone(m, sk: W3DSkin, tr: SceneTree, dove: String, ora: float) -> vo
 				m.weather_t = 9999.0
 				m.weather_forced = true
 				await tr.process_frame
-			var ms := (Time.get_ticks_usec() - t0) / 40000.0
+			tempi.sort()
+			var ms: float = tempi[tempi.size() / 2]
 			await RenderingServer.frame_post_draw
 			m.get_viewport().get_texture().get_image().save_png("%s/%szona_%02d_%d_%s.png" % [dove, "lotta_" if lotta else tempo + ("_" if tempo != "" else ""), n, roundi(ora * 100.0), "ab"[g]])
 			print("MATERIA zona %d %s %s ms %.1f bioma %d cella %s accesa=%s" % [n, q[0], ["sempre", "nuova"][g], ms, m.biome_at(c.x, c.y), c, Materia.accesa])
@@ -335,6 +353,8 @@ static func _profilo(m, sk: W3DSkin, tr: SceneTree) -> void:
 	m.set_weather("")
 	var c: Vector2i = m.free_near(Vector2i(Vector2(m.SEEDS[0]) + Vector2(4, 10)))
 	for x: String in OS.get_cmdline_user_args():
+		if x.begins_with("--la="):      # --la=150_360: il profilo in un'altra cella del mondo
+			c = m.free_near(Vector2i(int(x.trim_prefix("--la=").get_slice("_", 0)), int(x.get_slice("_", 1))))
 		if x.begins_with("--aa="):
 			m.settings["antialias"] = int(x.trim_prefix("--aa="))
 	m.settings["tilt"] = 3      # come gioca l'utente
@@ -348,17 +368,18 @@ static func _profilo(m, sk: W3DSkin, tr: SceneTree) -> void:
 	RenderingServer.viewport_set_measure_render_time(rid, true)
 	if "--comeprima" in OS.get_cmdline_user_args():
 		Materia.prova_senza = ["riquadri"]
-	var prove := [["di sempre", 0, []], ["nuova", 1, []], ["senza erba", 1, ["erba"]]]
+	var prove := [["di sempre", 0, []], ["nuova", 1, []], ["senza erba", 1, ["erba"]], ["shader vecchio", 1, ["shader"]], ["nuova ombre 2048", 1, ["o2048"]], ["di sempre 2048", 0, ["o2048"]]]
 	var dati := {}
 	for giro in 3:
 		for q: Array in prove:
 			m.settings["materia"] = q[1]
 			Materia.prova_senza = (q[2] as Array) + (["riquadri"] if "--comeprima" in OS.get_cmdline_user_args() else [])
+			RenderingServer.directional_shadow_atlas_set_size(2048 if "o2048" in q[2] else 4096, true)
 			var g: Array = []
 			var pr: Array = []
 			var tot: Array = []
 			var t0 := Time.get_ticks_usec()
-			for i in (90 if giro == 0 and q[1] == 0 else 30):
+			for i in (160 if giro == 0 else 70):
 				m.player.hp = m.player.max_hp
 				m.state = "play"
 				m.player.position = m.cell_pos(c) + Vector2(sin(i * 0.2) * 40.0, cos(i * 0.2) * 40.0)
@@ -374,7 +395,7 @@ static func _profilo(m, sk: W3DSkin, tr: SceneTree) -> void:
 						tri[k * 2 + 1] = RenderingServer.viewport_get_render_info(rid, k, RenderingServer.VIEWPORT_RENDER_INFO_DRAW_CALLS_IN_FRAME)
 					if giro == 1:
 						print("MATERIA %-15s vista %d mila triangoli in %d disegni, ombre %d mila in %d" % [q[0], tri[0], tri[1], tri[2], tri[3]])
-				if i >= 12:
+				if i >= 30:
 					g.append(RenderingServer.viewport_get_measured_render_time_gpu(rid))
 					pr.append(Performance.get_monitor(Performance.TIME_PROCESS) * 1000.0)
 					tot.append((ora - t0) / 1000.0)
@@ -399,6 +420,9 @@ static func _chi(m, sk: W3DSkin, tr: SceneTree) -> void:
 	m.weather_forced = true
 	m.set_weather("")
 	var c: Vector2i = m.free_near(Vector2i(Vector2(m.SEEDS[0]) + Vector2(4, 10)))
+	for x: String in OS.get_cmdline_user_args():
+		if x.begins_with("--la="):
+			c = m.free_near(Vector2i(int(x.trim_prefix("--la=").get_slice("_", 0)), int(x.get_slice("_", 1))))
 	m.settings["tilt"] = 3
 	m.settings["antialias"] = 2
 	m.settings["materia"] = 1
@@ -552,3 +576,132 @@ static func _figure(m, sk: W3DSkin, tr: SceneTree, dove: String) -> void:
 		m.get_viewport().get_texture().get_image().save_png("%s/figure2_%s.png" % [dove, "ab"[g]])
 		sk.cam.fov = h0
 	print("MATERIA figure fatte: ", scelte)
+
+
+## --fila=carro_1,barile_2;mulino_1,granaio_1 : gli oggetti in fila nel mondo, col terreno sgombro, una foto per ogni gruppo:
+## prima (fila_0a.png) e dopo (fila_0b.png). [--ora=0.5] [--stretta: camera piu' vicina, per gli oggetti piccoli]
+static func _fila(m, sk: W3DSkin, tr: SceneTree, dove: String, quali: String) -> void:
+	var ora := 0.5
+	for x: String in OS.get_cmdline_user_args():
+		if x.begins_with("--ora="):
+			ora = float(x.trim_prefix("--ora="))
+	m.settings["tilt"] = 3
+	m.settings["antialias"] = 2
+	m.settings["auto_fire"] = false
+	for ch in m.get_children():
+		if ch is CanvasLayer:
+			ch.visible = false
+	var c: Vector2i = m.free_near(Vector2i(Vector2(m.SEEDS[0]) + Vector2(38, 14)))
+	var gruppi := quali.split(";")
+	for g in 2:
+		m.settings["materia"] = g
+		m.apply_settings()
+		for i in 40:      # la grafica nuova si accende dopo qualche fotogramma
+			m.state = "play"
+			m.player.position = m.cell_pos(c)
+			await tr.process_frame
+		for k in gruppi.size():
+			var nomi := gruppi[k].split(",")
+			var o := W3DBuilder.new()
+			var x := 0.0
+			var pos: Array = []
+			for nm: String in nomi:
+				var d: Dictionary = OggettiScene._per_path["res://scenes/oggetti/%s/%s.tscn" % [nm.rstrip("0123456789").trim_suffix("_"), nm]]
+				var b := AABB((d["v"] as PackedVector3Array)[0], Vector3.ZERO)
+				for v in d["v"]:
+					b = b.expand(v)
+				pos.append([d, x - b.position.x])
+				x += b.size.x + 0.7
+			var lamps: Array = []
+			for q: Array in pos:
+				OggettiScene._aggiungi(o, q[0], Transform3D(Basis.IDENTITY, Vector3(c.x + 0.5 - sk.world_off.x + float(q[1]) - x * 0.5, 0.0, c.y - 2.4 - sk.world_off.y)), [], lamps)
+			var mi := MeshInstance3D.new()
+			mi.mesh = o.mesh()
+			mi.material_override = sk.mat
+			mi.position = Vector3(sk.world_off.x, 0.0, sk.world_off.y)
+			mi.extra_cull_margin = 1000.0
+			sk.vp.add_child(mi)
+			for i in (150 if k == 0 else 30):
+				for e in m.enemies.duplicate():
+					if is_instance_valid(e) and e.position.distance_to(m.player.position) < 600.0:
+						e.queue_free()
+						m.enemies.erase(e)
+				for ch: Vector2i in sk.chunks:
+					var omi: Variant = sk.chunks[ch].get("omi")
+					if omi is Node3D:
+						(omi as Node3D).visible = false
+				m.boss = null
+				m.player.hp = m.player.max_hp
+				m.state = "play"
+				m.player.position = m.cell_pos(c)
+				m.day_t = ora
+				m.set_weather("")
+				m.weather_t = 9999.0
+				m.weather_forced = true
+				await tr.process_frame
+			if "--stretta" in OS.get_cmdline_user_args():
+				for i in 12:
+					sk.cam.fov = 16.0
+					await tr.process_frame
+			await RenderingServer.frame_post_draw
+			m.get_viewport().get_texture().get_image().save_png("%s/fila_%d%s.png" % [dove, k, "ab"[g]])
+			print("MATERIA fila %d %s vertici %d fov %.1f" % [k, "ab"[g], o.v.size(), sk.cam.fov])
+			mi.queue_free()
+
+
+## --luogo=d7;300_410 [--ora=]: scatti in una cella qualsiasi (d7 = davanti alla cattedrale, torre = al campanile), vecchia (a) e nuova (b)
+static func _luogo(m, sk: W3DSkin, tr: SceneTree, dove: String, quali: String) -> void:
+	var ora := 0.5
+	for x: String in OS.get_cmdline_user_args():
+		if x.begins_with("--ora="):
+			ora = float(x.trim_prefix("--ora="))
+	m.settings["tilt"] = 3
+	m.settings["antialias"] = 2
+	m.settings["materia"] = 1
+	m.apply_settings()
+	for ch in m.get_children():
+		if ch is CanvasLayer:
+			ch.visible = false
+	for g in ([1] if "--solonuova" in OS.get_cmdline_user_args() else [0, 1]):
+		m.settings["materia"] = g
+		var k := 0
+		for q: String in quali.split(";"):
+			var c := Vector2i(int(q.get_slice("_", 0)), int(q.get_slice("_", 1)))
+			if q == "d7":
+				c = m.ENTR["d7"] + Vector2i(0, 3)
+			elif q == "torre":
+				c = m.torre_rect().position + Vector2i(4, 12)
+			await _pronti(m, sk, tr, c)
+			for i in 60:
+				for e in m.enemies.duplicate():
+					if is_instance_valid(e) and e.position.distance_to(m.player.position) < 500.0:
+						e.queue_free()
+						m.enemies.erase(e)
+				m.boss = null
+				m.player.hp = m.player.max_hp
+				m.state = "play"
+				m.player.position = m.cell_pos(c)
+				m.day_t = ora
+				m.set_weather("")
+				m.weather_t = 9999.0
+				m.weather_forced = true
+				await tr.process_frame
+			await RenderingServer.frame_post_draw
+			m.get_viewport().get_texture().get_image().save_png("%s/luogo_%d%s.png" % [dove, k, "ab"[g]])
+			print("MATERIA luogo %s cella %s accesa=%s" % [q, c, Materia.accesa])
+			k += 1
+
+
+## aspetta che i blocchi attorno siano ricostruiti con la grafica appena scelta: prima si misurava la nuova coi pezzi della vecchia
+static func _pronti(m, sk: W3DSkin, tr: SceneTree, c: Vector2i) -> void:
+	var quieti := 0
+	for i in 1500:
+		m.state = "play"
+		m.player.hp = m.player.max_hp
+		m.player.position = m.cell_pos(c)
+		await tr.process_frame
+		quieti = quieti + 1 if i > 10 and sk.jobs.is_empty() and sk.pending_rebuild.is_empty() else 0
+		if quieti > 8:
+			print("MATERIA blocchi pronti in %d fotogrammi" % i)
+			return
+	print("MATERIA blocchi NON pronti")

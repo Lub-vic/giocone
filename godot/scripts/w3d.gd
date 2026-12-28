@@ -3997,7 +3997,10 @@ func _ed_load_piazzati() -> void:
 			ed_scene_edit[n] = root.is_editable_instance(n3)
 			root.remove_child(n3)
 			ed_scene_nodes[n] = n3
-			ed_scene_flat["#%d" % n] = OggettiScene.appiattisci(n3)
+			var piatto := OggettiScene.appiattisci(n3)
+			if n3.scene_file_path.get_base_dir().get_file() in AlberiNuovi.TIPI:
+				piatto["path"] = n3.scene_file_path      # con la grafica nuova anche gli oggetti piazzati a mano usano il modello rifatto
+			ed_scene_flat["#%d" % n] = piatto
 			adds.append({"k": "scena:#%d" % n, "x": snappedf(n3.position.x, 0.001), "z": snappedf(n3.position.z, 0.001),
 				"yaw": n3.rotation.y, "sc": n3.scale.x, "s": 0})
 		ed_areas[area]["add"] = adds

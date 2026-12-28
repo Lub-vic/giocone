@@ -2584,13 +2584,18 @@ static func _dir(a: float) -> Vector3:
 ## passo delle zampe snodate: il cuscinetto sta fermo a terra mentre la zampa spinge (il corpo avanza) e si alza ad arco
 ## mentre torna avanti; gli angoli delle articolazioni li trova una cinematica inversa a due ossa (gomito indietro,
 ## ginocchio avanti), poi si salvano come chiavi normali, modificabili nell'editor. Restituisce anche le tracce del corpo.
-func _passo_snodato(T: float, galoppo: bool, co: Vector3, H: float) -> Array:
+func _passo_snodato(T: float, galoppo: bool, co: Vector3, H: float, passo := false) -> Array:
 	var n := 16
 	var appoggio := 0.32 if galoppo else 0.58          # parte del ciclo con la zampa a terra
 	var falcata := H * (1.25 if galoppo else 0.62)
 	var alza := H * (0.32 if galoppo else 0.18)
 	# galoppo ruotato: posteriore sx, posteriore dx, anteriore dx, anteriore sx; trotto: diagonali insieme
 	var sfasa: Array = [0.5, 0.6, 0.0, 0.08] if galoppo else [0.0, 0.5, 0.5, 0.0]
+	if passo:      # al passo le zampe si posano una alla volta: posteriore e anteriore dello stesso lato, poi gli altri due
+		sfasa = [0.25, 0.75, 0.0, 0.5]
+		appoggio = 0.64
+		falcata = H * 0.58
+		alza = H * 0.13
 	var corpo_pos: Array = []
 	var corpo_rot: Array = []
 	var chiavi := {}
@@ -2687,14 +2692,24 @@ func _mosse_quadrupede(lib: AnimationLibrary, p: Dictionary) -> void:
 	])
 	var tr: Array = [["Corpo/Coda:rotation", [[0.0, Vector3(0.2, 0.4, 0)], [T / 2.0, Vector3(0.2, -0.4, 0)], [T, Vector3(0.2, 0.4, 0)]]],
 		["Corpo/Testa:rotation", [[0.0, Vector3(0.06, 0, 0)], [T / 2.0, Vector3(-0.06, 0, 0)], [T, Vector3(0.06, 0, 0)]]]]
-	if salta:
+	if salta and not zampe_riposo.is_empty():      # il balzo del coniglio: le posteriori spingono distese, in volo si raccolgono, atterrano le anteriori
+		tr.append(["Corpo:position", [[0.0, co + Vector3(0, -H * 0.12, 0)], [T * 0.2, co + Vector3(0, H * 0.35, 0)], [T * 0.45, co + Vector3(0, H * 0.85, 0)], [T * 0.72, co + Vector3(0, H * 0.12, 0)], [T, co + Vector3(0, -H * 0.12, 0)]]])
+		tr.append(["Corpo:rotation", [[0.0, Vector3(0.05, 0, 0)], [T * 0.2, Vector3(-0.32, 0, 0)], [T * 0.45, Vector3(0.0, 0, 0)], [T * 0.72, Vector3(0.30, 0, 0)], [T, Vector3(0.05, 0, 0)]]])
+		for i in 4:
+			var pose: Array = [[0.1, -0.3, 0.2], [-0.5, -0.9, 0.6], [-0.9, -0.5, 0.3], [-0.45, 0.1, 0.0]] if i < 2 else [[-0.6, 0.7, -0.4], [0.9, -0.5, 0.4], [0.5, 0.5, -0.2], [-0.7, 0.8, -0.3]]
+			for k in 3:
+				var ch: Array = []
+				for q in 5:
+					ch.append([T * float([0.0, 0.2, 0.45, 0.72, 1.0][q]), Vector3(float(pose[q % 4][k]), 0, 0)])
+				tr.append([["Corpo/Zampa_%d", "Corpo/Zampa_%d/Z2_%d", "Corpo/Zampa_%d/Z2_%d/Z3_%d"][k] % ([[i], [i, i], [i, i, i]][k]) + ":rotation", ch])
+	elif salta:
 		tr.append(["Corpo:position", [[0.0, co], [T * 0.4, co + Vector3(0, H * 0.9, 0)], [T * 0.8, co], [T, co]]])
 		tr.append(["Corpo:rotation", [[0.0, Vector3(-0.2, 0, 0)], [T * 0.4, Vector3(0.0, 0, 0)], [T * 0.8, Vector3(0.25, 0, 0)], [T, Vector3(-0.2, 0, 0)]]])
 		for i in 4:
 			var s := 1.0 if i < 2 else -1.0
 			tr.append(["Corpo/Zampa_%d:rotation" % i, [[0.0, Vector3(0.4 * s, 0, 0)], [T * 0.4, Vector3(-0.7 * s, 0, 0)], [T * 0.8, Vector3(0.3 * s, 0, 0)], [T, Vector3(0.4 * s, 0, 0)]]])
 	elif not zampe_riposo.is_empty():
-		tr.append_array(_passo_snodato(T, false, co, H))      # trotto, con il corpo che segue le zampe
+		tr.append_array(_passo_snodato(T, false, co, H, bool(p.get("al_passo", false))))      # trotto (o passo), con il corpo che segue le zampe
 	else:
 		tr.append(["Corpo:position", [[0.0, co], [T / 4.0, co + Vector3(0, H * 0.08, 0)], [T / 2.0, co], [T * 0.75, co + Vector3(0, H * 0.08, 0)], [T, co]]])
 		tr.append(["Corpo:rotation", [[0.0, Vector3(0.05, 0, 0.04)], [T / 2.0, Vector3(-0.05, 0, -0.04)], [T, Vector3(0.05, 0, 0.04)]]])
@@ -2702,7 +2717,17 @@ func _mosse_quadrupede(lib: AnimationLibrary, p: Dictionary) -> void:
 			var s := 1.0 if i in [0, 3] else -1.0
 			tr.append(["Corpo/Zampa_%d:rotation" % i, [[0.0, Vector3(0.55 * s, 0, 0)], [T / 2.0, Vector3(-0.55 * s, 0, 0)], [T, Vector3(0.55 * s, 0, 0)]]])
 	anim(lib, "cammina", T, true, tr)
-	if not zampe_riposo.is_empty():
+	if not zampe_riposo.is_empty() and not salta:      # quanta strada fa al secondo: il gioco ci regola la velocita' delle zampe
+		lib.get_animation("cammina").set_meta("velocita", H * 0.58 / (0.64 * T) if bool(p.get("al_passo", false)) else H * 0.62 / (0.58 * T))
+	if bool(p.get("bruca", false)):      # sta a testa bassa, ogni tanto la rialza e guarda attorno
+		lib.remove_animation("fermo")
+		anim(lib, "fermo", 7.0, true, [
+			["Corpo:position", [[0.0, co], [3.5, co + Vector3(0, 0.01, 0)], [7.0, co]]],
+			["Corpo:rotation", [[0.0, Vector3(0.05, 0, 0)], [3.6, Vector3(0.05, 0, 0)], [4.2, Vector3.ZERO], [6.3, Vector3.ZERO], [7.0, Vector3(0.05, 0, 0)]]],
+			["Corpo/Testa:rotation", [[0.0, Vector3(1.25, 0, 0)], [0.8, Vector3(1.12, 0.12, 0)], [1.6, Vector3(1.28, 0.05, 0)], [2.5, Vector3(1.14, -0.14, 0)], [3.6, Vector3(1.25, 0, 0)], [4.2, Vector3(-0.05, 0, 0)], [4.8, Vector3(-0.05, 0.5, 0)], [5.6, Vector3(-0.02, -0.4, 0)], [6.3, Vector3.ZERO], [7.0, Vector3(1.25, 0, 0)]]],
+			["Corpo/Coda:rotation", [[0.0, Vector3.ZERO], [1.2, Vector3.ZERO], [1.3, Vector3(0, 0.6, 0)], [1.45, Vector3(0, -0.6, 0)], [1.6, Vector3.ZERO], [7.0, Vector3.ZERO]]],
+		])
+	if not zampe_riposo.is_empty() and not salta:
 		# galoppo: balzo e beccheggio del corpo calcolati insieme alle zampe; testa e coda seguono
 		var G := 0.42
 		var tg: Array = _passo_snodato(G, true, co, H)
@@ -2710,6 +2735,7 @@ func _mosse_quadrupede(lib: AnimationLibrary, p: Dictionary) -> void:
 		var coda_g: Array = [[0.0, Vector3(-0.35, 0.08, 0)], [G * 0.5, Vector3(-0.6, -0.08, 0)], [G, Vector3(-0.35, 0.08, 0)]] if p.has("scolpito") else [[0.0, Vector3(0.45, 0.08, 0)], [G * 0.5, Vector3(0.25, -0.08, 0)], [G, Vector3(0.45, 0.08, 0)]];
 		tg.append(["Corpo/Coda:rotation", coda_g])
 		anim(lib, "corre", G, true, tg)
+		lib.get_animation("corre").set_meta("velocita", H * 1.25 / (0.32 * G))
 	if bool(p.get("scolpito", false)):
 		_mosse_husky(lib, co)
 	anim(lib, "attacco", 0.6, false, [
@@ -2717,6 +2743,8 @@ func _mosse_quadrupede(lib: AnimationLibrary, p: Dictionary) -> void:
 		["Corpo:rotation", [[0.0, Vector3.ZERO], [0.2, Vector3(-0.2, 0, 0)], [0.3, Vector3(0.15, 0, 0)], [0.6, Vector3.ZERO]]],
 		["Corpo/Testa:rotation", [[0.0, Vector3.ZERO], [0.2, Vector3(-0.35, 0, 0)], [0.3, Vector3(0.4, 0, 0.1)], [0.6, Vector3.ZERO]]],
 	])
+	if not zampe_riposo.is_empty():
+		_zampe_a_riposo(lib)      # da fermo le zampe tornano dritte: senza, restano nella posa dell'ultimo passo
 
 
 # ------------------------------------------------------------------ uccello (corvo in volo, uccellino a terra)

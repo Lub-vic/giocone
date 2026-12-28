@@ -91,8 +91,14 @@ void vertex() {
 		VERTEX.xz += pende * DIS_STORTO * alto;
 		VERTEX += (dh3(VERTEX * 3.0 + floor(TIME * DIS_FPS) * 3.1) - 0.5) * DIS_BOIL * (1.0 - materia);
 		if (mat_v.w > 10.5 && mat_v.w < 14.45 && materia > 0.5) {      // il vento passa fra le chiome, piano
-			float raf = 0.5 + 0.5 * sin(TIME * 0.8 - wpos.x * 0.35 + wpos.z * 0.2);
-			VERTEX.xz += vec2(sin(TIME * 1.7 + wpos.x * 1.1 + wpos.y) * 0.035 + raf * 0.05, sin(TIME * 1.4 + wpos.z * 1.3) * 0.03) * min(alto * 0.5, 1.3);
+			// la fase cambia lentamente nello spazio: una chioma si piega tutta insieme (con una fase per vertice si gonfiava, come un respiro)
+			vec2 verso = vec2(0.93, 0.37);
+			float lungo = dot(wpos.xz, verso);
+			float raf = smoothstep(0.30, 0.85, dvn(vec2(lungo * 0.07 - TIME * 0.42, dot(wpos.xz, vec2(-0.37, 0.93)) * 0.05)));      // la raffica attraversa il bosco
+			float fase = lungo * 0.10 + dvn(wpos.xz * 0.06) * 6.0;
+			float leva = alto * min(alto, 5.0) * 0.012;      // ferma alla base, sempre piu' libera in alto
+			VERTEX.xz += verso * leva * (raf * 0.85 + sin(TIME * 1.5 - fase) * (0.10 + 0.22 * raf));
+			VERTEX.xz += vec2(-verso.y, verso.x) * leva * sin(TIME * 1.1 - fase * 1.3) * 0.10;
 		}
 	}
 	vec2 d = VERTEX.xz - w3d_player.xz;
@@ -302,6 +308,21 @@ void fragment() {
 			vec3 sasso = vec3(0.135, 0.130, 0.140) * (0.66 + 0.55 * ban) * (0.88 + 0.24 * n2);
 			col = mix(sasso * 0.72, suolo * 0.50, smoothstep(0.66, 0.84, tondo.y + (n1 - 0.5) * 0.22));
 			nw = mt_norma(tondo + vec3(mt_vn(qt * 2.1) - 0.5, 0.0, mt_vn(qt * 2.1 + 31.0) - 0.5) * 0.55);
+		} else if (mat_id == 18) {      // acqua ferma (stagni, pozze): la stessa dei fiumi (w3d_ground.gdshader), con la riva che esce dal rumore
+			vec2 w = wpos.xz;
+			float e = length(mat_v.xz) + (mt_vn(w * 1.3 + 61.0) - 0.5) * 0.26 + (mt_vn(w * 4.5 + 13.0) - 0.5) * 0.15 + (mt_vn(w * 12.0) - 0.5) * 0.07;
+			if (e > 0.86) {
+				discard;
+			}
+			vec2 dev = vec2(mt_vn(w * 0.37 + 5.0), mt_vn(w * 0.37 + 41.0)) * 2.0;
+			float onda = mt_vn((w + dev) * vec2(1.3, 2.6) + TIME * vec2(0.07, 0.10)) * 0.6 + mt_vn((w - dev) * vec2(2.4, 4.0) - TIME * vec2(0.09, 0.06)) * 0.4;
+			float fondo = 1.0 - smoothstep(0.34, 0.74, e);
+			vec3 h2o = mix(vec3(0.044, 0.056, 0.044), vec3(0.014, 0.034, 0.036), fondo) + vec3(0.050, 0.084, 0.090) * smoothstep(0.56, 0.74, onda);
+			float len = smoothstep(0.55, 0.62, mt_vn(w * 0.9 + 21.0) * 0.6 + mt_vn(w * 2.9) * 0.4 - fondo * 0.08);
+			h2o = mix(h2o, vec3(0.040, 0.064, 0.030) * (0.7 + 0.6 * mt_vn(w * 9.0)), len * 0.70);      // lenticchia d'acqua
+			vec3 fango = vec3(0.046, 0.047, 0.038) * (0.75 + 0.5 * mt_vn(w * 5.0));
+			col = mix(h2o, fango, smoothstep(0.75, 0.79, e)) * 0.55;
+			nw = mt_norma(vec3((onda - 0.5) * 0.25, 1.0, (onda - 0.5) * 0.2));
 		} else if (mat_id == 14) {
 			vec3 lat = mt_norma(cross(wn, vec3(0.0, 1.0, 0.001)));
 			float fibra = mt_vn(vec2(dot(wpos, lat) * 9.0 + mt_vn(wpos.xz * 2.0 + wpos.y * 1.3) * 2.2, wpos.y * 1.5));

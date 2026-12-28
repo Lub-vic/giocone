@@ -165,6 +165,15 @@ static func collina(v: PackedVector3Array, libero: PackedVector2Array) -> W3DBui
 	o.tagged = true
 	var r := RandomNumberGenerator.new()
 	r.seed = 4711
+	# il piede della collina scende sotto il prato dove la sua quota e' bassa, piu' presto o piu' tardi secondo il rumore: se si
+	# tagliasse e basta il confine seguirebbe le file di triangoli, una riga dritta
+	var onda := FastNoiseLite.new()
+	onda.seed = 31
+	onda.frequency = 0.14
+	for i in v.size():
+		var p := v[i]
+		var da := -4.35 + onda.get_noise_2d(p.x, p.z) * 1.5
+		v[i].y = lerpf(minf(p.y, -5.5), p.y, smoothstep(da, da + 0.9, p.y))
 	const PIANO := -4.62      # sotto questa quota c'e' il suolo del mondo, con la sua erba: li' il pezzo della scena si toglie
 	var nn := {}
 	for i in range(0, v.size(), 3):

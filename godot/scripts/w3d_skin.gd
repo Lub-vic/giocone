@@ -5988,6 +5988,14 @@ func _cut_now(k: Vector2i, list: Array) -> void:
 	W3DVivo.riapplica(self, k)
 
 
+var blocchi_nuovi := false      # con quale grafica sono costruiti i blocchi del mondo
+
+
+func _lontano(k: Vector2i) -> float:
+	var n: Node3D = chunks[k].get("node")
+	return Vector2(n.position.x, n.position.z).distance_to(pos) if n != null else INF
+
+
 func _rebuild_world_chunk(k: Vector2i) -> void:
 	if not chunks.has(k):
 		return
@@ -7343,6 +7351,13 @@ func _process_inner(dt: float) -> void:
 	mat_prop.set_shader_parameter("sat_k", 1.1)
 	mat_prop.set_shader_parameter("floor_min", (0.04 if world_on or str(gm.area) == CosaBoss.AREA else 0.34) if (not fwd or world_on) else 0.0)
 	RovineVere.nuova = fwd and int(gm.settings.get("materia", 0)) == 1
+	if world_on and RovineVere.nuova != blocchi_nuovi:      # cambiata la grafica: i blocchi gia' in piedi si rifanno, dal piu' vicino
+		blocchi_nuovi = RovineVere.nuova
+		var da_rifare := chunks.keys()
+		da_rifare.sort_custom(func(a: Vector2i, b: Vector2i) -> bool: return _lontano(a) < _lontano(b))
+		pending_rebuild.clear()
+		for k: Vector2i in da_rifare:
+			pending_rebuild[k] = true
 	Materia.giro(self, dt)      # la grafica nuova (Impostazioni > GRAFICA): dopo meteo e luci, li regola
 	if want_shot:
 		_shot(dt)
@@ -8083,8 +8098,15 @@ func _drive_disegno(n: Node, d: Dictionary, is_player: bool) -> void:
 			want = "corre"
 	elif want == "fermo" and n is CaneAlleato and (n as CaneAlleato).fissa > 0.0 and ap.has_animation("ringhio"):
 		want = "ringhio"      # si pianta basso e fissa il buio
+	elif n is Critter and want == "cammina" and ap.has_animation("corre") and str((n as Critter).state) == "flee":
+		want = "corre"
 	if ap.current_animation != want:
-		ap.play(want)
+		ap.play(want, 0.2 if n is Critter else -1.0)
+		if n is Critter and want == "fermo":      # non tutti con la testa giu' nello stesso momento
+			ap.seek(randf() * ap.current_animation_length)
+	if n is Critter:      # le zampe vanno quanto l'animale si sposta davvero: gli zoccoli non pattinano
+		var va := float(ap.get_animation(want).get_meta("velocita", 0.0)) * (ap.get_parent() as Node3D).global_basis.z.length()
+		ap.speed_scale = clampf((n as Critter).vel.length() / 16.0 / va, 0.4, 2.2) if va > 0.01 else 1.0
 
 
 ## anime e monete a terra: prismi luminosi che ruotano e ondeggiano (colore dal tipo, emissivi: non dipendono dalle luci)

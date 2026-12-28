@@ -135,6 +135,37 @@ static func prepara(forza := false) -> void:
 				root.free()
 				d["path"] = path
 				_nuovi[path] = d
+	var da_vestire: Array = []
+	for tipo: String in TettiFuori.TIPI + DettagliGotici.TIPI + VesteNuova.TIPI.filter(func(q): return not q in TettiFuori.TIPI and not q in DettagliGotici.TIPI):
+		for path: String in varianti(tipo):      # edifici e oggetti di legno restano quelli della loro scena: cambiano copertura e veste
+			var nuovo := path.replace("scenes/oggetti/", "scenes/oggetti_nuovi/")
+			var di: Dictionary = _per_path.get(path, {})
+			if di.is_empty():
+				continue
+			var tetto := {}
+			if (tipo in TettiFuori.TIPI or tipo in DettagliGotici.TIPI) and ResourceLoader.exists(nuovo):
+				var root := (ResourceLoader.load(nuovo) as PackedScene).instantiate()
+				tetto = appiattisci(root)
+				root.free()
+			da_vestire.append([tipo, di, tetto])
+	# solo conti su liste di vertici: si fanno su piu' thread, o l'avvio si allunga
+	var fatti: Array = []
+	fatti.resize(da_vestire.size())
+	var gruppo := WorkerThreadPool.add_group_task(func(i: int) -> void: fatti[i] = VesteNuova.rifai(da_vestire[i][0], da_vestire[i][1], da_vestire[i][2]), da_vestire.size(), -1, true)
+	WorkerThreadPool.wait_for_group_task_completion(gruppo)
+	for d: Dictionary in fatti:
+		_nuovi[d["path"]] = d
+	for path: String in varianti("cattedrale") + [W3DLandmarks.CAMPANILE_NUOVO]:      # la cattedrale rifatta e il piede del campanile (CattedraleNuova)
+		var nuovo := path.replace("scenes/oggetti/", "scenes/oggetti_nuovi/")
+		if ResourceLoader.exists(nuovo):
+			var root := (ResourceLoader.load(nuovo) as PackedScene).instantiate()
+			var g := appiattisci(root)
+			var d := dati_file(path).duplicate() if path != nuovo else g      # collisioni e luci restano quelle di sempre
+			for k: String in ["v", "c", "mt"]:
+				d[k] = g[k]
+			d["path"] = path
+			root.free()
+			_nuovi[path] = d
 	_pronto = true
 	var tot := 0
 	for k in _cache:
@@ -343,7 +374,7 @@ static func _sposta(e: Variant, t: Transform3D) -> Variant:
 static func appiattisci(root: Node) -> Dictionary:
 	var d := {"v": PackedVector3Array(), "c": PackedColorArray(), "mt": PackedFloat32Array(),
 		"cols": root.get_meta("cols", []), "lamps": root.get_meta("lamps", []), "fumi": root.get_meta("fumi", []),
-		"casa": root.get_meta("casa", {}), "segni": {}}
+		"casa": root.get_meta("casa", {}), "segni": {}, "pezzi": []}
 	_raccogli(root, Transform3D.IDENTITY, d, true)
 	return d
 
@@ -351,7 +382,7 @@ static func appiattisci(root: Node) -> Dictionary:
 ## IL FOGLIAME (grafica nuova): i pezzi delle chiome prendono il materiale 11 (foglie), 12 (foglie gia' modellate, i cespugli)
 ## o 13 (aghi), e al posto della venatura la direzione tonda della chioma: le foglie le disegna w3d.gdshader. Con la grafica
 ## di sempre questi numeri valgono 0, come prima.
-const FRONDE := ["Quercia", "Salice", "Mangrovia", "Pino", "AbeteInnevato", "Cipresso", "Cespuglio", "AlberoBruciato", "AlberoSecco", "AlberoGigante", "Masso", "FunghiGiganti", "CerchioDiFunghi", "BlocchiDiGhiaccio"]
+const FRONDE := ["Quercia", "Salice", "Mangrovia", "Pino", "AbeteInnevato", "Cipresso", "Cespuglio", "AlberoBruciato", "AlberoSecco", "AlberoGigante", "Masso", "FunghiGiganti", "CerchioDiFunghi", "BlocchiDiGhiaccio", "Canneto", "PozzaDiFango", "Stagno", "TroncoCaduto"]
 static var traccia: Array = []      # solo per la prova --vicino: [percorso, posto] degli oggetti messi
 static var tracciare := false
 
@@ -379,10 +410,16 @@ static func _fronda(nome: String, d: Dictionary, v0: int) -> void:
 		return
 	var m := 0.0
 	for q: Array in [["Chioma", 11.0], ["Fiamma", 11.0], ["Cuore", 11.0], ["RamiCadenti", 12.0], ["Foglie", 12.0], ["Palco", 13.0],
-			["Tronco", 14.0], ["Costole", 14.0], ["Radici", 14.0], ["Ramo", 14.0], ["Fusti", 14.0], ["Masso", 15.0], ["Sasso", 15.0], ["Cappello", 12.0]]:
+			["Tronco", 14.0], ["Costole", 14.0], ["Radici", 14.0], ["Ramo", 14.0], ["Fusti", 14.0], ["Masso", 15.0], ["Sasso", 15.0], ["Cappello", 12.0], ["Specchio", 18.0]]:
 		if nome.begins_with(q[0]):
 			m = q[1]
 	if m == 0.0 or (m == 14.0 and nome.begins_with("RamiC")):
+		return
+	if m == 18.0:      # l'acqua ferma porta gia' il suo dato (quanto si e' lontani dal centro)
+		var ma: PackedFloat32Array = d["mt"]
+		for i in range(v0, (d["v"] as PackedVector3Array).size()):
+			ma[i * 4 + 3] = W3DBuilder.DISEGNO + m
+		d["mt"] = ma
 		return
 	var vv: PackedVector3Array = d["v"]
 	var mm: PackedFloat32Array = d["mt"]
@@ -410,9 +447,25 @@ static func _fronda(nome: String, d: Dictionary, v0: int) -> void:
 	d["mt"] = mm
 
 
+## la pozza sotto le palafitte e' un poligono (FabbricaOggetti._pozza): con la grafica nuova diventa acqua ferma (18), con la
+## riva che esce dal rumore. Gli anelli si riconoscono dalla quota: orlo 0.004, riva 0.026, acqua 0.03, centro 0.032, riflessi 0.042
+static func _acqua_sotto(d: Dictionary, v0: int) -> void:
+	var vv: PackedVector3Array = d["v"]
+	var mm: PackedFloat32Array = d["mt"]
+	for i in range(v0, vv.size()):
+		var y := vv[i].y
+		var e := 1.05 if y < 0.015 else 0.86 if y < 0.028 else 0.76 if y < 0.0312 else 0.0 if y < 0.037 else 3.0
+		mm[i * 4] = e
+		mm[i * 4 + 1] = 0.0
+		mm[i * 4 + 2] = 0.0
+		mm[i * 4 + 3] = W3DBuilder.DISEGNO + 18.0
+	d["mt"] = mm
+
+
 static func _raccogli(n: Node, xf: Transform3D, d: Dictionary, is_root: bool) -> void:
 	var x := xf
 	if is_root:
+		d["palafitta"] = str(n.name).begins_with("Palafitta")
 		for q: String in FRONDE:
 			if str(n.name).begins_with(q):
 				d["pianta"] = true
@@ -432,6 +485,9 @@ static func _raccogli(n: Node, xf: Transform3D, d: Dictionary, is_root: bool) ->
 		var v0 := (d["v"] as PackedVector3Array).size()
 		_pezzo(n as MeshInstance3D, x, d)
 		_fronda(str(n.name), d, v0)
+		if d.get("palafitta", false) and (str(n.name).begins_with("Riva") or str(n.name).begins_with("Acqua")):
+			_acqua_sotto(d, v0)
+		(d["pezzi"] as Array).append([str(n.name), v0, (d["v"] as PackedVector3Array).size()])
 	for ch in n.get_children():
 		_raccogli(ch, x, d, false)
 

@@ -312,6 +312,7 @@ const TORRE_SCALA := 0.5
 const TORRE_TAGLIO := 70.0      # unita' della scena: i pezzi piu' in alto non si vedono e non si caricano
 
 static var _torre_dati: Dictionary = {}
+const CAMPANILE_NUOVO := "res://scenes/oggetti_nuovi/campanile_alto/campanile_alto_1.tscn"      # portale e sculture della grafica nuova
 
 
 ## la scena, se OggettiScene.prepara l'ha gia' fatta leggere in sottofondo si prende quella
@@ -386,6 +387,26 @@ static func _torre_conti(pezzi: Array) -> void:
 			c[i] = Color(c[i], 1.0)
 	_torre_dati["v"] = v
 	_torre_dati["c"] = c
+	# la grafica nuova: stessi blocchi, pietra coi suoi segni e legno con la vena; l'arancio delle passerelle diventa legno vecchio
+	var cn := c.duplicate()
+	var mt := PackedFloat32Array()
+	mt.resize(v.size() * 4)
+	for i in range(0, v.size(), 3):
+		var q := c[i]
+		var l := q.r * 0.3 + q.g * 0.59 + q.b * 0.11
+		if q.r > q.b * 1.5 and q.r > q.g * 1.15:
+			var g := VesteNuova._verso(v[i], v[i + 1], v[i + 2])
+			for k in range(i, i + 3):
+				cn[k] = Color(l * 1.05, l * 0.82, l * 0.62, q.a)
+				mt[k * 4] = g.x
+				mt[k * 4 + 1] = g.y
+				mt[k * 4 + 2] = g.z
+				mt[k * 4 + 3] = 10.0
+		elif q.g < q.r * 1.12:
+			for k in range(i, i + 3):
+				mt[k * 4 + 3] = 15.0
+	_torre_dati["cn"] = cn
+	_torre_dati["mt"] = mt
 
 
 static func _torre(o: W3DBuilder, origin: Vector2, cols: Array, lamps: Array) -> void:
@@ -393,7 +414,7 @@ static func _torre(o: W3DBuilder, origin: Vector2, cols: Array, lamps: Array) ->
 	var cz := origin.y + 4.5
 	var d := _torre_pezzi()
 	var pv: PackedVector3Array = d["v"]
-	var pc: PackedColorArray = d["c"]
+	var pc: PackedColorArray = d["cn"] if RovineVere.nuova else d["c"]
 	var n0 := o.v.size()
 	o.mats()
 	o.tagged = true
@@ -402,15 +423,20 @@ static func _torre(o: W3DBuilder, origin: Vector2, cols: Array, lamps: Array) ->
 	var zeri := PackedFloat32Array()      # nessun materiale dipinto: i blocchi sono gia' modellati, come nella scalata
 	zeri.resize(pv.size() * 4)
 	o.mt.resize(n0 * 4)
-	o.mt.append_array(zeri)
+	o.mt.append_array(d["mt"] if RovineVere.nuova else zeri)
+	var piede: Dictionary = OggettiScene._nuovi.get(CAMPANILE_NUOVO, {}) if RovineVere.nuova else {}
+	if not piede.is_empty():
+		OggettiScene._aggiungi(o, piede, Transform3D(Basis.IDENTITY, Vector3(cx, 0.0, cz)), [], [])
 	# la porta a sud: il vano nero fra due stipiti e un architrave
 	o.mat = W3DBuilder.M_STONE
 	var z := cz + 4.45
-	for sx in [-1.0, 1.0]:
+	for sx: float in ([-1.0, 1.0] if piede.is_empty() else []):
 		o.box(Transform3D(Basis.IDENTITY, Vector3(cx + sx * 1.1, 1.6, z)), Vector3(0.45, 3.2, 0.5), STONE * 0.75, 0.06, 8)
-	o.box(Transform3D(Basis.IDENTITY, Vector3(cx, 3.35, z)), Vector3(2.65, 0.4, 0.55), STONE * 0.75, 0.06, 8)
+	if piede.is_empty():
+		o.box(Transform3D(Basis.IDENTITY, Vector3(cx, 3.35, z)), Vector3(2.65, 0.4, 0.55), STONE * 0.75, 0.06, 8)
 	o.mat = W3DBuilder.M_NONE
-	o.box(Transform3D(Basis.IDENTITY, Vector3(cx, 1.57, z - 0.05)), Vector3(1.8, 3.15, 0.3), Color(0.02, 0.015, 0.025), 0.0, 8)
+	if piede.is_empty():
+		o.box(Transform3D(Basis.IDENTITY, Vector3(cx, 1.57, z - 0.05)), Vector3(1.8, 3.15, 0.3), Color(0.02, 0.015, 0.025), 0.0, 8)
 	lamps.append(Vector4(cx - 2.2, 2.8, cz + 5.0, 0.8))
 	lamps.append(Vector4(cx + 2.2, 2.8, cz + 5.0, 0.8))
 	cols.append(["b", Vector2(cx, cz), Vector2(4.4, 4.4), 0.0])

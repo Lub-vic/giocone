@@ -510,12 +510,12 @@ void fragment() {
 			water *= 0.90 + 0.20 * still;
 			if (bio == 3) {      // lenticchia d'acqua a chiazze, piu' fitta verso la riva
 				float len = smoothstep(0.56, 0.64, mt_vn(w * 0.55 + 21.0) * 0.6 + mt_vn(w * 2.3 + onda * 0.2) * 0.4 - fondo * 0.10);
-				water = mix(water, vec3(0.062, 0.088, 0.036) * (0.7 + 0.6 * mt_vn(w * 9.0)), len * 0.85);
+				water = mix(water, vec3(0.038, 0.062, 0.030) * (0.7 + 0.6 * mt_vn(w * 9.0)), len * 0.70);
 			}
 			acqua_g = vec2(o1 - 0.5, o2 - 0.5) * smoothstep(-0.02, 0.12, wd);
 		}
 		float foam = (1.0 - smoothstep(0.07 - wa, 0.07 + wa, wd)) * step(0.35, vnoise(w * 3.7 + 23.0));
-		water = mix(water, materia > 0.5 ? vec3(0.17, 0.20, 0.20) : vec3(0.3, 0.42, 0.48), foam * (materia > 0.5 ? 0.80 * step(0.55, vnoise(w * 5.1 + TIME * 0.12)) : mix(0.55, 0.85, flow)));
+		water = mix(water, materia > 0.5 ? vec3(0.085, 0.108, 0.108) : vec3(0.3, 0.42, 0.48), foam * (materia > 0.5 ? 0.80 * step(0.55, vnoise(w * 5.1 + TIME * 0.12)) : mix(0.55, 0.85, flow)));
 		col = mix(col, water, smoothstep(-wa, wa, wd));
 	}
 
@@ -593,6 +593,6 @@ void light() {
 	}
 	DIFFUSE_LIGHT += vicina;
 	if (materia > 0.5) {
-		SPECULAR_LIGHT += max(materia_bagnato, acqua_v * 0.9) * mt_riflesso(NORMAL, LIGHT, VIEW, ROUGHNESS) * ATTENUATION * LIGHT_COLOR;
+		SPECULAR_LIGHT += max(materia_bagnato, acqua_v * 0.22) * mt_riflesso(NORMAL, LIGHT, VIEW, ROUGHNESS) * ATTENUATION * LIGHT_COLOR;
 	}
 }

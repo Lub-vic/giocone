@@ -141,9 +141,17 @@ static func build(kind: String, w: float, h: float, avg: Color, seed_v: int) -> 
 			b.cyl(Transform3D(Basis(Vector3.UP, a4) * Basis(Vector3(0, 0, 1), PI * 0.5), Vector3(cos(a4) * 0.15, 0.1, sin(a4) * 0.15)), 0.07, 0.07, 0.6, 5, Color(0.2, 0.12, 0.07), 0.1)
 		b.shard(Vector3(0, 0.15, 0), Vector3(0, 1.0, 0), 0.3, 0.04, Color(1.0, 0.5, 0.15, 0.05), 0.4, 0.0, 0.1)
 	elif kind == "portal":
-		for sx in [-1, 1]:
+		for sx in ([-1.0, 1.0] if RovineVere.nuova else []):      # grafica nuova: due fusti sottili e l'arco acuto
+			b.box(Transform3D(Basis.IDENTITY, Vector3(sx * 0.66, 0.12, 0)), Vector3(0.36, 0.24, 0.40), Color(0.13, 0.13, 0.14), 0.08, 0)
+			b.cyl(Transform3D(Basis.IDENTITY, Vector3(sx * 0.66, 0.2, 0)), 0.12, 0.10, 1.5, 6, Color(0.17, 0.17, 0.18), 0.08)
+			b.box(Transform3D(Basis.IDENTITY, Vector3(sx * 0.66, 1.72, 0)), Vector3(0.32, 0.16, 0.34), Color(0.19, 0.19, 0.20), 0.08, 0)
+			b.box(Transform3D(Basis(Vector3(0, 0, 1), sx * 0.36), Vector3(sx * 0.54, 2.08, 0)), Vector3(0.20, 0.66, 0.26), Color(0.18, 0.18, 0.19), 0.08, 0)
+			b.box(Transform3D(Basis(Vector3(0, 0, 1), sx * 0.82), Vector3(sx * 0.21, 2.55, 0)), Vector3(0.19, 0.64, 0.25), Color(0.18, 0.18, 0.19), 0.08, 0)
+			b.shard(Vector3(sx * 0.66, 1.78, 0), Vector3(sx * 0.70, 2.6, 0), 0.10, 0.02, Color(0.075, 0.072, 0.080), 0.3, 0.0, 0.05)
+		for sx in ([-1, 1] if not RovineVere.nuova else []):
 			b.box(Transform3D(Basis.IDENTITY, Vector3(sx * 0.62, 0.9, 0)), Vector3(0.36, 1.8, 0.4), Color(0.22, 0.21, 0.25), 0.14, 0)
-		b.box(Transform3D(Basis.IDENTITY, Vector3(0, 1.95, 0)), Vector3(1.6, 0.4, 0.42), Color(0.26, 0.25, 0.3), 0.14, 0)
+		if not RovineVere.nuova:
+			b.box(Transform3D(Basis.IDENTITY, Vector3(0, 1.95, 0)), Vector3(1.6, 0.4, 0.42), Color(0.26, 0.25, 0.3), 0.14, 0)
 		b.cyl(Transform3D(Basis.IDENTITY, Vector3(0, 0.02, 0)), 0.6, 0.6, 0.04, 14, Color(0.55, 0.35, 0.95, 0.1), 0.0)
 		b.shard(Vector3(0, 0.1, 0), Vector3(0, 1.8, 0), 0.5, 0.2, Color(0.6, 0.4, 1.0, 0.04), 0.4, 0.0, 0.1)
 	elif kind == "brazier":
