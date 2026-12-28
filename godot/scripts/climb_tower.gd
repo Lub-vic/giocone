@@ -234,7 +234,11 @@ func _rig(kind: String) -> SideRigs.Rig:
 
 
 func _part(parent: Node3D, pos: Vector3, size: Vector3, col: Color, material: Material = null) -> MeshInstance3D:
-	var m := ClimbSet.Mesher.new()
+	var legno: bool = set_builder.nuova and material == set_builder.wood_mat
+	var m := ClimbSet.Mesher.new(legno)
+	if legno and col.r > col.b * 1.4:      # l'arancio delle assi diventa legno vecchio
+		var l := minf(col.get_luminance(), 0.10 + col.get_luminance() * 0.42)
+		col = Color(l * 0.98, l * 0.76, l * 0.60, col.a)
 	m.box(Vector3.ZERO, Basis.IDENTITY, size, col)
 	var mi := MeshInstance3D.new()
 	mi.mesh = m.mesh()
@@ -377,6 +381,9 @@ func _torch(u: float, y: float) -> void:
 	root.add_child(node)
 	node.position = (s[0] as Vector3) * V
 	node.basis = Basis(Vector3.UP, s[1])
+	if set_builder.nuova:
+		_torch_new(node, u, y)
+		return
 	_part(node, Vector3(0, -3.0, 1.6), Vector3(2.4, 1.4, 3.2), Color.html("#23222a"))        # la staffa
 	var stick := _part(node, Vector3(0, -1.2, 4.2), Vector3(1.2, 7.4, 1.2), Color.html("#3b2a1d"))
 	stick.rotation.x = 0.32
@@ -387,6 +394,25 @@ func _torch(u: float, y: float) -> void:
 	_part(flame, Vector3(0, 0.4, 0), Vector3(2.4, 2.4, 2.4), Color(1.0, 0.45, 0.1, 0.1))
 	_part(flame, Vector3(0.2, 2.2, 0), Vector3(1.5, 2.0, 1.5), Color(1.0, 0.7, 0.2, 0.08))
 	_part(flame, Vector3(-0.2, 3.8, 0), Vector3(0.7, 1.4, 0.7), Color(1.0, 0.9, 0.5, 0.05))
+	_torch_light(node, flame, u, y)
+
+
+## grafica nuova: anelli di ferro, bastone, gabbietta attorno alla fiamma (scenes/torre/torcia_gotica.tscn)
+func _torch_new(node: Node3D, u: float, y: float) -> void:
+	var t: Node3D = (load("res://scenes/torre/torcia_gotica.tscn") as PackedScene).instantiate()
+	node.add_child(t)
+	SceneBake.live_materials(t, {"wood": set_builder.wood_mat})
+	var flame := Node3D.new()
+	node.add_child(flame)
+	flame.position = Vector3(0, 0.46, 0.64)
+	var fuoco: Node3D = t.get_node("Fuoco")
+	t.remove_child(fuoco)
+	flame.add_child(fuoco)
+	(fuoco as MeshInstance3D).cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	_torch_light(node, flame, u, y)
+
+
+func _torch_light(node: Node3D, flame: Node3D, u: float, y: float) -> void:
 	var halo := ClimbSet.soft_quad(flame, Vector2(1.7, 2.0), Color(1.0, 0.55, 0.18, 0.3), true)
 	(halo[0] as Node3D).position = Vector3(0, 1.8, 1.0) * V
 	var light := OmniLight3D.new()
@@ -831,7 +857,7 @@ func _events() -> void:
 				p.hp -= p.max_hp * value / 100.0
 				shake = 1.0
 				main.snd("hurt")
-				_spark(u, y, Color(0.9, 0.2, 0.2), 8)
+				_spark(u, y, Color(0.45, 0.06, 0.06), 3)
 				if p.hp <= 0.0:
 					die()
 				elif str(ev[0]) == "vuoto":      # si torna all'inizio della rampa, i nemici restano come sono

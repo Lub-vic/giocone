@@ -2008,7 +2008,7 @@ func burst3d(p2: Vector2, col: Color, n: int, speed: float, life: float) -> void
 		bm.size = Vector3(0.1, 0.1, 0.1)
 		var m := StandardMaterial3D.new()
 		m.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
-		m.albedo_color = col.lightened(0.25)
+		m.albedo_color = col.lightened(0.25 if col.get_luminance() > 0.17 else 0.0)      # il sangue resta scuro
 		bm.material = m
 		burst_meshes[col] = bm
 	pr.mesh = burst_meshes[col]

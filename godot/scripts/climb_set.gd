@@ -24,9 +24,13 @@ const BRIGHT := 1.12                 # la torre si legge un poco meglio dei muri
 class Mesher:
 	var st := SurfaceTool.new()
 	var used := false
+	var vena := false      # grafica nuova: legno, con la fibra lungo il lato maggiore di ogni pezzo
 
-	func _init() -> void:
+	func _init(legno := false) -> void:
+		vena = legno
 		st.begin(Mesh.PRIMITIVE_TRIANGLES)
+		if vena:
+			st.set_custom_format(0, SurfaceTool.CUSTOM_RGBA_FLOAT)
 
 	func tri(a: Vector3, b: Vector3, c: Vector3, col: Color) -> void:
 		used = true
@@ -41,6 +45,9 @@ class Mesher:
 	## un parallelepipedo orientato: centro, orientamento, misure (in unita' delle figure)
 	func box(at: Vector3, basis: Basis, size: Vector3, col: Color) -> void:
 		var h := size * 0.5
+		if vena:
+			var g := basis * (Vector3.RIGHT if size.x >= size.y and size.x >= size.z else (Vector3.UP if size.y >= size.z else Vector3.BACK))
+			st.set_custom(0, Color(g.x, g.y, g.z, 10.0))
 		var p: Array = []
 		for k in 8:
 			p.append((at + basis * Vector3(h.x if k & 1 else -h.x, h.y if k & 2 else -h.y, h.z if k & 4 else -h.z)) * ClimbSet.V)
@@ -143,7 +150,7 @@ static func world_material(skin, joints: bool) -> ShaderMaterial:
 
 ## il gioco cambia luce e tinte del mondo a seconda dell'ora: la torre le segue
 func follow_world() -> void:
-	for m: ShaderMaterial in [wall_mat, wood_mat]:
+	for m: ShaderMaterial in ([wall_mat, wood_mat, land_mat] if land_mat != null else [wall_mat, wood_mat]):
 		for key: String in ["boost", "sat_k", "floor_min", "gamma_in"]:
 			var value: Variant = sk.mat.get_shader_parameter(key)
 			if value != null:
@@ -169,6 +176,12 @@ func set_lamps(base: Vector3, y: float) -> void:
 ## accese sono i Marker3D del gruppo "FinestreAccese": la loro luce calda arriva sul muro vicino.
 ## Le passerelle e le scale della scena sono solo da vedere: dove si cammina lo decidono le regole (ClimbRules).
 const SCENE := "res://scenes/torre/scenario.tscn"
+## la grafica nuova (torre_gotica.gd): prende il posto di muri, passerelle e scale fino alla cornice; il resto e' lo stesso
+const GOTICO := "res://scenes/torre/gotico.scn"
+const CORNICE := 441.0
+
+var nuova := false
+var land_mat: ShaderMaterial      # grafica nuova: bosco e cimitero, col suolo alla sua quota
 
 
 func build(parent: Node3D, climb_rules: ClimbRules, skin = null) -> void:
@@ -183,8 +196,117 @@ func build(parent: Node3D, climb_rules: ClimbRules, skin = null) -> void:
 	var fixed: Node3D = (load(SCENE) as PackedScene).instantiate()
 	parent.add_child(fixed)
 	SceneBake.live_materials(fixed, {"wall": wall_mat, "wood": wood_mat})
+	nuova = Materia.torre(sk) and ResourceLoader.exists(GOTICO)
+	if nuova:
+		_gotico(parent, fixed)
 	windows.clear()
 	if fixed.has_node("FinestreAccese"):
 		for mk: Node in fixed.get_node("FinestreAccese").get_children():
 			if mk is Node3D:
 				windows.append((mk as Node3D).position)
+
+
+func _gotico(parent: Node3D, fixed: Node3D) -> void:
+	for gruppo: String in ["Passerelle", "Scale", "Muri"]:
+		if not fixed.has_node(gruppo):
+			continue
+		for m: Node in fixed.get_node(gruppo).get_children():
+			if m is MeshInstance3D:
+				var cima := ((m as MeshInstance3D).transform * (m as MeshInstance3D).get_aabb()).end.y
+				(m as MeshInstance3D).visible = gruppo == "Muri" and cima > CORNICE * V
+	var g: Node3D = (load(GOTICO) as PackedScene).instantiate()
+	parent.add_child(g)
+	SceneBake.live_materials(g, {"wall": wall_mat, "wood": wood_mat})
+	for m: ShaderMaterial in [wall_mat, wood_mat]:
+		m.set_shader_parameter("mat_base", 15.0)
+		m.set_shader_parameter("malato", 0.0)
+		m.set_shader_parameter("trama_k", Materia.TRAMA_MONDO)
+	_dintorni(parent, fixed)
+
+
+## il bosco e il cimitero: posti e tipi li dice la scena (istanze degli oggetti del mondo), la forma e' quella nuova del mondo
+## aperto. Gli oggetti uguali si disegnano insieme, a spicchi: cosi' si salta tutto cio' che sta alle spalle della camera.
+const DINTORNI := "res://scenes/torre/dintorni_gotico.tscn"
+const SPICCHI := 6
+
+
+func _dintorni(parent: Node3D, fixed: Node3D) -> void:
+	if not ResourceLoader.exists(DINTORNI):
+		return
+	OggettiScene.prepara()
+	var st := (load(DINTORNI) as PackedScene).get_state()
+	var piede := 0.0
+	var gruppi := {}      # [percorso, spicchio] -> posti
+	var suolo: Mesh = null
+	for i in st.get_node_count():
+		var p := {}
+		for k in st.get_node_property_count(i):
+			p[str(st.get_node_property_name(i, k))] = st.get_node_property_value(i, k)
+		var t: Transform3D = p.get("transform", Transform3D.IDENTITY)
+		var sc := st.get_node_instance(i)
+		if i == 0:
+			piede = t.origin.y
+		elif str(st.get_node_name(i)) == "Suolo":
+			suolo = p.get("mesh")
+		elif sc != null:
+			var key := "%s|%d" % [sc.resource_path, int(fposmod(atan2(t.origin.z, t.origin.x), TAU) / TAU * SPICCHI)]
+			if not gruppi.has(key):
+				gruppi[key] = []
+			gruppi[key].append(t)
+	land_mat = ClimbSet.world_material(sk, false)
+	land_mat.set_shader_parameter("mat_base", 15.0)
+	land_mat.set_shader_parameter("malato", 0.0)
+	land_mat.set_shader_parameter("trama_k", Materia.TRAMA_MONDO)
+	land_mat.set_shader_parameter("base_y", parent.global_position.y + piede)
+	var qui := Node3D.new()
+	qui.name = "Dintorni"
+	parent.add_child(qui)
+	qui.position.y = piede
+	if suolo != null:
+		var mi := MeshInstance3D.new()
+		mi.mesh = suolo
+		mi.material_override = land_mat
+		mi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+		qui.add_child(mi)
+	var forme := {}
+	for key: String in gruppi:
+		var path := key.get_slice("|", 0)
+		if not forme.has(path):
+			forme[path] = _forma(path)
+		if forme[path] == null:
+			continue
+		var mm := MultiMesh.new()
+		mm.transform_format = MultiMesh.TRANSFORM_3D
+		mm.mesh = forme[path]
+		var posti: Array = gruppi[key]
+		mm.instance_count = posti.size()
+		var vicino := false
+		for i in posti.size():
+			mm.set_instance_transform(i, posti[i])
+			vicino = vicino or Vector2(posti[i].origin.x, posti[i].origin.z).length() < 53.0
+		var mi := MultiMeshInstance3D.new()
+		mi.multimesh = mm
+		mi.material_override = land_mat
+		mi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_ON if vicino else GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+		qui.add_child(mi)
+	if fixed.has_node("Dintorni"):
+		(fixed.get_node("Dintorni") as Node3D).visible = false
+
+
+static func _forma(path: String) -> ArrayMesh:
+	var d: Dictionary = OggettiScene._nuovi.get(path, OggettiScene.dati_file(path))
+	if d.is_empty() or (d["v"] as PackedVector3Array).is_empty():
+		return null
+	var a := []
+	a.resize(Mesh.ARRAY_MAX)
+	a[Mesh.ARRAY_VERTEX] = d["v"]
+	var c: PackedColorArray = d["c"]
+	if path.contains("cipresso"):      # sotto la luna il loro verde si accendeva
+		c = c.duplicate()
+		for i in c.size():
+			c[i] = Color(c[i].r * 0.62, c[i].g * 0.50, c[i].b * 0.55, c[i].a)
+	a[Mesh.ARRAY_COLOR] = c
+	a[Mesh.ARRAY_CUSTOM0] = d["mt"]
+	var me := ArrayMesh.new()
+	me.add_surface_from_arrays(Mesh.PRIMITIVE_TRIANGLES, a, [], {}, Mesh.ARRAY_CUSTOM_RGBA_FLOAT << Mesh.ARRAY_FORMAT_CUSTOM0_SHIFT)
+	return me

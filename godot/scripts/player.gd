@@ -1213,7 +1213,7 @@ func hurt(d: float, dir: Vector2, slow := 0.0) -> void:
 	main.snd("hurt")
 	main.shake(5.0)
 	main.hitstop(0.06)
-	main.burst(position, Color(0.8, 0.1, 0.15), 10, 50.0, 0.5)
+	main.burst(position, Color(0.45, 0.05, 0.07), 5, 34.0, 0.32)
 	main.popup(position + Vector2(0, -16), "-%d" % int(round(d)), Color(1, 0.35, 0.35))
 	if hp <= 0.0:
 		main.game_over(false)

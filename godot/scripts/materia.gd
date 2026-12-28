@@ -22,6 +22,8 @@ static var crono: Array = []
 ## LE FIGURE RESTANO QUELLE DI SEMPRE (scelta del 28 dic): tinte piatte e sagoma netta le staccano dallo sfondo; con grana,
 ## pieghe e ombre morbide si confondevano col terreno.
 static func voluta(sk: W3DSkin) -> bool:
+	if sk.gm.ufo is ClimbTower and torre(sk):
+		return true
 	if not sk.fwd or sk.vr_tavolo or int(sk.gm.settings.get("materia", 0)) == 0:
 		return false
 	return (sk.world_on or CasaNuova.accesa) and sk.active and not sk.in_cine and not sk.fpv and sk.gm.ufo == null and sk.gm.side_road == null \
@@ -31,6 +33,11 @@ static func voluta(sk: W3DSkin) -> bool:
 ## le case dentro: si costruiscono coi pezzi veri (casa_nuova.gd)
 static func interno(sk: W3DSkin) -> bool:
 	return sk.fwd and not sk.vr_tavolo and int(sk.gm.settings.get("materia", 0)) == 1 and CasaNuova.voluta(str(sk.gm.area), sk.gm.area_look)
+
+
+## la torre della scalata (torre_gotica.gd)
+static func torre(sk: W3DSkin) -> bool:
+	return sk != null and sk.fwd and not sk.vr_tavolo and int(sk.gm.settings.get("materia", 0)) == 1
 
 
 ## a fine giro, dopo meteo e luci di sempre: accende o spegne, e regola le luci
@@ -54,6 +61,15 @@ static func giro(sk: W3DSkin, dt: float) -> void:
 		_misura(sk, RIS)
 	var wet: float = sk.weather3d.wet if sk.weather3d != null else 0.0
 	RenderingServer.global_shader_parameter_set("materia_bagnato", clampf(wet, 0.0, 1.0))
+	if sk.gm.ufo is ClimbTower:      # la torre ha luna e torce sue (climb_tower.gd): qui solo l'alone delle fiamme
+		if sk.luci_giu != 0.0 or erba != null:
+			_spegni(sk)
+		sk.env.glow_enabled = true
+		sk.env.glow_intensity = 0.45
+		sk.env.glow_bloom = 0.02
+		sk.env.glow_hdr_threshold = 1.1
+		sk.env.glow_hdr_luminance_cap = 1.7
+		return
 	if not sk.world_on:
 		_giro_casa(sk, dt)
 		return

@@ -277,6 +277,8 @@ static func place(m, tower: ClimbTower, f: int, u: float) -> void:
 static func run(m) -> void:
 	errors.clear()
 	m.auto_doors = false
+	if "--nuova" in OS.get_cmdline_user_args():      # con la grafica nuova (torre_gotica.gd)
+		m.settings["materia"] = 1
 	await frames(m, 20)
 	# ---- le regole
 	var a := play(true, true, 0, 1)

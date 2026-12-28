@@ -76,6 +76,10 @@ static func run(m) -> void:
 			await _luogo(m, sk, tr, dove, x.trim_prefix("--luogo="))
 			tr.quit()
 			return
+		if x.begins_with("--scalata="):      # --scalata=0:96,3:844 (rampa:strada)
+			await _scalata(m, sk, tr, dove, x.trim_prefix("--scalata="))
+			tr.quit()
+			return
 		if x.begins_with("--vicino="):
 			await _vicino(m, sk, tr, dove, x.trim_prefix("--vicino="))
 			tr.quit()
@@ -859,3 +863,41 @@ static func _costi(m, sk: W3DSkin, tr: SceneTree) -> void:
 	righe.sort_custom(func(a, b): return a[0] > b[0])
 	for q in righe.slice(0, 14):
 		print("MATERIA   %-34s x%-4d vale %.1f ms" % [q[1], q[2], q[0]])
+
+
+## --scalata=rampa:strada,...: la torre della scalata negli stessi punti, prima (a) e dopo (b), coi tempi
+static func _scalata(m, sk: W3DSkin, tr: SceneTree, dove: String, quali: String) -> void:
+	for g in ([1] if "--solonuova" in OS.get_cmdline_user_args() else [0, 1]):
+		m.settings["materia"] = g
+		var t0 := Time.get_ticks_msec()
+		m.climb_practice_start()
+		var tower: ClimbTower = m.ufo
+		print("MATERIA torre %s pronta in %d ms" % ["ab"[g], Time.get_ticks_msec() - t0])
+		tower.rules.no_foes = true
+		tower.rules.no_bells = true
+		for x: String in quali.split(","):
+			var f := int(x.get_slice(":", 0))
+			await ClimbTest.place(m, tower, f, float(x.get_slice(":", 1)))
+			tower.fade = 0.0
+			var t1 := Time.get_ticks_usec()
+			for i in 60:
+				await tr.process_frame
+			var ms := (Time.get_ticks_usec() - t1) / 60000.0
+			await RenderingServer.frame_post_draw
+			m.get_viewport().get_texture().get_image().save_png("%s/torre_%s_%s.png" % [dove, x.replace(":", "_"), "ab"[g]])
+			print("MATERIA torre %s %s  %.1f ms  accesa=%s" % [x, "ab"[g], ms, Materia.accesa])
+		if "--vetta" in OS.get_cmdline_user_args():      # anche il duello con Gigowatt
+			tower.rules.no_foes = false
+			tower.rules.intro_done = true
+			tower.jump_to_summit()
+			for k in 4:
+				for i in [240, 150, 150, 150][k]:
+					m.player.hp = m.player.max_hp
+					tower.fade = 0.0
+					await tr.process_frame
+				await RenderingServer.frame_post_draw
+				m.get_viewport().get_texture().get_image().save_png("%s/vetta_%d_%s.png" % [dove, k, "ab"[g]])
+				print("MATERIA vetta %d %s duello=%s" % [k, "ab"[g], tower.rules.boss.active()])
+		m.climb_practice_end(false)
+		for i in 5:
+			await tr.process_frame

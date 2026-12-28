@@ -1007,7 +1007,7 @@ func hurt(d: float, dir: Vector2, force: float, heavy := false) -> void:
 	main.snd2("colpo_" + str(kind), "colpo_default")        # audio/sfx/colpo_<tipo>.ogg sostituisce il suono generico "hit"
 	main.popup(position + Vector2(0, -14), str(int(round(d))) + ("!" if crit else ""),
 		Color(1, 0.82, 0.3) if crit else Color(1, 1, 1))
-	main.burst(position, Color(0.75, 0.15, 0.3) if kind != "skeleton" else Color(0.85, 0.82, 0.7), 6, 45.0, 0.35)
+	main.burst(position, Color(0.42, 0.06, 0.09) if kind != "skeleton" else Color(0.62, 0.59, 0.50), 4, 32.0, 0.24)      # poche gocce scure (richiesta del 28 dic: era troppo)
 	if hp <= 0.0 and not dying:
 		if has_meta("rialza"):
 			Campaign.rise_again(main, self)

@@ -40,6 +40,7 @@ uniform float boost = 1.0;         // luminosita' del materiale (personaggi piu'
 uniform float malato = 0.0;        // grafica nuova, interni: quanto e' malata la luce di cio' che brilla (scripts/materia.gd)
 uniform float trama_k = 1.0;       // grafica nuova: quanto si sente la trama (dentro casa meno: scripts/materia.gd)
 uniform float sat_k = 1.0;         // saturazione del materiale
+uniform float mat_base = 0.0;      // grafica nuova, torre della scalata: materiale di cio' che non ne ha uno (pietra), con la vena girata insieme al pezzo
 uniform float patt = 1.0;          // trame calcolate: tegole sui tetti, blocchi sui muri (T per accenderle/spegnerle)
 // le trame DIPINTE degli edifici (assets/trame/mondo.png, tools/trame_mondo.py): R pietra, G legno, B intonaco, A paglia.
 // Il materiale e la venatura arrivano dal costruttore (CUSTOM0: venatura xyz, materiale w). Grigio 128 = colore intatto.
@@ -85,6 +86,12 @@ void vertex() {
 	float segnato = step(15.5, CUSTOM0.w);
 	mat_v = vec4(CUSTOM0.xyz, CUSTOM0.w - 16.0 * segnato);
 	dis_v = segnato * step(0.5, disegno_oggetti);
+	if (mat_base > 0.5) {
+		if (mat_v.w < 0.5 && COLOR.a > 0.99 && COLOR.g < COLOR.r * 1.12) {
+			mat_v.w = mat_base;
+		}
+		mat_v.xyz = mat3(normalize(MODEL_MATRIX[0].xyz), normalize(MODEL_MATRIX[1].xyz), normalize(MODEL_MATRIX[2].xyz)) * mat_v.xyz;      // solo il giro: la lunghezza porta un dato (fronde)
+	}
 	if (dis_v > 0.5) {
 		// storti: pendono un poco, ognuno dalla sua parte (la spinta cambia piano da un posto all'altro), e tremano a scatti
 		float alto = max(VERTEX.y - base_y - elev(VERTEX.xz) * ground_follow, 0.0);
