@@ -3,7 +3,7 @@ extends RefCounted
 ## cambia aspetto. --ora=0.3 --meteo=storm --mie (carica le impostazioni di chi gioca) --solo=rampino,svolta --dove=C:/cartella
 ## --nome=a. --lungo=900 = fin dove guardare (fotogrammi): oltre ai tempi fissi si fotografa ogni testo che compare. Stampa anche il colore medio di ogni scatto. Non salva la partita.
 
-const TEMPI := [75, 165, 270]
+static var TEMPI := [75, 165, 270]      # --tempi=500,900 per guardare piu' avanti
 
 
 static func run(m) -> void:
@@ -18,6 +18,11 @@ static func run(m) -> void:
 		m.load_settings()
 		m.settings["master"] = 0
 		m.apply_settings()
+	if "--nuova" in OS.get_cmdline_user_args():      # la grafica nuova
+		m.settings["materia"] = 1
+	for q: String in OS.get_cmdline_user_args():
+		if q.begins_with("--tempi="):
+			TEMPI = Array(q.get_slice("=", 1).split(",")).map(func(z: String) -> int: return int(z))
 	for i in 20:
 		await m.get_tree().process_frame
 	m.debug_prova = true
@@ -50,6 +55,8 @@ static func run(m) -> void:
 			if DebugFasi.scena_in_corso(m):
 				break
 			await m.get_tree().process_frame
+		var da_f := 0      # da quando si misura la fluidita'
+		var da_t := Time.get_ticks_usec()
 		var visti := {}      # testo -> da quanti fotogrammi si legge
 		for f in maxi(TEMPI[-1], int(a["lungo"])) + 1:
 			await m.get_tree().process_frame
@@ -69,8 +76,10 @@ static func run(m) -> void:
 				var c := im.get_pixel(0, 0)
 				var e: Environment = (m.skin as W3DSkin).env
 				print("CINE ", id, " ", n, " ", a["nome"], " medio ", Vector3(c.r, c.g, c.b).snapped(Vector3.ONE * 0.001), " ora ", snappedf(m.day_t, 0.01), " meteo '", m.weather, "' amb ", snappedf(e.ambient_light_energy, 0.01),
-						" sole ", snappedf((m.skin as W3DSkin).sun.light_energy, 0.01), " attiva ", DebugFasi.scena_in_corso(m))
+						" sole ", snappedf((m.skin as W3DSkin).sun.light_energy, 0.01), " nuova ", Materia.accesa, " ms ", snappedf((Time.get_ticks_usec() - da_t) / 1000.0 / maxi(1, f - da_f), 0.1), " attiva ", DebugFasi.scena_in_corso(m))
 				n += 1
+				da_f = f
+				da_t = Time.get_ticks_usec()
 		await DebugFasi.ferma_scene(m)
 		m.state = "play"
 	print("CINECONFRONTO FINITO")

@@ -6668,6 +6668,7 @@ func _unstick(dt: float) -> void:
 ## le pire del mondo (luce 1,9 a quota 1): una fiamma viva su ognuna delle tre piu' vicine
 var flame_pool: Array = []         # {node, tongues}
 var _fiamme_nuove := false
+var _radura_k := 0.0
 
 
 func _live_flames() -> void:
@@ -7356,7 +7357,7 @@ func _process_inner(dt: float) -> void:
 		_mp("hero_su", elev_at(pos.x, pos.y) - _elev_raw(pos.x, pos.y))
 	else:
 		_mp("hero_su", 0.0)
-	if str(gm.area) == ForgeColpo.AREA:      # nelle Forge i muri non si bucano attorno all'eroe: il buco a puntini sembrava un difetto
+	if str(gm.area) == ForgeColpo.AREA or (cine != null and cine.active and cine.dream == null):      # nelle cutscene la camera e' della regia: una casa davanti all'eroe non si buca; nelle Forge i muri non si bucano attorno all'eroe: il buco a puntini sembrava un difetto
 		_mp("hero_see", 0.0)
 		_forge_hero_see = true
 	elif _forge_hero_see:
@@ -7475,6 +7476,21 @@ func _process_inner(dt: float) -> void:
 		for k: Vector2i in da_rifare:
 			pending_rebuild[k] = true
 	Materia.giro(self, dt)      # la grafica nuova (Impostazioni > GRAFICA): dopo meteo e luci, li regola
+	var in_radura: bool = gm.side_scroll_active and str(gm.side_scroll_mode) == "temporal_clearing" and not ufo_show_active()
+	_radura_k = move_toward(_radura_k, 1.0, dt / 1.5) if in_radura else 0.0      # si schiarisce piano: niente scatto uscendo dalla cutscene
+	if in_radura:
+		# la radura di notte era troppo buia (28 dic): il chiarore freddo della tempesta temporale, qualunque ora sia
+		env.ambient_light_color = env.ambient_light_color.lerp(Color(0.50, 0.55, 0.78), 0.7 * _radura_k)
+		env.ambient_light_energy = lerpf(env.ambient_light_energy, maxf(env.ambient_light_energy, 0.85), _radura_k)
+		env.tonemap_exposure = lerpf(env.tonemap_exposure, maxf(env.tonemap_exposure, 1.9), _radura_k)
+		sun.light_color = sun.light_color.lerp(Color(0.66, 0.72, 1.0), 0.7 * _radura_k)
+		sun.light_energy = lerpf(sun.light_energy, maxf(sun.light_energy, 0.85), _radura_k)
+	elif Materia.accesa and gm.ufo is CarChase:
+		# l'inseguimento e' di notte sotto la pioggia: a quella velocita' la strada e le barricate si devono leggere (28 dic)
+		env.ambient_light_energy = maxf(env.ambient_light_energy, 0.5)
+		env.tonemap_exposure = maxf(env.tonemap_exposure, 1.4)
+		sun.light_color = sun.light_color.lerp(Color(0.66, 0.72, 1.0), 0.4)
+		sun.light_energy = maxf(sun.light_energy, 0.5)
 	if want_shot:
 		_shot(dt)
 

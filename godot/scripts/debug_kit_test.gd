@@ -61,6 +61,8 @@ static func run(m) -> void:
 				if a.begins_with("--attesa="):
 					attesa = int(a.substr(9))
 			var t1 := 0
+			if OS.get_cmdline_user_args().has("--mezzo_auto") or OS.get_cmdline_user_args().has("--mezzo_volo"):      # lo scatto alla guida o in volo
+				m.ufo_start(false, OS.get_cmdline_user_args().has("--mezzo_auto"))
 			for i in attesa:
 				if i == attesa - mini(60, attesa):
 					t1 = Time.get_ticks_usec()

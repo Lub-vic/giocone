@@ -82,6 +82,8 @@ static func _s(x: float) -> void:
 
 static func run(mm) -> void:
 	m = mm
+	if OS.get_cmdline_user_args().has("--nuova"):      # la grafica nuova
+		m.settings["materia"] = 1
 	for i in 10:
 		await m.get_tree().process_frame
 	if not OS.get_cmdline_user_args().has("--vocetest"):

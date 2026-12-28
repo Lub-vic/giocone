@@ -86,6 +86,8 @@ static func shot(m, name: String) -> void:
 
 static func run(m) -> void:
 	errors.clear()
+	if OS.get_cmdline_user_args().has("--nuova"):      # la grafica nuova
+		m.settings["materia"] = 1
 	if OS.get_cmdline_user_args().has("--foto"):      # niente disegno fino agli scatti (Casellante._scatto): vuole --fixed-fps 60
 		RenderingServer.render_loop_enabled = false
 	var waited := 0

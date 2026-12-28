@@ -13,6 +13,7 @@ const CALDO := Color(1.0, 0.66, 0.40)       # fuoco vero, fra la tinta di sempre
 const PIAZZA := 8.5          # raggio dello spiazzo lastricato attorno al falo' del villaggio
 
 static var accesa := false          # in questo fotogramma
+static var ripresa := false         # una cutscene nel mondo: pezzi, terreno, erba e trame nuovi, ma le luci restano della regia
 static var mantello: MantelloVivo = null
 static var erba: ErbaMondo = null
 static var prova_senza: Array = []      # solo per la prova --profilo: pezzi da tenere spenti
@@ -26,8 +27,19 @@ static func voluta(sk: W3DSkin) -> bool:
 		return true
 	if not sk.fwd or sk.vr_tavolo or int(sk.gm.settings.get("materia", 0)) == 0:
 		return false
-	return (sk.world_on or CasaNuova.accesa) and sk.active and not sk.in_cine and not sk.fpv and sk.gm.ufo == null and (sk.gm.side_road == null or di_lato(sk)) \
-			and (sk.gm.side_road != null or not sk.gm.side_scroll_active) and not (sk.cine != null and sk.cine.active) and not (sk.ed != null and sk.ed.on) and not Stealth.on
+	if in_scena(sk) or (sk.in_cine and CasaNuova.accesa and sk.active):
+		return true
+	return (sk.world_on or CasaNuova.accesa) and sk.active and not sk.in_cine and not sk.fpv and (sk.gm.ufo == null or di_lato(sk)) and (sk.gm.side_road == null or di_lato(sk)) \
+			and (sk.gm.side_road != null or not sk.gm.side_scroll_active or di_lato(sk)) and not (sk.cine != null and sk.cine.active) and not (sk.ed != null and sk.ed.on) and not Stealth.on
+
+
+## una cutscene girata nel mondo aperto (non i set propri: sogno, Loggia, Assimilazione)
+static func in_scena(sk: W3DSkin) -> bool:
+	if not sk.world_on or not sk.active or str(sk.gm.area) != "world" or not di_lato(sk):
+		return false
+	if sk.cine != null and sk.cine.active:
+		return sk.cine.dream == null
+	return sk.in_cine
 
 
 ## lo scorrimento di fianco nel mondo (Via della Cenere, fonderie): stessi pezzi e stesse trame
@@ -37,7 +49,30 @@ static func di_lato(_sk: W3DSkin) -> bool:
 
 ## le case dentro: si costruiscono coi pezzi veri (casa_nuova.gd)
 static func interno(sk: W3DSkin) -> bool:
+	_celle(sk)
 	return sk.fwd and not sk.vr_tavolo and int(sk.gm.settings.get("materia", 0)) == 1 and CasaNuova.voluta(str(sk.gm.area), sk.gm.area_look)
+
+
+## le Celle dell'inizio non dichiarano muri e pavimento (nella grafica di sempre hanno i loro): qui si', come gli altri sotterranei
+const CELLE := {"pavimento": "conci", "muro": "secco", "colore_pavimento": Color(0.185, 0.176, 0.186), "colore_muri": Color(0.300, 0.288, 0.320), "luce_malata": 0.15}
+static var _celle_prima := {}
+
+
+static func _celle(sk: W3DSkin) -> void:
+	if not str(sk.gm.area) in ["voce", "d0"]:
+		return
+	var lk: Dictionary = sk.gm.area_look
+	var su: bool = sk.fwd and not sk.vr_tavolo and int(sk.gm.settings.get("materia", 0)) == 1
+	if su == lk.has("pavimento"):
+		return
+	for k: String in CELLE:
+		if su:
+			_celle_prima[k] = lk.get(k)
+			lk[k] = CELLE[k]
+		elif _celle_prima.get(k) != null:
+			lk[k] = _celle_prima[k]
+		else:
+			lk.erase(k)
 
 
 ## la torre della scalata (torre_gotica.gd)
@@ -58,6 +93,10 @@ static func giro(sk: W3DSkin, dt: float) -> void:
 			_spegni(sk)
 	if not on:
 		return
+	var scena := in_scena(sk)
+	if scena != ripresa:
+		ripresa = scena
+		_spegni(sk)
 	for mt: ShaderMaterial in [sk.mat, sk.mat_prop]:
 		mt.set_shader_parameter("trama_k", _trama(sk))
 		if sk.world_on:
@@ -77,6 +116,9 @@ static func giro(sk: W3DSkin, dt: float) -> void:
 		return
 	if not sk.world_on:
 		_giro_casa(sk, dt)
+		return
+	if scena:
+		_semina(sk)
 		return
 	# forme e ombre della piazzetta, tinte del gioco di sempre (richiesta del 28 dic: niente saturazione in piu'). Il chiarore finto attorno all'eroe lo spengono gli shader.
 	sk.world_real = FUOCHI
@@ -101,6 +143,15 @@ static func giro(sk: W3DSkin, dt: float) -> void:
 		if not is_equal_approx(l.omni_range, 17.0):      # riscriverlo uguale fa ridisegnare le ombre: solo quando cambia
 			l.omni_range = 17.0
 			l.omni_attenuation = 1.2
+	_semina(sk)
+	# niente SSAO: nel mondo aperto costringe a ridisegnare tutta la geometria (quasi il doppio del tempo di scheda video)
+	if not "mantello" in prova_senza:
+		var t0 := Time.get_ticks_usec()
+		_mantello(sk, dt)
+		crono.append((Time.get_ticks_usec() - t0) / 1000.0)
+
+
+static func _semina(sk: W3DSkin) -> void:
 	if erba == null or not is_instance_valid(erba):
 		erba = ErbaMondo.new()
 		sk.vp.add_child(erba)
@@ -108,11 +159,6 @@ static func giro(sk: W3DSkin, dt: float) -> void:
 	var ce := Vector2(sk.gm.SEEDS[0]) + Vector2(3.5, 0.5)      # il falo' (vedi world_off)
 	sk.mat_ground.set_shader_parameter("piazza", Vector3(ce.x, ce.y, PIAZZA))
 	erba.segui(sk.mat_ground, sk.gm, sk.pos)
-	# niente SSAO: nel mondo aperto costringe a ridisegnare tutta la geometria (quasi il doppio del tempo di scheda video)
-	if not "mantello" in prova_senza:
-		var t0 := Time.get_ticks_usec()
-		_mantello(sk, dt)
-		crono.append((Time.get_ticks_usec() - t0) / 1000.0)
 
 
 ## nel villaggio la trama e' piena (cosi' e' piaciuto), poi si attenua lungo la strada senza stacchi

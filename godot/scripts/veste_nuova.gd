@@ -23,6 +23,8 @@ static func rifai(tipo: String, di: Dictionary, tetto: Dictionary) -> Dictionary
 	for q: Array in di["pezzi"]:
 		if not tetto.is_empty() and TettiFuori.via(tipo, q[0]):
 			continue
+		if tipo == "lampione" and q[0] == "Fiamma" and not tetto.is_empty():      # la fiamma nuova e' fra i dettagli
+			continue
 		var p := {"v": (di["v"] as PackedVector3Array).slice(q[1], q[2]), "c": (di["c"] as PackedColorArray).slice(q[1], q[2]),
 			"mt": (di["mt"] as PackedFloat32Array).slice(q[1] * 4, q[2] * 4), "veste": veste}
 		if veste != "":
@@ -51,7 +53,7 @@ static func pezzo(nome: String, d: Dictionary, v0: int) -> void:
 	for i in range(v0, n):      # vetri e fuochi: luce di candela, non giallo acceso
 		var f := cc[i]
 		if f.a < 0.95 and f.r > f.b * 1.5 and f.g > f.r * 0.45:
-			cc[i] = Color(0.86, 0.38, 0.11, maxf(f.a, 0.68))
+			cc[i] = Color(0.86, 0.38, 0.11, maxf(f.a, 0.68)) if not nome.begins_with("Brace") else Color(0.46, 0.13, 0.035, 0.78)
 	if tipo == "Granaio" and nome.begins_with("Pareti"):
 		_vernice(vv, cc, mm, v0)
 	elif tipo == "Fornace" and (nome.begins_with("Camino") or nome.begins_with("Base")):

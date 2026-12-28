@@ -76,6 +76,18 @@ func _occupato(gm: Node, p: Vector2) -> void:
 					var q := gi * Vector3(da.x + x - ce.x, 0.0, da.y + y - ce.y)
 					if (forte and Vector2(q.x, q.z).length() < 11.0) or (not forte and absf(q.x) < 29.0 and absf(q.z) < 23.0):
 						b[y * OCC.x + x] = 255
+	if gm.side_road != null and gm.side_road.play != null and gm.side_road.play.duello != null:      # lo specchio d'acqua del duello nella palude
+		var sp: SidePlay = gm.side_road.play
+		var c0: float = sp.duello.center
+		var c3 := sp.node_pos(c0, 0.0)
+		var lu := (sp.node_pos(c0 + 1.0, 0.0) - sp.node_pos(c0 - 1.0, 0.0)).normalized()
+		for y in OCC.y:
+			for x in OCC.x:
+				var q := Vector2(da.x + x + 0.5 - c3.x, da.y + y + 0.5 - c3.z)
+				var lungo := q.dot(Vector2(lu.x, lu.z).normalized())
+				var largo := q.dot(Vector2(-lu.z, lu.x).normalized())
+				if (Vector2(lungo / 11.0, largo / 5.4)).length() < 1.0:
+					b[y * OCC.x + x] = 255
 	var im := Image.create_from_data(OCC.x, OCC.y, false, Image.FORMAT_R8, b)
 	if _tex == null:
 		_tex = ImageTexture.create_from_image(im)

@@ -386,3 +386,21 @@ func _lampione(root: Node3D) -> void:
 		ferro.palo(p + d * 0.07 + Vector3(0, 0.45, 0), cima, 0.022, 0.016, 3, FERRO)
 		ferro.palo(p + d * 0.07 + Vector3(0, 0.43, 0), p + d * 0.20 + Vector3(0, 0.66, 0), 0.026, 0.004, 3, FERRO)
 	guglia(cima, 0.55)
+	# la fiamma: lingue affusolate e storte, arancio cupo che si spegne in punta
+	var tinte := [Color(0.60, 0.27, 0.085, 0.74), Color(0.56, 0.215, 0.06, 0.76), Color(0.42, 0.125, 0.035, 0.79), Color(0.25, 0.062, 0.025, 0.84), Color(0.11, 0.032, 0.02, 0.90)]
+	for i in 7:
+		var a := TAU * i / 6.0
+		var dist := 0.0 if i == 6 else r.randf_range(0.09, 0.17)
+		var alta := 0.78 if i == 6 else r.randf_range(0.30, 0.55)
+		var p := Vector3(c.x + cos(a) * dist, b.end.y - 0.16, c.z + sin(a) * dist)
+		var piega := Vector3(r.randf_range(-1, 1), 0, r.randf_range(-1, 1)) * alta * 0.13
+		var largo := alta * 0.15
+		var pr := p
+		var rp := largo * 0.6
+		for g in 6:
+			var u := (g + 1) / 6.0
+			var q := p + Vector3(0, alta * u, 0) + piega * sin(u * 4.7) - Vector3(cos(a), 0, sin(a)) * dist * 0.6 * u
+			var ra := largo * pow(sin(PI * (0.2 + 0.8 * u)), 0.9) + 0.002
+			cera.palo(pr, q, rp, ra, 6, tinte[mini(g, 4)])
+			pr = q
+			rp = ra

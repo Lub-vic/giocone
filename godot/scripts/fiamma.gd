@@ -28,7 +28,7 @@ static func make(parent: Node3D, mat: Material, rng: RandomNumberGenerator, scal
 ## la fiamma della grafica nuova: lingue affusolate che si piegano, arancio cupo alla base e rosso spento in punta
 static func lingue(parent: Node3D, mat: Material, rng: RandomNumberGenerator, scala := 1.0) -> Array:
 	var out: Array = []
-	var tinte := [Color(0.70, 0.42, 0.17, 0.72), Color(0.66, 0.34, 0.12, 0.74), Color(0.50, 0.20, 0.07, 0.78), Color(0.30, 0.095, 0.04, 0.84), Color(0.13, 0.045, 0.03, 0.90)]
+	var tinte := [Color(0.60, 0.27, 0.085, 0.74), Color(0.56, 0.215, 0.06, 0.76), Color(0.42, 0.125, 0.035, 0.79), Color(0.25, 0.062, 0.025, 0.84), Color(0.11, 0.032, 0.02, 0.90)]
 	for k in 11:
 		var a := TAU * k / 10.0 + rng.randf() * 0.5
 		var dist := (0.0 if k == 0 else rng.randf_range(0.10, 0.30)) * scala

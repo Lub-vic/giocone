@@ -406,6 +406,24 @@ func _rimetti(q: Dictionary) -> void:
 
 
 # ------------------------------------------------------------------ il ciclo
+var _freddo: OmniLight3D
+
+
+## grafica nuova: i muri sono piu' scuri, e nel risveglio l'ombra oltre le sbarre deve staccarsi dal fondo
+func _controluce(dt: float) -> void:
+	if _freddo == null:
+		_freddo = OmniLight3D.new()
+		_freddo.light_color = Color(0.42, 0.52, 1.0)
+		_freddo.omni_range = 8.0
+		_freddo.omni_attenuation = 1.1
+		_freddo.light_energy = 0.0
+		vista.add_child(_freddo)
+	_freddo.position = Vector3(regia.get_node("Ombra").position.x + 0.6, 1.9, RIGA + 3.4)
+	var su: float = regia.camera_peso if CasaNuova.accesa and fase == RISVEGLIO else 0.0      # segue la camera della scena: dall'alto non c'e'
+	_freddo.light_energy = move_toward(_freddo.light_energy, 5.0 * su, dt * 8.0)
+	_freddo.visible = _freddo.light_energy > 0.01
+
+
 func _process(dt: float) -> void:
 	if main.area != AREA or sk == null:
 		return
@@ -436,6 +454,7 @@ func _process(dt: float) -> void:
 		SECONDO: _secondo(dt)
 		SCONTRO: _scontro(dt)
 		FINE: _fine()
+	_controluce(dt)
 	_leva_posa()
 	if lume_eco != null:
 		lume_eco.visible = eco.visible
