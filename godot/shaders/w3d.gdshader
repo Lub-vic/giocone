@@ -90,6 +90,10 @@ void vertex() {
 		vec2 pende = vec2(dvn(VERTEX.xz * 0.15) - 0.5, dvn(VERTEX.xz * 0.15 + 7.3) - 0.5);
 		VERTEX.xz += pende * DIS_STORTO * alto;
 		VERTEX += (dh3(VERTEX * 3.0 + floor(TIME * DIS_FPS) * 3.1) - 0.5) * DIS_BOIL * (1.0 - materia);
+		if (mat_v.w > 10.5 && materia > 0.5) {      // il vento passa fra le chiome, piano
+			float raf = 0.5 + 0.5 * sin(TIME * 0.8 - wpos.x * 0.35 + wpos.z * 0.2);
+			VERTEX.xz += vec2(sin(TIME * 1.7 + wpos.x * 1.1 + wpos.y) * 0.035 + raf * 0.05, sin(TIME * 1.4 + wpos.z * 1.3) * 0.03) * min(alto * 0.5, 1.3);
+		}
 	}
 	vec2 d = VERTEX.xz - w3d_player.xz;
 	float dist = length(d);
@@ -181,6 +185,9 @@ void fragment() {
 		col = mix(vec3(ll), col, sat_k) * boost;
 	}
 	int mat_id = int(mat_v.w + 0.5);
+	if (mat_id >= 11 && materia < 0.5) {
+		mat_id = 0;      // il fogliame esiste solo nella grafica nuova
+	}
 	if ((patt > 0.5 || dis_v > 0.5) && vcol.a > 0.99 && mat_id < 7) {
 		// la trama e' ancorata al mondo: normale e direzione delle file dalla geometria NON piegata (niente scorrimento)
 		vec3 wnw = mt_norma(cross(dFdx(wpos), dFdy(wpos)));
@@ -280,7 +287,71 @@ void fragment() {
 		col = mix(col, col * vec3(1.5, 0.8, 0.45), punti * 0.5 * forza);
 	}
 	float mt_r = 1.0;
-	if (materia > 0.5 && vcol.a > 0.99 && gamma_in < 1.5) {
+	if (mat_id >= 11 && vcol.a > 0.99) {
+		// LE CHIOME: le fronde sono pezzi veri (AlberiNuovi). Qui la luce, che segue la massa intera invece delle singole
+		// facce, e una trama leggera che segue il pezzo: foglioline sulle fronde, aghi sui rami dei pini, corteccia per il lungo
+		vec3 tondo = mt_norma(mat_v.xyz);
+		float su = clamp((mat_v.w - float(mat_id)) / 0.8 + 0.5, 0.0, 1.0);      // dal basso all'alto della massa
+		vec3 nw = mt_norma(tondo + wn * 0.55);
+		if (mat_id == 14) {
+			vec3 lat = mt_norma(cross(wn, vec3(0.0, 1.0, 0.001)));
+			float fibra = mt_vn(vec2(dot(wpos, lat) * 9.0 + mt_vn(wpos.xz * 2.0 + wpos.y * 1.3) * 2.2, wpos.y * 1.5));
+			col *= 0.74 + 0.52 * fibra;
+			col *= 1.0 - 0.35 * smoothstep(0.34, 0.22, fibra);      // le spaccature
+			nw = wn;
+		} else if (mat_id == 15) {      // massi: strati, qualche crepa, muschio solo dove l'acqua si ferma
+			vec2 pq = wpos.xz + wpos.y * vec2(0.7, -0.5);
+			float strato = mt_vn(vec2(dot(pq, vec2(0.5, 0.3)), wpos.y * 3.4 + mt_vn(pq * 0.9) * 1.6));
+			float cr = abs(mt_vn(pq * 0.9 + 13.0) + (mt_vn(pq * 3.1) - 0.5) * 0.25 - 0.5);
+			col *= (0.80 + 0.40 * strato) * (0.92 + 0.16 * mt_vn(wpos.xz * 7.0 + wpos.y * 5.0));
+			col *= 1.0 - 0.45 * smoothstep(0.028, 0.010, cr);
+			float mus = smoothstep(0.52, 0.62, mt_vn(wpos.xz * 1.3 + 5.0) * 0.7 + mt_vn(wpos.xz * 4.7) * 0.3) * smoothstep(0.45, 0.8, wn.y);
+			float grigio = dot(col, vec3(0.3, 0.59, 0.11));
+			col = mix(col, grigio * vec3(0.80, 0.98, 0.52), mus * 0.8);
+			nw = wn;
+		} else {
+			float lung = length(mat_v.xyz);
+			bool pezzo = lung > 1.0002 && mat_id != 12;
+			float u = abs((lung - 1.0) / 0.4 - 1.001);      // 0 al centro della fronda, 1 sull'orlo
+			if (mat_id == 13) {
+				if (pezzo) {      // il ramo del pino e' un pettine di aghi: tratti dalla costa in fuori, orlo a frangia (su = lungo il ramo)
+					float ago = abs(fract(su * 15.0 - u * 1.3) - 0.5) * 2.0;
+					if (u > 0.72 + 0.32 * ago) {
+						discard;
+					}
+					col *= (0.90 + 0.14 * ago) * (0.84 + 0.22 * su);      // appena accennati: il ramo si legge dalla forma, piu' chiaro in punta
+				}
+				nw = mt_norma(tondo + wn * 0.35);
+			} else if (mat_id == 11) {
+				// trama leggera: foglie minute quasi dello stesso tono, buchi solo sull'orlo. Il volume lo fa la luce morbida
+				// sulla massa intera; mai un tono per fronda (foglia gigante) ne' foglie nette su fondo scuro (mimetico)
+				vec3 lf;
+				float ds = 0.4; lf = vec3(0.5); if (!IN_SHADOW_PASS && VERTEX.z > -34.0) { ds = mt_foglia(wpos * 7.0, lf); }
+				if (pezzo && u > 1.10 - ds * 0.85) {
+					discard;
+				}
+				float t = 0.5 + 0.5 * dot(tondo, vec3(-0.33, 0.90, 0.28));
+				col *= mix(0.42, 1.30, smoothstep(0.10, 1.0, t * 0.7 + su * 0.3));
+				col *= (0.92 + 0.16 * lf.z) * mix(1.02, 0.90, smoothstep(0.30, 0.60, ds));
+				col *= 0.86 + 0.28 * mt_vn(wpos.xz * 1.5 + wpos.y * 1.1);
+				nw = mt_norma(tondo + wn * 0.22 + (lf - 0.5) * 0.22);
+			}
+		}
+		wn = nw;
+		NORMAL = mt_norma(mat3(VIEW_MATRIX) * nw);
+	} else if (materia > 0.5 && vcol.a > 0.99 && gamma_in < 1.5) {
+		// i gialli accesi di assi e paglia (capanne, palafitte) diventano legno e paglia vecchi; i rossi dei coppi restano
+		float mas = max(col.r, max(col.g, col.b));
+		float acceso = (mas - min(col.r, min(col.g, col.b))) / max(mas, 0.001);
+		float gr = col.g / max(col.r, 0.001);
+		float giallo = smoothstep(0.62, 0.78, gr) * (1.0 - smoothstep(1.0, 1.25, gr));
+		if (mat_id == 5) {      // paglia: anche quella ocra
+			giallo = 0.74 * smoothstep(0.25, 0.42, gr);
+		} else if (mat_id == 3) {      // assi: un po' meno, l'arancio si spegne ma il legno resta caldo
+			giallo = max(giallo, 0.75 * smoothstep(0.20, 0.32, gr));
+		}
+		giallo *= step(col.b, col.g);
+		col = mix(col, vec3(dot(col, vec3(0.3, 0.59, 0.11))) * vec3(1.16, 0.98, 0.72), giallo * smoothstep(0.45, 0.8, acceso) * 0.82);
 		// la materia: grana e rilievo a pixel, ancorati alla superficie NON piegata
 		// (la direzione si prende dai numeri piccoli della camera e si arrotonda: moltiplicata per le centinaia di celle della
 		// mappa, la minima imprecisione da un pixel all'altro diventava rumore)

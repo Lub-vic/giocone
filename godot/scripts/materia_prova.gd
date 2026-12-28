@@ -57,6 +57,10 @@ static func run(m) -> void:
 			await _zone(m, sk, tr, dove, float(x.trim_prefix("--zone=")))
 			tr.quit()
 			return
+		if x.begins_with("--vicino="):
+			await _vicino(m, sk, tr, dove, x.trim_prefix("--vicino="))
+			tr.quit()
+			return
 		if x.begins_with("--casa="):
 			await _casa(m, sk, tr, dove, x.trim_prefix("--casa="))
 			tr.quit()
@@ -151,6 +155,65 @@ static func _giro(m, sk: W3DSkin, tr: SceneTree) -> void:
 		var atteso: bool = passo[1] != "d1" and passo[2] == 1
 		print("MATERIA %-12s accesa=%s atteso=%s vista=%s ssao=%.1f/%.1f mantello=%s  %s" % [passo[0], Materia.accesa, atteso, sk.vp.size,
 				sk.env.ssao_radius, sk.env.ssao_intensity, Materia.mantello != null, "OK" if Materia.accesa == atteso else "ERRORE"])
+
+
+## --vicino=salice,cipresso [--ora=0.5]: cerca un oggetto di ogni tipo nel mondo e lo fotografa da vicino
+static func _vicino(m, sk: W3DSkin, tr: SceneTree, dove: String, quali: String) -> void:
+	var ora := 0.5
+	for x: String in OS.get_cmdline_user_args():
+		if x.begins_with("--ora="):
+			ora = float(x.trim_prefix("--ora="))
+	m.settings["tilt"] = 3
+	m.settings["antialias"] = 2
+	m.settings["materia"] = 1
+	m.apply_settings()
+	m.settings["auto_fire"] = false
+	for ch in m.get_children():
+		if ch is CanvasLayer:
+			ch.visible = false
+	var fermo := func(c: Vector2i, n: int) -> void:
+		for i in n:
+			for e in m.enemies.duplicate():
+				if is_instance_valid(e) and e.position.distance_to(m.player.position) < 500.0:
+					e.queue_free()
+					m.enemies.erase(e)
+			m.boss = null
+			m.player.hp = m.player.max_hp
+			m.state = "play"
+			m.player.position = m.cell_pos(c)
+			m.day_t = ora
+			m.set_weather("")
+			m.weather_t = 9999.0
+			m.weather_forced = true
+			await tr.process_frame
+	var tipi := Array(quali.split(","))
+	for s: int in ([5] if tipi == ["abete_innevato"] else [2, 3, 1, 5, 0]):
+		if tipi.is_empty():
+			break
+		OggettiScene.traccia.clear()
+		OggettiScene.tracciare = true
+		await fermo.call(m.free_near(Vector2i(m.SEEDS[s])), 150)
+		OggettiScene.tracciare = false
+		for tipo: String in tipi.duplicate():
+			var meglio := Vector2.INF
+			for q: Array in OggettiScene.traccia:
+				if "/%s/" % tipo in str(q[0]):
+					var p := Vector2(q[1].x, q[1].z) + sk.world_off
+					if p.distance_to(Vector2(m.SEEDS[s])) < meglio.distance_to(Vector2(m.SEEDS[s])):
+						meglio = p
+			if meglio == Vector2.INF:
+				continue
+			tipi.erase(tipo)
+			var attorno := {}
+			for q: Array in OggettiScene.traccia:
+				if (Vector2(q[1].x, q[1].z) + sk.world_off).distance_to(meglio) < 14.0:
+					attorno[str(q[0]).get_file()] = true
+			print("MATERIA attorno ", attorno.keys())
+			await fermo.call(m.free_near(Vector2i(meglio + Vector2(2, 3))), 90)
+			await RenderingServer.frame_post_draw
+			m.get_viewport().get_texture().get_image().save_png("%s/vicino_%s.png" % [dove, tipo])
+			print("MATERIA vicino %s a %s zona %d" % [tipo, meglio, s])
+	print("MATERIA non trovati ", tipi)
 
 
 ## tutte le regioni del mondo aperto, prima (a) e dopo (b), con l'inclinazione della camera a 48 gradi

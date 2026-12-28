@@ -104,6 +104,7 @@ static var spento := false
 
 static var _cache := {}          # tipo -> Array di varianti appiattite {v, c, mt, cols, lamps, path}
 static var _per_path := {}       # percorso della variante -> la stessa variante appiattita
+static var _nuovi := {}          # percorso della variante di sempre -> quella rifatta per la grafica nuova
 static var _pronto := false
 static var _w3d: W3D = null
 
@@ -125,6 +126,15 @@ static func prepara(forza := false) -> void:
 					ResourceLoader.load_threaded_request(path, "PackedScene")
 	for tipo: String in TIPI.keys():
 		_carica(tipo, forza)
+	for tipo: String in AlberiNuovi.TIPI:
+		for path: String in varianti(tipo):
+			var nuovo := path.replace("scenes/oggetti/", "scenes/oggetti_nuovi/")
+			if ResourceLoader.exists(nuovo):
+				var root := (ResourceLoader.load(nuovo) as PackedScene).instantiate()
+				var d := appiattisci(root)
+				root.free()
+				d["path"] = path
+				_nuovi[path] = d
 	_pronto = true
 	var tot := 0
 	for k in _cache:
@@ -280,6 +290,10 @@ static func metti_variante(o: W3DBuilder, tipo: String, i: int, t: Transform3D) 
 
 
 static func _aggiungi(o: W3DBuilder, d: Dictionary, t: Transform3D, cols: Array, lamps: Array, tinta := Color(1, 1, 1)) -> void:
+	if tracciare:
+		traccia.append([str(d.get("path", "")), t.origin])
+	if RovineVere.nuova:
+		d = _nuovi.get(str(d.get("path", "")), d)      # grafica nuova: gli alberi rifatti (AlberiNuovi)
 	var vv: PackedVector3Array = d["v"]
 	var cc: PackedColorArray = d["c"]
 	var mm: PackedFloat32Array = d["mt"]
@@ -334,8 +348,56 @@ static func appiattisci(root: Node) -> Dictionary:
 	return d
 
 
+## IL FOGLIAME (grafica nuova): i pezzi delle chiome prendono il materiale 11 (foglie), 12 (foglie gia' modellate, i cespugli)
+## o 13 (aghi), e al posto della venatura la direzione tonda della chioma: le foglie le disegna w3d.gdshader. Con la grafica
+## di sempre questi numeri valgono 0, come prima.
+const FRONDE := ["Quercia", "Salice", "Mangrovia", "Pino", "AbeteInnevato", "Cipresso", "Cespuglio", "AlberoBruciato", "AlberoSecco", "AlberoGigante", "Masso"]
+static var traccia: Array = []      # solo per la prova --vicino: [percorso, posto] degli oggetti messi
+static var tracciare := false
+
+
+static func _fronda(nome: String, d: Dictionary, v0: int) -> void:
+	if not d.get("pianta", false):
+		return
+	var m := 0.0
+	for q: Array in [["Chioma", 11.0], ["Fiamma", 11.0], ["Cuore", 11.0], ["RamiCadenti", 12.0], ["Foglie", 12.0], ["Palco", 13.0],
+			["Tronco", 14.0], ["Costole", 14.0], ["Radici", 14.0], ["Ramo", 14.0], ["Fusti", 14.0], ["Masso", 15.0], ["Sasso", 15.0]]:
+		if nome.begins_with(q[0]):
+			m = q[1]
+	if m == 0.0 or (m == 14.0 and nome.begins_with("RamiC")):
+		return
+	var vv: PackedVector3Array = d["v"]
+	var mm: PackedFloat32Array = d["mt"]
+	if vv.size() == v0:
+		return
+	var b := AABB(vv[v0], Vector3.ZERO)
+	for i in range(v0, vv.size()):
+		b = b.expand(vv[i])
+	var c := b.get_center() - Vector3(0, b.size.y * (0.35 if m == 13.0 else 0.12), 0)
+	var h := (b.size * 0.5).max(Vector3(0.05, 0.05, 0.05))
+	for i in range(v0, vv.size()):
+		if mm[i * 4 + 3] != W3DBuilder.DISEGNO:
+			continue
+		var n := ((vv[i] - c) / h).normalized()
+		n = (n + Vector3(vv[i].x, 0.6, vv[i].z).normalized() * 0.45).normalized()      # un po' anche della chioma intera
+		var su := clampf((vv[i].y - b.position.y) / maxf(b.size.y, 0.01), 0.0, 1.0)
+		if m == 13.0 and mm[i * 4 + 1] == 1.0:
+			su = mm[i * 4 + 2]      # nei pini: quanto si e' lungo il ramo
+		if m < 14.0 and mm[i * 4 + 1] == 1.0:      # la lunghezza della direzione dice quanto si e' di lato nella fronda
+			n *= 1.0 + 0.4 * (mm[i * 4] + 1.001)
+		mm[i * 4] = n.x
+		mm[i * 4 + 1] = n.y
+		mm[i * 4 + 2] = n.z
+		mm[i * 4 + 3] = W3DBuilder.DISEGNO + m + su * 0.8 - 0.4      # coi decimali: quanto si e' alti nella massa
+	d["mt"] = mm
+
+
 static func _raccogli(n: Node, xf: Transform3D, d: Dictionary, is_root: bool) -> void:
 	var x := xf
+	if is_root:
+		for q: String in FRONDE:
+			if str(n.name).begins_with(q):
+				d["pianta"] = true
 	if n is Node3D:
 		if not (n as Node3D).visible:
 			return
@@ -346,7 +408,9 @@ static func _raccogli(n: Node, xf: Transform3D, d: Dictionary, is_root: bool) ->
 	if n is Marker3D:
 		d["segni"][str(n.name)] = x.origin
 	if n is MeshInstance3D and (n as MeshInstance3D).mesh != null:
+		var v0 := (d["v"] as PackedVector3Array).size()
 		_pezzo(n as MeshInstance3D, x, d)
+		_fronda(str(n.name), d, v0)
 	for ch in n.get_children():
 		_raccogli(ch, x, d, false)
 
@@ -356,10 +420,11 @@ static func _segni_girati(pm: PackedFloat32Array, b: Basis) -> PackedFloat32Arra
 	if b == Basis.IDENTITY:
 		return pm
 	var nm := pm.duplicate()
+	var rigida := b.orthonormalized()
 	for i in range(0, pm.size(), 4):
 		var g := Vector3(pm[i], pm[i + 1], pm[i + 2])
 		if g != Vector3.ZERO:
-			g = b * g
+			g = (rigida if pm[i + 3] > 26.5 else b) * g      # nelle fronde anche la lunghezza e' un dato
 			nm[i] = g.x
 			nm[i + 1] = g.y
 			nm[i + 2] = g.z

@@ -527,6 +527,7 @@ void light() {
 	vec3 vicina = clamp(dot(NORMAL, LIGHT), 0.0, 1.0) * ATTENUATION * LIGHT_COLOR / PI;
 	if (materia > 0.5) {      // vicino alla fiamma la luce satura invece di bruciare i colori
 		vicina /= 1.0 + 0.22 * max(vicina.r, vicina.g);
+		vicina *= 1.0 - 0.62 * smoothstep(0.10, 0.22, dot(ALBEDO, vec3(0.333)));      // sulla neve il fuoco si allarga ma non la tinge d'arancio
 	}
 	DIFFUSE_LIGHT += vicina;
 	if (materia > 0.5) {

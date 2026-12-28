@@ -109,6 +109,22 @@ vec4 mt_ciottoli(vec2 w, float cella, out vec2 ce) {
 	return vec4(h, verso * sp * 1.05 + giace, id);
 }
 
+// il ciuffo di fronde piu' vicino: ritorna la distanza dal suo centro; lf = la sua sorte
+float mt_foglia(vec3 p, out vec3 lf) {
+	vec3 b = floor(p - 0.5);
+	float md = 8.0;
+	for (int i = 0; i < 8; i++) {
+		vec3 g = b + vec3(float(i & 1), float((i >> 1) & 1), float(i >> 2));
+		vec3 h = fract(mod(g, 289.0) * vec3(0.1031, 0.1030, 0.0973));
+		h += dot(h, h.yxz + 33.33);
+		h = fract((h.xxy + h.yxx) * h.zyx);
+		vec3 r = g + 0.2 + 0.6 * h - p;
+		float d = dot(r, r);
+		if (d < md) { md = d; lf = h; }
+	}
+	return sqrt(md);
+}
+
 // luce vera su una superficie: diffusa piu' il riflesso (piu' liscio = piu' stretto e forte)
 vec3 mt_riflesso(vec3 n, vec3 l, vec3 v, float rug) {
 	vec3 h = normalize(l + v);
