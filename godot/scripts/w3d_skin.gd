@@ -6667,6 +6667,7 @@ func _unstick(dt: float) -> void:
 
 ## le pire del mondo (luce 1,9 a quota 1): una fiamma viva su ognuna delle tre piu' vicine
 var flame_pool: Array = []         # {node, tongues}
+var _fiamme_nuove := false
 
 
 func _live_flames() -> void:
@@ -6683,12 +6684,17 @@ func _live_flames() -> void:
 			if d2 < 60.0 * 60.0:
 				cand.append([d2, wp])
 	cand.sort_custom(func(a, b): return a[0] < b[0])
+	if _fiamme_nuove != Materia.voluta(self):      # si cambia grafica: si rifanno le lingue
+		_fiamme_nuove = not _fiamme_nuove
+		for e: Dictionary in flame_pool:
+			(e["node"] as Node3D).queue_free()
+		flame_pool.clear()
 	while flame_pool.size() < 3:
 		var n := Node3D.new()
 		vp.add_child(n)
 		var rg := RandomNumberGenerator.new()
 		rg.seed = 4400 + flame_pool.size()
-		flame_pool.append({"node": n, "tongues": Fiamma.make(n, stand_material(), rg, 1.15)})
+		flame_pool.append({"node": n, "tongues": Fiamma.lingue(n, stand_material(), rg, 1.15) if _fiamme_nuove else Fiamma.make(n, stand_material(), rg, 1.15)})
 	var t := lamp_t
 	for i in flame_pool.size():
 		var e: Dictionary = flame_pool[i]

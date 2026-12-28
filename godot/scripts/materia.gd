@@ -1,8 +1,8 @@
 class_name Materia
 extends RefCounted
 ## LA GRAFICA NUOVA (materia vera, luci vere), prima tappa: il mondo aperto mentre si gioca.
-## Si accende da Impostazioni > GRAFICA (settings["materia"]). Spenta non cambia nulla. Cutscene, interni, UFO, scontri di
-## fianco, prima persona e VR restano com'erano. I materiali stanno in shaders/materia.gdshaderinc.
+## Si accende da Impostazioni > GRAFICA (settings["materia"]). Spenta non cambia nulla. Vale anche per gli scontri di fianco
+## sulle strade del mondo (di_lato). Cutscene, UFO, prima persona e VR restano com'erano. I materiali stanno in shaders/materia.gdshaderinc.
 
 const RIS := Vector2i(960, 540)      # la stessa di sempre: a 640x360 sgranava tutto (28 dic)
 
@@ -26,8 +26,13 @@ static func voluta(sk: W3DSkin) -> bool:
 		return true
 	if not sk.fwd or sk.vr_tavolo or int(sk.gm.settings.get("materia", 0)) == 0:
 		return false
-	return (sk.world_on or CasaNuova.accesa) and sk.active and not sk.in_cine and not sk.fpv and sk.gm.ufo == null and sk.gm.side_road == null \
-			and not sk.gm.side_scroll_active and not (sk.cine != null and sk.cine.active) and not (sk.ed != null and sk.ed.on) and not Stealth.on
+	return (sk.world_on or CasaNuova.accesa) and sk.active and not sk.in_cine and not sk.fpv and sk.gm.ufo == null and (sk.gm.side_road == null or di_lato(sk)) \
+			and (sk.gm.side_road != null or not sk.gm.side_scroll_active) and not (sk.cine != null and sk.cine.active) and not (sk.ed != null and sk.ed.on) and not Stealth.on
+
+
+## lo scorrimento di fianco nel mondo (Via della Cenere, fonderie): stessi pezzi e stesse trame
+static func di_lato(_sk: W3DSkin) -> bool:
+	return not "--senzalato" in OS.get_cmdline_user_args()
 
 
 ## le case dentro: si costruiscono coi pezzi veri (casa_nuova.gd)

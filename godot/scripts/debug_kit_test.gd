@@ -17,6 +17,8 @@ static func run(m) -> void:
 			solo = a.substr(7)
 	m.debug_prova = true      # niente salvataggi, poi le regole vere: con "testing" fienile, carretto e caricamenti cambiano
 	m.testing = false
+	if arg.has("--nuova"):      # con la grafica nuova
+		m.settings["materia"] = 1
 	m.build_area("world")
 	m.persist["bosses"]["boss_jailer"] = true
 	m.state = "play"
@@ -58,10 +60,14 @@ static func run(m) -> void:
 			for a: String in arg:
 				if a.begins_with("--attesa="):
 					attesa = int(a.substr(9))
+			var t1 := 0
 			for i in attesa:
+				if i == attesa - mini(60, attesa):
+					t1 = Time.get_ticks_usec()
 				await m.get_tree().process_frame
+			print("FASE ", id, "  nuova=", Materia.accesa, " blocchi=", RovineVere.nuova, " set=", m.settings["materia"], " scatto: %.1f ms a fotogramma" % ((Time.get_ticks_usec() - t1) / 1000.0 / mini(60, attesa)))
 			DirAccess.make_dir_recursive_absolute(ProjectSettings.globalize_path("user://menu_debug"))
-			m.get_viewport().get_texture().get_image().save_png("user://menu_debug/%s.png" % id.replace(":", "_"))
+			m.get_viewport().get_texture().get_image().save_png("user://menu_debug/%s%s.png" % [id.replace(":", "_"), "_prima" if arg.has("--senzalato") else ""])
 		await _chiudi_scene(m)
 	print("KIT ESITO=", "OK" if errori.is_empty() else "FALLITO", " voci=", fatte.size(), "  ", errori)
 	m.get_tree().quit(0 if errori.is_empty() else 1)

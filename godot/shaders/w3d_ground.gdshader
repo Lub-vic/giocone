@@ -173,6 +173,17 @@ float grana(vec2 w) {
 vec3 roccia(vec2 w, float quota, vec3 tinta) {
 	vec2 pieghe = vec2(strati(w * 0.45), strati(w * 0.45 + 61.0)) - 0.5;
 	float banco = strati(vec2(dot(w, vec2(0.32, 0.21)) + pieghe.x * 2.6, quota * 1.7 + pieghe.y * 3.4));
+	if (materia > 0.5) {      // grafica nuova: banchi sottili e spaccature corte che scendono, mai righe chiuse a ricciolo
+		float cost = dot(w, vec2(0.83, -0.56));
+		float corr = quota * 3.4 + dot(w, vec2(0.30, 0.42)) + pieghe.y * 1.6;
+		float ban = floor(corr);
+		float gradino = fract(corr);
+		vec3 k = tinta * (0.60 + 0.34 * mt_vn(vec2(ban * 7.3, cost * 0.35)) + 0.22 * mt_vn(w * 1.3 + 9.0));
+		k *= 1.0 - 0.34 * (1.0 - smoothstep(0.0, 0.20, gradino)) * smoothstep(0.30, 0.62, mt_vn(vec2(cost * 0.8, ban * 3.1)));
+		float sp = fract(cost * 0.9 + mt_vn(vec2(cost * 2.0, corr * 1.3)) * 0.5 + ban * 0.37);
+		k *= 1.0 - 0.38 * (1.0 - smoothstep(0.0, 0.07, abs(sp - 0.5))) * step(0.60, mt_vn(vec2(floor(cost * 0.9 + ban * 0.37) * 5.7, ban * 9.1)));
+		return k * (0.86 + 0.28 * mt_vn(w * 7.0));
+	}
 	float massa = strati(w * 0.8 + pieghe * 2.0 + 9.0);
 	vec3 c = tinta * (0.62 + 0.5 * banco + 0.35 * massa);
 	float fessura = abs(strati(w * 0.7 + pieghe * 3.0 + 27.0) - 0.5);

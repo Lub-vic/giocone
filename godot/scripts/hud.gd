@@ -626,6 +626,8 @@ func _draw_base() -> void:
 		olines = _wrap(obj, 28)
 		if olines.size() > 1:
 			olines = [str(olines[0]) + "..."]
+	if main.ufo is ClimbTower and (main.ufo as ClimbTower).rules.boss.active():      # in vetta li' in alto stanno i suggerimenti del duello
+		olines = []
 	for ln in (olines if _show["obj"] else []):
 		if _hud_style() == 0:
 			_txt(ln, Vector2(5, oy + 7.0), Color(0.95, 0.8, 0.45, oa))
