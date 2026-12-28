@@ -387,6 +387,9 @@ static func _cella(tp: String, c: Vector2i, facce: Array, muro: Dictionary, col:
 	if CasaNuova.accesa and tp == "intonaco":
 		CasaNuova.cella(c, facce, col, acc, wb, ob, luci)
 		return
+	if CasaNuova.accesa and tp in ["tronchi", "tavole"]:
+		MuriLegno.cella(tp, c, facce, muro, col, acc, wb, ob, luci)
+		return
 	if CasaNuova.accesa and tp in SotterraneiNuovi.MURI:
 		SotterraneiNuovi.cella(tp, c, facce, muro, col, acc, wb, ob, luci)
 		return

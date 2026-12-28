@@ -13,7 +13,7 @@ const FERRO := Color(0.10, 0.098, 0.105)
 const SUDARIO := Color(0.34, 0.31, 0.27)
 
 const PAVIMENTI := ["tombali", "marmo", "conci", "pietra", "nero", "piastrelle", "basalto", "terra", "roccia", "ghiaccio"]
-const MURI := ["loculi", "navata", "nero", "secco", "mattoni"]
+const MURI := ["loculi", "navata", "nero", "secco", "mattoni", "vetro"]
 
 
 static func h(x: float, y: float, s := 0.0) -> float:
@@ -543,7 +543,7 @@ static func _resti(ob: W3DBuilder, celle: Dictionary) -> void:
 # ------------------------------------------------------------------ muri
 ## facce: [[trasformata con z verso la stanza, indice lungo il muro, lato], ...]; muro = tutte le celle di muro
 static func cella(tp: String, c: Vector2i, facce: Array, muro: Dictionary, col: Color, acc: Color, wb: W3DBuilder, ob: W3DBuilder, luci: Array) -> void:
-	var alto: float = {"loculi": 2.9, "navata": 3.5, "nero": 3.2, "secco": 2.6, "mattoni": 2.6}[tp]
+	var alto: float = {"loculi": 2.9, "navata": 3.5, "nero": 3.2, "secco": 2.6, "mattoni": 2.6, "vetro": 2.95}[tp]
 	var o := Transform3D(Basis.IDENTITY, Vector3(c.x + 0.5, 0, c.y + 0.5))
 	wb.mat = PIETRA
 	if not facce.is_empty():
@@ -575,6 +575,8 @@ static func cella(tp: String, c: Vector2i, facce: Array, muro: Dictionary, col: 
 				_navata(t, i, s, col, wb, ob, luci, fila)
 			"nero":
 				_nero(t, i, s, col, acc, wb, ob, fila, verso)
+			"vetro":
+				_vetro(t, i, s, col, acc, wb, ob, luci)
 			"secco":
 				_secco(t, i, s, col, wb, ob, fila)
 			_:
@@ -744,6 +746,76 @@ static func _mattoni(t: Transform3D, i: int, s: float, c: Vector2i, lato: Vector
 			ob.box(t * Transform3D(Basis(Vector3.BACK, e), Vector3(0, 1.72, 0.06)), Vector3(0.06, 0.52, 0.05), FERRO, 0.04, 32)
 	wb.mat = 0
 	ob.mat = 0
+
+
+## il Sanatorio: piastrelle scheggiate fino alla vita, sopra vetrate a lancetta nel ferro battuto, coi vetri lattiginosi e sporchi.
+## Dietro qualche vetro c'e' qualcuno, fermo
+static func _vetro(t: Transform3D, i: int, s: float, col: Color, acc: Color, wb: W3DBuilder, ob: W3DBuilder, luci: Array) -> void:
+	wb.mat = COTTO
+	wb.quad(t * Vector3(-0.5, 1.2, -0.03), t * Vector3(0.5, 1.2, -0.03), t * Vector3(0.5, 0.2, -0.03), t * Vector3(-0.5, 0.2, -0.03), Color(0.085, 0.052, 0.043))
+	for r in 4:
+		for q in 4:
+			var hq := h(i * 4 + q, r, s + 41)
+			if hq < 0.10:
+				continue
+			var y := 0.26 + r * 0.23
+			var x := -0.5 + q * 0.25
+			var sporco := 0.62 + 0.38 * smoothstep(0.1, 1.0, y) - 0.30 * nz((i + x) * 1.3, y * 1.6, s)
+			var pc := k(col, sporco * (0.80 + 0.22 * h(q, i + r, s)))
+			if r == 3:      # la fascia scura
+				pc = k(acc, 0.75 + 0.3 * hq)
+			_concio(wb, t, x + 0.006, x + 0.244, y + 0.005, y + 0.225, 0.012 + (0.02 if hq > 0.93 else 0.0), pc)
+	wb.mat = PIETRA
+	_zoccolo(wb, t, k(col, 0.6))
+	for q in 2:      # la ruggine che cola dal davanzale
+		var hq := h(i * 2 + q, s, 42)
+		if hq < 0.6:
+			var x := -0.4 + q * 0.45 + hq * 0.4
+			wb.mat = COTTO
+			_f(wb, t * Vector3(x - 0.03, 1.18, 0.052), t * Vector3(x + 0.035, 1.18, 0.052), t * Vector3(x + 0.012, 1.10 - hq * 0.9, 0.052), t * Vector3(x - 0.008, 1.10 - hq * 0.9, 0.052), t.basis.z, Color(0.115, 0.068, 0.042))
+	ob.mat = COTTO
+	ob.box(t * Transform3D(Basis.IDENTITY, Vector3(0, 1.22, 0.06)), Vector3(1.0, 0.09, 0.20), k(FERRO, 1.25), 0.05, 40)
+	wb.mat = PIETRA
+	wb.quad(t * Vector3(-0.5, 2.9, -0.02), t * Vector3(0.5, 2.9, -0.02), t * Vector3(0.5, 1.2, -0.02), t * Vector3(-0.5, 1.2, -0.02), k(col, 0.20))
+	var figura := posmod(i, 5) == 2 and h(i, s, 43) < 0.75
+	for q in 2:
+		var cx := -0.25 + q * 0.5
+		ob.mat = LISCIO
+		for r in 4:
+			for v in 2:
+				var hq := h(i * 4 + q * 2 + v, r, s + 44)
+				if hq < 0.13:      # rotto: ne resta una scheggia
+					ob.tri(t * Vector3(cx + (v - 1) * 0.19, 1.29 + r * 0.22, 0.0), t * Vector3(cx + (v - 1) * 0.19, 1.29 + r * 0.22 + 0.16, 0.0), t * Vector3(cx + (v - 1) * 0.19 + 0.11, 1.29 + r * 0.22, 0.0), Color(0.12, 0.155, 0.14, 0.86))
+					continue
+				var vc := Color(0.150, 0.195, 0.168).lerp(Color(0.205, 0.200, 0.125), h(hq * 9.0, i, 45) * 0.8)
+				vc = k(vc, (0.62 + 0.14 * r) * (0.75 + 0.5 * hq))
+				vc.a = 0.84
+				var x := cx + (v - 1) * 0.19
+				ob.quad(t * Vector3(x, 1.49 + r * 0.22, 0.0), t * Vector3(x + 0.19, 1.49 + r * 0.22, 0.0), t * Vector3(x + 0.19, 1.27 + r * 0.22, 0.0), t * Vector3(x, 1.27 + r * 0.22, 0.0), vc)
+		var tc := k(Color(0.185, 0.215, 0.165), 0.8 + 0.4 * h(i, q, 46))
+		tc.a = 0.84
+		_fondo(ob, t, cx, 2.15, 0.38, 0.34, 0.0, tc)
+		if figura and q == posmod(i, 2):      # chi guarda da dietro il vetro
+			ob.lastra(t * Transform3D(Basis.IDENTITY, Vector3(cx + 0.02, 1.26, 0.012)), [Vector2(-0.15, 0.0), Vector2(0.15, 0.0), Vector2(0.155, 0.40), Vector2(0.10, 0.52), Vector2(0.045, 0.56), Vector2(0.075, 0.68), Vector2(0.05, 0.80), Vector2(-0.02, 0.83), Vector2(-0.075, 0.76), Vector2(-0.07, 0.63), Vector2(-0.045, 0.56), Vector2(-0.11, 0.51), Vector2(-0.15, 0.38)], 0.006, Color(0.022, 0.026, 0.026))
+		ob.mat = COTTO
+		_ghiera(ob, t, cx, 2.15, 0.38, 0.36, 0.05, -0.02, 0.07, k(FERRO, 1.35), 0.88, 3)
+		ob.box(t * Transform3D(Basis.IDENTITY, Vector3(cx, 1.80, 0.025)), Vector3(0.022, 1.20, 0.03), FERRO, 0.0, 40)
+		for r in 4:
+			ob.box(t * Transform3D(Basis.IDENTITY, Vector3(cx, 1.49 + r * 0.22, 0.022)), Vector3(0.38, 0.018, 0.026), FERRO, 0.0, 32)
+	ob.mat = COTTO
+	if posmod(i, 2) == 0:      # la colonnina di ghisa, col suo collare
+		var l := t * Transform3D(Basis.IDENTITY, Vector3(-0.5, 0, 0.09))
+		ob.cyl(l * Transform3D(Basis.IDENTITY, Vector3(0, 0.0, 0)), 0.13, 0.085, 0.42, 7, k(FERRO, 1.2), 0.05)
+		ob.cyl(l * Transform3D(Basis.IDENTITY, Vector3(0, 0.42, 0)), 0.060, 0.052, 2.10, 7, k(FERRO, 1.35), 0.05, false)
+		ob.cyl(l * Transform3D(Basis.IDENTITY, Vector3(0, 1.20, 0)), 0.09, 0.09, 0.07, 7, k(FERRO, 1.5), 0.04)
+		ob.cyl(l * Transform3D(Basis.IDENTITY, Vector3(0, 2.48, 0)), 0.055, 0.17, 0.22, 7, k(FERRO, 1.4), 0.04)
+		for e: float in [-1.0, 1.0]:      # le mensole a ricciolo
+			_asta(ob, l * Vector3(e * 0.05, 2.34, 0), l * Vector3(e * 0.32, 2.68, 0), 0.026, 0.020, k(FERRO, 1.3), 4)
+	ob.box(t * Transform3D(Basis.IDENTITY, Vector3(0, 2.76, 0.06)), Vector3(1.0, 0.12, 0.22), k(FERRO, 1.3), 0.05, 40)
+	for q in 3:
+		ob.box(t * Transform3D(Basis.IDENTITY, Vector3((q - 1) * 0.33, 2.76, 0.18)), Vector3(0.045, 0.045, 0.03), k(FERRO, 1.8), 0.0, 32)
+	if posmod(i, 5) == 0:
+		luci.append([t * Vector3(0, 1.9, 0.8), 0.42, Color(0.60, 0.80, 0.62)])
 
 
 # ------------------------------------------------------------------ grotte: cio' che la roccia si e' tenuta

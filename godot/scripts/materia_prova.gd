@@ -891,13 +891,14 @@ static func _scalata(m, sk: W3DSkin, tr: SceneTree, dove: String, quali: String)
 			tower.rules.intro_done = true
 			tower.jump_to_summit()
 			for k in 4:
-				for i in [240, 150, 150, 150][k]:
+				var tv := Time.get_ticks_usec()
+				for i in [200, 120, 120, 120][k]:
 					m.player.hp = m.player.max_hp
 					tower.fade = 0.0
 					await tr.process_frame
 				await RenderingServer.frame_post_draw
 				m.get_viewport().get_texture().get_image().save_png("%s/vetta_%d_%s.png" % [dove, k, "ab"[g]])
-				print("MATERIA vetta %d %s duello=%s" % [k, "ab"[g], tower.rules.boss.active()])
+				print("MATERIA vetta %d %s duello=%s  %.1f ms" % [k, "ab"[g], tower.rules.boss.active(), (Time.get_ticks_usec() - tv) / 1000.0 / [200, 120, 120, 120][k]])
 		m.climb_practice_end(false)
 		for i in 5:
 			await tr.process_frame

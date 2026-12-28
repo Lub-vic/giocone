@@ -7,6 +7,7 @@ extends RefCounted
 const V := ClimbSet.V
 const DEPTH := -300.0          # dove stanno il bosco e il villaggio, sotto il tetto
 const SCENE := "res://scenes/vetta/scenario.tscn"
+const GOTICO := "res://scenes/vetta/gotico.scn"
 
 var t                          # ClimbTower
 var node: Node3D
@@ -27,11 +28,38 @@ func _init(tower, parent: Node3D) -> void:
 		fixed = (load(SCENE) as PackedScene).instantiate()
 		node.add_child(fixed)
 		SceneBake.live_materials(fixed, {"wall": t.set_builder.wall_mat, "wood": t.set_builder.wood_mat, "fig": t.fig_mat})
+		if t.set_builder.nuova and ResourceLoader.exists(GOTICO):      # la grafica nuova (vetta_gotica.gd): stesse misure, orizzonte e fusto restano
+			for nome: String in ["Pavimento", "Rosone", "Parapetto", "CellaCampanaria", "Detriti", "Pinnacoli", "Bracieri", "Bosco"]:
+				if fixed.has_node(nome):
+					(fixed.get_node(nome) as Node3D).visible = false
+			var nuova: Node3D = (load(GOTICO) as PackedScene).instantiate()
+			node.add_child(nuova)
+			SceneBake.live_materials(nuova, {"wood": t.set_builder.wood_mat})
+			_alberi(nuova.get_node("Bosco"))
 	else:
 		push_error("manca la scena della vetta: " + SCENE)
 	_flames()
 	_sky_moving()
 	_no_shadows(node)
+
+
+## gli alberi del bosco lontano: una forma sola disegnata tante volte, nei posti che dice la scena
+func _alberi(bosco: Node) -> void:
+	for m: Node in bosco.get_children():
+		if not (m is MeshInstance3D and m.has_meta("posti")):
+			continue
+		var posti: PackedFloat32Array = m.get_meta("posti")
+		var mm := MultiMesh.new()
+		mm.transform_format = MultiMesh.TRANSFORM_3D
+		mm.use_colors = true
+		mm.mesh = (m as MeshInstance3D).mesh
+		mm.instance_count = posti.size() / 16
+		mm.buffer = posti
+		var tutti := MultiMeshInstance3D.new()
+		tutti.multimesh = mm
+		tutti.material_override = (m as MeshInstance3D).material_override
+		bosco.add_child(tutti)
+		(m as MeshInstance3D).visible = false
 
 
 ## lo scenario non fa ombra: di notte non si vede, e ridisegnarlo per ogni luce costava un milione di triangoli
