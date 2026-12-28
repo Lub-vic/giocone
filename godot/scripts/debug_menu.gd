@@ -47,6 +47,13 @@ const VOCI_GRAFICA := [
 	["debug_action:anni80", "VILLAGGIO ANNI OTTANTA"],
 	["debug_action:cupo", "MONDO CUPO: PRIMA / MEDIO / FORTE (ALT+F8)"],
 	["debug_action:disegno_oggetti", "OGGETTI DEL MONDO DISEGNATI"],
+	["#", "PIXEL DEL MONDO (ALT+F7 LI SCORRE)"],
+	["debug_action:pixel:0", "960x540, GRANA FINE"],
+	["debug_action:pixel:1", "960x540, GRANA MEDIA"],
+	["debug_action:pixel:2", "960x540, GRANA GROSSA (SCELTA)"],
+	["debug_action:pixel:3", "800x450 (NON ESATTA)"],
+	["debug_action:pixel:4", "640x360"],
+	["debug_action:pixel:5", "640x360, GRANA GROSSA"],
 	["#", "ASPETTO DELLE FIGURE"],
 	["debug_action:inquieto", "FIGURE INQUIETANTI"],
 	["debug_action:char_mode", "CAMBIA STILE DEI PERSONAGGI (F8)"],
@@ -121,6 +128,8 @@ static func build(m) -> Array:
 static func _stato(m, id: String) -> String:
 	var s: Dictionary = m.settings
 	var si := func(v: bool) -> String: return "SI" if v else "NO"
+	if id.begins_with("debug_action:pixel:"):
+		return "IN USO" if int(s.get("grana", 2)) == int(id.get_slice(":", 2)) else ""
 	match id.trim_prefix("debug_action:"):
 		"clock:god":
 			return si.call(m.debug_god)

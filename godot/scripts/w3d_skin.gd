@@ -7786,6 +7786,9 @@ func _unhandled_input(ev: InputEvent) -> void:
 	if ev is InputEventKey and ev.pressed and not ev.echo and ev.keycode == KEY_F10 and world_on and str(gm.state) == "play":
 		start_cine("liberazione" if ev.shift_pressed else "ufo")      # scorciatoia per rivedere la sequenza dell'ufo (Shift = la liberazione) da qualunque partita (non serve rigiocare dall'inizio)
 		return
+	if ev is InputEventKey and ev.pressed and not ev.echo and ev.keycode == KEY_F7 and ev.alt_pressed:
+		gm._debug_activate_function("pixel:%d" % (int(gm.settings.get("grana", 2)) + 1))
+		return
 	if ev is InputEventKey and ev.pressed and not ev.echo and ev.keycode == KEY_F7 and (fpv or gm.fpv_choice()):
 		fpv_set(not fpv)
 		return

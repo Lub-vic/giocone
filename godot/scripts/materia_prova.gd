@@ -92,6 +92,10 @@ static func run(m) -> void:
 		await _giro(m, sk, tr)
 		tr.quit()
 		return
+	if "--pixel" in OS.get_cmdline_user_args():
+		await _pixel(m, tr, dove, Vector2i(paese + Vector2(1, 3)))
+		tr.quit()
+		return
 	for q: Array in PUNTI:
 		if solo != "" and not str(q[0]) in solo.split(","):
 			continue
@@ -255,6 +259,32 @@ static func _vicino(m, sk: W3DSkin, tr: SceneTree, dove: String, quali: String) 
 			m.get_viewport().get_texture().get_image().save_png("%s/vicino_riva.png" % dove)
 			print("MATERIA riva a ", riva)
 	print("MATERIA non trovati ", tipi)
+
+
+## --pixel: lo stesso punto a risoluzioni diverse
+static func _pixel(m, tr: SceneTree, dove: String, c0: Vector2i) -> void:
+	m.settings["materia"] = 1
+	m.settings["tilt"] = 0
+	var c: Vector2i = m.free_near(c0)
+	m.weather_forced = true
+	for i0 in Materia.PIXEL.size():      # le voci del menu debug, nell'ordine
+		m._debug_activate_function("pixel:%d" % i0)
+		m.set_weather("")
+		m.weather_t = 9999.0
+		for i in (240 if i0 == 0 else 70):
+			for e in m.enemies.duplicate():
+				if is_instance_valid(e) and e.position.distance_to(m.player.position) < 500.0:
+					e.queue_free()
+					m.enemies.erase(e)
+			m.boss = null
+			m.player.hp = m.player.max_hp
+			m.state = "play"
+			m.player.position = m.cell_pos(c)
+			m.day_t = 0.93
+			await tr.process_frame
+		await RenderingServer.frame_post_draw
+		m.get_viewport().get_texture().get_image().save_png("%s/px_%d.png" % [dove, i0])
+		print("MATERIA pixel ", Materia.PIXEL[i0], " vista ", (m.skin as W3DSkin).vp.size)
 
 
 ## tutte le regioni del mondo aperto, prima (a) e dopo (b), con l'inclinazione della camera a 48 gradi

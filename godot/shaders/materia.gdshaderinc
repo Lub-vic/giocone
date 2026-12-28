@@ -2,7 +2,8 @@
 // suolo. materia = 0: tutto come prima. Il rilievo sposta la normale, quindi chiaro e scuro li fanno solo le luci vere.
 global uniform float materia;
 global uniform float materia_bagnato;      // quanto e' bagnato il mondo (pioggia)
-const float MT_TEXEL = 28.0;               // pixel dipinti per cella: piu' fini dei pixel dello schermo, se no pietre e terra sembrano sgranate
+global uniform float materia_grana;        // pixel dipinti per cella (Materia.PIXEL): 28 = piu' fini di quelli dello schermo, 12 = quadretti ben visibili
+#define MT_TEXEL materia_grana
 
 // un triangolo visto di taglio puo' dare una direzione nulla: normalizzata darebbe un pixel non valido, che il bagliore spalma in una palla bianca
 vec3 mt_norma(vec3 v) { float q = dot(v, v); return q > 1e-20 ? v * inversesqrt(q) : vec3(0.0, 0.0, 1.0); }

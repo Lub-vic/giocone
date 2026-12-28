@@ -6,6 +6,18 @@ extends RefCounted
 
 const RIS := Vector2i(960, 540)      # la stessa di sempre: a 640x360 sgranava tutto (28 dic)
 
+static var ris := RIS      # quella della voce scelta in PIXEL (di base la 2, voluta il 28 dic)
+
+## quanto e' pixellato il mondo: [nome, risoluzione, pixel dipinti per cella]. Si sceglie dal menu debug (METEO E GRAFICA) o con ALT+F7
+const PIXEL := [["960x540, GRANA FINE", Vector2i(960, 540), 28.0], ["960x540, GRANA MEDIA", Vector2i(960, 540), 18.0], ["960x540, GRANA GROSSA", Vector2i(960, 540), 12.0],
+	["800x450 (NON ESATTA)", Vector2i(800, 450), 28.0], ["640x360", Vector2i(640, 360), 28.0], ["640x360, GRANA GROSSA", Vector2i(640, 360), 12.0]]
+
+
+static func pixel(i: int) -> void:
+	var q: Array = PIXEL[clampi(i, 0, PIXEL.size() - 1)]
+	ris = q[1]
+	RenderingServer.global_shader_parameter_set("materia_grana", q[2])
+
 const TRAMA_CASA := 0.4      # dentro casa la trama e' tenue (richiesta del 28 dic: era troppo marcata)
 const TRAMA_MONDO := 0.5     # e fuori dal villaggio
 const FUOCHI := 7            # fiamme con luce vera insieme (di sempre: 4); le ombre restano ai due fuochi piu' vicini
@@ -86,7 +98,7 @@ static func giro(sk: W3DSkin, dt: float) -> void:
 	if on != accesa:
 		accesa = on
 		RenderingServer.global_shader_parameter_set("materia", 1.0 if on else 0.0)
-		_misura(sk, RIS if on else Vector2i(960, 540))
+		_misura(sk, ris if on else Vector2i(960, 540))
 		# ombre del sole a 2048: 34 punti per cella, gia' piu' fini di un pixel della vista. Vale circa 3 ms, che ripagano erba e trame
 		RenderingServer.directional_shadow_atlas_set_size(2048 if on else 4096, true)
 		if not on:
@@ -101,8 +113,8 @@ static func giro(sk: W3DSkin, dt: float) -> void:
 		mt.set_shader_parameter("trama_k", _trama(sk))
 		if sk.world_on:
 			mt.set_shader_parameter("malato", 0.0)
-	if sk.vp.size != RIS:
-		_misura(sk, RIS)
+	if sk.vp.size != ris:
+		_misura(sk, ris)
 	var wet: float = sk.weather3d.wet if sk.weather3d != null else 0.0
 	RenderingServer.global_shader_parameter_set("materia_bagnato", clampf(wet, 0.0, 1.0))
 	if sk.gm.ufo is ClimbTower:      # la torre ha luna e torce sue (climb_tower.gd): qui solo l'alone delle fiamme
