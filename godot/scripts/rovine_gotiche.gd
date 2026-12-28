@@ -4,18 +4,21 @@ extends CattedraleNuova
 ## sempre (le collisioni restano le sue). Le salva tetti_fuori_costruisci.gd in scenes/oggetti_nuovi/<tipo>/, coi pezzi come nodi.
 ## Muri grandi: il paramento e' fatto di facce sole sopra la malta scura, i conci interi stanno dove il muro finisce o sporge.
 
-const ROVINE := ["castello_in_rovina", "monastero_in_rovina", "forte_di_palizzata"]
+const ROVINE := ["castello_in_rovina", "monastero_in_rovina", "forte_di_palizzata", "villaggio_abbandonato"]
 const ARDESIA := Color(0.098, 0.092, 0.108)
 const RIGA := 0.74
 const CHIARO := {"Muri": 1.62, "Sculture": 1.55, "Tetti": 1.35, "Legno": 1.35, "Ferro": 1.2, "Finestre": 0.50}      # la pietra delle rovine sta all'aperto: piu' chiara di quella della cattedrale
 
-const TINTE := {"forte_di_palizzata": {"Legno": Color(2.15, 1.75, 1.30), "Tetti": Color(2.30, 1.95, 1.55), "Stoffa": Color(2.5, 2.35, 2.1), "Muri": Color(1.7, 1.55, 1.3)}}
+const TINTE := {"forte_di_palizzata": {"Legno": Color(2.15, 1.75, 1.30), "Tetti": Color(2.30, 1.95, 1.55), "Stoffa": Color(2.5, 2.35, 2.1), "Muri": Color(1.7, 1.55, 1.3)},
+	"villaggio_abbandonato": {"Legno": Color(1.75, 1.45, 1.12), "Tetti": Color(2.0, 1.75, 1.48), "Stoffa": Color(2.2, 2.1, 1.9), "Muri": Color(1.25, 1.19, 1.08)}}
 
 var no := FastNoiseLite.new()
+var ingombri: Array = []      # le collisioni della scena di sempre, per chi cambia pianta da una variante all'altra
 
 
-static func rovina(tipo: String, seme: int) -> Dictionary:
+static func rovina(tipo: String, seme: int, cols: Array = []) -> Dictionary:
 	var g := RovineGotiche.new()
+	g.ingombri = cols
 	g.r.seed = seme
 	g.no.seed = seme % 1000
 	g.no.frequency = 0.16
@@ -674,20 +677,7 @@ func _cortile() -> void:
 	guglia(Vector3(0, 3.35, 8), 0.9)
 	ferro.palo(Vector3(0, 3.35, 8), Vector3(0, 0.4, 8), 0.028, 0.028, 3, FERRO)
 	# il carro dei morti, rimasto li' col carico
-	var tc := Transform3D(Basis(Vector3.UP, 0.5) * Basis(Vector3.BACK, 0.10), Vector3(10.0, 0.75, -1.0))
-	for i in 4:
-		legno.t = tc.translated_local(Vector3(0, 0, -0.52 + i * 0.35))
-		legno.cassa(Vector3(2.7, 0.10, 0.32), _v(LEGNO, 0.2), 0.02)
-	legno.t = Transform3D.IDENTITY
-	for e: float in [-1.0, 1.0]:
-		var c := tc * Vector3(-0.2, -0.1, e * 0.85)
-		for i in 10:
-			var p0 := tc.basis * Vector3(cos(TAU * i / 10.0), sin(TAU * i / 10.0), 0) * 0.62
-			var p1 := tc.basis * Vector3(cos(TAU * (i + 1) / 10.0), sin(TAU * (i + 1) / 10.0), 0) * 0.62
-			legno.palo(c + p0, c + p1, 0.06, 0.06, 4, LEGNO * 0.8)
-			if i % 2 == 0:
-				legno.palo(c, c + p0, 0.035, 0.035, 3, LEGNO)
-	bara(tc * Transform3D(Basis(Vector3.UP, PI / 2), Vector3(0, 0.06, 0)), 2.0)
+	carro_dei_morti(Transform3D(Basis(Vector3.UP, 0.5) * Basis(Vector3.BACK, 0.10), Vector3(10.0, 0.75, -1.0)))
 	# il tronco di torre caduto, col suo tetto
 	var ax := Basis(Vector3.UP, 0.6) * Vector3.RIGHT
 	for i in 4:
@@ -1206,3 +1196,273 @@ func _tenda(p: Vector3, col: Color) -> void:
 			stoffa.faccia(PackedVector3Array([m - la + f, m + la + f, m + la + su + f, m - la + su + f]), p, Vector3.UP, _v(CUOIO * 0.9, 0.1))
 	vetri.palo(p, p + Vector3(0, 0.05, 0), 1.25, 1.25, 9, SCURO * 0.4)
 	teschio(p + Vector3(0, 2.72, 0), verso * -1.0 + PI / 2, 1.3, true)
+
+
+## il carro col suo carico; tc = il piano del cassone
+func carro_dei_morti(tc: Transform3D) -> void:
+	for i in 4:
+		legno.t = tc.translated_local(Vector3(0, 0, -0.52 + i * 0.35))
+		legno.cassa(Vector3(2.7, 0.10, 0.32), _v(LEGNO, 0.2), 0.02)
+	legno.t = Transform3D.IDENTITY
+	for e: float in [-1.0, 1.0]:
+		var c := tc * Vector3(-0.2, -0.1, e * 0.85)
+		for i in 10:
+			var p0 := tc.basis * Vector3(cos(TAU * i / 10.0), sin(TAU * i / 10.0), 0) * 0.62
+			var p1 := tc.basis * Vector3(cos(TAU * (i + 1) / 10.0), sin(TAU * (i + 1) / 10.0), 0) * 0.62
+			legno.palo(c + p0, c + p1, 0.06, 0.06, 4, LEGNO * 0.8)
+			if i % 2 == 0:
+				legno.palo(c, c + p0, 0.035, 0.035, 3, LEGNO)
+	bara(tc * Transform3D(Basis(Vector3.UP, PI / 2), Vector3(0, 0.06, 0)), 2.0)
+
+
+# ------------------------------------------------------------------ il villaggio abbandonato: sei case dove dicono gli ingombri, il pozzo in mezzo
+const CALCE := Color(0.205, 0.190, 0.165)
+
+
+static func _verso(q: Array) -> Vector2:
+	return Vector2(cos(float(q[3])), -sin(float(q[3])))
+
+
+func _villaggio_abbandonato() -> void:
+	var muri_case: Array = ingombri.filter(func(q: Array) -> bool: return q[0] == "b" and (q[2] as Vector2).y < 0.3)
+	for i in muri_case.size() / 6:
+		_casa_vuota(muri_case.slice(i * 6, i * 6 + 6), i)
+	for i in 60:      # l'acciottolato del pozzo, che si perde
+		var a := r.randf() * TAU
+		var d := 1.3 + sqrt(r.randf()) * 3.6
+		var s := r.randf_range(0.16, 0.34)
+		pietra.palo(Vector3(cos(a) * d, 0, sin(a) * d), Vector3(cos(a) * d, 0.05 + r.randf() * 0.03, sin(a) * d), s, s * 0.85, 6, _v(CONCIO * 0.72, 0.14))
+	# il pozzo, col suo tetto di scandole
+	for i in 10:
+		var a := TAU * i / 10.0
+		for y in 2:
+			pietra.t = Transform3D(Basis(Vector3.UP, -a - y * 0.3), Vector3(cos(a + y * 0.3) * 0.98, 0.22 + y * 0.42, sin(a + y * 0.3) * 0.98))
+			pietra.cassa(Vector3(0.40, 0.41, 0.60), _v(CONCIO, 0.14), 0.05)
+	pietra.t = Transform3D.IDENTITY
+	vetri.palo(Vector3.ZERO, Vector3(0, 0.45, 0), 0.82, 0.82, 10, SCURO * 0.25)
+	for e: float in [-1.0, 1.0]:
+		legno.palo(Vector3(e * 1.05, 0, 0), Vector3(e * 1.02, 2.5, 0), 0.10, 0.09, 5, LEGNO)
+	legno.palo(Vector3(-1.1, 1.75, 0), Vector3(1.1, 1.75, 0), 0.08, 0.08, 6, LEGNO * 1.2)
+	ferro.palo(Vector3(0.1, 1.75, 0), Vector3(0.1, 0.6, 0), 0.022, 0.022, 3, FERRO)
+	for e: float in [-1.0, 1.0]:
+		for g in 3:
+			for i in 6:
+				if r.randf() < 0.16:
+					continue
+				var x := -1.35 + i * 0.45
+				tetto.faccia(PackedVector3Array([Vector3(x, 2.25 + g * 0.34, e * (0.98 - g * 0.32)), Vector3(x + 0.43, 2.22 + g * 0.34, e * (0.98 - g * 0.32)), Vector3(x + 0.43, 2.63 + g * 0.34, e * (0.66 - g * 0.32)), Vector3(x, 2.63 + g * 0.34, e * (0.66 - g * 0.32))]), Vector3(x, 1.8, 0), Vector3.UP, _v(Color(0.088, 0.074, 0.068), 0.2))
+	guglia(Vector3(0, 3.2, 0), 0.8)
+	# il palo della lanterna: la luce e' quella di sempre
+	legno.palo(Vector3(0.3, 0, 3.25), Vector3(0.35, 2.3, 3.2), 0.10, 0.07, 5, LEGNO)
+	lanterna(Vector3(0.33, 2.05, 3.2), Vector3(-0.86, 0, -0.5).normalized(), 0.42)
+	carro_dei_morti(Transform3D(Basis(Vector3.UP, 0.5) * Basis(Vector3.BACK, 0.16), Vector3(4.0, 0.72, 3.0)))
+	# le sedie in cerchio, tutte girate verso il pozzo; su una c'e' ancora qualcuno
+	var posti: Array = []
+	for q: Array in ingombri:
+		if q[0] != "c":
+			continue
+		var p: Vector2 = q[1]
+		if p.length() > 1.8 and p.length() < 3.1 and float(q[2]) > 0.3:
+			posti.append(q)
+		elif p.length() >= 3.1:
+			_steccato(Vector3(p.x, 0, p.y), maxf(float(q[2]), 0.25))
+	for i in posti.size():
+		var p: Vector2 = posti[i][1]
+		_sedia(Vector3(p.x, 0, p.y), atan2(-p.x, -p.y), float(posti[i][2]) > 0.55, i == 1)
+
+
+func _sedia(p: Vector3, guarda: float, caduta: bool, seduto: bool) -> void:
+	var b := Basis(Vector3.UP, guarda + r.randf_range(-0.12, 0.12))
+	var o := p
+	if caduta:
+		b = b * Basis(Vector3.RIGHT, -PI * 0.5)
+		o = p + b * Vector3(0, -0.45, 0) + Vector3(0, 0.24, 0)
+	legno.t = Transform3D(b, o)
+	var c := _v(LEGNO * 1.15, 0.12)
+	for ex: float in [-1.0, 1.0]:
+		legno.palo(Vector3(ex * 0.21, 0, 0.20), Vector3(ex * 0.21, 0.50, 0.20), 0.034, 0.034, 4, c)
+		legno.palo(Vector3(ex * 0.21, 0, -0.20), Vector3(ex * 0.22, 1.38, -0.27), 0.038, 0.032, 4, c)
+		legno.palo(Vector3(ex * 0.22, 1.36, -0.27), Vector3(ex * 0.22, 1.56, -0.28), 0.045, 0.005, 4, c)
+	for x: float in [-0.10, 0.0, 0.10]:
+		legno.palo(Vector3(x, 0.55, -0.22), Vector3(x, 1.20, -0.26), 0.022, 0.022, 4, c)
+	legno.palo(Vector3(-0.22, 1.20, -0.26), Vector3(0.22, 1.20, -0.26), 0.045, 0.045, 4, c)
+	legno.t = Transform3D(b, o + b * Vector3(0, 0.50, 0))
+	legno.cassa(Vector3(0.52, 0.06, 0.50), c * 1.1, 0.01)
+	legno.t = Transform3D.IDENTITY
+	if seduto:      # sotto il lenzuolo
+		stoffa.t = Transform3D(b, o)
+		var l := _v(STOFFA * 2.0, 0.05)
+		stoffa.palo(Vector3(0, 0.50, -0.05), Vector3(0, 1.22, -0.10), 0.30, 0.17, 7, l)
+		stoffa.palo(Vector3(0, 0.12, 0.27), Vector3(0, 0.62, 0.16), 0.29, 0.22, 7, l * 0.92)
+		stoffa.palo(Vector3(0, 1.16, -0.09), Vector3(0, 1.34, -0.04), 0.20, 0.15, 7, l)
+		stoffa.palo(Vector3(0, 1.32, -0.05), Vector3(0, 1.52, 0.03), 0.150, 0.075, 7, l)
+		stoffa.t = Transform3D.IDENTITY
+
+
+func _steccato(p: Vector3, ra: float) -> void:
+	var a := atan2(p.z, p.x)
+	var la := Vector3(-sin(a), 0, cos(a)).rotated(Vector3.UP, r.randf_range(-0.3, 0.3))
+	var n := maxi(2, roundi(ra * 2.0 / 0.27))
+	for i in n:
+		var q := p + la * lerpf(-ra, ra, (i + 0.5) / n)
+		var pe := Vector3(r.randf_range(-0.10, 0.10), 0, r.randf_range(-0.10, 0.10))
+		var h := r.randf_range(0.65, 1.05)
+		legno.palo(q, q + pe + Vector3(0, h, 0), 0.055, 0.050, 4, _v(LEGNO, 0.16))
+		legno.palo(q + pe + Vector3(0, h, 0), q + pe * 1.1 + Vector3(0, h + 0.2, 0), 0.050, 0.004, 4, LEGNO * 1.4)
+	legno.palo(p - la * ra + Vector3(0, 0.35, 0), p + la * ra + Vector3(0, 0.55, 0), 0.040, 0.040, 4, LEGNO)
+
+
+## una casa: zoccolo di pietra, graticcio, calce che cade, il tetto quasi tutto a terra
+func _casa_vuota(m: Array, quale: int) -> void:
+	var ax := _verso(m[0])
+	var ay := Vector2(-ax.y, ax.x)
+	var lo := Vector2.INF
+	var hi := -Vector2.INF
+	for q: Array in m:
+		for e: float in [-1.0, 1.0]:
+			var x: Vector2 = (q[1] as Vector2) + _verso(q) * (float(q[2].x) - 0.1) * e
+			var w := Vector2(x.dot(ax), x.dot(ay))
+			lo = lo.min(w)
+			hi = hi.max(w)
+	var me := (lo + hi) * 0.5
+	var ce2 := ax * me.x + ay * me.y
+	var ce := Vector3(ce2.x, 0, ce2.y)
+	var mezzo := (hi - lo) * 0.5
+	if mezzo.y > mezzo.x:      # il colmo corre per il lungo
+		var z := ax
+		ax = ay
+		ay = -z
+		mezzo = Vector2(mezzo.y, mezzo.x)
+	var X := Vector3(ax.x, 0, ax.y)
+	var Z := Vector3(ay.x, 0, ay.y)
+	const H := 2.65
+	var colmo := mezzo.y * 1.15
+	var lungo := 0
+	for i in m.size():
+		var q: Array = m[i]
+		if float(q[2].x) > float(m[lungo][2].x):
+			lungo = i
+	for i in m.size():
+		var q: Array = m[i]
+		var d := _verso(q)
+		var c: Vector2 = q[1]
+		var fu2 := Vector2(-d.y, d.x)
+		if fu2.dot(c - ce2) < 0.0:
+			fu2 = -fu2
+		_graticcio(Vector3(c.x, 0, c.y), Vector3(fu2.x, 0, fu2.y), float(q[2].x) - 0.08, H, i == lungo, quale * 10 + i)
+		if i == lungo:      # il camino resta sempre
+			var p := Vector3(c.x, 0, c.y)
+			var y := 0.0
+			while y < 4.45:
+				var h := r.randf_range(0.34, 0.46)
+				var w := 1.15 if y < 2.6 else 0.76
+				for z: float in [-0.25, 0.25]:
+					muri.t = Transform3D(Basis(Vector3.UP, atan2(fu2.x, fu2.y) + r.randf_range(-0.03, 0.03)), p + Vector3(0, y + h * 0.5, 0)).translated_local(Vector3(z * w, 0, 0))
+					muri.cassa(Vector3(w * 0.5 - 0.02, h - 0.03, (0.86 if y < 2.6 else 0.68) + r.randf_range(-0.05, 0.05)), _v(CONCIO * 0.95, 0.15), 0.03)
+				y += h
+			muri.t = Transform3D(Basis(Vector3.UP, atan2(fu2.x, fu2.y)), p + Vector3(0, 4.5, 0))
+			muri.cassa(Vector3(0.95, 0.20, 0.86), CONCIO * 1.1, 0.04)
+			muri.t = Transform3D.IDENTITY
+			vetri.palo(p + Vector3(0, 4.5, 0), p + Vector3(0, 4.615, 0), 0.24, 0.24, 6, SCURO * 0.3)
+	# il pavimento di assi
+	var n := int(mezzo.x * 2.0 / 0.36)
+	for i in n:
+		if r.randf() < 0.16:
+			continue
+		var l := mezzo.y * r.randf_range(0.75, 0.94)
+		legno.t = Transform3D(Basis(X, Vector3.UP, X.cross(Vector3.UP)), ce + X * lerpf(-mezzo.x + 0.4, mezzo.x - 0.4, (i + 0.5) / n) + Vector3(0, 0.05, 0))
+		legno.cassa(Vector3((mezzo.x * 2.0 - 0.8) / n - 0.03, 0.06, l * 2.0), _v(LEGNO * 0.66, 0.16), 0.0, 0.01, Vector3.BACK)
+	legno.t = Transform3D.IDENTITY
+	# l'orditura del tetto, e le scandole rimaste su una falda
+	var coppie := maxi(3, roundi(mezzo.x * 2.0 / 1.05))
+	var buona := 1.0 if r.randf() < 0.5 else -1.0
+	for i in coppie + 1:
+		var x := lerpf(-mezzo.x, mezzo.x, float(i) / coppie)
+		var testa := i == 0 or i == coppie
+		for e: float in [-1.0, 1.0]:
+			var a := ce + X * x + Z * e * (mezzo.y + 0.30) + Vector3(0, H - 0.25, 0)
+			var b := ce + X * x + Vector3(0, H + colmo, 0)
+			if not testa and r.randf() < 0.30:
+				b = a.lerp(b, r.randf_range(0.25, 0.6))
+			elif not testa and r.randf() < 0.30:      # questa ha ceduto, e sta di traverso
+				a = ce + X * (x + r.randf_range(-0.9, 0.9)) + Z * e * mezzo.y * 0.3 + Vector3(0, 0.15, 0)
+				b = ce + X * x + Z * e * mezzo.y + Vector3(0, H - 0.1, 0)
+			var gobba := (a + b) * 0.5 + Vector3(r.randf_range(-0.06, 0.06), r.randf_range(-0.16, 0.0), r.randf_range(-0.06, 0.06))
+			legno.palo(a, gobba, 0.10, 0.09, 4, _v(LEGNO, 0.22))
+			legno.palo(gobba, b, 0.09, 0.07, 4, _v(LEGNO, 0.22))
+		if testa:
+			var y := H + colmo * 0.42
+			legno.palo(ce + X * x + Z * mezzo.y * 0.60 + Vector3(0, y, 0), ce + X * x - Z * mezzo.y * 0.60 + Vector3(0, y, 0), 0.08, 0.08, 4, LEGNO)
+			legno.palo(ce + X * x + Vector3(0, H, 0), ce + X * x + Vector3(0, H + colmo, 0), 0.085, 0.085, 4, LEGNO)
+			guglia(ce + X * x + Vector3(0, H + colmo, 0), 0.75)
+	legno.palo(ce - X * mezzo.x + Vector3(0, H + colmo, 0), ce + X * mezzo.x * (1.0 if r.randf() < 0.5 else 0.25) + Vector3(0, H + colmo - 0.05, 0), 0.10, 0.10, 5, LEGNO)
+	var file := 7
+	for e: float in [-1.0, 1.0]:
+		for g in file:
+			var f0 := float(g) / file
+			var f1 := float(g + 1) / file
+			var np := int((mezzo.x * 2.0 + 0.5) / 0.46)
+			for i in np:
+				var x0 := -mezzo.x - 0.25 + i * 0.46 + (0.12 if g % 2 == 0 else 0.0)
+				var fitto := 0.30 if e == buona else 0.02
+				if no.get_noise_2d(x0 * 5.0 + quale * 60.0, f0 * 14.0 + e * 30.0) - f0 * 0.25 + fitto < 0.0:
+					continue
+				var a := func(x: float, f: float, su: float) -> Vector3: return ce + X * x + Z * e * (mezzo.y + 0.36) * (1.0 - f) + Vector3(0, H - 0.28 + (colmo + 0.28) * f + su, 0)
+				var su := r.randf_range(0.10, 0.17)
+				tetto.faccia(PackedVector3Array([a.call(x0, f0, su), a.call(x0 + 0.44, f0, su - r.randf_range(0.0, 0.05)), a.call(x0 + 0.44, f1, 0.13), a.call(x0, f1, 0.13)]), ce + X * x0 + Vector3(0, H - 0.6, 0), Vector3.UP, _v(Color(0.088, 0.074, 0.068), 0.22))
+	# quello che e' rimasto dentro
+	match quale % 3:
+		0:
+			candele(ce + X * (mezzo.x - 0.8) + Z * (mezzo.y - 0.8), 6, 0.24)
+		1:      # una culla
+			var p := ce - X * (mezzo.x - 0.95)
+			legno.t = Transform3D(Basis(X, Vector3.UP, X.cross(Vector3.UP)), p + Vector3(0, 0.36, 0))
+			legno.cassa(Vector3(0.50, 0.10, 0.95), LEGNO * 1.1, 0.02)
+			for s: float in [-1.0, 1.0]:
+				legno.t = Transform3D(Basis(X, Vector3.UP, X.cross(Vector3.UP)), p + X * s * 0.27 + Vector3(0, 0.50, 0))
+				legno.cassa(Vector3(0.05, 0.34, 1.0), LEGNO * 1.2)
+				legno.t = Transform3D(Basis(X, Vector3.UP, X.cross(Vector3.UP)), p + Z * s * 0.48 + Vector3(0, 0.52, 0))
+				legno.cassa(Vector3(0.54, 0.52, 0.05), LEGNO * 1.2)
+			legno.t = Transform3D.IDENTITY
+		2:
+			bara(Transform3D(Basis(X, Vector3.UP, X.cross(Vector3.UP)), ce - Z * (mezzo.y - 0.75) + Vector3(0, 0.10, 0)), 1.7)
+	macerie(ce + X * r.randf_range(-0.8, 0.8) + Z * buona * -mezzo.y * 0.45, 0.9, 5)
+
+
+func _graticcio(p: Vector3, fu: Vector3, l: float, alta: float, sano: bool, seme: int) -> void:
+	var t := parete(p, fu)
+	parato(t, -l, l, 0.50, func(_u: float) -> float: return 0.74)
+	var n := maxi(1, roundi(l * 2.0 / 1.05))
+	var su := func(u: float) -> float:
+		return alta if sano else clampf(alta + 0.25 - maxf(0.0, no.get_noise_2d(u * 5.0, seme * 23.0) + 0.05) * 5.0, 1.35, alta)
+	for i in n + 1:
+		var u := lerpf(-l + 0.08, l - 0.08, float(i) / n)
+		legno.palo(t * Vector3(u, 0, -0.70), t * Vector3(u + r.randf_range(-0.03, 0.03), 0, -su.call(u) - (0.0 if sano else r.randf_range(0.0, 0.3))), 0.115, 0.105, 4, _v(LEGNO, 0.12))
+	legno.palo(t * Vector3(-l, 0, -0.78), t * Vector3(l, 0, -0.78), 0.10, 0.10, 4, LEGNO)
+	for i in n:
+		var u0 := lerpf(-l + 0.08, l - 0.08, float(i) / n)
+		var u1 := lerpf(-l + 0.08, l - 0.08, float(i + 1) / n)
+		var h0: float = su.call(u0)
+		var h1: float = su.call(u1)
+		if h0 > alta - 0.05 and h1 > alta - 0.05:
+			legno.palo(t * Vector3(u0 - 0.1, 0, -alta), t * Vector3(u1 + 0.1, 0, -alta), 0.105, 0.105, 4, LEGNO)
+		if not sano and r.randf() < 0.20:      # caduta la calce: restano le canne
+			for q in 5:
+				var u := lerpf(u0, u1, (q + 0.5) / 5.0)
+				legno.palo(t * Vector3(u, 0, -0.8), t * Vector3(u, 0, -minf(h0, h1) + r.randf_range(0.0, 0.5)), 0.020, 0.018, 3, LEGNO * 1.2)
+			for q in 3:
+				legno.palo(t * Vector3(u0, 0.02, -1.1 - q * 0.45), t * Vector3(u1, 0.02, -1.15 - q * 0.45), 0.018, 0.018, 3, LEGNO * 1.2)
+			continue
+		var c := _v(CALCE, 0.07)
+		var um := lerpf(u0, u1, r.randf_range(0.35, 0.65))
+		var hm := (h0 + h1) * 0.5 - (0.0 if sano else r.randf_range(0.0, 0.35))
+		muri.t = t
+		muri.prisma(PackedVector2Array([_p(u0, 0.78), _p(um, 0.78), _p(um, hm), _p(u0, h0 - 0.05)]), -0.09, 0.09, 0.0, c)
+		muri.prisma(PackedVector2Array([_p(um, 0.78), _p(u1, 0.78), _p(u1, h1 - 0.05), _p(um, hm)]), -0.09, 0.09, 0.0, c * 0.97)
+		muri.t = Transform3D.IDENTITY
+		if i % 2 == seme % 2:
+			legno.palo(t * Vector3(u0, 0.08, -0.85), t * Vector3(u1, 0.08, -minf(h1, 2.4)), 0.075, 0.070, 4, _v(LEGNO, 0.1))
+		elif r.randf() < 0.30 and minf(h0, h1) > 2.0:      # il segno di chi e' passato a contare i morti
+			for e: float in [-1.0, 1.0]:
+				var mu := (u0 + u1) * 0.5
+				pietra.palo(t * Vector3(mu - 0.22 * e, 0.105, -1.25), t * Vector3(mu + 0.24 * e, 0.105, -1.88), 0.035, 0.030, 4, Color(0.17, 0.028, 0.026))

@@ -18,7 +18,7 @@ func _init() -> void:
 			if tipo in ["cattedrale", "campanile_alto"]:
 				pezzi = CattedraleNuova.costruisci(tipo, 77, _aperture(root0))
 			if tipo in RovineGotiche.ROVINE:
-				pezzi = RovineGotiche.rovina(tipo, 77 + i * 31)
+				pezzi = RovineGotiche.rovina(tipo, 77 + i * 31, root0.get_meta("cols", []))
 			pezzi.merge(DettagliGotici.fai(tipo, root0, hash(tipo) + i * 71))
 			for nome: String in pezzi:
 				var b: RefCounted = pezzi[nome][0]
