@@ -49,6 +49,11 @@ static func run(m) -> void:
 		await _figure(m, sk, tr, dove)
 		tr.quit()
 		return
+	for x: String in OS.get_cmdline_user_args():
+		if x.begins_with("--casa="):
+			await _casa(m, sk, tr, dove, x.trim_prefix("--casa="))
+			tr.quit()
+			return
 	if "--giro" in OS.get_cmdline_user_args():
 		await _giro(m, sk, tr)
 		tr.quit()
@@ -124,7 +129,7 @@ static func _giro(m, sk: W3DSkin, tr: SceneTree) -> void:
 			await tr.process_frame
 		(tempi[g] as Array).append(snappedf((Time.get_ticks_usec() - t0) / 40000.0, 0.1))
 	print("MATERIA ms per fotogramma  sempre=%s  nuova=%s" % [tempi[0], tempi[1]])
-	for passo: Array in [["nuova", "world", 1], ["spenta", "world", 0], ["riaccesa", "world", 1], ["sotterraneo", "d1", 1], ["ritorno", "world", 1]]:
+	for passo: Array in [["nuova", "world", 1], ["spenta", "world", 0], ["riaccesa", "world", 1], ["sotterraneo", "d1", 1], ["ritorno", "world", 1], ["casa", "int|house|143|601", 1], ["fuori", "world", 1]]:
 		m.settings["materia"] = passo[2]
 		if str(m.area) != str(passo[1]):
 			m.build_area(passo[1])
@@ -134,9 +139,50 @@ static func _giro(m, sk: W3DSkin, tr: SceneTree) -> void:
 			m.player.hp = m.player.max_hp
 			m.state = "play"
 			await tr.process_frame
-		var atteso: bool = passo[1] == "world" and passo[2] == 1
+		var atteso: bool = passo[1] != "d1" and passo[2] == 1
 		print("MATERIA %-12s accesa=%s atteso=%s vista=%s ssao=%.1f/%.1f mantello=%s  %s" % [passo[0], Materia.accesa, atteso, sk.vp.size,
 				sk.env.ssao_radius, sk.env.ssao_intensity, Materia.mantello != null, "OK" if Materia.accesa == atteso else "ERRORE"])
+
+
+## --casa=143_601,...: dentro le case, stanza per stanza, prima (a) e dopo (b), con qualche figura ferma, e i tempi
+static func _casa(m, sk: W3DSkin, tr: SceneTree, dove: String, quali: String) -> void:
+	m.settings["tilt"] = 3
+	m.settings["antialias"] = 2
+	m.apply_settings()
+	for ch in m.get_children():
+		if ch is CanvasLayer:
+			ch.visible = false
+	for casa: String in quali.split(","):
+		m.build_area("int|house|" + casa.replace("_", "|"))
+		m.state = "play"
+		for g in ([1] if "--solonuova" in OS.get_cmdline_user_args() else [0, 1]):
+			m.settings["materia"] = g
+			for i in 10:
+				await tr.process_frame
+			for ri in m.rooms.size():
+				var c: Vector2i = m.free_near(m.center(m.rooms[ri]))
+				var figs: Array = []
+				var nomi := ["cavaliere_caduto", "goblin", "scheletro"]
+				for i in nomi.size():
+					var f := sk._make_disegno(nomi[i])
+					f.scale = Vector3.ONE * W3DSkin.DISEGNO_SCALA
+					f.position = Vector3(c.x - 1.6 + i * 2.1, 0.0, c.y + 1.9)
+					f.rotation.y = PI + (i - 1) * 0.3
+					figs.append(f)
+				for i in 60:
+					m.player.hp = m.player.max_hp
+					m.player.position = m.cell_pos(c)
+					await tr.process_frame
+				var t0 := Time.get_ticks_usec()
+				for i in 60:
+					m.player.position = m.cell_pos(c)
+					await tr.process_frame
+				var ms := (Time.get_ticks_usec() - t0) / 60000.0
+				await RenderingServer.frame_post_draw
+				m.get_viewport().get_texture().get_image().save_png("%s/casa_%s_%d_%s.png" % [dove, casa, ri, "ab"[g]])
+				print("MATERIA casa %s stanza %d %s  %.1f ms  accesa=%s" % [casa, ri, ["sempre", "nuova"][g], ms, Materia.accesa])
+				for f: Node3D in figs:
+					f.queue_free()
 
 
 ## --profilo: chi pesa. Ogni variante misurata piu' volte, alternata, con i tempi veri della scheda video e del processore

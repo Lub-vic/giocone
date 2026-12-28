@@ -251,6 +251,7 @@ func _rebuild_static() -> void:
 		_drop_dyn(k)
 	built_area = gm.area
 	built_grid_id = gm.grid.size()
+	CasaNuova.accesa = Materia.interno(self)      # le case dentro a pezzi veri (grafica nuova)
 	room_lamps.clear()
 	reg_static.clear()      # prima di muri, travi e candele: anche loro sono arredi registrati (scena dell'area, F12)
 	room_theme.clear()
@@ -755,6 +756,11 @@ func _stile_interno(fb: W3DBuilder, wb: W3DBuilder, ob: W3DBuilder, mw: int, mh:
 				celle[Vector2i(x, y)] = true
 	if gm.area_look.has("malora"):
 		gm.area_look["_stanze"] = gm.rooms
+	CasaNuova.celle = celle
+	CasaNuova.occupate = gm.block.duplicate()
+	for fk in gm.flick:      # le lanterne appese al muro
+		if is_instance_valid(fk[0]):
+			CasaNuova.occupate[Vector2i(((fk[0] as Node2D).global_position / 16.0).floor())] = true
 	var d := InterniStile.costruisci(gm.area_look, celle, func(c: Vector2i) -> int: return int(gm.room_of[gm.idx(c)]), fb, wb, ob)
 	if d["manto"] != null:
 		static_root.add_child(d["manto"])
@@ -6833,7 +6839,7 @@ func _process_inner(dt: float) -> void:
 			post_mat.set_shader_parameter("px", Vector2(960, 540))
 			_world_clear()
 			_world_init()
-	elif built_area != str(gm.area) or built_grid_id != gm.grid.size() or world_on:
+	elif built_area != str(gm.area) or built_grid_id != gm.grid.size() or world_on or CasaNuova.accesa != Materia.interno(self):
 		if world_on:
 			if OS.get_cmdline_user_args().has("--nocache"):
 				_world_clear()

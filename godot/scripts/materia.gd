@@ -6,6 +6,7 @@ extends RefCounted
 
 const RIS := Vector2i(960, 540)      # la stessa di sempre: a 640x360 sgranava tutto (28 dic)
 
+const TRAMA_CASA := 0.4      # dentro casa la trama e' tenue (richiesta del 28 dic: era troppo marcata)
 const FUOCHI := 7            # fiamme con luce vera insieme (di sempre: 4); le ombre restano ai due fuochi piu' vicini
 const CALDO := Color(0.96, 0.74, 0.58)      # la tinta dei fuochi di sempre: niente arancio
 
@@ -21,8 +22,13 @@ static var crono: Array = []
 static func voluta(sk: W3DSkin) -> bool:
 	if not sk.fwd or sk.vr_tavolo or int(sk.gm.settings.get("materia", 0)) == 0:
 		return false
-	return sk.world_on and sk.active and not sk.in_cine and not sk.fpv and sk.gm.ufo == null and sk.gm.side_road == null \
+	return (sk.world_on or CasaNuova.accesa) and sk.active and not sk.in_cine and not sk.fpv and sk.gm.ufo == null and sk.gm.side_road == null \
 			and not sk.gm.side_scroll_active and not (sk.cine != null and sk.cine.active) and not (sk.ed != null and sk.ed.on) and not Stealth.on
+
+
+## le case dentro: si costruiscono coi pezzi veri (casa_nuova.gd)
+static func interno(sk: W3DSkin) -> bool:
+	return sk.fwd and not sk.vr_tavolo and int(sk.gm.settings.get("materia", 0)) == 1 and CasaNuova.voluta(str(sk.gm.area), sk.gm.area_look)
 
 
 ## a fine giro, dopo meteo e luci di sempre: accende o spegne, e regola le luci
@@ -36,10 +42,15 @@ static func giro(sk: W3DSkin, dt: float) -> void:
 			_spegni(sk)
 	if not on:
 		return
+	for mt: ShaderMaterial in [sk.mat, sk.mat_prop]:
+		mt.set_shader_parameter("trama_k", 1.0 if sk.world_on else TRAMA_CASA)
 	if sk.vp.size != RIS:
 		_misura(sk, RIS)
 	var wet: float = sk.weather3d.wet if sk.weather3d != null else 0.0
 	RenderingServer.global_shader_parameter_set("materia_bagnato", clampf(wet, 0.0, 1.0))
+	if not sk.world_on:
+		_giro_casa(sk, dt)
+		return
 	# forme e ombre della piazzetta, tinte del gioco di sempre (richiesta del 28 dic: niente saturazione in piu'). Il chiarore finto attorno all'eroe lo spengono gli shader.
 	sk.world_real = FUOCHI
 	sk.luci_giu = 3.6      # il gioco le tiene alte sette celle: da li' schiacciano tutto, piu' basse scolpiscono
@@ -72,6 +83,23 @@ static func giro(sk: W3DSkin, dt: float) -> void:
 		var t0 := Time.get_ticks_usec()
 		_mantello(sk, dt)
 		crono.append((Time.get_ticks_usec() - t0) / 1000.0)
+
+
+## dentro casa: niente sole ne' erba. La luce la fanno camino, lumi e finestre; quella finta sull'eroe si abbassa
+static func _giro_casa(sk: W3DSkin, dt: float) -> void:
+	if sk.luci_giu != 0.0 or erba != null:
+		_spegni(sk)
+	var e: Environment = sk.env
+	e.glow_enabled = not _senza("alone")
+	e.glow_intensity = 0.45
+	e.glow_bloom = 0.02
+	e.glow_hdr_threshold = 1.1
+	sk.hero_light.light_energy *= 0.55
+	for l: OmniLight3D in sk.pool:
+		if l.visible:
+			l.light_energy *= 1.05
+	if not "mantello" in prova_senza:
+		_mantello(sk, dt)
 
 
 static func _misura(sk: W3DSkin, r: Vector2i) -> void:

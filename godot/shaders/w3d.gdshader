@@ -37,6 +37,7 @@ uniform float fade_a = 54.0;       // inizio della bolla: gli oggetti iniziano a
 uniform float fade_b = 72.0;       // fine della bolla: spariti
 uniform float gamma_in = 1.0;      // 2.2: converte i colori sRGB dei personaggi in lineare (evita il lavaggio)
 uniform float boost = 1.0;         // luminosita' del materiale (personaggi piu' brillanti)
+uniform float trama_k = 1.0;       // grafica nuova: quanto si sente la trama (dentro casa meno: scripts/materia.gd)
 uniform float sat_k = 1.0;         // saturazione del materiale
 uniform float patt = 1.0;          // trame calcolate: tegole sui tetti, blocchi sui muri (T per accenderle/spegnerle)
 // le trame DIPINTE degli edifici (assets/trame/mondo.png, tools/trame_mondo.py): R pietra, G legno, B intonaco, A paglia.
@@ -310,22 +311,33 @@ void fragment() {
 		}
 		if (mat_id >= 8) {
 			// pezzi modellati uno per uno (tetti veri): la grana della piazzetta, senza file disegnate ne' chiazze
+			if (mat_id == 10) {      // travi e assi delle case: la vena corre nel verso del pezzo
+				vec3 vena = normalize(round(normalize(mat_v.xyz) * 24.0));
+				vec3 wq = normalize(round(wm * 12.0));
+				lat = normalize(cross(wq, vena) + vec3(0.0001));
+				giu = vena;
+				q = vec2(dot(wpos, lat), dot(wpos, giu)) * 1.3;
+			}
 			vec2 cc = floor(q * 16.0);
-			vec3 hh = mat_id == 9 ? vec3(mt_legno(cc), mt_legno(cc + vec2(1.0, 0.0)), mt_legno(cc + vec2(0.0, 1.0)))
+			vec3 hh = mat_id >= 9 ? vec3(mt_legno(cc), mt_legno(cc + vec2(1.0, 0.0)), mt_legno(cc + vec2(0.0, 1.0)))
 				: vec3(mt_coccio(cc), mt_coccio(cc + vec2(1.0, 0.0)), mt_coccio(cc + vec2(0.0, 1.0)));
-			col = mix(col, vec3(dot(col, vec3(0.3, 0.59, 0.11))), 0.12) * (0.62 + hh.x * 0.76);
+			if (mat_id == 10) {
+				hh = mix(vec3(0.5), hh, 0.45);      // sotto i piedi la vena si sente appena: sopra ci si combatte
+			}
+			hh = mix(vec3(0.5), hh, trama_k);
+			col = mix(col, vec3(dot(col, vec3(0.3, 0.59, 0.11))), mat_id == 10 ? 0.0 : 0.12) * (0.62 + hh.x * 0.76);
 			NORMAL = normalize(fn - mat3(VIEW_MATRIX) * (lat * (hh.y - hh.x) + giu * (hh.z - hh.x)) * 0.9);
 		} else {
 		q = (floor(q * MT_TEXEL) + 0.5) / MT_TEXEL;
 		vec2 g0 = mt_grana(mm, q);
 		vec2 dg = vec2(mt_grana(mm, q + vec2(1.0 / MT_TEXEL, 0.0)).x, mt_grana(mm, q + vec2(0.0, 1.0 / MT_TEXEL)).x) - g0.x;
 		dg *= MT_TEXEL / 12.0;      // stessa pendenza qualunque sia la finezza della trama
-		dg = clamp(dg * 1.1, vec2(-0.55), vec2(0.55));
-		col *= mix(1.0, g0.y / mt_media(mm), 0.8);      // la chiarezza media resta quella di sempre: cambia solo la trama
+		dg = clamp(dg * 1.1, vec2(-0.55), vec2(0.55)) * trama_k;
+		col *= mix(1.0, g0.y / mt_media(mm), 0.8 * trama_k);      // la chiarezza media resta quella di sempre: cambia solo la trama
 		// il tempo: fuliggine e muffa a chiazze, colate scure. Niente riflessi: e' tutto opaco
 		float sporco = mt_vn(q * 0.55 + 11.0) * 0.6 + mt_vn(q * 1.9 + 4.0) * 0.4;
 		col = mix(col, vec3(dot(col, vec3(0.3, 0.59, 0.11))), 0.06);
-		col *= mm == 4 ? 1.06 - 0.36 * smoothstep(0.45, 0.8, sporco) : 1.10 - 0.52 * smoothstep(0.45, 0.8, sporco);
+		col *= mix(1.0, mm == 4 ? 1.06 - 0.36 * smoothstep(0.45, 0.8, sporco) : 1.10 - 0.52 * smoothstep(0.45, 0.8, sporco), trama_k);
 		if (mm == 4) {
 			col = mix(col, col * vec3(0.55, 0.68, 0.42), smoothstep(0.55, 0.75, mt_vn(q * 0.9 + 40.0)) * 0.55);      // muschio
 		}

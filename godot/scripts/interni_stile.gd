@@ -151,6 +151,9 @@ static func _vicino_muro(celle: Dictionary, v: Vector2i) -> float:
 # ------------------------------------------------------------------ pavimenti
 static func _pavimento(tp: String, celle: Dictionary, col: Color, look: Dictionary, fb: W3DBuilder, ob: W3DBuilder, luci: Array) -> void:
 	var acc: Color = look.get("colore_accento", Color(0.6, 0.45, 0.2))
+	if CasaNuova.accesa and tp in ["cotto", "assi"]:
+		Callable(CasaNuova, tp).call(fb, celle, col)
+		return
 	match tp:
 		"tombali":      # lastre lunghe, qualcuna e' il coperchio di una tomba: croce e righe incise
 			_lastre(fb, celle, 2.0, 1.0, 0.5, 0.035, col, 0.26)
@@ -377,6 +380,9 @@ static func _cella(tp: String, c: Vector2i, facce: Array, muro: Dictionary, col:
 	var o := Transform3D(Basis.IDENTITY, Vector3(x, 0, z))
 	wb.mat = 1
 	ob.mat = 0
+	if CasaNuova.accesa and tp == "intonaco":
+		CasaNuova.cella(c, facce, col, acc, wb, ob, luci)
+		return
 	match tp:
 		"loculi":       # tre piani di nicchie: chiuse da una lastra, vuote, o con le ossa in vista
 			_bx(wb, o, Vector3(0, 1.45, 0), Vector3(1, 2.9, 1), tono)
