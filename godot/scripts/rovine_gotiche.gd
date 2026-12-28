@@ -4,10 +4,12 @@ extends CattedraleNuova
 ## sempre (le collisioni restano le sue). Le salva tetti_fuori_costruisci.gd in scenes/oggetti_nuovi/<tipo>/, coi pezzi come nodi.
 ## Muri grandi: il paramento e' fatto di facce sole sopra la malta scura, i conci interi stanno dove il muro finisce o sporge.
 
-const ROVINE := ["castello_in_rovina", "monastero_in_rovina"]
+const ROVINE := ["castello_in_rovina", "monastero_in_rovina", "forte_di_palizzata"]
 const ARDESIA := Color(0.098, 0.092, 0.108)
 const RIGA := 0.74
 const CHIARO := {"Muri": 1.62, "Sculture": 1.55, "Tetti": 1.35, "Legno": 1.35, "Ferro": 1.2, "Finestre": 0.50}      # la pietra delle rovine sta all'aperto: piu' chiara di quella della cattedrale
+
+const TINTE := {"forte_di_palizzata": {"Legno": Color(2.15, 1.75, 1.30), "Tetti": Color(2.30, 1.95, 1.55), "Stoffa": Color(2.5, 2.35, 2.1), "Muri": Color(1.7, 1.55, 1.3)}}
 
 var no := FastNoiseLite.new()
 
@@ -24,9 +26,10 @@ static func rovina(tipo: String, seme: int) -> Dictionary:
 	for q: Array in [["Muri", g.muri, 15.0], ["Tetti", g.tetto, 8.0], ["Finestre", g.vetri, 7.0], ["Ferro", g.ferro, 8.0], ["Sculture", g.pietra, 15.0], ["Legno", g.legno, 9.0], ["Cera", g.cera, 7.0], ["Stoffa", g.stoffa, 7.0]]:
 		if (q[1].v as PackedVector3Array).size() > 0:
 			var k: float = CHIARO.get(q[0], 1.0)
+			var ti: Color = (TINTE.get(tipo, {}) as Dictionary).get(q[0], Color.WHITE)      # la tinta propria del luogo
 			for i in (q[1].c as PackedColorArray).size():
 				var c: Color = q[1].c[i]
-				q[1].c[i] = Color(c.r * k, c.g * k, c.b * k, lerpf(c.a, 1.0, 0.45) if q[0] == "Finestre" else c.a)
+				q[1].c[i] = Color(c.r * k * ti.r, c.g * k * ti.g, c.b * k * ti.b, lerpf(c.a, 1.0, 0.45) if q[0] == "Finestre" else c.a)
 			out[q[0]] = [q[1], q[2]]
 	return out
 
@@ -927,3 +930,279 @@ func _refettorio() -> void:
 	_panca(Vector3(16.7, 0, -0.9), 1.8, 0.0)
 	legno.palo(Vector3(11.2, 0.2, 3.2), Vector3(14.6, 4.6, 3.7), 0.18, 0.16, 4, LEGNO)
 	macerie(Vector3(11.6, 0, 2.7), 0.8, 6)
+
+
+# ------------------------------------------------------------------ il forte: palizzata a quattordici lati (raggio 12), cancello a est
+const OSSO := Color(0.300, 0.275, 0.215)
+const TELO := Color(0.150, 0.125, 0.098)
+const CUOIO := Color(0.140, 0.062, 0.045)
+
+
+func teschio(p: Vector3, guarda: float, s := 1.0, corna := false) -> void:
+	var c := _v(OSSO, 0.08)
+	pietra.t = Transform3D(Basis(Vector3.UP, guarda).scaled(Vector3.ONE * s), p)
+	pietra.palo(Vector3(0, 0.02, -0.12), Vector3(0, 0.05, 0.06), 0.13, 0.16, 7, c)
+	pietra.palo(Vector3(0, 0.05, 0.05), Vector3(0, 0.02, 0.15), 0.16, 0.10, 7, c)
+	pietra.palo(Vector3(0, -0.06, 0.05), Vector3(0, -0.17, 0.12), 0.085, 0.060, 5, c * 0.9)
+	for e: float in [-1.0, 1.0]:
+		pietra.palo(Vector3(e * 0.055, 0.045, 0.12), Vector3(e * 0.055, 0.04, 0.165), 0.040, 0.034, 5, SCURO * 0.3)
+		if corna:
+			pietra.palo(Vector3(e * 0.10, 0.10, 0), Vector3(e * 0.32, 0.20, 0.02), 0.045, 0.032, 5, c * 0.8)
+			pietra.palo(Vector3(e * 0.32, 0.20, 0.02), Vector3(e * 0.40, 0.44, 0.06), 0.032, 0.004, 5, c * 0.8)
+	pietra.t = Transform3D.IDENTITY
+
+
+## un tronco piantato, con la punta fatta ad ascia
+func tronco(p: Vector3, alto: float, ra: float, pende := Vector3.ZERO, punta := true) -> void:
+	var c := _v(LEGNO, 0.20)
+	var a := p + Vector3(0, alto, 0) + pende
+	legno.palo(p - Vector3(0, 0.1, 0), a, ra * 1.06, ra * 0.94, 7, c)
+	if punta:
+		legno.palo(a, a + Vector3(pende.x * 0.1, ra * 2.7, pende.z * 0.1), ra * 0.94, 0.015, 6, c * 1.35)      # il taglio e' piu' chiaro
+	else:
+		legno.palo(a, a + Vector3(r.randf_range(-0.06, 0.06), 0.16, 0), ra * 0.8, ra * 0.2, 5, LEGNO * 0.35)      # bruciato
+
+
+func _forte_di_palizzata() -> void:
+	const R := 12.0
+	var g := PackedVector3Array()
+	for i in 28:
+		var a := TAU * i / 28.0
+		var d := 11.9 + r.randf_range(-0.7, 0.4)
+		g.append(Vector3(cos(a) * d, 0.035, sin(a) * d))
+	muri.faccia(g, Vector3(0, -3, 0), Vector3.RIGHT, Color(0.050, 0.041, 0.034))
+	for i in 9:      # passerella d'assi dal cancello al fuoco
+		legno.t = Transform3D(Basis(Vector3.UP, 0.20 + r.randf_range(-0.10, 0.10)), Vector3(10.6 - i * 0.98, 0.07, 2.5 - i * 0.22))
+		legno.cassa(Vector3(0.42, 0.07, 1.6 + r.randf_range(-0.2, 0.2)), _v(LEGNO * 0.9, 0.2), 0.0, 0.03, Vector3.BACK)
+	legno.t = Transform3D.IDENTITY
+	for i in 14:
+		var a := Vector3(cos(TAU * i / 14.0), 0, sin(TAU * i / 14.0)) * R
+		var b := Vector3(cos(TAU * (i + 1) / 14.0), 0, sin(TAU * (i + 1) / 14.0)) * R
+		var tratti: Array = [[0.0, 0.24], [0.76, 1.0]] if i == 0 else [[0.0, 1.0]]
+		var fu := (a + b).normalized()
+		for tr: Array in tratti:
+			var p0 := a.lerp(b, tr[0])
+			var p1 := a.lerp(b, tr[1])
+			var n := maxi(2, roundi(p0.distance_to(p1) / 0.45))
+			var brace := r.randi_range(1, n - 2) if i > 0 and r.randf() < 0.35 else -9
+			for q in n:
+				var p := p0.lerp(p1, (q + 0.5) / n) + fu * r.randf_range(-0.06, 0.06)
+				var bruciato := absi(q - brace) <= 1
+				var alto := r.randf_range(3.3, 4.0) if not bruciato else r.randf_range(1.7, 2.6)
+				tronco(p, alto, r.randf_range(0.20, 0.25), fu * r.randf_range(-0.16, 0.22), not bruciato)
+				if not bruciato and r.randf() < 0.08:
+					teschio(p + Vector3(0, alto + 0.42, 0) + fu * 0.05, atan2(fu.x, fu.z), 1.5)
+			for y: float in [1.0, 2.5]:      # traverse dentro, catene fuori
+				legno.palo(p0 - fu * 0.30 + Vector3(0, y, 0), p1 - fu * 0.30 + Vector3(0, y + r.randf_range(-0.12, 0.12), 0), 0.10, 0.10, 5, LEGNO * 0.85)
+				if y > 2.0 and i != 0:
+					ferro.palo(p0 + fu * 0.30 + Vector3(0, y, 0), p1 + fu * 0.30 + Vector3(0, y, 0), 0.055, 0.055, 4, FERRO)
+			if i > 0:
+				for q in 3:      # pali aguzzi verso chi arriva
+					var p := p0.lerp(p1, (q + 0.5) / 3.0)
+					legno.palo(p + fu * 0.2 + Vector3(0, 0.1, 0), p + fu * 0.75 + Vector3(0, 1.15, 0), 0.10, 0.012, 5, _v(LEGNO * 1.1, 0.2))
+	# il cancello
+	var c0 := Vector3(R, 0, 0).lerp(Vector3(cos(TAU / 14.0), 0, sin(TAU / 14.0)) * R, 0.20)
+	var c1 := Vector3(R, 0, 0).lerp(Vector3(cos(TAU / 14.0), 0, sin(TAU / 14.0)) * R, 0.80)
+	var fc := (c0 + c1).normalized()
+	for p: Vector3 in [c0, c1]:
+		tronco(p, 4.9, 0.32)
+		teschio(p + fc * 0.36 + Vector3(0, 3.3, 0), atan2(fc.x, fc.z), 2.0, true)
+	var lu := (c1 - c0).normalized()
+	legno.palo(c0 - lu * 0.7 + Vector3(0, 4.35, 0), c1 + lu * 0.7 + Vector3(0, 4.45, 0), 0.22, 0.20, 7, LEGNO)
+	legno.palo(c0 - lu * 0.4 + Vector3(0, 3.95, 0), c1 + lu * 0.4 + Vector3(0, 3.90, 0), 0.12, 0.12, 6, LEGNO * 0.9)
+	teschio((c0 + c1) * 0.5 + fc * 0.25 + Vector3(0, 4.95, 0), atan2(fc.x, fc.z), 3.0, true)
+	for i in 5:      # ossa e ferri appesi
+		var p := c0.lerp(c1, (i + 0.7) / 5.4) + Vector3(0, 3.9, 0)
+		var l := r.randf_range(0.3, 0.7)
+		ferro.palo(p, p - Vector3(0, l, 0), 0.014, 0.014, 3, FERRO)
+		pietra.palo(p - Vector3(0, l, 0), p - Vector3(0.03, l + 0.34, 0), 0.045, 0.035, 4, OSSO)
+	for e: float in [0.0, 1.0]:      # i battenti, spalancati verso l'interno
+		var p := c0.lerp(c1, e) - fc * 0.2
+		var gi := -fc + lu * (e * 2.0 - 1.0) * 0.35
+		for q in 4:
+			var x := p + gi.normalized() * (0.18 + q * 0.30)
+			legno.palo(x + Vector3(0, 0.1, 0), x + Vector3(0, r.randf_range(2.7, 3.1), 0), 0.15, 0.13, 6, _v(LEGNO, 0.2))
+		for y: float in [0.8, 2.2]:
+			ferro.palo(p + Vector3(0, y, 0), p + gi.normalized() * 1.25 + Vector3(0, y, 0), 0.17, 0.17, 4, FERRO)
+	_torretta(Vector3(0, 0, 11.8), true)
+	_torretta(Vector3(0, 0, -11.8), false)
+	_casa_lunga()
+	# il fuoco, col calderone
+	for i in 9:
+		var a := TAU * i / 9.0
+		pietra.roccia(Vector3(cos(a) * 0.95, 0.12, sin(a) * 0.95), Vector3(0.28, 0.26, 0.26), _v(CONCIO, 0.15))
+	for i in 6:
+		var a := TAU * i / 6.0 + 0.3
+		legno.palo(Vector3(cos(a) * 0.75, 0.10, sin(a) * 0.75), Vector3(-cos(a) * 0.08, 0.55, -sin(a) * 0.08), 0.10, 0.08, 5, LEGNO * 0.45)
+	for i in 7:
+		var a := TAU * i / 7.0
+		var d := Vector3(cos(a), 0, sin(a)) * (0.24 if i > 0 else 0.0)
+		cera.palo(d + Vector3(0, 0.22, 0), d * 1.1 + Vector3(0, r.randf_range(0.95, 1.45), 0), 0.21, 0.01, 5, FUOCO)
+	for i in 3:
+		var a := TAU * i / 3.0 + 0.8
+		ferro.palo(Vector3(cos(a) * 0.95, 0, sin(a) * 0.95), Vector3(0, 2.5, 0), 0.045, 0.040, 4, FERRO)
+	ferro.palo(Vector3(0, 2.45, 0), Vector3(0, 1.75, 0), 0.02, 0.02, 3, FERRO)
+	ferro.palo(Vector3(0, 1.25, 0), Vector3(0, 1.45, 0), 0.24, 0.36, 8, FERRO * 1.3)
+	ferro.palo(Vector3(0, 1.45, 0), Vector3(0, 1.75, 0), 0.36, 0.30, 8, FERRO * 1.3)
+	for q: Array in [[Vector3(5.0, 0, -3.0), TELO], [Vector3(7.6, 0, 0.4), CUOIO], [Vector3(5.0, 0, 3.8), TELO * 0.85]]:
+		_tenda(q[0], q[1])
+	# casse, barile, bara
+	for q: Array in [[Vector3(-2.2, 0, 6.5), 0.85, 0.2], [Vector3(-1.2, 0, 6.7), 0.95, -0.2], [Vector3(-1.75, 0.86, 6.6), 0.62, 0.5]]:
+		legno.t = Transform3D(Basis(Vector3.UP, q[2]), q[0] + Vector3(0, float(q[1]) * 0.45, 0))
+		legno.cassa(Vector3(q[1], float(q[1]) * 0.9, q[1]), _v(LEGNO, 0.12), 0.03)
+		for y: float in [-0.36, 0.36]:
+			legno.t = Transform3D(Basis(Vector3.UP, q[2]), q[0] + Vector3(0, float(q[1]) * (0.45 + y), 0))
+			legno.cassa(Vector3(float(q[1]) + 0.07, 0.10, float(q[1]) + 0.07), LEGNO * 1.3)
+	legno.t = Transform3D.IDENTITY
+	var ba := Vector3(-0.05, 0, 6.45)
+	legno.palo(ba, ba + Vector3(0, 0.5, 0), 0.34, 0.42, 9, _v(LEGNO, 0.1))
+	legno.palo(ba + Vector3(0, 0.5, 0), ba + Vector3(0, 1.0, 0), 0.42, 0.34, 9, _v(LEGNO, 0.1))
+	for y: float in [0.22, 0.78]:
+		ferro.palo(ba + Vector3(0, y, 0), ba + Vector3(0, y + 0.07, 0), 0.43, 0.43, 9, FERRO)
+	# la rastrelliera
+	for x: float in [-6.5, -4.65]:
+		legno.palo(Vector3(x, 0, 2.65), Vector3(x, 1.5, 2.65), 0.09, 0.08, 5, LEGNO)
+	legno.palo(Vector3(-6.7, 1.35, 2.65), Vector3(-4.45, 1.35, 2.65), 0.07, 0.07, 5, LEGNO)
+	for i in 6:
+		var x := -6.25 + i * 0.29
+		var cima := Vector3(x + 0.04, r.randf_range(2.1, 2.5), 2.55)
+		legno.palo(Vector3(x, 0, 2.92), cima, 0.030, 0.026, 4, LEGNO * 1.3)
+		ferro.palo(cima, cima + Vector3(0, 0.12, -0.02), 0.03, 0.085, 4, FERRO * 2.2)
+		ferro.palo(cima + Vector3(0, 0.12, -0.02), cima + Vector3(0, 0.46, -0.05), 0.085, 0.004, 4, FERRO * 2.2)
+
+
+func _torretta(p: Vector3, campana: bool) -> void:
+	for sx: float in [-1.0, 1.0]:
+		for sz: float in [-1.0, 1.0]:
+			legno.palo(p + Vector3(sx * 1.0, 0, sz * 1.0), p + Vector3(sx * 0.86, 7.0, sz * 0.86), 0.17, 0.13, 6, _v(LEGNO, 0.12))
+		legno.palo(p + Vector3(sx * 0.98, 0.5, -0.95), p + Vector3(sx * 0.9, 4.9, 0.92), 0.075, 0.075, 4, LEGNO * 0.9)
+		legno.palo(p + Vector3(-0.95, 0.5, sx * 0.98), p + Vector3(0.92, 4.9, sx * 0.9), 0.075, 0.075, 4, LEGNO * 0.9)
+	for i in 6:
+		legno.t = Transform3D(Basis(Vector3.UP, r.randf_range(-0.03, 0.03)), p + Vector3(-1.2 + i * 0.48, 5.1, 0))
+		legno.cassa(Vector3(0.44, 0.14, 2.8), _v(LEGNO * 1.1, 0.18), 0.02, 0.02, Vector3.BACK)
+	legno.t = Transform3D.IDENTITY
+	for lato in 4:      # parapetto di assi appuntite
+		var fu := Vector3(cos(lato * PI / 2), 0, sin(lato * PI / 2))
+		var la := Vector3.UP.cross(fu)
+		for i in 7:
+			if r.randf() < 0.12:
+				continue
+			var q := p + fu * 1.32 + la * (i - 3) * 0.41 + Vector3(0, 5.1, 0)
+			legno.palo(q, q + Vector3(0, r.randf_range(0.75, 1.0), 0), 0.12, 0.10, 4, _v(LEGNO, 0.18))
+			legno.palo(q + Vector3(0, 0.75, 0), q + Vector3(0, 1.25, 0), 0.10, 0.008, 4, LEGNO * 1.3)
+	_guglia_di_scandole(p + Vector3(0, 6.9, 0), 1.30, 2.7)
+	guglia(p + Vector3(0, 9.5, 0), 1.0)
+	var den := -signf(p.z)
+	for i in 11:      # la scala a pioli, dentro
+		legno.palo(p + Vector3(-0.32, 0.4 + i * 0.44, den * (1.42 - i * 0.012)), p + Vector3(0.32, 0.4 + i * 0.44, den * (1.42 - i * 0.012)), 0.035, 0.035, 4, LEGNO * 1.2)
+	for e: float in [-0.36, 0.36]:
+		legno.palo(p + Vector3(e, 0, den * 1.45), p + Vector3(e, 5.4, den * 1.30), 0.05, 0.05, 4, LEGNO)
+	if campana:
+		ferro.palo(p + Vector3(0, 6.95, 0), p + Vector3(0, 6.6, 0), 0.06, 0.24, 8, FERRO * 1.8)
+		ferro.palo(p + Vector3(0, 6.6, 0), p + Vector3(0, 6.25, 0), 0.24, 0.36, 8, FERRO * 1.8)
+	else:
+		corvo(p + Vector3(1.32, 6.3, 0.5), 0.9)
+	gabbia(p + Vector3(1.75, 5.1, den * 0.9), 0.5)
+	legno.palo(p + Vector3(0.9, 5.05, den * 0.9), p + Vector3(1.95, 5.15, den * 0.9), 0.08, 0.06, 4, LEGNO)
+
+
+## copertura a quattro falde ripide, scandole nere una per una
+func _guglia_di_scandole(p: Vector3, lato: float, alta: float) -> void:
+	var giri := 7
+	for g in giri:
+		var w0 := lato * (1.0 - float(g) / giri) * (1.0 + 0.12 * (1.0 - float(g) / giri))
+		var w1 := lato * (1.0 - float(g + 1) / giri)
+		var y0 := alta * g / giri
+		var y1 := alta * (g + 1) / giri + 0.05
+		var n := maxi(1, roundi(w0 * 2.0 / 0.50))
+		for fu: Vector3 in [Vector3.BACK, Vector3.FORWARD, Vector3.RIGHT, Vector3.LEFT]:
+			var la := Vector3.UP.cross(fu)
+			for i in n:
+				var a := lerpf(-1.0, 1.0, float(i) / n)
+				var b := lerpf(-1.0, 1.0, float(i + 1) / n) - 0.02
+				var sc := r.randf_range(0.02, 0.09)
+				tetto.faccia(PackedVector3Array([p + la * a * w0 + fu * (w0 + sc) + Vector3(0, y0 - 0.06, 0), p + la * b * w0 + fu * (w0 + sc) + Vector3(0, y0 - 0.06 - sc, 0),
+					p + la * b * w1 + fu * w1 + Vector3(0, y1, 0), p + la * a * w1 + fu * w1 + Vector3(0, y1, 0)]), p + Vector3(0, y0 - 0.3, 0), Vector3.UP, _v(Color(0.088, 0.074, 0.068), 0.20))
+
+
+func _casa_lunga() -> void:
+	const C := Vector3(-5.5, 0, -4.0)
+	const LX := 2.75
+	const LZ := 1.55
+	for e: float in [-1.0, 1.0]:      # tronchi coricati, incrociati agli angoli
+		for i in 6:
+			var y := 0.20 + i * 0.38
+			var c := _v(LEGNO, 0.16)
+			if e > 0.0 and i < 5:
+				legno.palo(C + Vector3(-LX - 0.25, y, LZ), C + Vector3(-0.55, y, LZ), 0.20, 0.20, 6, c, LEGNO * 1.5)
+				legno.palo(C + Vector3(0.55, y, LZ), C + Vector3(LX + 0.25, y, LZ), 0.20, 0.20, 6, c, LEGNO * 1.5)
+			else:
+				legno.palo(C + Vector3(-LX - 0.25, y, e * LZ), C + Vector3(LX + 0.25, y, e * LZ), 0.20, 0.20, 6, c, LEGNO * 1.5)
+			legno.palo(C + Vector3(e * LX, y + 0.17, -LZ - 0.25), C + Vector3(e * LX, y + 0.17, LZ + 0.25), 0.20, 0.20, 6, _v(LEGNO, 0.16), LEGNO * 1.5)
+		# il timpano
+		for i in 7:
+			var z := (i - 3) * 0.46
+			legno.palo(C + Vector3(e * LX, 2.4, z), C + Vector3(e * LX, 4.35 - absf(z) * 1.25, z), 0.22, 0.20, 4, _v(LEGNO * 0.9, 0.18))
+	vetri.t = Transform3D(Basis.IDENTITY, C + Vector3(0, 1.0, LZ - 0.12))
+	vetri.cassa(Vector3(1.15, 2.0, 0.10), SCURO * 0.35)
+	vetri.t = Transform3D.IDENTITY
+	for i in 3:
+		legno.t = Transform3D(Basis(Vector3.UP, 0.75), C + Vector3(-0.50, 0.98, LZ + 0.10)).translated_local(Vector3(0.16 + i * 0.29, 0, 0))
+		legno.cassa(Vector3(0.27, 1.85, 0.08), _v(LEGNO * 1.1, 0.15), 0.0, 0.0, Vector3.UP)
+	legno.t = Transform3D.IDENTITY
+	# il tetto ripido: scandole, con uno strappo
+	for e: float in [-1.0, 1.0]:
+		var gi := 8
+		for g in gi:
+			for i in 13:
+				var x := lerpf(-3.25, 3.25, i / 13.0) + (0.12 if g % 2 == 0 else -0.10)
+				if e > 0.0 and absf(x - 1.4) < 0.62 - absf(g - 4) * 0.12:
+					continue
+				var f0 := float(g) / gi
+				var f1 := float(g + 1) / gi
+				var z0 := lerpf(2.15, 0.02, f0)
+				var z1 := lerpf(2.15, 0.02, f1)
+				var y0 := lerpf(2.05, 4.75, f0) + r.randf_range(0.03, 0.10)
+				var y1 := lerpf(2.05, 4.75, f1) + 0.02
+				tetto.faccia(PackedVector3Array([C + Vector3(x, y0 - 0.06, e * (z0 + 0.05)), C + Vector3(x + 0.48, y0 - 0.06 - r.randf_range(0.0, 0.06), e * (z0 + 0.05)), C + Vector3(x + 0.48, y1, e * z1), C + Vector3(x, y1, e * z1)]), C + Vector3(x, 1.5, 0), Vector3.UP, _v(Color(0.088, 0.074, 0.068), 0.22))
+		for x: float in [0.95, 1.4, 1.85]:
+			legno.palo(C + Vector3(x, 2.25, e * 1.9), C + Vector3(x, 4.6, 0.05), 0.07, 0.07, 4, LEGNO)
+		# le travi incrociate in testa
+		for s: float in [-1.0, 1.0]:
+			legno.palo(C + Vector3(e * 3.30, 1.95, s * 2.25), C + Vector3(e * 3.30, 5.55, -s * 0.62), 0.12, 0.09, 5, _v(LEGNO * 1.1, 0.10))
+		teschio(C + Vector3(e * 3.42, 4.75, 0), e * PI / 2, 2.2, true)
+	legno.palo(C + Vector3(-3.3, 4.80, 0), C + Vector3(3.3, 4.80, 0), 0.13, 0.13, 5, LEGNO)
+	for i in 6:
+		lancia(C + Vector3(-2.5 + i, 4.85, 0), 0.55)
+	teschio(C + Vector3(0, 2.35, LZ + 0.30), 0.0, 1.6)
+	lanterna(C + Vector3(1.0, 1.95, LZ + 0.15), Vector3.BACK, 0.5)
+
+
+## tenda conica: teli cuciti, pali che escono in cima, uno spicchio aperto verso il fuoco
+func _tenda(p: Vector3, col: Color) -> void:
+	var n := 9
+	var verso := atan2(-p.z, -p.x)
+	for i in n:
+		var a0 := verso + TAU * (i + 0.5) / n
+		var a1 := verso + TAU * (i + 1.5) / n
+		var d0 := Vector3(cos(a0), 0, sin(a0))
+		var d1 := Vector3(cos(a1), 0, sin(a1))
+		legno.palo(p + d0 * 1.38, p + Vector3(0, 2.75, 0) - d0 * 0.22, 0.045, 0.035, 4, LEGNO)
+		if i == n - 1:
+			continue
+		var c := _v(col, 0.12)
+		var pieghe: Array = [[1.45, 0.0], [0.92, 0.92], [0.45, 1.75], [0.10, 2.45]]
+		for q in 3:
+			var s := 0.94 if q == 1 else 1.0      # il telo cede fra un palo e l'altro
+			var m0: Vector3 = p + (d0 + d1) * 0.5 * float(pieghe[q][0]) * (0.95 if q == 0 else s * 0.93) + Vector3(0, pieghe[q][1], 0)
+			var m1: Vector3 = p + (d0 + d1) * 0.5 * float(pieghe[q + 1][0]) * 0.93 + Vector3(0, pieghe[q + 1][1], 0)
+			for e: Vector3 in [d0, d1]:
+				stoffa.faccia(PackedVector3Array([p + e * float(pieghe[q][0]) + Vector3(0, pieghe[q][1], 0), m0, m1, p + e * float(pieghe[q + 1][0]) + Vector3(0, pieghe[q + 1][1], 0)]), p + Vector3(0, float(pieghe[q][1]) * 0.6, 0), Vector3.UP, c * (1.0 if q != 1 else 0.88))
+		if i % 3 == 1:      # una toppa
+			var m := p + (d0 + d1) * 0.5 * 0.86 + Vector3(0, 1.0, 0)
+			var la := (d1 - d0).normalized() * 0.17
+			var su := Vector3(-(d0.x + d1.x) * 0.10, 0.36, -(d0.z + d1.z) * 0.10)
+			var f := (d0 + d1) * 0.03
+			stoffa.faccia(PackedVector3Array([m - la + f, m + la + f, m + la + su + f, m - la + su + f]), p, Vector3.UP, _v(CUOIO * 0.9, 0.1))
+	vetri.palo(p, p + Vector3(0, 0.05, 0), 1.25, 1.25, 9, SCURO * 0.4)
+	teschio(p + Vector3(0, 2.72, 0), verso * -1.0 + PI / 2, 1.3, true)

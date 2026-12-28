@@ -64,16 +64,17 @@ func _occupato(gm: Node, p: Vector2) -> void:
 		for x in OCC.x:
 			if navata.has_point(da + Vector2i(x, y)) or (bl.has(da + Vector2i(x, y)) and not rito.has_point(da + Vector2i(x, y))):
 				b[y * OCC.x + x] = 255
-	if str(gm.area) == "world" and RovineVere.nuova:      # il castello in rovina ha il suo lastricato
+	if str(gm.area) == "world" and RovineVere.nuova:      # il lastricato del castello, la terra battuta del forte
 		for big: Dictionary in gm.world_plan.get("large", []):
 			var ce := Vector2(big["pos"] as Vector2i)
-			if str(big["kind"]) != "castle_ruin" or not Rect2(Vector2(da), Vector2(OCC)).grow(40.0).has_point(ce):
+			if not str(big["kind"]) in ["castle_ruin", "palisade_fort"] or not Rect2(Vector2(da), Vector2(OCC)).grow(40.0).has_point(ce):
 				continue
+			var forte := str(big["kind"]) == "palisade_fort"
 			var gi := Basis(Vector3.UP, -float(big.get("yaw", 0.0)))
 			for y in OCC.y:
 				for x in OCC.x:
 					var q := gi * Vector3(da.x + x - ce.x, 0.0, da.y + y - ce.y)
-					if absf(q.x) < 29.0 and absf(q.z) < 23.0:
+					if (forte and Vector2(q.x, q.z).length() < 11.0) or (not forte and absf(q.x) < 29.0 and absf(q.z) < 23.0):
 						b[y * OCC.x + x] = 255
 	var im := Image.create_from_data(OCC.x, OCC.y, false, Image.FORMAT_R8, b)
 	if _tex == null:
