@@ -17,6 +17,8 @@ var registro: Array = []      # solo nella prova dei menu: lista di {"t", "r"} (
 func _process(dt: float) -> void:
 	if main != null and main.player != null:
 		shown_hp = move_toward(shown_hp, main.player.hp, 60.0 * dt)
+	if main != null:
+		_logo_giro()
 	queue_redraw()
 
 
@@ -585,7 +587,7 @@ func _draw_base() -> void:
 		_title()
 		return
 	if (main.state == "options" or main.state == "controls" or main.state == "remap") and main.in_title_menu:
-		draw_rect(Rect2(Vector2.ZERO, size), Color(0.02, 0.0, 0.04, 1.0))
+		draw_rect(Rect2(Vector2.ZERO, size), Color(0.02, 0.0, 0.04, 0.0 if Titolo.viva != null else 1.0))
 		if main.state == "options":
 			_options()
 		elif main.state == "remap":
@@ -1605,29 +1607,89 @@ func _fine_debito() -> void:
 	_txt("PREMI UN TASTO", Vector2(0, size.y - 24), Color(0.7, 0.68, 0.8), 9, HORIZONTAL_ALIGNMENT_CENTER, size.x)
 
 
+const TIT_PASSO := 16.0       # le voci del menu iniziale stanno dentro la bolla grande (titolo.gd)
+const LOGO_SHADER := """shader_type canvas_item;
+uniform float k = 0.0;
+uniform float t = 0.0;
+float h(float x) { return fract(sin(x * 127.1) * 43758.5453); }
+void fragment() {
+	float passo = floor(t * 24.0);
+	float riga = floor(UV.y * 11.0);
+	vec2 uv = UV + vec2((h(riga + passo * 7.3) - 0.5) * step(0.5, h(riga * 3.1 + passo)) * k * 0.12, 0.0);
+	COLOR = texture(TEXTURE, uv) * step(0.0, uv.x) * step(uv.x, 1.0);
+}"""
+var _logo_nodo: TextureRect
+
+
+## riga della prima voce: il gruppo sta sempre in mezzo al quadrante
+static func titolo_y(quante: int) -> float:
+	return roundf(Titolo.CENTRO.y + 5.0 - (quante - 1) * TIT_PASSO * 0.5)
+
+
+## il nodo del logo vive solo nel titolo: parte da dove sta nello splash e sale
+func _logo_giro() -> void:
+	var on: bool = main.state == "title"
+	if _logo_nodo == null:
+		if not on:
+			return
+		_logo_nodo = TextureRect.new()
+		_logo_nodo.texture = load("res://assets/ui/titolo.png")
+		_logo_nodo.mouse_filter = Control.MOUSE_FILTER_IGNORE
+		var sh := Shader.new()
+		sh.code = LOGO_SHADER
+		var m := ShaderMaterial.new()
+		m.shader = sh
+		_logo_nodo.material = m
+		add_child(_logo_nodo)
+	_logo_nodo.visible = on
+	if on:
+		var v := Titolo.viva
+		var a := v.arrivo if v != null else 1.0
+		var ts := _logo_nodo.texture.get_size()
+		_logo_nodo.position = Vector2(roundf((size.x - ts.x) * 0.5) + 3.0, roundf(lerpf(116.0, 12.0, a)))      # +3: si centrano le lettere, l'ombra sporge a destra
+		(_logo_nodo.material as ShaderMaterial).set_shader_parameter("k", v.strappo if v != null else 0.0)
+		(_logo_nodo.material as ShaderMaterial).set_shader_parameter("t", v.t if v != null else 0.0)
+
+
 func _title() -> void:
-	draw_rect(Rect2(Vector2.ZERO, size), Color(0.02, 0.0, 0.04, 1.0))
-	_sfuma(Rect2(0, size.y - 66, size.x, 66), Color(0.2, 0.07, 0.2, 0.0), Color(0.2, 0.07, 0.2, 0.32))
-	_logo(50.0)
-	_txt("...a proposito di un ufo e uno stregone", Vector2(0, 116), Color(0.7, 0.68, 0.8), 9, HORIZONTAL_ALIGNMENT_CENTER, size.x)      # sottotitolo provvisorio
+	var v := Titolo.viva
+	if v == null:
+		draw_rect(Rect2(Vector2.ZERO, size), Color(0.02, 0.0, 0.04, 1.0))
+	var a := clampf((v.arrivo - 0.6) / 0.4, 0.0, 1.0) if v != null else 1.0
+	if a <= 0.0:
+		return
+	var cx := Titolo.CENTRO.x
+	for q: Array in [["XII", -52.0], ["VI", 62.0]]:
+		_txt(q[0], Vector2(0, Titolo.CENTRO.y + float(q[1])), Color(0.55, 0.72, 0.88, a * 0.75), 8, HORIZONTAL_ALIGNMENT_CENTER, size.x)
 	var opts: Array = main.title_options()
+	var y0 := titolo_y(opts.size())
 	for i in opts.size():
-		var sel: bool = i == main.title_sel
-		var y := 142.0 + i * 16
-		if sel:
-			_voce_centrata(str(opts[i]), y)
+		var y := y0 + i * TIT_PASSO
+		var t := Loc.t(str(opts[i])).to_upper()
+		_gia[t] = true
+		var w := font.get_string_size(t, HORIZONTAL_ALIGNMENT_LEFT, -1, _fs(9)).x
+		if i == main.title_sel:      # la voce colpita dal fulmine: porpora del titolo dietro, cromo dorato sopra
+			var luce := 0.62 + (v.scossa * 0.38 if v != null else 0.0) + 0.06 * sin(Time.get_ticks_msec() * 0.006)
+			var fondo := Color(0.42, 0.05, 0.30, luce * a)
+			_sfuma(Rect2(cx - w * 0.5 - 20, y - 10, w * 0.5 + 20, 13), Color(fondo, 0.0), fondo, true)
+			_sfuma(Rect2(cx, y - 10, w * 0.5 + 20, 13), fondo, Color(fondo, 0.0), true)
+			_txt(t, Vector2(0, y), Color(1.0, 0.90, 0.62, a), 9, HORIZONTAL_ALIGNMENT_CENTER, size.x)
+			if v != null:
+				v.scelta = Vector2(cx - w * 0.5 - 8.0, y - 4.0)
 		else:
-			_txt(str(opts[i]), Vector2(0, y), Color(0.72, 0.7, 0.82), 9, HORIZONTAL_ALIGNMENT_CENTER, size.x)
+			_txt(t, Vector2(0, y), Color(0.66, 0.74, 0.90, a), 9, HORIZONTAL_ALIGNMENT_CENTER, size.x)
+	_txt("...a proposito di un ufo e uno stregone", Vector2(0, 68), Color(0.66, 0.62, 0.80, a), 8, HORIZONTAL_ALIGNMENT_CENTER, size.x)      # sottotitolo provvisorio
 	var s: Dictionary = main.title_save
+	var sotto := ""
 	if main.run_mode:
 		var bt := int(main.meta["best"])
-		_txt("Ceneri %d     Partite %d     Record %d:%02d" % [int(main.meta["ceneri"]), int(main.meta["runs"]), bt / 60, bt % 60],
-			Vector2(0, 222), Color(0.64, 0.62, 0.76), 9, HORIZONTAL_ALIGNMENT_CENTER, size.x)
+		sotto = "Ceneri %d     Partite %d     Record %d:%02d" % [int(main.meta["ceneri"]), int(main.meta["runs"]), bt / 60, bt % 60]
 	elif not s.is_empty():
 		var pd: Dictionary = s["player"]
-		_txt("Livello %d   Ciclo %d   Diari %d" % [int(pd["lv"]), int(s.get("cycle", 0)) + 1, int(s.get("pages", 0))],
-			Vector2(0, 222), Color(0.62, 1.0, 0.86), 9, HORIZONTAL_ALIGNMENT_CENTER, size.x)
-	_tasti([["SU/GIU", "SU/GIU", "SCEGLI"], ["INVIO", "A", "CONFERMA"], ["F11", "", "SCHERMO INTERO"]], 255)
+		sotto = "Livello %d   Ciclo %d   Diari %d" % [int(pd["lv"]), int(s.get("cycle", 0)) + 1, int(s.get("pages", 0))]
+	if sotto != "":
+		_txt(sotto, Vector2(0, 252), Color(1.0, 0.80, 0.48, a), 8, HORIZONTAL_ALIGNMENT_CENTER, size.x)
+	_tasti([["SU/GIU", "SU/GIU", "SCEGLI"], ["INVIO", "A", "CONFERMA"], ["F11", "", "SCHERMO INTERO"]], 264)
 
 
 ## voce scelta in mezzo allo schermo, fra due rombi

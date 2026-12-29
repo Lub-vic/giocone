@@ -122,6 +122,7 @@ void vertex() {
 			vec3 pt = VERTEX * 1.9 + floor(TIME * DIS_FPS) * vec3(3.1, 7.7, 5.3);
 			trema = sin(pt.yzx * 2.1 + sin(pt.zxy * 1.3) * 1.7) * 0.40 * DIS_BOIL * (mat_v.w > 10.5 && mat_v.w < 14.45 ? 1.3 : 2.4);
 		}
+		trema *= mix(1.0, smoothstep(0.15, 0.80, alto), materia);      // cio' che sta a terra e' fermo (lastre, mattonelle, tappeti, ciottoli): trema solo quel che si alza dal suolo
 		VERTEX += trema;
 		tremo = trema * materia;
 		if (mat_v.w > 10.5 && mat_v.w < 14.45 && materia > 0.5) {      // il vento passa fra le chiome, piano

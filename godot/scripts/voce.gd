@@ -129,7 +129,7 @@ static func obiettivo() -> String:
 		return ""
 	if istanza.fase == SCONTRO:
 		return "SCONFIGGI IL CARCERIERE"
-	return "F5: SALTA LE CELLE" if istanza.fase in [PRIMO, SECONDO] and bool(istanza.main.settings.get("celle_viste", false)) else ""
+	return "F5: SALTA LE CELLE" if istanza.fase in [PRIMO, SECONDO] and not istanza.main.is_demo() and bool(istanza.main.settings.get("celle_viste", false)) else ""
 
 
 ## i comandi da insegnare adesso (tutorial.gd)

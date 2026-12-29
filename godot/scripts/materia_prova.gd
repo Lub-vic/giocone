@@ -442,6 +442,14 @@ static func _casa(m, sk: W3DSkin, tr: SceneTree, dove: String, quali: String) ->
 				var ms := (Time.get_ticks_usec() - t0) / 60000.0
 				await RenderingServer.frame_post_draw
 				m.get_viewport().get_texture().get_image().save_png("%s/casa_%s_%d_%s.png" % [dove, casa, ri, "ab"[g]])
+				if "--tremo" in OS.get_cmdline_user_args():      # sei scatti in fila: che cosa si muove da fermi
+					for k in 6:
+						var t2 := Time.get_ticks_msec()
+						while Time.get_ticks_msec() - t2 < 200:
+							m.player.position = m.cell_pos(c)
+							await tr.process_frame
+						await RenderingServer.frame_post_draw
+						m.get_viewport().get_texture().get_image().save_png("%s/casa_%s_%d_t%d.png" % [dove, casa, ri, k])
 				print("MATERIA casa %s stanza %d %s  %.1f ms  accesa=%s  da inizio area %d ms" % [casa, ri, ["sempre", "nuova"][g], ms, Materia.accesa, Time.get_ticks_msec() - tc])
 				if g == 1 and "--sonda" in OS.get_cmdline_user_args():
 					await _sonda(m, sk, tr, casa, c)

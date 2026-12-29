@@ -17,7 +17,7 @@ Due contenuti a settimana bastano. Fino a febbraio conta di più avere una demo 
 
 **Questa settimana (29/12 - 3/1), in quest'ordine:**
 
-1. **Togli lo spoiler dalla fine della demo.** La schermata «Continua...» fa scorrere le sette immagini di `godot/assets/finale/`. La `6.jpeg` mostra l'Assimilazione a figura intera, la `7.jpeg` la Loggia. Sono tutte del 17/12, con la grafica vecchia, e in tre (`3`, `4`, `5`) si vede la barra del lettore video. Sostituiscile con 3-4 scatti nuovi che non svelano niente, poi riesporta.
+1. **Togli lo spoiler dalla fine della demo.** (Fatto il 29 dicembre: sei scene dell'Atto I.) La schermata «Continua...» fa scorrere le sette immagini di `godot/assets/finale/`. La `6.jpeg` mostra l'Assimilazione a figura intera, la `7.jpeg` la Loggia. Sono tutte del 17/12, con la grafica vecchia, e in tre (`3`, `4`, `5`) si vede la barra del lettore video. Sostituiscile con 3-4 scatti nuovi che non svelano niente, poi riesporta.
 2. **Ferma il calendario vecchio.** Non pubblicare i post previsti per il 29/12, l'1/1, il 2/1 e il 4/1: usano immagini superate.
 3. **Gioca la demo dall'inizio alla fine, in inglese, col cronometro.** Serve per scrivere una durata vera e per trovare blocchi.
 4. **Registra le riprese 1, 2 e 3** (sezione 4) e fai sei immagini nuove.
@@ -96,10 +96,10 @@ Le tavole in `build/` (per esempio `tavola_natura_biomi.jpg` e `mondo_che_reagis
 Le ho trovate leggendo il codice, senza avviare il gioco.
 
 - [ ] **Immagini finali** (sezione 1, punto 1). È la più urgente.
-- [ ] **Lingua.** L'impostazione di partenza è l'italiano e non ho trovato un riconoscimento della lingua di Windows. Chi arriva da un post in inglese rischia di vedere tutto in italiano: per la demo metti l'inglese di base, oppure fai scegliere la lingua al primo avvio.
+- [x] (fatto il 29 dicembre) **Lingua.** L'impostazione di partenza è l'italiano e non ho trovato un riconoscimento della lingua di Windows. Chi arriva da un post in inglese rischia di vedere tutto in italiano: per la demo metti l'inglese di base, oppure fai scegliere la lingua al primo avvio.
 - [ ] **Inquadratura.** Gli scatti più belli hanno la camera inclinata, ma di base è a picco. Scegli per la demo l'inclinazione che userai nei video, altrimenti chi scarica vede un altro gioco.
-- [ ] **F5** fa ancora saltare le celle iniziali. Toglilo dalla demo, o almeno la scritta.
-- [ ] **Menu debug.** Si apre anche nella demo con Ctrl+Maiusc+Alt+F2, oppure sul pad con LB+RB+SELECT, e l'elenco contiene i nomi dei boss e delle scene future. Va escluso.
+- [x] (fatto il 29 dicembre) **F5** fa ancora saltare le celle iniziali. Toglilo dalla demo, o almeno la scritta.
+- [x] (fatto il 29 dicembre) **Menu debug.** Si apre anche nella demo con Ctrl+Maiusc+Alt+F2, oppure sul pad con LB+RB+SELECT, e l'elenco contiene i nomi dei boss e delle scene future. Va escluso.
 - [ ] **Contenuto del file.** La demo esporta tutte le risorse del gioco: pesa 587 MB come il gioco intero, e chi la apre con gli strumenti adatti trova anche i capitoli dopo. Non è urgente, ma ogni MB tolto aiuta chi scarica. La pagina parlava di 270 MB: aggiorna il numero.
 - [ ] **Castel Malora.** Non ho trovato un blocco che lo escluda dalla demo. Controlla se ci si arriva: decidi se è un regalo o va chiuso.
 

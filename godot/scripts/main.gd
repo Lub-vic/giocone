@@ -292,6 +292,7 @@ var remap_wait := false         # in attesa del nuovo tasto
 var remap_msg := ""
 var ctrl_from := "options"
 var in_title_menu := false
+var lingua_scelta := false         # nelle impostazioni salvate c'e' gia' una lingua
 const BRIGHT := [0.8, 0.9, 1.0, 1.12, 1.25, 1.4]
 var OPTIONS: Array = VOCI_OPZIONI.filter(func(o: Dictionary) -> bool: return o["k"] != "vr_luce")      # la luce della stanza compare solo in VR
 const VOCI_OPZIONI := [
@@ -604,6 +605,8 @@ func _ready() -> void:
 	if vr_in_corso() or OS.get_cmdline_user_args().has("--vrprova"):
 		OPTIONS = VOCI_OPZIONI.duplicate()
 		add_child(load("res://scripts/vr_modo.gd").new())     # VR: visore, pannello con titolo e menu, diorama
+	if is_demo() and not lingua_scelta:      # la demo si presenta in inglese; dalle impostazioni si cambia
+		settings["language"] = Loc.EN
 	Loc.set_language(str(settings.get("language", Loc.IT)))
 	if OS.has_feature("mobile") and not FileAccess.file_exists("user://settings.cfg"):
 		settings["auto_fire"] = true   # col touch il fuoco automatico e' molto piu' comodo
@@ -662,12 +665,11 @@ void fragment(){
 	run_mode = OS.get_cmdline_user_args().has("--run")
 	NightDebt.reset()
 	load_meta()
-	if not testing and not is_demo():
+	if not testing or TitoloTest.attiva():
 		title_save = load_save() if has_save() else {}
 		state = "title"
-		return
-	if not testing:
-		start_game({}, "negromante")
+		if TitoloTest.attiva():
+			TitoloTest.giro(self)
 		return
 	start_game({}, "negromante")
 	if OS.get_cmdline_user_args().has("--zoom"):
@@ -711,11 +713,11 @@ func _started(giro: int, dati: Dictionary) -> bool:
 func title_options() -> Array:
 	if run_mode:
 		return ["NUOVA PARTITA", "IMPOSTAZIONI", "ESCI"]
-	var voci := ["NUOVA PARTITA", "IMPOSTAZIONI"]
+	var voci := ["NUOVA PARTITA", "IMPOSTAZIONI", "ESCI"]
 	if not title_save.is_empty():
 		voci.push_front("CONTINUA")
 	if not is_demo():
-		voci.insert(voci.size() - 1, "NIGHT OF THE LIVING DEBT")
+		voci.insert(voci.size() - 2, "NIGHT OF THE LIVING DEBT")
 	return voci
 
 
@@ -3641,7 +3643,7 @@ func objective() -> String:
 	if area == Voce.AREA:
 		return Voce.obiettivo()
 	if not persist["bosses"].has("boss_jailer"):
-		return "ESCI DALLE CELLE: SCONFIGGI IL CARCERIERE (F5: SALTA LE CELLE)"
+		return "SCONFIGGI IL CARCERIERE" if is_demo() else "ESCI DALLE CELLE: SCONFIGGI IL CARCERIERE (F5: SALTA LE CELLE)"
 	var story_obj := Story.objective(self)
 	if story_obj != "":
 		return story_obj
@@ -10244,11 +10246,14 @@ func load_settings() -> void:
 	var cfg := ConfigFile.new()
 	if cfg.load("user://settings.cfg") != OK:
 		return
+	lingua_scelta = cfg.has_section_key("demo" if is_demo() else "game", "language")
 	for k in settings.keys():
 		if cfg.has_section_key("game", k):
 			settings[k] = cfg.get_value("game", k)
 	if not cfg.has_section_key("game", "materia_base"):      # impostazioni salvate quando la grafica nuova era una prova spenta
 		settings["materia"] = 1
+	if is_demo() and lingua_scelta:
+		settings["language"] = str(cfg.get_value("demo", "language"))
 	if cfg.has_section_key("video", "fullscreen"):
 		settings["full"] = bool(cfg.get_value("video", "fullscreen"))
 
@@ -10257,8 +10262,9 @@ func save_settings() -> void:
 	if OS.get_cmdline_user_args().size() > 0:
 		return
 	var cfg := ConfigFile.new()
-	for k in settings.keys():
-		cfg.set_value("game", k, settings[k])
+	cfg.load("user://settings.cfg")
+	for k in settings.keys():      # stessa cartella del gioco completo: la lingua della demo sta per conto suo
+		cfg.set_value("demo" if k == "language" and is_demo() else "game", k, settings[k])
 	cfg.save("user://settings.cfg")
 
 
@@ -10387,6 +10393,8 @@ func toggle_skin() -> void:
 ## il menu debug e' nascosto: si apre solo con Ctrl+Maiusc+Alt+F2, o col pad LB + RB tenuti e SELECT. Sta in _input perche'
 ## deve valere ovunque, anche nelle scene che si prendono i tasti: se ce n'e' una in corso la chiude e poi si apre
 func _debug_input(ev: InputEvent) -> bool:
+	if is_demo():
+		return false
 	var pad_debug: bool = ev is InputEventJoypadButton and ev.pressed and ev.button_index == JOY_BUTTON_BACK \
 			and Input.is_joy_button_pressed(ev.device, JOY_BUTTON_LEFT_SHOULDER) and Input.is_joy_button_pressed(ev.device, JOY_BUTTON_RIGHT_SHOULDER)
 	if not pad_debug and not (ev is InputEventKey and ev.pressed and not ev.echo and ev.keycode == KEY_F2 and ev.ctrl_pressed and ev.shift_pressed and ev.alt_pressed):
@@ -10568,8 +10576,8 @@ func _handle_menu_click(pos: Vector2) -> bool:
 		return true
 	if state == "title":
 		var count := title_options().size()
-		var row := floori((pos.y - 132.0) / 16.0)
-		if pos.x < 90.0 or pos.x > 390.0 or row < 0 or row >= count:
+		var row := floori((pos.y - (Hud.titolo_y(count) - 11.0)) / Hud.TIT_PASSO)
+		if absf(pos.x - Titolo.CENTRO.x) > 92.0 or row < 0 or row >= count:
 			return false
 		title_sel = row
 		_activate_title_selection()
@@ -10757,7 +10765,7 @@ func _unhandled_input(ev: InputEvent) -> void:
 			else:
 				DebugFasi.vai(self, "dentro", selected)
 		return
-	if ev is InputEventKey and ev.pressed and not ev.echo and ev.keycode == KEY_F5 and state == "play" and area in ["d0", Voce.AREA] and not persist["bosses"].has("boss_jailer"):
+	if ev is InputEventKey and ev.pressed and not ev.echo and ev.keycode == KEY_F5 and not is_demo() and state == "play" and area in ["d0", Voce.AREA] and not persist["bosses"].has("boss_jailer"):
 		skip_d0()
 		return
 	if ev is InputEventKey and ev.pressed and not ev.echo and ev.keycode == KEY_F10:
@@ -13209,6 +13217,7 @@ func _radura_hitch(dt: float) -> void:
 
 
 func _process(_dt: float) -> void:
+	Titolo.giro(self)
 	if OS.get_cmdline_user_args().has("--radurahitch"):
 		_radura_hitch(_dt)
 	if OS.get_cmdline_user_args().has("--sottoshot"):
