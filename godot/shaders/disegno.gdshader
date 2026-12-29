@@ -71,7 +71,9 @@ void vertex() {
 	fibra = dot(CUSTOM0.xyz, CUSTOM0.xyz) < 1e-8 ? vec4(0.0) : CUSTOM0;      // i tentacoli delle scene non ce l'hanno: trama vecchia
 	float fr = floor(TIME * fps);
 	opos = VERTEX;
-	VERTEX += (h3(VERTEX * 9.0 + fr * 3.1) - 0.5) * boil;
+	float vicino = distance((MODEL_MATRIX * vec4(VERTEX, 1.0)).xyz, MAIN_CAM_INV_VIEW_MATRIX[3].xyz);
+	float quieto = disegno_scena > 0.5 ? clamp(vicino / 26.0, 0.0, 1.0) : 1.0;      // nelle cutscene, da vicino, il tremolio non deve crescere sullo schermo
+	VERTEX += (h3(VERTEX * 9.0 + fr * 3.1) - 0.5) * boil * quieto;
 	wpos = (MODEL_MATRIX * vec4(VERTEX, 1.0)).xyz;
 	float st = round(disegno_stile);
 	if (st != 1.0 && !luce && disegno_contorno > 0.5) {

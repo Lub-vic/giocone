@@ -28,6 +28,16 @@ static func run(m) -> void:
 	Stealth.visor = true
 	await _wait(m, 10)
 	await _shot(m, "1_visore")
+	var sk1: W3DSkin = m.skin      # il parco in prima persona, a occhio nudo e col visore
+	sk1.fpv_set(true)
+	await _wait(m, 40)
+	await _shot(m, "6_prima_persona")
+	Stealth.visor = false
+	await _wait(m, 40)
+	await _shot(m, "7_prima_persona_nudo")
+	Stealth.visor = true
+	sk1.fpv_set(false)
+	await _wait(m, 20)
 	# la sentinella alla porta scruta il viale: l'eroe nella cassa, fermo, tre celle davanti a lei
 	var g: Dictionary = Stealth.guards[3]
 	Stealth.boxed = true

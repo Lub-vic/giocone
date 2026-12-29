@@ -289,3 +289,116 @@ static func collina(v: PackedVector3Array, libero: PackedVector2Array) -> W3DBui
 		o.mt[i * 4 + 1] = 1.0
 		o.mt[i * 4 + 3] = 16.0 + 12.0
 	return o
+
+
+## I BLOCCHI SQUADRATI DIVENTANO PIETRA VERA (il dolmen e la scalinata del rito): ogni scatola della scena (36 vertici di
+## fila) si rifa' con gli spigoli smangiati e le facce appena storte. "passo" = quanto e' fitta la rete
+static func consuma(o: W3DBuilder, v: PackedVector3Array, c: PackedColorArray, passo: float, smusso := 0.09) -> void:
+	o.tagged = true
+	var f := FastNoiseLite.new()
+	f.seed = 77
+	f.frequency = 0.9
+	for i in range(0, v.size() - 35, 36):
+		var ce := Vector3.ZERO
+		for q in 36:
+			ce += v[i + q] / 36.0
+		# gli assi: i due lati ad angolo retto del primo triangolo e la loro perpendicolare
+		var l: Array = [v[i + 1] - v[i], v[i + 2] - v[i + 1], v[i] - v[i + 2]]
+		l.sort_custom(func(a: Vector3, b: Vector3) -> bool: return a.length_squared() < b.length_squared())
+		var ax: Vector3 = (l[0] as Vector3).normalized()
+		var ay: Vector3 = (l[1] as Vector3).normalized()
+		var b := Basis(ax, ay, ax.cross(ay).normalized())
+		var h := Vector3.ZERO
+		for q in 36:
+			var d := b.transposed() * (v[i + q] - ce)
+			h = Vector3(maxf(h.x, absf(d.x)), maxf(h.y, absf(d.y)), maxf(h.z, absf(d.z)))
+		var sm := minf(smusso, minf(h.x, minf(h.y, h.z)) * 0.42)
+		var punto := func(q: Vector3) -> Vector3:
+			var w := ce + b * q
+			# lo spigolo resta vivo per lunghi tratti e qui e la' ne e' saltato un pezzo: mai limato tutto uguale, o sembra gomma
+			var re := sm * (0.16 + 1.5 * smoothstep(0.02, 0.30, f.get_noise_3dv(w * 1.9)))
+			var fondo := 0.045 * absf(f.get_noise_3dv(w * 3.7 + Vector3(9, 4, 1))) + 0.05 * smoothstep(0.12, 0.2, f.get_noise_3dv(w * 1.3 + Vector3(40, 0, 7)))      # scaglie staccate dalle facce
+			fondo = minf(fondo, sm * 0.7)
+			var nu := Vector3(clampf(q.x, -h.x + re, h.x - re), clampf(q.y, -h.y + re, h.y - re), clampf(q.z, -h.z + re, h.z - re))
+			var r2 := (q - nu)
+			var somma := absf(r2.x) + absf(r2.y) + absf(r2.z)
+			var p2 := nu + r2 / somma * re if somma > re else q      # un taglio netto, non una curva
+			return ce + b * Vector3(signf(p2.x) * maxf(absf(p2.x) - fondo, 0.0), signf(p2.y) * maxf(absf(p2.y) - fondo * 0.5, 0.0), signf(p2.z) * maxf(absf(p2.z) - fondo, 0.0))
+		for asse in 3:
+			var a1 := (asse + 1) % 3
+			var a2 := (asse + 2) % 3
+			var g1 := _tacche(h[a1], sm, passo)
+			var g2 := _tacche(h[a2], sm, passo)
+			for segno: float in [-1.0, 1.0]:
+				for x in g1.size() - 1:
+					for y in g2.size() - 1:
+						var an: Array = []
+						for e: Vector2i in [Vector2i(0, 0), Vector2i(1, 0), Vector2i(1, 1), Vector2i(0, 1)]:
+							var q := Vector3.ZERO
+							q[asse] = h[asse] * segno
+							q[a1] = g1[x + e.x]
+							q[a2] = g2[y + e.y]
+							an.append(punto.call(q))
+						# la tinta si calcola punto per punto e sfuma: per quadretto si leggeva una scacchiera
+						var co: Array = []
+						for m: Vector3 in an:
+							var tono := 1.0 + 0.45 * f.get_noise_3dv(m * 2.6)
+							tono *= 1.0 - 0.35 * smoothstep(0.05, 0.35, f.get_noise_3dv(m * Vector3(2.2, 0.35, 2.2) + Vector3(3, 0, 60)))      # colature d'acqua nera
+							co.append(_k(c[i], tono))
+						var giro: Array = [0, 2, 1, 0, 3, 2] if segno > 0.0 else [0, 1, 2, 0, 2, 3]
+						for k in [0, 3]:
+							o.tri3(an[giro[k]], an[giro[k + 1]], an[giro[k + 2]], co[giro[k]], co[giro[k + 1]], co[giro[k + 2]])
+
+
+static func _tacche(h: float, sm: float, passo: float) -> PackedFloat32Array:
+	var out := PackedFloat32Array([-h])
+	var n := maxi(1, int(round((h - sm) * 2.0 / passo)))
+	for i in n + 1:
+		out.append(lerpf(-h + sm, h - sm, float(i) / n))
+	out.append(h)
+	return out
+
+
+## IL LUOGO DEL RITO con la grafica nuova, per il mondo e per la cutscene: lapidi, obelischi e alberi sono quelli rifatti
+## (scenes/oggetti_nuovi), dolmen e gradini pietra consumata. I pezzi presi si tolgono dalla scena
+static func rito(sc: Node, gruppi: Array, fitto := 0.30) -> W3DBuilder:
+	OggettiScene.prepara()
+	var o := W3DBuilder.new()
+	o.mats()
+	var prima := RovineVere.nuova
+	RovineVere.nuova = true
+	for g: String in gruppi:
+		var n := sc.get_node_or_null(g) as Node3D
+		if n == null:
+			continue
+		for ch in n.get_children():
+			if not (ch is Node3D) or (ch as Node3D).scene_file_path == "":
+				continue
+			var d: Dictionary = OggettiScene.dati_file((ch as Node3D).scene_file_path)
+			if d.is_empty():
+				continue
+			OggettiScene._aggiungi(o, d, n.transform * (ch as Node3D).transform, [], [])
+			n.remove_child(ch)
+			ch.free()
+	RovineVere.nuova = prima
+	for g: String in ["Dolmen", "Scalinata", "Lastre"]:
+		if not sc.has_node(g):
+			continue
+		var d := OggettiScene.appiattisci(sc.get_node(g))
+		var v: PackedVector3Array = d["v"]
+		if v.is_empty() or v.size() % 36 != 0:
+			push_warning("rito: %s non e' fatto di scatole" % g)
+			continue
+		var c: PackedColorArray = d["c"]
+		for i in c.size():      # pietra grigia, non blu
+			var l := c[i].get_luminance()
+			c[i] = Color(lerpf(c[i].r, l * 1.02, 0.8) * 0.46, lerpf(c[i].g, l, 0.8) * 0.46, lerpf(c[i].b, l * 1.02, 0.8) * 0.45)
+		o.mat = 15
+		var n0 := o.v.size()
+		consuma(o, v, c, fitto if g != "Scalinata" else 0.9, 0.12 if g == "Dolmen" else 0.05)
+		o.mats()
+		o.segna_disegno(n0)
+		o.mat = 0
+		for ch in sc.get_node(g).get_children():
+			ch.free()
+	return o

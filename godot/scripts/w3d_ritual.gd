@@ -362,6 +362,8 @@ func _build_set() -> void:
 		fixed = (load(SCENE) as PackedScene).instantiate()
 		root.add_child(fixed)
 		SceneBake.live_materials(fixed, {"set3.1": _mat_for(3.1), "set3.0": _mat_for(3.0)})
+		if RovineVere.nuova:
+			_pietre_vere(fixed)
 		_ombre_scena(fixed)
 		_oggetti_mondo(fixed)
 	else:
@@ -422,6 +424,39 @@ func _oggetti_mondo(set_root: Node) -> void:
 			mi.material_override = _mat_for(3.1)
 		mi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_ON
 		g.add_child(mi)
+
+
+## grafica nuova: la collina con le stesse forme del mondo (RocceNuove.rito) e il terreno di terra, muschio e roccia
+func _pietre_vere(set_root: Node) -> void:
+	var o := RocceNuove.rito(set_root, ["Lapidi", "Obelischi", "Albero", "Sterpi", "Boschi"], 0.17)
+	var terra: PackedVector3Array = OggettiScene.appiattisci(set_root.get_node("Terra"))["v"]
+	var nn := {}
+	for i in range(0, terra.size(), 3):
+		var n := (terra[i + 2] - terra[i]).cross(terra[i + 1] - terra[i])
+		n = -n if n.y < 0.0 else n
+		for q in 3:
+			var ch := Vector3i((terra[i + q] * 50.0).round())
+			nn[ch] = (nn.get(ch, Vector3.ZERO) as Vector3) + n
+	for p in terra:
+		var n: Vector3 = (nn[Vector3i((p * 50.0).round())] as Vector3).normalized()
+		o.v.append(p)
+		o.c.append(Color(0.13, 0.13, 0.14))
+		o.mt.append_array(PackedFloat32Array([n.x, n.y, n.z, 16.0 + RocceNuove.TERRA]))
+	for ch in set_root.get_node("Terra").get_children():
+		ch.free()
+	var arr := []
+	arr.resize(Mesh.ARRAY_MAX)
+	arr[Mesh.ARRAY_VERTEX] = o.v
+	arr[Mesh.ARRAY_COLOR] = o.c
+	arr[Mesh.ARRAY_CUSTOM0] = o.mt
+	var m := ArrayMesh.new()
+	m.add_surface_from_arrays(Mesh.PRIMITIVE_TRIANGLES, arr, [], {}, Mesh.ARRAY_CUSTOM_RGBA_FLOAT << Mesh.ARRAY_FORMAT_CUSTOM0_SHIFT)
+	var mi := MeshInstance3D.new()
+	mi.name = "PietreVere"
+	mi.mesh = m
+	mi.material_override = _mat_oggetti(1.0)
+	mi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_ON
+	set_root.add_child(mi)
 
 
 func _mat_oggetti(trame_k: float) -> ShaderMaterial:

@@ -440,6 +440,40 @@ static func _stoffa(nome: String, d: Dictionary, v0: int) -> void:
 	d["mt"] = mm
 
 
+## le fiammelle di lampioni, ceri e fuochi (i vertici accesi dei pezzi "Cera" e "Fiamma") si piegano col vento: nella venatura
+## si scrive quanto ogni punto sta sopra il suo stoppino, che resta fermo (w3d.gdshader)
+static func _fiammella(nome: String, d: Dictionary, v0: int) -> void:
+	if not (nome.begins_with("Cera") or nome.begins_with("Fiamma")) or d.get("pianta", false):
+		return
+	var vv: PackedVector3Array = d["v"]
+	var cc: PackedColorArray = d["c"]
+	var mm: PackedFloat32Array = d["mt"]
+	var gruppi: Array = []      # [centro, base, cima, vertici]
+	for i in range(v0, vv.size()):
+		if cc[i].a > 0.98 or cc[i].r < cc[i].b * 1.5:
+			continue
+		var mio: Array = []
+		for g: Array in gruppi:
+			if Vector2(vv[i].x - g[0].x, vv[i].z - g[0].z).length() < 0.16 and vv[i].y > g[1] - 0.4 and vv[i].y < g[2] + 0.4:
+				mio = g
+				break
+		if mio.is_empty():
+			mio = [vv[i], vv[i].y, vv[i].y, []]
+			gruppi.append(mio)
+		mio[1] = minf(mio[1], vv[i].y)
+		mio[2] = maxf(mio[2], vv[i].y)
+		(mio[3] as Array).append(i)
+	for g: Array in gruppi:
+		if g[2] - g[1] > 0.9 or g[2] - g[1] < 0.02:
+			continue
+		for i: int in g[3]:
+			mm[i * 4] = 0.0
+			mm[i * 4 + 1] = vv[i].y - g[1]
+			mm[i * 4 + 2] = 0.0
+			mm[i * 4 + 3] = W3DBuilder.DISEGNO + 7.4
+	d["mt"] = mm
+
+
 static func _fronda(nome: String, d: Dictionary, v0: int) -> void:
 	if d.get("pietra", false):
 		_pietra(d, v0)
@@ -523,6 +557,7 @@ static func _raccogli(n: Node, xf: Transform3D, d: Dictionary, is_root: bool) ->
 		_pezzo(n as MeshInstance3D, x, d)
 		_fronda(str(n.name), d, v0)
 		_stoffa(str(n.name), d, v0)
+		_fiammella(str(n.name), d, v0)
 		if d.get("palafitta", false) and (str(n.name).begins_with("Riva") or str(n.name).begins_with("Acqua")):
 			_acqua_sotto(d, v0)
 		(d["pezzi"] as Array).append([str(n.name), v0, (d["v"] as PackedVector3Array).size()])

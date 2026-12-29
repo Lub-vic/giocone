@@ -49,8 +49,49 @@ static func play(m, n: int, on_done: Callable, intera := false) -> LoggiaCine:
 	m.hud.visible = false
 	sk.curve = 0.0
 	W3DWeather.gira(m)      # ora e meteo della scena, uguali per tutti
+	if RovineVere.nuova:
+		c._sassi_veri(sk)
+		if i + 1 != IN_CASA:      # niente ciuffi alti davanti all'obiettivo
+			ErbaMondo.calpestata = Vector3(at.x + verso.x * 5.0, at.y + verso.y * 5.0, 3.6)
 	sk.vp.add_child(c)
 	return c
+
+
+## grafica nuova: al posto delle scatole della scena, nello stesso punto, sassi veri che prendono la neve o il muschio del luogo
+func _sassi_veri(sk: W3DSkin) -> void:
+	var g := get_node_or_null("Sassi") as Node3D
+	if g == null:
+		return
+	var o := W3DBuilder.new()
+	o.mat = 15
+	var r := RandomNumberGenerator.new()
+	r.seed = 1990
+	for n in g.get_children():
+		var mi := n as MeshInstance3D
+		if mi != null and mi.mesh is BoxMesh:
+			var s: Vector3 = (mi.mesh as BoxMesh).size * 0.62
+			var pz := PackedVector2Array()
+			for q in RocceNuove.contorno(r, 7):
+				pz.append(q * Vector2(s.x, s.z))
+			var t := mi.transform
+			t.origin.y = 0.0
+			RocceNuove.blocco(o, t, pz, s.y * r.randf_range(0.7, 1.3), Color(0.150, 0.150, 0.165), r, 2)
+		n.free()
+	if o.v.is_empty():
+		return
+	o.segna_disegno(0)
+	var m := MeshInstance3D.new()
+	m.mesh = o.mesh()
+	var mt: ShaderMaterial = sk.mat_prop.duplicate()
+	mt.set_shader_parameter("ground_follow", 0.0)
+	mt.set_shader_parameter("curve", 0.0)
+	mt.set_shader_parameter("base_y", position.y)
+	mt.set_shader_parameter("hero_glow", 0.0)
+	mt.set_shader_parameter("hero_see", 0.0)
+	var bio: int = LUOGHI[posto][0] if posto >= 0 else 0
+	mt.set_shader_parameter("patina", Vector3(1, 0, 0) if bio == 5 else (Vector3(0, 0, 0.7) if bio in [2, 3] else Vector3.ZERO))
+	m.material_override = mt
+	g.add_child(m)
 
 
 func _enter_tree() -> void:
@@ -163,6 +204,7 @@ func _chiudi() -> void:
 	if gm == null or is_queued_for_deletion():
 		return
 	gm.skin.attori_fermi = false
+	ErbaMondo.calpestata = Vector3.ZERO
 	var sk: W3DSkin = gm.skin
 	_attori(true)
 	gm.player.position = _prima["pos"]

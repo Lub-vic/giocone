@@ -501,6 +501,7 @@ static func _rito_nuovo(sc: Node) -> void:
 					libero.append(Vector2((n as Node3D).position.x, (n as Node3D).position.z))
 	var terra: PackedVector3Array = OggettiScene.appiattisci(sc.get_node("Terra"))["v"]
 	sc.get_node("Terra").free()
+	var og := RocceNuove.rito(sc, ["Lapidi", "Obelischi", "Albero", "Sterpi"], 0.5)      # nel mondo si vede dall'alto: rete piu' larga
 	_rito_nuovi = OggettiScene.appiattisci(sc)
 	var cc: PackedColorArray = _rito_nuovi["c"]
 	for i in cc.size():      # pietra grigia, non blu
@@ -509,9 +510,10 @@ static func _rito_nuovo(sc: Node) -> void:
 	var b := RocceNuove.collina(terra, libero)
 	var vv: PackedVector3Array = _rito_nuovi["v"]
 	var mm: PackedFloat32Array = _rito_nuovi["mt"]
-	vv.append_array(b.v)
-	cc.append_array(b.c)
-	mm.append_array(b.mt)
+	for q: W3DBuilder in [b, og]:
+		vv.append_array(q.v)
+		cc.append_array(q.c)
+		mm.append_array(q.mt)
 	_rito_nuovi["v"] = vv
 	_rito_nuovi["c"] = cc
 	_rito_nuovi["mt"] = mm

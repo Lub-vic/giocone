@@ -4713,7 +4713,12 @@ func _in_mezzo_acqua(p: Vector2) -> bool:
 
 
 func _nel_paese(p: Vector2) -> bool:
-	return world_on and (PaesePalude.copre(Vector2i((p + world_off).floor())) or PiazzalePedaggio.copre(Vector2i((p + world_off).floor())))
+	if not world_on:
+		return false
+	var r := p + world_off - rito_c      # la collina del rito sta sopra il bosco cotto prima: querce e cespugli ne bucavano i fianchi e coprivano il dolmen
+	if absf(r.x) < 14.0 and r.y > -14.0 and r.y < 21.0 and W3DLandmarks.RITO_CIMA_Y + W3DRitual.ground_y(r.x, r.y) > 0.45:
+		return true
+	return PaesePalude.copre(Vector2i((p + world_off).floor())) or PiazzalePedaggio.copre(Vector2i((p + world_off).floor()))
 
 
 func _ed_apply(j: Dictionary) -> void:

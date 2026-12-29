@@ -900,6 +900,7 @@ static func _luogo(m, sk: W3DSkin, tr: SceneTree, dove: String, quali: String) -
 	m.settings["antialias"] = 2
 	m.settings["materia"] = 1
 	m.apply_settings()
+	OggettiScene.tracciare = true
 	for ch in m.get_children():
 		if ch is CanvasLayer:
 			ch.visible = false
@@ -912,6 +913,8 @@ static func _luogo(m, sk: W3DSkin, tr: SceneTree, dove: String, quali: String) -
 				c = m.ENTR["d7"] + Vector2i(0, 3)
 			elif q == "torre":
 				c = m.torre_rect().position + Vector2i(4, 12)
+			elif q == "rito":      # la collina del libro
+				c = m.rito_cell() + Vector2i(0, 3)
 			for big: Dictionary in m.world_plan.get("large", []):      # castle_ruin_dx_dz: una grande rovina, spostati di tanto
 				if q.begins_with(str(big["kind"])):
 					var sp := q.trim_prefix(str(big["kind"]) + "_").split("_")
@@ -935,7 +938,11 @@ static func _luogo(m, sk: W3DSkin, tr: SceneTree, dove: String, quali: String) -
 				await tr.process_frame
 			await RenderingServer.frame_post_draw
 			m.get_viewport().get_texture().get_image().save_png("%s/luogo_%d%s.png" % [dove, k, "ab"[g]])
-			print("MATERIA luogo %s cella %s accesa=%s" % [q, c, Materia.accesa])
+			print("MATERIA luogo %s cella %s accesa=%s triangoli=%d" % [q, c, Materia.accesa, sk.vp.get_render_info(Viewport.RENDER_INFO_TYPE_VISIBLE, Viewport.RENDER_INFO_PRIMITIVES_IN_FRAME)])
+			for q2: Array in OggettiScene.traccia:      # che cosa c'e' attorno
+				var dq := Vector2(q2[1].x, q2[1].z) + sk.world_off - Vector2(c)
+				if dq.length() < 14.0 and not "rituale" in str(q2[0]):
+					print("ATTORNO %s a %s quota %.1f" % [str(q2[0]).get_file(), dq.round(), q2[1].y])
 			k += 1
 
 

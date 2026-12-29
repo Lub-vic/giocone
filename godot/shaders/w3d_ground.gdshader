@@ -333,7 +333,10 @@ void fragment() {
 	vec2 mt_g = vec2(0.0);      // la pendenza del rilievo (materia)
 	float mt_r = 0.95;
 	if (materia > 0.5) {
-		w = (floor(w * MT_TEXEL) + 0.5) / MT_TEXEL;
+		// con la camera a terra un punto dipinto diventava un quadrone: da vicino la grana si infittisce, dall'alto resta quella
+		float px = max(min(length(dFdx(w)), length(dFdy(w))), 0.0005);
+		float te = MT_TEXEL * exp2(clamp(floor(log2(0.75 / (px * MT_TEXEL))), 0.0, 4.0));
+		w = (floor(w * te) + 0.5) / te;
 		float g0 = mt_vn(w * 2.1) + mt_vn(w * 5.5) * 0.5;
 		mt_g = (vec2(mt_vn((w + vec2(0.083, 0.0)) * 2.1) + mt_vn((w + vec2(0.083, 0.0)) * 5.5) * 0.5, mt_vn((w + vec2(0.0, 0.083)) * 2.1) + mt_vn((w + vec2(0.0, 0.083)) * 5.5) * 0.5) - g0) * 0.6;
 	}

@@ -125,6 +125,9 @@ void vertex() {
 			trema = sin(pt.yzx * 2.1 + sin(pt.zxy * 1.3) * 1.7) * 0.40 * DIS_BOIL * (mat_v.w > 10.5 && mat_v.w < 14.45 ? 1.3 : 2.4);
 		}
 		trema *= mix(1.0, smoothstep(0.15, 0.80, alto), materia);      // cio' che sta a terra e' fermo (lastre, mattonelle, tappeti, ciottoli): trema solo quel che si alza dal suolo
+		// il tremolio e' misurato per la camera del gioco, alta fra 22 e 36 celle: da vicino (cutscene, prima persona) la stessa
+		// misura diventava un salto di dieci pixel. Cala con la distanza, cosi' sullo schermo non cresce mai
+		trema *= pow(clamp(distance((MODEL_MATRIX * vec4(VERTEX, 1.0)).xyz, MAIN_CAM_INV_VIEW_MATRIX[3].xyz) / 22.0, 0.0, 1.0), 1.5);
 		VERTEX += trema;
 		tremo = trema * materia;
 		if (mat_v.w > 10.5 && mat_v.w < 14.45 && materia > 0.5) {      // il vento passa fra le chiome, piano
@@ -136,6 +139,13 @@ void vertex() {
 			float leva = alto * min(alto, 5.0) * 0.012 * min(vento.z, 1.6);      // ferma alla base, sempre piu' libera in alto
 			VERTEX.xz += verso * leva * (raf * 0.85 + sin(TIME * 1.5 - fase) * (0.10 + 0.22 * raf));
 			VERTEX.xz += vec2(-verso.y, verso.x) * leva * sin(TIME * 1.1 - fase * 1.3) * 0.10;
+		}
+		if (mat_v.w > 7.3 && mat_v.w < 7.5 && materia > 0.5) {      // fiammelle (OggettiScene._fiammella): lo stoppino e' fermo, la punta va col vento e guizza
+			float raf = vento_raffica(wpos.xz);
+			float leva = length(mat_v.xyz);
+			float guizzo = sin(TIME * 13.0 + wpos.x * 5.0) * sin(TIME * 7.3 + wpos.z * 7.0);
+			VERTEX.xz += (vento.xy * min(vento.z, 1.8) * (0.12 + 0.62 * raf) + vec2(guizzo, -guizzo) * 0.13) * leva;
+			VERTEX.y -= leva * 0.22 * raf * min(vento.z, 1.8);
 		}
 		if (mat_v.w > 7.1 && mat_v.w < 7.3) {      // stracci, panni, bandiere (OggettiScene._stoffa): poco, che non si stacchino da dove pendono
 			float raf = vento_raffica(wpos.xz);

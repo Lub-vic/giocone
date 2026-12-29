@@ -55,7 +55,7 @@ static func in_scena(sk: W3DSkin) -> bool:
 	if not sk.world_on or not sk.active or str(sk.gm.area) != "world" or not di_lato(sk):
 		return false
 	if sk.cine != null and sk.cine.active:
-		return sk.cine.dream == null
+		return sk.cine.dream == null or sk.cine.dream is W3DRitual      # la collina del rito e' fatta coi pezzi nuovi
 	return sk.in_cine
 
 
