@@ -6,6 +6,7 @@ render_mode unshaded, cull_disabled, shadows_disabled, depth_draw_never, blend_m
 global uniform vec3 w3d_player;
 global uniform sampler2D w3d_elev : filter_linear;
 global uniform vec4 w3d_elev_info;
+global uniform vec4 vento;      // scripts/vento.gd: verso, forza (0 al chiuso)
 uniform float forza = 0.0;      // 0..1 : quanto e' preso
 uniform float curve = 0.017;
 varying float a;
@@ -29,14 +30,16 @@ void vertex() {
 	if (fumo > 0.5) {
 		float c = fract(TIME * 0.22 + fase);
 		v *= (0.35 + 1.5 * c) * viva;
-		v += vec3(0.75 * c + 0.12 * sin(TIME + fase * 9.0), 0.5 + 3.4 * c, 0.28 * c);
+		v += vec3(0.12 * sin(TIME + fase * 9.0), 0.5 + 3.4 * c, 0.0);
+		v.xz += vento.xy * vento.z * 1.15 * c * (0.5 + 0.7 * c);      // salendo prende sempre piu' vento
 		a = c;
 	} else {
 		float gi = t * 6.0 + fase * 40.0;
 		float alt = 0.62 + 0.30 * sin(gi) + 0.22 * sin(gi * 2.3 + 1.0);
 		v.y *= alt * viva;
 		v.xz *= (0.55 + 0.45 * viva) * viva;
-		v.x += (sin(gi * 1.3 + a * 4.0) * 0.13 + 0.14 * viva) * a * a;      // piegate dal vento
+		v.x += (sin(gi * 1.3 + a * 4.0) * 0.13) * a * a;
+		v.xz += vento.xy * vento.z * 0.26 * viva * a * a;      // piegate dal vento
 		v.z += cos(gi * 1.1 + a * 3.0) * 0.11 * a * a;
 	}
 	piede.y += elev(piede.xz);

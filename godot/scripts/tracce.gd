@@ -20,6 +20,7 @@ static var _sporca := false
 static var _t := 0.0
 static var _ultimo := -9.0
 static var _segni: Array = []      # {c canale, q punti, v valori, t scadenza, k passo, vita}
+static var dentro := false
 static var _passi := {}            # id -> [ultimo punto, lato]
 
 
@@ -48,6 +49,7 @@ static func giro(sk: W3DSkin, dt: float) -> void:
 		img = Image.create_empty(N, N, false, Image.FORMAT_RGBA8)
 		tex = ImageTexture.create_from_image(img)
 	_t += dt
+	dentro = not sk.world_on
 	_sposta(Vector2i((sk.pos / 2.0).floor()) * 2)
 	for m: ShaderMaterial in [sk.mat_ground, Materia.erba.material_override if Materia.erba != null else null]:
 		if m != null and m.get_shader_parameter("tracce") != tex:
@@ -188,6 +190,16 @@ static func _passo(e: Object, p: Vector2, misura: float, eroe: bool) -> void:
 	segno(piede, 0.19 * misura, 0.090 * misura, dir, 0, 0.95, 70.0)      # la suola, e dietro il tacco
 	segno(piede - dir * 0.20 * misura, 0.080 * misura, 0.075 * misura, dir, 0, 0.95, 70.0)
 	segno(p, 0.42 * misura, 0.34 * misura, dir, 2, 0.95 if eroe else 0.7, 7.0)
+	if dentro:      # sulla pietra: chi pesta il sangue se lo porta dietro per qualche passo
+		var c := img.get_pixel(posmod(int(floorf(p.x * FITTA)), N), posmod(int(floorf(p.y * FITTA)), N))
+		var sotto: float = c.g
+		if u.size() < 3:
+			u.append(0.0)
+		if sotto > 0.6 and float(u[2]) <= 0.0:
+			u[2] = 1.0
+		elif float(u[2]) > 0.0:
+			segno(piede, 0.16 * misura, 0.075 * misura, dir, 1, 0.55 + 0.35 * float(u[2]), 60.0)
+			u[2] = float(u[2]) - 0.17
 
 
 ## il sangue di un colpo: qualche goccia allungata nel verso del colpo; alla morte si allarga sotto il corpo

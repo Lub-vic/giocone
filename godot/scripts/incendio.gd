@@ -21,11 +21,11 @@ static var _suono: AudioStreamPlayer = null
 
 
 static func pronto(gm) -> bool:
-	return Materia.accesa and gm != null and str(gm.area) == "world" and gm.skin is W3DSkin and (gm.skin as W3DSkin).world_on and not gm.side_scroll_active
+	return Materia.accesa and gm != null and gm.skin is W3DSkin and not gm.side_scroll_active and (str(gm.area) == "world" and (gm.skin as W3DSkin).world_on or StanzaViva.attiva(gm))
 
 
 static func piove(gm) -> bool:
-	return str(gm.weather) in ["rain", "storm", "snow", "blizzard"]
+	return str(gm.area) == "world" and str(gm.weather) in ["rain", "storm", "snow", "blizzard"]
 
 
 ## prova ad appiccare il fuoco a cio' che sta entro il raggio (px di gioco). forza 1 = una magia; meno = una scintilla
@@ -37,6 +37,8 @@ static func accendi(gm, px: Vector2, raggio: float, forza := 1.0, gen := 0) -> i
 	if piove(gm):
 		forza *= 0.25
 	var sk := gm.skin as W3DSkin
+	if not sk.world_on:
+		StanzaViva.scalda(sk, px, raggio, forza)
 	var n := 0
 	var vicini: Array = pezzi(sk, px, raggio)
 	vicini.sort_custom(func(a: Dictionary, b: Dictionary) -> bool: return (a["px"] as Vector2).distance_squared_to(px) < (b["px"] as Vector2).distance_squared_to(px))
@@ -52,17 +54,19 @@ static func accendi(gm, px: Vector2, raggio: float, forza := 1.0, gen := 0) -> i
 
 ## come sk.pezzi_vicini, ma anche le case dove si entra
 static func pezzi(sk: W3DSkin, px: Vector2, raggio: float) -> Array:
+	if not sk.world_on:
+		return StanzaViva.vicini(sk, px, raggio)
 	var out: Array = sk.pezzi_vicini(px, raggio, ["legno", "molle"])
-	var ce := px / 16.0 - sk.world_off
-	for ck: Vector2i in sk.chunks:
-		for q: Dictionary in sk.chunks[ck].get("pieces", []):
+	var ce := px / 16.0 - StanzaViva.off(sk)
+	for ck: Vector2i in StanzaViva.blocchi(sk):
+		for q: Dictionary in StanzaViva.blocchi(sk)[ck].get("pieces", []):
 			if not (q.get("doors", []) as Array).is_empty() and (q["p"] as Vector2).distance_to(ce) < raggio / 16.0 + 2.2:
-				out.append({"chunk": ck, "kind": str(q["kind"]), "p": q["p"], "px": ((q["p"] as Vector2) + sk.world_off) * 16.0, "mat": "legno", "hp": 1e9, "casa": true})
+				out.append({"chunk": ck, "kind": str(q["kind"]), "p": q["p"], "px": ((q["p"] as Vector2) + StanzaViva.off(sk)) * 16.0, "mat": "legno", "hp": 1e9, "casa": true})
 	return out
 
 
 static func _pezzo(sk: W3DSkin, v: Dictionary) -> Dictionary:
-	for q: Dictionary in (sk.chunks.get(v["chunk"], {}) as Dictionary).get("pieces", []):
+	for q: Dictionary in (StanzaViva.blocchi(sk).get(v["chunk"], {}) as Dictionary).get("pieces", []):
 		if str(q["kind"]) == str(v["kind"]) and (q["p"] as Vector2).distance_to(v["p"]) < 0.01:
 			return q
 	return {}
@@ -75,7 +79,7 @@ static func secco(sk: W3DSkin, v: Dictionary) -> float:
 	if not str(v["kind"]) in ["tree", "bush", "veg"]:
 		return 0.9
 	var q := _pezzo(sk, v)
-	var o: Variant = (sk.chunks.get(v["chunk"], {}) as Dictionary).get("o")
+	var o: Variant = (StanzaViva.blocchi(sk).get(v["chunk"], {}) as Dictionary).get("o")
 	if q.is_empty() or not o is W3DBuilder:
 		return 0.0
 	var c := (o as W3DBuilder).c
@@ -96,10 +100,10 @@ static func attacca(sk: W3DSkin, v: Dictionary, gen: int) -> bool:
 		if (f["v"]["p"] as Vector2).distance_to(v["p"]) < 0.02:
 			return false
 	for a: Vector4 in arsi:      # una casa gia' bruciata non riprende subito
-		if v.has("casa") and Vector2(a.x, a.y).distance_to((v["p"] as Vector2) + sk.world_off) < 0.5:
+		if v.has("casa") and Vector2(a.x, a.y).distance_to((v["p"] as Vector2) + StanzaViva.off(sk)) < 0.5:
 			return false
 	var q := _pezzo(sk, v)
-	var ch: Dictionary = sk.chunks.get(v["chunk"], {})
+	var ch: Dictionary = StanzaViva.blocchi(sk).get(v["chunk"], {})
 	if q.is_empty() or not ch.get("o") is W3DBuilder:
 		return false
 	var o: W3DBuilder = ch["o"]
@@ -125,7 +129,7 @@ static func attacca(sk: W3DSkin, v: Dictionary, gen: int) -> bool:
 		var fu := Vector3(p.x - ce.x, 0.0, p.z - ce.z)      # appena fuori dalla superficie
 		piedi.append(p - ce + fu.normalized() * 0.05)
 	var nm := _fiamme(sk, piedi, alto, clampf(0.50 + largo * 0.11, 0.5, 0.95), clampi(int(largo * 1.6), 2, 7), ce)
-	var mondo := Vector2(ce.x, ce.z) + sk.world_off
+	var mondo := Vector2(ce.x, ce.z) + StanzaViva.off(sk)
 	var luce := OmniLight3D.new()
 	luce.light_color = Color(1.0, 0.46, 0.15)
 	luce.omni_range = 10.0 + largo * 1.5
@@ -133,6 +137,8 @@ static func attacca(sk: W3DSkin, v: Dictionary, gen: int) -> bool:
 	luce.light_energy = 0.0
 	luce.position = Vector3(mondo.x, sk._disegno_y(mondo.x, mondo.y) + 1.1 + alto * 0.55, mondo.y + largo * 0.5 + 0.5)      # davanti, non dentro i muri
 	sk.vp.add_child(luce)
+	if not sk.world_on:
+		luce.position.y = 1.1 + minf(alto, 2.5) * 0.55
 	fuochi.append({"v": v, "p": mondo, "nero": clampf(largo * 0.62, 0.5, 6.0), "r": clampf(largo * 0.5, 0.35, 3.2), "alto": alto, "n": nm, "mat": nm.material_override, "luce": luce, "t": 0.0,
 		"dura": float(DURATA.get(str(v["kind"]), 10.0)) * randf_range(0.85, 1.2), "forza": 0.0, "passo": randf_range(1.6, 2.8), "gen": gen, "casa": v.has("casa"), "bagno": 0.0})
 	sk.gm.snd2("fuoco_prende", "bonfire")
@@ -188,7 +194,7 @@ static func _fiamme(sk: W3DSkin, piedi: Array, alto: float, misura: float, sbuff
 	m.render_priority = 1
 	mi.material_override = m
 	mi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
-	mi.position = dove + Vector3(sk.world_off.x, 0.0, sk.world_off.y)
+	mi.position = dove + Vector3(StanzaViva.off(sk).x, 0.0, StanzaViva.off(sk).y)
 	mi.extra_cull_margin = 60.0
 	sk.vp.add_child(mi)
 	return mi
@@ -197,7 +203,7 @@ static func _fiamme(sk: W3DSkin, piedi: Array, alto: float, misura: float, sbuff
 # ------------------------------------------------------------------ l'erba
 static func _bagnato(gm, px: Vector2) -> bool:
 	var c := Vector2i((px / 16.0).floor())
-	return not gm.inb(c) or gm.water[gm.idx(c)] == 1
+	return not gm.inb(c) or str(gm.area) == "world" and gm.water[gm.idx(c)] == 1
 
 
 static func erba_prende(sk: W3DSkin, c: Vector2i, gen: int, olio := false) -> void:
@@ -207,7 +213,10 @@ static func erba_prende(sk: W3DSkin, c: Vector2i, gen: int, olio := false) -> vo
 	var i: int = gm.idx(c)
 	if olio and gm.water[i] == 1:
 		return
-	if not olio and (gm.water[i] == 1 or gm.road[i] == 1 or gm.cobble[i] == 1 or gm.block.has(c) or int(gm.biome[i]) in [1, 3, 5, 6] or piove(gm)):
+	if not sk.world_on:      # dentro non c'e' erba: bruciano solo i tappeti
+		if not olio and (i >= gm.room_of.size() or not gm.is_floor(c) or not gm.has_carpet(c) or gm.block.has(c)):
+			return
+	elif not olio and (gm.water[i] == 1 or gm.road[i] == 1 or gm.cobble[i] == 1 or gm.block.has(c) or int(gm.biome[i]) in [1, 3, 5, 6] or piove(gm)):
 		return      # neve, palude, lava: niente da bruciare
 	if not olio and Tracce.bruciato(Vector2(c) + Vector2(0.5, 0.5)) > 0.4:
 		return
@@ -215,7 +224,7 @@ static func erba_prende(sk: W3DSkin, c: Vector2i, gen: int, olio := false) -> vo
 	for k in 16:
 		piedi.append(Vector3(randf_range(-0.6, 0.6), 0.0, randf_range(-0.6, 0.6)))
 	var p := Vector2(c) + Vector2(0.5, 0.5)
-	var n := _fiamme(sk, piedi, 0.3, 0.34, 1 if randf() < 0.35 else 0, Vector3(p.x - sk.world_off.x, 0.0, p.y - sk.world_off.y))
+	var n := _fiamme(sk, piedi, 0.3, 0.34, 1 if randf() < 0.35 else 0, Vector3(p.x - StanzaViva.off(sk).x, 0.0, p.y - StanzaViva.off(sk).y))
 	erba[c] = {"n": n, "mat": n.material_override, "t": 0.0, "dura": randf_range(2.4, 4.2), "gen": gen, "passa": false}
 
 
@@ -256,7 +265,7 @@ static func giro(sk: W3DSkin, dt: float) -> void:
 		f["passo"] = float(f["passo"]) - dt
 		if float(f["passo"]) <= 0.0 and fz > 0.5:
 			f["passo"] = randf_range(1.8, 3.4)
-			var via := Vector2.from_angle(randf() * TAU) + Vector2(0.4, 0.15)      # un po' di piu' sottovento
+			var via := Vector2.from_angle(randf() * TAU) + Vento.DIR * 0.5 * Vento.forza      # un po' di piu' sottovento
 			erba_prende(sk, Vector2i((p + via.normalized() * (r + 0.7)).floor()), int(f["gen"]) + 1)
 			Tracce.segno(p + via * r * 0.5, r * 0.8 + 0.3, r * 0.6 + 0.25, via.normalized(), 3, 0.95, 260.0)
 			if int(f["gen"]) < PASSI:
@@ -268,7 +277,9 @@ static func giro(sk: W3DSkin, dt: float) -> void:
 			if not bool(f["casa"]):
 				Rottami.arso = 0.80      # cio' che resta e' carbone
 				var v: Dictionary = f["v"]
-				if not (gm.persist.get("broken", {}) as Dictionary).has(sk._world_prop_key(v["p"])):
+				if not sk.world_on:
+					StanzaViva.cede(sk, v["chunk"], true)
+				elif not (gm.persist.get("broken", {}) as Dictionary).has(sk._world_prop_key(v["p"])):
 					sk._crolla(v["chunk"], v["kind"], v["p"], v["mat"], v["px"])
 				Rottami.arso = 0.0
 				Tracce.segno(p, r + 0.35, r + 0.25, Vector2.RIGHT, 3, 1.0, 300.0)
@@ -338,7 +349,7 @@ static func _luci(sk: W3DSkin) -> void:
 		var l := ord[i]["luce"] as OmniLight3D
 		var t := float(ord[i]["t"])
 		l.visible = i < MAX_LUCI
-		l.light_energy = float(ord[i]["forza"]) * (10.0 + 1.6 * sin(t * 17.0) + 1.2 * sin(t * 29.0 + 1.0))
+		l.light_energy = float(ord[i]["forza"]) * (1.0 if sk.world_on else 0.36) * (10.0 + 1.6 * sin(t * 17.0) + 1.2 * sin(t * 29.0 + 1.0))
 	var ar := PackedVector4Array(arsi)
 	ar.resize(MAX_ARSI)
 	sk.mat.set_shader_parameter("arsi", ar)

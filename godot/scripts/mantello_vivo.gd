@@ -63,6 +63,8 @@ func muovi(dt: float, t: float) -> void:
 				p[r * NC + i] = _spalla(i) + (Vector3.DOWN * r * 0.15 + dietro * r * 0.08) * k
 		pv = p.duplicate()
 	var ce := corpo.global_position
+	var tira := clampf(Vento.forza, 0.12, 1.7)      # al chiuso resta appena un respiro
+	var raf := Vento.raffica(Vector2(ce.x, ce.z))
 	var terra := figura.global_position.y + 0.08
 	for r in NR:
 		for i in NC:
@@ -72,8 +74,9 @@ func muovi(dt: float, t: float) -> void:
 				continue
 			var o := p[q]
 			var v := (o - pv[q]) * 0.94
-			var raf := 0.5 + 0.5 * sin(t * 0.8 - o.x * 0.35)
-			v += Vector3(1.6 + 1.9 * raf + sin(t * 5.0 + i * 0.9) * 1.3, -7.5, sin(t * 4.1 + r + i * 0.6) * 1.8) * dt * dt
+			var aria := (0.8 + 2.9 * raf + sin(t * 5.0 + i * 0.9) * 1.3) * tira
+			var tras := sin(t * 4.1 + r + i * 0.6) * 1.8 * tira
+			v += Vector3(Vento.DIR.x * aria - Vento.DIR.y * tras, -7.5, Vento.DIR.y * aria + Vento.DIR.x * tras) * dt * dt
 			pv[q] = o
 			p[q] = o + v
 	for passata in 4:

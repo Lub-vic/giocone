@@ -200,7 +200,7 @@ static func _corpo_giu(cade: float, crolla: float) -> Transform3D:
 # ------------------------------------------------------------------ ogni fotogramma
 static func giro(sk: W3DSkin, dt: float) -> void:
 	var gm = sk.gm
-	var giorno: bool = gm.day_light() > 0.75
+	var giorno: bool = sk.world_on and gm.day_light() > 0.75
 	for c: String in spente.keys():
 		var s: Dictionary = spente[c]
 		if giorno:
@@ -228,6 +228,8 @@ static func _cerca(sk: W3DSkin) -> Dictionary:
 	var gm = sk.gm
 	if gm.state != "play" or gm.side_scroll_active or gm.ufo != null:
 		return {}
+	if not sk.world_on:
+		return StanzaViva.cerca(gm)
 	var qui: Vector2 = gm.player.position / 16.0
 	var notte: bool = gm.day_light() < NOTTE
 	var me := INF
@@ -330,6 +332,9 @@ static func magia(gm, px: Vector2, raggio: float, fuoco: bool) -> void:
 			if (spente[c]["p"] as Vector2).distance_to(qui) < raggio / 16.0 + 0.8:
 				_riaccendi(gm, c)
 		return
+	if str(gm.area) != "world":
+		StanzaViva.spegni(gm, px, raggio)
+		return
 	if gm.day_light() > NOTTE or not Incendio.pronto(gm):
 		return
 	var sk := gm.skin as W3DSkin
@@ -366,6 +371,8 @@ static func luce(gm) -> float:
 
 ## quanto si allarga o si stringe (al quadrato) la distanza a cui i nemici si accorgono di lui
 static func vista(gm) -> float:
+	if str(gm.area) != "world":
+		return StanzaViva.vista(gm)
 	var notte: float = 1.0 - gm.day_light()
 	if not Incendio.pronto(gm) or gm.run_mode:
 		return 1.0 + 0.5 * notte

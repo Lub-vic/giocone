@@ -14,7 +14,8 @@ const ARREDI := ["camino", "letto_casa", "credenza", "tavolo_casa", "sedia_casa"
 	"cristalli_ghiaccio", "congelato", "colonna_ghiaccio", "trono_ghiaccio", "lance_gelate",
 	"mantice", "carrello_miniera", "vasca_tempra", "ceppaia", "banco_giudice", "campana_spezzata", "travi_crollate", "ingranaggio_rotto",
 	"corda_campana", "rastrelliera_frecce", "scala_legno", "telaio", "madia_pane", "reti_pesca", "pelle_tesa", "banco_erbe",
-	"banco_orologiaio", "banco_falegname", "attrezzi_miniera", "bare_nuove", "scrittoio", "organo"]
+	"banco_orologiaio", "banco_falegname", "attrezzi_miniera", "bare_nuove", "scrittoio", "organo",
+	"angelo_piangente", "tomba_ringhiera", "disegni_gesso"]
 const FORZA := {"Muri": 1.75, "Sculture": 1.75, "Legno": 1.85, "Ferro": 1.75, "Cera": 1.25, "Stoffa": 1.7, "Vetri": 1.6}
 const ORO := Color(0.172, 0.118, 0.050)
 const MARMO := Color(0.215, 0.212, 0.198)
@@ -2033,3 +2034,206 @@ func a_organo() -> void:
 		catena(stoffa, [Vector3(x, 1.28, 0.28), Vector3(x + 0.04, 0.80, 0.30), Vector3(x + 0.02, 0.24, 0.42)], 0.045, 0.012, 4, ALGA * r.randf_range(0.8, 1.4))
 	cero(Vector3(-1.05, 1.29, 0.16), 0.14, false)
 	cero(Vector3(1.10, 1.29, 0.16), 0.20, false)
+
+
+# ------------------------------------------------------------------ Castel Malora: i tre che mancavano
+## l'angelo che si copre gli occhi (variante 2: ha tolto una mano, e guarda): ali a tre ordini di penne, lacrime nere
+func a_angelo_piangente() -> void:
+	var c := MARMO * 0.80
+	_basamento(CONCIO * 0.70, 0.44, 0.90)
+	qui = Transform3D(Basis.IDENTITY, Vector3(0, 0.44, 0))
+	veste(pietra, Vector3.ZERO, [Vector2(0.39, 0), Vector2(0.33, 0.16), Vector2(0.235, 0.52), Vector2(0.185, 0.80), Vector2(0.215, 1.02), Vector2(0.10, 1.17)], 10, 0.14, c, 0.80)
+	catena(pietra, [Vector3(-0.19, 0.80, 0.05), Vector3(-0.05, 0.75, 0.165), Vector3(0.12, 0.78, 0.13), Vector3(0.19, 0.82, 0.02)], 0.026, 0.022, 5, c * 1.15)      # la cintola, col capo che pende
+	pa(pietra, Vector3(-0.05, 0.75, 0.165), Vector3(-0.08, 0.36, 0.255), 0.028, 0.040, 4, c * 1.05)
+	pa(pietra, Vector3(0, 1.12, 0.0), Vector3(0, 1.25, 0.045), 0.065, 0.055, 6, c)
+	pa(pietra, Vector3(0, 1.22, 0.055), Vector3(0, 1.46, 0.075), 0.085, 0.105, 7, c * 1.12)      # il capo chino
+	pa(pietra, Vector3(0, 1.24, 0.115), Vector3(0, 1.32, 0.125), 0.052, 0.070, 6, c * 1.15)
+	for i in 9:      # i capelli: ciocche che scendono sulle spalle
+		var a := PI * (0.02 + 0.96 * i / 8.0) + PI
+		var d := Vector3(cos(a), 0, sin(a) * 0.95)
+		catena(pietra, [Vector3(0, 1.49, 0.06) + d * 0.03, Vector3(0, 1.41, 0.055) + d * 0.125, Vector3(0, 1.24, 0.01) + d * 0.135, Vector3(0, r.randf_range(0.98, 1.10), -0.02) + d * 0.175], 0.045, 0.018, 4, c * 0.66)
+	for s: float in [-1.0, 1.0]:
+		var co := c * 1.08
+		if variante == 1 or s < 0.0:
+			catena(pietra, [Vector3(s * 0.20, 1.06, 0.0), Vector3(s * 0.265, 0.90, 0.215), Vector3(s * 0.115, 1.27, 0.20)], 0.078, 0.036, 6, co)
+			mano(pietra, Vector3(s * 0.115, 1.27, 0.20), Vector3(-s * 0.42, 0.86, 0.10).normalized(), co * 1.08, 0.95)
+			veste(pietra, Vector3(s * 0.25, 0.70, 0.17), [Vector2(0.085, 0), Vector2(0.072, 0.14), Vector2(0.055, 0.26)], 5, 0.16, c * 0.92, 0.8)      # la manica che casca dal gomito
+		else:
+			catena(pietra, [Vector3(s * 0.20, 1.06, 0.0), Vector3(s * 0.31, 0.80, 0.16), Vector3(s * 0.23, 0.78, 0.42)], 0.078, 0.036, 6, co)
+			mano(pietra, Vector3(s * 0.23, 0.78, 0.42), Vector3(-s * 0.2, 0.15, 1.0).normalized(), co * 1.08, 1.05)
+			veste(pietra, Vector3(s * 0.30, 0.56, 0.17), [Vector2(0.090, 0), Vector2(0.075, 0.16), Vector2(0.055, 0.28)], 5, 0.16, c * 0.92, 0.8)
+			pa(pietra, Vector3(0.042, 1.375, 0.13), Vector3(0.044, 1.373, 0.178), 0.026, 0.020, 6, SCURO * 0.35)      # l'occhio che guarda
+			pa(stoffa, Vector3(0.045, 1.35, 0.182), Vector3(0.055, 1.22, 0.176), 0.012, 0.006, 3, SCURO * 0.4)
+		for i in 3:      # le lacrime, nere, giu' per la veste
+			pa(stoffa, Vector3(s * (0.05 + 0.03 * i), 1.10 - 0.05 * i, 0.165), Vector3(s * (0.055 + 0.035 * i), 0.90 - 0.13 * i, 0.185), 0.010, 0.005, 3, SCURO * 0.55)
+		# l'ala: l'osso, poi penne lunghe, mezzane e corte che si sormontano
+		var spalla := Vector3(s * 0.09, 1.04, -0.13)
+		var gomito := Vector3(s * 0.40, 1.50, -0.24)
+		var punta := Vector3(s * 0.62, 1.40, -0.27)
+		catena(pietra, [spalla, spalla.lerp(gomito, 0.5) + Vector3(s * 0.02, 0.05, 0), gomito, punta], 0.070, 0.035, 5, c * 1.10)
+		for o: Array in [[9, 0.96, 0.086, 0.0, 0.70], [8, 0.60, 0.078, 0.030, 0.88], [7, 0.32, 0.068, 0.055, 1.08]]:
+			for i in int(o[0]):
+				var u := float(i) / (int(o[0]) - 1)
+				var p := (spalla.lerp(gomito, u / 0.7) if u < 0.7 else gomito.lerp(punta, (u - 0.7) / 0.3)) + Vector3(0, 0, float(o[3]))
+				var d := Vector3(s * lerpf(0.02, 0.34, u), -1.0, -0.05).normalized()
+				var lu: float = float(o[1]) * lerpf(0.72, 1.0, sin(u * PI * 0.85)) * r.randf_range(0.94, 1.04)
+				if r.randf() < 0.06:
+					lu *= 0.45      # una penna spezzata
+				var la := d.cross(Vector3.BACK).normalized() * float(o[2]) * 0.5
+				var cc := _v(c * (float(o[4]) * r.randf_range(0.90, 1.08)), 0.04)
+				cc.a = 1.0
+				pietra.t = qui
+				for f: float in [-1.0, 1.0]:
+					var q := PackedVector3Array([p - la, p + la, p + la * 1.15 + d * lu * 0.78, p + d * lu, p - la * 1.15 + d * lu * 0.78])
+					pietra.faccia(q, p + d * lu * 0.5 - Vector3(0, 0, f), Vector3.UP, cc if f > 0.0 else Color(cc.r * 0.7, cc.g * 0.7, cc.b * 0.7))
+				pietra.t = Transform3D.IDENTITY
+				pa(pietra, p + Vector3(0, 0, 0.008), p + d * lu * 0.92 + Vector3(0, 0, 0.008), 0.011, 0.004, 3, c * 1.2)
+	qui = Transform3D.IDENTITY
+	for i in 4:
+		cero(Vector3(r.randf_range(-0.36, 0.36), 0.44, 0.37), r.randf_range(0.05, 0.14), false, 0.8)
+
+
+## la tomba nella sua ringhiera: 1 = la dama giacente col crespo sul volto; 2 = il coperchio spostato, e qualcosa ne esce
+func a_tomba_ringhiera() -> void:
+	var c := MARMO * 0.72
+	pz(muri, Vector3(0, 0.08, 0), Vector3(2.76, 0.16, 1.80), CONCIO * 0.52, Vector3.ZERO, 0.04)
+	pz(muri, Vector3(0, 0.20, 0), Vector3(2.36, 0.10, 1.26), CONCIO * 0.70, Vector3.ZERO, 0.03)
+	pz(muri, Vector3(0, 0.44, 0), Vector3(1.96, 0.40, 0.88), CONCIO * 0.55)
+	for s: float in [-1.0, 1.0]:      # i fianchi: archetti acuti con le colonnine
+		for i in 5:
+			var x := -0.78 + i * 0.39
+			qui = Transform3D(Basis(Vector3.UP, 0.0 if s > 0.0 else PI), Vector3.ZERO)
+			pannello(muri, x, 0.445, 0.135, 0.27, 0.42, 0.16, SCURO * 0.6)
+			cordone(pietra, x, 0.455, 0.150, 0.27, 0.42, 0.17, 0.020, c, 3)
+			qui = Transform3D.IDENTITY
+		for e: float in [-1.0, 1.0]:
+			tn(pietra, Vector3(e * 1.02, 0.25, s * 0.47), [Vector2(0.075, 0), Vector2(0.075, 0.05), Vector2(0.045, 0.08), Vector2(0.042, 0.30), Vector2(0.080, 0.38), Vector2(0.080, 0.42)], 7, c)
+	if variante == 1:
+		pz(pietra, Vector3(0, 0.70, 0), Vector3(2.22, 0.10, 1.10), c * 0.86, Vector3.ZERO, 0.04)
+		pz(stoffa, Vector3(-0.78, 0.80, 0), Vector3(0.44, 0.11, 0.46), c * 0.80, Vector3(0, 4, 0), 0.04)      # il cuscino
+		var no2 := FastNoiseLite.new()
+		no2.seed = r.randi() % 999
+		no2.frequency = 1.6
+		telo(func(u: float, v: float) -> Vector3:      # la veste distesa: le pieghe corrono verso i piedi
+			var x := lerpf(-0.58, 0.96, u)
+			var w := (v - 0.5) * 2.0
+			var largo := lerpf(0.30, 0.38, u)
+			var corpo := (0.235 - 0.10 * u + 0.06 * smoothstep(0.84, 0.95, u)) * sqrt(maxf(1.0 - w * w, 0.0))
+			return Vector3(x, 0.755 + corpo + 0.020 * sin(v * 34.0 + no2.get_noise_2d(u * 3.0, 0.0) * 4.0) * (1.0 - absf(w)), w * largo), 9, 14, c, 0.0, 0.04)
+		pa(pietra, Vector3(-0.68, 0.90, 0), Vector3(-0.90, 0.92, 0), 0.105, 0.095, 8, c * 1.10)
+		telo(func(u: float, v: float) -> Vector3:      # il crespo sul volto, nero
+			var w := (v - 0.5) * 2.0
+			var g := (u - 0.45) * 2.0
+			return Vector3(lerpf(-1.02, -0.52, u), 0.765 + 0.275 * sqrt(maxf(1.0 - w * w * 0.92 - g * g * 0.55, 0.0)), w * 0.29), 7, 8, STOFFA * 0.75, 0.03, 0.10)
+		for s: float in [-1.0, 1.0]:      # le mani giunte, in mezzo una rosa secca
+			catena(pietra, [Vector3(-0.46, 0.95, s * 0.21), Vector3(-0.22, 1.00, s * 0.20), Vector3(-0.26, 1.05, s * 0.03)], 0.058, 0.032, 6, c * 1.05)
+		mano(pietra, Vector3(-0.26, 1.05, 0.0), Vector3(-0.75, 0.55, 0.0).normalized(), c * 1.1, 0.9)
+		pa(legno, Vector3(-0.30, 1.09, 0.04), Vector3(-0.02, 1.02, 0.14), 0.010, 0.008, 3, Color(0.040, 0.044, 0.026))
+		pa(stoffa, Vector3(-0.30, 1.09, 0.04), Vector3(-0.37, 1.13, 0.02), 0.022, 0.042, 6, SANGUE)
+	else:
+		pz(muri, Vector3(0, 0.655, 0), Vector3(1.66, 0.03, 0.62), SCURO * 0.22, Vector3.ZERO, 0.0)
+		for q: Array in [[Vector3(0, 0.68, 0.40), Vector3(2.02, 0.09, 0.12)], [Vector3(0, 0.68, -0.40), Vector3(2.02, 0.09, 0.12)], [Vector3(0.94, 0.68, 0), Vector3(0.14, 0.09, 0.70)], [Vector3(-0.94, 0.68, 0), Vector3(0.14, 0.09, 0.70)]]:
+			pz(pietra, q[0], q[1], c * 0.86)
+		qui = Transform3D(Basis(Vector3.UP, 0.24) * Basis(Vector3.RIGHT, 0.05), Vector3(0.20, 0.78, 0.30))      # il coperchio di traverso
+		pz(pietra, Vector3.ZERO, Vector3(2.04, 0.12, 0.84), c * 0.95, Vector3.ZERO, 0.05)
+		pz(pietra, Vector3(-0.08, 0.085, 0), Vector3(1.30, 0.06, 0.11), c * 1.12)
+		pz(pietra, Vector3(-0.42, 0.085, 0), Vector3(0.11, 0.06, 0.54), c * 1.12)
+		for i in 4:      # la crepa
+			pa(stoffa, Vector3(0.44 + 0.07 * i, 0.064, -0.40 + 0.2 * i), Vector3(0.51 + 0.05 * i, 0.064, -0.20 + 0.2 * i), 0.012, 0.009, 3, SCURO * 0.4)
+		qui = Transform3D.IDENTITY
+		mano(pietra, Vector3(-0.62, 0.64, -0.26), Vector3(0.05, 0.62, -0.78).normalized(), OSSO * 0.72, 1.35)      # quattro dita sul bordo
+		mano(pietra, Vector3(-0.36, 0.62, -0.25), Vector3(-0.1, 0.70, -0.70).normalized(), OSSO * 0.65, 1.25)
+	# la ringhiera: lance alte e basse, pilastrini col giglio, un cancelletto che non chiude piu'
+	var fe := FERRO * 1.35
+	for s: float in [-1.0, 1.0]:
+		for e: float in [-1.0, 1.0]:
+			pa(ferro, Vector3(e * 1.38, 0.12, s * 0.88), Vector3(e * 1.38, 1.02, s * 0.88), 0.040, 0.034, 6, fe)
+			pomo(ferro, Vector3(e * 1.38, 1.00, s * 0.88), 0.72, fe)
+		for i in 11:
+			var x := -1.15 + i * 0.23
+			if s > 0.0 and i in [4, 5, 6]:
+				continue
+			_lancia_r(Vector3(x, 0.14, s * 0.88), 0.80 if i % 2 == 0 else 0.66, fe)
+		for y: float in [0.30, 0.68]:
+			if s < 0.0:
+				pa(ferro, Vector3(-1.38, y, s * 0.88), Vector3(1.38, y, s * 0.88), 0.017, 0.017, 4, fe)
+			else:
+				pa(ferro, Vector3(-1.38, y, s * 0.88), Vector3(-0.36, y, s * 0.88), 0.017, 0.017, 4, fe)
+				pa(ferro, Vector3(0.36, y, s * 0.88), Vector3(1.38, y, s * 0.88), 0.017, 0.017, 4, fe)
+		for i in 6:
+			_lancia_r(Vector3(s * 1.38, 0.14, -0.63 + i * 0.252), 0.80 if i % 2 == 0 else 0.66, fe)
+		for y: float in [0.30, 0.68]:
+			pa(ferro, Vector3(s * 1.38, y, -0.88), Vector3(s * 1.38, y, 0.88), 0.017, 0.017, 4, fe)
+	qui = Transform3D(Basis(Vector3.UP, -0.30), Vector3(-0.36, 0, 0.88))
+	for i in 4:
+		_lancia_r(Vector3(0.02 + i * 0.21, 0.16, 0), [0.62, 0.76, 0.80, 0.70][i], fe)
+	for y: float in [0.30, 0.68]:
+		pa(ferro, Vector3(0, y, 0), Vector3(0.66, y - 0.02, 0), 0.017, 0.017, 4, fe)
+	qui = Transform3D.IDENTITY
+	for i in 5:
+		cero(Vector3(r.randf_range(-1.0, 1.0), 0.25, 0.56), r.randf_range(0.05, 0.14), false, 0.75)
+
+
+func _lancia_r(p: Vector3, h: float, c: Color) -> void:
+	pa(ferro, p, p + Vector3(0, h * 0.84, 0), 0.015, 0.013, 4, c)
+	pa(ferro, p + Vector3(0, h * 0.80, 0), p + Vector3(0, h * 0.87, 0), 0.013, 0.034, 4, c)
+	pa(ferro, p + Vector3(0, h * 0.87, 0), p + Vector3(0, h, 0), 0.034, 0.002, 4, c)
+
+
+## la famiglia disegnata per terra: papa', mamma, Fedele con l'orologio. La figura piccola e' stata cancellata, e resta il nastro.
+## Il gesso e' tratti corti e rotti, ora calcati ora appena posati
+func a_disegni_gesso() -> void:
+	const GESSO := Color(0.200, 0.192, 0.176)
+	var tr := func(a: Vector2, b: Vector2, forte := 1.0) -> void:
+		var n := maxi(int(a.distance_to(b) / 0.055), 1)
+		var la := (b - a).orthogonal().normalized()
+		for i in n:
+			if r.randf() < 0.13:
+				continue
+			var p0 := a.lerp(b, (i - 0.05) / n) + la * r.randf_range(-0.008, 0.008)
+			var p1 := a.lerp(b, (i + r.randf_range(0.80, 1.08)) / n) + la * r.randf_range(-0.008, 0.008)
+			var w := la * r.randf_range(0.010, 0.019) * minf(forte + 0.2, 1.1)
+			stoffa.faccia(PackedVector3Array([Vector3(p0.x - w.x, 0.05, p0.y - w.y), Vector3(p1.x - w.x * 0.8, 0.05, p1.y - w.y * 0.8), Vector3(p1.x + w.x, 0.05, p1.y + w.y), Vector3(p0.x + w.x * 0.8, 0.05, p0.y + w.y * 0.8)]),
+				Vector3(p0.x, -1.0, p0.y), Vector3.RIGHT, _o(GESSO * (forte * r.randf_range(0.62, 1.0)), 0.05))
+	var cer := func(c: Vector2, ra: float, forte := 1.0) -> void:
+		for i in 11:      # non si chiude mai del tutto
+			tr.call(c + Vector2.from_angle(TAU * i / 11.0) * ra * (1.0 + 0.07 * sin(i * 2.3)), c + Vector2.from_angle(TAU * (i + 1.1) / 11.0) * ra * (1.0 + 0.07 * sin(i * 2.3 + 2.3)), forte)
+	for e: Array in [[-1.18, 1.0, 0], [-0.50, 0.88, 1], [1.12, 1.28, 2]]:
+		var x: float = e[0]
+		var s: float = e[1]
+		cer.call(Vector2(x, -0.62 * s), 0.17 * s)
+		for o: float in [-1.0, 1.0]:      # occhi: due croci
+			for d: float in [-1.0, 1.0]:
+				tr.call(Vector2(x + o * 0.065 * s - 0.022, -0.65 * s - d * 0.022), Vector2(x + o * 0.065 * s + 0.022, -0.65 * s + d * 0.022))
+			tr.call(Vector2(x, -0.30 * s), Vector2(x + o * 0.29 * s, -0.10 * s))
+			for k in 3:
+				tr.call(Vector2(x + o * 0.29 * s, -0.10 * s), Vector2(x + o * (0.33 + 0.02 * k) * s, (-0.06 + 0.035 * (1 - k)) * s), 0.8)
+			if e[2] == 1:
+				tr.call(Vector2(x + o * 0.03, -0.22), Vector2(x + o * 0.26, 0.38))
+				tr.call(Vector2(x + o * 0.10, 0.40), Vector2(x + o * 0.11, 0.56))
+			else:
+				tr.call(Vector2(x, 0.18 * s), Vector2(x + o * 0.17 * s, 0.56 * s))
+		tr.call(Vector2(x - 0.07 * s, -0.55 * s), Vector2(x + 0.07 * s, -0.55 * s), 0.8)
+		tr.call(Vector2(x, -0.45 * s), Vector2(x, 0.18 * s) if e[2] != 1 else Vector2(x, -0.22))
+		if e[2] == 1:
+			tr.call(Vector2(x - 0.26, 0.38), Vector2(x + 0.26, 0.38))
+	cer.call(Vector2(1.62, -0.10), 0.15)      # l'orologio di Fedele, fermo
+	tr.call(Vector2(1.62, -0.10), Vector2(1.62, -0.21))
+	tr.call(Vector2(1.62, -0.10), Vector2(1.68, -0.07))
+	for i in 34:      # la piccola: strofinata via, resta l'alone e qualche tratto della testa
+		var a := Vector2(0.24 + r.randf_range(-0.24, 0.24), r.randf_range(-0.42, 0.42))
+		tr.call(a, a + Vector2(r.randf_range(0.10, 0.24), r.randf_range(-0.06, 0.02)), r.randf_range(0.16, 0.34))
+	for i in [1, 2, 5, 6, 9]:
+		tr.call(Vector2(0.24, -0.38) + Vector2.from_angle(TAU * i / 11.0) * 0.13, Vector2(0.24, -0.38) + Vector2.from_angle(TAU * (i + 1) / 11.0) * 0.13, 0.55)
+	for i in 14:      # i giorni contati
+		var x := -1.42 + i * 0.085 + 0.09 * (i / 5)
+		if i % 5 == 4:
+			tr.call(Vector2(x - 0.37, 0.96), Vector2(x - 0.02, 0.80))
+		else:
+			tr.call(Vector2(x, 0.79), Vector2(x + 0.012, 0.97))
+	for s: float in [-1.0, 1.0]:      # il nastro, vero, col nodo; dentro non c'e' nessuno
+		catena(stoffa, [Vector3(0.24, 0.075, -0.56), Vector3(0.24 + s * 0.10, 0.085, -0.63), Vector3(0.24 + s * 0.19, 0.080, -0.58), Vector3(0.24 + s * 0.10, 0.075, -0.53), Vector3(0.24, 0.075, -0.56)], 0.022, 0.018, 4, SANGUE)
+		catena(stoffa, [Vector3(0.24, 0.075, -0.56), Vector3(0.24 + s * 0.05, 0.07, -0.44), Vector3(0.24 + s * 0.13, 0.065, -0.36)], 0.020, 0.012, 4, SANGUE)
+	pa(stoffa, Vector3(0.21, 0.08, -0.56), Vector3(0.27, 0.08, -0.56), 0.032, 0.030, 5, SANGUE)
+	pa(cera, Vector3(0.80, 0.075, 0.70), Vector3(0.90, 0.075, 0.74), 0.018, 0.016, 5, GESSO)      # il gessetto rimasto li'
+	disco(stoffa, Vector3(0.86, 0.049, 0.71), 0.09, 9, GESSO * 0.4, 0.3)

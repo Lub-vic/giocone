@@ -364,7 +364,7 @@ var _era := Vector2.ZERO
 
 
 func _drift_wisps(dt: float, open_air: bool) -> void:
-	drift += dt
+	drift += dt * (0.45 + 0.6 * Vento.forza)
 	if sk.vp.has_node("Arrivo"):      # arrivo al campanile: camera a terra, i banchi affetterebbero la porta
 		open_air = false
 	var amount := clampf(haze + mist * 0.55, 0.0, 1.0) if open_air else 0.0
@@ -384,7 +384,7 @@ func _drift_wisps(dt: float, open_air: bool) -> void:
 		if not mi.visible:
 			continue
 		# ogni banco sta fermo nel mondo e scorre col vento: camminando lo si attraversa
-		var p: Vector2 = (row[1] as Vector2) + Vector2(1.0, 0.28) * float(row[3]) * drift
+		var p: Vector2 = (row[1] as Vector2) + Vento.DIR * 1.04 * float(row[3]) * drift
 		var x := at.x + fposmod(p.x - at.x, WISP_AREA.x) - WISP_AREA.x * 0.5
 		var z := at.y + fposmod(p.y - at.y, WISP_AREA.y) - WISP_AREA.y * 0.5
 		var via: Vector2 = row[5]      # la foschia si apre davanti a chi cammina e si richiude piano
@@ -429,6 +429,8 @@ func _fall(open_air: bool, w: String) -> void:
 		if hush > 0.99 and p != snow:
 			p.visible = false
 		p.position = Vector3(at.x - 2.0, ground + float(row[2]), at.y - 1.0)
+	rain.direction = Vector3(Vento.DIR.x * 0.24 * Vento.forza, -1.0, Vento.DIR.y * 0.24 * Vento.forza).normalized()      # di traverso secondo il vento
+	snow.direction = Vector3(Vento.DIR.x * 0.42 * Vento.forza, -1.0, Vento.DIR.y * 0.42 * Vento.forza).normalized()
 	rain_mat.albedo_color.a = RAIN_ALPHA * wet * (1.15 if storm > 0.5 else 1.0) * (1.0 - hush)
 	splash_mat.albedo_color.a = SPLASH_ALPHA * wet * (1.0 - hush)
 

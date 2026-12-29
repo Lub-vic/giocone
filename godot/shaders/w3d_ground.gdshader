@@ -4,6 +4,7 @@ shader_type spatial;
 render_mode cull_disabled, world_vertex_coords, specular_disabled, diffuse_lambert;
 
 #include "materia.gdshaderinc"
+global uniform float materia_pozze;      // quanto sono piene le pozzanghere (scripts/materia.gd)
 
 global uniform vec3 w3d_player;
 global uniform float cel_shading;       // 1 = cell shading (menu debug)
@@ -600,6 +601,30 @@ void fragment() {
 		col *= exp2(floor(log2(cl) * 1.6 + 0.5) / 1.6) / cl;      // gradini a passo costante in "stop": il suolo scuro non si schiarisce
 		col = mix(vec3(dot(col, vec3(0.3, 0.59, 0.11))), col, 1.15);
 	}
+	float pozza = 0.0;
+	vec2 pozza_g = vec2(0.0);
+	if (materia > 0.5 && materia_pozze > 0.02) {      // le pozzanghere: negli avvallamenti delle strade e della terra battuta, crescono piovendo e si asciugano piano
+		float buca = mt_vn(w * vec2(0.52, 0.60) + 40.0) * 0.64 + mt_vn(w * 1.35 + 11.0) * 0.27 + mt_vn(w * 4.0) * 0.09;
+		float dove = smoothstep(0.35, -0.55, (road_data.r - 0.5) * 8.0);      // quasi tutte sulle strade
+		float soglia = mix(0.88, 0.715, dove) - 0.120 * materia_pozze;
+		float asciutto = smoothstep(0.48, 0.40, road_data.b) * smoothstep(0.93, 0.97, wn.y) * (bio == 5 || bio == 6 ? 0.0 : 1.0);      // niente sulla neve, sulla lava, in pendio
+		pozza = smoothstep(soglia, soglia + 0.022, buca) * asciutto;
+		float orlo = smoothstep(soglia - 0.050, soglia, buca) * asciutto;
+		col *= 1.0 - 0.28 * orlo;      // il fango attorno
+		if (pozza > 0.0) {
+			float anello = 0.0;
+			if (materia_bagnato > 0.05) {
+				vec2 pg = floor(w * 2.3);
+				vec2 pf = fract(w * 2.3) - 0.5 - (vec2(hsh(pg), hsh(pg + 7.0)) - 0.5) * 0.5;
+				float pt = fract(TIME * 0.9 + hsh(pg + 3.0));
+				float pl = length(pf);
+				anello = smoothstep(0.08, 0.0, abs(pl - pt * 0.40)) * (1.0 - pt) * materia_bagnato;
+				pozza_g = pf / max(pl, 0.02) * anello * 0.5;
+			}
+			float vela = mt_vn(w * vec2(0.8, 1.7) + vec2(TIME * 0.05, 0.0));      // il cielo coperto, appena
+			col = mix(col, col * 0.16 + vec3(0.011, 0.014, 0.017) * (0.5 + 1.1 * vela) + vec3(0.020, 0.026, 0.029) * anello, pozza * 0.88);
+		}
+	}
 	vec3 add = vec3(0.0);
 	for (int i = 0; i < 16; i++) {
 		vec4 L = lamps[i];
@@ -632,8 +657,10 @@ void fragment() {
 		ROUGHNESS = mix(mix(mt_r, 0.3, bagna * 0.8), 0.22, acqua);
 		mt_g *= 1.0 - 0.8 * materia_morbida;
 		mt_g = mix(mt_g, acqua_g * 0.9, acqua);
-		acqua_v = acqua;
-		fn = normalize(mix(fn, mat3(VIEW_MATRIX) * vec3(0.0, 1.0, 0.0), acqua));      // lo specchio d'acqua e' piano: non si vedono i triangoli del fondo
+		mt_g = mix(mt_g, pozza_g, pozza);
+		ROUGHNESS = mix(ROUGHNESS, 0.62, pozza);      // mai uno specchio: il fuoco ci lascia solo un velo
+		acqua_v = max(acqua, pozza * 0.5);
+		fn = normalize(mix(fn, mat3(VIEW_MATRIX) * vec3(0.0, 1.0, 0.0), max(acqua, pozza)));      // lo specchio d'acqua e' piano: non si vedono i triangoli del fondo
 		NORMAL = normalize(fn - mat3(VIEW_MATRIX) * vec3(mt_g.x, 0.0, mt_g.y));
 	}
 	EMISSION = col * add * 0.62 * lum + col * 0.045 * (1.0 - smoothstep(fade_a * 0.5, fade_b, dist));

@@ -6,6 +6,7 @@ render_mode cull_disabled, world_vertex_coords, specular_disabled, diffuse_lambe
 #include "materia.gdshaderinc"
 
 global uniform vec3 w3d_player;
+global uniform float w3d_sporco;      // 1 = prima persona
 global uniform sampler2D w3d_elev : filter_linear;
 global uniform vec4 w3d_elev_info;
 
@@ -68,8 +69,8 @@ void vertex() {
 	v.xz = mat2(vec2(cos(an), sin(an)), vec2(-sin(an), cos(an))) * v.xz;
 	su = UV.y;
 	float k = su * su;
-	float raf = 0.5 + 0.5 * sin(TIME * 0.8 - p.x * 0.35 + p.y * 0.2);
-	v.x += (sin(TIME * 2.4 + p.x * 1.3 + p.y) * 0.05 + raf * 0.13) * k * step(0.01, gr);
+	float raf = vento_raffica(p);      // la stessa raffica che piega gli alberi e il fumo
+	v.xz += vento.xy * min(vento.z, 1.7) * (raf * 0.17 + 0.03 + sin(TIME * 2.4 + dot(p, vento.xy) * 1.4 + b * 2.0) * (0.022 + 0.035 * raf)) * k * step(0.01, gr);
 	vec2 d = p - w3d_player.xz;
 	float q = smoothstep(0.95, 0.15, length(d));          // si piega dove passa l'eroe
 	v.xz += normalize(d + 0.001) * q * 0.32 * k * step(0.01, gr);
@@ -89,6 +90,7 @@ void vertex() {
 	tin = mix(verde * (0.85 + 0.3 * b), vec3(0.36, 0.41, 0.5), neve * 0.7);
 	tin = mix(tin, tin * vec3(0.55, 0.16, 0.14) + vec3(0.016, 0.001, 0.001), smoothstep(0.25, 0.7, seg.g) * 0.8);
 	tin *= 1.0 - 0.75 * seg.a;
+	tin *= 1.0 - 0.42 * w3d_sporco;      // in prima persona i ciuffi sono a un palmo dagli occhi: piu' cupi
 }
 
 void fragment() {

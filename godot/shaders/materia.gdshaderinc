@@ -15,6 +15,10 @@ float mt_vn(vec2 p) {
 	return mix(mix(mt_h(i), mt_h(i + vec2(1, 0)), f.x), mix(mt_h(i + vec2(0, 1)), mt_h(i + vec2(1, 1)), f.x), f.y);
 }
 
+// un vento solo per tutto (scripts/vento.gd): xy verso, z forza (1 = normale, 0 = al chiuso), w quanto ha camminato la raffica
+global uniform vec4 vento;
+float vento_raffica(vec2 p) { return smoothstep(0.30, 0.85, mt_vn(vec2(dot(p, vento.xy) * 0.07 - vento.w, dot(p, vec2(-vento.y, vento.x)) * 0.05))); }
+
 // la grana dei pezzi veri (piazzetta_materia.gdshader): c = pixel della superficie, y lungo la discesa
 float mt_coccio(vec2 c) { return mt_vn(c * 0.3) * 0.5 + mt_h(c) * 0.22 + 0.2; }
 float mt_legno(vec2 c) {

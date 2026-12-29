@@ -40,7 +40,7 @@ static func rompi(sk: W3DSkin, chunk: Vector2i, kind: String, key_pos: Vector2) 
 		for i in c.size():
 			c[i] = Color(c[i].r, c[i].g, c[i].b).lerp(Color(0.022, 0.020, 0.020), arso)
 	var m := o.mats().slice(v0 * 4, v1 * 4) if o.tagged else PackedFloat32Array()
-	var da: Vector2 = key_pos + sk.world_off - sk.pos
+	var da: Vector2 = key_pos + StanzaViva.off(sk) - sk.pos
 	var dir := da.normalized() if da.length() > 0.05 else Vector2.from_angle(randf() * TAU)
 	if kind == "tree":
 		_albero(sk, ch, v, c, m, key_pos, dir)
@@ -48,6 +48,16 @@ static func rompi(sk: W3DSkin, chunk: Vector2i, kind: String, key_pos: Vector2) 
 		_frantuma(sk, v, c, m, dir)
 	ms = (Time.get_ticks_usec() - t0) / 1000.0
 	return true
+
+
+## un arredo degli interni (StanzaViva): tutta la forma, gia' nelle coordinate della stanza
+static func da_forma(sk: W3DSkin, o: W3DBuilder, p: Vector2) -> void:
+	var c := o.c.duplicate()
+	if arso > 0.0:
+		for i in c.size():
+			c[i] = Color(c[i].r, c[i].g, c[i].b).lerp(Color(0.022, 0.020, 0.020), arso)
+	var da := p - sk.pos
+	_frantuma(sk, o.v, c, o.mats() if o.tagged else PackedFloat32Array(), da.normalized() if da.length() > 0.05 else Vector2.from_angle(randf() * TAU))
 
 
 static func _mesh(sk: W3DSkin, v: PackedVector3Array, c: PackedColorArray, m: PackedFloat32Array, dove: Vector3) -> MeshInstance3D:
@@ -59,7 +69,7 @@ static func _mesh(sk: W3DSkin, v: PackedVector3Array, c: PackedColorArray, m: Pa
 	var mi := MeshInstance3D.new()
 	mi.mesh = b.mesh()
 	mi.material_override = sk.mat
-	mi.position = dove + Vector3(sk.world_off.x, 0.0, sk.world_off.y)
+	mi.position = dove + Vector3(StanzaViva.off(sk).x, 0.0, StanzaViva.off(sk).y)
 	mi.extra_cull_margin = 60.0      # la quota del terreno la mette lo shader
 	sk.vp.add_child(mi)
 	return mi
@@ -180,7 +190,7 @@ static func _albero(sk: W3DSkin, ch: Dictionary, v: PackedVector3Array, c: Packe
 				ra = l
 				tinta = c[i]
 	var n := _mesh(sk, vv, c, m, piede)
-	alberi.append({"n": n, "asse": Vector3(dir.y, 0.0, -dir.x).normalized(), "ang": 0.03, "w": 0.05, "alto": alto, "giu": false, "t": 0.0, "dir": dir, "p": key_pos + sk.world_off, "tinta": c[c.size() / 2]})
+	alberi.append({"n": n, "asse": Vector3(dir.y, 0.0, -dir.x).normalized(), "ang": 0.03, "w": 0.05, "alto": alto, "giu": false, "t": 0.0, "dir": dir, "p": key_pos + StanzaViva.off(sk), "tinta": c[c.size() / 2]})
 	# il ceppo resta, col legno vivo spaccato in cima
 	var b := W3DBuilder.new()
 	b.mat = W3DBuilder.M_WOOD
@@ -232,6 +242,9 @@ static func giro(sk: W3DSkin, dt: float) -> void:
 		var w: Vector3 = d["w"]
 		v.y -= G * dt
 		n.position += v * dt
+		if not sk.world_on and not sk.gm.is_floor(Vector2i(floori(n.position.x), floori(n.position.z))):      # dentro ci sono i muri
+			n.position -= Vector3(v.x, 0.0, v.z) * dt
+			v = Vector3(-v.x * 0.35, v.y, -v.z * 0.35)
 		if w.length() > 0.01:
 			n.basis = Basis(w.normalized(), w.length() * dt) * n.basis
 		var me: Vector3 = d["m"]

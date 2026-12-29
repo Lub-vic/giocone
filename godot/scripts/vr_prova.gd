@@ -184,7 +184,7 @@ static func _scatto(v, nome: String, attesa: int, guarda := true) -> void:
 		await v.get_tree().process_frame
 	await RenderingServer.frame_post_draw
 	v.xr_vp.get_texture().get_image().save_png("user://vr_%s.png" % nome)
-	print("VRPROVA scatto ", nome, " fps=", Engine.get_frames_per_second())
+	print("VRPROVA scatto ", nome, " fps=", Engine.get_frames_per_second(), " modo=", v.modo, " stato=", v.gm.state)
 
 
 static func _giro(v) -> void:

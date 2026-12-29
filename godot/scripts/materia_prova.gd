@@ -220,9 +220,12 @@ static func _giro(m, sk: W3DSkin, tr: SceneTree) -> void:
 ## --vicino=salice,cipresso [--ora=0.5]: cerca un oggetto di ogni tipo nel mondo e lo fotografa da vicino
 static func _vicino(m, sk: W3DSkin, tr: SceneTree, dove: String, quali: String) -> void:
 	var ora := 0.5
+	var meteo := ""
 	for x: String in OS.get_cmdline_user_args():
 		if x.begins_with("--ora="):
 			ora = float(x.trim_prefix("--ora="))
+		if x.begins_with("--tempo="):
+			meteo = x.trim_prefix("--tempo=")
 	m.settings["tilt"] = 3
 	m.settings["antialias"] = 2
 	m.settings["materia"] = 0 if "--vecchia" in OS.get_cmdline_user_args() else 1
@@ -242,8 +245,10 @@ static func _vicino(m, sk: W3DSkin, tr: SceneTree, dove: String, quali: String) 
 			m.state = "play"
 			m.player.position = m.cell_pos(c)
 			m.day_t = ora
-			m.set_weather("")
+			m.set_weather(meteo)
 			m.weather_t = 9999.0
+			if "--pozze" in OS.get_cmdline_user_args():
+				Materia.pozze = 1.0
 			m.weather_forced = true
 			await tr.process_frame
 	var tipi := Array(quali.split(","))
@@ -282,6 +287,20 @@ static func _vicino(m, sk: W3DSkin, tr: SceneTree, dove: String, quali: String) 
 			await RenderingServer.frame_post_draw
 			m.get_viewport().get_texture().get_image().save_png("%s/vicino_%s.png" % [dove, tipo])
 			print("MATERIA vicino %s a %s zona %d" % [tipo, meglio, s])
+			if "--fpv" in OS.get_cmdline_user_args():      # la stessa cosa con gli occhi dell'eroe
+				sk.fpv_set(true)
+				for g in 3:
+					for i in 50:
+						sk.fpv_yaw = 0.5 + g * 2.1
+						sk.fpv_pitch = -0.02
+						await fermo.call(m.free_near(Vector2i(meglio + Vector2(2, 3))), 1)
+					var t0 := Time.get_ticks_usec()
+					for i in 20:
+						await tr.process_frame
+					print("MATERIA fpv %s %d  %.1f ms accesa=%s" % [tipo, g, (Time.get_ticks_usec() - t0) / 20000.0, Materia.accesa])
+					await RenderingServer.frame_post_draw
+					m.get_viewport().get_texture().get_image().save_png("%s/fpv_%s_%d.png" % [dove, tipo, g])
+				sk.fpv_set(false)
 			if "--vento" in OS.get_cmdline_user_args():      # otto scatti in fila, per guardare come si muove
 				for k in 8:
 					await fermo.call(m.free_near(Vector2i(meglio + Vector2(2, 3))), 14)
@@ -405,6 +424,11 @@ static func _casa(m, sk: W3DSkin, tr: SceneTree, dove: String, quali: String) ->
 	for x: String in OS.get_cmdline_user_args():
 		if x.begins_with("--stanze="):
 			stanze = Array(x.trim_prefix("--stanze=").split(","))
+	StanzaViva.spenta = "--fermi" in OS.get_cmdline_user_args()
+	if "--vivo" in OS.get_cmdline_user_args():
+		for casa: String in quali.split(","):
+			await _vivo(m, sk, tr, dove, casa)
+		return
 	for casa: String in quali.split(","):
 		var tc := Time.get_ticks_msec()
 		var intera := casa.begins_with("d") or casa.begins_with("int_")      # --casa=d1,int_chapel_324_311 [--stanze=0,2]
@@ -567,6 +591,7 @@ static func _profilo(m, sk: W3DSkin, tr: SceneTree) -> void:
 
 ## --chi: dove va il tempo del processore. Censimento dei disegni e prove a pezzi spenti, alternate
 static func _chi(m, sk: W3DSkin, tr: SceneTree) -> void:
+	OggettiScene.tracciare = true      # censimento dei triangoli per tipo di oggetto
 	m.weather_t = 9999.0
 	m.weather_forced = true
 	m.set_weather("")
@@ -582,6 +607,10 @@ static func _chi(m, sk: W3DSkin, tr: SceneTree) -> void:
 	RenderingServer.viewport_set_measure_render_time(rid, true)
 	var dati := {}
 	var prove := ["tutto", "senza ombra sole", "senza ombre fiamme", "senza ombre", "di sempre", "figure come prima"]
+	if "--blocchi" in OS.get_cmdline_user_args():      # quanto pesano le ombre dello scenario e quelle delle figure
+		prove = ["tutto", "blocchi interi", "con le ombre minute"]
+	if "--cpu" in OS.get_cmdline_user_args():      # chi occupa il processore
+		prove = ["tutto", "senza skin", "senza gioco", "senza nemici", "senza hud"]
 	for giro in (1 if "--soloconto" in OS.get_cmdline_user_args() else 3):
 		for q: String in prove:
 			m.settings["materia"] = 0 if q == "di sempre" else 1
@@ -598,6 +627,30 @@ static func _chi(m, sk: W3DSkin, tr: SceneTree) -> void:
 			sk.sun.shadow_enabled = not q in ["senza ombra sole", "senza ombre"]
 			for i in 3:
 				(sk.pool[i] as OmniLight3D).shadow_enabled = not q in ["senza ombre fiamme", "senza ombre"]
+			if "--blocchi" in OS.get_cmdline_user_args():
+				OmbreBlocchi.spenta = q == "blocchi interi"
+				if giro == 0 or OmbreBlocchi.spenta or q == "con le ombre minute":      # il tempo di rifare le sagome
+					for i in 90:
+						await tr.process_frame
+				print("MATERIA sagome: ", OmbreBlocchi.conti)
+				for k in ([] if true else sk.chunks):
+					for ch: Node in (sk.chunks[k]["node"] as Node3D).get_children():
+						if ch is MeshInstance3D and not ch.has_meta("ombra0"):
+							ch.set_meta("ombra0", (ch as MeshInstance3D).cast_shadow)
+						if ch is MeshInstance3D:
+							(ch as MeshInstance3D).cast_shadow = 0 if q == "scenario senza ombra" else int(ch.get_meta("ombra0"))
+				for id in sk.dyn:
+					var nq := sk.dyn[id].get("node") as Node3D
+					if nq == null or not is_instance_valid(nq):
+						continue
+					nq.scale = Vector3.ONE * (0.001 if q == "senza figure" else 1.0)
+					for x: Node in nq.find_children("*", "GeometryInstance3D", true, false):
+						if not x.has_meta("ombra0"):
+							x.set_meta("ombra0", (x as GeometryInstance3D).cast_shadow)
+						if q == "con le ombre minute" and nq.has_meta("ombre_minute") and int(x.get_meta("ombra0")) == 0 and not x.has_meta("ombra_tolta") and not nq.get_meta("senza_ombra", false):
+							(x as GeometryInstance3D).cast_shadow = 1
+							continue
+						(x as GeometryInstance3D).cast_shadow = 0 if q == "figure senza ombra" else int(x.get_meta("ombra0"))
 			var riga: Array = dati.get_or_add(q, [[], [], [], [], []])
 			var t0 := Time.get_ticks_usec()
 			for i in (120 if giro == 0 and q == "tutto" else 32):
@@ -608,9 +661,23 @@ static func _chi(m, sk: W3DSkin, tr: SceneTree) -> void:
 				if i == 14:
 					sk.set_process(q != "senza skin")
 					m.set_process(q != "senza gioco")
+					if "--cpu" in OS.get_cmdline_user_args():
+						for x: Node in tr.root.find_children("*", "Node2D", true, false):
+							if x is Enemy:
+								x.set_process(q != "senza nemici")
+						for x: Node in tr.root.find_children("*", "CanvasItem", true, false):
+							if x.get_script() != null and str(x.get_script().resource_path).get_file() == "hud.gd":
+								x.set_process(q != "senza hud")
+								(x as CanvasItem).visible = q != "senza hud"
+						sk.skin_us = 0
+				if i == 31 and "--scatti" in OS.get_cmdline_user_args():
+					await RenderingServer.frame_post_draw
+					m.get_viewport().get_texture().get_image().save_png("%s/chi_%s_%s.png" % [OS.get_cmdline_user_args()[1].trim_prefix("--dove="), str(c.x), q.replace(" ", "_")])
 				await tr.process_frame
 				var ora := Time.get_ticks_usec()
 				if i >= 18:
+					if "--cpu" in OS.get_cmdline_user_args() and i == 31 and q == "tutto":
+						print("MATERIA skin per fotogramma %.1f ms" % (sk.skin_us / 1000.0 / 18.0))
 					riga[0].append((ora - t0) / 1000.0)
 					riga[1].append(RenderingServer.viewport_get_measured_render_time_cpu(rid))
 					riga[2].append(RenderingServer.viewport_get_measured_render_time_gpu(rid))
@@ -643,6 +710,28 @@ static func _chi(m, sk: W3DSkin, tr: SceneTree) -> void:
 	gk.sort_custom(func(x, y): return gruppi[x][1] > gruppi[y][1])
 	for n: String in gk.slice(0, 16):
 		print("MATERIA  figura %-34s quante %d, pezzi %d" % [n, gruppi[n][0], gruppi[n][1]])
+	var pesi := {}
+	for q: Array in OggettiScene.traccia:
+		var tipo := str(q[0]).get_file().get_basename()
+		var g2: Array = pesi.get_or_add(tipo, [0, 0])
+		g2[0] += 1
+		g2[1] += (OggettiScene.dati_di(str(q[0])).get("v", PackedVector3Array()) as PackedVector3Array).size() / 3
+	var pk := pesi.keys()
+	pk.sort_custom(func(x, y): return pesi[x][1] > pesi[y][1])
+	for t: String in pk.slice(0, 26):
+		print("MATERIA  oggetto %-26s posati %3d  triangoli %4d mila (%d l'uno)" % [t, pesi[t][0], pesi[t][1] / 1000, pesi[t][1] / pesi[t][0]])
+	var tot := 0
+	for k in sk.chunks:
+		for ch: Node in (sk.chunks[k]["node"] as Node3D).get_children():
+			if ch is MeshInstance3D and (ch as MeshInstance3D).mesh is ArrayMesh:
+				var tq := 0
+				var am := (ch as MeshInstance3D).mesh as ArrayMesh
+				for su2 in am.get_surface_count():
+					tq += am.surface_get_array_len(su2) / 3
+				tot += tq
+				if absi(k.x - floori(sk.pos.x / 26.0)) < 2 and absi(k.y - floori(sk.pos.y / 26.0)) < 2:
+					print("MATERIA  blocco %s %s %d mila ombra %d" % [k, ch.name, tq / 1000, (ch as MeshInstance3D).cast_shadow])
+	print("MATERIA  blocchi in tutto %d mila triangoli in %d blocchi" % [tot / 1000, sk.chunks.size()])
 	# censimento: chi sono i disegni
 	var conto := {}
 	for g: Node in sk.vp.find_children("*", "GeometryInstance3D", true, false):
@@ -865,6 +954,9 @@ static func _pronti(m, sk: W3DSkin, tr: SceneTree, c: Vector2i) -> void:
 	print("MATERIA blocchi NON pronti")
 
 
+
+
+
 ## --costi [--la=x_y]: dove va il tempo del processore. Spegne un tipo di script alla volta e guarda quanto si accorcia il fotogramma
 static func _costi(m, sk: W3DSkin, tr: SceneTree) -> void:
 	var c: Vector2i = m.free_near(Vector2i(Vector2(m.SEEDS[0]) + Vector2(4, 10)))
@@ -912,7 +1004,14 @@ static func _costi(m, sk: W3DSkin, tr: SceneTree) -> void:
 			print("MATERIA passeggiata %s  mediana %.1f  media %.1f  1%% peggiore %.0f  peggiore %.0f ms  oltre 40 ms: %d" % [["vecchia", "nuova"][g], t[t.size() / 2], so / t.size(), t[int(t.size() * 0.99)], t[-1], t.filter(func(x): return x > 40.0).size()])
 		return
 	var u0 := [sk.skin_us, sk.wu_us, sk.sync_us, sk.fx_us, sk.lamp_us]
+	Materia.pf.clear()
 	var base: float = await gira.call(100)
+	var pk := Materia.pf.keys()      # solo quando gli script sono strumentati a mano (tempi per istruzione)
+	pk.sort_custom(func(x, y): return Materia.pf[x] > Materia.pf[y])
+	for x: String in pk.slice(0, 30):
+		print("MATERIA pf %-28s %.2f ms" % [x, Materia.pf[x] / 100000.0])
+	if "--solopf" in OS.get_cmdline_user_args():
+		return
 	var u1 := [sk.skin_us, sk.wu_us, sk.sync_us, sk.fx_us, sk.lamp_us]
 	print("MATERIA fotogramma %.1f ms, dentro il motore 3D: tutto %.2f  mondo %.2f  figure %.2f  effetti %.2f  luci %.2f" % ([base] + range(5).map(func(i): return (u1[i] - u0[i]) / 100000.0)))
 	print("MATERIA process %.1f fisica %.1f nodi %d oggetti %d" % [Performance.get_monitor(Performance.TIME_PROCESS) * 1000.0, Performance.get_monitor(Performance.TIME_PHYSICS_PROCESS) * 1000.0, Performance.get_monitor(Performance.OBJECT_NODE_COUNT), Performance.get_monitor(Performance.OBJECT_COUNT)])
@@ -1358,3 +1457,112 @@ static func _fai(m, sk: W3DSkin, tr: SceneTree, dove: String, tipo: String, ora:
 			print("MATERIA ricaricato: azione «%s»" % Gesti.azione(m))
 		print("MATERIA fai %s dopo: luce %.2f vista %.2f nemici %d distanze %s mosse %d" % [tipo, Gesti.luce(m), Gesti.vista(m), m.enemies.size(), str(mosche.filter(func(e: Variant) -> bool: return is_instance_valid(e)).map(func(e: Enemy) -> int: return int(e.position.distance_to(p)))), Gesti._mosse.size()])
 		n += 1
+
+
+## --casa=d1,d6 --vivo : i sotterranei che reagiscono (StanzaViva). Rompe, brucia, macchia, spegne; una foto per passo
+static func _vivo(m, sk: W3DSkin, tr: SceneTree, dove: String, casa: String) -> void:
+	m.settings["materia"] = 1
+	m.build_area(casa.replace("_", "|") if casa.begins_with("int_") else casa)
+	var pulisci := func() -> void:
+		for e in m.enemies.duplicate():
+			if is_instance_valid(e):
+				m.enemies.erase(e)
+				e.queue_free()
+	pulisci.call()
+	var dov: Array = [m.player.position]      # le lambda copiano i valori: serve un contenitore
+	var aspetta := func(s: float) -> void:
+		var t0 := Time.get_ticks_msec()
+		while Time.get_ticks_msec() - t0 < s * 1000.0:
+			m.state = "play"
+			m.player.hp = m.player.max_hp
+			m.player.position = dov[0]
+			await tr.process_frame
+	var foto := func(n: String) -> void:
+		await RenderingServer.frame_post_draw
+		m.get_viewport().get_texture().get_image().save_png("%s/vivo_%s_%s.png" % [dove, casa, n])
+	await aspetta.call(1.0)
+	print("VIVO %s attiva=%s arredi che cedono %d, torce %d" % [casa, StanzaViva.attiva(m), StanzaViva.pezzi.size(), StanzaViva._torce(m).size()])
+	# il punto con piu' arredi vicini, possibilmente con una torcia
+	var ch := Vector2i.ZERO
+	var voto := -1.0
+	for k: Vector2i in StanzaViva.pezzi:
+		var p: Vector2 = StanzaViva.pezzi[k]["pieces"][0]["p"]
+		var n := 0.0
+		for k2: Vector2i in StanzaViva.pezzi:
+			var d: Dictionary = StanzaViva.pezzi[k2]
+			if (d["pieces"][0]["p"] as Vector2).distance_to(p) < 7.0:
+				n += 1.0 + (1.5 if d["mat"] == "legno" else 0.0)
+		for t: Vector2 in StanzaViva._torce(m):
+			n += 1.0 if t.distance_to(p) < 6.0 else 0.0
+		if n > voto:
+			voto = n
+			ch = k
+	if voto < 0.0:
+		return
+	var p0: Vector2 = StanzaViva.pezzi[ch]["pieces"][0]["p"]
+	dov[0] = m.cell_pos(m.free_near(Vector2i(p0) + Vector2i(1, 2)))
+	await aspetta.call(1.2)
+	pulisci.call()
+	await foto.call("0_prima")
+	for i in 5:
+		Tracce.sangue((dov[0] as Vector2) + Vector2(randf_range(-30, 40), randf_range(6, 26)), Vector2.from_angle(randf() * TAU), "goblin", i < 2)
+	var prima := StanzaViva.pezzi.size()
+	var colpi := 0
+	var d0: Dictionary = StanzaViva.pezzi[ch]
+	var cella: Vector2i = d0["celle"][0] if not (d0["celle"] as Array).is_empty() else Vector2i.ZERO
+	while StanzaViva.pezzi.has(ch) and colpi < 40:
+		colpi += 1
+		m.world_strike(p0 * 16.0 + Vector2(0, 14), Vector2.UP, 27.0, 0.9, 1.0, "sword")
+	print("VIVO %s rotto %s in %d colpi, passaggio libero=%s, ricordato=%s, %.1f ms" % [casa, d0["pieces"][0]["kind"], colpi, not m.block.has(cella), StanzaViva.rotto(m, p0), Rottami.ms])
+	await aspetta.call(0.25)
+	await foto.call("1_rompe")
+	var fu := 0
+	for k: Vector2i in StanzaViva.pezzi.keys():
+		if not StanzaViva.pezzi.has(k):
+			continue
+		var q: Dictionary = StanzaViva.pezzi[k]["pieces"][0]
+		if (q["p"] as Vector2).distance_to(p0) < 7.0 and fu < 2:
+			for i in 4:
+				if Incendio.accendi(m, (q["p"] as Vector2) * 16.0, 14.0, 1.0) > 0:
+					fu += 1
+					break
+	pulisci.call()
+	await aspetta.call(4.0)
+	print("VIVO %s fuochi %d" % [casa, Incendio.fuochi.size()])
+	await foto.call("2_brucia")
+	for t: Vector2 in StanzaViva._torce(m):
+		if t.distance_to((dov[0] as Vector2) / 16.0) < 9.0:
+			Gesti._spegni(m, Gesti._chiave(t), t, "torcia")
+	Incendio.spegni(dov[0], 200.0, 1.0, m)
+	await aspetta.call(1.5)
+	print("VIVO %s torce spente %d, vista %.2f, arredi %d -> %d" % [casa, Gesti.spente.size(), Gesti.vista(m), prima, StanzaViva.pezzi.size()])
+	await foto.call("3_buio")
+	# barili, casse e bare del gioco: a pezzi, e dalle bare ogni tanto si alza qualcuno
+	for i in 12:      # se il luogo non ne ha, se ne posano
+		m.add_prop(["coffin", "barrel", "crate"][i % 3], m.free_near(Vector2i((dov[0] as Vector2) / 16.0) + Vector2i(i % 4 - 2, i / 4)))
+	await aspetta.call(0.4)
+	var tipi := {}
+	for q: Prop in m.props.duplicate():
+		if is_instance_valid(q) and q.breakable:
+			tipi[q.kind] = int(tipi.get(q.kind, 0)) + 1
+			m.break_prop(q)
+	await aspetta.call(0.6)
+	print("VIVO %s oggetti rotti %s, usciti dalle bare %d" % [casa, tipi, m.enemies.size()])
+	pulisci.call()
+	# il tasto: si va sotto una torcia ancora accesa e la si spegne
+	for t: Vector2 in StanzaViva._torce(m):
+		if Gesti.e_spenta(t):
+			continue
+		dov[0] = t * 16.0 + Vector2(0, 6)
+		pulisci.call()
+		await aspetta.call(0.5)
+		var cosa := Gesti.azione(m)
+		Gesti.premi(m)
+		await aspetta.call(0.8)
+		print("VIVO %s tasto '%s' -> spenta=%s" % [casa, cosa, Gesti.e_spenta(t)])
+		break
+	var restano := StanzaViva.pezzi.size()
+	m.build_area(casa.replace("_", "|") if casa.begins_with("int_") else casa)
+	pulisci.call()
+	await aspetta.call(1.0)
+	print("VIVO %s rientrando: arredi %d (erano %d), rotto=%s, ESITO=%s" % [casa, StanzaViva.pezzi.size(), restano, StanzaViva.rotto(m, p0), "OK" if StanzaViva.rotto(m, p0) and StanzaViva.pezzi.size() <= prima - 1 else "FALLITO"])

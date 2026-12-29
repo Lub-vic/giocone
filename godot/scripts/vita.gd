@@ -129,7 +129,7 @@ static func _combatte(gm) -> bool:
 
 static func _finestre(sk: W3DSkin, dt: float) -> void:
 	var arr := PackedVector4Array()
-	var notte: bool = sk.gm.day_light() < 0.40
+	var notte: bool = sk.world_on and sk.gm.day_light() < 0.40
 	for k: Vector2i in buie.keys():
 		var b: Dictionary = buie[k]
 		var d := (b["p"] as Vector2).distance_to(sk.pos)

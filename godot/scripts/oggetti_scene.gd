@@ -426,6 +426,20 @@ static func _pietra(d: Dictionary, v0: int) -> void:
 	d["mt"] = mm
 
 
+## stracci, panni e bandiere si muovono col vento (scripts/vento.gd): lo shader li riconosce da un materiale "liscio" appena spostato
+const STOFFE := ["Stoff", "Pann", "Band", "Stend", "Cenc", "Strac", "Telo", "Teli", "Velo", "Lenz", "Tend", "Gonfal"]
+
+
+static func _stoffa(nome: String, d: Dictionary, v0: int) -> void:
+	if not STOFFE.any(func(x): return nome.begins_with(x)):
+		return
+	var mm: PackedFloat32Array = d["mt"]
+	for i in range(v0 * 4 + 3, mm.size(), 4):
+		if is_equal_approx(fmod(mm[i], 16.0), 7.0):
+			mm[i] += 0.2
+	d["mt"] = mm
+
+
 static func _fronda(nome: String, d: Dictionary, v0: int) -> void:
 	if d.get("pietra", false):
 		_pietra(d, v0)
@@ -508,6 +522,7 @@ static func _raccogli(n: Node, xf: Transform3D, d: Dictionary, is_root: bool) ->
 		var v0 := (d["v"] as PackedVector3Array).size()
 		_pezzo(n as MeshInstance3D, x, d)
 		_fronda(str(n.name), d, v0)
+		_stoffa(str(n.name), d, v0)
 		if d.get("palafitta", false) and (str(n.name).begins_with("Riva") or str(n.name).begins_with("Acqua")):
 			_acqua_sotto(d, v0)
 		(d["pezzi"] as Array).append([str(n.name), v0, (d["v"] as PackedVector3Array).size()])

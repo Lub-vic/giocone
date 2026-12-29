@@ -443,6 +443,7 @@ func _rebuild_static() -> void:
 			if not bool(gm.area_look.get("prigione", false)):
 					var tinte_luce: Array = gm.area_look.get("luci_stanze", [])      # facoltativo: una luce d'ambiente per stanza
 					room_lamps.append([rc, tinte_luce[ri4] if ri4 < tinte_luce.size() else gm.area_look.get("luce_stanze", _tema_luce(int(room_theme.get(ri4, 4))))])
+	StanzaViva.nuova(self)
 	_extras(fb, ob, wb, mw, mh)
 	decor_lights.clear()
 	_reg_props()
@@ -1199,6 +1200,20 @@ func _arredi_scena(wb: W3DBuilder, ob: W3DBuilder, pb: W3DBuilder, lamps: Array)
 			_prigioniero(kk == "dec:prigioniero", pv, float(a["yaw"]), int(str(a["st"])), a.get("par", {}))
 			continue
 		var item := kk.substr(4)
+		if StanzaViva.prende(gm, item) and not StanzaViva.rotto(gm, pv):      # si rompe e brucia: una mesh per conto suo
+			var vb := W3DBuilder.new()
+			vb.sat = pb.sat
+			vb.con = pb.con
+			vb.gain = pb.gain
+			vb.rn.state = int(str(a["os"]))
+			var vr := RandomNumberGenerator.new()
+			vr.state = int(str(a["st"]))
+			_ed_decor(item, vb, pv, float(a["yaw"]), vr, 1.0, lamps)
+			StanzaViva.aggiungi(self, item, pv, float(a["yaw"]), vb)
+			reg_static.append([kk, pv, float(a["yaw"]), int(str(a["st"])), int(str(a["os"]))])
+			continue
+		if StanzaViva.rotto(gm, pv):
+			continue
 		var r := RandomNumberGenerator.new()
 		r.state = int(str(a["st"]))
 		var tb: W3DBuilder = pb
@@ -1241,6 +1256,8 @@ func _arredi_blocca() -> void:
 			continue
 		var pv := Vector2(float(a["x"]), float(a["z"]))
 		if ed_hide_keys.has(Vector2i(roundi(pv.x * 100.0), roundi(pv.y * 100.0))):
+			continue
+		if StanzaViva.rotto(gm, pv):
 			continue
 		# lo stesso ingombro del codice (_wall_spot): misure lungo il muro, centrate sul punto
 		var d := _dec_dims(item, "N" if absf(sin(float(a["yaw"]))) < 0.7 else "W")
@@ -2276,6 +2293,8 @@ func _make_generic(n: Node2D, spr: Sprite2D, is_player := false) -> Node3D:
 		return torre
 	# negli interni con un aspetto proprio la lampada, il letto, la colonna, la bara... sono quelli del luogo (look_sostituti)
 	var sost := str((gm.area_look.get("sostituti", {}) as Dictionary).get(pk, "")) if pk != "" and not world_on else ""
+	if pk == "altar" and sost == "" and CasaNuova.accesa and not str(gm.area).begins_with("int|house"):      # grafica nuova: l'altare e' gotico anche lui
+		sost = "altare_gotico"
 	if pk != "" and not is_player and not (n is Enemy or n is Villager or n is Ally or n is Critter) and (W3DProps.ok(pk) or InterniPezzi.TIPI.has(sost)):
 		var tw := float(spr.texture.get_width()) / 16.0
 		var th := float(spr.texture.get_height()) / 16.0
@@ -7248,6 +7267,9 @@ func _process_inner(dt: float) -> void:
 			mm_t = 0.35
 			_update_minimap()
 		wu_us += Time.get_ticks_usec() - tw
+	Vento.giro(self, dt)
+	if world_on:
+		OmbreBlocchi.giro(self)
 	if attori_fermi and str(gm.state) == "play":
 		attori_fermi = false      # rete di sicurezza: si gioca, quindi tutti si muovono
 	# una cutscene inquadra il mondo da terra: le quote stanno nello shader, e senza margine il motore scarta il suolo (buchi neri)
@@ -7896,6 +7918,19 @@ const RIQ_GIU := 90.0
 
 ## una figura e' fatta di 40-65 pezzi e ognuno si ridisegna in ogni ombra: oltre questa distanza l'ombra non si vede, si spegne
 const OMBRA_FIG := 24.0
+## occhi, denti, dita, fibbie: pezzi piu' corti di cosi' (in celle) a terra non si distinguono, ma ognuno era un disegno per ogni ombra
+const OMBRA_MINUTA := 0.30
+
+
+func _ombre_minute(nd: Node3D) -> void:
+	nd.set_meta("ombre_minute", true)
+	for x: Node in nd.find_children("*", "MeshInstance3D", true, false):
+		var g := x as MeshInstance3D
+		if g.mesh == null or g.cast_shadow != GeometryInstance3D.SHADOW_CASTING_SETTING_ON:
+			continue
+		var lato := g.mesh.get_aabb().size * g.global_transform.basis.get_scale()
+		if maxf(lato.x, maxf(lato.y, lato.z)) < OMBRA_MINUTA:
+			g.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 
 
 func _ombre_figure() -> void:
@@ -7903,6 +7938,8 @@ func _ombre_figure() -> void:
 		var nd := dyn[id].get("node") as Node3D
 		if nd == null or not is_instance_valid(nd):
 			continue
+		if not nd.has_meta("ombre_minute") and not "minute" in Materia.prova_senza:
+			_ombre_minute(nd)
 		var dist := Vector2(nd.global_position.x, nd.global_position.z).distance_to(pos)
 		var spenta := bool(nd.get_meta("senza_ombra", false))
 		var vuole := dist > OMBRA_FIG + (-2.0 if spenta else 2.0)

@@ -449,6 +449,9 @@ static func _lanterns(m) -> void:
 		var hand := Vector3(p.x + cos(face) * 0.35, y + 1.5, p.y + sin(face) * 0.35)
 		var sp: SpotLight3D = g["light"]
 		sp.position = hand
+		if not sp.has_meta("e0"):
+			sp.set_meta("e0", sp.light_energy)
+		sp.light_energy = float(sp.get_meta("e0")) * (2.6 if Materia.accesa else 1.0)      # nella grafica nuova il terreno e' piu' scuro: il cono deve leggersi
 		var aim := Vector3(p.x + cos(face) * 4.0, y, p.y + sin(face) * 4.0)
 		if hand.distance_to(aim) > 0.1:
 			sp.look_at(aim, Vector3.UP)

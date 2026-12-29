@@ -22,6 +22,10 @@ static func via(tipo: String, nome: String) -> bool:
 		return nome.begins_with("Sacco")      # al loro posto c'e' la bara (DettagliGotici)
 	if not tipo in TIPI:
 		return false
+	if tipo == "mulino" and nome in ["Muro", "Porta", "Finestre"]:      # i muri nuovi li fa DettagliGotici
+		return true
+	if tipo == "palafitta" and nome in ["Zampe", "Piattaforma", "Pareti", "Porta", "Scaletta"]:
+		return true
 	return nome == "Tetto" or nome == "Tetto1" or nome == "Tetto2" or nome == "Colmo"
 
 

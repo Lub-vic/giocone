@@ -20,9 +20,11 @@ void fragment() {
 	float luce = smoothstep(0.06, 0.2, l);
 	vec3 nudo = mix(c * 0.045, c, max(vicino, luce));
 	// col visore: luminosita' amplificata, un solo colore verde, il bordo della lente si spegne piano
-	float amp = clamp(pow(l * 5.5, 0.75), 0.0, 1.0);
-	vec3 verde = mix(vec3(0.01, 0.05, 0.02), vec3(0.55, 1.0, 0.5), amp);
-	verde = mix(verde, vec3(0.85, 1.0, 0.8), smoothstep(0.55, 0.95, l));      // le lanterne abbagliano
+	// curva a spalla: il buio si apre, ma le pozze di luce non si bruciano in una macchia piatta e i pezzi restano leggibili
+	float x = l * 13.0;
+	float amp = clamp(1.18 * pow(x / (x + 0.85), 1.7), 0.0, 1.0);
+	vec3 verde = mix(vec3(0.008, 0.030, 0.014), vec3(0.34, 0.74, 0.32), amp);
+	verde = mix(verde, vec3(0.80, 1.0, 0.76), smoothstep(0.60, 0.95, l));      // le lanterne abbagliano
 	float lente = 1.0 - smoothstep(raggio_visore * 0.7, raggio_visore, r);
 	vec3 vis = mix(c * 0.03 + vec3(0.0, 0.012, 0.004), verde, lente);
 	vec3 col = mix(nudo, vis, visore);

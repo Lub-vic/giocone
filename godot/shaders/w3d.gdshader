@@ -51,6 +51,8 @@ uniform float lamp_cap = 0.0;      // tetto alla luce raccolta da falo', lantern
 uniform float floor_min = 0.62;     // luminosita' minima (piu' bassa = piu' contrasto fra luce e buio)     // luminescenza continua attorno all'eroe, sempre presente
 uniform vec4 arsi[10];             // cio' che brucia o e' bruciato (scripts/incendio.gd): x, z, raggio, quota a cui e' arrivato il nero
 uniform int arsi_n = 0;
+uniform sampler2D tracce : filter_linear, repeat_enable, hint_default_transparent;      // INTERNI: i segni per terra (scripts/tracce.gd): R orma, G sangue, A bruciato
+uniform float tracce_on = 0.0;
 uniform vec3 patina = vec3(0.0);   // cio' che il luogo posa sulle cose: x neve (ghiacci), y cenere (fonderie), z muschio (palude, bosco)
 uniform vec4 girano[4];           // figure che si voltano verso l'eroe (scripts/vita.gd): x, z, raggio, angolo
 uniform int girano_n = 0;
@@ -127,13 +129,18 @@ void vertex() {
 		tremo = trema * materia;
 		if (mat_v.w > 10.5 && mat_v.w < 14.45 && materia > 0.5) {      // il vento passa fra le chiome, piano
 			// la fase cambia lentamente nello spazio: una chioma si piega tutta insieme (con una fase per vertice si gonfiava, come un respiro)
-			vec2 verso = vec2(0.93, 0.37);
+			vec2 verso = vento.xy;
 			float lungo = dot(wpos.xz, verso);
-			float raf = smoothstep(0.30, 0.85, dvn(vec2(lungo * 0.07 - TIME * 0.42, dot(wpos.xz, vec2(-0.37, 0.93)) * 0.05)));      // la raffica attraversa il bosco
+			float raf = vento_raffica(wpos.xz);      // la raffica attraversa il bosco
 			float fase = lungo * 0.10 + dvn(wpos.xz * 0.06) * 6.0;
-			float leva = alto * min(alto, 5.0) * 0.012;      // ferma alla base, sempre piu' libera in alto
+			float leva = alto * min(alto, 5.0) * 0.012 * min(vento.z, 1.6);      // ferma alla base, sempre piu' libera in alto
 			VERTEX.xz += verso * leva * (raf * 0.85 + sin(TIME * 1.5 - fase) * (0.10 + 0.22 * raf));
 			VERTEX.xz += vec2(-verso.y, verso.x) * leva * sin(TIME * 1.1 - fase * 1.3) * 0.10;
+		}
+		if (mat_v.w > 7.1 && mat_v.w < 7.3) {      // stracci, panni, bandiere (OggettiScene._stoffa): poco, che non si stacchino da dove pendono
+			float raf = vento_raffica(wpos.xz);
+			float ff = dot(wpos.xz, vento.xy) * 1.7 - wpos.y * 1.1;
+			VERTEX.xz += vento.xy * min(vento.z, 1.8) * min(max(alto - 0.4, 0.0) * 0.05, 0.075) * (raf * 0.8 + sin(TIME * 3.1 + ff) * (0.18 + 0.45 * raf));
 		}
 	}
 	vec2 d = VERTEX.xz - w3d_player.xz;
@@ -566,6 +573,21 @@ void fragment() {
 		col = mix(col, lf * vec3(0.92, 0.72, 0.60) * 0.62, patina.y * 0.88);
 		float br = patina.x * smoothstep(0.30, 0.75, wn.y + (dvn(wpos.xz * 3.1 + wpos.y) - 0.5) * 0.8);
 		col = mix(mix(col, lf * vec3(0.80, 0.98, 0.95), patina.x * 0.60), vec3(0.092, 0.106, 0.138), br * 0.55);
+	}
+	if (tracce_on > 0.5 && vcol.a > 0.99 && gamma_in < 1.5 && wpos.y < 0.42 && wn.y > 0.35) {
+		// SOTTERRANEI, I SEGNI PER TERRA: assorbiti dalla pietra, con la sua grana; nelle fughe il sangue si raccoglie e resta piu' scuro
+		vec2 pt = (floor(wpos.xz * 16.0) + 0.5) / 16.0;
+		float gr = mt_vn(pt * 9.0) * 0.6 + mt_vn(pt * 23.0) * 0.4;
+		vec2 tw = pt + (vec2(mt_vn(pt * 6.0), mt_vn(pt * 6.0 + 19.0)) - 0.5) * 0.14;
+		vec4 tr = texture(tracce, tw / 40.0) * smoothstep(19.2, 16.8, max(abs(wpos.x - w3d_player.x), abs(wpos.z - w3d_player.z))) * smoothstep(0.42, 0.22, wpos.y);
+		if (tr.r + tr.g + tr.a > 0.01) {
+			float fuga = smoothstep(0.012, 0.0, wpos.y);
+			col *= 1.0 - 0.20 * smoothstep(0.30, 0.80, tr.r + (gr - 0.5) * 0.5) * (1.0 - fuga);      // la polvere calpestata: appena
+			float sg = smoothstep(0.32, 0.70, tr.g + (gr - 0.5) * 0.42 + (mt_vn(pt * 3.1) - 0.5) * 0.25);
+			col = mix(col, col * vec3(0.46, 0.13, 0.12) + vec3(0.022, 0.002, 0.002) * (1.0 - 0.6 * fuga), sg * 0.88);
+			float br = smoothstep(0.12, 0.85, tr.a + (gr - 0.5) * 0.30 + (mt_vn(pt * 1.9) - 0.5) * 0.45);
+			col = mix(col, vec3(0.018, 0.016, 0.016) + col * 0.16, br * 0.86);
+		}
 	}
 	for (int i = 0; i < arsi_n; i++) {      // si annerisce dal basso, col bordo che cova
 		vec4 A = arsi[i];

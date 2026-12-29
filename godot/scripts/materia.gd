@@ -32,6 +32,8 @@ static var ripresa := false         # una cutscene nel mondo: pezzi, terreno, er
 static var mantello: MantelloVivo = null
 static var erba: ErbaMondo = null
 static var prova_senza: Array = []      # solo per la prova --profilo: pezzi da tenere spenti
+static var pozze := 0.0
+static var pf := {}               # tempi per istruzione, solo nelle prove (materia_prova --costi)
 static var crono: Array = []
 
 
@@ -40,12 +42,12 @@ static var crono: Array = []
 static func voluta(sk: W3DSkin) -> bool:
 	if sk.gm.ufo is ClimbTower and torre(sk):
 		return true
-	if not sk.fwd or sk.vr_tavolo or int(sk.gm.settings.get("materia", 0)) == 0:
+	if not sk.fwd or int(sk.gm.settings.get("materia", 0)) == 0:
 		return false
 	if in_scena(sk) or (sk.in_cine and CasaNuova.accesa and sk.active):
 		return true
-	return (sk.world_on or CasaNuova.accesa) and sk.active and not sk.in_cine and not sk.fpv and (sk.gm.ufo == null or di_lato(sk)) and (sk.gm.side_road == null or di_lato(sk)) \
-			and (sk.gm.side_road != null or not sk.gm.side_scroll_active or di_lato(sk)) and not (sk.cine != null and sk.cine.active) and not (sk.ed != null and sk.ed.on) and not Stealth.on
+	return (sk.world_on or CasaNuova.accesa) and sk.active and not sk.in_cine and (sk.gm.ufo == null or di_lato(sk)) and (sk.gm.side_road == null or di_lato(sk)) \
+			and (sk.gm.side_road != null or not sk.gm.side_scroll_active or di_lato(sk)) and not (sk.cine != null and sk.cine.active) and not (sk.ed != null and sk.ed.on)
 
 
 ## una cutscene girata nel mondo aperto (non i set propri: sogno, Loggia, Assimilazione)
@@ -65,7 +67,7 @@ static func di_lato(_sk: W3DSkin) -> bool:
 ## le case dentro: si costruiscono coi pezzi veri (casa_nuova.gd)
 static func interno(sk: W3DSkin) -> bool:
 	_celle(sk)
-	return sk.fwd and not sk.vr_tavolo and int(sk.gm.settings.get("materia", 0)) == 1 and CasaNuova.voluta(str(sk.gm.area), sk.gm.area_look)
+	return sk.fwd and int(sk.gm.settings.get("materia", 0)) == 1 and CasaNuova.voluta(str(sk.gm.area), sk.gm.area_look)
 
 
 ## le Celle dell'inizio non dichiarano muri e pavimento (nella grafica di sempre hanno i loro): qui si', come gli altri sotterranei
@@ -77,7 +79,7 @@ static func _celle(sk: W3DSkin) -> void:
 	if not str(sk.gm.area) in ["voce", "d0"]:
 		return
 	var lk: Dictionary = sk.gm.area_look
-	var su: bool = sk.fwd and not sk.vr_tavolo and int(sk.gm.settings.get("materia", 0)) == 1
+	var su: bool = sk.fwd and int(sk.gm.settings.get("materia", 0)) == 1
 	if su == lk.has("pavimento"):
 		return
 	for k: String in CELLE:
@@ -92,7 +94,7 @@ static func _celle(sk: W3DSkin) -> void:
 
 ## la torre della scalata (torre_gotica.gd)
 static func torre(sk: W3DSkin) -> bool:
-	return sk != null and sk.fwd and not sk.vr_tavolo and int(sk.gm.settings.get("materia", 0)) == 1
+	return sk != null and sk.fwd and int(sk.gm.settings.get("materia", 0)) == 1
 
 
 ## a fine giro, dopo meteo e luci di sempre: accende o spegne, e regola le luci
@@ -121,6 +123,9 @@ static func giro(sk: W3DSkin, dt: float) -> void:
 	RenderingServer.global_shader_parameter_set("materia_morbida", morbida)
 	var wet: float = sk.weather3d.wet if sk.weather3d != null else 0.0
 	RenderingServer.global_shader_parameter_set("materia_bagnato", clampf(wet, 0.0, 1.0))
+	# le pozzanghere si riempiono in mezzo minuto di pioggia e ci mettono cinque minuti ad asciugare
+	pozze = clampf(pozze + (dt / 35.0 * wet if wet > 0.3 else -dt / 300.0), 0.0, 1.0)
+	RenderingServer.global_shader_parameter_set("materia_pozze", pozze if sk.world_on else 0.0)
 	if sk.gm.ufo is ClimbTower:      # la torre ha luna e torce sue (climb_tower.gd): qui solo l'alone delle fiamme
 		if sk.luci_giu != 0.0 or erba != null:
 			_spegni(sk)
@@ -150,6 +155,9 @@ static func giro(sk: W3DSkin, dt: float) -> void:
 	e.ambient_light_energy = lerpf(e.ambient_light_energy * 1.3, 0.22, buio)
 	sk.sun.light_color = sk.sun.light_color.lerp(Color(0.62, 0.70, 0.86), 0.6 * buio)
 	sk.sun.light_energy = lerpf(sk.sun.light_energy * 1.3, 0.20, buio)
+	if Stealth.fade > 0.0:      # la notte senza luna del Sanatorio: le luci delle ronde sono le sole vere
+		e.ambient_light_energy *= lerpf(1.0, 0.42, Stealth.fade)
+		sk.sun.light_energy *= lerpf(1.0, 0.18, Stealth.fade)
 	e.ambient_light_energy *= 1.0 + 0.55 * morbida
 	if morbida > 0.0:      # le fiamme si allargano in un alone
 		e.glow_intensity = lerpf(0.45, 0.95, morbida)
@@ -233,6 +241,7 @@ static func _giro_casa(sk: W3DSkin, dt: float) -> void:
 	sk.hero_light.light_color = sk.hero_light.light_color.lerp(Color(0.84, 0.92, 0.74), mal)
 	e.ambient_light_color = e.ambient_light_color.lerp(Color(0.40, 0.47, 0.33), mal * 0.75)
 	e.fog_light_color = e.fog_light_color.lerp(Color(0.052, 0.060, 0.034), mal * 0.75)
+	StanzaViva.giro(sk, dt)
 	if not "mantello" in prova_senza:
 		_mantello(sk, dt)
 

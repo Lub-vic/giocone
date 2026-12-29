@@ -1930,6 +1930,8 @@ func terrain_breakable(c: Vector2i) -> bool:
 ## un colpo dell'arma contro l'oggetto o il muro piu' vicino davanti al giocatore
 func world_strike(pos: Vector2, face: Vector2, reach: float, arc: float, mult: float, fam: String, rolling := false) -> void:
 	if area != "world":
+		if skin is W3DSkin:
+			StanzaViva.colpo(skin, pos, face, reach, arc, mult, fam, rolling)      # gli arredi dei sotterranei
 		return
 	if skin is W3DSkin and (skin as W3DSkin).hit_world_prop(pos, face, reach, arc, mult, fam, rolling):
 		return
@@ -9196,8 +9198,8 @@ func light_break(pos: Vector2, r: float, max_n := 1) -> bool:
 				break_prop(p)
 				got = true
 				break
-		if not got and area == "world" and skin is W3DSkin:
-			got = (skin as W3DSkin).hit_world_prop(pos, Vector2.RIGHT, r, 4.0, 1.0, "sword", false)
+		if not got and skin is W3DSkin:
+			got = (skin as W3DSkin).hit_world_prop(pos, Vector2.RIGHT, r, 4.0, 1.0, "sword", false) if area == "world" else StanzaViva.colpo(skin, pos, Vector2.RIGHT, r, 4.0, 1.0, "sword", false)
 		if not got:
 			break
 		any = true
@@ -9218,7 +9220,8 @@ func break_prop(p: Prop) -> void:
 	props.erase(p)
 	block.erase(p.cell)
 	persist["broken"][key(p.cell)] = true
-	burst(p.position, Color(0.45, 0.28, 0.18), 12, 55.0, 0.5)
+	var a_pezzi := StanzaViva.prop_rotto(self, p)
+	burst(p.position, Color(0.45, 0.28, 0.18).darkened(0.5 if a_pezzi else 0.0), 6 if a_pezzi else 12, 55.0, 0.5)
 	drop(p.position, "soul", randi_range(3, 8))
 	p.queue_free()
 
@@ -15757,7 +15760,7 @@ func _process(_dt: float) -> void:
 		wake_t -= real
 		if wake_t <= 0.0:
 			wake_t = 0.15
-			var vista := Gesti.vista(self) if area == "world" else 1.0 + 0.5 * (1.0 - day_light())      # al buio lo notano tardi (gesti.gd)
+			var vista := Gesti.vista(self)      # al buio lo notano tardi (gesti.gd)
 			for en in enemies:
 				if not en.awake and not en.has_meta("ronda") and en.position.distance_squared_to(player.position) < 12100.0 * vista / (player.cam.zoom.x * player.cam.zoom.x):
 					en.awake = true
