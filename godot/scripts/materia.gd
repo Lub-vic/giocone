@@ -24,6 +24,9 @@ const FUOCHI := 7            # fiamme con luce vera insieme (di sempre: 4); le o
 const CALDO := Color(1.0, 0.66, 0.40)       # fuoco vero, fra la tinta di sempre e quella della piazzetta
 const PIAZZA := 8.5          # raggio dello spiazzo lastricato attorno al falo' del villaggio
 
+## quanto e' morbida la resa: [nome, forza]. Si sceglie dal menu debug o con MAIUSC+F7
+const MORBIDEZZA := [["COM'E' ORA", 0.0], ["VIA DI MEZZO", 0.5], ["PIU' CARAMELLOSA", 1.0]]
+static var morbida := 0.0           # 0 = netta (com'e'), 1 = la piu' morbida: in prova dal 29 dic
 static var accesa := false          # in questo fotogramma
 static var ripresa := false         # una cutscene nel mondo: pezzi, terreno, erba e trame nuovi, ma le luci restano della regia
 static var mantello: MantelloVivo = null
@@ -115,6 +118,7 @@ static func giro(sk: W3DSkin, dt: float) -> void:
 			mt.set_shader_parameter("malato", 0.0)
 	if sk.vp.size != ris:
 		_misura(sk, ris)
+	RenderingServer.global_shader_parameter_set("materia_morbida", morbida)
 	var wet: float = sk.weather3d.wet if sk.weather3d != null else 0.0
 	RenderingServer.global_shader_parameter_set("materia_bagnato", clampf(wet, 0.0, 1.0))
 	if sk.gm.ufo is ClimbTower:      # la torre ha luna e torce sue (climb_tower.gd): qui solo l'alone delle fiamme
@@ -134,7 +138,7 @@ static func giro(sk: W3DSkin, dt: float) -> void:
 		return
 	# forme e ombre della piazzetta, tinte del gioco di sempre (richiesta del 28 dic: niente saturazione in piu'). Il chiarore finto attorno all'eroe lo spengono gli shader.
 	sk.world_real = FUOCHI
-	sk.luci_giu = 4.7      # il gioco le tiene alte sette celle: da li' schiacciano tutto, piu' basse scolpiscono
+	sk.luci_giu = lerpf(4.7, 2.9, morbida)      # il gioco le tiene alte sette celle: da li' schiacciano tutto, piu' basse scolpiscono
 	var e: Environment = sk.env
 	var buio: float = 1.0 - (sk.weather3d.daylight if sk.weather3d != null else 0.0)
 	e.glow_enabled = not _senza("alone")
@@ -146,10 +150,18 @@ static func giro(sk: W3DSkin, dt: float) -> void:
 	e.ambient_light_energy = lerpf(e.ambient_light_energy * 1.3, 0.22, buio)
 	sk.sun.light_color = sk.sun.light_color.lerp(Color(0.62, 0.70, 0.86), 0.6 * buio)
 	sk.sun.light_energy = lerpf(sk.sun.light_energy * 1.3, 0.20, buio)
+	e.ambient_light_energy *= 1.0 + 0.55 * morbida
+	if morbida > 0.0:      # le fiamme si allargano in un alone
+		e.glow_intensity = lerpf(0.45, 0.95, morbida)
+		e.glow_bloom = lerpf(0.02, 0.10, morbida)
+		e.glow_hdr_threshold = lerpf(1.1, 0.8, morbida)
 	var t: float = sk.lamp_t
 	for l: OmniLight3D in sk.pool:
 		if not l.visible:
 			continue
+		if not is_equal_approx(l.shadow_opacity, 1.0 - 0.38 * morbida):
+			l.shadow_opacity = 1.0 - 0.38 * morbida
+			l.shadow_blur = 1.6 + 1.8 * morbida
 		l.light_color = l.light_color.lerp(CALDO, 0.8)
 		l.light_energy *= lerpf(0.34, 1.05, buio) * (0.92 + 0.05 * sin(t * 7.3 + l.position.x) + 0.03 * sin(t * 13.1 + l.position.z))
 		if not is_equal_approx(l.omni_range, 17.0):      # riscriverlo uguale fa ridisegnare le ombre: solo quando cambia
@@ -243,6 +255,8 @@ static func _spegni(_sk: W3DSkin) -> void:
 	for l: OmniLight3D in _sk.pool:
 		l.omni_range = 12.0
 		l.omni_attenuation = 1.35
+		l.shadow_opacity = 1.0
+		l.shadow_blur = 1.6
 	if erba != null and is_instance_valid(erba):
 		erba.queue_free()
 	erba = null

@@ -487,6 +487,7 @@ void fragment() {
 		pietra = mix(pietra, suolo * 1.12, clamp(sporca * 0.72 + 0.14, 0.0, 1.0));
 		pietra = mix(pietra, vec3(0.20, 0.148, 0.10) * 0.7, fango * 0.8);
 		float orlo = c_e * (1.0 - smoothstep(0.0, 0.07, abs(ci.x + 0.03)));      // un filo d'ombra dove la pietra entra nella terra
+		pietra = mix(pietra, suolo * 0.5 + vec3(0.098, 0.086, 0.078) * 0.75, 0.55 * materia_morbida);
 		col = mix(suolo * (1.0 - 0.22 * orlo), pietra, copre);
 		mt_g = mix(mt_g, -ci.yz * (via ? 0.9 : 1.25) * (1.0 - fango * 0.5) + gobbe * (1.0 - 0.6 * sporca) + mt_g * 0.5, copre);
 	}
@@ -580,7 +581,7 @@ void fragment() {
 	hg = hg * (0.45 + 0.55 * hg);
 	if (materia > 0.5) {
 		add *= 0.60;      // grafica nuova: la luce la fanno i fuochi veri; di quella finta resta il riverbero
-		hg *= 0.55;
+		hg *= 0.55 + 0.35 * materia_morbida;
 	}
 	add += vec3(0.90, 0.83, 0.74) * hero_glow * hg * (0.6 + 0.4 * max(wn.y, 0.0)) * 2.3;
 	float lum = 1.0 - smoothstep(fade_a * 0.45, fade_b, dist);
@@ -592,6 +593,7 @@ void fragment() {
 		float bagna = materia_bagnato * (0.5 + 0.5 * mt_vn(w * 0.5));
 		ALBEDO *= 1.0 - 0.35 * bagna * (1.0 - acqua);
 		ROUGHNESS = mix(mix(mt_r, 0.3, bagna * 0.8), 0.22, acqua);
+		mt_g *= 1.0 - 0.8 * materia_morbida;
 		mt_g = mix(mt_g, acqua_g * 0.9, acqua);
 		acqua_v = acqua;
 		fn = normalize(mix(fn, mat3(VIEW_MATRIX) * vec3(0.0, 1.0, 0.0), acqua));      // lo specchio d'acqua e' piano: non si vedono i triangoli del fondo

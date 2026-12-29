@@ -84,7 +84,7 @@ void vertex() {
 }
 
 void fragment() {
-	ALBEDO = tin * mix(0.50, 1.25, floor(su * 4.0 + 0.5) / 4.0);
+	ALBEDO = tin * mix(0.50 + 0.30 * materia_morbida, 1.25 - 0.15 * materia_morbida, floor(su * 4.0 + 0.5) / 4.0);
 	NORMAL = normalize((VIEW_MATRIX * vec4(0.0, 1.0, 0.0, 0.0)).xyz);
 	ROUGHNESS = 1.0;
 }

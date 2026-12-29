@@ -68,6 +68,7 @@ varying vec3 wpos;
 varying vec4 vcol;
 varying vec4 mat_v;
 varying float dis_v;
+varying vec3 tremo;
 
 // la scena dell arrivo al campanile alto: (x, z del centro, quota dove inizia, quota dove sparisce); w = 0 spento
 uniform vec4 torre_nube = vec4(0.0);
@@ -83,6 +84,7 @@ void vertex() {
 	VERTEX.y += elev(VERTEX.xz) * ground_follow;      // quota del terreno: tutto il mondo (case, alberi, personaggi) sale e scende con le colline
 	wpos = VERTEX;
 	vcol = COLOR;
+	tremo = vec3(0.0);
 	float segnato = step(15.5, CUSTOM0.w);
 	mat_v = vec4(CUSTOM0.xyz, CUSTOM0.w - 16.0 * segnato);
 	dis_v = segnato * step(0.5, disegno_oggetti);
@@ -97,7 +99,10 @@ void vertex() {
 		float alto = max(VERTEX.y - base_y - elev(VERTEX.xz) * ground_follow, 0.0);
 		vec2 pende = vec2(dvn(VERTEX.xz * 0.15) - 0.5, dvn(VERTEX.xz * 0.15 + 7.3) - 0.5);
 		VERTEX.xz += pende * DIS_STORTO * alto;
-		VERTEX += (dh3(VERTEX * 3.0 + floor(TIME * DIS_FPS) * 3.1) - 0.5) * DIS_BOIL * (1.0 - materia);
+		// il tremolio da disegno. Nella grafica nuova (rimesso il 29 dic) trema la sagoma e basta: la luce si calcola sul pezzo fermo, se no i pezzi piccoli sfarfallano; le chiome a meta'
+		vec3 trema = (dh3(VERTEX * 3.0 + floor(TIME * DIS_FPS) * 3.1) - 0.5) * DIS_BOIL * mix(1.0, mat_v.w > 10.5 && mat_v.w < 14.45 ? 1.3 : 2.2, materia);      // piu' ampio di prima: a grana grossa mezzo pixel non si vedrebbe
+		VERTEX += trema;
+		tremo = trema * materia;
 		if (mat_v.w > 10.5 && mat_v.w < 14.45 && materia > 0.5) {      // il vento passa fra le chiome, piano
 			// la fase cambia lentamente nello spazio: una chioma si piega tutta insieme (con una fase per vertice si gonfiava, come un respiro)
 			vec2 verso = vec2(0.93, 0.37);
@@ -185,13 +190,15 @@ void fragment() {
 			}
 		}
 	}
-	vec3 fn = mt_norma(cross(dFdx(VERTEX), dFdy(VERTEX)));
+	vec3 fermo = VERTEX - mat3(VIEW_MATRIX) * tremo;
+	vec3 fn = mt_norma(cross(dFdx(fermo), dFdy(fermo)));
 	if (dot(fn, VIEW) < 0.0) {
 		fn = -fn;
 	}
 	NORMAL = fn;
 	vec3 wn = normalize((INV_VIEW_MATRIX * vec4(fn, 0.0)).xyz);
 	vec3 col = vcol.rgb;
+	float morb = 0.0;
 	{
 		float ll = dot(col, vec3(0.3, 0.59, 0.11));
 		col = pow(col, vec3(gamma_in));
@@ -382,7 +389,7 @@ void fragment() {
 					discard;
 				}
 				float t = 0.5 + 0.5 * dot(tondo, vec3(-0.33, 0.90, 0.28));
-				col *= mix(0.42, 1.30, smoothstep(0.10, 1.0, t * 0.7 + su * 0.3));
+				col *= mix(0.42 + 0.40 * materia_morbida, 1.30 - 0.22 * materia_morbida, smoothstep(0.10, 1.0, t * 0.7 + su * 0.3));
 				col *= (0.92 + 0.16 * lf.z) * mix(1.02, 0.90, smoothstep(0.30, 0.60, ds));
 				col *= 0.86 + 0.28 * mt_vn(wpos.xz * 1.5 + wpos.y * 1.1);
 				nw = mt_norma(tondo + wn * 0.22 + (lf - 0.5) * 0.22);
@@ -406,7 +413,7 @@ void fragment() {
 		// la materia: grana e rilievo a pixel, ancorati alla superficie NON piegata
 		// (la direzione si prende dai numeri piccoli della camera e si arrotonda: moltiplicata per le centinaia di celle della
 		// mappa, la minima imprecisione da un pixel all'altro diventava rumore)
-		vec3 vicino = mat3(INV_VIEW_MATRIX) * VERTEX;
+		vec3 vicino = mat3(INV_VIEW_MATRIX) * fermo;
 		vicino.y = wpos.y;
 		vec3 wm = mt_norma(cross(dFdx(vicino), dFdy(vicino)));
 		wm *= dot(wm, wn) < 0.0 ? -1.0 : 1.0;
@@ -446,7 +453,7 @@ void fragment() {
 			if (mat_id == 10) {
 				hh = mix(vec3(0.5), hh, 0.45);      // sotto i piedi la vena si sente appena: sopra ci si combatte
 			}
-			hh = mix(vec3(0.5), hh, trama_k);
+			hh = mix(vec3(0.5), hh, trama_k * (1.0 - 0.85 * materia_morbida));
 			col = mix(col, vec3(dot(col, vec3(0.3, 0.59, 0.11))), mat_id == 10 ? 0.0 : 0.12) * (0.62 + hh.x * 0.76);
 			NORMAL = mt_norma(fn - mat3(VIEW_MATRIX) * (lat * (hh.y - hh.x) + giu * (hh.z - hh.x)) * 0.9);
 		} else {
@@ -454,12 +461,12 @@ void fragment() {
 		vec2 g0 = mt_grana(mm, q);
 		vec2 dg = vec2(mt_grana(mm, q + vec2(1.0 / MT_TEXEL, 0.0)).x, mt_grana(mm, q + vec2(0.0, 1.0 / MT_TEXEL)).x) - g0.x;
 		dg *= MT_TEXEL / 12.0;      // stessa pendenza qualunque sia la finezza della trama
-		dg = clamp(dg * 1.1, vec2(-0.55), vec2(0.55)) * trama_k;
-		col *= mix(1.0, g0.y / mt_media(mm), 0.8 * trama_k);      // la chiarezza media resta quella di sempre: cambia solo la trama
+		dg = clamp(dg * 1.1, vec2(-0.55), vec2(0.55)) * trama_k * (1.0 - 0.9 * materia_morbida);
+		col *= mix(1.0, g0.y / mt_media(mm), 0.8 * trama_k * (1.0 - 0.75 * materia_morbida));      // la chiarezza media resta quella di sempre: cambia solo la trama
 		// il tempo: fuliggine e muffa a chiazze, colate scure. Niente riflessi: e' tutto opaco
 		float sporco = mt_vn(q * 0.55 + 11.0) * 0.6 + mt_vn(q * 1.9 + 4.0) * 0.4;
 		col = mix(col, vec3(dot(col, vec3(0.3, 0.59, 0.11))), 0.06);
-		col *= mix(1.0, mm == 4 ? 1.06 - 0.36 * smoothstep(0.45, 0.8, sporco) : 1.10 - 0.52 * smoothstep(0.45, 0.8, sporco), trama_k);
+		col *= mix(1.0, mm == 4 ? 1.06 - 0.36 * smoothstep(0.45, 0.8, sporco) : 1.10 - 0.52 * smoothstep(0.45, 0.8, sporco), trama_k * (1.0 - 0.6 * materia_morbida));
 		if (mm == 4) {
 			col = mix(col, col * vec3(0.55, 0.68, 0.42), smoothstep(0.55, 0.75, mt_vn(q * 0.9 + 40.0)) * 0.55);      // muschio
 		}
@@ -478,6 +485,12 @@ void fragment() {
 		float cola = smoothstep(0.56, 0.78, mt_vn(vec2(lungo * 5.5, ps.y * 0.55 + 9.0))) * smoothstep(0.30, 0.60, mt_vn(vec2(lungo * 1.1 + 4.0, ps.y * 0.3)));
 		float sp = max(unto, cola * 0.46 * (1.0 - piano));
 		col = mix(col, dot(col, vec3(0.3, 0.59, 0.11)) * vec3(0.50, 0.42, 0.29), sp);
+	}
+	if (materia > 0.5 && materia_morbida > 0.0 && vcol.a > 0.99 && gamma_in < 1.5) {
+		// morbida: tinte pastose, larghe e sfumate, che attraversano le fughe; in basso piu' cupe, in alto piu' chiare
+		float larga = mt_vn(vec2(wpos.x + wpos.z * 0.7, wpos.y * 1.3 - wpos.z * 0.6) * 0.75 + 5.0) * 0.65 + mt_vn(vec2(wpos.x - wpos.z, wpos.y * 1.7 + wpos.z * 0.5) * 1.9) * 0.35;
+		col *= mix(vec3(1.0), mix(vec3(0.72, 0.72, 0.84), vec3(1.34, 1.24, 1.08), larga), materia_morbida);
+		morb = materia_morbida;
 	}
 	if (any(isnan(NORMAL))) {      // rete di sicurezza: un pixel non valido il bagliore lo spalmerebbe in una palla bianca
 		NORMAL = fn;
@@ -508,7 +521,7 @@ void fragment() {
 		col = mix(vec3(dot(col, vec3(0.3, 0.59, 0.11))), col, 1.25);
 	}
 	float em = (1.0 - vcol.a) * 2.6;
-	vec3 add = vec3(0.0);
+	vec3 add = vec3(0.26, 0.25, 0.31) * morb * (0.55 + 0.45 * wn.y);      // un velo di luce diffusa riempie fughe e lati bui
 	for (int i = 0; i < 16; i++) {
 		vec4 L = lamps[i];
 		if (L.w > 0.0) {
@@ -527,7 +540,7 @@ void fragment() {
 	hg = hg * (0.45 + 0.55 * hg);
 	if (materia > 0.5) {
 		add *= 0.60;      // grafica nuova: la luce la fanno i fuochi veri; di quella finta resta il riverbero
-		hg *= 0.55;
+		hg *= 0.55 + 0.35 * morb;
 	}
 	add += vec3(0.90, 0.83, 0.74) * hero_glow * hg * (0.6 + 0.4 * max(wn.y, 0.0)) * 2.3;
 	if (lamp_cap > 0.0) {
@@ -552,7 +565,8 @@ void fragment() {
 // le luci vere (il falo' e le fiamme piu' vicine). Stesso calcolo di quello standard del motore; con lamp_cap la somma
 // che arriva sui personaggi ha lo stesso tetto delle luci simulate.
 void light() {
-	vec3 vicina = clamp(dot(NORMAL, LIGHT), 0.0, 1.0) * ATTENUATION * LIGHT_COLOR / PI;
+	float avvolge = gamma_in < 1.5 && materia > 0.5 ? 0.6 * materia_morbida : 0.0;      // la luce gira attorno agli spigoli
+	vec3 vicina = clamp((dot(NORMAL, LIGHT) + avvolge) / (1.0 + avvolge), 0.0, 1.0) * ATTENUATION * LIGHT_COLOR / PI;
 	if (materia > 0.5) {      // vicino alla fiamma la luce satura invece di bruciare i colori
 		vicina /= 1.0 + 0.30 * max(vicina.r, vicina.g);
 	}

@@ -270,7 +270,7 @@ var doors: Array = []
 var carved: Array = []
 var use_pad := false
 var show_fps := false
-var settings := {"full": false, "language": "it", "master": 8, "sfx": 8, "amb": 8, "shake": true, "bright": 2, "fps": false, "aim_manual": false, "aim_manual_pad": true, "auto_fire": false, "contorno": false, "gigowatt_lowpoly": true, "antialias": 0, "hud": 0, "tilt": 0, "stile": 0, "inquieto": true, "pennellata": 0, "tratto": 0, "tiltshift": 0, "materia": 1, "materia_base": 1, "grana": 2, "vr": false, "vr_luce": 1, "reazioni": true, "celle_viste": false}
+var settings := {"full": false, "language": "it", "master": 8, "sfx": 8, "amb": 8, "shake": true, "bright": 2, "fps": false, "aim_manual": false, "aim_manual_pad": true, "auto_fire": false, "contorno": false, "gigowatt_lowpoly": true, "antialias": 0, "hud": 0, "tilt": 0, "stile": 0, "inquieto": true, "pennellata": 0, "tratto": 0, "tiltshift": 0, "materia": 1, "materia_base": 1, "grana": 2, "morbida": 0, "vr": false, "vr_luce": 1, "reazioni": true, "celle_viste": false}
 var opt_sel := 0
 var pause_sel := 0
 const DebugMenu := preload("res://scripts/debug_menu.gd")
@@ -4223,6 +4223,13 @@ func _debug_activate_function(action: String) -> void:
 		set_weather(action.substr(6))
 		weather_t = 600.0
 		weather_forced = true
+		return
+	if action.begins_with("morbida:"):
+		state = "play"
+		settings["morbida"] = int(action.substr(8)) % Materia.MORBIDEZZA.size()
+		apply_settings()
+		save_settings()
+		say("GRAFICA: " + str(Materia.MORBIDEZZA[int(settings["morbida"])][0]) if int(settings["materia"]) == 1 else "LA MORBIDEZZA VALE SOLO CON LA GRAFICA NUOVA")
 		return
 	if action.begins_with("pixel:"):
 		state = "play"
@@ -10269,6 +10276,7 @@ func _fs_dopo_splash() -> void:
 
 func apply_settings() -> void:
 	Materia.pixel(int(settings.get("grana", 2)))
+	Materia.morbida = Materia.MORBIDEZZA[clampi(int(settings.get("morbida", 0)), 0, Materia.MORBIDEZZA.size() - 1)][1]
 	W3D.aa_livello = clampi(int(settings.get("antialias", 0)), 0, 3)
 	if skin is W3DSkin:
 		(skin as W3DSkin).apply_contour()

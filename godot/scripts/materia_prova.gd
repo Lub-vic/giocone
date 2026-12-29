@@ -2,7 +2,7 @@ extends RefCounted
 ## Prova (--materiaprova): fotografa gli stessi punti del mondo con la grafica di sempre (a) e con quella nuova (b), e misura
 ## la fluidita'. --dove=C:/cartella --solo=piazza,giorno. Non salva la partita.
 
-const PUNTI := [["falo", Vector2(1, 3), 0.93, "", 3], ["falo0", Vector2(1, 3), 0.93, "", 0], ["piazza", Vector2(0, 0), 0.93, "", 0], ["case", Vector2(-14, 6), 0.93, "", 1], ["pioggia", Vector2(10, -8), 0.90, "rain", 0],
+const PUNTI := [["morbn", Vector2(6, 2), 0.93, "", 3], ["morbg", Vector2(6, 2), 0.5, "", 3], ["falo", Vector2(1, 3), 0.93, "", 3], ["falo0", Vector2(1, 3), 0.93, "", 0], ["piazza", Vector2(0, 0), 0.93, "", 0], ["case", Vector2(-14, 6), 0.93, "", 1], ["pioggia", Vector2(10, -8), 0.90, "rain", 0],
 	["giorno", Vector2(4, 10), 0.5, "", 0], ["fuori", Vector2(38, 14), 0.5, "", 3],
 	["basso", Vector2(-14, 6), 0.5, "", 3], ["colline", Vector2.INF, 0.5, "", 3]]      # INF = il punto piu' alto nei dintorni
 
@@ -21,6 +21,8 @@ static func run(m) -> void:
 	m.debug_prova = true
 	m.testing = true
 	m.auto_doors = false
+	if "--morbida3" in OS.get_cmdline_user_args():      # tutti gli scatti nella versione piu' morbida
+		m._debug_activate_function("morbida:2")
 	for x: String in OS.get_cmdline_user_args():
 		if x.begins_with("--casa="):      # gli interni non aspettano il mondo: la prova dura un terzo
 			m.state = "play"
@@ -143,6 +145,33 @@ static func run(m) -> void:
 			await RenderingServer.frame_post_draw
 			var im: Image = m.get_viewport().get_texture().get_image()
 			im.save_png("%s/%s_%s.png" % [dove, q[0], "ab"[g]])
+			if "--tremo" in OS.get_cmdline_user_args():      # sei scatti a un quinto di secondo: il tremolio da disegno
+				for k in 6:
+					var t2 := Time.get_ticks_msec()
+					while Time.get_ticks_msec() - t2 < 200:
+						m.player.position = m.cell_pos(c)
+						m.day_t = q[2]
+						await tr.process_frame
+					await RenderingServer.frame_post_draw
+					m.get_viewport().get_texture().get_image().save_png("%s/%s_t%d.png" % [dove, q[0], k])
+			if g == 1 and "--morbida" in OS.get_cmdline_user_args():      # la stessa vista, sempre piu' morbida
+				var era := int(m.settings.get("morbida", 0))
+				for im1: int in [1, 2]:
+					m._debug_activate_function("morbida:%d" % im1)      # come dal menu debug
+					var mo := Materia.morbida
+					m.boss = null
+					var t1 := 0
+					for i in 110:
+						if i == 40:
+							t1 = Time.get_ticks_usec()
+						m.player.hp = m.player.max_hp
+						m.player.position = m.cell_pos(c)
+						m.day_t = q[2]
+						await tr.process_frame
+					print("MATERIA %s morbida %.1f  %.1f fps" % [q[0], mo, 70.0e6 / (Time.get_ticks_usec() - t1)])
+					await RenderingServer.frame_post_draw
+					m.get_viewport().get_texture().get_image().save_png("%s/%s_m%d.png" % [dove, q[0], int(mo * 100.0)])
+				m._debug_activate_function("morbida:%d" % era)
 			print("MATERIA %-8s %s  %5.1f fps  blocchi in coda %d  accesa=%s  vista=%s  cella=%s  luci=%d" % [q[0], ["sempre", "nuova"][g], fps, sk.jobs.size(), Materia.accesa, sk.vp.size, c, sk.pool.filter(func(l): return l.visible).size()])
 	tr.quit()
 

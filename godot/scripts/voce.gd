@@ -274,18 +274,29 @@ func _tono(c: Color, k: float) -> Color:
 	return Color(c.r * k, c.g * k, c.b * k, c.a)
 
 
+const ALTE := 2.75                 # quanto sono alte le sbarre: fin quasi in cima ai muri
+
+
 func _ferri(larga: float, seme: int) -> MeshInstance3D:
 	var b := W3DBuilder.new()
 	b.rn.seed = seme
 	var r := RandomNumberGenerator.new()
 	r.seed = seme
-	var h := 1.75
-	for y in [0.22, 1.6]:      # niente traversa a mezza altezza: coprirebbe chi sta a terra
-		b.box(Transform3D(Basis.IDENTITY, Vector3(0, y, 0)), Vector3(larga, 0.1, 0.12), _tono(PrigionePezzi._fe(r), 0.7 if y > 1.5 else 0.3), 0.08, 8)      # la traversa in cima si legge dall'alto
-	var n := roundi(larga * 4.0)
+	# una grata da cella: tondini di ferro scuro alti piu' di un uomo e mezzo, che finiscono a punta; due correnti piatti
+	# li tengono in basso e in alto. Niente traversa a mezza altezza: coprirebbe chi sta a terra
+	var ferro := Color(0.105, 0.100, 0.108)
+	for y: float in [0.24, ALTE - 0.42]:
+		b.box(Transform3D(Basis.IDENTITY, Vector3(0, y, 0)), Vector3(larga, 0.085, 0.13), _tono(ferro, 1.5 if y > 1.0 else 0.95), 0.08, 8)
+	var n := roundi(larga * 3.6)
 	for i in n:
 		var x := -larga * 0.5 + (i + 0.5) * larga / n
-		b.box(Transform3D(Basis(Vector3.BACK, r.randf_range(-0.03, 0.03)), Vector3(x, h * 0.5, 0)), Vector3(0.075, h, 0.075), _tono(PrigionePezzi._fe(r), 0.3), 0.08, 8)
+		var storta := r.randf_range(-0.05, 0.05) if r.randf() < 0.22 else r.randf_range(-0.012, 0.012)      # qualcuno ci ha tirato
+		var su := Basis(Vector3.BACK, storta) * Basis(Vector3.UP, PI * 0.25)
+		var c := ferro.lerp(Color(0.17, 0.10, 0.07), r.randf() * 0.5)      # la ruggine
+		var h := ALTE + r.randf_range(-0.05, 0.03)
+		b.box(Transform3D(su, su * Vector3(0, h * 0.5, 0) + Vector3(x, 0, 0)), Vector3(0.062, h, 0.062), c, 0.08, 8)
+		b.box(Transform3D(su, su * Vector3(0, h + 0.05, 0) + Vector3(x, 0, 0)), Vector3(0.095, 0.11, 0.095), _tono(c, 1.25), 0.08, 8)
+		b.box(Transform3D(su, su * Vector3(0, h + 0.17, 0) + Vector3(x, 0, 0)), Vector3(0.045, 0.16, 0.045), _tono(c, 1.4), 0.08, 8)
 	return _mesh(b)
 
 
@@ -331,7 +342,7 @@ func _costruisci() -> void:
 		vista.add_child(p)
 		sbarre.append({"n": p, "x": x, "rotta": -1.0})
 		var b := W3DBuilder.new()
-		b.box(Transform3D(Basis.IDENTITY, Vector3(x, 0.98, RIGA + 0.5)), Vector3(0.34, 1.96, 0.42), _tono(PrigionePezzi.PIETRA, 0.6), 0.1, 8)
+		b.box(Transform3D(Basis.IDENTITY, Vector3(x, 1.52, RIGA + 0.5)), Vector3(0.36, 3.04, 0.44), _tono(PrigionePezzi.PIETRA, 0.6), 0.1, 8)
 		vista.add_child(_mesh(b))
 	# il davanti della cella: due pannelli ai lati della porta
 	for z: Array in [[13.5, 3.0], [17.5, 3.0]]:
@@ -368,6 +379,9 @@ func _costruisci() -> void:
 	bastone.light_energy = 0.9
 	bastone.omni_range = 5.0
 	vista.add_child(bastone)      # sopra di lui anche quando e' disteso
+	bastone.shadow_enabled = true      # le sbarre e lui stesso fanno ombra
+	bastone.shadow_bias = 0.06
+	bastone.shadow_blur = 1.4
 	lume_eco = bastone
 	ombra = _figura(chi)
 	ombra_ap = ombra.find_child("Mosse", true, false) as AnimationPlayer
@@ -407,6 +421,8 @@ func _rimetti(q: Dictionary) -> void:
 
 # ------------------------------------------------------------------ il ciclo
 var _freddo: OmniLight3D
+var _caldo: SpotLight3D
+var _luna: SpotLight3D
 
 
 ## grafica nuova: i muri sono piu' scuri, e nel risveglio l'ombra oltre le sbarre deve staccarsi dal fondo
@@ -418,10 +434,37 @@ func _controluce(dt: float) -> void:
 		_freddo.omni_attenuation = 1.1
 		_freddo.light_energy = 0.0
 		vista.add_child(_freddo)
+		_luna = _fascio(Color(0.46, 0.56, 1.0))      # il freddo del corridoio: passa fra le sbarre e le stampa sul pavimento della cella
+		_caldo = _fascio(Color(1.0, 0.60, 0.30))      # la torcia in fondo alla cella, quando si guarda dal corridoio
+		_caldo.look_at_from_position(Vector3(14.9, 3.7, RIGA - 4.2), Vector3(14.3, 0.0, RIGA + 2.6))
 	_freddo.position = Vector3(regia.get_node("Ombra").position.x + 0.6, 1.9, RIGA + 3.4)
 	var su: float = regia.camera_peso if CasaNuova.accesa and fase == RISVEGLIO else 0.0      # segue la camera della scena: dall'alto non c'e'
 	_freddo.light_energy = move_toward(_freddo.light_energy, 5.0 * su, dt * 8.0)
 	_freddo.visible = _freddo.light_energy > 0.01
+	var lx: float = _freddo.position.x if fase == RISVEGLIO else 14.6
+	_luna.look_at_from_position(Vector3(lx + 1.0, 4.0, RIGA + 4.6), Vector3(lx - 0.4, 0.0, RIGA - 2.4))
+	_luna.light_energy = move_toward(_luna.light_energy, (lerpf(4.2, 0.0, regia.camera_peso) if fase != RISVEGLIO else 4.2 + 3.0 * su) if CasaNuova.accesa else 0.0, dt * 8.0)
+	_luna.visible = _luna.light_energy > 0.01
+	var giu: float = regia.camera_peso if CasaNuova.accesa and fase != RISVEGLIO else 0.0
+	_caldo.light_energy = move_toward(_caldo.light_energy, 6.5 * giu, dt * 14.0)
+	_caldo.visible = _caldo.light_energy > 0.01
+
+
+func _fascio(tinta: Color) -> SpotLight3D:
+	var l := SpotLight3D.new()
+	l.light_color = tinta
+	l.light_energy = 0.0
+	l.light_specular = 0.0
+	l.spot_range = 15.0
+	l.spot_angle = 48.0
+	l.spot_attenuation = 0.7
+	l.spot_angle_attenuation = 1.4
+	l.shadow_enabled = true
+	l.shadow_bias = 0.03
+	l.shadow_normal_bias = 0.4
+	l.shadow_blur = 0.6
+	vista.add_child(l)
+	return l
 
 
 func _process(dt: float) -> void:

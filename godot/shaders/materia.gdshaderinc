@@ -3,6 +3,7 @@
 global uniform float materia;
 global uniform float materia_bagnato;      // quanto e' bagnato il mondo (pioggia)
 global uniform float materia_grana;        // pixel dipinti per cella (Materia.PIXEL): 28 = piu' fini di quelli dello schermo, 12 = quadretti ben visibili
+global uniform float materia_morbida;      // 0 = com'e'; 1 = luce avvolgente, trame tenui, tinte pastose (Materia.morbida)
 #define MT_TEXEL materia_grana
 
 // un triangolo visto di taglio puo' dare una direzione nulla: normalizzata darebbe un pixel non valido, che il bagliore spalma in una palla bianca

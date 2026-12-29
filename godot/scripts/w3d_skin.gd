@@ -1734,7 +1734,10 @@ func _real_lights(dt: float) -> void:
 		hero_light.shadow_bias = 0.08
 		hero_light.shadow_normal_bias = 1.0
 		hero_light.omni_range = 11.0
-	hero_light.shadow_enabled = forgia_om and not OS.get_cmdline_user_args().has("--noshadow")
+	var celle_om := str(gm.area) == Voce.AREA      # la cella dell'inizio: le sbarre fanno ombra
+	if celle_om:
+		hero_light.position.y += 0.7
+	hero_light.shadow_enabled = (forgia_om or celle_om) and not OS.get_cmdline_user_args().has("--noshadow")
 	# nel mondo aperto: luce piu' fredda e desaturata, lampade piu' piccole (niente dominante arancione)
 	hero_light.light_color = _L("colore_eroe", Color(0.78, 0.84, 1.0) if world_on else Color(0.95, 0.85, 0.74)) as Color
 	var kamb := 1.0 if world_on else cupo_ambiente_k()      # fuori dal mondo aperto (dungeon, prigione) il meteo non lo fa
@@ -7787,6 +7790,9 @@ func _unhandled_input(ev: InputEvent) -> void:
 		return
 	if ev is InputEventKey and ev.pressed and not ev.echo and ev.keycode == KEY_F10 and world_on and str(gm.state) == "play":
 		start_cine("liberazione" if ev.shift_pressed else "ufo")      # scorciatoia per rivedere la sequenza dell'ufo (Shift = la liberazione) da qualunque partita (non serve rigiocare dall'inizio)
+		return
+	if ev is InputEventKey and ev.pressed and not ev.echo and ev.keycode == KEY_F7 and ev.shift_pressed:
+		gm._debug_activate_function("morbida:%d" % (int(gm.settings.get("morbida", 0)) + 1))
 		return
 	if ev is InputEventKey and ev.pressed and not ev.echo and ev.keycode == KEY_F7 and ev.alt_pressed:
 		gm._debug_activate_function("pixel:%d" % (int(gm.settings.get("grana", 2)) + 1))

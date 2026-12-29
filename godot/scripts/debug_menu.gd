@@ -47,6 +47,10 @@ const VOCI_GRAFICA := [
 	["debug_action:anni80", "VILLAGGIO ANNI OTTANTA"],
 	["debug_action:cupo", "MONDO CUPO: PRIMA / MEDIO / FORTE (ALT+F8)"],
 	["debug_action:disegno_oggetti", "OGGETTI DEL MONDO DISEGNATI"],
+	["#", "MORBIDEZZA DELLA GRAFICA (MAIUSC+F7 LE SCORRE)"],
+	["debug_action:morbida:0", "1  COM'E' ORA"],
+	["debug_action:morbida:1", "2  VIA DI MEZZO"],
+	["debug_action:morbida:2", "3  PIU' CARAMELLOSA"],
 	["#", "PIXEL DEL MONDO (ALT+F7 LI SCORRE)"],
 	["debug_action:pixel:0", "960x540, GRANA FINE"],
 	["debug_action:pixel:1", "960x540, GRANA MEDIA"],
@@ -128,6 +132,8 @@ static func build(m) -> Array:
 static func _stato(m, id: String) -> String:
 	var s: Dictionary = m.settings
 	var si := func(v: bool) -> String: return "SI" if v else "NO"
+	if id.begins_with("debug_action:morbida:"):
+		return "IN USO" if int(s.get("morbida", 0)) == int(id.get_slice(":", 2)) else ""
 	if id.begins_with("debug_action:pixel:"):
 		return "IN USO" if int(s.get("grana", 2)) == int(id.get_slice(":", 2)) else ""
 	match id.trim_prefix("debug_action:"):
