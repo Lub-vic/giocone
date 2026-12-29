@@ -49,6 +49,8 @@ uniform float trame = 1.0;         // forza delle trame dipinte (0 = spente)
 uniform float hero_glow = 1.0;
 uniform float lamp_cap = 0.0;      // tetto alla luce raccolta da falo', lanterne e alone insieme (0 = nessun tetto)
 uniform float floor_min = 0.62;     // luminosita' minima (piu' bassa = piu' contrasto fra luce e buio)     // luminescenza continua attorno all'eroe, sempre presente
+uniform vec4 arsi[10];             // cio' che brucia o e' bruciato (scripts/incendio.gd): x, z, raggio, quota a cui e' arrivato il nero
+uniform int arsi_n = 0;
 uniform vec4 lamps[16];
 uniform vec3 lamp_col[16];         // colore di ogni luce; (0,0,0) = calda di default            // luci finte di torce, finestre e fuochi: xyz posizione, w intensita'
 
@@ -101,6 +103,10 @@ void vertex() {
 		VERTEX.xz += pende * DIS_STORTO * alto;
 		// il tremolio da disegno. Nella grafica nuova (rimesso il 29 dic) trema la sagoma e basta: la luce si calcola sul pezzo fermo, se no i pezzi piccoli sfarfallano; le chiome a meta'
 		vec3 trema = (dh3(VERTEX * 3.0 + floor(TIME * DIS_FPS) * 3.1) - 0.5) * DIS_BOIL * mix(1.0, mat_v.w > 10.5 && mat_v.w < 14.45 ? 1.3 : 2.2, materia);      // piu' ampio di prima: a grana grossa mezzo pixel non si vedrebbe
+		if (materia > 0.5) {      // i punti vicini si muovono insieme: trema la sagoma, scritte e ferri sottili restano leggibili
+			vec3 pt = VERTEX * 1.9 + floor(TIME * DIS_FPS) * vec3(3.1, 7.7, 5.3);
+			trema = sin(pt.yzx * 2.1 + sin(pt.zxy * 1.3) * 1.7) * 0.40 * DIS_BOIL * (mat_v.w > 10.5 && mat_v.w < 14.45 ? 1.3 : 2.4);
+		}
 		VERTEX += trema;
 		tremo = trema * materia;
 		if (mat_v.w > 10.5 && mat_v.w < 14.45 && materia > 0.5) {      // il vento passa fra le chiome, piano
@@ -519,6 +525,19 @@ void fragment() {
 		float t2 = (step(0.12, l2) + step(0.55, l2)) * 0.5;
 		col = mix(col * vec3(0.42, 0.42, 0.58), col, t2);
 		col = mix(vec3(dot(col, vec3(0.3, 0.59, 0.11))), col, 1.25);
+	}
+	for (int i = 0; i < arsi_n; i++) {      // si annerisce dal basso, col bordo che cova
+		vec4 A = arsi[i];
+		float dd = length(wpos.xz - A.xy);
+		float ra = abs(A.z);
+		if (dd < ra) {
+			float h = wpos.y - elev(wpos.xz) * ground_follow;
+			float sasso = (mat_v.w > 0.5 && mat_v.w < 2.5) || (mat_v.w > 5.5 && mat_v.w < 6.5) ? 1.0 : 0.0;      // la pietra non brucia: si sporca
+			float su = A.w - h - 0.7 + (dvn(vec2(wpos.x + wpos.z, h * 1.6) * 2.3) - 0.5) * 1.6;
+			float nero = smoothstep(0.0, 0.9, su) * smoothstep(ra, ra * 0.86, dd);
+			col = mix(col, vec3(0.020, 0.018, 0.018) + col * 0.10, nero * mix(0.92, 0.50, sasso));
+			col += vec3(0.75, 0.13, 0.02) * smoothstep(0.0, 0.25, su) * smoothstep(0.75, 0.3, su) * step(0.0, A.z) * 0.16 * (1.0 - sasso);
+		}
 	}
 	float em = (1.0 - vcol.a) * 2.6;
 	vec3 add = vec3(0.26, 0.25, 0.31) * morb * (0.55 + 0.45 * wn.y);      // un velo di luce diffusa riempie fughe e lati bui

@@ -74,6 +74,10 @@ static func run(m) -> void:
 			await _fila(m, sk, tr, dove, x.trim_prefix("--fila="))
 			tr.quit()
 			return
+		if x.begins_with("--reagisce="):      # --reagisce=orme,sangue,barrel,tree,corvi : il mondo che reagisce
+			await _reagisce(m, sk, tr, dove, x.trim_prefix("--reagisce="))
+			tr.quit()
+			return
 		if x.begins_with("--luogo="):
 			await _luogo(m, sk, tr, dove, x.trim_prefix("--luogo="))
 			tr.quit()
@@ -723,7 +727,7 @@ static func _fila(m, sk: W3DSkin, tr: SceneTree, dove: String, quali: String) ->
 			ch.visible = false
 	var c: Vector2i = m.free_near(Vector2i(Vector2(m.SEEDS[0]) + Vector2(38, 14)))
 	var gruppi := quali.split(";")
-	for g in 2:
+	for g in ([1] if "--solonuova" in OS.get_cmdline_user_args() else [0, 1]):
 		m.settings["materia"] = g
 		m.apply_settings()
 		for i in 40:      # la grafica nuova si accende dopo qualche fotogramma
@@ -745,7 +749,7 @@ static func _fila(m, sk: W3DSkin, tr: SceneTree, dove: String, quali: String) ->
 				x += b.size.x + 0.7
 			var lamps: Array = []
 			for q: Array in pos:
-				OggettiScene._aggiungi(o, q[0], Transform3D(Basis.IDENTITY, Vector3(c.x + 0.5 - sk.world_off.x + float(q[1]) - x * 0.5, 0.0, c.y - 2.4 - sk.world_off.y)), [], lamps)
+				OggettiScene._aggiungi(o, q[0], Transform3D(Basis.IDENTITY, Vector3(c.x + 0.5 - sk.world_off.x + float(q[1]) - x * 0.5, 0.0, c.y - (0.6 if "--alti" in OS.get_cmdline_user_args() else 2.4) - sk.world_off.y)), [], lamps)
 			var mi := MeshInstance3D.new()
 			mi.mesh = o.mesh()
 			mi.material_override = sk.mat
@@ -962,3 +966,241 @@ static func _scalata(m, sk: W3DSkin, tr: SceneTree, dove: String, quali: String)
 		m.climb_practice_end(false)
 		for i in 5:
 			await tr.process_frame
+
+
+## un fotogramma di gioco tranquillo: niente nemici di passaggio, ora ferma, eroe in vita
+static func _quieto(m, tr: SceneTree, ora: float, tieni: Array = []) -> void:
+	for e in m.enemies.duplicate():
+		if is_instance_valid(e) and not e in tieni and e.position.distance_to(m.player.position) < 600.0:
+			e.queue_free()
+			m.enemies.erase(e)
+	m.player.hp = m.player.max_hp
+	m.state = "play"
+	m.day_t = ora
+	m.set_weather("")
+	m.weather_t = 9999.0
+	m.weather_forced = true
+	await tr.process_frame
+
+
+static func _scatta(m, dove: String, nome: String) -> void:
+	await RenderingServer.frame_post_draw
+	m.get_viewport().get_texture().get_image().save_png("%s/%s.png" % [dove, nome])
+	if Tracce.img != null and nome in ["orme", "sangue"]:
+		var im := Tracce.img.duplicate() as Image
+		im.convert(Image.FORMAT_RGB8)
+		im.save_png("%s/%s_mappa.png" % [dove, nome])
+		print("MATERIA mappa: centro ", Tracce._centro, " segni ", Tracce._segni.size(), " passi ", Tracce._passi.size())
+
+
+## il mondo che reagisce: ogni voce e' orme, sangue, corvi, oppure il tipo di un pezzo da rompere (barrel, grave, tree...)
+static func _reagisce(m, sk: W3DSkin, tr: SceneTree, dove: String, quali: String) -> void:
+	var ora := 0.5
+	var fov := 20.0
+	for x: String in OS.get_cmdline_user_args():
+		if x.begins_with("--ora="):
+			ora = float(x.trim_prefix("--ora="))
+	m.settings["materia"] = 1
+	m.settings["tilt"] = 3
+	m.settings["auto_fire"] = false
+	m.apply_settings()
+	for ch in m.get_children():
+		if ch is CanvasLayer:
+			ch.visible = false
+	var c: Vector2 = m.cell_pos(m.free_near(Vector2i(Vector2(m.SEEDS[0]) + Vector2(38, 14))))
+	for i in 150:
+		m.player.position = c
+		await _quieto(m, tr, ora)
+	for q: String in quali.split(","):
+		var t0 := Time.get_ticks_msec()
+		if q == "orme" or q == "sangue":
+			var p := c
+			if q == "orme":
+				for i in 330:      # una curva a esse
+					p += Vector2.from_angle(sin(i * 0.030) * 1.7) * 0.9
+					m.player.position = p
+					sk.cam.fov = fov
+					await _quieto(m, tr, ora)
+				await _scatta(m, dove, "orme")
+				c = p
+			else:
+				for k in 3:
+					var e: Enemy = m.spawn_enemy("ghoul", c + Vector2(26 + k * 22, -14 + k * 16), 1.0)
+					for i in 6:
+						await _quieto(m, tr, ora, [e])
+					if is_instance_valid(e):
+						e.hurt(3.0, Vector2(1, 0.2), 0.0)
+						for i in 8:
+							await _quieto(m, tr, ora, [e])
+						if is_instance_valid(e):
+							e.hurt(99999.0, Vector2(1, 0.2), 0.0)
+					for i in 10:
+						await _quieto(m, tr, ora, [e])
+				for i in 60:
+					sk.cam.fov = fov
+					await _quieto(m, tr, ora)
+				await _scatta(m, dove, "sangue")
+		elif q.begins_with("fuoco_"):      # fuoco_tree, fuoco_barrel, fuoco_casa: si accende e si guarda crescere
+			var tipo := q.trim_prefix("fuoco_")
+			var tr2: Array = Incendio.pezzi(sk, m.player.position, 700.0).filter(func(v: Dictionary) -> bool: return (v.has("casa") if tipo == "casa" else str(v["kind"]) == tipo and Incendio.secco(sk, v) > 0.5))
+			tr2.sort_custom(func(a: Dictionary, b: Dictionary) -> bool: return (a["px"] as Vector2).distance_to(m.player.position) < (b["px"] as Vector2).distance_to(m.player.position))
+			print("MATERIA %s: %d  secchezza alberi: %s" % [q, tr2.size(), str(Incendio.pezzi(sk, m.player.position, 700.0).filter(func(v: Dictionary) -> bool: return str(v["kind"]) == "tree").slice(0, 8).map(func(v: Dictionary) -> float: return Incendio.secco(sk, v)))])
+			if tr2.is_empty():
+				continue
+			var v: Dictionary = tr2[0]
+			var hp0: float = m.player.hp
+			for i in 30:
+				m.player.position = (v["px"] as Vector2) + Vector2(-40, 44)
+				await _quieto(m, tr, ora)
+			var tf := Time.get_ticks_usec()
+			for i in 40:
+				await _quieto(m, tr, ora)
+			var prima := (Time.get_ticks_usec() - tf) / 40000.0
+			Incendio.attacca(sk, v, 0)
+			var t := 0.0
+			var k := 0
+			var nf := 0
+			tf = Time.get_ticks_usec()
+			while t < 21.0 and k < 5:
+				sk.cam.fov = 30.0
+				await _quieto(m, tr, ora)
+				nf += 1
+				t += sk.get_process_delta_time()
+				if t > [1.5, 4.0, 8.0, 13.0, 18.0][k]:
+					print("MATERIA %s t %.1f  %.1f ms (prima %.1f)  fuochi %d erba %d" % [q, t, (Time.get_ticks_usec() - tf) / 1000.0 / nf, prima, Incendio.fuochi.size(), Incendio.erba.size()])
+					await _scatta(m, dove, "%s_%d" % [q, k])
+					k += 1
+					nf = 0
+					tf = Time.get_ticks_usec()
+			m.player.position = (v["px"] as Vector2)      # dentro il fuoco si brucia?
+			if not Incendio.fuochi.is_empty():
+				m.player.position = (Incendio.fuochi[0]["p"] as Vector2) * 16.0
+				m.player.hp = m.player.max_hp
+				m.state = "play"
+				Incendio._scotta(sk, Incendio.fuochi[0]["p"], 1.0, 1.0)
+				print("MATERIA scotta: vita %.1f su %.1f" % [m.player.hp, m.player.max_hp])
+			Incendio.via(sk)
+		elif q == "magie":      # la nova, la torcia rovesciata e la pioggia
+			var secchi: Array = sk.pezzi_vicini(m.player.position, 700.0, ["legno", "molle"]).filter(func(v: Dictionary) -> bool: return Incendio.secco(sk, v) > 0.5)
+			m.player.position = (secchi[0]["px"] as Vector2) + Vector2(18, 18)
+			for i in 20:
+				await _quieto(m, tr, ora)
+			m.player._nova(60.0, 1.0, 1)
+			await _quieto(m, tr, ora)
+			print("MATERIA nova: fuochi %d erba %d" % [Incendio.fuochi.size(), Incendio.erba.size()])
+			for i in 60:
+				await _quieto(m, tr, ora)
+			m.weather = "rain"
+			var tp := 0.0
+			while tp < 12.0 and not (Incendio.fuochi.is_empty() and Incendio.erba.is_empty()):
+				m.weather = "rain"
+				await tr.process_frame
+				tp += sk.get_process_delta_time()
+			print("MATERIA pioggia: spento in %.1f s, fuochi %d" % [tp, Incendio.fuochi.size()])
+			await _quieto(m, tr, ora)
+			Incendio.via(sk)
+			var lumi: Array = sk.pezzi_vicini(m.player.position, 900.0, ["metallo"]).filter(func(v: Dictionary) -> bool: return str(v["kind"]) == "lamp")
+			if not lumi.is_empty():
+				var v: Dictionary = lumi[0]
+				m.player.position = (v["px"] as Vector2) + Vector2(-26, 26)
+				for i in 30:
+					await _quieto(m, tr, ora)
+				sk._crolla(v["chunk"], v["kind"], v["p"], v["mat"], v["px"])
+				for i in 90:
+					await _quieto(m, tr, ora)
+				print("MATERIA torcia rovesciata: fuochi %d erba %d" % [Incendio.fuochi.size(), Incendio.erba.size()])
+				await _scatta(m, dove, "torcia")
+			Incendio.via(sk)
+		elif q == "paesani":      # il fuoco in mezzo al paese: chi scappa e chi spegne
+			m.day_t = ora
+			m.player.position = m.cell_pos(m.SEEDS[0]) + Vector2(0, 40)
+			for i in 90:
+				await _quieto(m, tr, ora)
+			var gente: Array = m.villagers.filter(func(p: Variant) -> bool: return is_instance_valid(p) and not p.echo and p.visible and p.position.distance_to(m.player.position) < 420.0)
+			var scelto: Dictionary = {}
+			var me := INF
+			for v: Dictionary in Incendio.pezzi(sk, m.player.position, 420.0):
+				if v.has("casa") or not str(v["kind"]) in ["barrel", "crate", "hay", "woodpile", "cart", "fence", "thing"]:
+					continue
+				var tot := 0.0
+				for p: Node2D in gente:
+					tot += minf(p.position.distance_to(v["px"]), 200.0)
+				if tot < me:
+					me = tot
+					scelto = v
+			print("MATERIA paesani attorno ", gente.size(), " fuoco a ", scelto.get("kind", "nessuno"))
+			if scelto.is_empty():
+				continue
+			var spento_a := -1.0
+			Incendio.attacca(sk, scelto, 0)
+			var t := 0.0
+			var k := 0
+			while t < 15.0:
+				m.player.position = (scelto["px"] as Vector2) + Vector2(-70, 60)
+				sk.cam.fov = 30.0
+				await _quieto(m, tr, ora)
+				t += sk.get_process_delta_time()
+				if k < 5 and t > [1.0, 3.0, 5.5, 8.5, 12.0][k]:
+					var st := {}
+					for p: Variant in gente:
+						if is_instance_valid(p):
+							st[p.state] = int(st.get(p.state, 0)) + 1
+					print("MATERIA paesani t %.1f %s fuochi %d bagno %.2f" % [t, str(st), Incendio.fuochi.size(), float(Incendio.fuochi[0]["bagno"]) if not Incendio.fuochi.is_empty() else -1.0])
+					await _scatta(m, dove, "paesani_%d" % k)
+					k += 1
+				if spento_a < 0.0 and Incendio.fuochi.is_empty():
+					spento_a = t
+			print("MATERIA paesani spento a ", spento_a)
+			Incendio.via(sk)
+		elif q == "corvi":
+			var vi: Dictionary = {}
+			for d: Dictionary in Corvi.vivi:
+				if is_instance_valid(d["n"]) and (vi.is_empty() or (d["n"] as Node3D).global_position.distance_to(Vector3(sk.pos.x, 0, sk.pos.y)) < (vi["n"] as Node3D).global_position.distance_to(Vector3(sk.pos.x, 0, sk.pos.y))):
+					vi = d
+			print("MATERIA corvi vivi: ", Corvi.vivi.size())
+			if vi.is_empty():
+				continue
+			var n := vi["n"] as Node3D
+			var w := (Vector2(n.position.x, n.position.z) + sk.world_off) * 16.0
+			for i in 40:
+				m.player.position = w + Vector2(-60, 52)
+				sk.cam.fov = 26.0
+				await _quieto(m, tr, ora)
+			await _scatta(m, dove, "corvi_0")
+			for i in 160:
+				if is_instance_valid(n) and int(vi["stato"]) == 0:
+					m.player.position = m.player.position.move_toward(w, 1.5)
+				sk.cam.fov = 26.0
+				await _quieto(m, tr, ora)
+				if is_instance_valid(n) and int(vi["stato"]) == 2 and int(float(vi["t"]) * 60) % 9 < 3 and float(vi["t"]) > 5.0:
+					await _scatta(m, dove, "corvi_%d" % (1 + int((6.0 - float(vi["t"])) * 5.0)))
+		else:
+			var trovati: Array = sk.pezzi_vicini(m.player.position, 700.0, ["legno", "molle", "pietra", "metallo"]).filter(func(v: Dictionary) -> bool: return str(v["kind"]) == q)
+			trovati.sort_custom(func(a: Dictionary, b: Dictionary) -> bool: return (a["px"] as Vector2).distance_to(m.player.position) < (b["px"] as Vector2).distance_to(m.player.position))
+			print("MATERIA %s vicini: %d" % [q, trovati.size()])
+			if trovati.is_empty():
+				continue
+			var v: Dictionary = trovati[0]
+			for i in 40:
+				m.player.position = (v["px"] as Vector2) + Vector2(-20, 24)
+				sk.cam.fov = fov * (1.6 if q == "tree" else 1.0)
+				await _quieto(m, tr, ora)
+			await _scatta(m, dove, q + "_0")
+			var peggio := 0
+			sk._crolla(v["chunk"], v["kind"], v["p"], v["mat"], v["px"])
+			print("MATERIA %s rottura %.1f ms, pezzi %d alberi %d" % [q, Rottami.ms, Rottami.pezzi.size(), Rottami.alberi.size()])
+			var t := 0.0
+			var k := 1
+			for i in 400:
+				var u := Time.get_ticks_usec()
+				sk.cam.fov = fov * (1.6 if q == "tree" else 1.0)
+				await _quieto(m, tr, ora)
+				peggio = maxi(peggio, Time.get_ticks_usec() - u)
+				t += sk.get_process_delta_time()
+				if k < 4 and t > [0.0, 0.25, 0.8, 3.2][k]:
+					await _scatta(m, dove, "%s_%d" % [q, k])
+					k += 1
+				if k >= 4:
+					break
+			print("MATERIA %s fotogramma peggiore %.0f ms" % [q, peggio / 1000.0])
+		print("MATERIA reagisce %s in %d ms" % [q, Time.get_ticks_msec() - t0])

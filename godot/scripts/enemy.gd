@@ -1008,6 +1008,8 @@ func hurt(d: float, dir: Vector2, force: float, heavy := false) -> void:
 	main.popup(position + Vector2(0, -14), str(int(round(d))) + ("!" if crit else ""),
 		Color(1, 0.82, 0.3) if crit else Color(1, 1, 1))
 	main.burst(position, Color(0.42, 0.06, 0.09) if kind != "skeleton" else Color(0.62, 0.59, 0.50), 4, 32.0, 0.24)      # poche gocce scure (richiesta del 28 dic: era troppo)
+	if str(main.area) == "world":
+		Tracce.sangue(position, dir, str(kind), hp <= 0.0 and not dying)
 	if hp <= 0.0 and not dying:
 		if has_meta("rialza"):
 			Campaign.rise_again(main, self)

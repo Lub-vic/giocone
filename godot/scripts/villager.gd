@@ -118,6 +118,7 @@ var max_hp := 20.0
 var dead := false
 var fear := 0.0
 var threat: Enemy = null
+var brucia := Vector2.ZERO      # il fuoco che sta spegnendo (stato "spegni")
 var scan_t := 0.0
 var atk_cd := 0.0
 var calm_t := 0.0
@@ -203,7 +204,7 @@ func _vive(dt: float) -> void:
 			queue_redraw()
 	var light: float = main.day_light()
 	if Campaign.sheltering(main) and not VillageMind.defends(main, self):      # i morti marciano sul paese: in casa tutti tranne chi combatte
-		if state in ["work", "flee", "fight", "post"]:
+		if state in ["work", "flee", "fight", "post", "spegni"]:
 			state = "home"
 			stuck_t = 0.0
 		elif state == "inside":
@@ -623,11 +624,37 @@ func _look() -> void:
 	var gap := VillageMind.SEE
 	if state in ["inside", "home", "entra", "esce", "attesa"]:
 		fear = move_toward(fear, 0.0, 0.08)
+		if state == "inside" and not porta.is_empty() and Incendio.pericolo(position, 26.0) != Vector2.INF:
+			_esci()      # la casa brucia: tutti fuori
 		return
 	for v in main.villagers:
 		if v != self and is_instance_valid(v) and v.state == "flee" and position.distance_to(v.position) < 55.0:
 			fear = minf(1.0, fear + 0.2)
 	if threat == null:
+		# il fuoco: chi ha coraggio corre coi secchi, gli altri scappano
+		var fuoco := Incendio.pericolo(position, 150.0) if state != "post" and state != "fight" else Vector2.INF
+		if fuoco != Vector2.INF and _courage() + float(absi(hash(vid)) % 100) * 0.004 > 0.62:
+			state = "spegni"
+			brucia = fuoco
+			calm_t = 0.0
+			return
+		if state == "spegni":
+			state = "work"
+			goal = Vector2.ZERO
+			st_t = 1.0
+		var botto := VillageMind.spavento(position) if fuoco == Vector2.INF and state != "post" and not bool(VillageMind.traits(role)["fight"]) else Vector2.INF
+		if botto != Vector2.INF:
+			fear = maxf(fear, 0.7)
+			calm_t = 1.5
+			state = "flee"
+			goal = position + (position - botto).normalized().rotated(randf_range(-0.4, 0.4)) * 55.0
+			return
+		if fuoco != Vector2.INF and position.distance_to(fuoco) < 90.0:
+			fear = 1.0
+			calm_t = 0.0
+			state = "flee"
+			goal = position + (position - fuoco).normalized() * 70.0
+			return
 		fear = move_toward(fear, 0.0, 0.06)
 		calm_t += 0.3
 		if (state == "flee" or state == "fight") and calm_t > 3.0 and fear < 0.3:
@@ -683,6 +710,24 @@ func _mind(dt: float) -> bool:
 			_walk(dt, 1.7)
 			if position.distance_to(home_door) < 8.0 and not porta.is_empty():
 				state = "entra"
+			return true
+		"spegni":      # si avvicina quanto basta e tira secchiate
+			visible = true
+			var da := position - brucia
+			spr.flip_h = da.x > 0.0
+			if da.length() > 30.0:
+				goal = brucia + da.normalized() * 24.0
+				_walk(dt, 1.6)
+				if stuck_t > 2.0:
+					stuck_t = 0.0
+					position += da.orthogonal().normalized() * 2.0
+			elif atk_cd <= 0.0:
+				atk_cd = randf_range(1.5, 2.2)
+				main.burst(brucia + da.normalized() * 8.0, Color(0.34, 0.44, 0.52), 9, 34.0, 0.45)
+				main.burst(brucia, Color(0.30, 0.31, 0.33), 5, 16.0, 0.9)
+				Incendio.spegni(brucia, 10.0, 0.085)
+			else:
+				spr.offset.y = -8.0 - maxf(atk_cd - 1.4, 0.0) * 2.0
 			return true
 		"fight":
 			visible = true

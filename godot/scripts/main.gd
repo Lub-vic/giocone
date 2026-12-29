@@ -9714,6 +9714,7 @@ func spawn_parrow(pos: Vector2, dir: Vector2, spd: float, d: float, lf: float, p
 
 
 func add_bolt(a: Vector2, b: Vector2) -> void:
+	VillageMind.disastro(b, 90.0)
 	if skin is W3DSkin and (skin as W3DSkin).active:
 		(skin as W3DSkin).bolt_fx(a, b)
 		burst(b, Color(0.8, 0.9, 1.0), 8, 40.0, 0.3)

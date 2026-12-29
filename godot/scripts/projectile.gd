@@ -36,6 +36,8 @@ func _process(dt: float) -> void:
 		spin += dt * 18.0
 	if life <= 0.0 or main.solid_at(position):
 		main.burst(position, LIGHT[style], 4, 30.0, 0.25)
+		if style == "fire":      # la palla di fuoco finita contro il legno puo' accenderlo
+			Incendio.accendi(main, position, 14.0, 0.3)
 		queue_free()
 		return
 	if position.distance_to(main.player.position + Vector2(0, -4)) < 6.0:

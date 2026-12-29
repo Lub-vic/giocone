@@ -183,6 +183,11 @@ static func _semina(sk: W3DSkin) -> void:
 	var ce := Vector2(sk.gm.SEEDS[0]) + Vector2(3.5, 0.5)      # il falo' (vedi world_off)
 	sk.mat_ground.set_shader_parameter("piazza", Vector3(ce.x, ce.y, PIAZZA))
 	erba.segui(sk.mat_ground, sk.gm, sk.pos)
+	var dt := sk.get_process_delta_time()      # il mondo che reagisce
+	Tracce.giro(sk, dt)
+	Rottami.giro(sk, dt)
+	Incendio.giro(sk, dt)
+	Corvi.giro(sk, dt)
 
 
 ## nel villaggio la trama e' piena (cosi' e' piaciuto), poi si attenua lungo la strada senza stacchi
@@ -260,6 +265,9 @@ static func _spegni(_sk: W3DSkin) -> void:
 	if erba != null and is_instance_valid(erba):
 		erba.queue_free()
 	erba = null
+	Rottami.via()
+	Incendio.via(_sk)
+	Tracce.azzera()
 	if mantello != null:
 		mantello.via()
 		mantello = null

@@ -6216,8 +6216,14 @@ func _crolla(chunk: Vector2i, kind: String, key_pos: Vector2, mat: String, cp: V
 	ed_hide_keys[hide_key] = true
 	if gm.side_scroll_active:
 		side_scroll_dirty_chunks[chunk] = true
+	var a_pezzi: bool = not gm.side_scroll_active and Rottami.rompi(self, chunk, kind, key_pos)      # grafica nuova: si rompe nei suoi pezzi veri
 	_queue_cut(chunk, kind, key_pos)
-	gm.burst(cp, Destruct.COL[mat], 18, 70.0, 0.55)
+	gm.burst(cp, Destruct.COL[mat].darkened(0.55) if a_pezzi else Destruct.COL[mat], 7 if a_pezzi else 18, 42.0 if a_pezzi else 70.0, 0.55)
+	VillageMind.disastro(cp, 70.0)
+	if kind == "lamp" and a_pezzi:      # la torcia rovesciata cade accesa
+		if Incendio.pronto(gm):      # l'olio brucia anche sulla strada
+			Incendio.erba_prende(self, Vector2i((cp / Game.TS).floor()), 0, true)
+		Incendio.accendi(gm, cp, 30.0, 1.0)
 	gm.snd("kill")
 	gm.shake(2.5)
 	if randf() < 0.35:

@@ -156,7 +156,7 @@ static func prepara(forza := false) -> void:
 	for d: Dictionary in fatti:
 		_nuovi[d["path"]] = d
 	var rifatti: Array = varianti("cattedrale") + [W3DLandmarks.CAMPANILE_NUOVO]
-	for tipo: String in RovineGotiche.ROVINE:
+	for tipo: String in RovineGotiche.ROVINE + ArrediFuori.FUORI:
 		rifatti += varianti(tipo)
 	for path: String in rifatti:      # la cattedrale rifatta, il piede del campanile (CattedraleNuova) e le grandi rovine (RovineGotiche)
 		_vesti(path)
@@ -219,7 +219,7 @@ static func _vesti(path: String) -> void:
 	var g := appiattisci(root)
 	root.free()
 	var d := dati_file(path).duplicate() if path != nuovo else g
-	for k: String in ["v", "c", "mt"]:
+	for k: String in ["v", "c", "mt", "corvi"]:
 		d[k] = g[k]
 	d["path"] = path
 	_nuovi[path] = d
@@ -357,6 +357,8 @@ static func _aggiungi(o: W3DBuilder, d: Dictionary, t: Transform3D, cols: Array,
 		lamps.append(_sposta(e, t))
 	for f in d.get("fumi", []):
 		o.smokes.append(t * (f as Vector3))
+	for q: Array in d.get("corvi", []):
+		o.corvi.append([t * (q[0] as Vector3), float(q[1]) + t.basis.get_euler().y])
 
 
 ## una collisione (["c", centro, raggio] o ["b", centro, mezze misure, rotazione]) o una luce (Vector4) portata nel mondo
@@ -385,7 +387,7 @@ static func _sposta(e: Variant, t: Transform3D) -> Variant:
 ## materiale), materiale/disegno
 static func appiattisci(root: Node) -> Dictionary:
 	var d := {"v": PackedVector3Array(), "c": PackedColorArray(), "mt": PackedFloat32Array(),
-		"cols": root.get_meta("cols", []), "lamps": root.get_meta("lamps", []), "fumi": root.get_meta("fumi", []),
+		"cols": root.get_meta("cols", []), "lamps": root.get_meta("lamps", []), "fumi": root.get_meta("fumi", []), "corvi": root.get_meta("corvi", []),
 		"casa": root.get_meta("casa", {}), "segni": {}, "pezzi": []}
 	_raccogli(root, Transform3D.IDENTITY, d, true)
 	return d

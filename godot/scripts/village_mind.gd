@@ -49,6 +49,25 @@ static func mark_dead(m, vid: String, who: String) -> void:
 	(data(m)["morti"] as Dictionary)[vid] = who
 
 
+## uno schianto, uno scoppio, un fulmine: chi e' vicino sobbalza e si allontana, poi torna a quello che faceva
+static var _botti: Array = []      # [punto (px), raggio (px), quando]
+
+
+static func disastro(px: Vector2, raggio: float) -> void:
+	_botti.append([px, raggio, Time.get_ticks_msec()])
+	if _botti.size() > 6:
+		_botti.pop_front()
+
+
+## il disastro degli ultimi istanti piu' vicino a chi guarda, oppure INF
+static func spavento(px: Vector2) -> Vector2:
+	var now := Time.get_ticks_msec()
+	for i in range(_botti.size() - 1, -1, -1):
+		if now - int(_botti[i][2]) < 1500 and px.distance_to(_botti[i][0]) < float(_botti[i][1]):
+			return _botti[i][0]
+	return Vector2.INF
+
+
 ## fiducia in Kilgore (0..1): cresce con quello che ha fatto per il villaggio, cala con chi e' caduto
 static func trust(m) -> float:
 	var now := Time.get_ticks_msec()
@@ -60,7 +79,7 @@ static func trust(m) -> float:
 		if is_instance_valid(v) and not v.echo:
 			deeds = v.deeds_done().size()
 			break
-	_trust = clampf(0.3 + 0.12 * deeds - 0.05 * dead_count(m), 0.0, 1.0)
+	_trust = clampf(0.3 + 0.12 * deeds - 0.05 * dead_count(m) - 0.10 * int(data(m).get("incendi", 0)), 0.0, 1.0)
 	return _trust
 
 

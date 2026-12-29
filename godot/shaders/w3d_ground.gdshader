@@ -23,6 +23,8 @@ uniform vec3 lamp_col[16];
 uniform sampler2D gmap : filter_linear, repeat_disable;   // R = distanza con segno dal bordo (0.5 = bordo, scala 8 unita'); G = selciato: 0 terra, 0.6 a chiazze, 1 pieno; B = acqua (0.5 = riva, distanza in celle); A = quanto e' fiume
 uniform sampler2D nmap : filter_linear, repeat_disable, hint_default_black;   // R terra, G erba, B macchie (rumori -1..1), A bioma (indice / 255)
 uniform vec3 piazza = vec3(0.0);           // lo spiazzo del falo' lastricato (grafica nuova): centro in celle, raggio
+uniform sampler2D tracce : filter_linear, repeat_enable, hint_default_transparent;      // i segni nel suolo (scripts/tracce.gd): R orma, G sangue, A bruciato
+uniform float tracce_lato = 40.0;
 uniform float neve = 0.0;                  // neve posata (0..1)
 uniform vec2 map_off = vec2(0.0);   // da coordinate del mondo a celle della mappa (nel gioco 0; la vista dell'editor sta spostata)
 uniform vec2 gmap_inv = vec2(0.0005, 0.0007);              // 1 / dimensioni della mappa (celle)
@@ -462,6 +464,7 @@ void fragment() {
 		col = mix(col, mix(dirt, paving, cob), inside);
 	}
 	col *= 1.0 - rim * mix(0.14, materia > 0.5 ? 0.14 : 0.4, cob);
+	float duro = ripido * 0.8;      // sulla pietra il piede non affonda
 	if (materia > 0.5 && sd < 1.4 && laid > 0.06) {
 		// il selciato: pietre intere posate nella terra. Fitte in mezzo, verso il bordo ne mancano; fuori paese sono piccole e rade
 		bool via = full < 0.5;
@@ -489,6 +492,7 @@ void fragment() {
 		float orlo = c_e * (1.0 - smoothstep(0.0, 0.07, abs(ci.x + 0.03)));      // un filo d'ombra dove la pietra entra nella terra
 		pietra = mix(pietra, suolo * 0.5 + vec3(0.098, 0.086, 0.078) * 0.75, 0.55 * materia_morbida);
 		col = mix(suolo * (1.0 - 0.22 * orlo), pietra, copre);
+		duro = max(duro, copre * 0.88);
 		mt_g = mix(mt_g, -ci.yz * (via ? 0.9 : 1.25) * (1.0 - fango * 0.5) + gobbe * (1.0 - 0.6 * sporca) + mt_g * 0.5, copre);
 	}
 
@@ -553,6 +557,25 @@ void fragment() {
 		col = mix(col, snow_c, max(lay, dust * 0.7) * dry * min(neve * 4.0, 1.0) * 0.82);
 	}
 
+	if (materia > 0.5) {      // I SEGNI: stessa grana, stessi pixel e stessa tinta del suolo che hanno sotto
+		float vic = smoothstep(tracce_lato * 0.48, tracce_lato * 0.42, max(abs(wpos.x - w3d_player.x), abs(wpos.z - w3d_player.z)));
+		vec2 tw = w + (vec2(mt_vn(w * 7.0), mt_vn(w * 7.0 + 19.0)) - 0.5) * 0.11;      // l'orlo si sbriciola come la terra
+		vec4 tr = texture(tracce, tw / tracce_lato) * vic * (1.0 - smoothstep(0.46, 0.52, road_data.b));
+		if (tr.r + tr.g + tr.a > 0.01) {
+			float chiaro = smoothstep(0.20, 0.32, col.b);      // la neve
+			float molle = (1.0 - duro) * mix(0.75, 1.25, chiaro);
+			float giu = smoothstep(0.18, 0.72, tr.r + (gr - 0.5) * 0.30) * molle;
+			vec2 pend = vec2(texture(tracce, (tw + vec2(0.083, 0.0)) / tracce_lato).r, texture(tracce, (tw + vec2(0.0, 0.083)) / tracce_lato).r) - tr.r;
+			mt_g -= pend * molle * vic * 2.2;      // l'orma e' una conca: la luce la modella
+			col *= (1.0 - 0.58 * giu) * (1.0 + 0.30 * molle * smoothstep(0.02, 0.10, tr.r) * (1.0 - smoothstep(0.10, 0.30, tr.r)));      // affondata e scura, con la terra spinta fuori sull'orlo
+			col = mix(col, vec3(0.20, 0.24, 0.33) * (0.85 + 0.3 * gr), 0.35 * giu * chiaro);
+			float sg = smoothstep(0.30, 0.66, tr.g + (gr - 0.5) * 0.40 + (mt_vn(w * 3.3) - 0.5) * 0.25);
+			col = mix(col, col * vec3(0.50, 0.13, 0.12) + vec3(0.056, 0.004, 0.004), sg * 0.90);      // assorbito: sotto si legge ancora la terra
+			float br = smoothstep(0.10, 0.85, tr.a + (gr - 0.5) * 0.25 + (mt_vn(w * 1.9) - 0.5) * 0.45);
+			col = mix(col, vec3(0.040, 0.034, 0.032) + col * 0.10, br * 0.94);
+			col += vec3(0.060, 0.056, 0.054) * br * br * smoothstep(0.55, 0.85, mt_vn(w * 4.1 + 3.0));      // la cenere, a spruzzi
+		}
+	}
 	{
 		float ll = dot(col, vec3(0.3, 0.59, 0.11));
 		col = mix(vec3(ll), col, sat_k) * boost;

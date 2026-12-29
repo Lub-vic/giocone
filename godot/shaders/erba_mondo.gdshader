@@ -16,6 +16,8 @@ uniform sampler2D occupato : filter_nearest, repeat_disable, hint_default_black;
 uniform vec2 occ_da = vec2(0.0);
 uniform vec3 piazza = vec3(0.0);
 uniform vec3 calpestata = vec3(0.0);      // centro e raggio di un punto pestato (cutscene con la camera a terra)
+uniform sampler2D tracce : filter_linear, repeat_enable, hint_default_transparent;      // i segni di chi e' passato (scripts/tracce.gd): G sangue, B piegata, A bruciata
+uniform float tracce_lato = 40.0;
 uniform float curve = 0.017;
 uniform float neve = 0.0;
 uniform ivec2 griglia = ivec2(140, 104);
@@ -59,6 +61,8 @@ void vertex() {
 	if (calpestata.z > 0.0) {
 		gr *= mix(0.22, 1.0, smoothstep(0.65, 1.1, length(p - calpestata.xy) / calpestata.z));
 	}
+	vec4 seg = textureLod(tracce, p / tracce_lato, 0.0) * smoothstep(tracce_lato * 0.48, tracce_lato * 0.42, max(abs(p.x - w3d_player.x), abs(p.y - w3d_player.z)));
+	gr *= 1.0 - 0.85 * seg.a;
 	float an = b * 6.2832;
 	vec3 v = VERTEX * vec3(gr, gr * alta * (0.7 + 0.5 * c / max(quanta, 0.01)), gr);
 	v.xz = mat2(vec2(cos(an), sin(an)), vec2(-sin(an), cos(an))) * v.xz;
@@ -70,6 +74,8 @@ void vertex() {
 	float q = smoothstep(0.95, 0.15, length(d));          // si piega dove passa l'eroe
 	v.xz += normalize(d + 0.001) * q * 0.32 * k * step(0.01, gr);
 	v.y *= 1.0 - q * 0.5;
+	v.xz += vec2(cos(an * 3.0), sin(an * 3.0)) * seg.b * 0.16 * k * step(0.01, gr);      // dove qualcuno e' passato resta coricata, e si rialza piano
+	v.y *= 1.0 - 0.68 * seg.b;
 	vec3 w = vec3(p.x, elev(p), p.y) + v;
 	float dist = length(w.xz - w3d_player.xz);
 	w.y -= curve * dist * dist;
@@ -81,6 +87,8 @@ void vertex() {
 	verde = mix(verde, vec3(0.034, 0.052, 0.034), bio == 3 ? 0.5 : 0.0);
 	verde = bio == 4 ? mix(verde, vec3(0.078, 0.070, 0.058), 0.7) : bio == 6 ? vec3(0.030, 0.026, 0.026) : verde;
 	tin = mix(verde * (0.85 + 0.3 * b), vec3(0.36, 0.41, 0.5), neve * 0.7);
+	tin = mix(tin, tin * vec3(0.55, 0.16, 0.14) + vec3(0.016, 0.001, 0.001), smoothstep(0.25, 0.7, seg.g) * 0.8);
+	tin *= 1.0 - 0.75 * seg.a;
 }
 
 void fragment() {

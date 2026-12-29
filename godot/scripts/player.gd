@@ -865,6 +865,8 @@ func strike(reach: float, arc: float, mult: float, force: float, heavy: bool) ->
 		if p.breakable and v2.length() < reach + 6.0 and abs(angle_difference(a0, v2.angle())) < arc:
 			main.break_prop(p)
 	main.world_strike(position, face, reach, arc, mult, str(w.get("f", "sword")))
+	if buffs.has("fuoco") or "fuoco" in (w.get("a", []) as Array):      # l'arma infuocata attacca il fuoco a cio' che tocca
+		Incendio.accendi(main, position + face * reach * 0.8, 13.0, 0.6)
 	if hit:
 		if forced_w.is_empty() or heavy:      # nell'orda i fermi continui farebbero andare a scatti
 			main.hitstop(0.06 if heavy else 0.03)
@@ -1025,6 +1027,13 @@ func cast(slot: int) -> void:
 				from = best.position
 				mult *= 0.88
 				n += 1
+			if n == 0 and Incendio.pronto(main):      # nessuno da colpire: cade sull'albero piu' vicino davanti a Kilgore
+				var bersagli: Array = (main.skin as W3DSkin).pezzi_vicini(position + aim * 60.0, 60.0, ["legno"]).filter(func(v: Dictionary) -> bool: return str(v["kind"]) == "tree")
+				bersagli.sort_custom(func(a: Dictionary, b: Dictionary) -> bool: return (a["px"] as Vector2).distance_squared_to(position) < (b["px"] as Vector2).distance_squared_to(position))
+				if not bersagli.is_empty():
+					main.add_bolt(position + Vector2(0, -6), (bersagli[0]["px"] as Vector2) + Vector2(0, -14))
+					Incendio.accendi(main, bersagli[0]["px"], 10.0, 0.85)
+					n = 1
 			main.snd2("incantesimo_fulmine", "roar" if n > 0 else "swing")
 		"gelo":
 			# cono piu' lungo e largo; dal grado 3 congela (stordisce) per un attimo, dal 5 colpisce anche dietro
@@ -1037,6 +1046,7 @@ func cast(slot: int) -> void:
 					e.apply_status("slow", 3.5 + 0.5 * float(gr - 1), 0.0)
 					if gr >= 3:
 						e.stun = maxf(e.stun, 0.5 + 0.15 * float(gr - 3))
+			Incendio.spegni(position + aim * 36.0, 52.0)
 			main.light_break(position + aim * 36.0, 30.0, 3)
 			main.burst(position + aim * 36.0, Color(0.6, 0.9, 1.0), 30 + 8 * gr, 60.0 + 10.0 * gr, 0.5)
 			shock(position + aim * 36.0, 30 + 4 * gr, Color(0.6, 0.9, 1.0))
@@ -1081,6 +1091,8 @@ func _nova(rad: float, mult: float, gr: int) -> void:
 		if is_instance_valid(e) and e.position.distance_to(position) < rad + e.radius:
 			e.hurt(bd() * 2.2 * spell_pow() * mult, (e.position - position).normalized(), 130.0 * mult, false)
 			e.apply_status("burn", 3.0 + 0.5 * float(gr - 1), bd() * 0.25 * spell_pow())
+	VillageMind.disastro(position, rad + 70.0)
+	Incendio.accendi(main, position, rad, 1.0)      # legno e paglia attorno prendono fuoco
 	main.light_break(position, rad, 5)
 	if main.skin is W3DSkin and (main.skin as W3DSkin).active:
 		(main.skin as W3DSkin).nova_fx(position, rad * (0.75 + 0.25 * mult), gr)

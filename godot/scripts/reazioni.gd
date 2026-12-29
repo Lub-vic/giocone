@@ -124,6 +124,7 @@ static func _aggiungi(m, tp: String, pos: Vector2, gen: int, scala: float) -> Re
 	z.z_index = -1
 	m.fx.add_child(z)
 	m.burst(pos, COLORI[tp], 16, 60.0, 0.5)
+	VillageMind.disastro(pos, 110.0)
 	return z
 
 
@@ -198,6 +199,8 @@ func _effetto() -> void:
 			pl.dot(pl.max_hp * 0.025)
 		elif tipo == "scossa":
 			pl.dot(pl.max_hp * 0.03, 0.4)
+	if tipo == "acqua" or tipo == "vapore":
+		Incendio.spegni(position, radius)
 	_mondo()
 
 
@@ -210,6 +213,9 @@ func _mondo() -> void:
 		return
 	var sk := main.skin as W3DSkin
 	if tipo == "fuoco":
+		if Incendio.pronto(main):      # grafica nuova: le cose prendono fuoco davvero, e da li' in poi fanno da se'
+			Incendio.accendi(main, position, radius, 0.7, catena)
+			return
 		var presi := 0
 		for v: Dictionary in sk.pezzi_vicini(position, radius, ["legno", "molle"]):
 			presi += 1

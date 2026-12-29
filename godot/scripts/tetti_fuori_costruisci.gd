@@ -5,7 +5,7 @@ extends SceneTree
 
 func _init() -> void:
 	var arg := OS.get_cmdline_user_args()
-	for tipo: String in (Array(arg) if arg.size() > 0 else TettiFuori.TIPI + DettagliGotici.TIPI + ["cattedrale", "campanile_alto"] + RovineGotiche.ROVINE + ArrediGotici.ARREDI):
+	for tipo: String in (Array(arg) if arg.size() > 0 else TettiFuori.TIPI + DettagliGotici.TIPI + ["cattedrale", "campanile_alto"] + RovineGotiche.ROVINE + ArrediGotici.ARREDI + ArrediFuori.FUORI):
 		DirAccess.make_dir_recursive_absolute(ProjectSettings.globalize_path("res://scenes/oggetti_nuovi/" + tipo))
 		var i := 0
 		for path: String in (OggettiScene.varianti(tipo) if tipo != "campanile_alto" else ["res://scenes/oggetti/campanile_alto/campanile_alto_1.tscn"]):
@@ -19,7 +19,11 @@ func _init() -> void:
 				pezzi = CattedraleNuova.costruisci(tipo, 77, _aperture(root0))
 			if tipo in RovineGotiche.ROVINE:
 				pezzi = RovineGotiche.rovina(tipo, 77 + i * 31, root0.get_meta("cols", []))
-			if tipo in ArrediGotici.ARREDI:
+			if tipo in ArrediFuori.FUORI:
+				pezzi = ArrediFuori.oggetto(tipo, 77 + i * 31 + hash(tipo) % 1000, i)
+				if not ArrediFuori.posati.is_empty():
+					root.set_meta("corvi", ArrediFuori.posati)
+			elif tipo in ArrediGotici.ARREDI:
 				pezzi = ArrediGotici.arredo(tipo, 77 + i * 31 + hash(tipo) % 1000, i)
 			else:
 				pezzi.merge(DettagliGotici.fai(tipo, root0, hash(tipo) + i * 71))
@@ -30,8 +34,8 @@ func _init() -> void:
 				mt.resize((b.v as PackedVector3Array).size() * 4)
 				for q in range(3, mt.size(), 4):
 					mt[q] = pezzi[nome][1]
-					if pezzi[nome][1] == 9.0:      # legno e paglia: la vena, tenue, corre lungo la falda
-						mt[q] = 10.0
+					if pezzi[nome][1] in [9.0, 25.0]:      # legno e paglia: la vena, tenue, corre lungo la falda
+						mt[q] = pezzi[nome][1] + 1.0
 						for z in 3:
 							mt[q - 3 + z] = b.tg[q - 3 + z]
 				var a := []

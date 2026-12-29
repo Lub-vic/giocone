@@ -76,6 +76,8 @@ static func run(m) -> void:
 	await _pulisci(m)
 	var sk := m.skin as W3DSkin
 	var legni: Array = sk.pezzi_vicini(at, 400.0, ["legno", "molle"])
+	if Incendio.pronto(m):      # il verde prende a fatica: si prova col secco
+		legni = legni.filter(func(v: Dictionary) -> bool: return Incendio.secco(sk, v) > 0.5)
 	legni.sort_custom(func(a, b): return (a["px"] as Vector2).distance_squared_to(at) < (b["px"] as Vector2).distance_squared_to(at))
 	print("REAZIONI pezzi di legno vicini: ", legni.size())
 	if legni.is_empty():
@@ -89,10 +91,14 @@ static func run(m) -> void:
 		await _wait(m, 50)
 		await _scatto(m, "legna")
 		await _wait(m, 250)
+		var preso := not Incendio.fuochi.is_empty()
+		var fino := Time.get_ticks_msec() + 25000
+		while preso and not Incendio.fuochi.is_empty() and Time.get_ticks_msec() < fino:      # brucia fino in fondo
+			await _wait(m, 5)
 		var hp_map: Dictionary = m.persist.get("w3d_hp", {})
 		var crollati: int = m.persist.get("broken", {}).size() - prima
-		print("REAZIONI ", v["kind"], " consumati=", hp_map.size(), " crollati=", crollati)
-		if hp_map.is_empty() and crollati == 0:
+		print("REAZIONI ", v["kind"], " consumati=", hp_map.size(), " crollati=", crollati, " preso=", preso)
+		if (hp_map.is_empty() and crollati == 0) or (Incendio.pronto(m) and crollati == 0):
 			errori.append("la legna non brucia")
 
 	# Kilgore dentro il proprio fuoco si fa male

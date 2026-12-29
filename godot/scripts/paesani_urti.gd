@@ -41,7 +41,7 @@ static func in_porta(v: Villager) -> bool:
 
 
 static func _stringe(v: Villager) -> bool:
-	return v.stretto_t > 0.0 or v.state in ["flee", "fight"]
+	return v.stretto_t > 0.0 or v.state in ["flee", "fight", "spegni"]
 
 
 ## quanto devono stare lontani due paesani
