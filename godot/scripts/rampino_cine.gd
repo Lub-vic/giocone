@@ -88,6 +88,8 @@ static func play(m) -> RampinoCine:
 	m.state = "fade"
 	m.hud.visible = false
 	sk.curve = 0.0
+	var mischia := c.transform * Vector3(1.4, 0.0, 7.2)      # dove si combatte l'erba e' pestata, o copre il dente che cade
+	ErbaMondo.calpestata = Vector3(mischia.x, mischia.z, 2.3)
 	W3DWeather.gira(m)      # ora e meteo della scena, uguali per tutti
 	sk.vp.add_child(c)
 	return c
@@ -258,6 +260,7 @@ func _chiudi() -> void:
 	if gm == null or is_queued_for_deletion():
 		return
 	var sk: W3DSkin = gm.skin
+	ErbaMondo.calpestata = Vector3.ZERO
 	sk.attori_fermi = false
 	_pronte.clear()
 	_attori(true)

@@ -224,8 +224,8 @@ func _passerelle() -> void:
 			n += 1
 	# scale di legno sbiancato: devono staccare dal muro, anche lontano dalle torce
 	for l: Dictionary in ru.ladders:
-		if l.has("gate"):
-			continue      # quelle le fa climb_puzzle_view.gd
+		if str(l.get("gate", "")) in ["peso", "vento", "buio"]:
+			continue      # li' la scala manca davvero: montacarichi, appigli e monconi li fa climb_puzzle_view.gd
 		var b := ru.ladder_bottom(l)
 		var h := ru.ladder_top(l) - b
 		var rotta: bool = l["broken"]

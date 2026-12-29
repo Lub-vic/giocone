@@ -5,6 +5,8 @@ extends MultiMeshInstance3D
 const NX := 170
 const NZ := 126
 
+static var calpestata := Vector3.ZERO      # x, z, raggio: dove una cutscene vuole l'erba pestata (zero: da nessuna parte)
+
 
 func _init() -> void:
 	name = "ErbaMondo"
@@ -100,6 +102,7 @@ func _occupato(gm: Node, p: Vector2) -> void:
 func segui(suolo: ShaderMaterial, gm: Node, p: Vector2) -> void:
 	_occupato(gm, p)
 	var m := material_override as ShaderMaterial
+	m.set_shader_parameter("calpestata", calpestata)
 	for k in ["gmap", "nmap", "gmap_inv", "curve", "neve", "piazza"]:
 		var v: Variant = suolo.get_shader_parameter(k)
 		if v != null:

@@ -15,6 +15,7 @@ uniform vec2 gmap_inv = vec2(0.0005, 0.0007);
 uniform sampler2D occupato : filter_nearest, repeat_disable, hint_default_black;      // celle con case e muri sopra: li' niente erba
 uniform vec2 occ_da = vec2(0.0);
 uniform vec3 piazza = vec3(0.0);
+uniform vec3 calpestata = vec3(0.0);      // centro e raggio di un punto pestato (cutscene con la camera a terra)
 uniform float curve = 0.017;
 uniform float neve = 0.0;
 uniform ivec2 griglia = ivec2(140, 104);
@@ -55,6 +56,9 @@ void vertex() {
 	quanta *= bio == 4 ? 0.35 : bio == 6 ? 0.10 : bio == 2 ? 1.25 : 1.0;
 	float alta = bio == 2 ? 1.25 : bio == 3 ? 1.5 : bio == 4 ? 1.3 : 1.0;      // felci, giunchi, stoppie
 	float gr = c < quanta ? (0.55 + 0.6 * a) * (0.6 + 0.5 * prato * chiazza) : 0.0;
+	if (calpestata.z > 0.0) {
+		gr *= mix(0.22, 1.0, smoothstep(0.65, 1.1, length(p - calpestata.xy) / calpestata.z));
+	}
 	float an = b * 6.2832;
 	vec3 v = VERTEX * vec3(gr, gr * alta * (0.7 + 0.5 * c / max(quanta, 0.01)), gr);
 	v.xz = mat2(vec2(cos(an), sin(an)), vec2(-sin(an), cos(an))) * v.xz;

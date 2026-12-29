@@ -424,7 +424,9 @@ func _lightning(dt: float, w: String) -> void:
 		thunder_t -= dt
 		if thunder_t < 0.0:
 			if str(gm.state) == "play" and thunder_snd.stream != null:
-				thunder_snd.stream = thunders[rng.randi() % thunders.size()]
+				# sulla torre solo i tuoni brevi: quelli da mezzo minuto si accavallano e diventano un ruggito continuo
+				var scelti: Array = thunders.filter(func(s): return s.get_length() < 8.0) if gm.ufo is ClimbTower else thunders
+				thunder_snd.stream = (scelti if not scelti.is_empty() else thunders).pick_random()
 				thunder_snd.pitch_scale = rng.randf_range(0.92, 1.08)
 				thunder_snd.play()
 			sk.shake = maxf(sk.shake, 0.5)

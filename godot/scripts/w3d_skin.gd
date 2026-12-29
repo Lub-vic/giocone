@@ -6517,6 +6517,8 @@ func _plan_megas() -> void:
 		var toward := (vc - best_bg).normalized()
 		var bmp2 := best_bg - world_off
 		megas.append(["barn", bmp2, atan2(-toward.y, toward.x)])
+		var mischia := Basis(Vector3.UP, atan2(-toward.y, toward.x) - RampinoStoria.verso()) * Vector3(1.4, 0.0, 7.2)
+		pestato = Vector3(bmp2.x + mischia.x, bmp2.y + mischia.z, 2.3)
 		gm.barn_pos = best_bg
 		gm.clear_barn()      # cio' che la logica aveva messo dove ora c'e' il fienile esce fuori
 		_rebuild_clear_pts()      # le zone libere seguono gli oggetti spostati (il fienile e' fra le grandi strutture)

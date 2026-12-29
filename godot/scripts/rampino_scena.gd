@@ -5,6 +5,7 @@ extends Node3D
 signal finito
 
 var gm                  # Main (nullo quando la scena gira da sola)
+var nel_mondo := false  # girata al fienile vero (RampinoStoria)
 var _t := 0.0
 var _chiusa := false
 

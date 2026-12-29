@@ -740,7 +740,7 @@ func _events() -> void:
 					_ladder_start()
 			"presidio":
 				_spark(u, y + 8.0, Color(0.6, 0.4, 0.9, 0.4), 12)
-				main.snd("hurt")
+				main.snd("hit")
 			"tratto_enigma":
 				say(ClimbPuzzles.INTRO[rules.puzzles.list[value]["kind"]])
 			"scintilla":
@@ -751,7 +751,7 @@ func _events() -> void:
 				main.snd("level")
 				main.shake(3.0)
 			"giro":
-				main.snd("laser")
+				main.snd("bonfire")      # non "laser": dura sei secondi e mezzo e resta sotto tutto l'enigma
 			"evocato":
 				var good: Dictionary = rules.puzzles.list[value]
 				puzzle_view.result(value, true)
@@ -791,7 +791,7 @@ func _events() -> void:
 				say("IL VENTO SPEGNE UN BRACIERE")
 			"braciere":
 				_spark(u, y, Color(0.5, 0.85, 1.0, 0.2), 10)
-				main.snd("laser")
+				main.snd("bonfire")
 			"toc":
 				_spark(u, y, Color(0.5, 0.45, 0.35), 4)
 				puzzle_view.strike(value)
@@ -812,7 +812,7 @@ func _events() -> void:
 				_ring(2.9 + 0.35 * value)
 			"allineate":
 				say("IL RAGGIO ARRIVA AL SIGILLO!")
-				main.snd("laser")
+				main.snd("zap")
 				shake = 1.0
 			"sigillo":
 				_spark(u, y, Color(0.75, 0.92, 1.0, 0.15), 40)
@@ -838,7 +838,7 @@ func _events() -> void:
 				_souls(value, u, y + 10.0)
 				main.snd("hit")
 			"corvo":
-				main.snd("hurt")
+				main.snd("corvo_%d" % randi_range(1, 4))      # arrivano di continuo: col grido della ferita sembrava un urlo senza fine
 			"corvo_giu":
 				_spark(u, y, Color(0.2, 0.22, 0.3), 12)
 				_souls(value, u, y)

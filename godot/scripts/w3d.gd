@@ -1429,6 +1429,9 @@ func _ground_rows(j: Dictionary, r0: int, r1: int) -> void:
 				g.quad(sp - cx - cz, sp + cx - cz, sp + cx + cz, sp - cx + cz, ccol)
 
 
+var pestato := Vector3.ZERO      # x, z, raggio: davanti al fienile, dove la cutscene del rampino ha la camera a terra, niente ciuffi alti
+
+
 ## erba secca: ciuffi di lame lungo un campo di densita', piu' fitti e alti dove l'erba e' folta
 func _grass(j: Dictionary, half: int, part: int) -> void:
 	var v: W3DBuilder = j["v"]
@@ -1450,7 +1453,7 @@ func _grass(j: Dictionary, half: int, part: int) -> void:
 			var dens := smoothstep(0.32, 0.78, vg + n_veg2.get_noise_2d(p.x, p.y) * 0.12)
 			dens *= smoothstep(0.3, 2.2, rdd)
 			dens *= [1.0, 0.85, 1.25, 1.4, 0.15, 0.4, 0.1][clampi(_bio_at(p), 0, 6)]
-			if v.rn.randf() > dens:
+			if v.rn.randf() > dens or p.distance_squared_to(Vector2(pestato.x, pestato.y)) < pestato.z * pestato.z:
 				continue
 			_tuft(v, Vector3(p.x, _height(p, 3.0), p.y), dens, n_veg2.get_noise_2d(p.x + 50.0, p.y) * 0.5 + 0.5)
 

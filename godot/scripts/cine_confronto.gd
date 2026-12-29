@@ -29,6 +29,9 @@ static func run(m) -> void:
 	m.testing = false
 	m.build_area("world")
 	m.persist["bosses"]["boss_jailer"] = true
+	if a["solo"].begins_with("a"):      # le scene dentro le missioni: il rapimento non deve partirci sopra
+		Story.flags(m)[Story.ESCAPE_INTRO] = true
+		Story.flags(m)[W3DCine.FLAG] = true
 	m.state = "play"
 	while not (m.skin as W3DSkin).world_on:
 		await m.get_tree().process_frame
@@ -39,9 +42,10 @@ static func run(m) -> void:
 	DirAccess.make_dir_recursive_absolute(ProjectSettings.globalize_path(a["dove"]))
 	for v: Array in DebugFasi.CUTSCENE:
 		var id := str(v[0])
-		if id == "#" or not id.begins_with("cut:") or id in ["cut:vittoria", "cut:finale", "cut:titolo2"]:
+		var nome := id.trim_prefix("cut:").replace(":", "-")      # anche quelle dentro le missioni: --solo=a3_via-casellante
+		if id == "#" or (not id.begins_with("cut:") and not nome in Array(str(a["solo"]).split(","))) or id in ["cut:vittoria", "cut:finale", "cut:titolo2"]:
 			continue
-		if a["solo"] != "" and not id.trim_prefix("cut:") in Array(str(a["solo"]).split(",")):
+		if a["solo"] != "" and not nome in Array(str(a["solo"]).split(",")):
 			continue
 		m.day_t = float(a["ora"])
 		m.set_weather(a["meteo"])
@@ -60,18 +64,24 @@ static func run(m) -> void:
 		var visti := {}      # testo -> da quanti fotogrammi si legge
 		for f in maxi(TEMPI[-1], int(a["lungo"])) + 1:
 			await m.get_tree().process_frame
+			if is_instance_valid(RampinoStoria.corrente) and RampinoStoria.corrente.parte == 1 and is_instance_valid(RampinoStoria.corrente._pezzo):      # il tetto si gioca: qui si gioca da solo
+				var te: Node = RampinoStoria.corrente._pezzo
+				if f > 100 and te.fase == "avvicina":
+					te.x = te.BORDO
+				elif te.fase == "stretta" and te.t > 3.2:
+					te.lancia()
 			for s: Sottotitolo in m.get_tree().root.find_children("ComeDialogo", "Sottotitolo", true, false):
 				if s.voce.text == "" or not s.voce.is_visible_in_tree() or s.modulate.a < 0.8:
 					continue
 				visti[s.voce.text] = int(visti.get(s.voce.text, 0)) + 1
 				if visti[s.voce.text] == 25:
 					await RenderingServer.frame_post_draw
-					m.get_viewport().get_texture().get_image().save_png("%s/%s_testo%d_%s.png" % [a["dove"], id.trim_prefix("cut:"), visti.size(), a["nome"]])
+					m.get_viewport().get_texture().get_image().save_png("%s/%s_testo%d_%s.png" % [a["dove"], nome, visti.size(), a["nome"]])
 					print("TESTO ", id, " ", f, " ", s.voce.text)
 			if f in TEMPI:
 				await RenderingServer.frame_post_draw
 				var im: Image = m.get_viewport().get_texture().get_image()
-				im.save_png("%s/%s_%d_%s.png" % [a["dove"], id.trim_prefix("cut:"), n, a["nome"]])
+				im.save_png("%s/%s_%d_%s.png" % [a["dove"], nome, n, a["nome"]])
 				im.resize(1, 1, Image.INTERPOLATE_LANCZOS if false else Image.INTERPOLATE_TRILINEAR)
 				var c := im.get_pixel(0, 0)
 				var e: Environment = (m.skin as W3DSkin).env

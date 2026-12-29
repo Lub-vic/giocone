@@ -32,29 +32,17 @@ var scritta: Label
 var gm                        # Main (nullo quando la scena gira da sola)
 var _sentito := 0.0           # fin dove sono gia' stati suonati i suoni della timeline
 var _dopo := 0.0
+var nel_mondo := false        # girata al fienile vero (RampinoStoria): cielo e terra ci sono gia'
+var raggio: MeshInstance3D    # il fascio della lanterna: nel mondo non c'e' la foschia che lo farebbe vedere
 
 
 func _ready() -> void:
 	process_priority = 2000      # dopo la cutscene, che mette corda e uncino
 	_veste()
-	var env := WorldEnvironment.new()
-	var e := Environment.new()
-	e.background_mode = Environment.BG_COLOR
-	e.background_color = Color(0.035, 0.045, 0.085)
-	e.ambient_light_source = Environment.AMBIENT_SOURCE_COLOR
-	e.ambient_light_color = Color(0.32, 0.4, 0.62)
-	e.ambient_light_energy = 0.55
-	e.fog_enabled = true
-	e.fog_light_color = Color(0.07, 0.08, 0.13)
-	e.fog_density = 0.012
-	e.glow_enabled = true
-	e.volumetric_fog_enabled = true
-	e.volumetric_fog_density = 0.008
-	e.volumetric_fog_albedo = Color(0.12, 0.14, 0.22)
-	e.volumetric_fog_ambient_inject = 0.0
-	e.volumetric_fog_sky_affect = 0.0
-	env.environment = e
-	add_child(env)
+	if nel_mondo:
+		_fascio()
+	else:
+		add_child(_cielo())
 	faccia = OmniLight3D.new()
 	faccia.light_color = Color(1.0, 0.85, 0.5)
 	faccia.omni_range = 3.2
@@ -90,6 +78,54 @@ func _ready() -> void:
 	if OS.get_cmdline_user_args().has("--foglio"):
 		set_process(false)
 		_foglio()
+
+
+func _cielo() -> WorldEnvironment:
+	var env := WorldEnvironment.new()
+	var e := Environment.new()
+	e.background_mode = Environment.BG_COLOR
+	e.background_color = Color(0.035, 0.045, 0.085)
+	e.ambient_light_source = Environment.AMBIENT_SOURCE_COLOR
+	e.ambient_light_color = Color(0.32, 0.4, 0.62)
+	e.ambient_light_energy = 0.55
+	e.fog_enabled = true
+	e.fog_light_color = Color(0.07, 0.08, 0.13)
+	e.fog_density = 0.012
+	e.glow_enabled = true
+	e.volumetric_fog_enabled = true
+	e.volumetric_fog_density = 0.008
+	e.volumetric_fog_albedo = Color(0.12, 0.14, 0.22)
+	e.volumetric_fog_ambient_inject = 0.0
+	e.volumetric_fog_sky_affect = 0.0
+	env.environment = e
+	return env
+
+
+func _fascio() -> void:
+	var luna := DirectionalLight3D.new()      # il tetto e' il pavimento su cui si gioca: un filo di luna in piu', di taglio
+	luna.light_color = Color(0.55, 0.66, 1.0)
+	luna.light_energy = 0.55
+	luna.rotation = Vector3(-0.75, -2.0, 0.0)
+	add_child(luna)
+	raggio = MeshInstance3D.new()
+	var c := CylinderMesh.new()      # alto 1, dalla lanterna (y = -0.5) al tetto
+	c.bottom_radius = 0.06
+	c.top_radius = 0.75
+	c.height = 1.0
+	c.radial_segments = 10
+	c.cap_top = false
+	c.cap_bottom = false
+	var m := StandardMaterial3D.new()
+	m.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
+	m.blend_mode = BaseMaterial3D.BLEND_MODE_ADD
+	m.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
+	m.cull_mode = BaseMaterial3D.CULL_DISABLED
+	m.disable_fog = true
+	raggio.mesh = c
+	raggio.material_override = m
+	raggio.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	raggio.visible = false
+	add_child(raggio)
 
 
 ## il tetto del granaio finto e' quasi nero: nel mockup lo si schiarisce, e' il pavimento su cui si gioca
@@ -247,11 +283,18 @@ func _mostra() -> void:
 		# il segnale: alza la lanterna verso il tetto, il fascio si vede da lontano
 		var da_dove := eroe.position + Vector3(0, 1.6, -0.4)
 		var verso_tetto := Vector3(0, 6.2, x)
-		sguardo.look_at_from_position(da_dove, verso_tetto)
+		sguardo.transform = Transform3D(Basis.looking_at(verso_tetto - da_dove), da_dove)
 		sguardo.light_energy = 22.0 if s == 2 else (4.0 if s == 1 else 0.0)
+		if raggio != null:
+			raggio.visible = s > 0
+			var lungo := verso_tetto - da_dove
+			raggio.transform = Transform3D(Basis(Quaternion(Vector3.UP, lungo.normalized())).scaled_local(Vector3(1.0, lungo.length(), 1.0)), (da_dove + verso_tetto) * 0.5)
+			(raggio.material_override as StandardMaterial3D).albedo_color = Color(1.0, 0.8, 0.42, 0.032 if s == 2 else 0.008)
 	else:
 		faccia.light_energy = 0.0
 		sguardo.light_energy = 0.0
+		if raggio != null:
+			raggio.visible = false
 	# la camera di fianco e dietro l'incappucciato: in vista lui, il colmo davanti e Kilgore di sotto
 	var cam: Camera3D = $Scena/Camera
 	var z: float = figura.position.z if figura.visible else BORDO
@@ -265,7 +308,7 @@ func _mostra() -> void:
 	cam.fov = 50.0
 	cam.h_offset = 0.0
 	cam.v_offset = 0.0
-	cam.look_at_from_position(da_qui, mira)
+	cam.transform = Transform3D(Basis.looking_at(mira - da_qui), da_qui)      # nel sistema del fienile, ovunque sia
 	cam.current = true
 	if fase != "riavvolge":
 		var aiuto := {"avvicina": "A / D: sul colmo. Se guarda su, fermo.",

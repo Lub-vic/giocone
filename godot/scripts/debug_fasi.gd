@@ -983,6 +983,7 @@ static func _sanatorio(m, g: int, parte: String) -> void:
 ## la scalata vera (chiude la tappa), dal tratto scelto o dalla soglia della vetta
 static func _scalata(m, g: int, parte: String) -> void:
 	Story.flags(m)[TorreCine.FLAG] = true
+	Campaign.armed = false      # se no l'arrivo ai piedi fa partire la scena e una seconda scalata sopra a questa
 	if not await _accanto(m, g, Campaign.target(m), 3.0):
 		return
 	var n := 0 if parte == "vetta" else int(parte.right(1))
