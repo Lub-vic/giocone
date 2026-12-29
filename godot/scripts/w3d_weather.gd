@@ -357,7 +357,10 @@ func _make_wisps() -> void:
 		sk.vp.add_child(mi)
 		wisp_mats.append(m)
 		wisps.append([mi, Vector2(rng.randf() * WISP_AREA.x, rng.randf() * WISP_AREA.y), rng.randf_range(0.5, 1.7),
-				rng.randf_range(0.5, 1.25), rng.randf_range(0.55, 1.0)])
+				rng.randf_range(0.5, 1.25), rng.randf_range(0.55, 1.0), Vector2.ZERO])
+
+
+var _era := Vector2.ZERO
 
 
 func _drift_wisps(dt: float, open_air: bool) -> void:
@@ -371,6 +374,8 @@ func _drift_wisps(dt: float, open_air: bool) -> void:
 	if open_air and gm.ufo != null:
 		at = gm.ufo.at
 	var light := lerpf(0.4, 1.0, daylight) * (1.0 + flash)
+	if at.distance_to(_era) > 3.0:
+		_era = at
 	var col := haze_col.lerp(Color(0.7, 0.74, 0.8), mist * 0.6)
 	for i in wisps.size():
 		var row: Array = wisps[i]
@@ -382,13 +387,23 @@ func _drift_wisps(dt: float, open_air: bool) -> void:
 		var p: Vector2 = (row[1] as Vector2) + Vector2(1.0, 0.28) * float(row[3]) * drift
 		var x := at.x + fposmod(p.x - at.x, WISP_AREA.x) - WISP_AREA.x * 0.5
 		var z := at.y + fposmod(p.y - at.y, WISP_AREA.y) - WISP_AREA.y * 0.5
+		var via: Vector2 = row[5]      # la foschia si apre davanti a chi cammina e si richiude piano
+		var da := Vector2(x, z) + via - at
+		var lon := da.length()
+		if not sk.fpv and lon < 5.5:
+			via += (da / maxf(lon, 0.3)) * (5.5 - lon) * minf(at.distance_to(_era) * 0.30, 0.25)
+		via = via.limit_length(6.0) * exp(-dt * 0.22)
+		row[5] = via
+		x += via.x
+		z += via.y
 		mi.position = Vector3(x, sk.elev_at(x, z) + float(row[2]) + (0.5 if sk.fpv else 0.0), z)
 		# sfumano ai bordi del riquadro, cosi' non compaiono di colpo; in prima persona non coprono la faccia
 		var edge := clampf((1.0 - maxf(absf(x - at.x) / (WISP_AREA.x * 0.5), absf(z - at.y) / (WISP_AREA.y * 0.5))) * 4.0, 0.0, 1.0)
 		var near := clampf((Vector2(x - at.x, z - at.y).length() - 3.0) / 6.0, 0.0, 1.0) if sk.fpv else 1.0
 		var breathe := 0.82 + 0.18 * sin(drift * 0.35 + i * 2.1)
 		(wisp_mats[i] as StandardMaterial3D).albedo_color = Color(col.r * light, col.g * light, col.b * light,
-				amount * float(row[4]) * breathe * edge * near * 0.38)
+				amount * float(row[4]) * breathe * edge * near * 0.38 * (1.0 if sk.fpv else clampf(0.35 + lon * 0.13, 0.35, 1.0)))
+	_era = at
 
 
 func _mix3(row: Array, d: float, tw: float) -> float:

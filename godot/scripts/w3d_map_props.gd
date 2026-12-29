@@ -10,7 +10,12 @@ const STONE := Color(0.29, 0.29, 0.32)
 
 static func build(name: String, o: W3DBuilder, p: Vector2, foot: Vector2, r: RandomNumberGenerator, cols: Array, lamps: Array) -> bool:
 	var base := Vector3(p.x, 0.0, p.y)
-	if name.begins_with("tent"):
+	if RovineVere.nuova and (name.begins_with("menhir") or name.begins_with("crystal_top")):
+		RovineVere.build(name, o, p, maxf(foot.x, 1.0), maxf(foot.y, 1.0), r)
+		cols.append(["c", p, 0.5 if name.begins_with("menhir") else 0.65])
+		if not name.begins_with("menhir"):
+			lamps.append(Vector4(p.x, 1.2, p.y, 0.35))
+	elif name.begins_with("tent"):
 		_tent(o, base, foot, r)
 		cols.append(["b", p, foot * 0.38, 0.0])
 	elif name.begins_with("menhir"):

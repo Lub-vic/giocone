@@ -247,6 +247,15 @@ static func _vicino(m, sk: W3DSkin, tr: SceneTree, dove: String, quali: String) 
 			m.weather_forced = true
 			await tr.process_frame
 	var tipi := Array(quali.split(","))
+	for q: String in tipi.duplicate():      # nome@x:z = un punto del motore 3D (come nelle scene dei blocchi)
+		if "@" in q:
+			tipi.erase(q)
+			var xz := q.get_slice("@", 1).split(":")
+			var c := Vector2(float(xz[0]), float(xz[1])) + sk.world_off
+			await fermo.call(m.free_near(Vector2i(c + Vector2(1, 3))), 130)
+			await RenderingServer.frame_post_draw
+			m.get_viewport().get_texture().get_image().save_png("%s/vicino_%s.png" % [dove, q.get_slice("@", 0)])
+			print("MATERIA posto ", q, " cella ", c)
 	for s: int in ([5] if tipi == ["abete_innevato"] else [2, 3, 1, 4, 5, 0]):
 		if tipi.is_empty():
 			break
@@ -1080,6 +1089,58 @@ static func _reagisce(m, sk: W3DSkin, tr: SceneTree, dove: String, quali: String
 				Incendio._scotta(sk, Incendio.fuochi[0]["p"], 1.0, 1.0)
 				print("MATERIA scotta: vita %.1f su %.1f" % [m.player.hp, m.player.max_hp])
 			Incendio.via(sk)
+		elif q == "gesti":      # chi si volta, le finestre che si spengono, il fulmine nell'acqua
+			print("MATERIA girevoli %d pozzi %d" % [Vita.girevoli.size(), Vita.pozzi.size()])
+			var visti := 0
+			for g: Dictionary in Vita.girevoli.duplicate():
+				if visti >= 2 or not is_instance_valid(g["n"]):
+					continue
+				var pg := (Vector2(g["p"].x, g["p"].z) + sk.world_off) * 16.0
+				for i in 320:
+					m.player.position = pg + Vector2(-48, 40)
+					m.player.face = Vector2(-1, 0)
+					sk.cam.fov = 16.0
+					await _quieto(m, tr, ora)
+					if i == 30:
+						await _scatta(m, dove, "gira_%d_a" % visti)
+				await _scatta(m, dove, "gira_%d_b" % visti)
+				print("MATERIA gira %d raggio %.2f angolo %.2f" % [visti, g["r"], g["ang"]])
+				visti += 1
+			var casa: Array = Incendio.pezzi(sk, m.cell_pos(m.SEEDS[0]), 500.0).filter(func(v: Dictionary) -> bool: return v.has("casa"))
+			if not casa.is_empty():
+				var pc: Vector2 = casa[0]["px"]
+				for i in 60:
+					m.player.position = pc + Vector2(-330, 200)
+					await _quieto(m, tr, 0.97)
+				for i in 70:
+					m.player.position = pc + Vector2(-40, 100)
+					sk.cam.fov = 26.0
+					await _quieto(m, tr, 0.97)
+				print("MATERIA case buie ", Vita.buie.size(), " fiducia ", VillageMind.trust(m))
+				await _scatta(m, dove, "finestre")
+			var ac := Vector2.ZERO      # la riva piu' vicina
+			var qui := Vector2i(Vector2(m.SEEDS[0]) + Vector2(70, 10))
+			for i in 200:
+				m.player.position = m.cell_pos(m.free_near(qui))
+				await _quieto(m, tr, ora)
+			for ra in range(1, 90):
+				for ang in 48:
+					var ca := qui + Vector2i(Vector2.from_angle(TAU * ang / 48.0) * ra)
+					if ac == Vector2.ZERO and m.inb(ca) and m.water[m.idx(ca)] == 1:
+						ac = Vector2(ca) * 16.0 + Vector2(8, 8)
+			if ac != Vector2.ZERO:
+				var riva: Vector2 = m.cell_pos(m.free_near(Vector2i((ac / 16.0).floor())))
+				for i in 80:
+					m.player.position = riva
+					sk.cam.fov = 18.0
+					await _quieto(m, tr, ora)
+				await _scatta(m, dove, "riva")
+				Reazioni.conduce(m, ac)
+				print("MATERIA fulmine in acqua: ", Reazioni.zone(m).map(func(z: Variant) -> String: return z.tipo))
+				for i in 14:
+					await _quieto(m, tr, ora)
+				await _scatta(m, dove, "riva_fulmine")
+				Vita.ratti(m, m.player.position + Vector2(30, 0), "barrel")
 		elif q == "magie":      # la nova, la torcia rovesciata e la pioggia
 			var secchi: Array = sk.pezzi_vicini(m.player.position, 700.0, ["legno", "molle"]).filter(func(v: Dictionary) -> bool: return Incendio.secco(sk, v) > 0.5)
 			m.player.position = (secchi[0]["px"] as Vector2) + Vector2(18, 18)

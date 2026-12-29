@@ -538,6 +538,20 @@ void fragment() {
 				water = mix(water, vec3(0.038, 0.062, 0.030) * (0.7 + 0.6 * mt_vn(w * 9.0)), len * 0.70);
 			}
 			acqua_g = vec2(o1 - 0.5, o2 - 0.5) * smoothstep(-0.02, 0.12, wd);
+			vec2 ed = w - map_off - w3d_player.xz;      // cerchi dove l'eroe tocca la riva
+			float el = length(ed);
+			float cerchio = sin(el * 9.0 - TIME * 5.0) * smoothstep(3.2, 0.6, el);
+			acqua_g += ed / max(el, 0.05) * cerchio * 0.55;
+			water *= 1.0 + 0.30 * cerchio;
+			if (materia_bagnato > 0.05) {      // la pioggia: un cerchio per casella, ognuno a tempo suo
+				vec2 pg = floor(w * 1.7);
+				vec2 pf = fract(w * 1.7) - 0.5 - (vec2(hsh(pg), hsh(pg + 7.0)) - 0.5) * 0.5;
+				float pt = fract(TIME * 0.9 + hsh(pg + 3.0));
+				float pl = length(pf);
+				float an = smoothstep(0.07, 0.0, abs(pl - pt * 0.42)) * (1.0 - pt) * materia_bagnato;
+				acqua_g += pf / max(pl, 0.02) * an * 0.6;
+				water += vec3(0.05, 0.065, 0.072) * an;
+			}
 		}
 		float foam = (1.0 - smoothstep(0.07 - wa, 0.07 + wa, wd)) * step(0.35, vnoise(w * 3.7 + 23.0));
 		water = mix(water, materia > 0.5 ? vec3(0.085, 0.108, 0.108) : vec3(0.3, 0.42, 0.48), foam * (materia > 0.5 ? 0.80 * step(0.55, vnoise(w * 5.1 + TIME * 0.12)) : mix(0.55, 0.85, flow)));

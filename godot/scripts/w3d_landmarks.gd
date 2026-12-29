@@ -181,6 +181,10 @@ static func build(sk, entry: Dictionary, o: W3DBuilder, cols: Array, lamps: Arra
 	elif name.begins_with("boulder") or name.begins_with("mossy_rock"):
 		var s := 0.42 * maxf(foot.x, foot.y)
 		var tone := STONE if name.begins_with("boulder") else Color(0.2, 0.28, 0.2)
+		if RovineVere.nuova:
+			RovineVere.masso(o, p, s, r, name)
+			cols.append(["c", p, s * 0.85])
+			return
 		o.rock(Vector3(p.x, s * 0.55, p.y), Vector3(s * 1.9, s * 1.25, s * 1.7), tone * r.randf_range(0.75, 1.1), 0.18, 0.45, r.randf() * TAU)
 		cols.append(["c", p, s * 0.85])
 	elif name.begins_with("skullpile"):

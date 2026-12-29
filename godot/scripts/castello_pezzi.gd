@@ -38,6 +38,8 @@ const LUCI := {"lampadario_gotico": [1.7, Color(1.0, 0.68, 0.36)], "camino_gotic
 	"orologio_malora": [1.6, Color(0.5, 0.78, 1.0)], "bara_bimba": [1.3, Color(0.72, 0.84, 1.0)], "buffet_campane": [0.8, Color(1.0, 0.66, 0.36)]}
 ## stesi a terra a strati sottili: il tremolio del segno li farebbe sfarfallare
 const PIATTI := ["tappeto_malora", "disegni_gesso", "sangue_malora", "scritta_dorme"]
+## quelli rifatti pezzo per pezzo nella grafica nuova (CastelloInciso, salvati in scenes/oggetti_nuovi/)
+static var NUOVI: Array = TIPI.keys().filter(func(t: String) -> bool: return not t in ["disegni_gesso", "angelo_piangente", "tomba_ringhiera"])
 
 const EBANO := Color(0.13, 0.08, 0.07)
 const MOGANO := Color(0.2, 0.08, 0.05)
@@ -72,7 +74,10 @@ static func k(c: Color, f: float) -> Color:
 
 
 static func cero(o: W3DBuilder, p: Vector3, h: float, acceso := true) -> void:
-	ci(o, p, 0.05, 0.04, h, Color(0.5, 0.45, 0.34), 6)
+	if o is CastelloInciso:
+		(o as CastelloInciso).cero(p, h)
+	else:
+		ci(o, p, 0.05, 0.04, h, Color(0.5, 0.45, 0.34), 6)
 	if acceso:
 		InterniPezzi.fiamma(o, p + Vector3(0, h, 0), 0.16)
 
@@ -96,6 +101,9 @@ static func arco(w: float, a: float) -> Array:
 
 ## stoffa che cade: un cono a pieghe, col sopra morbido
 static func telo(o: W3DBuilder, p: Vector3, rx: float, rz: float, h: float, col: Color, sopra := 0.5, pieghe := 9) -> void:
+	if o is CastelloInciso:
+		(o as CastelloInciso).telo(p, rx, rz, h, col, sopra, pieghe)
+		return
 	var n := pieghe * 2
 	var ph := o.rn.randf() * 6.0
 	for i in n:
@@ -118,6 +126,9 @@ static func guglia(o: W3DBuilder, p: Vector3, h: float, r: float, c: Color) -> v
 
 ## una testa di porcellana girata un poco all'insu': dall'alto si vede che guarda
 static func volto(o: W3DBuilder, p: Vector3, s: float, capelli: Color, c := PORCELLANA) -> void:
+	if o is CastelloInciso:
+		(o as CastelloInciso).volto(p, s, capelli, c)
+		return
 	pl(o, p, Vector3(s, s * 1.12, s), c, 9, 6)
 	pl(o, p + Vector3(0, s * 0.35, -s * 0.38), Vector3(s * 1.12, s * 0.98, s * 0.95), capelli, 9, 6)
 	for x in [-1.0, 1.0]:
@@ -349,6 +360,9 @@ static func _tappeto_malora(o: W3DBuilder, r: RandomNumberGenerator) -> void:
 	var c: Color = [Color(0.19, 0.03, 0.045), Color(0.05, 0.075, 0.13), Color(0.13, 0.05, 0.11)][q]
 	var w: float = [3.6, 2.4, 2.2][q]
 	var z: float = [2.5, 1.8, 1.5][q]
+	if o is CastelloInciso:
+		(o as CastelloInciso).tappeto(w, z, c)
+		return
 	o.mat = W3DBuilder.M_PLAIN
 	var strato := func(m: float, y: float, col: Color) -> void: InterniStile._q(o, -w + m, -z + m, w - m, z - m, y, col)
 	strato.call(0.0, 0.05, k(c, 0.45))
@@ -1465,7 +1479,7 @@ static func _bara_bimba(o: W3DBuilder, r: RandomNumberGenerator) -> void:
 static func _sangue_malora(o: W3DBuilder, r: RandomNumberGenerator) -> void:
 	o.mat = W3DBuilder.M_PLAIN
 	var v := r.randi() % 3
-	var c := Color(0.22, 0.012, 0.018)
+	var c := Color(0.22, 0.012, 0.018) if not o is CastelloInciso else Color(0.088, 0.013, 0.014)      # grafica nuova: secco, bevuto dal pavimento
 	var macchia := func(p: Vector2, ra: float, y := 0.055) -> void:
 		var cont: Array = []
 		for i in 14:
@@ -1508,6 +1522,7 @@ static func _sangue_malora(o: W3DBuilder, r: RandomNumberGenerator) -> void:
 ## il barone lo scrive da allora. La mano peggiora a ogni riga
 static func _scritta_dorme(o: W3DBuilder, r: RandomNumberGenerator) -> void:
 	o.mat = W3DBuilder.M_PLAIN
+	var rosso := Color(0.42, 0.02, 0.03) if not o is CastelloInciso else Color(0.150, 0.017, 0.019)
 	var lett := {"D": [[0, 0, 0, 1], [0, 0, 0.6, 0.3], [0.6, 0.3, 0.6, 0.7], [0.6, 0.7, 0, 1]], "O": [[0.3, 0, 0.65, 0.5], [0.65, 0.5, 0.3, 1], [0.3, 1, 0, 0.5], [0, 0.5, 0.3, 0]], "R": [[0, 0, 0, 1], [0, 0, 0.55, 0.2], [0.55, 0.2, 0, 0.5], [0.1, 0.5, 0.6, 1]],
 		"M": [[0, 1, 0.1, 0], [0.1, 0, 0.35, 0.6], [0.35, 0.6, 0.6, 0], [0.6, 0, 0.7, 1]], "E": [[0, 0, 0, 1], [0, 0, 0.55, 0], [0, 0.5, 0.45, 0.5], [0, 1, 0.55, 1]]}
 	for riga in 3:
@@ -1519,9 +1534,9 @@ static func _scritta_dorme(o: W3DBuilder, r: RandomNumberGenerator) -> void:
 				var a := Vector2(x + float(s[0]) * h, -1.1 + riga * 0.85 + float(s[1]) * h) + Vector2(r.randf_range(-j, j), r.randf_range(-j, j))
 				var e := Vector2(x + float(s[2]) * h, -1.1 + riga * 0.85 + float(s[3]) * h) + Vector2(r.randf_range(-j, j), r.randf_range(-j, j))
 				var n := (e - a).orthogonal().normalized() * 0.05
-				CastelloStile.piano(o, [a - n, e - n * 0.6, e + n * 0.8, a + n], 0.055, Color(0.42, 0.02, 0.03))
+				CastelloStile.piano(o, [a - n, e - n * 0.6, e + n * 0.8, a + n], 0.055, rosso)
 				if r.randf() < 0.3:
-					CastelloStile.piano(o, [e - Vector2(0.02, 0), e + Vector2(0.02, 0), e + Vector2(0.006, r.randf_range(0.12, 0.3))], 0.055, Color(0.42, 0.02, 0.03))
+					CastelloStile.piano(o, [e - Vector2(0.02, 0), e + Vector2(0.02, 0), e + Vector2(0.006, r.randf_range(0.12, 0.3))], 0.055, rosso)
 			x += h * 0.95
 	o.mat = 0
 

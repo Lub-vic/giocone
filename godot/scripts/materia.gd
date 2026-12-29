@@ -175,6 +175,9 @@ static func giro(sk: W3DSkin, dt: float) -> void:
 		crono.append((Time.get_ticks_usec() - t0) / 1000.0)
 
 
+static var patina := Vector3(-1, 0, 0)      # meno di zero: appena entrati, subito quella giusta
+
+
 static func _semina(sk: W3DSkin) -> void:
 	if erba == null or not is_instance_valid(erba):
 		erba = ErbaMondo.new()
@@ -188,6 +191,13 @@ static func _semina(sk: W3DSkin) -> void:
 	Rottami.giro(sk, dt)
 	Incendio.giro(sk, dt)
 	Corvi.giro(sk, dt)
+	Vita.giro(sk, dt)
+	var cq := Vector2i(sk.pos.floor())      # ghiacci, fonderie e palude lasciano il segno sulle cose
+	var bq: int = sk.gm.biome_at(cq.x, cq.y)
+	var vuole := Vector3(1, 0, 0) if bq == 5 else (Vector3(0, 1, 0) if bq == 6 else (Vector3(0, 0, 1.0) if bq == 3 else (Vector3(0, 0, 0.55) if bq == 2 else Vector3.ZERO)))
+	patina = vuole if patina.x < -0.5 else patina.move_toward(vuole, dt * 0.35)
+	for mt: ShaderMaterial in [sk.mat, sk.mat_prop]:
+		mt.set_shader_parameter("patina", patina)
 
 
 ## nel villaggio la trama e' piena (cosi' e' piaciuto), poi si attenua lungo la strada senza stacchi
@@ -218,7 +228,7 @@ static func _giro_casa(sk: W3DSkin, dt: float) -> void:
 	for l: OmniLight3D in sk.pool:
 		if l.visible:
 			l.light_color = malata(l.light_color, mal)
-			l.light_energy *= 1.05 * _morente(l.position, t, mal)
+			l.light_energy *= (1.32 if sk.gm.area_look.has("malora") else 1.05) * _morente(l.position, t, mal)
 	sk.hero_light.light_color = sk.hero_light.light_color.lerp(Color(0.84, 0.92, 0.74), mal)
 	e.ambient_light_color = e.ambient_light_color.lerp(Color(0.40, 0.47, 0.33), mal * 0.75)
 	e.fog_light_color = e.fog_light_color.lerp(Color(0.052, 0.060, 0.034), mal * 0.75)
@@ -265,8 +275,12 @@ static func _spegni(_sk: W3DSkin) -> void:
 	if erba != null and is_instance_valid(erba):
 		erba.queue_free()
 	erba = null
+	patina = Vector3(-1, 0, 0)
+	for mt: ShaderMaterial in [_sk.mat, _sk.mat_prop]:
+		mt.set_shader_parameter("patina", Vector3.ZERO)
 	Rottami.via()
 	Incendio.via(_sk)
+	Vita.via(_sk)
 	Tracce.azzera()
 	if mantello != null:
 		mantello.via()

@@ -1020,7 +1020,10 @@ func cast(slot: int) -> void:
 				if best == null:
 					break
 				main.add_bolt(from + Vector2(0, -6), best.position + Vector2(0, -8))
+				var dove: Vector2 = best.position
 				best.hurt(bd() * 1.8 * sp * mult, (best.position - from).normalized(), 60.0, false)
+				if n == 0:      # nell'acqua si spande, sul ferro salta oltre (reazioni.gd): vale anche per chi l'ha lanciato
+					Reazioni.conduce(main, dove)
 				if gr >= 3:
 					best.stun = maxf(best.stun, 0.35 + 0.1 * float(gr - 3))
 				hit.append(best)

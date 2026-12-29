@@ -6,7 +6,7 @@ extends RefCounted
 ## Pareti del granaio: vernice rossa consumata, che in basso lascia il legno. Fornace: mattoni cotti, neri verso la cima.
 
 const TIPI := ["carro", "barile", "cassa", "legnaia", "palo_recinto", "assi_recinto", "forca", "cartello", "panca", "spaventapasseri",
-	"pira", "pozzo", "lampione", "tumulo", "mulino", "torre_di_vedetta", "granaio", "fornace", "stalla", "capanna_del_cacciatore", "palafitta"]
+	"pozzo", "lampione", "tumulo", "mulino", "torre_di_vedetta", "granaio", "fornace", "stalla", "capanna_del_cacciatore", "palafitta"]
 const NON_LEGNO := ["Corda", "Sacco", "Fagotto", "Impiccato", "Teschio", "Ossa", "Amuleto", "Fili", "Veste", "Faccia", "Testa", "Manica",
 	"Cappello", "Paglia", "Pelle", "Finimenti", "Balla", "Cerchi", "Chiodi", "Buio", "Terra", "Croste", "Cenere", "Brace", "Riva", "Acqua",
 	"Copertura", "Tavolato", "Cuspide", "Zolla", "Muschio", "Dita", "Tela"]
@@ -124,7 +124,7 @@ static func _vernice(vv: PackedVector3Array, cc: PackedColorArray, mm: PackedFlo
 		for i in range(t, t + 3):
 			var l := lerpf(_lum(cc[i]) / me, 1.0, 0.55)
 			var resta := smoothstep(0.2, 2.4, vv[i].y) * 0.75      # in basso pioggia e urti hanno portato via la vernice
-			var c := Color(0.230, 0.182, 0.142).lerp(Color(0.285, 0.118, 0.090), resta)
+			var c := Color(0.230, 0.182, 0.142).lerp(Color(0.232, 0.112, 0.090), resta)
 			cc[i] = Color(c.r * l, c.g * l, c.b * l, cc[i].a)
 			mm[i * 4] = g.x
 			mm[i * 4 + 1] = g.y

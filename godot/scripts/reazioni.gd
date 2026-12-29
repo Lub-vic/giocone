@@ -128,6 +128,22 @@ static func _aggiungi(m, tp: String, pos: Vector2, gen: int, scala: float) -> Re
 	return z
 
 
+## un fulmine caduto qui: nell'acqua la accende tutta attorno, vicino al ferro corre fino a li'. All'asciutto niente
+static func conduce(m, pos: Vector2) -> void:
+	if not attive(m) or m.side_scroll_active or str(m.area) != "world":
+		return
+	var c := Vector2i((pos / 16.0).floor())
+	for q: Vector2i in [Vector2i.ZERO, Vector2i(1, 0), Vector2i(-1, 0), Vector2i(0, 1), Vector2i(0, -1)]:
+		if _bagnato(m, Vector2(c + q) * 16.0 + Vector2(8, 8)):
+			_aggiungi(m, "scossa", Vector2(c + q) * 16.0 + Vector2(8, 8), 0, 0.9)
+			return
+	if m.skin is W3DSkin:
+		for v: Dictionary in (m.skin as W3DSkin).pezzi_vicini(pos, 40.0, ["metallo"]):
+			m.add_bolt(pos + Vector2(0, -6), (v["px"] as Vector2) + Vector2(0, -14))
+			_aggiungi(m, "elettricita", v["px"], 0, 0.8)
+			return
+
+
 func spegni() -> void:
 	spenta = true
 	queue_free()

@@ -1,7 +1,7 @@
 class_name MaloraTest
 extends RefCounted
 ## Prova di Castel Malora (--maloratest): gioca la missione dall'ingresso alla fine usando le stesse azioni di chi gioca.
-## --parte=percorso | stanze | fedele | finale | ingresso | morte | ricarica (senza: percorso). --foto salva gli scatti in user://malora/.
+## --parte=percorso | stanze | fedele | finale | ingresso | morte | ricarica | peso (senza: percorso). --foto salva gli scatti in user://malora/.
 
 static var errori: Array = []
 static var foto := false
@@ -144,6 +144,8 @@ static func run(mm) -> void:
 			await _morte()
 		"ricarica":
 			await _ricarica()
+		"peso":
+			await _peso()
 		"minuto":
 			await _minuto()
 	print("MALORA ESITO=", "OK" if errori.is_empty() else "FALLITO", " ", errori)
@@ -315,6 +317,38 @@ static func _stanze() -> void:
 				(l[0] as ShaderMaterial).set_shader_parameter("chi", c.luna.find(l) % 2)
 				(l[0] as ShaderMaterial).set_shader_parameter("sagoma", 1.0)
 		await _scatto("s%02d" % i)
+
+
+## quanto pesa ogni stanza con la grafica di sempre e con la nuova (ms per fotogramma, GPU e CPU della vista 3D)
+static func _peso() -> void:
+	await _entra()
+	_senza_nemici()
+	var sk := m.skin as W3DSkin
+	var c: CastelMalora = CastelMalora.istanza
+	c.ciechi = true
+	Engine.max_fps = 0
+	DisplayServer.window_set_vsync_mode(DisplayServer.VSYNC_DISABLED)
+	var rid := sk.vp.get_viewport_rid()
+	RenderingServer.viewport_set_measure_render_time(rid, true)
+	var era: int = int(m.settings.get("materia", 0))
+	for g in [1, 0, 1]:
+		m.settings["materia"] = g
+		for i: int in [0, 4, 8, 10, 12, 14]:
+			var r: Rect2i = CastelMalora.carica()["stanze"][i]
+			m.player.position = m.cell_pos(m.free_near(r.get_center() + Vector2i(0, 1) if i != 8 else r.position + Vector2i(5, 3)))
+			await _gioca(40)
+			var gpu := []
+			var cpu := []
+			var t0 := Time.get_ticks_usec()
+			for n in 90:
+				await m.get_tree().process_frame
+				gpu.append(RenderingServer.viewport_get_measured_render_time_gpu(rid))
+				cpu.append(RenderingServer.viewport_get_measured_render_time_cpu(rid))
+			var ms := (Time.get_ticks_usec() - t0) / 90000.0
+			gpu.sort()
+			cpu.sort()
+			print("MALORA peso %s stanza %d: fotogramma %.1f ms, gpu %.2f, cpu %.2f, disegni %d, nuova=%s" % [["sempre", "nuova"][g], i, ms, gpu[45], cpu[45], RenderingServer.get_rendering_info(RenderingServer.RENDERING_INFO_TOTAL_DRAW_CALLS_IN_FRAME), CasaNuova.accesa])
+	m.settings["materia"] = era
 
 
 static func _fedele() -> void:

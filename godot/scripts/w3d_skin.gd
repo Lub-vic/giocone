@@ -4680,7 +4680,17 @@ func _lot(j: Dictionary, ix: int, iz: int) -> void:
 
 
 func _in_mezzo_acqua(p: Vector2) -> bool:
-	return world_on and PaesePalude.in_mezzo(p + world_off)
+	if not world_on:
+		return false
+	if edge_fn.is_valid() and bool(edge_fn.call(p)):      # fiumi e laghi: solo dove l'acqua e' anche tutt'attorno, a riva l'erba resta
+		var dentro := true
+		for d: Vector2 in [Vector2(1.1, 0), Vector2(-1.1, 0), Vector2(0, 1.1), Vector2(0, -1.1)]:
+			if not bool(edge_fn.call(p + d)):
+				dentro = false
+				break
+		if dentro:
+			return true
+	return PaesePalude.in_mezzo(p + world_off)
 
 
 func _nel_paese(p: Vector2) -> bool:
@@ -6220,6 +6230,8 @@ func _crolla(chunk: Vector2i, kind: String, key_pos: Vector2, mat: String, cp: V
 	_queue_cut(chunk, kind, key_pos)
 	gm.burst(cp, Destruct.COL[mat].darkened(0.55) if a_pezzi else Destruct.COL[mat], 7 if a_pezzi else 18, 42.0 if a_pezzi else 70.0, 0.55)
 	VillageMind.disastro(cp, 70.0)
+	if a_pezzi:
+		Vita.ratti(gm, cp, kind)
 	if kind == "lamp" and a_pezzi:      # la torcia rovesciata cade accesa
 		if Incendio.pronto(gm):      # l'olio brucia anche sulla strada
 			Incendio.erba_prende(self, Vector2i((cp / Game.TS).floor()), 0, true)

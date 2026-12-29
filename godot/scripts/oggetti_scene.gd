@@ -230,7 +230,7 @@ static func assicura(tipo: String) -> void:
 	if not _cache.has(tipo) and InterniPezzi.TIPI.has(tipo):
 		prepara()
 		_carica(tipo, false)
-		if tipo in ArrediGotici.ARREDI:
+		if tipo in ArrediGotici.ARREDI or tipo in CastelloPezzi.NUOVI:
 			for path: String in varianti(tipo):
 				_vesti(path)
 
@@ -358,7 +358,13 @@ static func _aggiungi(o: W3DBuilder, d: Dictionary, t: Transform3D, cols: Array,
 	for f in d.get("fumi", []):
 		o.smokes.append(t * (f as Vector3))
 	for q: Array in d.get("corvi", []):
-		o.corvi.append([t * (q[0] as Vector3), float(q[1]) + t.basis.get_euler().y])
+		var cv: Array = [t * (q[0] as Vector3), float(q[1]) + t.basis.get_euler().y]
+		if q.size() > 2:      # non e' un corvo: e' una figura che si volta (raggio)
+			cv.append(q[2])
+			if float(q[2]) > 0.0:      # +64: vertici che lo shader puo' far girare (Vita)
+				for i in range(n0 * 4 + 3, o.mt.size(), 4):
+					o.mt[i] += 64.0
+		o.corvi.append(cv)
 
 
 ## una collisione (["c", centro, raggio] o ["b", centro, mezze misure, rotazione]) o una luce (Vector4) portata nel mondo
@@ -396,7 +402,7 @@ static func appiattisci(root: Node) -> Dictionary:
 ## IL FOGLIAME (grafica nuova): i pezzi delle chiome prendono il materiale 11 (foglie), 12 (foglie gia' modellate, i cespugli)
 ## o 13 (aghi), e al posto della venatura la direzione tonda della chioma: le foglie le disegna w3d.gdshader. Con la grafica
 ## di sempre questi numeri valgono 0, come prima.
-const FRONDE := ["Quercia", "Salice", "Mangrovia", "Pino", "AbeteInnevato", "Cipresso", "Cespuglio", "AlberoBruciato", "AlberoSecco", "AlberoGigante", "Masso", "FunghiGiganti", "CerchioDiFunghi", "BlocchiDiGhiaccio", "Canneto", "PozzaDiFango", "Stagno", "TroncoCaduto"]
+const FRONDE := ["Quercia", "Salice", "Mangrovia", "Pino", "AbeteInnevato", "Cipresso", "Cespuglio", "AlberoBruciato", "AlberoSecco", "AlberoGigante", "Masso", "BoccaDiLava", "FunghiGiganti", "CerchioDiFunghi", "BlocchiDiGhiaccio", "Canneto", "PozzaDiFango", "Stagno", "TroncoCaduto"]
 static var traccia: Array = []      # solo per la prova --vicino: [percorso, posto] degli oggetti messi
 static var tracciare := false
 
@@ -424,7 +430,7 @@ static func _fronda(nome: String, d: Dictionary, v0: int) -> void:
 		return
 	var m := 0.0
 	for q: Array in [["Chioma", 11.0], ["Fiamma", 11.0], ["Cuore", 11.0], ["RamiCadenti", 12.0], ["Foglie", 12.0], ["Palco", 13.0],
-			["Tronco", 14.0], ["Costole", 14.0], ["Radici", 14.0], ["Ramo", 14.0], ["Fusti", 14.0], ["Masso", 15.0], ["Sasso", 15.0], ["Cappello", 12.0], ["Specchio", 18.0]]:
+			["Tronco", 14.0], ["Costole", 14.0], ["Radici", 14.0], ["Ramo", 14.0], ["Fusti", 14.0], ["Masso", 15.0], ["Cono", 15.0], ["Crosta", 15.0], ["Sasso", 15.0], ["Cappello", 12.0], ["Specchio", 18.0]]:
 		if nome.begins_with(q[0]):
 			m = q[1]
 	if m == 0.0 or (m == 14.0 and nome.begins_with("RamiC")):

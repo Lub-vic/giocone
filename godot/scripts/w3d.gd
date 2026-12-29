@@ -1871,6 +1871,13 @@ func _water_dir(cp: Vector2) -> Vector3:
 	return best
 
 
+## un costruttore a perdere che tira gli stessi numeri a caso di quello vero
+func _a_vuoto(o: W3DBuilder) -> W3DBuilder:
+	var b := W3DBuilder.new()
+	b.rn = o.rn
+	return b
+
+
 ## molo di assi con pali, lanterna in fondo e una barca ormeggiata
 func _pier(o: W3DBuilder, cp: Vector2, wd: Vector3, r: RandomNumberGenerator, cols: Array, lamps: Array) -> void:
 	pier_n += 1
@@ -1884,6 +1891,9 @@ func _pier(o: W3DBuilder, cp: Vector2, wd: Vector3, r: RandomNumberGenerator, co
 	var t := Transform3D(Basis(Vector3.UP, ang), Vector3(sp.x, 0, sp.y))
 	var ln := r.randf_range(4.5, 6.5)
 	var wood := Color(0.26, 0.17, 0.1)
+	var vero := o
+	if RovineVere.nuova:
+		o = _a_vuoto(o)
 	var n := int((ln + 1.8) / 0.38)
 	for i in n:
 		var x := -1.8 + i * 0.38
@@ -1905,6 +1915,12 @@ func _pier(o: W3DBuilder, cp: Vector2, wd: Vector3, r: RandomNumberGenerator, co
 	o.box(bt * Transform3D(Basis.IDENTITY, Vector3(0.0, 0.16, 0.0)), Vector3(1.5, 0.05, 0.7), Color(0.1, 0.07, 0.05), 0.0, 8)
 	o.shard(bt * Vector3(-0.8, 0.1, 0.0), bt * Vector3(-1.5, 0.35, 0.0), 0.2, 0.05, Color(0.22, 0.14, 0.09), 0.3, 0.05, 0.03)
 	o.shard(bt * Vector3(1.0, 0.1, 0.0), bt * Vector3(1.7, 0.45, 0.0), 0.2, 0.04, Color(0.22, 0.14, 0.09), 0.3, 0.05, 0.03)
+	o = vero
+	if RovineVere.nuova:
+		var np := o.v.size()
+		NaturaGotica.posa("pontile", o, t * Transform3D(Basis.from_scale(Vector3((ln + 1.8) / 7.3, 1.0, 1.0)), Vector3((ln + 1.8) / 7.3 * 1.8 - 1.8, 0.0, 0.0)), pier_n)
+		NaturaGotica.posa("barca", o, bt * Transform3D(Basis.IDENTITY, Vector3(0, 0.05, 0)), pier_n)
+		o.segna_disegno(np)
 	for k in 6:
 		var qp := sp + Vector2(-dv.y, dv.x) * r.randf_range(-3.5, 3.5) - dv * r.randf_range(0.3, 1.2)
 		if bool(edge_fn.call(qp)):
@@ -1932,6 +1948,10 @@ func _wheat_field_d(o: W3DBuilder, p: Vector2, yaw: float, r: RandomNumberGenera
 	var t := Transform3D(Basis(Vector3.UP, yaw), Vector3(p.x, 0, p.y))
 	var rows := int(d / 0.5)
 	var crop_mk := _mark(o, cols, [])
+	var vero := o
+	if RovineVere.nuova:      # il grano marcio della grafica nuova; il vecchio si costruisce a vuoto, cosi' i numeri a caso restano gli stessi
+		NaturaGotica.posa("solchi", o, t * Transform3D(Basis.from_scale(Vector3(w / 6.0, 1.0, d / 4.8)), Vector3.ZERO), field_n)
+		o = _a_vuoto(o)
 	for i in rows:
 		var z := -d * 0.5 + (i + 0.5) * 0.5
 		o.box(t * Transform3D(Basis.IDENTITY, Vector3(0, 0.02, z)), Vector3(w, 0.05, 0.3), Color(0.12, 0.085, 0.055), 0.12, 8)
@@ -1944,6 +1964,7 @@ func _wheat_field_d(o: W3DBuilder, p: Vector2, yaw: float, r: RandomNumberGenera
 			o.shard(base, tip, 0.13, 0.02, wc, 0.35, 0.12, 0.06)
 			# la spiga: un grano piu' chiaro in punta
 			o.shard(tip - (tip - base) * 0.25, tip + Vector3(0, 0.1, 0), 0.08, 0.015, Color(0.92, 0.76, 0.32), 0.3, 0.05, 0.03)
+	o = vero
 	_solid("field", p, crop_mk, o, cols, [], 2.6)
 	var hx := w * 0.5 + 0.5
 	var hz := d * 0.5 + 0.5
@@ -1970,6 +1991,10 @@ func _veg_patch(o: W3DBuilder, p: Vector2, yaw: float, r: RandomNumberGenerator,
 func _veg_patch_d(o: W3DBuilder, p: Vector2, yaw: float, r: RandomNumberGenerator, cols: Array) -> void:
 	var t := Transform3D(Basis(Vector3.UP, yaw), Vector3(p.x, 0, p.y))
 	var crop_mk := _mark(o, cols, [])
+	var vero := o
+	if RovineVere.nuova:
+		NaturaGotica.posa("orto", o, t, int(absf(p.x * 7.0 + p.y)))
+		o = _a_vuoto(o)
 	for i in 4:
 		var z := -1.6 + i * 1.05
 		o.box(t * Transform3D(Basis.IDENTITY, Vector3(0, 0.07, z)), Vector3(4.6, 0.14, 0.7), Color(0.14, 0.09, 0.06), 0.12, 8)
@@ -1980,6 +2005,7 @@ func _veg_patch_d(o: W3DBuilder, p: Vector2, yaw: float, r: RandomNumberGenerato
 				o.blob(q, Vector3(0.24, 0.2, 0.24), Color(0.18, 0.3, 0.12).lerp(Color(0.26, 0.38, 0.16), r.randf()), 6, 3, 0.12, 0.05)
 			else:
 				o.blob(q + Vector3(0, 0.05, 0), Vector3(0.22, 0.18, 0.22), Color(0.7, 0.32, 0.08).lerp(Color(0.8, 0.45, 0.1), r.randf()), 6, 3, 0.1, 0.04)
+	o = vero
 	_solid("veg", p, crop_mk, o, cols, [], 2.2)
 	var a := cp_corner(t, -2.7, -2.4)
 	var b := cp_corner(t, 2.7, -2.4)

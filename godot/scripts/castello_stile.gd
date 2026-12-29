@@ -90,12 +90,20 @@ static func costruisci(look: Dictionary, celle: Dictionary, stanza: Callable, st
 		if smussi[c][2]:
 			gruppi[int(smussi[c][0])][c] = true
 	for ri: int in gruppi:
-		if ri < 0:
+		if CasaNuova.accesa:      # grafica nuova: gli stessi disegni, a pezzi veri
+			if ri < 0:
+				CastelloNuovo.soglie(fb, gruppi[ri])
+			else:
+				CastelloNuovo.pavimento(str(look["pavimenti"][ri]), gruppi[ri], stanze[ri], look["tinte_pavimenti"][ri], fb, ob, ri)
+		elif ri < 0:
 			_soglie(fb, gruppi[ri])
 		else:
 			_pavimento(str(look["pavimenti"][ri]), gruppi[ri], stanze[ri], look["tinte_pavimenti"][ri], fb, ob, ri)
 	for g: Rect2i in look.get("guide", []):
-		_corsia(fb, g)
+		if CasaNuova.accesa:
+			CastelloNuovo.corsia(fb, g)
+		else:
+			_corsia(fb, g)
 	fb.mat = 0
 	_muri(look, celle, stanza, stanze, smussi, wb, ob, luci)
 	wb.mat = 0
@@ -312,6 +320,9 @@ static func _muri(look: Dictionary, celle: Dictionary, stanza: Callable, stanze:
 			if celle.has(c + d):
 				facce.append([Transform3D(Basis(Vector3.UP, atan2(d.x, d.y)), Vector3(c.x + 0.5 + d.x * 0.5, 0, c.y + 0.5 + d.y * 0.5)), c.x if d.x == 0 else c.y, d, int(stanza.call(c + d))])
 		_massa(wb, Vector3(c.x + 0.5, 0, c.y + 0.5))
+		if CasaNuova.accesa:
+			SotterraneiNuovi._cima(wb, c, H, CastelloNuovo.TESTA, not facce.is_empty())
+			wb.mat = 0
 		for f: Array in facce:
 			var ri: int = f[3]
 			var tp := str(muri[ri]) if ri >= 0 else "gotico"
@@ -351,6 +362,9 @@ static func _ar(b: W3DBuilder, t: Transform3D, p: Vector3, w: float, a: float, s
 
 ## una faccia di muro larga w (x lungo il muro, z verso la stanza)
 static func _faccia(tp: String, t: Transform3D, i: int, col: Color, w: float, vetro: bool, wb: W3DBuilder, ob: W3DBuilder, luci: Array) -> void:
+	if CasaNuova.accesa:
+		CastelloNuovo.faccia(tp, t, i, col, w, vetro, wb, ob, luci)
+		return
 	var m3 := posmod(i, 3)
 	var cresta := k(OTTONE, 0.55)
 	match tp:

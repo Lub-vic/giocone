@@ -6,7 +6,8 @@ extends RefCounted
 ## OggettiScene le mette al posto delle altre quando la grafica nuova e' accesa. Tronchi, collisioni e misure non cambiano.
 
 const TIPI := ["quercia", "pino", "abete_innevato", "cipresso", "salice", "mangrovia", "cespuglio", "masso", "funghi_giganti", "cerchio_di_funghi", "blocchi_di_ghiaccio", "canneto", "pozza_di_fango", "stagno",
-	"tronco_caduto", "albero_secco", "fieno", "covoni"]
+	"tronco_caduto", "albero_secco", "fieno", "covoni",
+	"campo_di_grano", "albero_gigante", "albero_bruciato", "carcassa_gigante", "bocca_di_lava", "pira", "cumulo_di_cenere"]
 
 
 ## il costruttore di sempre, ma le palle delle chiome diventano masse di fronde
@@ -28,6 +29,7 @@ static func costruisci(tipo: String, o: W3DBuilder, r: RandomNumberGenerator, ve
 		"funghi_giganti": FunghiNuovi.giganti(o, r, vec)
 		"cerchio_di_funghi": FunghiNuovi.cerchio(o, r)
 		"blocchi_di_ghiaccio": RocceNuove.ghiaccio(o, r)
+		"campo_di_grano", "albero_gigante", "albero_bruciato", "carcassa_gigante", "bocca_di_lava", "pira", "cumulo_di_cenere": NaturaGotica.fai(tipo, o, r, vec)
 		"canneto": NaturaNuova.canneto(o, r)
 		"pozza_di_fango": NaturaNuova.pozza(o, r, vec)
 		"stagno": NaturaNuova.stagno(o, r, vec)

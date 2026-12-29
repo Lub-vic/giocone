@@ -537,6 +537,7 @@ func f_ometto_di_pietre() -> void:
 
 # ------------------------------------------------------------------ villaggio e strade
 func f_pozzo() -> void:
+	posati.append([Vector3.ZERO, 0.0, -1.0])      # ci cade una goccia (Vita)
 	for y in 4:      # la canna, a conci sfalsati
 		for i in 13:
 			var a := TAU * (i + 0.5 * (y % 2)) / 13.0
@@ -831,6 +832,7 @@ func f_forca() -> void:
 		pa(stoffa, Vector3(0.62 + i * 0.045, 4.13, -0.10), Vector3(0.62 + i * 0.045, 3.90, 0.11), 0.026, 0.026, 4, CORDA)
 	corvo(Vector3(-0.55, 4.16, 0), r.randf_range(-0.4, 0.9))
 	if variante == 1:      # l'impiccato: saio, cappuccio, il collo che ha ceduto
+		posati.append([Vector3(0.70, 0, 0.02), 0.35, 0.62])      # si volta (Vita)
 		var v := Color(0.105, 0.088, 0.072)
 		pa(stoffa, Vector3(0.70, 3.95, 0), Vector3(0.70, 3.02, 0.01), 0.026, 0.026, 5, CORDA)
 		qui = Transform3D(Basis.from_euler(Vector3(0.05, 0.35, 0)), Vector3(0.70, 1.42, 0.02))
@@ -871,6 +873,7 @@ func f_forca() -> void:
 
 
 func f_spaventapasseri() -> void:
+	posati.append([Vector3.ZERO, 0.0, 1.25])      # si volta (Vita)
 	qui = Transform3D(Basis.from_euler(Vector3(0.04, 0, [0.07, -0.09, 0.05][variante - 1])), Vector3.ZERO)
 	var base := qui
 	catena(legno, [Vector3(0, -0.05, 0), Vector3(0.02, 0.8, 0), Vector3(-0.01, 2.0, 0)], 0.075, 0.055, 5, LEGNO)

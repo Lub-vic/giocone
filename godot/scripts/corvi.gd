@@ -82,7 +82,10 @@ static func giro(sk: W3DSkin, dt: float) -> void:
 		var o: Variant = ch.get("o")
 		if o is W3DBuilder and is_instance_valid(ch.get("node")):
 			for c: Array in (o as W3DBuilder).corvi:
-				_nasce(sk, ch["node"], c[0], c[1])
+				if c.size() > 2:
+					Vita.gira(ch["node"], c[0], c[1], c[2])
+				else:
+					_nasce(sk, ch["node"], c[0], c[1])
 	for i in range(vivi.size() - 1, -1, -1):
 		var d: Dictionary = vivi[i]
 		if not is_instance_valid(d["n"]) or (d["n"] as Node3D).is_queued_for_deletion():

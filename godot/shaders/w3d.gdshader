@@ -51,6 +51,11 @@ uniform float lamp_cap = 0.0;      // tetto alla luce raccolta da falo', lantern
 uniform float floor_min = 0.62;     // luminosita' minima (piu' bassa = piu' contrasto fra luce e buio)     // luminescenza continua attorno all'eroe, sempre presente
 uniform vec4 arsi[10];             // cio' che brucia o e' bruciato (scripts/incendio.gd): x, z, raggio, quota a cui e' arrivato il nero
 uniform int arsi_n = 0;
+uniform vec3 patina = vec3(0.0);   // cio' che il luogo posa sulle cose: x neve (ghiacci), y cenere (fonderie), z muschio (palude, bosco)
+uniform vec4 girano[4];           // figure che si voltano verso l'eroe (scripts/vita.gd): x, z, raggio, angolo
+uniform int girano_n = 0;
+uniform vec4 buie[5];             // case con le finestre spente: x, z, raggio, quanto
+uniform int buie_n = 0;
 uniform vec4 lamps[16];
 uniform vec3 lamp_col[16];         // colore di ogni luce; (0,0,0) = calda di default            // luci finte di torce, finestre e fuochi: xyz posizione, w intensita'
 
@@ -83,12 +88,22 @@ float dvn(vec2 p) { vec2 i = floor(p); vec2 f = fract(p); f = f * f * (3.0 - 2.0
 	return mix(mix(dh1(i), dh1(i + vec2(1, 0)), f.x), mix(dh1(i + vec2(0, 1)), dh1(i + vec2(1, 1)), f.x), f.y); }
 
 void vertex() {
+	float cw = CUSTOM0.w;
+	bool volta = cw > 63.5;      // solo le figure che si voltano, non cio' che hanno attorno
+	cw -= volta ? 64.0 : 0.0;
+	for (int i = 0; i < (volta ? girano_n : 0); i++) {
+		vec2 gd = VERTEX.xz - girano[i].xy;
+		if (length(gd) < girano[i].z && VERTEX.y > (girano[i].z < 0.7 ? 0.85 : 0.18)) {      // l'impiccato gira dal palco in su, lo spaventapasseri tutto
+			float ga = girano[i].w * (girano[i].z < 0.7 ? 1.0 - smoothstep(3.0, 3.95, VERTEX.y) : 1.0);
+			VERTEX.xz = girano[i].xy + vec2(gd.x * cos(ga) + gd.y * sin(ga), gd.y * cos(ga) - gd.x * sin(ga));
+		}
+	}
 	VERTEX.y += elev(VERTEX.xz) * ground_follow;      // quota del terreno: tutto il mondo (case, alberi, personaggi) sale e scende con le colline
 	wpos = VERTEX;
 	vcol = COLOR;
 	tremo = vec3(0.0);
-	float segnato = step(15.5, CUSTOM0.w);
-	mat_v = vec4(CUSTOM0.xyz, CUSTOM0.w - 16.0 * segnato);
+	float segnato = step(15.5, cw);
+	mat_v = vec4(CUSTOM0.xyz, cw - 16.0 * segnato);
 	dis_v = segnato * step(0.5, disegno_oggetti);
 	if (mat_base > 0.5) {
 		if (mat_v.w < 0.5 && COLOR.a > 0.99 && COLOR.g < COLOR.r * 1.12) {
@@ -526,6 +541,31 @@ void fragment() {
 		col = mix(col * vec3(0.42, 0.42, 0.58), col, t2);
 		col = mix(vec3(dot(col, vec3(0.3, 0.59, 0.11))), col, 1.25);
 	}
+	if (patina.x + patina.y + patina.z > 0.01 && materia > 0.5 && vcol.a > 0.99 && gamma_in < 1.5 && mat_id > 0 && (mat_id < 11 || mat_id == 15)) {
+		// si posa dove puo' posarsi: sopra, a chiazze che si spezzano sugli spigoli; piu' fitta dove il vento la ammucchia
+		float mu = dvn(wpos.xz * 0.55 + wpos.y * 0.21) * 0.6 + dvn(wpos.xz * 2.7 - wpos.y * 1.3) * 0.4;
+		float fine_p = dvn(wpos.xz * 11.0 + wpos.y * 7.0);
+		float po = wn.y + (mu - 0.5) * 0.95 + (fine_p - 0.5) * 0.22;
+		float nv = smoothstep(0.42, 0.54, po) * patina.x;
+		col = mix(col, vec3(0.092, 0.106, 0.138) * (0.80 + 0.30 * mu + 0.12 * fine_p), nv * 0.94);
+		col *= 1.0 - 0.28 * patina.x * smoothstep(0.30, 0.42, po) * (1.0 - smoothstep(0.42, 0.50, po));      // l'ombra sotto l'orlo della neve
+		float cn = smoothstep(0.34, 0.66, po) * patina.y;
+		col = mix(col, vec3(0.040, 0.037, 0.036) * (0.75 + 0.5 * fine_p), cn * 0.86);
+		float ful = patina.y * (1.0 - smoothstep(0.1, 0.5, abs(wn.y))) * smoothstep(0.30, 0.75, dvn(vec2((wpos.x + wpos.z) * 1.6, wpos.y * 0.35)));      // la fuliggine cola sui muri
+		col *= 1.0 - 0.55 * ful - 0.18 * patina.y;
+		float ms = smoothstep(0.62, 0.84, po) * patina.z;
+		col = mix(col, vec3(0.026, 0.036, 0.016) * (0.65 + 0.7 * fine_p), ms * 0.80);
+	}
+	if (patina.y > 0.01 && materia > 0.5) {      // alle fonderie niente resta verde: edera, erbacce, gerani
+		float verde = smoothstep(0.0, 0.35, (col.g - max(col.r, col.b)) / max(col.g, 0.001));
+		col = mix(col, dot(col, vec3(0.3, 0.59, 0.11)) * vec3(0.95, 0.78, 0.62) * 0.7, verde * patina.y * 0.85);
+	}
+	if (patina.x + patina.y > 0.01 && materia > 0.5 && mat_id >= 11 && mat_id <= 13) {      // le foglie: bruciate alle fonderie, gelate in vetta
+		float lf = dot(col, vec3(0.3, 0.59, 0.11));
+		col = mix(col, lf * vec3(0.92, 0.72, 0.60) * 0.62, patina.y * 0.88);
+		float br = patina.x * smoothstep(0.30, 0.75, wn.y + (dvn(wpos.xz * 3.1 + wpos.y) - 0.5) * 0.8);
+		col = mix(mix(col, lf * vec3(0.80, 0.98, 0.95), patina.x * 0.60), vec3(0.092, 0.106, 0.138), br * 0.55);
+	}
 	for (int i = 0; i < arsi_n; i++) {      // si annerisce dal basso, col bordo che cova
 		vec4 A = arsi[i];
 		float dd = length(wpos.xz - A.xy);
@@ -540,6 +580,14 @@ void fragment() {
 		}
 	}
 	float em = (1.0 - vcol.a) * 2.6;
+	if (vcol.a < 0.99) {
+		for (int i = 0; i < buie_n; i++) {
+			if (length(wpos.xz - buie[i].xy) < buie[i].z) {
+				em *= 1.0 - buie[i].w;
+				col *= 1.0 - 0.94 * buie[i].w;
+			}
+		}
+	}
 	vec3 add = vec3(0.26, 0.25, 0.31) * morb * (0.55 + 0.45 * wn.y);      // un velo di luce diffusa riempie fughe e lati bui
 	for (int i = 0; i < 16; i++) {
 		vec4 L = lamps[i];
