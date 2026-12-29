@@ -91,7 +91,8 @@ const EMERGE := 2.6                # m al secondo: quando si sveglia sale da sot
 const SEPOLTA := 9.0               # mentre dorme non si vede: tutta sotto
 const AFFONDO := [5.0, 3.5, 0.0]   # m sotto terra nelle tre fasi (alta ~9): nascosta, a mezzo busto senza zampe (CosaSepolte), intera
 const COLORE := Color(0.55, 0.12, 0.16)
-const VITA_K := 2.0                # quanta vita in piu' di quella scritta in enemy.gd: cade in cinque o sei minuti, non in due
+const VITA_K := 2.8                # quanta vita in piu' di quella scritta in enemy.gd
+const COLPI_VITA := 430.0          # e mai meno di tanti colpi dell'arma di Kilgore: chi arriva forte non la butta giu' in due minuti
 # mossa -> [danno (parte della vita di Kilgore, _danno), peso nella scelta]; misurato con --bilancia=cosa (bilancia_test.gd)
 const ATTACCHI := {
 	"corona": [0.14, 1.0],
@@ -713,7 +714,7 @@ func _ready() -> void:
 	process_mode = Node.PROCESS_MODE_ALWAYS      # anche col mondo messo da parte: deve nascondere il corpo 3D
 	body = main.spawn_enemy("boss_cosa", position, 1.0, false, Color.WHITE)
 	body.col = self
-	body.hp *= VITA_K
+	body.hp = maxf(body.hp * VITA_K, main.player.dmg() * COLPI_VITA)
 	body.max_hp = body.hp
 	body.spr.visible = false
 	testa = main.spawn_enemy("camp_part", position, 1.0, false, Color.WHITE)
@@ -918,7 +919,7 @@ func _process(dt: float) -> void:
 			var presto: bool = ultima == "sotto" and stato == "attacco" and ap.current_animation_position > float(ap.get_animation(mossa).get_meta("impatto", 2.0)) + 0.7
 			if not ap.is_playing() or ap.current_animation != mossa or presto:      # dopo "sotto" torna subito in guardia
 				stato = "lotta"
-				cd = (randf_range(0.9, 1.5) if presto else randf_range(2.0, 3.0)) if fase == 1 else (randf_range(0.8, 1.3) if presto else randf_range(1.5, 2.3))
+				cd = (randf_range(0.6, 1.0) if presto else randf_range(1.3, 2.0)) if fase == 1 else (randf_range(0.5, 0.9) if presto else randf_range(1.0, 1.6))
 				ap.play("attesa", 0.9 if presto else 0.4)
 		"lotta":
 			_lotta(dt, d, dist)
@@ -1106,7 +1107,7 @@ func _scegli(diff: float) -> String:
 
 ## il danno e' una parte della vita di Kilgore: a livello 8 o 16 si cade dopo lo stesso numero di errori
 func _danno(quota: float) -> float:
-	return quota * float(main.player.max_hp) * (1.15 if fase == 2 else 1.0)
+	return quota * float(main.player.max_hp) * (1.3 if fase == 2 else 1.12)
 
 
 ## 0 all'inizio di ogni fase, 1 quando sta per cambiare: piu' e' ferita, meno respira
@@ -1122,9 +1123,9 @@ func _anticipo(sec: float) -> Vector2:
 	return p
 
 
-## da meta' di ogni fase le mosse si accavallano: mentre i tentacoli frustano arrivano anche i blocchi o le mani
+## da un quarto di ogni fase le mosse si accavallano: mentre i tentacoli frustano arrivano anche i blocchi o le mani
 func _intreccia(nome: String) -> void:
-	if _furia() < 0.5:
+	if _furia() < 0.25:
 		return
 	if nome == "tentacoli":
 		colpi.append([1.5, "lancia" if CosaBoss.fase_camera() < 2 else "segno"])
@@ -1145,7 +1146,7 @@ func _attacca(nome: String) -> void:
 		conto += 1
 		ultima = nome
 		n_lanci += 1
-		cd = 3.4
+		cd = 2.6
 		main.snd("rumble")
 		for i in LANCI:
 			colpi.append([0.3 + float(i) * LANCIO_FRA, "lancia"])
@@ -1190,8 +1191,8 @@ func _disco(dove: Vector2, r: float, ritardo: float, durata: float, dmg: float) 
 ## linea che passa per dove sta Kilgore (segnata dai cerchi): si schivano spostandosi di lato. Uno dopo l'altro.
 func _frusta_tentacoli() -> void:
 	var fc := CosaBoss.fase_camera()
-	var n: int = [2, 2, 2][fc] if fase == 1 else [2, 3, 3][fc]
-	cd = [2.6, 2.8, 3.2][fc]
+	var n: int = [2, 3, 3][fc] if fase == 1 else [2, 3, 3][fc]
+	cd = [2.0, 2.1, 2.4][fc]
 	for i in n:
 		colpi.append([float(i) * TENT_FRA, "tentacolo", i, n])
 
@@ -1379,21 +1380,21 @@ func _togli_tentacoli() -> void:
 
 ## "sotto": dopo che le mani sono entrate nel terreno, una dopo l'altra spuntano sotto Kilgore (inseguendolo), ognuna
 ## annunciata da un cerchio. Quante e quanto in fretta dipende dalla fase.
-const TENT_FRA := 0.75                       # secondi fra un tentacolo e il successivo
-const TENT_AVVISO := [1.75, 1.6, 1.15]        # secondi fra quando esce (o la linea a terra) e la frustata
-const TENT_BLOCCO := 0.55                     # prima e seconda fase: secondi in cui sta fermo, gia' puntato: si schiva li'
+const TENT_FRA := 0.6                       # secondi fra un tentacolo e il successivo
+const TENT_AVVISO := [1.5, 1.35, 1.0]        # secondi fra quando esce (o la linea a terra) e la frustata
+const TENT_BLOCCO := 0.44                     # prima e seconda fase: secondi in cui sta fermo, gia' puntato: si schiva li'
 const LANCI := 3                              # blocchi scagliati, uno dopo l'altro
 const LANCIO_FRA := 0.6
-const LANCIO_VOLO := 1.25                     # secondi in aria: si vede arrivare
+const LANCIO_VOLO := 1.05                     # secondi in aria: si vede arrivare
 const LANCIO_RAGGIO := 1.3                    # celle
 const LANCIO_DANNO := 0.09
 const TENT_COLPO := 0.16
 const TENT_DANNO := 0.10
 const TENT_LARGO := 1.05                      # celle: mezza larghezza della frustata
 const TENT_ESCE := 10.2                       # m dal nido: escono dal fango ai piedi del muro, davanti (dietro le radici non si vedrebbero caricare)
-const SOTTO_QUANTE := [3, 3, 4]
-const SOTTO_AVVISO := [1.25, 1.1, 1.0]       # secondi fra il cerchio e le mani che escono
-const SOTTO_FRA := 0.85                       # secondi fra un cerchio e il successivo
+const SOTTO_QUANTE := [4, 4, 5]
+const SOTTO_AVVISO := [1.0, 0.9, 0.85]       # secondi fra il cerchio e le mani che escono
+const SOTTO_FRA := 0.68                       # secondi fra un cerchio e il successivo
 const SOTTO_RAGGIO := 1.5                     # celle
 const SOTTO_DANNO := 0.105
 

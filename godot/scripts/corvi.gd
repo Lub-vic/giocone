@@ -86,6 +86,7 @@ static func giro(sk: W3DSkin, dt: float) -> void:
 					Vita.gira(ch["node"], c[0], c[1], c[2])
 				else:
 					_nasce(sk, ch["node"], c[0], c[1])
+			Gesti.arriva(sk, k, ch)
 	for i in range(vivi.size() - 1, -1, -1):
 		var d: Dictionary = vivi[i]
 		if not is_instance_valid(d["n"]) or (d["n"] as Node3D).is_queued_for_deletion():

@@ -6232,7 +6232,7 @@ func _crolla(chunk: Vector2i, kind: String, key_pos: Vector2, mat: String, cp: V
 	VillageMind.disastro(cp, 70.0)
 	if a_pezzi:
 		Vita.ratti(gm, cp, kind)
-	if kind == "lamp" and a_pezzi:      # la torcia rovesciata cade accesa
+	if kind == "lamp" and a_pezzi and not Gesti.e_spenta(cp / Game.TS):      # la torcia rovesciata cade accesa
 		if Incendio.pronto(gm):      # l'olio brucia anche sulla strada
 			Incendio.erba_prende(self, Vector2i((cp / Game.TS).floor()), 0, true)
 		Incendio.accendi(gm, cp, 30.0, 1.0)
@@ -6705,6 +6705,8 @@ func _live_flames() -> void:
 			if absf(lv.w - 1.9) > 0.01 or absf(lv.y - 1.0) > 0.01:
 				continue
 			var wp := Vector2(lv.x, lv.z) + world_off
+			if Gesti.e_spenta(wp):
+				continue
 			var d2 := wp.distance_squared_to(pos)
 			if d2 < 60.0 * 60.0:
 				cand.append([d2, wp])
@@ -6747,6 +6749,8 @@ func _world_lamps() -> void:
 			for l in chunks[k]["lamps"]:
 				var lv: Vector4 = l
 				var wp := Vector2(lv.x, lv.z) + world_off
+				if Gesti.e_spenta(wp):
+					continue
 				_lam_cand.append([wp.distance_squared_to(pos), Vector4(wp.x, lv.y, wp.y, lv.w), null, 0.0])
 		for f in gm.flick:
 			if is_instance_valid(f[0]):

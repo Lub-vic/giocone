@@ -677,7 +677,7 @@ func _cuore(dt: float) -> void:
 	gancio_cd = maxf(0.0, gancio_cd - dt)
 	if quota <= ALTO - 0.15:
 		return
-	if Input.is_action_just_pressed("interact") and gancio_cd <= 0.0:
+	if _gancio_premuto() and gancio_cd <= 0.0:
 		lancia_gancio()
 	if stato != "cuore":
 		return
@@ -788,6 +788,12 @@ func punta_cuore() -> bool:
 	return cuore != null and bocca == "aperta" and _dallo_sguardo(cuore.global_position) < RAGGIO_CUORE
 
 
+## il rampino parte coi tasti d'attacco (dorsale o grilletto destro, clic): il pollice destro sta mirando e non puo' lasciare
+## la levetta per premere A. L'azione di sempre resta valida
+func _gancio_premuto() -> bool:
+	return Input.is_action_just_pressed("attack") or Input.is_action_just_pressed("heavy") or Input.is_action_just_pressed("interact")
+
+
 ## il rampino al cuore: se lo sguardo e' sul cuore lo colpisce
 func lancia_gancio(sicuro := false) -> void:
 	gancio_cd = 0.55
@@ -881,7 +887,7 @@ func _finale_step(dt: float) -> void:
 	gancio_cd = maxf(0.0, gancio_cd - dt)
 	if scoperto > 0.0:
 		scoperto -= dt
-		if Input.is_action_just_pressed("interact") and gancio_cd <= 0.0 and float(main.player.dash_t) <= 0.0:
+		if _gancio_premuto() and gancio_cd <= 0.0 and float(main.player.dash_t) <= 0.0:
 			gancio_cd = 0.55
 			main.snd2("rampino_lancio", "swing")
 			if cuore_a_tiro():

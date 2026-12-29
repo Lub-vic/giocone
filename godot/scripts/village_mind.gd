@@ -79,7 +79,7 @@ static func trust(m) -> float:
 		if is_instance_valid(v) and not v.echo:
 			deeds = v.deeds_done().size()
 			break
-	_trust = clampf(0.3 + 0.12 * deeds - 0.05 * dead_count(m) - 0.10 * int(data(m).get("incendi", 0)), 0.0, 1.0)
+	_trust = clampf(0.3 + 0.12 * deeds + 0.02 * mini(int(data(m).get("pieta", 0)), 5) - 0.05 * dead_count(m) - 0.10 * int(data(m).get("incendi", 0)), 0.0, 1.0)
 	return _trust
 
 

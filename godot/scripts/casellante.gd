@@ -460,9 +460,35 @@ static func scatti(m) -> void:
 	SideTest.steps(p, 300)
 	var d := c.derby
 	SideTest.check(d.fase == "lotta" and not d.piedi, "si guida")
+	# si guida puntando la levetta: l'auto finisce girata dalla parte indicata, anche partendo di spalle
+	p.use_auto = false
+	for q: Array in [["move_right", PI / 2.0], ["move_left", -PI / 2.0], ["move_up", PI]]:
+		d.inv = 9.0
+		d.me.x = 0.0
+		d.me.z = 14.0
+		d.bx = 0.0
+		d.bz = -24.0
+		d.bst = "stordito"
+		d.bt = 9.0
+		d.lento = 0.0
+		d.me.vx = 0.0
+		d.me.vz = 0.0
+		var da := d.me.a
+		Input.action_press(q[0])
+		for i in 100:
+			d.step(SideTest.DT)
+		Input.action_release(q[0])
+		SideTest.check(absf(wrapf(d.me.a - float(q[1]), -PI, PI)) < 0.35, "%s: l'auto va li' (da %.2f, sbaglia di %.2f)" % [q[0], da, wrapf(d.me.a - float(q[1]), -PI, PI)])
+	Input.action_press("heavy")
+	d.step(SideTest.DT)
+	SideTest.check(d._tenuto, "il grilletto destro tiene il rampino")
+	Input.action_release("heavy")
+	d.step(SideTest.DT)
+	p.use_auto = true
+	d.inv = 0.0
 	# le regole: la lama davanti tiene, il fianco cede, il pezzo resta a terra
-	d._smonta(10.0, "f", d.bx, d.bz, true)
-	SideTest.check(d.pezzi == CasellanteDerby.PEZZI, "davanti la lama para tutto")
+	d._smonta(10.0, "f", d.bx, d.bz, false)
+	SideTest.check(d.pezzi == CasellanteDerby.PEZZI, "davanti la lama para le sportellate")
 	d._smonta(99.0, "l", d.bx, d.bz, false)
 	SideTest.check(d.pezzi["sl"] <= 0.0 and d.cars.any(func(q): return q.kind == "pezzo"), "la sbarra si strappa e resta in terra")
 	# a piedi, e poi su un'altra auto

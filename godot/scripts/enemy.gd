@@ -396,11 +396,11 @@ func _process(dt: float) -> void:
 	if not awake:
 		if has_meta("ronda"):      # di ronda nel buio: vede solo col suo cono (furtivo.gd)
 			return
-		if d < 80.0 + 30.0 * fer:        # ai primi livelli ti notano un po' piu' tardi
+		if d < (80.0 + 30.0 * fer) * minf(sqrt(Gesti.vista(main)), 1.0):        # ai primi livelli ti notano un po' piu' tardi
 			awake = true
 			main.beast_note(kind)
 		return
-	if d > 280.0 and not is_boss and not has_meta("caccia"):
+	if d > 280.0 and not is_boss and not has_meta("caccia") and not Gesti.chiamato(position):
 		awake = false
 		set_process(false)
 		return
@@ -1055,7 +1055,7 @@ func _hit_target(tgt: Node2D, u: Vector2, slow: float) -> void:
 			hurt(dmg * th, -u, 30.0)   # spine dell'armatura
 	elif tgt is Villager:
 		(tgt as Villager).hurt(dmg * 1.6)
-	else:
+	elif tgt is Ally:
 		(tgt as Ally).hurt(dmg * 0.8)
 
 

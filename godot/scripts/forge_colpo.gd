@@ -1520,3 +1520,10 @@ func _mesh(b: W3DBuilder, sk: W3DSkin) -> MeshInstance3D:
 	mi.mesh = b.mesh()
 	mi.material_override = sk.mat
 	return mi
+
+
+## il tasto da mostrare: contro il Debito il rampino parte coi tasti d'attacco, perche' il pollice destro mira
+static func tasto(m) -> String:
+	if azione(m).contains("RAMPINO") and is_instance_valid(istanza) and istanza.fase == "debito":
+		return (Keybinds.pad_text("attack") if m.use_pad else "CLICK") + "  "
+	return "A  " if m.use_pad else "E  "

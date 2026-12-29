@@ -14,6 +14,7 @@ var bodies: Array = []           # corpi degli edifici gia' costruiti nel blocco
 var pieces: Array = []           # oggetti non in "reg" che si possono distruggere uno per uno: la loro fetta di geometria
 var luoghi: Array = []           # come pieces, per gli edifici disegnati sulla mappa (con la loro cella)
 var corvi: Array = []            # corvi posati sugli oggetti: [posizione, verso]. Li fa vivere Corvi
+var gesti: Array = []            # cio' su cui Kilgore puo' agire: [tipo, posto]. Li usa Gesti
 var smokes: Array = []           # camini che fumano (posizione): diventano particelle animate
 var sz := 1.0                   # fattore di scala per rock() e shard() (arredi ingranditi)
 var gain := 1.0                 # luminosita' aggiuntiva (oggetti di scena)

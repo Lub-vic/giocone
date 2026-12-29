@@ -9934,6 +9934,8 @@ func order_follow() -> void:
 func pick_target(pos: Vector2) -> Node2D:
 	var best: Node2D = player
 	var bd2 := pos.distance_squared_to(player.position)
+	if bd2 > 4900.0 and Gesti.chiamato(pos):      # la campana suona: si va li'
+		return Gesti.esca
 	# i paesani si fanno attaccare: chi combatte da 70 px, chiunque altro solo se gli si e' a un passo
 	if area == "world":
 		for v in villagers:
@@ -15583,7 +15585,7 @@ func _process(_dt: float) -> void:
 			prompt = ("A  " if use_pad else "E  ") + "RIPRENDI IL BASTONE"
 		if ForgeColpo.azione(self) != "":      # rampino, manometri, deposito: il colpo alle Forge
 			near_obj = null
-			prompt = ("A  " if use_pad else "E  ") + ForgeColpo.azione(self)
+			prompt = ForgeColpo.tasto(self) + ForgeColpo.azione(self)
 		if CastelMalora.azione(self) != "":      # porte, documenti, armadi: Castel Malora
 			near_obj = null
 			prompt = ("A  " if use_pad else "E  ") + CastelMalora.azione(self)
@@ -15653,6 +15655,10 @@ func _process(_dt: float) -> void:
 				prompt = "A  " + prompt.substr(3)
 			if Input.is_action_just_pressed("interact"):
 				interact(near_obj)
+		elif prompt == "" and Gesti.azione(self) != "":      # torce, corde, coperchi, campane
+			prompt = ("A  " if use_pad else "E  ") + Gesti.azione(self)
+			if Input.is_action_just_pressed("interact"):
+				Gesti.premi(self)
 		Necro.step(self, dt_necro, near_obj == null and prompt == "")
 		CaneAlleato.step(self, dt_necro)
 		CosaBoss.step(self, dt_necro)
@@ -15751,8 +15757,9 @@ func _process(_dt: float) -> void:
 		wake_t -= real
 		if wake_t <= 0.0:
 			wake_t = 0.15
+			var vista := Gesti.vista(self) if area == "world" else 1.0 + 0.5 * (1.0 - day_light())      # al buio lo notano tardi (gesti.gd)
 			for en in enemies:
-				if not en.awake and not en.has_meta("ronda") and en.position.distance_squared_to(player.position) < 12100.0 * (1.0 + 0.5 * (1.0 - day_light())) / (player.cam.zoom.x * player.cam.zoom.x):
+				if not en.awake and not en.has_meta("ronda") and en.position.distance_squared_to(player.position) < 12100.0 * vista / (player.cam.zoom.x * player.cam.zoom.x):
 					en.awake = true
 					en.set_process(true)
 			for cr in critters:

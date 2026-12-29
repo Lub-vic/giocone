@@ -2306,8 +2306,8 @@ func _derby_extra(d: CasellanteDerby) -> void:
 		_txt("AUTO", Vector2(6, size.y - 13), Color(0.9, 0.9, 0.9), 7)
 		_bar(Vector2(6, size.y - 10), 80, 5, clampf(d.hp / float(CasellanteDerby.MEZZI[d.me.kind]["hp"]), 0.0, 1.0), Color(0.85, 0.85, 0.88))
 		if d.t < 16.0:
-			var keys := ("LS STERZA  RT GAS  LT FRENO  A FRENO A MANO  TIENI %s RAMPINO, LASCIA PER LANCIARE" % Keybinds.pad_text("attack")) if main.use_pad \
-					else "W S GAS E FRENO  A D STERZA  SPAZIO FRENO A MANO  TIENI CLICK RAMPINO, LASCIA PER LANCIARE"
+			var keys := ("LS GUIDA DOVE PUNTI  TIENI %s RAMPINO, LASCIA PER LANCIARE" % Keybinds.pad_text("attack")) if main.use_pad \
+					else "W A S D GUIDA DOVE PUNTI  TIENI CLICK RAMPINO, LASCIA PER LANCIARE"
 			var righe := _wrap(Loc.t(keys), 46)
 			for i in righe.size():
 				_txt(righe[i], Vector2(0, size.y - 8 - 9 * (righe.size() - 1 - i)), Color(1.0, 1.0, 1.0), 7, HORIZONTAL_ALIGNMENT_CENTER, size.x)

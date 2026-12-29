@@ -216,7 +216,7 @@ func _effetto() -> void:
 		elif tipo == "scossa":
 			pl.dot(pl.max_hp * 0.03, 0.4)
 	if tipo == "acqua" or tipo == "vapore":
-		Incendio.spegni(position, radius)
+		Incendio.spegni(position, radius, 0.55, main)
 	_mondo()
 
 

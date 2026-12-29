@@ -7,7 +7,8 @@ extends RefCounted
 
 const VICINO := 9.0            # da quante celle si voltano
 const MAX_GIRO := 4            # quante figure alla volta passano allo shader
-const MAX_BUIO := 5
+const MAX_BUIO := 5            # case
+const MAX_SPENTI := 12         # case e torce, nello shader
 
 static var girevoli: Array = []      # {n nodo del blocco, p (celle, relative), r, ang, era}
 static var pozzi: Array = []        # [nodo del blocco, posizione]
@@ -142,13 +143,17 @@ static func _finestre(sk: W3DSkin, dt: float) -> void:
 		if trema > 0.05 and trema < 0.95:      # la fiamma cede, si riprende, muore
 			trema = clampf(trema + 0.35 * sin(Time.get_ticks_msec() * 0.05), 0.0, 1.0)
 		arr.append(Vector4(b["p"].x, b["p"].y, b["r"], trema))
+	for c: String in Gesti.spente:      # le torce che ha spento lui
+		var s: Dictionary = Gesti.spente[c]
+		if arr.size() < MAX_SPENTI and (s["p"] as Vector2).distance_to(sk.pos) < 40.0:
+			arr.append(Vector4(s["p"].x, s["p"].y, s["r"], s["k"]))
 	for l: OmniLight3D in sk.pool:      # e con la finestra se ne va la sua luce
 		if l.visible:
 			for v in arr:
 				if Vector2(l.position.x - v.x, l.position.z - v.y).length() < v.z:
 					l.light_energy *= 1.0 - v.w
 	var n := arr.size()
-	arr.resize(MAX_BUIO)
+	arr.resize(MAX_SPENTI)
 	sk.mat.set_shader_parameter("buie", arr)
 	sk.mat.set_shader_parameter("buie_n", n)
 

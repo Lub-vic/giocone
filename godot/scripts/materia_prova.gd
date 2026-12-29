@@ -1149,6 +1149,21 @@ static func _reagisce(m, sk: W3DSkin, tr: SceneTree, dove: String, quali: String
 					await _quieto(m, tr, ora)
 				await _scatta(m, dove, "riva_fulmine")
 				Vita.ratti(m, m.player.position + Vector2(30, 0), "barrel")
+		elif q.begins_with("posti_"):      # posti_x:z;x:z  si puo' mettere li' un campanile caduto?
+			for s: String in q.trim_prefix("posti_").split(";"):
+				var w := Vector2(float(s.get_slice(":", 0)), float(s.get_slice(":", 1))) + sk.world_off
+				var male := 0
+				var alto := Vector2(INF, -INF)
+				for dy in range(-3, 4):
+					for dx in range(-3, 4):
+						var ce := Vector2i(w.floor()) + Vector2i(dx, dy)
+						if not m.inb(ce) or m.water[m.idx(ce)] != 0 or m.road[m.idx(ce)] != 0 or (absi(dx) < 3 and absi(dy) < 3 and not m.free_at(m.cell_pos(ce), 6.0)):
+							male += 1
+						var h: float = sk.elev_at(w.x + dx, w.y + dy)
+						alto = Vector2(minf(alto.x, h), maxf(alto.y, h))
+				print("MATERIA posto %s male %d dislivello %.2f" % [s, male, alto.y - alto.x])
+		elif q.begins_with("fai_"):      # fai_sarcofago, fai_corda, fai_campana, fai_pira, fai_torcia: i gesti di Kilgore (Gesti)
+			await _fai(m, sk, tr, dove, q.trim_prefix("fai_"), ora)
 		elif q == "magie":      # la nova, la torcia rovesciata e la pioggia
 			var secchi: Array = sk.pezzi_vicini(m.player.position, 700.0, ["legno", "molle"]).filter(func(v: Dictionary) -> bool: return Incendio.secco(sk, v) > 0.5)
 			m.player.position = (secchi[0]["px"] as Vector2) + Vector2(18, 18)
@@ -1273,3 +1288,73 @@ static func _reagisce(m, sk: W3DSkin, tr: SceneTree, dove: String, quali: String
 					break
 			print("MATERIA %s fotogramma peggiore %.0f ms" % [q, peggio / 1000.0])
 		print("MATERIA reagisce %s in %d ms" % [q, Time.get_ticks_msec() - t0])
+
+
+const DOVE_FAI := {"sarcofago": ["sarcofago_1", "sarcofago_3"], "corda": ["forca_1"], "campana": ["campana_dei_morti"], "pira": ["pira_1"], "torcia": ["lampione_4"]}
+
+
+## si cerca nei blocchi salvati l'oggetto piu' vicino al paese, ci si va e si preme il tasto
+static func _fai(m, sk: W3DSkin, tr: SceneTree, dove: String, tipo: String, ora: float) -> void:
+	var posti: Array = []
+	for f: String in DirAccess.get_files_at("res://scenes/mondo/blocchi"):
+		var te := FileAccess.get_file_as_string("res://scenes/mondo/blocchi/" + f)
+		for nome: String in DOVE_FAI[tipo]:
+			var da := te.find("[node name=\"" + nome)
+			if da >= 0:
+				var x := te.substr(te.find("Transform3D(", da) + 12, 200).get_slice(")", 0).split(",")
+				posti.append(Vector2(float(x[9]), float(x[11])))
+	var qui: Vector2 = m.cell_pos(m.SEEDS[0]) / 16.0 - sk.world_off
+	posti.sort_custom(func(a: Vector2, b: Vector2) -> bool: return a.distance_to(qui) < b.distance_to(qui))
+	var n := 0
+	for q: Vector2 in posti.slice(0, 2 if tipo in ["sarcofago", "corda"] else 1):
+		var p: Vector2 = (q + sk.world_off) * 16.0
+		var fatto := false
+		for g: Vector2 in [Vector2(0, 30), Vector2(0, 40), Vector2(26, 0), Vector2(-26, 0), Vector2(40, 0), Vector2(-40, 0), Vector2(0, -34)]:
+			for i in 60 if g == Vector2(0, 30) else 14:
+				m.player.position = p + g
+				sk.cam.fov = 18.0
+				await _quieto(m, tr, ora)
+			if Gesti.azione(m) != "":
+				fatto = true
+				break
+		if not fatto:
+			for k: Vector2i in sk.chunks:
+				var ob: Variant = sk.chunks[k].get("o")
+				for g: Array in (ob as W3DBuilder).gesti if ob is W3DBuilder else []:
+					var gp := Vector2((g[1] as Transform3D).origin.x, (g[1] as Transform3D).origin.z)
+					if gp.distance_to(q) < 4.0:
+						var vic: Array = (sk.chunks[k]["pieces"] as Array).filter(func(z: Dictionary) -> bool: return (z["p"] as Vector2).distance_to(gp) < 3.0).map(func(z: Dictionary) -> String: return "%s %s %d" % [z["kind"], (z["p"] as Vector2) - gp, int(z["v1"]) - int(z["v0"])])
+						print("MATERIA perche: gesto ", g[0], " eroe a ", m.player.position / 16.0 - p / 16.0, " combatte ", Vita._combatte(m), " fatti ", Gesti._fatti(m), " pezzi ", vic)
+		print("MATERIA fai %s: posto %s azione «%s» prompt «%s» luce %.2f vista %.2f" % [tipo, p / 16.0, Gesti.azione(m), m.prompt, Gesti.luce(m), Gesti.vista(m)])
+		await _scatta(m, dove, "fai_%s_%d_a" % [tipo, n])
+		if not fatto:
+			n += 1
+			continue
+		var mosche: Array = []
+		if tipo == "campana":
+			for k in 4:
+				mosche.append(m.spawn_enemy("ghoul", p + Vector2.from_angle(k * 1.6) * 300.0, 1.0))
+				(mosche[k] as Enemy).awake = false
+		Gesti.premi(m)
+		var t := 0.0
+		var foto := 0
+		var quando: Array = [0.8, 1.6, 4.5] if tipo != "campana" else [1.0, 5.0, 11.0]
+		while foto < quando.size():
+			sk.cam.fov = 18.0
+			await _quieto(m, tr, ora, m.enemies.duplicate())
+			t += sk.get_process_delta_time()
+			if t > float(quando[foto]):
+				await _scatta(m, dove, "fai_%s_%d_%d" % [tipo, n, foto])
+				foto += 1
+		if tipo in ["corda", "sarcofago"]:      # il blocco si ricarica: deve restare com'e'
+			for k: Vector2i in sk.chunks.keys():
+				var nk := (sk.chunks[k]["node"] as Node3D).position
+				if Vector2(nk.x, nk.z).distance_to(q + sk.world_off) < 40.0:
+					sk._rebuild_world_chunk(k)
+			for i in 150:
+				sk.cam.fov = 18.0
+				await _quieto(m, tr, ora)
+			await _scatta(m, dove, "fai_%s_%d_ricaricato" % [tipo, n])
+			print("MATERIA ricaricato: azione «%s»" % Gesti.azione(m))
+		print("MATERIA fai %s dopo: luce %.2f vista %.2f nemici %d distanze %s mosse %d" % [tipo, Gesti.luce(m), Gesti.vista(m), m.enemies.size(), str(mosche.filter(func(e: Variant) -> bool: return is_instance_valid(e)).map(func(e: Enemy) -> int: return int(e.position.distance_to(p)))), Gesti._mosse.size()])
+		n += 1

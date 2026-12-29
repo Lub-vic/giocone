@@ -54,7 +54,7 @@ uniform int arsi_n = 0;
 uniform vec3 patina = vec3(0.0);   // cio' che il luogo posa sulle cose: x neve (ghiacci), y cenere (fonderie), z muschio (palude, bosco)
 uniform vec4 girano[4];           // figure che si voltano verso l'eroe (scripts/vita.gd): x, z, raggio, angolo
 uniform int girano_n = 0;
-uniform vec4 buie[5];             // case con le finestre spente: x, z, raggio, quanto
+uniform vec4 buie[12];            // case con le finestre spente: x, z, raggio, quanto
 uniform int buie_n = 0;
 uniform vec4 lamps[16];
 uniform vec3 lamp_col[16];         // colore di ogni luce; (0,0,0) = calda di default            // luci finte di torce, finestre e fuochi: xyz posizione, w intensita'

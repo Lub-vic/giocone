@@ -1049,7 +1049,7 @@ func cast(slot: int) -> void:
 					e.apply_status("slow", 3.5 + 0.5 * float(gr - 1), 0.0)
 					if gr >= 3:
 						e.stun = maxf(e.stun, 0.5 + 0.15 * float(gr - 3))
-			Incendio.spegni(position + aim * 36.0, 52.0)
+			Incendio.spegni(position + aim * 36.0, 52.0, 0.55, main)
 			main.light_break(position + aim * 36.0, 30.0, 3)
 			main.burst(position + aim * 36.0, Color(0.6, 0.9, 1.0), 30 + 8 * gr, 60.0 + 10.0 * gr, 0.5)
 			shock(position + aim * 36.0, 30 + 4 * gr, Color(0.6, 0.9, 1.0))

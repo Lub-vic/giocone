@@ -32,6 +32,8 @@ static func piove(gm) -> bool:
 static func accendi(gm, px: Vector2, raggio: float, forza := 1.0, gen := 0) -> int:
 	if not pronto(gm) or _bagnato(gm, px):
 		return 0
+	if gen == 0:
+		Gesti.magia(gm, px, raggio, true)
 	if piove(gm):
 		forza *= 0.25
 	var sk := gm.skin as W3DSkin
@@ -356,7 +358,9 @@ static func _spento(i: int) -> void:
 
 
 ## acqua, vapore e gelo spengono
-static func spegni(px: Vector2, raggio: float, quanto := 0.55) -> void:
+static func spegni(px: Vector2, raggio: float, quanto := 0.55, gm = null) -> void:
+	if gm != null:
+		Gesti.magia(gm, px, raggio, false)
 	for f: Dictionary in fuochi:
 		if (f["p"] as Vector2).distance_to(px / 16.0) < raggio / 16.0 + float(f["r"]):
 			f["bagno"] = float(f["bagno"]) + quanto

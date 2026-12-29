@@ -192,6 +192,7 @@ static func _semina(sk: W3DSkin) -> void:
 	Incendio.giro(sk, dt)
 	Corvi.giro(sk, dt)
 	Vita.giro(sk, dt)
+	Gesti.giro(sk, dt)
 	var cq := Vector2i(sk.pos.floor())      # ghiacci, fonderie e palude lasciano il segno sulle cose
 	var bq: int = sk.gm.biome_at(cq.x, cq.y)
 	var vuole := Vector3(1, 0, 0) if bq == 5 else (Vector3(0, 1, 0) if bq == 6 else (Vector3(0, 0, 1.0) if bq == 3 else (Vector3(0, 0, 0.55) if bq == 2 else Vector3.ZERO)))
@@ -281,6 +282,7 @@ static func _spegni(_sk: W3DSkin) -> void:
 	Rottami.via()
 	Incendio.via(_sk)
 	Vita.via(_sk)
+	Gesti.via()
 	Tracce.azzera()
 	if mantello != null:
 		mantello.via()

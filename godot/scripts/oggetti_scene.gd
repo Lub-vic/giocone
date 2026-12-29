@@ -335,6 +335,9 @@ static func metti_variante(o: W3DBuilder, tipo: String, i: int, t: Transform3D) 
 static func _aggiungi(o: W3DBuilder, d: Dictionary, t: Transform3D, cols: Array, lamps: Array, tinta := Color(1, 1, 1)) -> void:
 	if tracciare:
 		traccia.append([str(d.get("path", "")), t.origin])
+	var gesto := Gesti.tipo_di(str(d.get("path", "")))
+	if gesto != "":
+		o.gesti.append([gesto, t])
 	if RovineVere.nuova:
 		d = _nuovi.get(str(d.get("path", "")), d)      # grafica nuova: gli alberi rifatti (AlberiNuovi)
 	var vv: PackedVector3Array = d["v"]

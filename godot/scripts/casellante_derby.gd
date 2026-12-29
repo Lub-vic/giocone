@@ -11,14 +11,14 @@ const LIBERO := AR + 1.0           # fin dove cio' che sta in piedi non si diseg
 const BW := 1.9                    # mezza larghezza e mezza lunghezza del mostro
 const BL := 4.6
 const MEZZI := {
-	"auto": {"v": 19.0, "acc": 18.0, "st": 2.7, "grip": 3.6, "hp": 7.0, "r": 1.45, "m": 1.0, "tetto": 1.55},
-	"camion": {"v": 15.5, "acc": 13.0, "st": 1.95, "grip": 4.4, "hp": 11.0, "r": 2.165, "m": 2.1, "tetto": 3.2},
-	"moto": {"v": 23.0, "acc": 25.0, "st": 3.5, "grip": 4.2, "hp": 3.5, "r": 0.9, "m": 0.5, "tetto": 1.05},
+	"auto": {"v": 19.0, "acc": 18.0, "st": 2.7, "grip": 3.6, "hp": 9.5, "r": 1.45, "m": 1.0, "tetto": 1.55},
+	"camion": {"v": 15.5, "acc": 13.0, "st": 1.95, "grip": 4.4, "hp": 14.0, "r": 2.165, "m": 2.1, "tetto": 3.2},
+	"moto": {"v": 23.0, "acc": 25.0, "st": 3.5, "grip": 4.2, "hp": 5.5, "r": 0.9, "m": 0.5, "tetto": 1.05},
 	"pezzo": {"r": 0.955, "m": 1.7, "tetto": 1.0},
 }
-const PEZZI := {"sl": 17.0, "sr": 17.0, "mo": 34.0, "ca": 36.0, "cab": 46.0}      # quanto regge ogni pezzo
+const PEZZI := {"sl": 12.0, "sr": 12.0, "mo": 22.0, "ca": 24.0, "cab": 30.0}      # quanto regge ogni pezzo
 const NOMI := {"mo": "MOTORE", "ca": "CANNONE", "cab": "CABINA"}
-const A_PIEDI := 0.3               # quanta vita toglie un colpo a chi e' rimasto senz'auto
+const A_PIEDI := 0.2               # quanta vita toglie un colpo a chi e' rimasto senz'auto
 const ARRIVO := 12.0   # la scena unica: la frase, la trasformazione sulla Via, i passi, il salto, la fusione col Carro
 const SALITA := Vector2(7.0, 10.6)   # fra quali secondi la visuale passa dal fianco all'alto, senza stacchi
 const TRASFORMA := Vector2(1.8, 7.2)   # quando il suo corpo cambia: fermo sulla Via, e per buona parte si vede da vicino, di lato
@@ -115,6 +115,9 @@ var flash := {}
 var bar := [{"cd": 1.0, "t": 0.0, "hit": false}, {"cd": 1.0, "t": 0.0, "hit": false}]
 var torre := 0.0                   # dove e' girato il gabelliere
 
+var _dt := 0.0
+var _fermo := 0.0                 # da quanto l'auto spinge senza muoversi
+var _retro := 0.0
 var auto := {}                     # comandi delle prove
 var stat := {"subiti": 0, "a_piedi": 0, "lanci": 0, "colpi": 0}
 
@@ -387,17 +390,43 @@ func _comandi() -> Dictionary:
 	for pad in Input.get_connected_joypads():
 		mano = mano or Input.is_joy_button_pressed(pad, JOY_BUTTON_A)
 	# la barra spaziatrice qui e' il freno a mano: non deve anche lanciare il rampino
-	var tira := p.act_held("attack") and (Input.is_mouse_button_pressed(MOUSE_BUTTON_LEFT) or not spazio)
+	var tira := (p.act_held("attack") or p.act_held("heavy")) and (Input.is_mouse_button_pressed(MOUSE_BUTTON_LEFT) or not spazio)
 	var premi := tira and not _tenuto
 	_tenuto = tira
-	var ay := Input.get_action_strength("move_up") - Input.get_action_strength("move_down")
+	var dir := Vector2(Input.get_axis("move_left", "move_right"), Input.get_axis("move_up", "move_down")).limit_length(1.0)
+	var out := {"ax": dir.x, "ay": -dir.y, "mano": mano, "tira": tira, "premi": premi}
 	if not piedi:
-		ay = Input.get_action_strength("car_gas") - Input.get_action_strength("car_brake")
-	return {"ax": Input.get_axis("move_left", "move_right"), "ay": ay, "mano": mano, "tira": tira, "premi": premi}
+		_dove_punta(dir, out)
+	return out
+
+
+## si guida con la sola levetta (o WASD): l'auto va dove si punta, frena e sbanda da se' per girarsi, e se resta contro
+## qualcosa fa un pezzo di retromarcia. LT fa la retromarcia
+func _dove_punta(dir: Vector2, out: Dictionary) -> void:
+	out["ax"] = 0.0
+	out["ay"] = -Input.get_action_strength("car_brake")
+	if dir.length() < 0.3:
+		_fermo = 0.0
+		return
+	var e := wrapf(atan2(dir.x, dir.y) - me.a, -PI, PI)
+	out["ax"] = -clampf(e * 2.4, -1.0, 1.0)
+	out["ay"] = 1.0 if absf(e) < 1.1 or Vector2(me.vx, me.vz).length() < 8.0 else 0.45
+	out["mano"] = out["mano"] or absf(e) > 1.5
+	_fermo = _fermo + _dt if Vector2(me.vx, me.vz).length() < 2.0 else maxf(0.0, _fermo - _dt)
+	if _fermo > 0.45:
+		_fermo = 0.0
+		_retro = 0.7
+	_retro -= _dt
+	if _retro > 0.0:
+		out["ay"] = -1.0
+		out["mano"] = false
+	if me.vx * sin(me.a) + me.vz * cos(me.a) < 0.0:      # all'indietro lo sterzo gira al contrario
+		out["ax"] = -float(out["ax"])
 
 
 # ------------------------------------------------------------------ il passo
 func step(dt: float) -> void:
+	_dt = dt
 	var prima := t
 	t += dt
 	play.main.player.tick_flask(dt)
@@ -517,6 +546,14 @@ func _smonta(danno: float, lato: String, x: float, z: float, grosso: bool) -> vo
 	if fase != "lotta":
 		return
 	var k: String = {"l": "sl", "r": "sr", "b": "mo", "f": ""}[lato]
+	if k == "" and pezzi["ca"] > 0.0 and grosso:      # un rottame contro la lama: la forza passa al primo pezzo che regge ancora
+		danno *= 0.5
+		for q: String in ["sl", "sr", "mo"]:
+			if pezzi[q] > 0.0:
+				k = q
+				break
+		if k == "":
+			k = "ca"
 	if k == "" and pezzi["ca"] > 0.0:      # la lama davanti tiene
 		play.main.snd2("derby_lama", "urto_metallo")
 		_scintille(x, z, 8, 40.0)
@@ -794,15 +831,18 @@ func _guida(dt: float, inp: Dictionary, vivo: bool) -> void:
 			q.vz += nx * tv * 0.9 * dt
 	if inp["tira"] and vivo:
 		return
-	# lasciato: parte nel verso in cui stava andando, un poco verso di lui se la mira era quasi giusta
+	# lasciato: vola verso di lui, dovunque stesse andando; solo chi lascia dalla parte opposta sbaglia
 	stat["lanci"] += 1
 	q.hook = false
 	q.free = 1.6
 	var a := atan2(q.vx, q.vz)
 	var e := wrapf(atan2(bx - q.x, bz - q.z) - a, -PI, PI)
-	if absf(e) < 0.75 and Vector2(bx - q.x, bz - q.z).length() < 20.0:
-		a += e * 0.8
+	var lontano := Vector2(bx - q.x, bz - q.z).length()
 	var v := Vector2(q.vx, q.vz).length() * 1.35
+	if absf(e) < 2.1 and lontano < 26.0:
+		v = maxf(v, 20.0)
+		var va := lontano / v      # dove sara' lui quando arriva
+		a = atan2(bx + bvx * va * 0.7 - q.x, bz + bvz * va * 0.7 - q.z)
 	q.vx = sin(a) * v
 	q.vz = cos(a) * v
 	rope = null
@@ -833,9 +873,9 @@ func _dannati(dt: float, vivo: bool) -> void:
 	var quanti := 0
 	for q in cars:
 		quanti += int(q.foe)
-	if not vivo or spawn > 0.0 or quanti >= [2, 3, 4][f] or cars.size() >= 18:
+	if not vivo or spawn > 0.0 or quanti >= [1, 2, 3][f] or cars.size() >= 18:
 		return
-	spawn = [3.4, 2.8, 2.2][f]
+	spawn = [4.6, 3.8, 3.2][f]
 	var a := atan2(me.x, me.z) + rng.randf_range(1.6, 4.6)
 	var r := rng.randf()
 	var q := _nuova("camion" if r < 0.2 else ("moto" if r < 0.42 else "auto"), sin(a) * (AR - 2.0), cos(a) * (AR - 2.0), a + PI)
@@ -1066,7 +1106,7 @@ func _lui(dt: float, dt0: float, vivo: bool) -> void:
 				gira = 1.7 if ultimo else 1.2
 				if bt < 0.0 and absf(e) < 0.4 and d > 8.0:
 					bst = "mira"
-					bt = 0.65 if ultimo else 0.9
+					bt = 0.85 if ultimo else 1.15
 					play.main.snd2("casellante_carica", "aracron_tubo_carica")
 			"indietro":
 				tv = -8.0
@@ -1085,7 +1125,7 @@ func _lui(dt: float, dt0: float, vivo: bool) -> void:
 				gira = 0.22
 				if bt < 0.0:
 					bst = "caccia"
-					bt = rng.randf_range(2.0, 3.6)
+					bt = rng.randf_range(2.8, 4.4)
 			_:
 				if bt < 0.0:
 					bst = "caccia"
@@ -1104,7 +1144,7 @@ func _lui(dt: float, dt0: float, vivo: bool) -> void:
 		bz = nz * (AR - 4.6)
 		if bst == "carica" and bvx * nx + bvz * nz > 9.0:      # si schianta sul guardrail: e' il momento
 			bst = "stordito"
-			bt = 2.1
+			bt = 3.0
 			bv = 0.0
 			_scintille(bx + nx * 4.0, bz + nz * 4.0, 28, 120.0)
 			_botto(1.3)
@@ -1154,7 +1194,7 @@ func _lui(dt: float, dt0: float, vivo: bool) -> void:
 	for i in range(-n, n + 1):
 		shots.append({"x": bx, "z": bz, "a": a + i * 0.22, "t": 0.0, "node": _metti(DerbyModelli.maglia("palla"))})
 	play.main.snd("boom_big")
-	atk = rng.randf_range(2.3, 3.4) - _furia() * 0.5
+	atk = rng.randf_range(3.0, 4.2) - _furia() * 0.5
 	charge = 0.0
 	sparo = 0.0
 

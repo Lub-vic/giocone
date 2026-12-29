@@ -226,7 +226,7 @@ static func _debito(m) -> Dictionary:
 		if pl.hp < hp0:
 			out["perse"] += (hp0 - pl.hp) / pl.max_hp
 		hp0 = pl.hp
-		_premi("interact", false) if deb.stato == "cuore" else null
+		_premi("attack", false) if deb.stato == "cuore" else null
 		if f.indietro:
 			continue
 		if deb.stato == "cuore":
@@ -247,7 +247,7 @@ static func _debito(m) -> Dictionary:
 				sk.fpv_yaw = rotate_toward(sk.fpv_yaw, atan2(-v.x, -v.z), 0.7 * dt)
 				sk.fpv_pitch = move_toward(sk.fpv_pitch, atan2(v.y, Vector2(v.x, v.z).length()), 0.6 * dt)
 				if deb.gancio_cd <= 0.0 and (deb.punta_cuore() or deb.punta_sputo() >= 0):
-					_premi("interact", true)
+					_premi("attack", true)      # il rampino sta sui tasti d'attacco
 			continue
 		var via := Vector2.ZERO
 		for l: Dictionary in deb.lanci:
@@ -269,7 +269,7 @@ static func _debito(m) -> Dictionary:
 		if deb.stato == "finale":      # sta sotto il cranio, sull'asciutto; col cuore scoperto lancia
 			var sotto := Vector2(clampf(pl.position.x / 16.0, 37.4, 41.4), 54.0) * 16.0 - pl.position
 			_muovi(sotto.normalized() if sotto.length() > 10.0 else Vector2.ZERO)
-			_premi("interact", deb.cuore_a_tiro() and float(deb.scoperto) < 1.6 and not _premuti.get("interact", false))      # il tempo di accorgersene
+			_premi("heavy", deb.cuore_a_tiro() and float(deb.scoperto) < 1.6 and not _premuti.get("heavy", false))      # il tempo di accorgersene
 			continue
 		var meta := Vector2.INF
 		for i in deb.valvole.size():
