@@ -150,6 +150,9 @@ func _ready() -> void:
 	dm.billboard_mode = BaseMaterial3D.BILLBOARD_ENABLED
 	dm.albedo_color = Color(0.9, 0.85, 0.7, 0.35)
 	dm.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
+	dm.distance_fade_mode = BaseMaterial3D.DISTANCE_FADE_PIXEL_ALPHA      # in prima persona, a un passo dall'occhio, erano quadrati enormi
+	dm.distance_fade_min_distance = 2.5
+	dm.distance_fade_max_distance = 6.0
 	qm.material = dm
 	dust.mesh = qm
 	vp.add_child(dust)

@@ -10041,6 +10041,9 @@ func spawn_hazard(pos: Vector2, r: float, delay: float, life: float, d: float, t
 	var h := Hazard.new()
 	h.setup(self, r, delay, life, d, tick, col, slow)
 	h.position = pos
+	if str(area) == CosaBoss.AREA:      # anche gli assimilati: nella tana mai pentacoli; con la camera bassa l'avviso e' il corpo
+		h.forma = 1 if CosaBoss.fase_camera() == 2 else 3
+		h.nascosto = h.forma == 3
 	fx.add_child(h)
 
 

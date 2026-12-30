@@ -47,6 +47,15 @@ static func run(m) -> void:
 			continue
 		var t0 := Time.get_ticks_msec()
 		await DebugFasi.avvia(m, id)
+		if arg.has("--serie"):      # uno scatto ogni mezzo secondo di gioco, per una scena che dura (le morti dei boss): con --nuova, o esce la grafica vecchia
+			DirAccess.make_dir_recursive_absolute(ProjectSettings.globalize_path("user://menu_debug"))
+			for k in 20:
+				var fino := Time.get_ticks_msec() + 500
+				while Time.get_ticks_msec() < fino:
+					m.player.hp = m.player.max_hp
+					await m.get_tree().process_frame
+				await RenderingServer.frame_post_draw
+				m.get_viewport().get_texture().get_image().save_png("user://menu_debug/serie_%s_%02d.png" % [id.replace(":", "_"), k])
 		for i in 45:
 			await m.get_tree().process_frame
 		var p: Player = m.player

@@ -1117,16 +1117,23 @@ func _breccia() -> void:
 	var rng := RandomNumberGenerator.new()
 	rng.seed = 77
 	var b: W3DBuilder = f._bld()
-	for xi in range(30, 49):
-		var h := rng.randf_range(0.3, 1.5)
-		if xi % 5 == 2:
-			h += 0.9
-		var c := Color(0.2, 0.1, 0.07).lerp(Color(0.34, 0.16, 0.1), rng.randf())
-		b.box(Transform3D(Basis(Vector3.UP, rng.randf_range(-0.15, 0.15)), Vector3(xi + 0.5, h * 0.5, 46.4 + rng.randf_range(-0.15, 0.15))), Vector3(rng.randf_range(0.7, 1.0), h, rng.randf_range(0.6, 0.9)), c, 0.08, 8)
-	for i in 34:
-		var s := rng.randf_range(0.2, 0.65)
-		var c2 := Color(0.22, 0.11, 0.08).lerp(Color(0.4, 0.2, 0.12), rng.randf())
-		b.box(Transform3D(Basis.from_euler(Vector3(rng.randf(), rng.randf(), rng.randf())), Vector3(rng.randf_range(29.8, 48.2), s * 0.4, rng.randf_range(45.6, 47.6))), Vector3(s, s * 0.8, s), c2, 0.08, 8)
+	for xi in range(30, 49):      # i monconi: corsi di pietre rotte, piu' alti dove il muro ha tenuto
+		var h := rng.randf_range(0.3, 1.5) + (0.9 if xi % 5 == 2 else 0.0)
+		var y := 0.0
+		var corso := 0
+		while y < h:
+			var ah := rng.randf_range(0.24, 0.36)
+			for q in 2:
+				if y > h * 0.55 and rng.randf() < 0.45:      # verso la cima mancano pietre
+					continue
+				var c := Color(0.17, 0.095, 0.072).lerp(Color(0.29, 0.155, 0.11), rng.randf())
+				b.box(Transform3D(Basis.from_euler(Vector3(rng.randf_range(-0.04, 0.04), rng.randf_range(-0.12, 0.12), rng.randf_range(-0.06, 0.06))), Vector3(xi + 0.25 + q * 0.5 + (0.12 if corso % 2 == 0 else -0.12), y + ah * 0.5, 46.4 + rng.randf_range(-0.12, 0.12))), Vector3(rng.randf_range(0.40, 0.54), ah * 0.95, rng.randf_range(0.5, 0.8)), c, 0.06, 8)
+			y += ah
+			corso += 1
+	for i in 44:
+		var s := rng.randf_range(0.12, 0.42)
+		var c2 := Color(0.18, 0.10, 0.078).lerp(Color(0.32, 0.175, 0.12), rng.randf())
+		FabbricaOggetti.roccia(b, Vector3(rng.randf_range(29.8, 48.2), s * 0.35, rng.randf_range(45.6, 47.6)), Vector3(s, s * rng.randf_range(0.5, 0.8), s * 0.85), c2, 7, 4)
 	var r1 := f._mesh(b, main.skin) as MeshInstance3D
 	f.vista.add_child(r1)
 	breccia.append(r1)
@@ -1171,27 +1178,95 @@ func _breccia() -> void:
 	breccia.append(luce)
 
 
-## la caverna dietro il muro: roccia scura che chiude tutto (fondo, lati, soffitto, pavimento), cosi' non si vedono altri piani della forgia;
-## esiste dall'inizio, nascosta dal muro, cosi' quando il muro cade non c'e' mai un attimo di vuoto
+## la voragine dietro il muro: una parete curva che sale e si perde nel buio, con un chiarore di brace in basso, e davanti in
+## controluce i pilastri e gli archi della fonderia sepolta. Esiste dall'inizio, nascosta dal muro: quando cade non c'e' mai vuoto
 func _caverna() -> void:
 	var rng := RandomNumberGenerator.new()
 	rng.seed = 91
+	var cx := 39.5
+	var zn := 48.2
+	var st := SurfaceTool.new()
+	st.begin(Mesh.PRIMITIVE_TRIANGLES)
+	var passi := 28
+	var orlo: Array = []
+	for i in passi + 1:
+		var a := PI * i / passi
+		orlo.append(Vector2(cx - cos(a) * 23.0, zn - sin(a) * 18.0 + rng.randf_range(-0.5, 0.5)))
+	for i in passi:
+		for e: Array in [[i, 0], [i + 1, 0], [i + 1, 1], [i, 0], [i + 1, 1], [i, 1]]:
+			var o: Vector2 = orlo[e[0]]
+			st.set_uv(Vector2(float(e[0]) / passi, e[1]))
+			st.add_vertex(Vector3(o.x, -4.0 + 56.0 * e[1], o.y))
+	var parete := MeshInstance3D.new()
+	parete.mesh = st.commit()
+	var sm := ShaderMaterial.new()
+	sm.shader = preload("res://scripts/forge_voragine.gdshader")
+	parete.material_override = sm
+	parete.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	f.vista.add_child(parete)
+	breccia.append(parete)
 	var cv: W3DBuilder = f._bld()
-	var roccia := Color(0.012, 0.008, 0.007)
-	var x0 := 20.0
-	var x1 := 59.0
-	var zf := 33.0
-	var zn := 47.6
-	_qq(cv, Vector3(x0, -4.0, zf), Vector3(x1, -4.0, zf), Vector3(x1, 17.0, zf), Vector3(x0, 17.0, zf), roccia)
-	_qq(cv, Vector3(x0, -4.0, zf), Vector3(x0, -4.0, zn), Vector3(x0, 17.0, zn), Vector3(x0, 17.0, zf), roccia)
-	_qq(cv, Vector3(x1, -4.0, zf), Vector3(x1, -4.0, zn), Vector3(x1, 17.0, zn), Vector3(x1, 17.0, zf), roccia)
-	_qq(cv, Vector3(x0, 17.0, zf), Vector3(x1, 17.0, zf), Vector3(x1, 17.0, zn), Vector3(x0, 17.0, zn), roccia)
-	_qq(cv, Vector3(x0, -0.5, zf), Vector3(x1, -0.5, zf), Vector3(x1, -0.5, zn), Vector3(x0, -0.5, zn), roccia)
-	for i in 26:
-		var s2 := rng.randf_range(1.2, 3.6)
-		var cr := roccia.lerp(Color(0.16, 0.08, 0.06), rng.randf() * 0.7)
-		cv.box(Transform3D(Basis.from_euler(Vector3(rng.randf_range(-0.3, 0.3), rng.randf(), rng.randf_range(-0.3, 0.3))), Vector3(rng.randf_range(x0 + 1.0, x1 - 1.0), rng.randf_range(-1.0, 9.0), zf + rng.randf_range(0.2, 1.8))), Vector3(s2, s2 * rng.randf_range(0.8, 2.0), s2), cr, 0.12, 8)
+	var nera := Color(0.050, 0.036, 0.033)
+	_qq(cv, Vector3(cx - 23.0, -0.5, 30.0), Vector3(cx + 23.0, -0.5, 30.0), Vector3(cx + 23.0, -0.5, 47.6), Vector3(cx - 23.0, -0.5, 47.6), Color(0.02, 0.013, 0.011))
+	# i pilastri a fascio, in semicerchio; uno e' spezzato. Fra l'uno e l'altro un arco a sesto acuto
+	var piedi: Array = []
+	for i in 8:
+		var a := PI * (0.10 + 0.80 * i / 7.0)
+		piedi.append(Vector3(cx - cos(a) * 19.5, 0.0, zn - 0.5 - sin(a) * 14.0))
+	for i in 8:
+		var b: Vector3 = piedi[i]
+		var rotto := i == 5
+		var alto := 11.5 if rotto else 40.0
+		var r0 := rng.randf_range(0.85, 1.05)
+		var pts: Array = []
+		var ra: Array = []
+		var tratti := 6 if rotto else 11
+		for q in tratti + 1:
+			var y := alto * q / tratti
+			pts.append(b + Vector3(rng.randf_range(-0.06, 0.06), y - 1.0, rng.randf_range(-0.06, 0.06)))
+			ra.append(r0 * (1.5 if q == 0 else (0.55 if rotto and q == tratti else 1.0)))
+		NaturaNuova.fusto(cv, rng, pts, ra, nera, 12, 4, 0.0)
+		for y: float in ([1.6] if rotto else [1.6, 13.0]):      # la base e il capitello
+			cv.cyl(Transform3D(Basis(Vector3.UP, i * 0.7), b + Vector3(0, y, 0)), r0 * 1.15, r0 * 1.5, 0.5, 10, nera, 0.05, true)
+		if i == 7 or rotto:
+			continue
+		var c: Vector3 = piedi[i + 1]
+		for lato in 2:      # le due meta' dell'arco: quella che poggiava sul pilastro spezzato pende tronca
+			var da: Vector3 = b if lato == 0 else c
+			var verso: Vector3 = c if lato == 0 else b
+			var tronca := i + 1 == 5 and lato == 1
+			if tronca:
+				continue
+			var ap: Array = []
+			var ar: Array = []
+			for q in 9:
+				var s := q / 8.0
+				ap.append(da.lerp(verso, 1.0 - cos(s * PI / 3.0)) + Vector3(0, 13.4 + 9.2 * sin(s * PI / 3.0), 0))
+				ar.append(0.46 - 0.10 * s)
+			cv.tubo(ap, ar, 7, nera, 0.08, true, 0.0)
+	# le catene dei crogioli, che scendono dal buio
+	for d: Array in [[29.5, 40.5, 10.0], [44.0, 37.5, 13.0], [51.0, 42.0, 8.0]]:
+		var base := Vector3(d[0], d[2], d[1])
+		for q in 26:
+			var g := Basis(Vector3.UP, PI * 0.5 * (q % 2) + 0.3)
+			cv.box(Transform3D(g, base + Vector3(0, 1.5 + q * 1.05, 0)), Vector3(0.34, 0.9, 0.12), nera, 0.05, 0)
+		cv.cyl(Transform3D(Basis(Vector3.FORWARD, 0.12), base + Vector3(0, -1.3, 0)), 0.75, 1.15, 2.0, 10, nera, 0.06, true)
+		cv.tubo([base + Vector3(-1.1, 0.5, 0), base + Vector3(-0.6, 1.4, 0), base + Vector3(0, 1.7, 0), base + Vector3(0.6, 1.4, 0), base + Vector3(1.1, 0.5, 0)], [0.09, 0.09, 0.1, 0.09, 0.09], 5, nera, 0.0)
+	# gli scogli ai piedi dei pilastri
+	for i in 30:
+		var a := PI * rng.randf_range(0.03, 0.97)
+		var s := rng.randf_range(0.7, 2.2)
+		var k := rng.randf_range(0.80, 1.05)
+		FabbricaOggetti.roccia(cv, Vector3(cx - cos(a) * 20.0 * k, s * 0.2 - 0.4, zn - 1.0 - sin(a) * 14.0 * k), Vector3(s, s * rng.randf_range(0.6, 1.3), s * 0.9), nera.lerp(Color(0.11, 0.065, 0.052), rng.randf()), 8, 5)
+	# la cresta di frana: copre i pezzi degli altri piani della forgia (muri e scale), che stanno proprio li' dietro
+	for i in 34:
+		var s := rng.randf_range(1.5, 2.4)
+		var fila := i % 2
+		FabbricaOggetti.roccia(cv, Vector3(lerpf(22.0, 57.0, (i + rng.randf_range(0.0, 0.8)) / 34.0), 0.5 + 0.9 * fila + rng.randf_range(-0.3, 0.5), 43.4 - fila * 0.9), Vector3(s, rng.randf_range(2.1, 3.4), s * 0.8), nera.lerp(Color(0.10, 0.060, 0.050), rng.randf()), 9, 6)
+	for d: Array in [[32.4, 2.6], [36.1, 3.0], [46.0, 2.2]]:      # tre denti piu' alti: li' dietro ci sono un camino e la cima di una scala
+		FabbricaOggetti.roccia(cv, Vector3(d[0], d[1], 43.0), Vector3(1.5, 3.6, 1.3), nera, 10, 7)
 	var rc := f._mesh(cv, main.skin) as MeshInstance3D
+	rc.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 	f.vista.add_child(rc)
 	breccia.append(rc)
 

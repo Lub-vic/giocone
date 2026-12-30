@@ -510,8 +510,7 @@ static func disegna(skin, fb: W3DBuilder, wb: W3DBuilder, ob: W3DBuilder) -> voi
 			"scala":
 				_scala(ob, q, str(p["nome"]))
 			"valvola":
-				ob.cyl(Transform3D(Basis.IDENTITY, Vector3(q.x, 0, q.y)), 0.12, 0.12, 0.9, 8, Color(0.24, 0.2, 0.17), 0.05, true)
-				ob.cyl(Transform3D(Basis(Vector3.RIGHT, PI * 0.5), Vector3(q.x, 0.95, q.y - 0.05)), 0.34, 0.34, 0.06, 10, Color(0.5, 0.14, 0.1), 0.05, true)
+				_valvola(ob, Vector3(q.x, 0, q.y))
 			"deposito":
 				ob.cyl(Transform3D(Basis.IDENTITY, Vector3(q.x, 0, q.y - 0.6)), 1.3, 1.2, 2.6, 14, Color(0.2, 0.18, 0.17), 0.05, true)
 				for hh in [0.5, 1.3, 2.1]:
@@ -874,6 +873,31 @@ func _lanterne() -> void:
 		(g["cmat"] as ShaderMaterial).set_shader_parameter("tint", Color(1.0, lerpf(0.7, 0.2, s), lerpf(0.3, 0.12, s), 1.0))
 		(g["cmat"] as ShaderMaterial).set_shader_parameter("fade", 0.3 + 0.25 * s)
 
+
+
+## la valvola del vapore: montante flangiato, corpo, e il volante vero (cerchio, razze, perno): il disco pieno, in prima
+## persona, sembrava una palla rossa su un bastone
+static func _valvola(ob: W3DBuilder, p: Vector3) -> void:
+	var ghisa := Color(0.15, 0.135, 0.125)
+	var ruggine := Color(0.20, 0.075, 0.052)
+	ob.cyl(Transform3D(Basis.IDENTITY, p), 0.21, 0.19, 0.07, 8, ghisa, 0.05, true)
+	ob.cyl(Transform3D(Basis.IDENTITY, p + Vector3(0, 0.07, 0)), 0.09, 0.085, 0.66, 8, ghisa, 0.05, true)
+	ob.cyl(Transform3D(Basis.IDENTITY, p + Vector3(0, 0.40, 0)), 0.13, 0.13, 0.06, 8, ruggine, 0.05, true)
+	ob.palla(p + Vector3(0, 0.84, 0), Vector3(0.15, 0.17, 0.14), ghisa, 8, 5, 0.04)
+	var c := p + Vector3(0, 0.95, 0.20)
+	ob.tubo([p + Vector3(0, 0.88, 0.08), c + Vector3(0, 0, 0.05)], [0.045, 0.04], 6, ghisa, 0.0)
+	var giro: Array = []
+	var gr: Array = []
+	for k in 17:
+		var a := TAU * k / 16.0
+		giro.append(c + Vector3(cos(a), sin(a), 0.0) * 0.31)
+		gr.append(0.034)
+	ob.tubo(giro, gr, 6, ruggine, 0.04, false, 0.0)
+	for k in 5:
+		var a := TAU * k / 5.0 + 0.35
+		var d := Vector3(cos(a), sin(a), 0.0)
+		ob.tubo([c + d * 0.05, c + d * 0.17 + Vector3(0, 0, 0.02), c + d * 0.30], [0.026, 0.019, 0.022], 5, ruggine, 0.0, false)
+	ob.palla(c + Vector3(0, 0, 0.03), Vector3(0.075, 0.075, 0.05), ghisa, 8, 4, 0.0)
 
 # ------------------------------------------------------------------ i manometri, in prima persona
 ## Davanti al quadro si passa in prima persona (W3DSkin.fpv, concessa nelle Forge): i tre aghi oscillano, ognuno col

@@ -44,10 +44,17 @@ static func voluta(sk: W3DSkin) -> bool:
 		return true
 	if not sk.fwd or int(sk.gm.settings.get("materia", 0)) == 0:
 		return false
+	if conca(sk):
+		return true
 	if in_scena(sk) or (sk.in_cine and CasaNuova.accesa and sk.active):
 		return true
 	return (sk.world_on or CasaNuova.accesa) and sk.active and not sk.in_cine and (sk.gm.ufo == null or di_lato(sk)) and (sk.gm.side_road == null or di_lato(sk)) \
 			and (sk.gm.side_road != null or not sk.gm.side_scroll_active or di_lato(sk)) and not (sk.cine != null and sk.cine.active) and not (sk.ed != null and sk.ed.on)
+
+
+## la tana di Assimilazione, scontro e scene: pezzi e trame nuovi, luci sue (W3DSkin._luci_conca)
+static func conca(sk: W3DSkin) -> bool:
+	return str(sk.gm.area) == CosaBoss.AREA and sk.active and not sk.world_on
 
 
 ## una cutscene girata nel mondo aperto (non i set propri: sogno, Loggia, Assimilazione)
@@ -134,6 +141,12 @@ static func giro(sk: W3DSkin, dt: float) -> void:
 		sk.env.glow_bloom = 0.02
 		sk.env.glow_hdr_threshold = 1.1
 		sk.env.glow_hdr_luminance_cap = 1.7
+		return
+	if conca(sk):
+		if sk.luci_giu != 0.0 or erba != null:
+			_spegni(sk)
+		if not "mantello" in prova_senza:
+			_mantello(sk, dt)
 		return
 	if not sk.world_on:
 		_giro_casa(sk, dt)

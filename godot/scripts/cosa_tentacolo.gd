@@ -28,8 +28,8 @@ extends Node3D
 		if is_instance_valid(_mi):
 			_mi.material_override = _mat()
 
-const ANELLI := 22
-const LATI := 6
+const ANELLI := 32
+const LATI := 9
 const CAMPIONI := 64
 
 var _mi: MeshInstance3D
@@ -76,10 +76,10 @@ func _carattere() -> void:
 		_lento.append([rng.randf_range(0.25, 0.7), rng.randf() * TAU, Vector3(rng.randf_range(-1, 1), rng.randf_range(-0.5, 0.7), rng.randf_range(-1, 1)).normalized()])
 	_forme.clear()
 	for i in ANELLI + 1:
-		_forme.append([rng.randf_range(0.78, 1.22), rng.randf_range(-0.5, 0.5), Vector2(rng.randf_range(-0.12, 0.12), rng.randf_range(-0.12, 0.12))])
+		_forme.append([rng.randf_range(0.86, 1.14), i * 0.16 + rng.randf_range(-0.12, 0.12), Vector2(rng.randf_range(-0.12, 0.12), rng.randf_range(-0.12, 0.12))])
 	_toni.clear()
 	for i in (ANELLI + 1) * LATI:
-		_toni.append(rng.randf_range(0.0, 0.32))
+		_toni.append(rng.randf_range(0.0, 0.16))
 
 
 func _bez(s: float) -> Vector3:
@@ -178,49 +178,64 @@ func _posa() -> void:
 			var a := TAU * (float(s) + float(f[1])) / LATI
 			ring.append(centro + (u * cos(a) + w * sin(a)) * r)
 		anelli.append([centro, ring])
-	var b := W3DBuilder.new()
+	# facce piatte ma piccole; tre costole di muscolo che girano attorno, ventose scure sotto. CUSTOM0 porta la trama della
+	# carne (disegno.gdshader): posto lungo le fibre, stirato, e materia 1
 	var cima: Vector3 = (c[0] as Vector3) + ((c[0] as Vector3) - (c[1] as Vector3)).normalized() * spessore * 0.6
+	var v := PackedVector3Array()
+	var nn := PackedVector3Array()
+	var cc := PackedColorArray()
+	var cu := PackedFloat32Array()
 	for i in ANELLI:
 		var r0: Array = anelli[i][1]
 		var r1: Array = anelli[i + 1][1]
 		var col := colore_punta.lerp(colore_base, float(i) / ANELLI)
+		var dentro := (anelli[i][0] as Vector3).lerp(anelli[i + 1][0], 0.5)
 		for s in LATI:
 			var s2 := (s + 1) % LATI
-			var tono := col.darkened(float(_toni[i * LATI + s]))
-			_faccia(b, r0[s], r0[s2], r1[s2], (anelli[i][0] as Vector3).lerp(anelli[i + 1][0], 0.5), tono)
-			_faccia(b, r0[s], r1[s2], r1[s], (anelli[i][0] as Vector3).lerp(anelli[i + 1][0], 0.5), tono.darkened(0.06))
+			var tono := col.darkened(clampf(float(_toni[i * LATI + s]) + 0.20 * (0.5 - 0.5 * cos(TAU * 3.0 * s / LATI)), 0.0, 0.6))
+			var f0 := _fibra(ds[i], s)
+			var f1 := _fibra(ds[i + 1], s)
+			var g0 := _fibra(ds[i], s + 1)
+			var g1 := _fibra(ds[i + 1], s + 1)
+			_faccia(v, nn, cc, cu, r0[s], r0[s2], r1[s2], f0, g0, g1, dentro, tono)
+			_faccia(v, nn, cc, cu, r0[s], r1[s2], r1[s], f0, g1, f1, dentro, tono)
 			if i == 0:      # la punta: una piramide storta
-				_faccia(b, r0[s], cima, r0[s2], anelli[0][0], colore_punta.darkened(float(_toni[s]) * 0.5))
-	_mi.mesh = _con_normali(b.mesh())
-
-
-## un triangolo con la faccia verso fuori (rispetto al centro del corpo)
-func _faccia(b: W3DBuilder, p: Vector3, q: Vector3, r: Vector3, dentro: Vector3, col: Color) -> void:
-	var n := (q - p).cross(r - p)
-	if n.dot((p + q + r) / 3.0 - dentro) < 0.0:
-		b.tri(p, r, q, col)
-	else:
-		b.tri(p, q, r, col)
-
-
-## normali piatte, una per triangolo: le facce si vedono tutte
-func _con_normali(m: ArrayMesh) -> ArrayMesh:
-	if m.get_surface_count() == 0:
-		return m
-	var arr := m.surface_get_arrays(0)
-	var v: PackedVector3Array = arr[Mesh.ARRAY_VERTEX]
-	var nn := PackedVector3Array()
-	nn.resize(v.size())
-	for k in range(0, v.size(), 3):
-		var n := (v[k + 1] - v[k]).cross(v[k + 2] - v[k]).normalized()
-		nn[k] = n
-		nn[k + 1] = n
-		nn[k + 2] = n
+				_faccia(v, nn, cc, cu, r0[s], cima, r0[s2], f0, f0, g0, anelli[0][0], tono)
+	var arr := []
+	arr.resize(Mesh.ARRAY_MAX)
+	arr[Mesh.ARRAY_VERTEX] = v
 	arr[Mesh.ARRAY_NORMAL] = nn
-	var out := ArrayMesh.new()
-	var fl := (Mesh.ARRAY_CUSTOM_RGBA_FLOAT << Mesh.ARRAY_FORMAT_CUSTOM0_SHIFT) if arr[Mesh.ARRAY_CUSTOM0] != null else 0
-	out.add_surface_from_arrays(Mesh.PRIMITIVE_TRIANGLES, arr, [], {}, fl)
-	return out
+	arr[Mesh.ARRAY_COLOR] = cc
+	arr[Mesh.ARRAY_CUSTOM0] = cu
+	var m := ArrayMesh.new()
+	m.add_surface_from_arrays(Mesh.PRIMITIVE_TRIANGLES, arr, [], {}, Mesh.ARRAY_CUSTOM_RGBA_FLOAT << Mesh.ARRAY_FORMAT_CUSTOM0_SHIFT)
+	_mi.mesh = m
+
+
+## dove sta un vertice nella trama della carne: stirata lungo il tentacolo
+func _fibra(d: float, s: int) -> Vector3:
+	var a := TAU * s / LATI
+	return Vector3(cos(a) * spessore * 0.55, sin(a) * spessore * 0.55, d * 0.2) + Vector3(3, 3, 3)
+
+
+## un triangolo con la faccia verso fuori (rispetto al centro del corpo) e la sua normale piatta
+func _faccia(v: PackedVector3Array, nn: PackedVector3Array, cc: PackedColorArray, cu: PackedFloat32Array, p: Vector3, q: Vector3, r: Vector3, fp: Vector3, fq: Vector3, fr: Vector3, dentro: Vector3, col: Color) -> void:
+	var n := (r - p).cross(q - p)      # in Godot la faccia davanti e' in senso orario
+	if n.dot((p + q + r) / 3.0 - dentro) < 0.0:
+		var x := q
+		q = r
+		r = x
+		var fx := fq
+		fq = fr
+		fr = fx
+		n = -n
+	n = n.normalized()
+	for k in 3:
+		v.append([p, q, r][k])
+		nn.append(n)
+		cc.append(col)
+		var fi: Vector3 = [fp, fq, fr][k]
+		cu.append_array([fi.x, fi.y, fi.z, 1.0])
 
 
 func _a(pts: Array, dist: Array, d: float) -> Vector3:

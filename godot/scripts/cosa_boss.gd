@@ -65,7 +65,7 @@ var _morte_scena := false
 ## cielo all'orizzonte]. La luce principale viene da nord, da dietro il nido (controluce); il riempimento da Kilgore.
 const LUCI_CIELO := [
 	[-30.0, 180.0, Color(0.5, 1.0, 0.58), 1.0, Color(0.32, 0.4, 0.6), 0.28, Color(0.015, 0.03, 0.035), Color(0.06, 0.12, 0.1)],
-	[-24.0, 170.0, Color(1.0, 0.35, 0.55), 1.0, Color(0.3, 0.3, 0.5), 0.26, Color(0.03, 0.015, 0.035), Color(0.13, 0.06, 0.1)],
+	[-24.0, 170.0, Color(1.0, 0.35, 0.55), 1.15, Color(0.40, 0.38, 0.52), 0.62, Color(0.03, 0.015, 0.035), Color(0.13, 0.06, 0.1)],
 	[-12.0, 155.0, Color(0.85, 0.88, 1.0), 1.3, Color(0.28, 0.32, 0.5), 0.22, Color(0.02, 0.025, 0.05), Color(0.1, 0.12, 0.16)],
 ]
 const FASCIA := 6.0               # celle: quanto Kilgore si sposta di lato davanti al nido (prima e seconda fase)
@@ -259,7 +259,11 @@ static func disegna_arena(skin: W3DSkin, fb: W3DBuilder, ob: W3DBuilder) -> void
 	var bagnato := Color(0.03, 0.036, 0.03)
 	var fuori := Color(0.02, 0.02, 0.018)
 	# il suolo per vertici: il colore sfuma da un punto all'altro, niente celle ne' trame di muratura
-	fb.mat = W3DBuilder.M_PLAIN
+	var nuova: bool = skin.fwd and int(skin.gm.settings.get("materia", 0)) == 1
+	fb.mat = W3DBuilder.M_ROCK if nuova else W3DBuilder.M_PLAIN
+	if nuova:      # il fango deve reggere la trama e la luce radente: piu' chiaro, stessa tinta
+		fango = Color(0.120, 0.104, 0.086)
+		bagnato = Color(0.062, 0.064, 0.062)
 	var rumore := FastNoiseLite.new()
 	rumore.seed = 31
 	rumore.frequency = 0.06
@@ -280,6 +284,7 @@ static func disegna_arena(skin: W3DSkin, fb: W3DBuilder, ob: W3DBuilder) -> void
 			fb.tri3(Vector3(x, 0, y), Vector3(x + 1, 0, y), Vector3(x + 1, 0, y + 1), c00, c10, c11)
 			fb.tri3(Vector3(x, 0, y), Vector3(x + 1, 0, y + 1), Vector3(x, 0, y + 1), c00, c11, c01)
 	# niente alberi e cespugli della scena (con la camera bassa coprivano lo scontro): la tana di radici della cutscene
+	_nuova = skin.fwd and int(skin.gm.settings.get("materia", 0)) == 1
 	var ing := _inviluppo(skin)
 	var nido3 := Vector3(cen.x + 0.5, 0, cen.y + 0.5 - NIDO)
 	_radici(ob, cen, r, ing, nido3)
@@ -297,7 +302,7 @@ static func disegna_arena(skin: W3DSkin, fb: W3DBuilder, ob: W3DBuilder) -> void
 		var b := Basis(Vector3.UP, -atan2(dir.z, dir.x))
 		var w := 0.35 + 0.6 * sin(PI * clampf((mid.x + lung * 0.5) / lung, 0.0, 1.0))
 		ob.box(ft * Transform3D(b, mid + Vector3(0, 0.02, 0)), Vector3(dir.length() + 0.1, 0.04, w + 0.5), Color(0.03, 0.03, 0.035), 0.05, 8)
-		ob.box(ft * Transform3D(b, mid + Vector3(0, 0.05, 0)), Vector3(dir.length() + 0.05, 0.03, w * 0.45), Color(0.35, 1.0, 0.6, 0.3), 0.0, 8)
+		ob.box(ft * Transform3D(b, mid + Vector3(0, 0.05, 0)), Vector3(dir.length() + 0.05, 0.03, w * 0.30), Color(0.20, 0.035, 0.055, 0.8), 0.0, 8)      # appena accesa: di piu' era una riga bianca
 		for lato in [-1.0, 1.0]:
 			if rn.randf() < 0.7:
 				var sp := mid + Vector3(rn.randf_range(-0.3, 0.3), 0, lato * (w * 0.5 + 0.35))
@@ -443,6 +448,56 @@ static func _inviluppo(skin: W3DSkin) -> Dictionary:
 
 ## una radice che non entra nel corpo: dove lo tocca e' spezzata (la Cosa ci e' passata attraverso), e i pezzi
 ## restano attaccati a terra o in alto, con la scheggia sul taglio
+## fango smosso: nella grafica nuova tinta e trama del suolo della conca, e la zolla grande e' fatta di pezzi piccoli
+static func _zolla(b: W3DBuilder, p: Vector3, r: Vector3, col: Color, rng: RandomNumberGenerator) -> void:
+	if not _nuova:
+		b.palla(p, r, col, 6, 3)
+		return
+	var prima := b.mat
+	b.mat = W3DBuilder.M_ROCK
+	var c := Color(col.r * 2.1, col.g * 2.0, col.b * 2.1)
+	b.palla(p, r, c, 9, 5, 0.09)
+	if rng != null:
+		var q := RandomNumberGenerator.new()      # suo: non sposta la disposizione di sempre
+		q.seed = hash(p)
+		for i in 3:
+			var a := q.randf() * TAU
+			b.palla(p + Vector3(cos(a) * r.x, 0.0, sin(a) * r.z) * 0.85, r * q.randf_range(0.25, 0.42), c * q.randf_range(0.85, 1.1), 7, 4, 0.12)
+	b.mat = prima
+
+
+static var _nuova := false      # grafica nuova: radici a costole, storte, con la vena del legno
+
+
+## una radice o un tronco: nella grafica nuova la curva si infittisce, si storce e prende le costole di NaturaNuova.fusto
+static func _legno(b: W3DBuilder, pts: Array, rr: Array, sides: int, col: Color, wob: float) -> void:
+	if not _nuova or pts.size() < 2:
+		b.tubo(pts, rr, sides, col, wob)
+		return
+	var r := RandomNumberGenerator.new()
+	r.seed = hash(pts[0])
+	var passi := 1 if pts.size() > 12 else 3
+	var p2: Array = []
+	var r2: Array = []
+	for i in pts.size() - 1:
+		var a: Vector3 = pts[maxi(i - 1, 0)]
+		var z: Vector3 = pts[mini(i + 2, pts.size() - 1)]
+		for s in passi:
+			var f := float(s) / passi
+			var g := lerpf(float(rr[i]), float(rr[i + 1]), f)
+			var storto := Vector3(r.randf_range(-1, 1), r.randf_range(-1, 1), r.randf_range(-1, 1)) * g * (0.22 if i > 0 or s > 0 else 0.0)
+			p2.append((pts[i] as Vector3).cubic_interpolate(pts[i + 1], a, z, f) + storto)
+			r2.append(g * r.randf_range(0.88, 1.16))
+	p2.append(pts[-1])
+	r2.append(float(rr[-1]))
+	var prima := b.mat
+	b.mat = W3DBuilder.M_WOOD
+	var c := Color(col.r * 1.9, col.g * 1.8, col.b * 1.8)
+	NaturaNuova.fusto(b, r, p2, r2, c, 9 if float(rr[0]) > 0.35 else 6)
+	b.tubo([(p2[-2] as Vector3).lerp(p2[-1], 0.6), p2[-1]], [float(r2[-1]) * 0.9, float(r2[-1]) * 0.8], 6, c, wob)      # il taglio, chiuso
+	b.mat = prima
+
+
 static func _tubo_libero(b: W3DBuilder, ing: Dictionary, nido: Vector3, pts: Array, rr: Array, sides: int, col: Color, wob := 0.18) -> void:
 	var fitti: Array = []
 	var rf: Array = []
@@ -470,7 +525,7 @@ static func _tubo_libero(b: W3DBuilder, ing: Dictionary, nido: Vector3, pts: Arr
 static func _pezzo_radice(b: W3DBuilder, pezzo: Array, rp: Array, sides: int, col: Color, wob: float, rotto: bool) -> void:
 	if pezzo.size() < 3:
 		return
-	b.tubo(pezzo, rp, sides, col, wob)
+	_legno(b, pezzo, rp, sides, col, wob)
 	if rotto:      # sul taglio: schegge chiare di legno vivo
 		var fine: Vector3 = pezzo[-1]
 		var dir: Vector3 = (fine - (pezzo[-2] as Vector3)).normalized()
@@ -522,7 +577,7 @@ static func _gabbia(b: W3DBuilder, n: Vector3, ing: Dictionary, mo: W3DBuilder =
 			rr.append(g * (1.0 - 0.45 * sin(f * PI)))
 		_interra(b, pts, rr)
 		if _radice_fuori(ing, n, pts, rr):
-			b.tubo(pts, rr, 7, legno.lightened(rng.randf_range(0.0, 0.05)), 0.18)
+			_legno(b, pts, rr, 7, legno.lightened(rng.randf_range(0.0, 0.05)), 0.18)
 			_moncone(mo, pts, rr, rng)
 			_moncone(mo, _rovescia(pts), _rovescia(rr), rng)
 			prese += 1
@@ -555,7 +610,7 @@ static func _gabbia(b: W3DBuilder, n: Vector3, ing: Dictionary, mo: W3DBuilder =
 			rr.append(g * (1.0 - 0.6 * su))
 		_interra(b, pts, rr)
 		if _radice_fuori(ing, n, pts, rr):
-			b.tubo(pts, rr, 7, legno.lightened(rng.randf_range(0.0, 0.05)), 0.18)
+			_legno(b, pts, rr, 7, legno.lightened(rng.randf_range(0.0, 0.05)), 0.18)
 			_moncone(mo, pts, rr, rng)
 			_moncone(mo, _rovescia(pts), _rovescia(rr), rng)
 			costole += 1
@@ -568,7 +623,7 @@ static func _interra(b: W3DBuilder, pts: Array, rr: Array) -> void:
 		var p: Vector3 = pts[i]
 		pts[i] = Vector3(p.x, -0.6, p.z)
 		var g: float = clampf(float(rr[i]) * 1.4, 0.3, 0.8)      # piccole e basse: la camera passa li' accanto
-		b.palla(Vector3(p.x, 0.0, p.z), Vector3(g, g * 0.35, g), Color(0.05, 0.045, 0.034), 6, 3)
+		_zolla(b, Vector3(p.x, 0.0, p.z), Vector3(g, g * 0.35, g), Color(0.05, 0.045, 0.034), null)
 
 
 static func _rovescia(a: Array) -> Array:
@@ -595,7 +650,7 @@ static func _moncone(mo: W3DBuilder, pts: Array, rr: Array, rng: RandomNumberGen
 		raggi.append(rr[i])
 	if tronco.size() < 2:
 		return
-	mo.tubo(tronco, raggi, 7, Color(0.07, 0.054, 0.04), 0.18, false)
+	_legno(mo, tronco, raggi, 7, Color(0.07, 0.054, 0.04), 0.18)
 	var fine: Vector3 = tronco[-1]
 	var dir: Vector3 = (fine - (tronco[-2] as Vector3)).normalized()
 	for k in (1 if rng.randf() < 0.6 else 2):      # poche schegge, scure: tante sembravano una fila di spine
@@ -617,13 +672,13 @@ static func _buca(b: W3DBuilder, arrivo: Vector3) -> void:
 		var k := rng.randf_range(0.92, 1.12)
 		var p := c + Vector3(cos(a) * rx * k, 0.0, sin(a) * rz * k)
 		var col := Color(0.05, 0.045, 0.034).lerp(Color(0.03, 0.04, 0.03), rng.randf())
-		b.palla(p + Vector3(0, rng.randf_range(0.1, 0.35), 0), Vector3(rng.randf_range(0.9, 2.0), rng.randf_range(0.45, 1.1), rng.randf_range(0.9, 1.8)), col, 6, 3)
+		_zolla(b, p + Vector3(0, rng.randf_range(0.1, 0.35), 0), Vector3(rng.randf_range(0.9, 2.0), rng.randf_range(0.45, 1.1), rng.randf_range(0.9, 1.8)), col, rng)
 	for i in 12:       # radici strappate che puntano in fuori dall'orlo
 		var a := rng.randf() * TAU
 		var p := c + Vector3(cos(a) * rx * 0.95, 0.3, sin(a) * rz * 0.95)
 		var fuori := Vector3(cos(a), 0, sin(a))
 		var cima := p + fuori * rng.randf_range(0.8, 1.6) + Vector3(0, rng.randf_range(0.5, 1.2), 0)      # basse: non coprono il corpo
-		b.tubo([p, p.lerp(cima, 0.5) + Vector3(0, 0.2, 0), cima], [0.32, 0.22, 0.1], 6, Color(0.07, 0.054, 0.04), 0.18)
+		_legno(b, [p, p.lerp(cima, 0.5) + Vector3(0, 0.2, 0), cima], [0.32, 0.22, 0.1], 6, Color(0.07, 0.054, 0.04), 0.18)
 	for i in 8:       # zolle spaccate, di taglio
 		var a := rng.randf() * TAU
 		var p := c + Vector3(cos(a) * rx * 1.05, 0, sin(a) * rz * 1.05)
@@ -643,7 +698,7 @@ static func _sagome(b: W3DBuilder, cen: Vector2, r: Vector2) -> void:
 		var piega := Vector3(rng.randf_range(-1.5, 1.5), 0, rng.randf_range(-1.5, 1.5))
 		var cima := p + Vector3(0, h, 0) + piega
 		var g := rng.randf_range(0.45, 0.85)
-		b.tubo([p, p.lerp(cima, 0.4) + piega * 0.2, p.lerp(cima, 0.75) + piega * 0.5, cima], [g, g * 0.75, g * 0.45, g * 0.15], 6, scuro, 0.15)
+		_legno(b, [p, p.lerp(cima, 0.4) + piega * 0.2, p.lerp(cima, 0.75) + piega * 0.5, cima], [g, g * 0.75, g * 0.45, g * 0.15], 6, scuro, 0.15)
 		for q in rng.randi_range(3, 5):      # rami spogli, storti verso l'alto
 			var f := rng.randf_range(0.45, 0.9)
 			var da := p.lerp(cima, f)
@@ -651,7 +706,7 @@ static func _sagome(b: W3DBuilder, cen: Vector2, r: Vector2) -> void:
 			var fuori := Vector3(cos(ar), 0, sin(ar))
 			var lr := rng.randf_range(2.0, 5.0) * (1.2 - f * 0.6)
 			var a2 := da + fuori * lr + Vector3(0, lr * rng.randf_range(0.5, 1.1), 0)
-			b.tubo([da, da.lerp(a2, 0.5) + Vector3(0, -0.3, 0), a2], [g * 0.35, g * 0.22, g * 0.06], 5, scuro, 0.15)
+			_legno(b, [da, da.lerp(a2, 0.5) + Vector3(0, -0.3, 0), a2], [g * 0.35, g * 0.22, g * 0.06], 5, scuro, 0.15)
 			var a3 := a2 + fuori.rotated(Vector3.UP, rng.randf_range(-0.9, 0.9)) * lr * 0.5 + Vector3(0, lr * 0.4, 0)
 			b.tubo([a2, a3], [g * 0.08, g * 0.03], 4, scuro, 0.1)
 	for i in 14:       # speroni di roccia piu' lontano
@@ -959,6 +1014,11 @@ func _passaggio(fe: int) -> bool:
 	if stato == "dorme" or stato == "muore":
 		return false
 	var scena := "res://scenes/cosa/passaggio_%d.tscn" % (fe + 1)
+	if fe == 2:      # la scena vuole le radici gia' rotte e lei uscita: con colpi molto forti poteva esserci ancora il muro davanti alla camera
+		_sfonda()
+		position = nido + Vector2(0.0, AVANTI) * 16.0
+		_monconi(false)
+		_affondo = minf(_affondo, float(AFFONDO[1]))
 	var c = load("res://scripts/cosa_passaggio.gd").play(main, self, scena, func():
 		scena_attiva = false
 		stato = "lotta"
@@ -1282,7 +1342,8 @@ func _carne_vicina() -> ShaderMaterial:
 		return carne_mat
 	if _carne_v == null:
 		_carne_v = carne_mat.duplicate() as ShaderMaterial
-		_carne_v.set_shader_parameter("colori_propri", 0.55)
+		_carne_v.set_shader_parameter("colori_propri", 0.30)
+		_carne_v.set_shader_parameter("trama_viva", 0.45)      # da vicino le fibre erano righe troppo nette
 		(main.skin as W3DSkin).disegno_mats[_carne_v.get_instance_id()] = _carne_v      # la luce del mondo a ogni fotogramma
 	return _carne_v
 
