@@ -10,6 +10,9 @@ global uniform vec4 w3d_elev_info;   // xy = 1 / dimensioni della mappa (celle),
 global uniform vec4 w3d_side_cut;    // vista di fianco: xy = punto della strada, zw = verso la camera (zero = spenta)
 global uniform vec4 w3d_arena;       // lo scontro col Casellante: xy = centro, zw = via (lunga quanto la parte sostituita, 0..1)
 global uniform vec4 w3d_derby;       // il derby del Casellante: xy = centro del piazzale, z = raggio in cui il paese non si disegna (0 = spento)
+global uniform vec4 w3d_squarcio;       // squarcio temporale (sorprese.gd): xy = centro, z = quanto e' aperto (celle; 0 = spento)
+global uniform vec4 w3d_squarcio_via;   // se z > 0 lo squarcio e' una striscia: xy = verso, z = mezza larghezza
+uniform float squarcio_fuori = 0.0;     // 1 = cio' che arriva con lo squarcio (e le figure): non si taglia
 uniform float side_cut_exempt = 0.0;
 uniform float near_cut = 0.0;       // cutscene: cio' che sta fra la camera e l'azione si dissolve (distanza dalla camera; 0 = spento)
 uniform float hero_see = 1.0;       // trasparenza attorno all'eroe quando tetti, chiome e muri gli stanno davanti (0 = spenta)
@@ -196,6 +199,17 @@ void fragment() {
 	}
 	if (side_cut_exempt < 0.5 && w3d_derby.z > 0.0 && distance(wpos.xz, w3d_derby.xy) < w3d_derby.z && wpos.y > elev(wpos.xz) + 0.35) {
 		discard;
+	}
+	if (w3d_squarcio.z > 0.0 && squarcio_fuori < 0.5 && wpos.y > elev(wpos.xz) + 0.10) {
+		vec2 qd = wpos.xz - w3d_squarcio.xy;
+		float mosso = sin(wpos.x * 1.9 + wpos.z * 0.7) * 0.35 + sin(wpos.z * 2.3 - wpos.x * 1.1) * 0.30;
+		if (w3d_squarcio_via.z > 0.0) {
+			if (abs(dot(qd, w3d_squarcio_via.xy)) < w3d_squarcio.z && abs(dot(qd, vec2(-w3d_squarcio_via.y, w3d_squarcio_via.x))) < w3d_squarcio_via.z + mosso) {
+				discard;
+			}
+		} else if (length(qd) < w3d_squarcio.z + mosso) {
+			discard;
+		}
 	}
 	// cio' che si alza davanti alla strada non si disegna: il terreno e le cose basse restano
 	if (side_cut_exempt < 0.5 && dot(w3d_side_cut.zw, w3d_side_cut.zw) > 0.5

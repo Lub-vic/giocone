@@ -3,6 +3,7 @@ extends Node
 ## Suoni sintetizzati da codice (nessun file audio): effetti e droni ambientali per regione.
 
 const RATE := 16000
+const VOCI := 16                  # effetti insieme; oltre, il nuovo prende il posto di quello piu' avanti
 
 var cache := {}
 var players: Array = []
@@ -34,12 +35,16 @@ var poll_t := 0.0
 
 
 func _ready() -> void:
+	if AudioServer.get_bus_effect_count(0) == 0:      # musica ed effetti sommati passavano il massimo e gracchiavano: il limitatore tocca solo quei picchi
+		var lim := AudioEffectHardLimiter.new()
+		lim.ceiling_db = -0.5
+		AudioServer.add_bus_effect(0, lim)
 	mus_a = AudioStreamPlayer.new()
 	mus_b = AudioStreamPlayer.new()
 	for mp in [mus_a, mus_b]:
 		(mp as AudioStreamPlayer).volume_db = -80.0
 		add_child(mp)
-	for i in 8:
+	for i in VOCI:
 		var p := AudioStreamPlayer.new()
 		p.volume_db = -7.0
 		add_child(p)
@@ -269,15 +274,21 @@ func play(name: String, vol := 0.0, fallback := "") -> void:
 			return
 		else:
 			return
+	var p: AudioStreamPlayer = null
 	for k in players.size():
 		rr = (rr + 1) % players.size()
-		var p: AudioStreamPlayer = players[rr]
-		if not p.playing:
-			p.stream = st
-			p.volume_db = -7.0 + vol + _db_di("sfx", name) + linear_to_db(maxf(sfx_lin, 0.0001))
-			p.pitch_scale = randf_range(0.92, 1.08)
-			p.play()
-			return
+		if not (players[rr] as AudioStreamPlayer).playing:
+			p = players[rr]
+			break
+	if p == null:      # tutti occupati: prima il suono nuovo si perdeva
+		p = players[0]
+		for q: AudioStreamPlayer in players:
+			if q.get_playback_position() > p.get_playback_position():
+				p = q
+	p.stream = st
+	p.volume_db = -7.0 + vol + _db_di("sfx", name) + linear_to_db(maxf(sfx_lin, 0.0001))
+	p.pitch_scale = randf_range(0.92, 1.08)
+	p.play()
 
 
 func set_levels(sfx_v: float, amb_v: float) -> void:

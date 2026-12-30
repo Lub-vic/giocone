@@ -170,6 +170,35 @@ const SECONDARIE := [
 	["sec_malora:orologio", "ALL'OROLOGIO, COI TRE PEZZI"],
 	["sec_malora:boss", "BOSS: FEDELE, IL MAGGIORDOMO"],
 ]
+const SORPRESE := [
+	["#", "DOVE TI TROVI, SE SEI NEL MONDO"],
+	["sorpresa:autostrada", "SQUARCIO: L'AUTOSTRADA"],
+	["sorpresa:incrocio", "SQUARCIO: L'INCROCIO COL SEMAFORO"],
+	["sorpresa:palazzo", "SQUARCIO: IL PALAZZO"],
+	["sorpresa:benzinaio", "SQUARCIO: IL DISTRIBUTORE"],
+	["sorpresa:treno", "SQUARCIO: IL TRENO SENZA BINARI"],
+	["sorpresa:giostra", "SQUARCIO: LA GIOSTRA"],
+	["sorpresa:piscina", "SQUARCIO: LA PISCINA ACCESA"],
+	["sorpresa:aereo", "L'AEREO BASSO"],
+	["sorpresa:elicottero", "L'ELICOTTERO COL FARO"],
+	["sorpresa:tomba", "LA TOMBA COL TUO NOME"],
+	["sorpresa:fermo", "IL TEMPO SI FERMA"],
+	["sorpresa:impiccati", "GLI IMPICCATI SI VOLTANO"],
+	["sorpresa:processione", "LA PROCESSIONE"],
+	["sorpresa:esercito", "L'ESERCITO DEI MORTI"],
+	["sorpresa:cervi", "IL BRANCO IN FUGA"],
+	["sorpresa:viandante", "IL VIANDANTE"],
+	["sorpresa:eco", "CHI RIFA' I TUOI PASSI"],
+	["sorpresa:giorno", "UN GIORNO IN DODICI SECONDI"],
+	["sorpresa:televisori", "I TELEVISORI NEL BOSCO"],
+	["sorpresa:telefono", "LA CABINA CHE SQUILLA"],
+	["sorpresa:corvi", "IL CERCHIO DI CORVI"],
+	["sorpresa:pioggia_su", "LA PIOGGIA CHE RISALE"],
+	["sorpresa:satellite", "QUALCOSA CADE DAL CIELO"],
+	["sorpresa:porta", "LA PORTA NEL PRATO"],
+	["sorpresa:gemello", "AL FUOCO C'E' GIA' QUALCUNO"],
+	["sorpresa:armi", "NEMICI CON ARMI CHE NON SANNO USARE"],
+]
 const BOSS := [
 	["#", "ATTO I"],
 	["a1_carceriere", "IL CARCERIERE"],
@@ -301,6 +330,8 @@ static func avvia(m, id: String) -> void:
 	elif id.begins_with("sec_malora"):
 		_atti(m, "a2_carro")
 		await _malora(m, g, id.get_slice(":", 1) if id.contains(":") else "")
+	elif id.begins_with("sorpresa:"):
+		await _sorpresa(m, g, id.substr(9))
 	elif id.begins_with("a1_"):
 		await _atto1(m, g, id.substr(3))
 	else:
@@ -429,6 +460,27 @@ static func _sgombra(m) -> void:
 
 
 ## nel mondo aperto, col mondo 3D pronto
+## un evento a sorpresa subito, dove si e' (se si e' nel mondo da un pezzo) o nei prati attorno a Vespra, in pieno Atto IV
+static func _sorpresa(m, g: int, id: String) -> void:
+	var fuori: bool = m.area == "world" and m.player.position.distance_to(m.cell_pos(m.SEEDS[0])) > 40.0 * 16.0
+	if not fuori:
+		_atti(m, "a4_anziano")
+		if not await _al_mondo(m, g):
+			return
+		await _accanto(m, g, m.cell_pos(m.SEEDS[0] + Vector2i(46, 10)), 1.0)
+	if not await _attendi(m, g, 30):
+		return
+	if id == "armi":
+		for i in 7:
+			var e: Enemy = m.spawn_enemy(["goblin", "skeleton", "orc"][i % 3], m.player.position + Vector2.from_angle(TAU * i / 7.0) * 95.0, 1.0)
+			e.awake = true
+			e.set_process(true)
+			e.arm_future() if i % 2 else e.arm_modern()
+			e.inesperto = true
+		return
+	Sorprese.avvia(m, id, true)
+
+
 static func _al_mondo(m, g: int) -> bool:
 	if m.area != "world":
 		m.state = "play"

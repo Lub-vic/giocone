@@ -502,6 +502,8 @@ func _ready() -> void:
 		MaloraTest.run.call_deferred(self)
 	if OS.get_cmdline_user_args().has("--vocetest") or OS.get_cmdline_user_args().has("--voce"):
 		VoceTest.run.call_deferred(self)
+	if OS.get_cmdline_user_args().has("--sorpresatest"):
+		SorpreseTest.run.call_deferred(self)
 	if OS.get_cmdline_user_args().has("--kittest"):
 		DebugKitTest.run.call_deferred(self)
 	if OS.get_cmdline_user_args().has("--cineconfronto"):
@@ -1397,6 +1399,7 @@ func clear_area() -> void:
 	allies.clear()
 	StoryBeats.reset_runtime()
 	Campaign.reset_runtime()
+	Sorprese.reset()
 	if player != null:
 		player.zmode = 0
 	burst_pool = {8: [], 20: [], 48: []}
@@ -7551,7 +7554,7 @@ const PAGES := [
 	"FABBRO: Le forge non si spengono. Qualcosa sotto di loro le alimenta.",
 	"APPUNTI: Shai-Hulud della Forgia custodisce il secondo sigillo.",
 	"LETTERA DAL GHIACCIO: Il Gigante veglia il trono. Nessuno e' tornato.",
-	"PAGINA BRUCIATA: ...il Signore conosceva il tuo nome prima che nascessi...",
+	"PAGINA BRUCIATA: ...il Signore conosceva il tuo nome prima che nascessi. Lo scriveva come lo scrivi tu...",
 	"ULTIMA PAGINA: Chi legge ha gia' perso piu' di quanto creda. Brucia, ma non fermarti.",
 ]
 const BIOC := [Color(0.40, 0.33, 0.30), Color(0.25, 0.38, 0.40), Color(0.20, 0.30, 0.20), Color(0.25, 0.38, 0.28),
@@ -15679,6 +15682,8 @@ func _process(_dt: float) -> void:
 		CastelMalora.step(self, dt_necro)
 		Voce.step(self, dt_necro)
 		Debito.step(self, dt_necro)
+		IndiziSignore.step(self, dt_necro)
+		Sorprese.step(self, dt_necro)
 		FinaliCine.ottavia(self)
 		Stealth.step(self, dt_necro)
 		SealOne.update(self, dt_necro)

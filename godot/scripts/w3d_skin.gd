@@ -3050,6 +3050,11 @@ func _sync_node2d(n: Node, is_player := false) -> void:
 			node3.scale *= float(n.get_meta("ed_sc", 1.0))
 	if n is Enemy and (n as Enemy).armed:
 		_sync_gun(n as Enemy, d, node3)
+	elif d.has("gun"):      # gli e' caduta di mano (o scoppiata)
+		(d["gun"] as Node).queue_free()
+		(d["laser"] as Node).queue_free()
+		d.erase("gun")
+		d.erase("laser")
 	var hit := false
 	if n is Enemy:
 		hit = float((n as Enemy).flash) > 0.0
@@ -6610,6 +6615,11 @@ func world_free(p: Vector2, r: float) -> bool:
 		return gm.is_floor(c)      # dati di un interno: vale il suo reticolo
 	if not gm.inb(c) or (gm.outside[gm.idx(c)] == 1 and gm.grid[gm.idx(c)] == 0):
 		return false
+	var sq := Sorprese.passo(p / 16.0, r / 16.0 * 0.8)      # dentro uno squarcio temporale contano i suoi pezzi, non quelli di prima
+	if sq == 2:
+		return false
+	if sq == 1 and not (gm.water.size() > gm.idx(c) and gm.water[gm.idx(c)] == 1 and gm.bridge[gm.idx(c)] == 0):
+		return true
 	if _gcol_hit(p / 16.0, r / 16.0 * 0.8):
 		return false
 	if _sealed_gate_hit(p, r):

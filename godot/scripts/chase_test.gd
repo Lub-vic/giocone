@@ -107,6 +107,7 @@ static func run(m) -> void:
 	await snap(m, "1_partenza_subito")
 	var parked := car.at
 	await frames(m, 240)
+	print("CARRO    fermo: spostato %.2f celle, velocita' %.2f, gas %.2f, freno %.2f, gomma ferma %.2f" % [car.at.distance_to(parked), car.speed, Input.get_action_strength("car_gas"), Input.get_action_strength("car_brake"), car.stall_t])
 	check(car.at.distance_to(parked) < 0.2 and absf(car.speed) < 0.1, "senza premere nulla il carro resta fermo: non guida da solo")
 	Input.action_press("car_gas")
 	var from_t := car.clock

@@ -39,10 +39,12 @@ static func level() -> float:
 ## quanto sono arrivati gli anni Ottanta, da 0 a 1
 static var sing80 := false      # durante la singolarita' (power up) e la liberazione il villaggio e' tutto anni Ottanta
 
+static var storia := 0.0          # il futuro avanza anche con gli atti (Sorprese.step), non solo con le evocazioni
+
 static func eighties() -> float:
 	if preview80 or sing80:
 		return 1.0
-	return clampf((level() - EIGHTIES_FROM) / (EIGHTIES_FULL - EIGHTIES_FROM), 0.0, 1.0)
+	return maxf(storia, clampf((level() - EIGHTIES_FROM) / (EIGHTIES_FULL - EIGHTIES_FROM), 0.0, 1.0))
 
 
 ## quanto il mondo e' "maturo" per le intrusioni del futuro (0 all'inizio, 1 a livello 40)

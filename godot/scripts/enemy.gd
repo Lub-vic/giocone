@@ -98,8 +98,13 @@ var gun_dir := Vector2.RIGHT
 var future_weapon: Node2D
 
 
+var inesperto := false      # non sa cosa ha in mano: finche' non impara, il colpo puo' finire male (_incidente)
+var guasto := -1.0          # l'arma si sta surriscaldando: secondi allo scoppio
+
+
 func arm_modern() -> void:
 	armed = true
+	inesperto = randf() < 0.55
 	gun_cd = randf_range(0.8, 1.8)
 	xp = int(xp * 1.3)
 
@@ -109,6 +114,7 @@ func arm_future() -> void:
 		return
 	future_armed = true
 	armed = true
+	inesperto = randf() < 0.6
 	gun_cd = randf_range(1.2, 2.0)
 	dmg *= 1.25
 	xp = int(xp * 1.5)
@@ -131,8 +137,82 @@ func arm_future() -> void:
 	add_child(future_weapon)
 
 
+## chi non ha mai visto un'arma del futuro: gli scoppia in mano, colpisce un amico, si spara addosso, vola all'indietro.
+## Se gli va bene ha imparato. Vero se il colpo e' andato storto
+func _incidente() -> bool:
+	if not inesperto or is_boss or champ:
+		return false
+	var sorte := randf()
+	if sorte < 0.35:
+		inesperto = false
+		return false
+	var muso := position + Vector2(0, -6)
+	if sorte < 0.55:      # la guarda da vicino, la scuote... e quella fischia sempre piu' forte
+		guasto = 1.3
+		main.snd2("arma_surriscalda", "laser_charge")
+		return true
+	if sorte < 0.80:      # il colpo parte dove non doveva: verso il compagno piu' vicino
+		var amico: Enemy = null
+		var vicino := 150.0
+		for e in main.enemies:
+			if is_instance_valid(e) and e != self and not e.dying and not e.is_boss and e.position.distance_to(position) < vicino:
+				vicino = e.position.distance_to(position)
+				amico = e
+		if amico != null:
+			gun_dir = (amico.position - position).normalized()
+			main.spawn_projectile(muso + gun_dir * 10.0, gun_dir, 320.0, 0.0, 0.0, "plasma_bolt" if future_armed else "bullet")
+			main.snd("laser" if future_armed else "shot")
+			_ferisce(amico, amico.max_hp * 0.7, gun_dir)
+			stun = 1.1      # resta li' a guardare
+			return true
+	if sorte < 0.92:      # il rinculo se lo porta via, e l'arma gli cade
+		main.snd("laser" if future_armed else "shot")
+		main.burst(muso, Color(1.0, 0.8, 0.4), 6, 60.0, 0.2)
+		kb = -gun_dir * 420.0
+		stun = 1.6
+		_disarma()
+		return true
+	main.snd("laser" if future_armed else "shot")      # se la punta addosso
+	_ferisce(self, max_hp * 0.6, -gun_dir)
+	stun = 1.4
+	return true
+
+
+func _ferisce(chi: Enemy, quanto: float, verso: Vector2) -> void:
+	chi.hurt(quanto, verso, 160.0, true)
+	if chi.hp <= 0.0 and not chi.dying:
+		chi.dying = true
+		main.enemy_died(chi)
+
+
+func _disarma() -> void:
+	armed = false
+	future_armed = false
+	gun_aim = 0.0
+	gun_burst = 0
+	if future_weapon != null:
+		future_weapon.queue_free()
+		future_weapon = null
+
+
+## l'arma impazzita: corre in tondo con le scintille in mano, poi salta in aria con chi gli sta attorno
+func _guasto(dt: float) -> void:
+	guasto -= dt
+	main.move_body(self, Vector2.from_angle(t * 9.0) * speed * 1.7 * dt, radius)
+	if fposmod(guasto, 0.12) < dt:
+		main.burst(position + Vector2(0, -8), Color(0.5, 0.9, 1.0) if future_armed else Color(1.0, 0.7, 0.3), 3, 45.0, 0.2)
+	if guasto <= 0.0:
+		_disarma()
+		Sorprese.esplode(main, position, 46.0)
+		if not dying:
+			_ferisce(self, max_hp * 2.5, Vector2.UP)
+
+
 ## vero mentre sta mirando o sparando: sta fermo, ed e' il momento per spostarsi o colpirlo
 func _gun_update(dt: float, d: float) -> bool:
+	if guasto > 0.0:
+		_guasto(dt)
+		return true
 	if gun_burst > 0:
 		gun_next -= dt
 		if gun_next <= 0.0:
@@ -151,6 +231,8 @@ func _gun_update(dt: float, d: float) -> bool:
 		if gun_aim > 0.18:      # nell'ultimo istante la mira non segue piu': si puo' schivare
 			gun_dir = (main.player.position - position).normalized()
 		if gun_aim <= 0.0:
+			if _incidente():
+				return true
 			gun_burst = 3
 			gun_next = 0.0
 		return true
@@ -341,7 +423,7 @@ func setup(m, k: String, hp_mult := 1.0, is_elite := false, tint := Color.WHITE)
 		spr.modulate = spr.modulate * (TRAITS[trait_] as Color)
 		xp = int(xp * 1.4)
 	Chrono.tune_enemy(self, is_boss or champ or elite)   # l'era del mondo rende i nemici piu' tecnologici
-	if not (is_boss or champ) and kind in MODERN_KINDS and randf() < 0.3 * Chrono.eighties() and not Chrono.preview80:
+	if not (is_boss or champ) and kind in MODERN_KINDS and randf() < 0.42 * Chrono.eighties() and not Chrono.preview80:
 		arm_modern()
 	fer = m.ferocity(is_boss or champ)
 	speed *= 0.55 + 0.45 * fer       # piu' lenti...

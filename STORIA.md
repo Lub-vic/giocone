@@ -25,6 +25,10 @@
   ultimo stacco sulla stanza rossa.
 - **Da preparare con indizi** (altrimenti la rivelazione sembra uno scherzo): specchi/riflessi, voce, mano che usa il
   Cronotone, stessa frase di Kurt. Il boss «vampiro» deve sembrare Kilgore invecchiato dal debito.
+  **[c'è, 30/12, `indizi_signore.gd`]** Atto III e IV: un adepto si ferma, lo scambia per il Signore («Siete già tornato?»);
+  ultima cartella del Sanatorio (uno solo non è mai andato dal Falciatore, e porta il cappuccio); pagina bruciata (scriveva il
+  tuo nome come lo scrivi tu); saluto dell'Anziano (non si toglieva mai il cappuccio); nella Cripta due specchi e il libro dei
+  debiti; tre battute del Signore mentre combatte. Nessuno lo spiega. Prova: `--kittest --indizi --solo=...`.
 - **Ancora da decidere:** il ruolo di Marty 1985 e della sua videocamera (la «seconda legge: è successo solo ciò che
   qualcuno ha visto») ora che i messaggi non ci sono; chi detta le parole giuste a Kurt nell'Atto V (Gigowatt?); come si
   spezza la Loggia in puntate.
@@ -551,3 +555,21 @@ Radura giocate dall'ufo: la Radura e il rapimento restano come sono (tempo linea
   pezzi di ricambio e anime. Gli abitanti sono fuori scena (notte, paura): niente morti civili. Quando il vortice risucchia l'ufo
   il tempo si riavvolge **per tutto cio' che l'ufo ha toccato**: scafo riparato e case che si rialzano (nella scena del vortice, senza
   testi). Solo Kilgore ricorda. Le case NON restano distrutte (tempo lineare).
+
+## Eventi a sorpresa, squarci e futuro che resta (30 dicembre)
+
+Nel mondo aperto un regista (`scripts/sorprese.gd`) aspetta un momento quieto e fa succedere qualcosa, senza annunciarlo:
+un evento ogni 2-5 minuti di esplorazione. Mai durante combattimenti, assalti, missioni a scorrimento o notti furtive.
+
+- **Squarci di futuro (tornano, e lasciano pezzi moderni):** autostrada con le auto che travolgono, incrocio col semaforo (col
+  rosso i nemici si fermano), palazzo, distributore che esplode, treno senza binari, giostra, piscina accesa, aereo basso,
+  elicottero col faro.
+- **Una volta sola in tutta la partita:** la tomba col nome di Kilgore, il tempo che si ferma (si muovono solo lui e una figura
+  incappucciata), gli impiccati che si voltano, la processione il cui ultimo porta il suo mantello, l'esercito dei morti, il
+  branco in fuga e il viandante alto come un campanile, chi rifa' i suoi passi, un giorno in dodici secondi, i televisori nel
+  bosco, la cabina che squilla (risponde la sua voce), il cerchio di corvi, la pioggia che risale, qualcosa che cade dal cielo,
+  la porta nel prato, il fuoco dove c'e' gia' qualcuno.
+- **Il futuro che resta** (`scripts/futuro_mondo.gd`): dall'Atto II lampioni, semafori, cabine, auto morte, insegne, antenne e
+  palazzine compaiono lungo le strade, sempre di piu'. Anche Vespra e i paesani cambiano con gli atti.
+- **Nemici e armi del futuro:** chi non sa usarle puo' farle scoppiare, colpire un compagno, spararsi addosso o perderle col
+  rinculo. Se gli va bene, impara.

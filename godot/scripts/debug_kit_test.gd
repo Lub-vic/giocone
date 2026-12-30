@@ -56,6 +56,8 @@ static func run(m) -> void:
 					await m.get_tree().process_frame
 				await RenderingServer.frame_post_draw
 				m.get_viewport().get_texture().get_image().save_png("user://menu_debug/serie_%s_%02d.png" % [id.replace(":", "_"), k])
+		if arg.has("--indizi"):
+			await _indizi(m)
 		for i in 45:
 			await m.get_tree().process_frame
 		var p: Player = m.player
@@ -92,6 +94,9 @@ static func _controlla(m, id: String) -> void:
 	var scena: bool = m.state in ["fade", "cine", "cutscene", "loading", "demo_end"]
 	if id.begins_with("cut:"):
 		no.call(scena, "la cutscene non e' partita")
+		return
+	if id.begins_with("sorpresa:"):
+		no.call(id == "sorpresa:armi" or is_instance_valid(Sorprese.attuale), "la sorpresa non e' partita")
 		return
 	if id == "a1_voce":
 		no.call(m.area == Voce.AREA, "area sbagliata")
@@ -197,3 +202,36 @@ static func _voci(m) -> void:
 		print("LUOGO ", id, "  area=", m.area, " stato=", m.state, " cella=", Vector2i(m.player.position / 16.0))
 		if (m.state != "play" and id != "world") or (id.begins_with("debug_action:") or id == "world") != (m.area == "world"):
 			errori.append(id + ": non raggiunto")
+
+
+## --kittest --indizi --solo=a4_fratture:impiccato,a5_signore:dentro,a5_signore:boss : gli indizi sul Signore compaiono davvero
+static func _indizi(m) -> void:
+	for i in 60:
+		await m.get_tree().process_frame
+	var p: Player = m.player
+	if str(m.area) == IndiziSignore.CRIPTA and m.boss == null:
+		for a: Dictionary in m.area_arredi:
+			if str(a["k"]) in ["dec:specchio_signore", "dec:libro_debiti"]:
+				p.position = Vector2(float(a["x"]), float(a["z"]) + 1.2) * 16.0
+				for i in 30:
+					p.hp = p.max_hp
+					await m.get_tree().process_frame
+				print("INDIZI ", a["k"], " a ", snappedf(p.position.distance_to(Vector2(float(a["x"]), float(a["z"])) * 16.0), 0.1), " px: ", m.msg)
+	elif str(m.area) == IndiziSignore.CRIPTA:
+		for quota: float in [0.7, 0.4, 0.15]:
+			m.boss.hp = m.boss.max_hp * quota
+			for i in 40:
+				p.hp = p.max_hp
+				await m.get_tree().process_frame
+				if not is_instance_valid(m.boss):
+					break
+		for i in 3:
+			print("INDIZI battuta ", i, " detta: ", is_instance_valid(m.boss) and m.boss.has_meta("detto%d" % i))
+	else:
+		var e: Enemy = m.spawn_enemy("cultist", p.position + Vector2(48, 0), 1.0, false, Color.WHITE)
+		e.awake = true
+		for i in 40:
+			p.hp = p.max_hp
+			await m.get_tree().process_frame
+		print("INDIZI adepto: stordito ", snappedf(e.stun, 0.01) if is_instance_valid(e) else -1.0)
+	print("INDIZI fatti: ", m.persist.get(IndiziSignore.FATTI, {}).keys())
