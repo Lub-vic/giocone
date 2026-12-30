@@ -1,6 +1,6 @@
 # Temporama: piano di promozione 2027
 
-Scritto il 29/12/2026. Sostituisce `PIANO_SOCIAL.md` e `PROGRAMMA_POST.html`, che restano come archivio.
+Aggiornato il 30/12/2026. Testi dei post, della pagina itch.io e dei messaggi stanno solo in `PROMOZIONE_2027.html`, pronti da copiare: qui ci sono le ragioni e le date. Sostituisce `PIANO_SOCIAL.md` e `PROGRAMMA_POST.html`, che restano come archivio.
 Le fonti web sono state lette il 29/12/2026. Dove trovi **[DA VERIFICARE]** non ho avuto una conferma. `[LINK DEMO]` è l'indirizzo della tua pagina itch.io.
 
 ---
@@ -13,15 +13,17 @@ Le fonti web sono state lette il 29/12/2026. Dove trovi **[DA VERIFICARE]** non 
 - **febbraio:** concentrare tutto sul festival di itch.io;
 - **marzo:** aprire la pagina Steam.
 
-Due contenuti a settimana bastano. Fino a febbraio conta di più avere una demo che non inciampa.
+**Il filo di tutti i post: gli eventi a sorpresa.** Succedono cose che il gioco non annuncia, a caso, e a ognuno ne capitano di diverse. È una ragione per scaricare («che cosa capiterà a me?») e per tornare a commentare («io ho visto questo»). Ogni post ne mostra una sola e finisce con una domanda.
 
-**Questa settimana (29/12 - 3/1), in quest'ordine:**
+Due o tre contenuti a settimana bastano. Fino a febbraio conta di più avere una demo che non inciampa.
 
-1. **Togli lo spoiler dalla fine della demo.** (Fatto il 29 dicembre: sei scene dell'Atto I.) La schermata «Continua...» fa scorrere le sette immagini di `godot/assets/finale/`. La `6.jpeg` mostra l'Assimilazione a figura intera, la `7.jpeg` la Loggia. Sono tutte del 17/12, con la grafica vecchia, e in tre (`3`, `4`, `5`) si vede la barra del lettore video. Sostituiscile con 3-4 scatti nuovi che non svelano niente, poi riesporta.
-2. **Ferma il calendario vecchio.** Non pubblicare i post previsti per il 29/12, l'1/1, il 2/1 e il 4/1: usano immagini superate.
-3. **Gioca la demo dall'inizio alla fine, in inglese, col cronometro.** Serve per scrivere una durata vera e per trovare blocchi.
-4. **Registra le riprese 1, 2 e 3** (sezione 4) e fai sei immagini nuove.
-5. **Scrivi al supporto di itch.io** (testo in 7.4): serve sapere se puoi caricare la demo nuova a gennaio e presentarla lo stesso come aggiornamento importante a febbraio.
+**Questa settimana (30/12 - 3/1), in quest'ordine:**
+
+1. **Oggi: primo post**, la cosa alta sopra i tetti, senza link. Poi l'1/1 la porta e il 2/1 la processione. Non portano alla demo, quindi non devono aspettare niente.
+2. **Gioca la demo nuova dall'inizio alla fine, in inglese, col cronometro.** Serve per scrivere una durata vera e per trovare blocchi.
+3. **Entro il 7/1 carica su itch.io la demo esportata il 30/12**, con copertina, sfondo, immagini e testi nuovi.
+4. **Registra le riprese 1, 2 e 3** (sezione 4): gli eventi incuriosiscono, ma chi scarica vuole vedere anche come si gioca.
+5. **Scrivi al supporto di itch.io**: serve sapere se puoi caricare la demo nuova a gennaio e presentarla lo stesso come aggiornamento importante a febbraio.
 
 **La prima scadenza vera è domenica 10 gennaio:** le candidature al GAMES.GG Indie Fest, gratuito, che accetta anche giochi con la sola pagina itch.io.
 
@@ -45,11 +47,23 @@ Due contenuti a settimana bastano. Fino a febbraio conta di più avere una demo 
 ### Che cosa ha di unico
 Di giochi dall'alto, cupi, con falò e boss ce ne sono tanti. Queste cose invece si raccontano in una riga e si vedono in due secondi:
 
-1. **Il futuro irrompe nel medioevo.** Un UFO sul cimitero. Un villaggio di case di legno che si riempie di neon e auto parcheggiate. Un distributore di bibite al posto del pozzo.
-2. **Il mondo reagisce.** Un fulmine incendia un albero, il fuoco passa al resto, i paesani corrono coi secchi o scappano.
-3. **Il mondo ti osserva.** L'impiccato e lo spaventapasseri si voltano verso di te solo quando non li guardi.
+1. **Succedono cose che nessuno ti annuncia.** Una porta in mezzo a un campo, e bussano da dentro. Una processione, e l'ultimo ha il tuo mantello. Qualcosa di altissimo che passa sopra i tetti. Capitano a caso.
+2. **Il futuro irrompe nel medioevo.** Un UFO sul cimitero. Un villaggio di case di legno che si riempie di neon e auto parcheggiate. Un distributore di bibite al posto del pozzo.
+3. **Il mondo reagisce.** Un fulmine incendia un albero, il fuoco passa al resto, i paesani corrono coi secchi o scappano.
+4. **Il mondo ti osserva.** L'impiccato e lo spaventapasseri si voltano verso di te solo quando non li guardi.
 
-Parti dal punto 1, mostra il 2, tieni il 3 come sorpresa.
+Parti dal punto 1, spiega il gioco col 2, mostra il 3 nei video giocati, tieni il 4 come sorpresa.
+
+### Quali eventi si possono promettere
+| Nella demo (Atto I) | Solo nel gioco completo |
+|---|---|
+| Porta, processione, cervi, cosa alta sui tetti, corvi, tomba aperta, doppio al falò, satellite, impiccati, passi che ti rifanno il verso, giorno improvviso, pioggia al contrario | Treno, aereo, elicottero, palazzo, autostrada, incrocio, benzinaio, giostra, piscina, televisori, esercito, tempo fermo |
+
+- Capitano a caso: scrivi «può succederti», mai «vedrai». In una demo breve se ne incontrano pochi.
+- La cosa alta è rara: arriva solo dopo i cervi. Sulla pagina è scritto.
+- Per quelli a destra aggiungi sempre «from the full game, not in the demo».
+- Non spiegare mai che cosa sono: perderebbero tutto.
+- Gli impiccati tienili fuori dai post: sulle app video rischiano di essere limitati.
 
 ### Frase d'aggancio
 > **IT:** Il futuro sta invadendo il medioevo. Tu sei lo stregone che ci è rimasto in mezzo.
@@ -78,6 +92,8 @@ Alternative:
 
 | File | Verdetto | Perché |
 |---|---|---|
+| **`immagini_2027/`, rifatta il 30/12** | **Usare** | 26 scatti con la grafica nuova, più due copertine e lo sfondo della pagina |
+| **`clip_2027/`, nuova** | **Usare** | 8 video degli eventi, 16:9 e verticali. Senza audio |
 | Clip A, rapimento UFO | **Rifare** | L'idea è la migliore che hai, ma cimitero e alberi sono quelli vecchi e l'immagine è molto scura |
 | Clip B, combattimento | **Buttare** | Grafica vecchia, scritta «(F5: SALTA LE CELLE)», eroe al livello 18 con incantesimi scelti apposta, e l'eroe quasi non si muove. È il difetto che avevi già bocciato nel trailer |
 | Clip C, torre e campana | **Rifare, ma non pubblicare intera** | Torre e bosco sono cambiati. Mostra inoltre la scena finale della demo |
@@ -95,7 +111,7 @@ Le tavole in `build/` (per esempio `tavola_natura_biomi.jpg` e `mondo_che_reagis
 ### Da correggere nella demo prima di chiamare gente
 Le ho trovate leggendo il codice, senza avviare il gioco.
 
-- [ ] **Immagini finali** (sezione 1, punto 1). È la più urgente.
+- [x] (fatto il 29 dicembre) **Immagini finali:** ora sono scene dell'Atto I. Riguardale nella demo.
 - [x] (fatto il 29 dicembre) **Lingua.** L'impostazione di partenza è l'italiano e non ho trovato un riconoscimento della lingua di Windows. Chi arriva da un post in inglese rischia di vedere tutto in italiano: per la demo metti l'inglese di base, oppure fai scegliere la lingua al primo avvio.
 - [ ] **Inquadratura.** Gli scatti più belli hanno la camera inclinata, ma di base è a picco. Scegli per la demo l'inclinazione che userai nei video, altrimenti chi scarica vede un altro gioco.
 - [x] (fatto il 29 dicembre) **F5** fa ancora saltare le celle iniziali. Toglilo dalla demo, o almeno la scritta.
@@ -106,6 +122,8 @@ Le ho trovate leggendo il codice, senza avviare il gioco.
 ---
 
 ## 4. Riprese nuove
+
+Gli eventi unici sono già girati (`clip_2027/`). Queste sono quelle da giocare.
 
 ### Come registrare
 - **Gioca davvero, non usare un automatismo.** `promo_clip.gd` fa stare l'eroe fermo mentre lancia magie da solo: è il motivo per cui la clip B non funziona. Va ancora bene per le cutscene.
@@ -142,8 +160,11 @@ Attenzioni:
 - Se nella ripresa 3 compare un eco alla Tron, Marvin o il Vogon, scarta quella presa.
 - Neve, lava, palude, Castel Malora e gli scontri con Gigowatt, Aracron e il Casellante **non si usano come promessa della demo**. Se un giorno li mostri, scrivi «dal gioco completo, non nella demo».
 
-### Trailer (dopo le prime cinque riprese)
-Serve per GAMES.GG entro il 10/1, quindi il primo sarà semplice: **35-45 secondi di gioco, senza regia complicata**. Ordine: 2 (4 s), 8 (4 s), 3 (8 s), 1 (10 s), 5 (8 s), 4 (4 s), titolo e «Free demo». Inquadrature di almeno 4 secondi, l'eroe sempre in movimento, scorrimento laterale assente: sono gli appunti che avevi dato al trailer bocciato. Se il 7/1 non ti convince, manda la ripresa del villaggio che brucia con il titolo in fondo: meglio di niente.
+### Trailer (fatto il 30/12)
+- **Intero, 1 minuto e 15:** `promozione/trailer/Temporama_trailer_2027.mp4`. Per YouTube, itch.io e la candidatura GAMES.GG.
+- **Breve, 42 secondi:** `promozione/trailer/Temporama_trailer_2027_breve.mp4`. Per i social.
+
+Mostra anche il gioco completo (neve, palude, treno, aereo, palazzo, tre boss): lo dice in fondo, ripetilo nel testo. Prima di pubblicarlo conferma la licenza di `freevillage.mp3`.
 
 Steam chiede un primo trailer fatto soprattutto di gioco e comprensibile anche senza audio ([Steamworks](https://partner.steamgames.com/doc/store/trailer)). Se lo fai così adesso, lo riusi a marzo.
 
@@ -169,80 +190,16 @@ I tuoi video durano 10-20 secondi: ci stanno ovunque.
 
 ## 5. Pagina itch.io
 
-### 5.1 Testo in inglese
-
-**Short description**
-> The future is invading the Middle Ages. Dark top-down action RPG. Free demo.
-
-**Description**
-> **The future is invading the Middle Ages. You are the sorcerer caught in between.**
->
-> You wake up in a cell. Outside, there are lights in the sky over the village. Then a UFO takes you, crashes, and leaves something behind: a device that pulls objects out of other ages. You never choose what comes out.
->
-> **In the demo (Act I)**
-> - Free a village overrun by monsters while neon signs and parked cars push their way in between the timber houses
-> - Fight with a staff, spells and dodges, and rest at bonfires to level up
-> - Set things on fire. It spreads, it burns you too, and the villagers come running with buckets, or just run
-> - Hold a barn through a night assault
-> - Face a UFO, from above and in first person
->
-> **Good to know**
-> - Windows, 64-bit. Keyboard and mouse or gamepad
-> - English and Italian
-> - Demo length: [WRITE THE TIME YOU MEASURED]
-> - The demo starts from the beginning each time: progress is not kept
->
-> Temporama is made by one person with Godot. The game is still in development, so things will change.
->
-> Got stuck? Something unclear? Tell me in the comments and say where it happened. That is what I work on next.
->
-> **AI disclosure:** [SEE 5.4]
-
-### 5.2 Testo in italiano
-
-**Descrizione breve**
-> Il futuro sta invadendo il medioevo. Action RPG dall'alto, cupo. Demo gratuita.
-
-**Descrizione**
-> **Il futuro sta invadendo il medioevo. Tu sei lo stregone che ci è rimasto in mezzo.**
->
-> Ti svegli in una cella. Fuori ci sono luci nel cielo, sopra il villaggio. Poi un UFO ti rapisce, precipita e lascia a terra un apparecchio che tira fuori oggetti da altre epoche. Che cosa esce, non lo decidi mai tu.
->
-> **Nella demo (Atto I)**
-> - Libera un villaggio invaso dai mostri, mentre insegne al neon e auto parcheggiate si fanno largo fra le case di legno
-> - Combatti con bastone, incantesimi e schivate, e riposa ai falò per salire di livello
-> - Dai fuoco alle cose. Il fuoco si propaga, brucia anche te, e i paesani arrivano coi secchi, oppure scappano
-> - Difendi un fienile da un assalto notturno
-> - Affronta un UFO, dall'alto e in prima persona
->
-> **Da sapere**
-> - Windows a 64 bit. Tastiera e mouse oppure pad
-> - Italiano e inglese
-> - Durata della demo: [SCRIVI IL TEMPO CHE HAI MISURATO]
-> - La demo ricomincia da capo ogni volta: i progressi non restano
->
-> Temporama è sviluppato da una persona sola con Godot. È ancora in lavorazione e cambierà.
->
-> Ti sei bloccato? Qualcosa non è chiaro? Scrivilo nei commenti e dimmi in quale punto: è da lì che riparto.
->
-> **Uso dell'AI:** [VEDI 5.4]
+### 5.1 e 5.2 Testi in inglese e in italiano
+Sono in `PROMOZIONE_2027.html`, sezione «Pagina itch.io». Hanno un paragrafo nuovo, «Things nobody will warn you about», e chiudono chiedendo «What did you see?».
 
 Nel codice la demo non riprende la partita salvata. Se è lunga, valuta di permetterlo: è un motivo concreto per cui la gente non arriva in fondo.
 
 ### 5.3 Immagini, tag, impostazioni
 
-**Copertina** (630×500 è la misura consigliata, [riportata sul forum di itch.io](https://itch.io/post/10822954); fa fede la finestra di caricamento). Raggio dell'UFO su Kilgore e titolo, nient'altro. Deve leggersi anche larga due dita.
+**Copertina** (630×500 è la misura consigliata, [riportata sul forum di itch.io](https://itch.io/post/10822954); fa fede la finestra di caricamento): `copertina_630x500.png`, la cosa alta davanti alla luna. Di riserva `copertina_ufo_630x500.png`. Sfondo: `banner_1920x640.png`.
 
-**Immagini, in quest'ordine:**
-1. Villaggio in fiamme con i paesani coi secchi
-2. Raggio dell'UFO su Kilgore
-3. Insegna al neon su una casa medievale, durante il combattimento
-4. Combattimento leggibile: l'eroe al centro, 3-4 nemici, un solo incantesimo
-5. UFO nel mirino, in prima persona
-6. Villaggio tranquillo di notte, con le finestre accese
-7. La cella con le ombre delle sbarre
-
-Almeno quattro devono avere l'interfaccia visibile, in inglese. Aggiungi il trailer da YouTube. Per la GIF usa la ripresa 7.
+**Immagini, in quest'ordine:** viandante, ufo, porta, processione, gemello, villaggio. In mezzo vanno quattro catturate giocando, con l'interfaccia in inglese e almeno un combattimento leggibile: quelle mancano ancora. Niente treno, aereo o palazzo, perché nella demo non ci sono. Aggiungi il trailer da YouTube.
 
 **Tag:** genere *Action* o *Role Playing* nel suo campo. Poi fra i tag: `Top-Down`, `Dark Fantasy`, `Time Travel`, `Low-poly`, `Souls-like`, `Aliens`, `Medieval`, `Atmospheric`, `Singleplayer`. Itch.io chiede di preferire i tag suggeriti, di non usare sinonimi e di non ripetere ciò che è già nei metadati ([regole](https://itch.io/docs/creators/quality-guidelines)): quindi Godot e lingue vanno nei loro campi. `Pixel Art` da solo è discutibile, perché il gioco è 3D reso a pixel.
 
@@ -306,14 +263,14 @@ Circa 4-5 ore a settimana: una sessione di riprese, un'ora di montaggio, due pub
 
 | Settimana | Lavoro | Pubblicazioni |
 |---|---|---|
-| **29/12 - 3/1** | Correzioni alla demo, partita cronometrata, riprese 1-3, sei immagini, messaggio a itch.io | Solo un augurio l'1/1, con un'immagine nuova |
-| **4 - 10/1** | Trailer semplice. Demo corretta e pagina itch.io aggiornata. **Entro sabato 9/1: candidatura GAMES.GG** | Giovedì 7: post 1. Sabato 9: post 2 |
-| **11 - 17/1** | Correggi quello che blocca. Riprese 4 e 5 | Mercoledì 13: r/playmygame. Sabato 16: post 3 |
-| **18 - 24/1** | Seconda correzione. Il 22/1 GAMES.GG comunica le scelte | Martedì 19: r/godot, prima/dopo. Venerdì 22: post 4 |
-| **25 - 31/1** | Riprese 6 e 7. Elenco di 20 creator | Mercoledì 27: post 5. Sabato 30: un'immagine |
-| **1 - 7/2** | Trailer migliorato. Congela la demo per il festival | Mercoledì 3: ripresa 6. Sabato 6: ripresa 7 |
-| **8 - 14/2** | Prova su un altro PC, da cartella pulita. **Entro l'11/2 demo online, entro il 12/2 iscrizione a itch.io** con il devlog «Major Update» preparato ma **non pubblicato** | Giovedì 11: post «fra poco» |
-| **15 - 21/2** | Scrivi ai 20 creator e a 3-5 testate. Prepara i testi del festival | Mercoledì 17: una ripresa |
+| **30/12 - 3/1** | Partita cronometrata, riprese 1-3, messaggio a itch.io | **Oggi 30/12: la cosa sui tetti.** Venerdì 1: la porta. Sabato 2: la processione |
+| **4 - 10/1** | Trailer su YouTube. Demo nuova e pagina itch.io aggiornata. **Entro sabato 9/1: candidatura GAMES.GG** | Giovedì 7: la demo, con la discussione «What did you see?». Sabato 9: l'UFO |
+| **11 - 17/1** | Correggi quello che blocca. Riprese 4 e 5 | Mercoledì 13: r/playmygame. Sabato 16: il treno |
+| **18 - 24/1** | Seconda correzione. Il 22/1 GAMES.GG comunica le scelte | Martedì 19: r/godot, prima/dopo. Venerdì 22: il doppio al falò |
+| **25 - 31/1** | Riprese 6 e 7. Elenco di 20 creator | Mercoledì 27: il palazzo. Sabato 30: l'aereo |
+| **1 - 7/2** | Trailer migliorato. Congela la demo per il festival | Mercoledì 3: i corvi. Sabato 6: il satellite |
+| **8 - 14/2** | Prova su un altro PC, da cartella pulita. **Entro l'11/2 demo online, entro il 12/2 iscrizione a itch.io** con il devlog «Major Update» preparato ma **non pubblicato** | Giovedì 11: «fra poco» |
+| **15 - 21/2** | Scrivi ai 20 creator e a 3-5 testate. Prepara i testi del festival | Mercoledì 17: i cervi |
 | **22 - 28/2** | **Festival.** Devlog secondo le istruzioni di itch.io. Rispondi a tutti, correggi solo i blocchi | Il giorno d'inizio: trailer ovunque. Poi un contenuto ogni due giorni |
 | **1 - 7/3** | Conti e lettura dei commenti. **Decidi su Steam** | Un devlog: che cosa ho imparato |
 | **8 - 31/3** | Pagina Steam: pratiche, testi, immagini | Un contenuto a settimana |
@@ -322,75 +279,7 @@ Circa 4-5 ore a settimana: una sessione di riprese, un'ora di montaggio, due pub
 **Il passaggio delicato.** Per gli aggiornamenti importanti itch.io chiede di preparare un devlog «Major Update» e di **non pubblicarlo** prima dell'inizio del festival ([regole](https://itch.io/jam/new-games-demos-and-more)). Non dicono se il file aggiornato possa essere già scaricabile. Per questo a gennaio carichi la demo corretta senza quel devlog, con una nota breve, e tieni per febbraio le correzioni nate dai pareri e almeno una novità visibile. Se il supporto risponde che caricarla prima fa perdere il diritto, rimanda la demo nuova all'11/2; a gennaio togli solo le immagini finali dalla versione vecchia, se puoi ancora ricompilarla, e nei post scrivi «nuova versione a febbraio».
 
 ### Testi pronti
-
-I link vanno nel post, tranne su Instagram e TikTok, dove vanno nel profilo. Tre hashtag al massimo.
-
-**1 gennaio, auguri** (villaggio di notte con le finestre accese)
-> **EN:** Happy new year from a village where the wrong century keeps showing up. More of Temporama soon. #indiegame
-> **IT:** Buon anno da un villaggio dove continua ad arrivare il secolo sbagliato. Presto altre immagini di Temporama. #indiegame
-
-**Post 1, giovedì 7/1** (ripresa 1). Solo se la demo nuova è online
-> **EN:** I cast lightning next to a tree. It caught fire. So did the fence. Then the villagers came out with buckets.
-> Temporama: a dark medieval action RPG, invaded by the future. Free demo: [LINK DEMO]
-> #indiegame #godot
->
-> **IT:** Ho lanciato un fulmine vicino a un albero. Ha preso fuoco. Poi la staccionata. Poi sono usciti i paesani coi secchi.
-> Temporama: action RPG in un medioevo cupo, invaso dal futuro. Demo gratuita: [LINK DEMO]
-> #indiegame #godot
-
-**Post 2, sabato 9/1** (ripresa 2; per #ScreenshotSaturday, il raggio dell'UFO)
-> **EN:** Every medieval village has its legends. This one has a UFO. #ScreenshotSaturday #indiegame
-> **IT:** Ogni villaggio medievale ha le sue leggende. Questo ha un UFO. #ScreenshotSaturday #indiegame
-
-**r/playmygame, mercoledì 13/1**
-> **Titolo:** [PC] Temporama, a dark medieval action RPG invaded by the future (free demo)
->
-> I'm the solo developer. Temporama is a top-down action RPG with spells, dodges and bonfires, set in a grim medieval world that the future keeps breaking into. The demo is Act I: a cell, an invaded village, a barn to defend and a fight with a UFO. It took me [TIME] to finish.
->
-> I just rebuilt most of the graphics and I need fresh eyes. Three questions:
-> 1. Where did you stop playing, and why?
-> 2. Was there a moment when you didn't know what to do?
-> 3. Could you always see your character and the enemies? The game is dark on purpose, maybe too much.
->
-> Free, Windows, keyboard or gamepad: [LINK DEMO]
-> AI disclosure: [the line from your page]
-
-In italiano, per gruppi e Discord italiani:
-> Sviluppo da solo Temporama, un action RPG dall'alto in un medioevo cupo in cui continua a irrompere il futuro. Ho appena rifatto quasi tutta la grafica e mi serve qualcuno che la veda per la prima volta. Tre domande: dove hai smesso di giocare e perché? C'è stato un momento in cui non sapevi cosa fare? Vedevi sempre bene il personaggio e i nemici? La demo è gratuita, per Windows: [LINK DEMO]
-
-**Post 3, sabato 16/1** (ripresa 3)
-> **EN:** The village well is now a soda machine. Nobody here knows what to do about it. #ScreenshotSaturday #indiegame
-> **IT:** Al posto del pozzo c'è un distributore di bibite. In paese nessuno sa come comportarsi. #ScreenshotSaturday #indiegame
-
-**r/godot, martedì 19/1** (ripresa 9)
-> **Titolo:** I rebuilt almost all the graphics of my Godot 4 game. Same spot, before and after
->
-> Solo project, 3D world rendered at 960×540. What changed: trees, buildings and ground rebuilt piece by piece, footprints and burn marks drawn inside the ground shader instead of decals, and fire that spreads between objects by material.
->
-> The hard part was keeping the frame rate. Too many separate parts per character were being redrawn for every shadow, so distant characters stopped casting them.
->
-> I use AI tools for part of the work, code included. Happy to go into detail on any of it.
-
-Scrivi solo ciò che sapresti spiegare nei commenti: ti faranno domande tecniche. La demo citala se te la chiedono.
-> **IT, per X, Bluesky e devlog:** Stesso punto, stessa ora di gioco, qualche settimana di differenza. Ho rifatto quasi tutta la grafica di Temporama: alberi, case, terreno, sotterranei. Quale preferite? #godot #gamedev
-> **EN, stessi posti:** Same spot, same hour in the game, a few weeks apart. I rebuilt almost all of Temporama's graphics: trees, houses, ground, dungeons. Which one do you prefer? #godot #gamedev
-
-**Post 4, venerdì 22/1** (ripresa 4)
-> **EN:** I didn't put a tutorial for this. Don't take your eyes off the scarecrow. #indiegame #horror
-> **IT:** Su questo il gioco non ti avvisa. Non perdere di vista lo spaventapasseri. #indiegame #horror
-
-**Post 5, mercoledì 27/1** (ripresa 5)
-> **EN:** You start the fight from above, dodging. Then you pick up the weapon, look up, and there it is. Free demo: [LINK DEMO] #indiegame #godot
-> **IT:** Lo scontro comincia dall'alto, schivando. Poi raccogli l'arma, alzi lo sguardo, ed eccolo. Demo gratuita: [LINK DEMO] #indiegame #godot
-
-**Devlog «Major Update»** (preparare, **non** pubblicare prima del festival)
-> **EN, title:** Temporama: a rebuilt world that burns, breaks and looks back
-> The demo you may have seen in December looked different. Since then I have rebuilt most of the world: trees, houses, ruins, dungeons. More important, the world now answers. Fire spreads. Barrels, fences and gravestones break into pieces. Crows fly off. Villagers fight the fire or run from it.
-> Also new, from your comments: [2-3 REAL FIXES]. What I still want to improve: [ONE HONEST THING].
->
-> **IT, titolo:** Temporama: un mondo rifatto che brucia, si rompe e ti guarda
-> La demo di dicembre aveva un altro aspetto. Da allora ho rifatto quasi tutto il mondo: alberi, case, rovine, sotterranei. Soprattutto, adesso il mondo risponde. Il fuoco si propaga. Barili, staccionate e lapidi vanno in pezzi. I corvi volano via. I paesani spengono le fiamme o scappano.
-> Dai vostri commenti: [2-3 CORREZIONI VERE]. Che cosa voglio ancora migliorare: [UNA COSA ONESTA].
+Tutti in `PROMOZIONE_2027.html`, col conto dei caratteri e il pulsante per copiarli. I link vanno nel post, tranne su Instagram e TikTok, dove vanno nel profilo. Tre hashtag al massimo.
 
 ---
 
@@ -440,34 +329,11 @@ Regole tue: mai lo stesso testo in due comunità lo stesso giorno, rispondi ai c
 
 **Creator.** Non ti do nomi, perché non ho verificato chi è attivo oggi. Trovali così, in un'ora: cerca su YouTube «indie demo» insieme a «dark fantasy», «souls-like» o «weird» fra i video degli ultimi due mesi; tieni i canali piccoli e medi che provano demo gratuite e indicano un'email. Metti in lista 20 persone, almeno 5 italiane, con il titolo di un loro video che c'entra davvero. Scrivi a tutti fra il 15 e il 19/2, una volta sola, con un solo sollecito dopo una settimana.
 
-**Messaggio modello, EN**
-> **Subject:** Free demo: a medieval village, a UFO and a fire I didn't plan
->
-> Hi [NAME],
-> I watched your video on [TITLE]; [ONE TRUE SENTENCE ABOUT IT].
-> I'm making Temporama alone. It's a dark top-down action RPG where the future keeps breaking into the Middle Ages. In the free demo you get abducted, defend a barn and fight a UFO, and fire spreads in ways that usually go wrong on camera.
-> 20 seconds of it: [VIDEO]
-> Demo (Windows, free, [TIME] long): [LINK DEMO]
-> You can record and monetize it freely. I use AI tools for part of the work, and it's stated on the page.
-> No need to reply. Thanks for the time.
-> [SIGNATURE]
-
-**Messaggio modello, IT**
-> **Oggetto:** Demo gratuita: un villaggio medievale, un UFO e un incendio non previsto
->
-> Ciao [NOME],
-> ho visto il tuo video su [TITOLO]; [UNA FRASE VERA].
-> Sviluppo da solo Temporama, un action RPG dall'alto, cupo, dove il futuro continua a irrompere nel medioevo. Nella demo gratuita vieni rapito, difendi un fienile e affronti un UFO, e il fuoco si propaga in modi che in video di solito finiscono male.
-> Venti secondi: [VIDEO]
-> Demo (Windows, gratuita, dura [TEMPO]): [LINK DEMO]
-> Puoi registrarla e monetizzarla liberamente. Uso strumenti di AI per una parte del lavoro, ed è scritto nella pagina.
-> Non serve rispondere. Grazie del tempo.
-> [FIRMA]
+I messaggi modello in inglese e italiano sono in `PROMOZIONE_2027.html`, sezione «A chi scrivere».
 
 Scrivi «monetize freely» solo dopo aver controllato le licenze della musica: un brano non tuo può far segnalare il video di chi ti aiuta.
 
-**A itch.io, questa settimana**
-> Hi, I have a free demo already published on itch.io and I'd like to submit it to the New Games, Demos and More festival as a major update (most of the graphics rebuilt, new world reactions). If I upload the new build in January and keep the "Major Update" devlog unpublished until the festival starts, is the project still eligible? Or should the new build itself stay offline until then? Thank you.
+Anche il messaggio per il supporto di itch.io è lì.
 
 ---
 
@@ -477,7 +343,7 @@ Scrivi «monetize freely» solo dopo aver controllato le licenze della musica: u
 
 | Rischio | Che cosa fare |
 |---|---|
-| Chi finisce la demo vede l'Assimilazione | Cambiare le immagini finali prima di ogni altra cosa |
+| Chi scarica non incontra l'evento visto nel post | Dire sempre che capitano a caso, e che quello in copertina è raro. Se se ne lamentano in più persone, accorciare l'attesa nella demo |
 | Demo che si blocca o non parte su altri PC | Provarla su almeno un altro computer, da cartella pulita, prima del 7/1 e del 12/2. Nelle note c'è anche un difetto grafico visto solo su alcune schede video |
 | Gioco troppo scuro nei video e nelle miniature | Scegliere scene con una luce forte. Se lo dicono in più persone, alzare la luminosità di base della demo |
 | Promesse che la demo non mantiene | Pubblicare solo riprese dell'Atto I |
@@ -497,7 +363,7 @@ Il lunedì, dieci minuti, in un foglio. **Segna i numeri di oggi prima di cambia
 |---|---|
 | Molte visite, pochi download rispetto a prima | Cambia **una** cosa per volta: copertina, poi prima immagine, poi le prime due righe |
 | Pochi arrivano sulla pagina, ma chi arriva scarica | La pagina va bene: servono più riprese o altri posti |
-| I video perdono tutti subito | Comincia dal fuoco o dal raggio, senza introduzione |
+| I video perdono tutti subito | Comincia dalla cosa alta o dal raggio, senza introduzione |
 | Un tema va chiaramente meglio degli altri | Fanne tre varianti prima di passare al successivo |
 | Più persone si fermano nello stesso punto | Ferma i post per una settimana e correggi quello |
 | Un posto non porta nessuno dopo tre tentativi | Lascialo |

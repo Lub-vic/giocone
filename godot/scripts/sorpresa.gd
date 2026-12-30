@@ -32,6 +32,9 @@ var _visti := 0
 var rng := RandomNumberGenerator.new()
 
 
+var costo := 0      # microsecondi dell'ultimo passo (per la prova)
+
+
 func avvia(main, quale: String, dove: Vector2, verso: Vector2) -> void:
 	m = main
 	sk = m.skin as W3DSkin
@@ -61,6 +64,8 @@ func _process(dt: float) -> void:
 		return
 	dt = minf(dt, 0.1)
 	t += dt
+	var c0 := Time.get_ticks_usec()
+	Ingombri.prepara(sk, p, 34.0)
 	if radura:
 		aperto = 1.0
 		RenderingServer.global_shader_parameter_set("w3d_squarcio", Vector4(p.x, p.y, raggio, 0.0))
@@ -70,6 +75,7 @@ func _process(dt: float) -> void:
 		vista = true
 		Sorprese.segna(m, tipo)
 	call("_passo_" + tipo, dt)
+	costo = Time.get_ticks_usec() - c0
 	for f: Dictionary in figure:
 		_metti_figura(f)
 	for l: Array in luci:
@@ -154,6 +160,75 @@ func figura(nome: String, q: Vector2, verso: Vector2, mossa := "cammina") -> Dic
 	figure.append(f)
 	_metti_figura(f)
 	return f
+
+
+## un passo verso `verso` girando attorno a case, alberi, oggetti e agli altri: prova prima dritto, poi sempre piu' di lato.
+## Chi resta chiuso senza via d'uscita svanisce.
+func cammina(f: Dictionary, verso: Vector2, vel: float, dt: float, r := 0.35) -> void:
+	if f.has("andata"):
+		return
+	var q: Vector2 = f["q"]
+	if not Ingombri.libero(sk, q, 0.15):      # il mondo gli e' arrivato attorno dopo (blocchi lontani): si sposta finche' non lo vede nessuno
+		if q.distance_to(eroe()) > 15.0:
+			posa(f, r)
+		else:
+			via_figura(f)
+		return
+	var via_nota: Array = f.get("strada", [])
+	if not via_nota.is_empty():      # e' in un vicolo cieco e sta seguendo la via d'uscita trovata
+		var qui0: Vector2 = q.move_toward(via_nota[0], vel * dt)
+		if qui0.distance_to(q) > 0.0001:
+			f["v"] = (via_nota[0] as Vector2) - q
+		f["q"] = qui0
+		if qui0.distance_to(via_nota[0]) < 0.02:
+			via_nota.pop_front()
+		return
+	var largo := Vector2.ZERO      # non si sale addosso agli altri
+	for g: Dictionary in figure:
+		if g != f and not g.has("andata"):
+			var via: Vector2 = q - (g["q"] as Vector2)
+			var l := via.length()
+			if l > 0.001 and l < r * 2.6:
+				largo += via / l * (1.0 - l / (r * 2.6))
+	var meta := (verso.normalized() + largo * 0.8).normalized()
+	var guarda := clampf(vel * 0.32, 0.6, 2.6)
+	var mano: float = f.get("mano", 1.0 if int(f["id"]) % 2 else -1.0)
+	for i in 13:
+		var a := 0.30 * ceilf(i / 2.0) * (mano if i % 2 else -mano)
+		var v := meta.rotated(a)
+		var buona := Ingombri.libero(sk, q + v * vel * dt, r)
+		for k: float in [0.5, 1.0]:
+			buona = buona and Ingombri.libero(sk, q + v * guarda * k, r)
+		if buona:
+			if i > 0:
+				f["mano"] = signf(a)      # finche' gira attorno a una cosa resta dalla stessa parte
+			f["q"] = q + v * vel * dt
+			f["v"] = (f["v"] as Vector2).normalized().slerp(v, minf(dt * 9.0, 1.0)) if (f["v"] as Vector2).dot(v) > -0.9 * (f["v"] as Vector2).length() else v
+			f["chiuso"] = 0.0
+			return
+	f["mano"] = -mano
+	f["chiuso"] = float(f.get("chiuso", 0.0)) + dt
+	if float(f["chiuso"]) > 0.25:
+		f["chiuso"] = 0.0
+		f["strada"] = Ingombri.uscita(sk, q, verso, r)
+		if (f["strada"] as Array).is_empty():
+			via_figura(f)
+
+
+## toglie chi nascerebbe dentro qualcosa, o lo sposta nel posto libero li' accanto
+func posa(f: Dictionary, r := 0.35) -> bool:
+	var q := Ingombri.vicino(sk, f["q"], r, 3.0)
+	if q == Vector2.INF:
+		via_figura(f, false)
+		return false
+	f["q"] = q
+	_metti_figura(f)
+	return true
+
+
+## quanto deve stare in alto chi vola con la pancia a `sotto` celle dalla sua quota
+func quota_volo(q: Vector2, r: float, sotto: float) -> float:
+	return sk.elev_at(q.x, q.y) + Ingombri.alto(sk, q, r) + sotto
 
 
 func mossa_di(f: Dictionary, mossa: String) -> void:
@@ -277,7 +352,7 @@ func _traffico(dt: float, corsie: Array, fin: float, ogni0: float, ogni1: float,
 		var nome: String = tipi[rng.randi() % tipi.size()]
 		var n := pezzo(nome, p, d * float(c[1]), 0.18, -1.0)
 		n.visible = false
-		var rec := {"n": n, "s": -fin, "c": c, "v": rng.randf_range(15.0, 22.0), "r": 1.9 if nome == "camion" else (0.8 if nome == "moto" else 1.35)}
+		var rec := {"n": n, "s": -fin, "c": c, "h": 3.4 if nome == "camion" else 2.3, "v": rng.randf_range(15.0, 22.0), "r": 1.9 if nome == "camion" else (0.8 if nome == "moto" else 1.35)}
 		if (stato["auto"] as Array).filter(func(x): return x.get("l") != null).size() < 4:
 			var f := OmniLight3D.new()
 			f.light_color = Color(1.0, 0.92, 0.74)
@@ -289,11 +364,14 @@ func _traffico(dt: float, corsie: Array, fin: float, ogni0: float, ogni1: float,
 		(stato["auto"] as Array).append(rec)
 	for a: Dictionary in (stato["auto"] as Array).duplicate():
 		var s0: float = a["s"]
+		for b: Dictionary in stato["auto"]:      # chi raggiunge un altro sulla sua corsia gli resta dietro
+			if b != a and b["c"] == a["c"] and float(b["s"]) > s0 and float(b["s"]) - s0 < float(a["h"]) + float(b["h"]) + 2.0:
+				a["v"] = minf(float(a["v"]), float(b["v"]) - 0.3)
 		a["s"] = s0 + float(a["v"]) * dt
 		var c: Array = a["c"]
 		var q := p + d * float(a["s"]) * float(c[1]) + l * float(c[0])
 		var n := a["n"] as Node3D
-		n.visible = absf(float(a["s"])) < fin
+		n.visible = absf(float(a["s"])) < minf(fin, raggio * aperto - float(a["h"]))      # mai oltre il bordo dello squarcio: di la' c'e' il paese
 		n.position = Vector3(q.x, 0.18, q.y)
 		if a.get("l") != null:      # la luce non passa dallo shader: la quota del terreno si aggiunge qui
 			(a["l"] as Node3D).position.y = 1.1 + sk.era80.world_lift(n.position)
@@ -351,7 +429,7 @@ func _passo_incrocio(dt: float) -> void:
 		(stato["l%d" % s] as OmniLight3D).light_color = Color(1.0, 0.10, 0.07) if rosso else Color(0.12, 0.85, 0.42)
 		(stato["l%d" % s] as OmniLight3D).light_energy = 1.3 * aperto
 	stato["ferme"] = not rosso
-	_traffico(dt, [[-1.5, 1.0], [1.5, -1.0]], 14.5, 0.7, 1.5)
+	_traffico(dt, [[-1.5, 1.0], [1.5, -1.0]], 13.0, 0.7, 1.5)
 	if rosso and aperto > 0.8:
 		for e in m.enemies:
 			if is_instance_valid(e) and not e.is_boss and (e.position / 16.0).distance_to(p) < raggio:
@@ -417,8 +495,8 @@ func _nasce_benzinaio() -> void:
 		solido(p + Vector2(x, 1.2), Vector2(0.5, 0.4))
 		for z: float in [-1.7, 1.7]:
 			solido(p + Vector2(x * 2.0, 1.2 + z), Vector2(0.2, 0.2))
-	pezzo("auto2", p + Vector2(-1.2, 3.1), Vector2(1, 0), 0.18, 0.4)
-	solido(p + Vector2(-1.2, 3.1), Vector2(2.0, 1.0))
+	pezzo("auto2", p + Vector2(-0.5, 3.0), Vector2(1, 0), 0.18, 0.4)      # fra i pilastri, davanti alle pompe
+	solido(p + Vector2(-0.5, 3.0), Vector2(2.2, 0.95))
 	pezzo("insegna_2", p + Vector2(6.4, 3.8), Vector2(0, 1), 0.0, 0.5)
 	luce(Vector3(p.x, 3.0, p.y + 1.4), Color(0.70, 0.84, 0.88), 2.0, 8.5)
 	luce(Vector3(p.x, 2.0, p.y - 2.2), Color(0.95, 0.74, 0.42), 1.2, 6.0)
@@ -487,7 +565,7 @@ func _passo_treno(dt: float) -> void:
 		var n := (stato["v"] as Array)[i] as Node3D
 		var q := p + dir * (s - i * 8.9)
 		n.position = Vector3(q.x, 0.05, q.y)
-		n.visible = absf(s - i * 8.9) < 36.0
+		n.visible = absf(s - i * 8.9) < raggio * aperto - 4.5
 		if n.visible:
 			for k: float in [-2.8, 0.0, 2.8]:
 				travolge(q + dir * k, 1.7, (dir + lato() * (1.0 if (eroe() - q).dot(lato()) > 0 else -1.0)).normalized(), 0.35)
@@ -520,7 +598,8 @@ func _nasce_giostra() -> void:
 	stato["cavalli"] = []
 	for i in 8:
 		(stato["cavalli"] as Array).append(pezzo("cavallo", p, Vector2(0, 1), 0.4, 0.25))
-	solido(p, Vector2(1.0, 1.0))
+	for h: Vector2 in [Vector2(4.1, 1.8), Vector2(1.8, 4.1), Vector2(3.1, 3.1)]:      # nessuno passa in mezzo ai cavalli
+		solido(p, h)
 	stato["b"] = figura("bambino", p, Vector2(0, 1), "fermo")      # uno solo ha un cavaliere, e gira guardando sempre te
 	luce(Vector3(p.x, 3.0, p.y), Color(0.95, 0.70, 0.36), 2.4, 9.0)
 	stato["g"] = 0.0
@@ -592,7 +671,13 @@ func _passo_aereo(_dt: float) -> void:
 	var s := (t - dur * 0.5) * 13.0
 	var q := p + dir * s
 	var n := stato["n"] as Node3D
-	n.position = Vector3(q.x, 10.5 + sk.elev_at(p.x, p.y) + absf(s) * 0.02, q.y)
+	if not stato.has("su"):      # una quota sola per tutto il passaggio, sopra il tetto piu' alto della rotta: a rincorrere i tetti saliva a scatti
+		var su := 10.5 + sk.elev_at(p.x, p.y)
+		for a in range(-36, 37, 6):
+			for b: float in [-9.0, -3.0, 3.0, 9.0]:
+				su = maxf(su, quota_volo(p + dir * a + lato() * b, 3.0, 3.6))
+		stato["su"] = su
+	n.position = Vector3(q.x, float(stato["su"]) + s * s * 0.0004, q.y)
 	n.rotation.z = sin(t * 0.9) * 0.05
 	m.shake(clampf(2.2 - absf(s) * 0.05, 0.0, 1.5))
 	var lamp := fposmod(t, 1.1) < 0.09
@@ -627,7 +712,9 @@ func _passo_elicottero(dt: float) -> void:
 	q = q.move_toward(meta, dt * clampf(q.distance_to(meta) * 1.1, 3.0, 11.0))
 	var v := q - (stato["q"] as Vector2)
 	stato["q"] = q
-	var y := 9.5 + sk.elev_at(q.x, q.y) + sin(t * 1.7) * 0.25
+	var su := maxf(9.5 + sk.elev_at(q.x, q.y), maxf(quota_volo(q, 4.6, 2.0), quota_volo(q + v.normalized() * 4.0, 4.6, 2.0)))
+	stato["su"] = move_toward(float(stato.get("su", su)), su, dt * 7.0)
+	var y := float(stato["su"]) + sin(t * 1.7) * 0.25
 	var n := stato["n"] as Node3D
 	n.position = Vector3(q.x, y, q.y)
 	if v.length() > 0.005:
@@ -659,6 +746,8 @@ func _nasce_tomba() -> void:
 	var l := W3DBuilder.new()
 	OggettiScene.metti_variante(l, "lapide", 1, Transform3D(Basis.IDENTITY.scaled(Vector3.ONE * 1.5), Vector3(0, 0, -2.1)))
 	pezzo_di(l.mesh(), p, Vector2(0, 1))
+	solido(p + Vector2(0, -2.1), Vector2(0.8, 0.35))
+	solido(p, Vector2(0.75, 1.15))
 	for i in 5:
 		var q := p + Vector2.from_angle(TAU * i / 5.0 + 0.3) * 1.9
 		pezzo("cero", q, Vector2(0, 1), 0.0)
@@ -680,6 +769,7 @@ func _passo_tomba(_dt: float) -> void:
 func _nasce_fermo() -> void:
 	dur = 24.0
 	stato["f"] = figura("signore", p, -dir)
+	posa(stato["f"])
 	(stato["f"]["n"] as Node3D).visible = false
 	stato["goccia"] = []
 	m.snd2("tempo_si_ferma", "time_suck")
@@ -719,20 +809,20 @@ func _passo_fermo(_dt: float) -> void:
 	if mio is Dictionary and mio.get("ap") is AnimationPlayer:
 		(mio["ap"] as AnimationPlayer).speed_scale = 1.0
 	var f: Dictionary = stato["f"]
+	if f.has("andata"):
+		return
 	(f["n"] as Node3D).visible = t > 4.0
 	var k := t - 4.0
 	if k < 0.0:
 		return
 	if k < 6.5:
-		f["v"] = -dir
-		f["q"] = p - dir * k * 1.5
+		cammina(f, -dir, 1.5, _dt)
 	elif k < 13.0:      # si ferma e guarda chi non dovrebbe muoversi
 		mossa_di(f, "fermo")
 		f["v"] = eroe() - (f["q"] as Vector2)
 	else:
 		mossa_di(f, "cammina")
-		f["v"] = -dir
-		f["q"] = (f["q"] as Vector2) - dir * _dt * 1.5
+		cammina(f, -dir, 1.5, _dt)
 
 
 func _fine_fermo() -> void:
@@ -795,7 +885,8 @@ func _passo_impiccati(dt: float) -> void:
 func _nasce_processione() -> void:
 	dur = 34.0
 	for i in 11:
-		var f := figura("monaco" if i < 10 else "eroe", p - dir * (16.0 + i * 1.7) + lato() * (0.45 if i % 2 else -0.45), dir)
+		var f := figura("monaco" if i < 10 else "eroe", p - dir * 16.0, dir)
+		posa(f)
 		f["c"] = pezzo("cero", f["q"], dir, 0.85)
 	for i in 3:
 		luce(Vector3(p.x, 1.6, p.y), Color(1.0, 0.64, 0.30), 6.0, 9.0)
@@ -803,18 +894,43 @@ func _nasce_processione() -> void:
 
 
 func _passo_processione(dt: float) -> void:
+	# il primo cerca la strada; gli altri mettono i piedi nelle sue orme, ognuno alla sua distanza
+	var capo: Dictionary = figure[0]
+	if not stato.has("orma"):
+		stato["orma"] = [capo["q"]]
+		stato["passi"] = 0.0
+	var orma: Array = stato["orma"]
+	if capo.has("andata"):      # senza chi li guida si spengono i ceri e se ne vanno
+		t = maxf(t, dur - 1.0)
+	else:
+		var fuori: float = ((capo["q"] as Vector2) - p).dot(lato())
+		cammina(capo, dir - lato() * clampf(fuori * 0.12, -0.6, 0.6), 1.45, dt, 0.4)
+	while (capo["q"] as Vector2).distance_to(orma[-1]) >= 0.1:
+		orma.append((orma[-1] as Vector2).move_toward(capo["q"], 0.1))
 	for f: Dictionary in figure:
-		if int(f["id"]) == 10 and (f["q"] as Vector2).distance_to(eroe()) < 6.5 and float(stato.get("sosta", 0.0)) < 3.5:
-			stato["sosta"] = float(stato.get("sosta", 0.0)) + dt      # l'ultimo si ferma: porta il tuo mantello
-			f["v"] = eroe() - (f["q"] as Vector2)
-			mossa_di(f, "fermo")
-		else:
-			mossa_di(f, "cammina")
-			f["v"] = dir
-			f["q"] = (f["q"] as Vector2) + dir * dt * 1.45
+		var i := int(f["id"])
+		if i > 0 and not f.has("andata"):
+			var mio := orma.size() - 1 - int((i * 1.25 + (3.0 if i == 10 else 0.0)) * 10.0)      # l'ultimo, col tuo mantello, sta indietro
+			(f["n"] as Node3D).visible = mio >= 0      # escono uno dopo l'altro da dove e' uscito il primo
+			var ferma := i == 10 and mio >= 0 and (f["q"] as Vector2).distance_to(eroe()) < 6.5 and float(stato.get("sosta", 0.0)) < 3.5
+			if ferma:
+				stato["sosta"] = float(stato.get("sosta", 0.0)) + dt      # si ferma e ti guarda
+				stato["perso"] = mio - int(f.get("k", mio))
+				f["v"] = eroe() - (f["q"] as Vector2)
+				mossa_di(f, "fermo")
+			elif mio >= 0:
+				if i == 10:
+					mio = maxi(0, mio - int(stato.get("perso", 0)))
+				f["k"] = mio
+				var meta: Vector2 = orma[mio]
+				f["q"] = (f["q"] as Vector2).lerp(meta, minf(dt * 10.0, 1.0)) if (f["q"] as Vector2).distance_to(meta) < 1.0 else meta
+				f["v"] = (orma[mini(mio + 5, orma.size() - 1)] as Vector2) - meta if mio < orma.size() - 1 else f["v"]
+				mossa_di(f, "cammina")
 		var c := f["c"] as Node3D
-		var q := (f["q"] as Vector2) + (f["v"] as Vector2).normalized() * 0.42
-		c.position = Vector3(q.x, 0.85, q.y)
+		c.visible = not f.has("andata") and (f["n"] as Node3D).visible
+		var av := (f["v"] as Vector2).normalized()
+		var q := (f["q"] as Vector2) + av * 0.42 + av.rotated(PI * 0.5) * 0.12
+		c.position = Vector3(q.x, 0.62, q.y)
 	for i in 3:
 		var q: Vector2 = figure[1 + i * 4]["q"]
 		luci[i][1] = Vector3(q.x, 1.6, q.y)
@@ -836,11 +952,16 @@ func _passo_esercito(dt: float) -> void:
 		stato["righe"] = r + 1
 		for c in 4:
 			figura("cavaliere_caduto" if r == 0 else ("scheletro_arciere" if r > 4 else "scheletro"), p - dir * (17.0 + r * 1.9) + lato() * (c - 1.5) * 1.6, dir)
+			figure[-1]["corsia"] = (c - 1.5) * 1.6
+			posa(figure[-1])
 	if fposmod(t, 0.62) < dt and t < dur - 3.0:
 		m.snd2("esercito_passo", "slam" if fposmod(t, 1.24) < 0.62 else "step")
 		m.shake(0.7)
-	for f: Dictionary in figure:      # marciano dritti e non ti vedono: ti passano attraverso
-		f["q"] = (f["q"] as Vector2) + dir * dt * 1.75
+	for f: Dictionary in figure:      # marciano dritti e non ti vedono: ti marciano addosso
+		if f.has("andata"):
+			continue
+		var fuori: float = ((f["q"] as Vector2) - p).dot(lato()) - float(f["corsia"])      # girato attorno a un ostacolo, torna in riga
+		cammina(f, dir - lato() * clampf(fuori * 0.35, -0.8, 0.8), 1.75, dt)
 		if (f["q"] as Vector2).distance_to(eroe()) < 0.7 and not f.has("dentro"):
 			f["dentro"] = true
 			m.burst(m.player.position, Color(0.35, 0.40, 0.46), 6, 24.0, 0.6)
@@ -854,18 +975,35 @@ func _fine_esercito() -> void:
 func _nasce_cervi() -> void:
 	dur = 9.0
 	for i in 15:
-		var f := figura("cervo" if i % 5 else "volpe", p - dir * (18.0 + rng.randf() * 9.0) + lato() * rng.randf_range(-6.5, 6.5), dir, "corre")
+		var q0 := p - dir * (18.0 + rng.randf() * 9.0) + lato() * rng.randf_range(-6.5, 6.5)
+		var f: Dictionary
+		if i % 5:
+			var n := Node3D.new()
+			add_child(n)
+			var c := SorpreseCervo.new()
+			n.add_child(c)
+			c.prepara(volo)
+			c.scale = Vector3.ONE * rng.randf_range(0.88, 1.08)
+			f = {"n": n, "ap": null, "q": q0, "v": dir, "g": gira(-dir), "y": 0.0, "id": figure.size(), "cervo": c, "fase": rng.randf() * TAU}
+			figure.append(f)
+		else:
+			f = figura("volpe", q0, dir, "corre")
 		f["vel"] = rng.randf_range(7.5, 9.5)
+		posa(f, 0.6)
 	m.snd2("branco", "rumble")
 
 
 func _passo_cervi(dt: float) -> void:
 	for f: Dictionary in figure:
+		if f.has("andata"):
+			continue
 		var via: Vector2 = (f["q"] as Vector2) - eroe()
 		var scarto := via.normalized() * 5.0 * (1.0 - smoothstep(1.0, 3.0, via.length()))      # si aprono attorno a Kilgore
 		var v: Vector2 = dir * float(f["vel"]) + scarto
-		f["v"] = v
-		f["q"] = (f["q"] as Vector2) + v * dt
+		cammina(f, v, float(f["vel"]), dt, 0.55)
+		if f.has("cervo") and not f.has("andata"):
+			f["fase"] = float(f["fase"]) + dt * float(f["vel"]) * 1.55
+			(f["cervo"] as SorpreseCervo).galoppa(f["fase"])
 	if t < 6.0:
 		m.shake(0.6)
 
@@ -877,63 +1015,28 @@ func _fine_cervi() -> void:
 # ------------------------------------------------------------------ unici: il viandante, alto come un campanile
 func _nasce_viandante() -> void:
 	dur = 34.0
-	stato["corpo"] = pezzo("viandante", p, dir, 12.0, 0.0, volo)
-	stato["zampe"] = []
-	for i in 4:
-		var fronte := 2.6 if i < 2 else -2.6
-		var l := 2.3 if i % 2 else -2.3
-		(stato["zampe"] as Array).append({"a": pezzo("coscia", p, dir, 0.0, 0.0, volo), "b": pezzo("stinco", p, dir, 0.0, 0.0, volo),
-			"off": Vector2(fronte, l), "giu": p + dir * (-24.0 + fronte) + lato() * l, "da": Vector2.ZERO, "k": 1.0})
-	stato["s"] = -24.0
-	stato["turno"] = 0
-	stato["w"] = 0.0
+	SorpreseViandante.nasce(self)
 
 
 func _passo_viandante(dt: float) -> void:
-	stato["s"] = float(stato["s"]) + dt * 1.55
-	var s: float = stato["s"]
-	var c := p + dir * s
-	var base := sk.elev_at(c.x, c.y)
-	var alto := base + 9.0 + sin(t * 1.6) * 0.25
-	var corpo := stato["corpo"] as Node3D
-	corpo.position = Vector3(c.x, alto, c.y)
-	corpo.rotation.z = sin(t * 0.8) * 0.05
-	stato["w"] = float(stato["w"]) - dt
-	if float(stato["w"]) <= 0.0:      # un passo alla volta, in diagonale
-		stato["w"] = 0.78
-		var ord := [0, 3, 1, 2]
-		var z: Dictionary = (stato["zampe"] as Array)[ord[int(stato["turno"]) % 4]]
-		stato["turno"] = int(stato["turno"]) + 1
-		z["da"] = z["giu"]
-		z["giu"] = p + dir * (s + (z["off"] as Vector2).x + 3.2) + lato() * ((z["off"] as Vector2).y + rng.randf_range(-0.3, 0.3))
-		z["k"] = 0.0
-	for z: Dictionary in stato["zampe"]:
-		var prima: float = z["k"]
-		z["k"] = minf(prima + dt / 0.72, 1.0)
-		var k: float = z["k"]
-		var q: Vector2 = z["giu"] if k >= 1.0 else (z["da"] as Vector2).lerp(z["giu"], smoothstep(0.0, 1.0, k))
-		var su := sin(k * PI) * 2.6
-		if prima < 1.0 and k >= 1.0:
-			m.snd2("viandante_passo", "slam")
-			m.shake(clampf(4.2 - q.distance_to(eroe()) * 0.22, 0.3, 3.0))
-			m.burst(q * 16.0, Color(0.15, 0.13, 0.11), 14, 60.0, 0.8)
-			for e in m.enemies.duplicate():
-				if is_instance_valid(e) and not e.is_boss and (e.position / 16.0).distance_to(q) < 1.3:
-					e.hurt(e.max_hp * 1.5, Vector2.UP, 100.0, true)
-					_morte(e)
-			if eroe().distance_to(q) < 0.9:
-				m.player.hurt(m.player.max_hp * 0.25, (eroe() - q).normalized())
-		var o := z["off"] as Vector2
-		var anca2 := c + dir * o.x * 0.55 + lato() * o.y * 0.45
-		var anca := Vector3(anca2.x, alto + 0.6, anca2.y)
-		var piede := Vector3(q.x, sk.elev_at(q.x, q.y) + su, q.y)
-		var fuori2 := dir * signf(o.x) * 1.0 + lato() * signf(o.y) * 1.9
-		var ginocchio := anca.lerp(piede, 0.46) + Vector3(fuori2.x, 1.5 + su * 0.35, fuori2.y)
-		_osso(z["a"], anca, ginocchio)
-		_osso(z["b"], ginocchio, piede)
-	if absf(s) < 1.0 and not stato.has("verso"):
+	SorpreseViandante.passo(self, dt)
+	if absf(float(stato["s"])) < 1.0 and not stato.has("verso"):
 		stato["verso"] = true
 		m.snd2("viandante_verso", "ufo_colpito")
+
+
+func _zampa0(q: Vector2) -> Vector2:
+	var c := _appoggio(q)
+	return q if c == Vector2.INF else c
+
+
+## dove mettere la zampa: per terra, lontano da muri, tronchi e tetti. INF = li' attorno non c'e' posto, la zampa aspetta
+func _appoggio(q: Vector2) -> Vector2:
+	for i in 34:
+		var c := q + Vector2.from_angle(i * 2.4) * 3.6 * sqrt(i / 34.0)
+		if Ingombri.libero(sk, c, 0.8) and Ingombri.alto(sk, c, 1.3) < 1.6:
+			return c
+	return Vector2.INF
 
 
 static func _osso(n: Node3D, a: Vector3, b: Vector3) -> void:
@@ -955,15 +1058,14 @@ func _passo_eco(dt: float) -> void:
 	if t < 13.0 and not Sorprese.orme.is_empty():
 		var q: Vector2 = Sorprese.orme[0]      # la piu' vecchia: sei secondi fa
 		var v := q - (f["q"] as Vector2)
-		f["q"] = (f["q"] as Vector2).lerp(q, minf(dt * 9.0, 1.0))
+		f["q"] = (f["q"] as Vector2).lerp(q, minf(dt * 24.0, 1.0))
 		if v.length() > 0.03:
 			f["v"] = v
 		mossa_di(f, "cammina" if v.length() > 0.03 else "fermo")
 	elif t < 18.0:      # poi fa una cosa che tu non hai fatto: viene verso di te
 		var v := eroe() - (f["q"] as Vector2)
-		f["v"] = v
 		if v.length() > 1.5:
-			f["q"] = (f["q"] as Vector2) + v.normalized() * dt * 2.6
+			cammina(f, v, 2.6, dt, 0.3)
 			mossa_di(f, "cammina")
 		else:
 			mossa_di(f, "fermo")
@@ -1083,6 +1185,8 @@ func _passo_corvi(_dt: float) -> void:
 		if t > float(c[0]):
 			(stato["c"] as Array).erase(c)
 			var q := p + (c[1] as Vector2)
+			if not Ingombri.libero(sk, q, 0.35):
+				continue
 			var prima := Corvi.vivi.size()
 			var v := p - q
 			Corvi._nasce(sk, self, Vector3(q.x - sk.world_off.x, sk._disegno_y(q.x, q.y), q.y - sk.world_off.y), atan2(v.x, v.y))
@@ -1107,8 +1211,9 @@ func _passo_corvi(_dt: float) -> void:
 		dur = t + 6.0
 	for f: Dictionary in figure:
 		if f.has("vola"):
-			f["q"] = (f["q"] as Vector2) + (f["vola"] as Vector2) * _dt
-			f["y"] = float(f["y"]) + _dt * 4.0
+			var ostacolo := Ingombri.alto(sk, (f["q"] as Vector2) + (f["vola"] as Vector2) * 0.25, 0.6) + 0.5      # prima su, poi via
+			f["q"] = (f["q"] as Vector2) + (f["vola"] as Vector2) * _dt * (1.0 if float(f["y"]) > ostacolo else 0.0)
+			f["y"] = float(f["y"]) + _dt * (4.0 if float(f["y"]) > ostacolo else 9.0)
 			f["v"] = -(f["vola"] as Vector2)
 			var ali: Array = f["corvo"]["ali"]
 			for e in 2:
@@ -1175,6 +1280,7 @@ func _passo_satellite(dt: float) -> void:
 		stato["giu"] = true
 		n.rotation = Vector3(0.1, 0.7, 0.0)
 		n.position = Vector3(p.x, sk.elev_at(p.x, p.y) - 0.1, p.y)
+		solido(p, Vector2(1.5, 1.2))
 		m.snd("big_boom")
 		m.shake(5.0)
 		esplode(p, 5.0)
@@ -1195,6 +1301,7 @@ func _nasce_porta() -> void:
 	radura = true
 	raggio = 2.2
 	pezzo("porta", p, Vector2(0, 1))
+	solido(p, Vector2(1.0, 0.25))
 	stato["anta"] = pezzo("anta", p + Vector2(-0.64, 0), Vector2(0, 1), 0.12)
 	stato["l"] = luce(Vector3(p.x, 1.4, p.y + 0.8), Color(0.95, 0.80, 0.52), 0.0, 7.0)
 	m.snd("bussano")
@@ -1239,7 +1346,9 @@ func _nasce_gemello() -> void:
 		var o := W3DBuilder.new()
 		o.rock(Vector3(0, 0.14, 0), Vector3(0.42, 0.30, 0.36), Color(0.15, 0.15, 0.16))
 		pezzo_di(o.mesh(), p + Vector2(cos(a), sin(a)) * 0.75, Vector2(cos(a), sin(a)))
-	pezzo_di(DerbyModelli.maglia("fiamma"), p, Vector2(0, 1), 0.0)
+	solido(p, Vector2(0.9, 0.9))
+	var fuoco := pezzo_di(W3DBuilder.new().mesh(), p, Vector2(0, 1), 0.0)
+	stato["lingue"] = Fiamma.lingue(fuoco, mat, rng, 0.85)
 	luce(Vector3(p.x, 1.2, p.y), Color(1.0, 0.58, 0.24), 2.2, 7.0)
 	stato["f"] = figura("eroe", p + Vector2(0, -1.7), Vector2(0, 1), "fermo")
 	stato["g"] = figura("husky", p + Vector2(-1.7, -0.6), Vector2(1, 0.4), "fermo")
@@ -1247,7 +1356,7 @@ func _nasce_gemello() -> void:
 
 func _passo_gemello(_dt: float) -> void:
 	(luci[0][0] as OmniLight3D).light_energy = 2.0 + 0.4 * sin(t * 11.0) * sin(t * 6.1)
-	(pezzi[6][0] as Node3D).rotation.y = floorf(t * 9.0) * 1.3
+	Fiamma.anima(stato["lingue"], t)
 	if stato.has("via"):
 		return
 	var f: Dictionary = stato["f"]

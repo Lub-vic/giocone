@@ -502,6 +502,8 @@ func _ready() -> void:
 		MaloraTest.run.call_deferred(self)
 	if OS.get_cmdline_user_args().has("--vocetest") or OS.get_cmdline_user_args().has("--voce"):
 		VoceTest.run.call_deferred(self)
+	if OS.get_cmdline_user_args().has("--passaggitest"):
+		load("res://scripts/passaggi_test.gd").run.call_deferred(self)
 	if OS.get_cmdline_user_args().has("--sorpresatest"):
 		SorpreseTest.run.call_deferred(self)
 	if OS.get_cmdline_user_args().has("--kittest"):
@@ -595,6 +597,10 @@ func _ready() -> void:
 	for promo_arg in OS.get_cmdline_user_args():
 		if promo_arg.begins_with("--promoclip="):
 			load("res://scripts/promo_clip.gd").run.call_deferred(self, promo_arg.substr(12))
+		if promo_arg.begins_with("--promoregia="):
+			load("res://scripts/promo_regia.gd").run.call_deferred(self, promo_arg.substr(13))
+		if promo_arg.begins_with("--promofoto="):
+			load("res://scripts/promo_foto.gd").run.call_deferred(self, promo_arg.substr(12))
 	if OS.get_cmdline_user_args().has("--campanaroshot"):
 		var boss_preview = load("res://scripts/climb_boss_preview.gd")
 		boss_preview.run.call_deferred(self)
@@ -3071,6 +3077,8 @@ func populate_world() -> void:
 	place_npcs_and_pages()
 	Echoes.restore(self)        # gli echi del Cronotone tornano dove sono comparsi
 	world_ready = true
+	if not run_mode:
+		StoryBeats._reachable(self)      # dove si puo' mandare l'eroe coi cancelli chiusi: durante il caricamento, non mentre si gioca
 	deferred_chunks.clear()
 	if defer_far_chunks():
 		for k in eager_chunks:
@@ -9139,6 +9147,8 @@ func hitstop(s: float) -> void:
 
 
 func popup(pos: Vector2, s: String, c: Color) -> void:
+	if has_meta("niente_scritte"):      # riprese del trailer
+		return
 	var l := Label.new()
 	l.text = Loc.t(s)
 	l.text = l.text.to_upper()

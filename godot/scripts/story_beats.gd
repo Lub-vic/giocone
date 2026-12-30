@@ -222,14 +222,17 @@ static func _leave(m) -> void:
 
 
 # ------------------------------------------------------------------ mete
-## le celle (a passo 2) raggiungibili a piedi dal villaggio con i cancelli ancora chiusi: i fiumi si passano solo dai ponti
-## e i cancelli sui ponti chiusi li sbarrano. Calcolato una volta per stato dei cancelli.
+## le celle (a passo 2) dove si puo' mandare l'eroe con i cancelli ancora chiusi: 0 = non ci si arriva, 1 = si', 2 = si', ma la
+## strada naturale passa da un cancello chiuso e resta solo un giro lungo che nessuno indica: la freccia porterebbe davanti
+## al cancello e la partita sembrerebbe bloccata, quindi per le missioni vale come irraggiungibile.
+## I fiumi si passano solo dai ponti. Calcolato una volta per stato dei cancelli, sul mondo intero.
 static var _reach_key := ""
 static var _reach := PackedByteArray()
+const GIRO := 8      # passi (di 2 celle) in piu' rispetto alla strada coi cancelli aperti
 
 
 static func _reachable(m) -> PackedByteArray:
-	var key := ""
+	var key := str(m.world_seed)
 	var shut: Array = []
 	for gid in m.gate_cell.keys():
 		var open: bool = bool(m.persist["opened"].has("gate:" + str(gid)))
@@ -238,18 +241,60 @@ static func _reachable(m) -> PackedByteArray:
 			shut.append(m.gate_cell[gid])
 	if key == _reach_key and not _reach.is_empty():
 		return _reach
-	var w: int = Game.MW / 2
-	var h: int = Game.MH / 2
+	for cy in ceili(float(Game.MH) / m.CH):      # il terreno nasce a blocchi mentre si cammina: un blocco non nato sembra un muro
+		for cx in ceili(float(Game.MW) / m.CH):
+			m.gen_chunk(cx, cy)
+	var chiusi := passi(m.grid, m.SEEDS[0], muri(shut))
 	var out := PackedByteArray()
-	out.resize(w * h)
+	out.resize(chiusi.size())
+	var aperti := chiusi if shut.is_empty() else passi(m.grid, m.SEEDS[0], {})
+	for i in chiusi.size():
+		if chiusi[i] > 0:
+			out[i] = 1 if chiusi[i] - aperti[i] <= GIRO else 2
+	_reach_key = key
+	_reach = out
+	return out
+
+
+static func cancelli_chiusi(m) -> Array:
+	var out: Array = []
+	for gid in m.gate_cell.keys():
+		if not m.persist["opened"].has("gate:" + str(gid)):
+			out.append(m.gate_cell[gid])
+	return out
+
+
+## vero quando il mondo intero e' generato e il conto dal villaggio e' fatto
+static func pronto(_m) -> bool:
+	return not _reach.is_empty()
+
+
+## le celle (a passo 2) sbarrate dai cancelli chiusi
+static func muri(shut: Array) -> Dictionary:
 	var closed := {}
 	for g: Vector2i in shut:
-		for dy in range(-2, 3):
-			for dx in range(-2, 3):
-				closed[Vector2i(g.x / 2 + dx / 2, g.y / 2 + dy / 2)] = true
-	var start: Vector2i = m.SEEDS[0]
-	var q := PackedInt32Array()
-	q.append((start.y / 2) * w + start.x / 2)
+		for dy in range(-3, 4):
+			for dx in range(-1, 2):
+				closed[Vector2i(g.x / 2 + dx, g.y / 2 + dy)] = true
+	return closed
+
+
+## da una cella (a passo 2) a quella accanto si passa: camminabile lei e quella di mezzo
+static func contigue(grid: PackedByteArray, a: Vector2i, b: Vector2i) -> bool:
+	return grid[b.y * 2 * Game.MW + b.x * 2] == 1 and grid[(a.y + b.y) * Game.MW + a.x + b.x] == 1
+
+
+## quanti passi da una cella a tutte le altre (0 = non ci si arriva)
+static func passi(grid: PackedByteArray, start: Vector2i, closed: Dictionary) -> PackedInt32Array:
+	var w: int = Game.MW / 2
+	var h: int = Game.MH / 2
+	var muro := PackedByteArray()
+	muro.resize(w * h)
+	for c: Vector2i in closed:
+		muro[c.y * w + c.x] = 1
+	var out := PackedInt32Array()
+	out.resize(w * h)
+	var q := PackedInt32Array([(start.y / 2) * w + start.x / 2])
 	out[q[0]] = 1
 	var head := 0
 	while head < q.size():
@@ -257,21 +302,18 @@ static func _reachable(m) -> PackedByteArray:
 		head += 1
 		var cx := cur % w
 		var cy := cur / w
-		for d in [Vector2i(1, 0), Vector2i(-1, 0), Vector2i(0, 1), Vector2i(0, -1)]:
-			var nx: int = cx + d.x
-			var ny: int = cy + d.y
-			if nx < 0 or ny < 0 or nx >= w or ny >= h or closed.has(Vector2i(nx, ny)):
+		var qui := cy * 2 * Game.MW + cx * 2
+		for k in 4:
+			var dx: int = [1, -1, 0, 0][k]
+			var dy: int = [0, 0, 1, -1][k]
+			if cx + dx < 0 or cy + dy < 0 or cx + dx >= w or cy + dy >= h:
 				continue
-			var ni := ny * w + nx
-			if out[ni] == 1:
-				continue
+			var ni := (cy + dy) * w + cx + dx
 			# la cella e quella di mezzo devono essere camminabili (niente fiume a una cella di larghezza)
-			if m.grid[(ny * 2) * Game.MW + nx * 2] != 1 or m.grid[(cy * 2 + d.y) * Game.MW + cx * 2 + d.x] != 1:
+			if out[ni] > 0 or muro[ni] == 1 or grid[qui + (dy * Game.MW + dx) * 2] != 1 or grid[qui + dy * Game.MW + dx] != 1:
 				continue
-			out[ni] = 1
+			out[ni] = out[cur] + 1
 			q.append(ni)
-	_reach_key = key
-	_reach = out
 	return out
 
 

@@ -71,7 +71,7 @@ func _missioni() -> void:
 	for tg in gm.obj_targets():
 		if n >= (int(Story.INV_FEW) if tg.get("inv", false) else 3):
 			break
-		lista.append([tg["p"], tg["c"], bool(tg.get("ufo", false))])
+		lista.append([Percorso.verso(gm, tg["p"]), tg["c"], bool(tg.get("ufo", false))])
 		n += 1
 	if gm.area == "world" and gm.ev_chest != null:
 		lista.append([gm.ev_pos, Color(0.4, 0.9, 1.0), false])

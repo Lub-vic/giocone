@@ -253,14 +253,34 @@ static func _posto(m, riga: Array, sempre: bool) -> Array:
 static func _va_bene(m, sk: W3DSkin, id: String, q: Vector2, dir: Vector2, misura: float) -> bool:
 	if id == "eco":      # rifa' i passi degli ultimi sei secondi: servono dei passi
 		return orme.size() > 55 and (orme[0] as Vector2).distance_to(q) > 4.0
-	if id in ["aereo", "elicottero", "giorno", "pioggia_su", "fermo", "corvi", "viandante", "cervi"]:
+	if id in ["giorno", "pioggia_su"]:
 		return true
+	if id == "corvi":
+		return Ingombri.libero(sk, q, 0.4)
+	if id == "fermo":
+		return _via_libera(sk, q, dir, -10.0, 2.0, 0.4, 0.55)
+	if id in ["aereo", "elicottero"]:      # non in mezzo alle torri
+		for i in range(-3, 4):
+			if Ingombri.alto(sk, q + dir * i * 8.0, 5.0) > 9.5:
+				return false
+		return true
+	if id == "viandante":
+		for i in range(-6, 7):
+			if Ingombri.alto(sk, q + dir * i * 4.0, 2.6) > 7.5:
+				return false
+		return _via_libera(sk, q, dir, -20.0, 20.0, 1.0, 0.35)
+	if id == "cervi":
+		return _via_libera(sk, q, dir, -18.0, 16.0, 0.6, 0.5)
 	if id in ["processione", "esercito"]:
-		return _asciutto(m, q, 1.0) and _asciutto(m, q + dir * 6.0, 1.0) and _asciutto(m, q - dir * 6.0, 1.0)
+		return _asciutto(m, q, 1.0) and _asciutto(m, q + dir * 6.0, 1.0) and _asciutto(m, q - dir * 6.0, 1.0) and _via_libera(sk, q, dir, -17.0, 14.0, 0.5, 0.5)
 	if id in ["tomba", "impiccati", "televisori", "telefono", "satellite", "porta", "gemello"]:      # posano sul terreno vero: serve una radura
 		if not sk.world_free(q * 16.0, misura * 16.0) or _dislivello(sk, q, misura) > 0.7:
 			return false
-		return _porte_lontane(sk, q, misura + 3.0)
+		if id == "satellite":      # arriva di sbieco: niente tetti ne' chiome sulla discesa
+			for i in range(1, 7):
+				if Ingombri.alto(sk, q - dir * i * 1.4, 1.6) > i * 1.4 * 1.5 - 0.4:
+					return false
+		return Ingombri.libero(sk, q, misura) and _porte_lontane(sk, q, misura + 3.0)
 	# gli squarci: niente acqua, niente case, terreno quasi piano
 	if id in ["autostrada", "treno"]:
 		var su := 0.0
@@ -268,9 +288,25 @@ static func _va_bene(m, sk: W3DSkin, id: String, q: Vector2, dir: Vector2, misur
 			var c := q + dir * i * 5.0
 			if not _asciutto(m, c, 4.5 if id == "autostrada" else 2.0) or not _porte_lontane(sk, c, 9.0):
 				return false
+			for b: float in ([-4.8, 0.0, 4.8] if id == "autostrada" else [-1.6, 1.6]):      # una casa tagliata a meta' non si puo' vedere
+				if Ingombri.casa(sk, c + Vector2(-dir.y, dir.x) * b, 2.6):
+					return false
 			su = maxf(su, _dislivello(sk, c, 4.0))
 		return su < 1.6
-	return _asciutto(m, q, misura) and _porte_lontane(sk, q, misura + 6.0) and _dislivello(sk, q, misura) < 0.9
+	var r: float = {"palazzo": 10.5, "benzinaio": 11.0, "incrocio": 16.0, "giostra": 6.6, "piscina": 8.0}.get(id, misura)
+	return not Ingombri.casa(sk, q, r + 0.6) and _asciutto(m, q, misura) and _porte_lontane(sk, q, misura + 6.0) and _dislivello(sk, q, misura) < 0.9
+
+
+## la parte della striscia da `da` ad `a` (lungo dir) in cui si passa: almeno `quanta`
+static func _via_libera(sk: W3DSkin, q: Vector2, dir: Vector2, da: float, a: float, r: float, quanta: float) -> bool:
+	var si := 0
+	var n := 0
+	var x := da
+	while x <= a:
+		n += 1
+		si += 1 if Ingombri.libero(sk, q + dir * x, r) else 0
+		x += 2.0
+	return si >= n * quanta
 
 
 static func _asciutto(m, q: Vector2, r: float) -> bool:

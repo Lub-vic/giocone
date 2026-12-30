@@ -27,6 +27,11 @@ static func run(m) -> void:
 		await m.get_tree().process_frame
 	DebugFasi._atti(m, "a4_anziano")
 	DirAccess.make_dir_recursive_absolute(ProjectSettings.globalize_path("user://sorprese"))
+	if OS.get_cmdline_user_args().has("--urti"):
+		await _urti(m, solo)
+		print("URTI ESITO=", "OK" if errori.is_empty() else "FALLITO", "  ", errori)
+		m.get_tree().quit(0 if errori.is_empty() else 1)
+		return
 	await _vai(m, 0)
 	for r: Array in Sorprese.ELENCO:
 		if not solo.is_empty() and not solo.has(r[0]):
@@ -230,3 +235,99 @@ static func _resta(m) -> void:
 			m.player.position = m.safe_spot((q + Vector2(0, 4)) * 16.0)
 			await _aspetta(m, 3.0)
 			m.get_viewport().get_texture().get_image().save_png("user://sorprese/resta_%s.png" % passo[1])
+
+
+## --sorpresatest --urti --solo=cervi,...: chi si muove negli eventi entra in qualcosa? Fra le case di Vespra e nel bosco, contro gli urti
+## veri del mondo (non contro la mappa che usa per girare al largo)
+static func _urti(m, solo: PackedStringArray) -> void:
+	var sk := m.skin as W3DSkin
+	var mancati: Array = []
+	for bio: int in [0, 2]:
+		m.player.position = m.cell_pos(m.free_near(m.SEEDS[bio] + (Vector2i(60, 34) if bio == 0 else Vector2i(12, 8))))
+		m.ensure_area(m.player.position, 3)
+		DebugFasi._metti(m, m.player.position)
+		var att := 0
+		while (att < 90 or not sk.jobs.is_empty()) and att < 900:
+			await m.get_tree().process_frame
+			att += 1
+		var chi := {}      # che cosa occupa il terreno qui attorno
+		var occ := 0
+		for i in 400:
+			var q0: Vector2 = m.player.position / 16.0 + Vector2(i % 20 - 10, i / 20 - 10) * 1.6
+			if Ingombri.libero(sk, q0, 0.6):
+				continue
+			occ += 1
+			for ck: Vector2i in sk.chunks:
+				for z: Dictionary in sk.chunks[ck].get("pieces", []):
+					if (z["p"] as Vector2).distance_to(q0 - sk.world_off) < 1.2:
+						chi[z["kind"]] = int(chi.get(z["kind"], 0)) + 1
+		print("URTI bioma %d: occupato %d su 400, blocchi %d, %s" % [bio, occ, sk.chunks.size(), chi])
+		for id: String in solo:
+			if id == "eco":
+				await _cammina(m, 6.5)
+			Sorprese.quando = 9999.0
+			m.day_t = 0.36
+			var ok := false
+			for giro in 14:      # si cerca attorno, come farebbe il gioco camminando
+				if Sorprese.avvia(m, id):
+					ok = true
+					break
+				m.player.position += Vector2.from_angle(giro * 0.5) * 110.0
+			if not ok:
+				print("URTI %s bioma %d: qui il gioco non lo fa capitare" % [id, bio])
+				mancati.append(id)
+				if mancati.count(id) == 2:
+					errori.append(id + ": mai partito")
+				continue
+			var s := Sorprese.attuale
+			var male := 0
+			var tot := 0
+			var lento := 0.0
+			var lento_t := 0.0
+			var codice := 0.0
+			Ingombri.peggio = 0
+			var t := 0.0
+			var visti := 0
+			var foto := 0
+			while is_instance_valid(s) and not s.finita and t < 24.0:
+				var c0 := Time.get_ticks_usec()
+				await m.get_tree().process_frame
+				t += minf(m.get_process_delta_time(), 0.1)
+				m.player.hp = m.player.max_hp
+				m.player.inv = 1.0
+				if not is_instance_valid(s) or s.finita:
+					break
+				if (Time.get_ticks_usec() - c0) / 1000.0 > lento:
+					lento = (Time.get_ticks_usec() - c0) / 1000.0
+					lento_t = t
+				codice = maxf(codice, s.costo / 1000.0)
+				var punti: Array = []
+				for f: Dictionary in s.figure:
+					if not f.has("andata") and float(f["y"]) < 0.5:
+						punti.append(f["q"])
+				if id == "viandante":
+					for z: Dictionary in s.stato["zampe"]:
+						if float(z["k"]) >= 1.0:
+							punti.append(z["giu"])
+				for q: Vector2 in punti:
+					tot += 1
+					male += 1 if sk._blocked(q - sk.world_off, 0.12) or sk._gcol_hit(q, 0.12) else 0
+				visti = maxi(visti, punti.size())
+				if id in ["aereo", "elicottero", "viandante"]:
+					var n := s.stato["corpo" if id == "viandante" else "n"] as Node3D
+					var pancia := n.position.y + (-1.25 if id == "viandante" else (n as MeshInstance3D).mesh.get_aabb().position.y)
+					var qui := Vector2(n.position.x, n.position.z)
+					tot += 1
+					if t > 1.0 and Ingombri.alto(sk, qui, 1.5) + sk.elev_at(qui.x, qui.y) > pancia:
+						male += 1
+				var c1 := Time.get_ticks_usec()
+				if (foto == 0 and t > 7.0) or (foto == 1 and t > 12.5):
+					foto += 1
+					m.get_viewport().get_texture().get_image().save_png("user://sorprese/urti_%s_%d_%d.png" % [id, bio, foto])
+			print("URTI %s bioma %d: in scena %d, controlli %d, dentro qualcosa %d, fotogramma peggiore %.0f ms (a %.1f s), codice peggiore %.0f ms, blocco peggiore %.0f ms, svaniti %d" % [id, bio, visti, tot, male, lento, lento_t, codice, Ingombri.peggio / 1000.0, s.figure.filter(func(f): return f.has("andata")).size() if is_instance_valid(s) else -1])
+			if male > tot * 0.002:
+				errori.append("%s bioma %d: %d su %d" % [id, bio, male, tot])
+			if is_instance_valid(s):
+				s.chiudi()
+			Sorprese._poi.clear()
+			await _aspetta(m, 0.3)

@@ -17,7 +17,7 @@ h1,h2{font-family:"Grenze Gotisch",Georgia,serif;font-weight:600;line-height:1.0
 h1{font-size:clamp(38px,5.4vw,60px)}h2{font-size:clamp(30px,3.6vw,42px);margin-bottom:10px}
 h3{font-size:20px;line-height:1.25;margin:0 0 6px}
 p{margin:0 0 12px;max-width:70ch}a{color:var(--raggio)}
-img{max-width:100%;display:block}
+img,video{max-width:100%;display:block}video{width:100%;aspect-ratio:16/9;background:var(--giu)}
 .eroe{position:relative;min-height:min(78vh,680px);display:grid;align-items:end;background:var(--giu) center/cover}
 .eroe div{background:linear-gradient(transparent,#100c15e6 45%);padding:140px max(5vw,16px) 30px}
 .eroe p{font-size:20px;margin:10px 0 0;max-width:56ch}
@@ -56,15 +56,25 @@ details{border-top:1px solid var(--riga)}summary{padding:14px 0;cursor:pointer;f
 </style>
 </head>
 <body>
-<header class="eroe" style="background-image:url(immagini_2027/ufo.jpg)"><div>
+<header class="eroe" style="background-image:url(immagini_2027/viandante.jpg)"><div>
 <h1>Promozione di Temporama</h1>
-<p>Gennaio per sistemare e raccogliere pareri, febbraio per il festival di itch.io, marzo per la pagina Steam. Due contenuti a settimana bastano.</p>
+<p>Si comincia oggi, 30 dicembre. Il filo è uno: in questo gioco succedono cose che nessuno ti annuncia, e a ognuno ne capitano di diverse. Ogni post ne mostra una e finisce con una domanda.</p>
 </div></header>
-<nav aria-label="Sezioni"><a href="#prima">Prima di tutto</a><a href="#date">Scadenze</a><a href="#post">Post pronti</a><a href="#immagini">Immagini</a><a href="#riprese">Riprese</a><a href="#pagina">Pagina itch.io</a><a href="#scrivere">A chi scrivere</a><a href="#regole">Che cosa non dire</a><a href="#numeri">Numeri</a></nav>
+<nav aria-label="Sezioni"><a href="#post">Post pronti</a><a href="#prima">Prima della demo</a><a href="#date">Scadenze</a><a href="#immagini">Immagini e video</a><a href="#riprese">Riprese</a><a href="#pagina">Pagina itch.io</a><a href="#scrivere">A chi scrivere</a><a href="#regole">Che cosa non dire</a><a href="#numeri">Numeri</a></nav>
+
+<section class="band su" id="post">
+<h2>Post pronti, in ordine di uscita</h2>
+<p>Scrivi qui sotto il link e la durata: si inseriscono da soli nei testi (la durata solo in quelli inglesi). Il link va nel post, tranne su Instagram e TikTok, dove va nel profilo. Orario: tardo pomeriggio italiano. Il video verticale ha già titolo e frase in inglese. I video non hanno audio: su TikTok, Reels e Shorts aggiungi un suono dell'app o un rumore del gioco.</p>
+<div class="dati"><label for="link">Link della demo<input type="text" id="link"></label><label for="durata">Durata che hai cronometrato (in inglese, es. 50 minutes)<input type="text" id="durata"></label></div>
+<div id="elenco"></div>
+<h3 style="margin-top:36px">Di scorta, se registri le riprese</h3>
+<p>Mostrano il gioco giocato: combattimento, fuoco, fienile, radura. Appena ne hai una, usala al posto di un'immagine ferma.</p>
+<div id="scorta"></div>
+</section>
 
 <section class="band avviso" id="prima">
-<h2>Non pubblicare finché la demo non è corretta</h2>
-<p>La demo di adesso svela l'Assimilazione nella schermata finale. Prima questi punti, poi i post che portano alla demo.</p>
+<h2>Prima di mandare gente alla demo</h2>
+<p>I primi tre post escono senza link, quindi puoi partire subito. Dal 7 gennaio i post portano alla demo: per quel giorno servono questi punti, e su itch.io dev'esserci la versione nuova.</p>
 <div class="due" id="lista"></div>
 </section>
 
@@ -74,35 +84,41 @@ details{border-top:1px solid var(--riga)}summary{padding:14px 0;cursor:pointer;f
 <p class="nota" style="margin-top:14px">Il Next Fest di Steam di febbraio è annullato. A quello di ottobre conviene arrivare con calma: una demo può partecipare una volta sola. Date lette il 29/12/2026.</p>
 </section>
 
-<section class="band su" id="post">
-<h2>Post pronti, in ordine di uscita</h2>
-<p>Scrivi qui sotto il link e la durata: si inseriscono da soli nei testi (la durata solo in quelli inglesi). Il link va nel post, tranne su Instagram e TikTok, dove va nel profilo. Orario: tardo pomeriggio italiano.</p>
-<div class="dati"><label for="link">Link della demo<input type="text" id="link"></label><label for="durata">Durata che hai cronometrato (in inglese, es. 50 minutes)<input type="text" id="durata"></label></div>
-<div id="elenco"></div>
-</section>
-
 <section class="band" id="immagini">
-<h2>Immagini nuove, dal gioco</h2>
-<p>Scatti dell'Atto I con la grafica nuova, senza interfaccia (alcuni ritagliati per toglierla). Sono in <code>promozione/immagini_2027</code>. Per la pagina itch.io ne servono anche quattro con l'interfaccia visibile, in inglese: quelle vanno fatte giocando.</p>
+<h2>Immagini e video nuovi, dal gioco</h2>
+<p>Scatti con la grafica nuova, senza interfaccia, schiariti un poco perché sul telefono si leggano. Sono in <code>promozione/immagini_2027</code>, i video in <code>promozione/clip_2027</code> e <code>clip_2027/verticali</code>.</p>
+<h3>Copertina e sfondo della pagina</h3>
+<div class="gal" id="galcop"></div>
+<h3 style="margin-top:32px">Si possono incontrare nella demo</h3>
+<p>Gli eventi capitano a caso, quindi non prometterli uno per uno: «può succederti», mai «vedrai».</p>
 <div class="gal" id="gal"></div>
+<h3 style="margin-top:32px">Solo nel gioco completo</h3>
+<p>Accanto a queste scrivi sempre «from the full game, not in the demo».</p>
+<div class="gal" id="gal2"></div>
 </section>
 
 <section class="band giu" id="riprese">
-<h2>Le riprese da registrare</h2>
-<p>I video di dicembre hanno la grafica vecchia: non usarli. Gioca davvero, con OBS a 1920×1080, 60 fotogrammi, audio acceso, gioco in inglese. Riguarda ogni video sul telefono con la luminosità a metà.</p>
+<h2>Le riprese che devi giocare tu</h2>
+<p>Gli eventi unici sono già girati. Manca il gioco giocato: combattimento, fuoco, fienile. I video nella cartella <code>clip</code> hanno la grafica vecchia, non usarli. Gioca davvero, con OBS a 1920×1080, 60 fotogrammi, audio acceso, gioco in inglese. Riguarda ogni video sul telefono con la luminosità a metà.</p>
 <div class="scroll"><table class="stack"><thead><tr><th>Ripresa</th><th>Che cosa si vede</th><th>I primi due secondi</th><th>Durata e formato</th></tr></thead><tbody id="rip"></tbody></table></div>
 <h3 style="margin-top:28px">Versione verticale</h3>
 <p>Il ritaglio prende il centro e raddoppia i pixel senza sfocarli.</p>
 <div id="verticale"></div>
-<h3 style="margin-top:28px">Trailer per GAMES.GG, 35-45 secondi</h3>
-<p>Riprese in quest'ordine: 2 (4 s), 8 (4 s), 3 (8 s), 1 (10 s), 5 (8 s), 4 (4 s), poi titolo e «Free demo». Eroe sempre in movimento, niente scorrimento laterale. Se il 7 gennaio non ti convince, manda la ripresa 1 col titolo in fondo.</p>
+<h3 style="margin-top:28px" id="trailer">Trailer</h3>
+<div class="due"><div><p><b>Intero, 1 minuto e 15.</b> Per la pagina itch.io (passando da YouTube) e per la candidatura a GAMES.GG.</p>
+<video src="trailer/Temporama_trailer_2027.mp4" poster="trailer/anteprima.jpg" controls playsinline preload="none" style="width:100%"></video></div>
+<div><p><b>Breve, 42 secondi.</b> Per X, Bluesky, Reddit e Discord.</p>
+<video src="trailer/Temporama_trailer_2027_breve.mp4" poster="trailer/anteprima.jpg" controls playsinline preload="none" style="width:100%"></video></div></div>
+<p>Contiene scene del gioco completo: neve, palude, treno, aereo, palazzo, i tre boss. In fondo c'è scritto, ma ripetilo nel testo: «Demo: Act I. The trailer also shows the full game». Prima di pubblicarlo conferma che la licenza di <code>freevillage.mp3</code> permetta l'uso in un video.</p>
 </section>
 
 <section class="band" id="pagina">
 <h2>Pagina itch.io</h2>
 <div class="due"><div><h3>Copertina e immagini</h3><ul>
-<li>Copertina 630×500: raggio dell'UFO su Kilgore e titolo, nient'altro. Deve leggersi anche larga due dita.</li>
-<li>Immagini in ordine: villaggio in fiamme, raggio dell'UFO, neon su una casa medievale, combattimento leggibile, UFO in prima persona, villaggio di notte, cella con le ombre delle sbarre.</li>
+<li>Copertina: usa <a href="immagini_2027/copertina_630x500.png">quella con la cosa alta davanti alla luna</a>. Se dopo due settimane i clic non arrivano, prova <a href="immagini_2027/copertina_ufo_630x500.png">quella col raggio</a>.</li>
+<li>Sfondo in alto: <a href="immagini_2027/banner_1920x640.png">banner_1920x640.png</a>.</li>
+<li>Immagini in ordine: viandante, ufo, porta, processione, gemello, villaggio. In mezzo, appena le hai, quattro catturate giocando, con l'interfaccia in inglese e almeno un combattimento: chi scarica vuole vedere come si gioca.</li>
+<li>Niente treno, aereo o palazzo in questa galleria: nella demo non ci sono.</li>
 <li>Aggiorna la pagina che hai. Una seconda pagina per lo stesso gioco può essere penalizzata.</li></ul></div>
 <div><h3>Etichette</h3><p>Genere <b>Action</b> o <b>Role Playing</b> nel suo campo, poi:</p><div id="tag"></div></div></div>
 <div id="testi" style="margin-top:24px"></div>
@@ -128,8 +144,10 @@ details{border-top:1px solid var(--riga)}summary{padding:14px 0;cursor:pointer;f
 <li>Niente Assimilazione, identità del Signore o della voce, finali. Nemmeno per allusione.</li>
 <li>Niente «motoseghe»: nella demo non si ottiene. Il fucile a pompa arriva quasi alla fine. La pistola si può nominare.</li>
 <li>Niente «circa un'ora» finché non l'hai cronometrata.</li>
+<li>Niente numeri sugli eventi («100 sorprese») e niente «vedrai»: capitano a caso. La cosa alta è rara, arriva dopo i cervi.</li>
+<li>Non spiegare mai che cosa sono. Se te lo chiedono, rispondi con un'altra domanda.</li>
 <li>Mai «fatto a mano»: l'uso dell'AI va dichiarato, per primo e in una riga.</li>
-<li>Neve, lava, palude, Castel Malora e boss degli altri atti solo con «dal gioco completo, non nella demo».</li></ul></div>
+<li>Treno, aereo, elicottero, palazzo, autostrada, benzinaio, giostra, piscina, televisori, neve, lava, palude, Castel Malora e boss degli altri atti solo con «dal gioco completo, non nella demo».</li></ul></div>
 <div><h3>Omaggi da tenere fuori dalla vetrina</h3><ul>
 <li>L'auto simile alla DeLorean, 88 miglia, 1,21 gigowatt, Marty 1985: mai.</li>
 <li>«Shai-Hulud», le parole del rituale, la melodia da <i>Incontri ravvicinati</i>, la Loggia rossa, la spada laser: mai.</li>
@@ -153,7 +171,7 @@ let mem={};try{mem=JSON.parse(localStorage.temporama||'{}')}catch{}
 const salva=()=>{try{localStorage.temporama=JSON.stringify(mem)}catch{}};
 
 const lista=[
-['spoiler','Sostituisci le immagini finali della demo','Fatto il 29 dicembre: ora sono sei scene dell\'Atto I. Riguardale nella demo.'],
+['spoiler','Riguarda le immagini finali della demo','Fatto il 29 dicembre: ora sono sei scene dell\'Atto I. Riguardale nella demo.'],
 ['lingua','Fai partire la demo in inglese','Fatto il 29 dicembre: parte in inglese e dalle impostazioni si cambia. Controlla nella demo.'],
 ['debug','Togli dalla demo menu debug e F5','Fatto il 29 dicembre: nella demo non rispondono più. Controlla nella demo.'],
 ['camera','Scegli l\'inclinazione della camera','La stessa dei video: di base è a picco, gli scatti sono inclinati.'],
@@ -162,7 +180,9 @@ const lista=[
 ['malora','Controlla se nella demo si arriva a Castel Malora','Poi decidi se è un regalo o va chiuso.'],
 ['licenze','Annota origine e licenza di musica, effetti e LoRA','Prima di dire ai creator che possono monetizzare.'],
 ['supporto','Scrivi al supporto di itch.io','Il testo è pronto più sotto, in «A chi scrivere».'],
-['vecchi','Ferma i post del calendario di dicembre','Quelli del 29/12, 1/1, 2/1 e 4/1 usano immagini superate.']];
+['carica','Carica su itch.io la demo nuova','È build/Temporama_Demo.exe, esportata il 30 dicembre con gli eventi rifatti.'],
+['pagina','Cambia copertina, sfondo, immagini e testo della pagina','È tutto pronto più sotto, in «Pagina itch.io».'],
+['vecchi','Ferma i post del vecchio calendario','Quelli dell\'1, 2 e 4 gennaio usano immagini superate.']];
 $('lista').innerHTML=lista.map(v=>`<label class="voce"><input type="checkbox" id="c-${v[0]}" data-k="${v[0]}"><span><b>${v[1]}</b><br>${v[2]}</span></label>`).join('');
 
 const scad=[
@@ -177,63 +197,176 @@ $('scad').innerHTML=scad.map(r=>`<tr class="${r[0]<oggi?'passata':''}"><td>${r[1
 
 const L='[LINK DEMO]';
 const post=[
-{k:'p0',d:'Venerdì 1 gennaio',t:'Auguri',dove:'X, Bluesky',img:'villaggio',nota:'Unico post che può uscire subito: non porta alla demo.',
-en:`Happy new year from a village where the wrong century keeps showing up. More of Temporama soon. #indiegame`,
-it:`Buon anno da un villaggio dove continua ad arrivare il secolo sbagliato. Presto altre immagini di Temporama. #indiegame`},
-{k:'p1',d:'Giovedì 7 gennaio',t:'Il villaggio che brucia',dove:'Ovunque',img:'incendio',rip:1,nota:'Solo se la demo corretta è online.',
-en:`I cast lightning next to a tree. It caught fire. So did the fence. Then the villagers came out with buckets.\nTemporama: a dark medieval action RPG, invaded by the future. Free demo: ${L}\n#indiegame #godot`,
-it:`Ho lanciato un fulmine vicino a un albero. Ha preso fuoco. Poi la staccionata. Poi sono usciti i paesani coi secchi.\nTemporama: action RPG in un medioevo cupo, invaso dal futuro. Demo gratuita: ${L}\n#indiegame #godot`},
-{k:'p2',d:'Sabato 9 gennaio',t:'Il rapimento',dove:'Ovunque',img:'ufo',rip:2,
+{k:'n1',d:'Mercoledì 30 dicembre, oggi',t:'La cosa sopra i tetti',dove:'Ovunque',img:'viandante',vid:'viandante',nota:'Senza link: serve a farsi chiedere «che gioco è?».',
+en:`It walks over the village. It never looks down.
+Nothing in the game tells you it's coming. Most players will never see it.
+Would you follow it, or stay very still?
+#indiegame #darkfantasy`,
+it:`Passa sopra il villaggio. Non guarda mai in basso.
+Il gioco non ti avvisa che sta arrivando. Quasi nessuno la vedrà.
+Tu la seguiresti, o resteresti immobile?
+#indiegame #darkfantasy`},
+{k:'n2',d:'Venerdì 1 gennaio',t:'Bussano',dove:'X, Bluesky, video verticali',img:'porta',vid:'porta',
+en:`Happy new year. Someone is knocking.
+The door is in the middle of a field. There is no house.
+Do you open it?
+#indiegame #horror`,
+it:`Buon anno. Stanno bussando.
+La porta è in mezzo a un campo. La casa non c'è.
+Tu apri?
+#indiegame #horror`},
+{k:'n3',d:'Sabato 2 gennaio',t:"L'ultimo della fila",dove:'Ovunque',img:'processione',vid:'processione',
+en:`Monks with candles, crossing a field at night. You didn't do anything to call them.
+The last one is wearing your cloak. He stops to look at you.
+#ScreenshotSaturday #indiegame`,
+it:`Monaci con le candele, di notte, in mezzo a un campo. Tu non hai fatto niente per chiamarli.
+L'ultimo porta il tuo mantello. Si ferma a guardarti.
+#ScreenshotSaturday #indiegame`},
+{k:'n4',d:'Giovedì 7 gennaio',t:'La demo, e la domanda',dove:'Ovunque. Metti insieme quattro immagini: viandante, porta, gemello, tomba',img:'gemello',nota:'Solo con la demo nuova già su itch.io. Lo stesso giorno apri la discussione «What did you see?», qui sotto.',
+en:`Temporama never warns you. A door in a field. Yourself, already standing by the fire. Something tall above the roofs.
+What happens is random. Play the free demo and tell me what you saw.
+${L}
+#indiegame #godot`,
+it:`Temporama non ti avvisa mai. Una porta in un campo. Te stesso, già accanto al fuoco. Qualcosa di alto sopra i tetti.
+Quello che succede è a caso. Gioca la demo gratuita e dimmi che cosa hai visto.
+${L}
+#indiegame #godot`},
+{k:'n4b',d:'Giovedì 7 gennaio',t:'La discussione «What did you see?»',dove:'Commenti o forum della pagina itch.io, in evidenza',img:'tomba',lungo:1,nota:'Rimanda qui da ogni post. Rispondi a tutti senza spiegare niente.',
+en:`What did you see?\n\nThings happen in Temporama that the game never announces. They are random, and most of them happen only once per run, so your list won't match anyone else's.\n\nTell me:\n- what you saw\n- where you were\n- what you did (ran, waited, walked up to it)\n\nI won't confirm what anything was. I will tell you if you're the first to report it.`,
+it:`Che cosa hai visto?\n\nIn Temporama succedono cose che il gioco non annuncia mai. Capitano a caso, e quasi tutte una volta sola a partita: il tuo elenco non sarà uguale a quello di nessuno.\n\nRaccontami:\n- che cosa hai visto\n- dov'eri\n- che cosa hai fatto (sei scappato, hai aspettato, ti sei avvicinato)\n\nNon ti dirò che cos'era. Ti dirò se sei il primo a raccontarlo.`},
+{k:'p2',d:'Sabato 9 gennaio',t:'Il rapimento',dove:'Ovunque',img:'ufo',
 en:`Every medieval village has its legends. This one has a UFO. #ScreenshotSaturday #indiegame`,
 it:`Ogni villaggio medievale ha le sue leggende. Questo ha un UFO. #ScreenshotSaturday #indiegame`},
 {k:'r1',d:'Mercoledì 13 gennaio',t:'Richiesta di pareri',dove:'r/playmygame; in italiano per gruppi e Discord',img:'cella',lungo:1,
 en:`[PC] Temporama, a dark medieval action RPG invaded by the future (free demo)\n\nI'm the solo developer. Temporama is a top-down action RPG with spells, dodges and bonfires, set in a grim medieval world that the future keeps breaking into. The demo is Act I: a cell, an invaded village, a barn to defend and a fight with a UFO. It took me [TIME] to finish.\n\nI just rebuilt most of the graphics and I need fresh eyes. Three questions:\n1. Where did you stop playing, and why?\n2. Was there a moment when you didn't know what to do?\n3. Could you always see your character and the enemies? The game is dark on purpose, maybe too much.\n\nFree, Windows, keyboard or gamepad: ${L}\nAI disclosure: I use generative AI tools for code, part of the 2D art, and drafts of text and translation. I direct, choose and revise what goes in.`,
 it:`Sviluppo da solo Temporama, un action RPG dall'alto in un medioevo cupo in cui continua a irrompere il futuro. Ho appena rifatto quasi tutta la grafica e mi serve qualcuno che la veda per la prima volta. Tre domande: dove hai smesso di giocare e perché? C'è stato un momento in cui non sapevi cosa fare? Vedevi sempre bene il personaggio e i nemici? La demo è gratuita, per Windows: ${L}`},
-{k:'p3',d:'Sabato 16 gennaio',t:'Il villaggio anni Ottanta',dove:'Ovunque',rip:3,
-en:`The village well is now a soda machine. Nobody here knows what to do about it. #ScreenshotSaturday #indiegame`,
-it:`Al posto del pozzo c'è un distributore di bibite. In paese nessuno sa come comportarsi. #ScreenshotSaturday #indiegame`},
+{k:'n5',d:'Sabato 16 gennaio',t:"L'ultimo treno",dove:'Ovunque',img:'treno',vid:'treno',
+en:`The last train crosses the village at night. There are passengers. There are no rails.
+From the full game, not in the demo.
+Where do you think it's going?
+#ScreenshotSaturday #indiegame`,
+it:`L'ultimo treno attraversa il villaggio di notte. Ci sono i passeggeri. Non ci sono i binari.
+Dal gioco completo, non nella demo.
+Secondo te dove va?
+#ScreenshotSaturday #indiegame`},
 {k:'r2',d:'Martedì 19 gennaio',t:'Prima e dopo',dove:'r/godot (inglese); la versione breve per X e Bluesky',rip:9,lungo:1,nota:'Cita la demo solo se te la chiedono. Scrivi solo ciò che sapresti spiegare nei commenti.',
 en:`I rebuilt almost all the graphics of my Godot 4 game. Same spot, before and after\n\nSolo project, 3D world rendered at 960×540. What changed: trees, buildings and ground rebuilt piece by piece, footprints and burn marks drawn inside the ground shader instead of decals, and fire that spreads between objects by material.\n\nThe hard part was keeping the frame rate. Too many separate parts per character were being redrawn for every shadow, so distant characters stopped casting them.\n\nI use AI tools for part of the work, code included. Happy to go into detail on any of it.`,
 it:`Stesso punto, stessa ora di gioco, qualche settimana di differenza. Ho rifatto quasi tutta la grafica di Temporama: alberi, case, terreno, sotterranei. Quale preferite? #godot #gamedev`},
-{k:'p4',d:'Venerdì 22 gennaio',t:'Lo spaventapasseri',dove:'TikTok, Reels, Shorts, poi X e Bluesky',img:'spaventapasseri',rip:4,
-en:`I didn't put a tutorial for this. Don't take your eyes off the scarecrow. #indiegame #horror`,
-it:`Su questo il gioco non ti avvisa. Non perdere di vista lo spaventapasseri. #indiegame #horror`},
-{k:'p5',d:'Mercoledì 27 gennaio',t:'La radura',dove:'YouTube, X, Bluesky, itch.io',rip:5,
-en:`You start the fight from above, dodging. Then you pick up the weapon, look up, and there it is. Free demo: ${L} #indiegame #godot`,
-it:`Lo scontro comincia dall'alto, schivando. Poi raccogli l'arma, alzi lo sguardo, ed eccolo. Demo gratuita: ${L} #indiegame #godot`},
-{k:'p6',d:'Sabato 30 gennaio',t:'Un\'immagine sola',dove:'X, Bluesky',img:'luci',
-en:`First come the lights in the sky. Then the neon signs. #ScreenshotSaturday #indiegame`,
-it:`Prima arrivano le luci nel cielo. Poi le insegne al neon. #ScreenshotSaturday #indiegame`},
-{k:'p7',d:'Mercoledì 3 febbraio',t:'Il fienile',dove:'X, Bluesky, YouTube',rip:6,nota:'Ferma la ripresa prima che si veda il volto dello sconosciuto.',
-en:`One barn, one night, and everything outside wants in. Free demo: ${L} #indiegame #actionrpg`,
-it:`Un fienile, una notte, e là fuori vogliono entrare tutti. Demo gratuita: ${L} #indiegame #actionrpg`},
-{k:'p8',d:'Sabato 6 febbraio',t:'Rotture e corvi',dove:'X, Bluesky, r/IndieGaming con dichiarazione AI',rip:7,
-en:`Barrels, fences, gravestones: they all break into pieces now. The crows don't stay to watch. #ScreenshotSaturday #indiegame`,
-it:`Barili, staccionate, lapidi: adesso va tutto in pezzi. I corvi non restano a guardare. #ScreenshotSaturday #indiegame`},
+{k:'n6',d:'Venerdì 22 gennaio',t:"C'è già qualcuno al fuoco",dove:'X, Bluesky, Instagram',img:'gemello',
+en:`You see a bonfire. Finally, some rest.
+Someone is already there. Same hood. Same sword. Same dog.
+Do you walk up to the fire? Free demo: ${L}
+#indiegame #soulslike`,
+it:`Vedi un falò. Finalmente un po' di riposo.
+C'è già qualcuno. Stesso cappuccio. Stessa spada. Stesso cane.
+Ti avvicini? Demo gratuita: ${L}
+#indiegame #soulslike`},
+{k:'n7',d:'Mercoledì 27 gennaio',t:"Ieri lì c'era un campo",dove:'Ovunque',img:'palazzo',vid:'palazzo',
+en:`Yesterday this was a field. Now there's a tower block, and somebody is home.
+From the full game, not in the demo.
+Which floor would you check first?
+#indiegame #pixelart`,
+it:`Ieri qui c'era un campo. Adesso c'è un palazzo, e qualcuno è in casa.
+Dal gioco completo, non nella demo.
+Da che piano cominceresti?
+#indiegame #pixelart`},
+{k:'n8',d:'Sabato 30 gennaio',t:'Volo in ritardo',dove:'Ovunque',img:'aereo',vid:'aereo',
+en:`Nobody in this village has a word for what just flew over the roof.
+What would they call it?
+From the full game, not in the demo.
+#ScreenshotSaturday #indiegame`,
+it:`In questo villaggio nessuno ha una parola per quello che è appena passato sul tetto.
+Come lo chiamerebbero?
+Dal gioco completo, non nella demo.
+#ScreenshotSaturday #indiegame`},
+{k:'n9',d:'Mercoledì 3 febbraio',t:'Non muoverti',dove:'X, Bluesky, Instagram',img:'corvi',
+en:`The crows land around you, one by one. They all turn to face you.
+They stay as long as you don't move. How long can you wait?
+Free demo: ${L}
+#indiegame #horror`,
+it:`I corvi atterrano attorno a te, uno dopo l'altro. Si girano tutti a guardarti.
+Restano finché non ti muovi. Quanto resisti?
+Demo gratuita: ${L}
+#indiegame #horror`},
+{k:'n10',d:'Sabato 6 febbraio',t:'Dal cielo',dove:'Ovunque',img:'satellite',vid:'satellite',
+en:`It's the Middle Ages. Something just fell from orbit.
+The villagers think it's an omen. They're not completely wrong.
+#ScreenshotSaturday #indiegame`,
+it:`È il medioevo. Qualcosa è appena caduto dall'orbita.
+Per i paesani è un presagio. Non hanno del tutto torto.
+#ScreenshotSaturday #indiegame`},
 {k:'p9',d:'Giovedì 11 febbraio',t:'Fra poco',dove:'X, Bluesky',img:'vortice',
-en:`At the end of February, Temporama joins the New Games, Demos and More festival on itch.io. A village, a UFO, and a fire that is probably your fault. #indiegame #itchio`,
-it:`A fine febbraio Temporama partecipa a New Games, Demos and More, il festival di itch.io. Un villaggio, un UFO e un incendio che probabilmente è colpa tua. #indiegame #itchio`,nota:'Solo dopo aver inviato l\'iscrizione.'},
-{k:'p10',d:'Mercoledì 17 febbraio',t:'Il fuoco ha memoria',dove:'X, Bluesky, video verticali',img:'incendio2',rip:1,
-en:`Set fire to a house and the villagers will remember. #indiegame #godot`,
-it:`Se dai fuoco a una casa, i paesani se lo ricordano. #indiegame #godot`},
-{k:'p11',d:'Primo giorno del festival',t:'Il trailer, ovunque',dove:'Tutti i canali, poi un contenuto ogni due giorni',img:'ufo',nota:'Lo stesso giorno pubblica il devlog «Major Update», qui sotto.',
+en:`At the end of February, Temporama joins the New Games, Demos and More festival on itch.io. A village, a UFO, and things nobody will warn you about. #indiegame #itchio`,
+it:`A fine febbraio Temporama partecipa a New Games, Demos and More, il festival di itch.io. Un villaggio, un UFO e cose di cui nessuno ti avviserà. #indiegame #itchio`,nota:'Solo dopo aver inviato l\'iscrizione.'},
+{k:'n11',d:'Mercoledì 17 febbraio',t:'I cervi non scappano da te',dove:'Ovunque',img:'cervi',vid:'cervi',
+en:`The deer run straight past you. They are not afraid of you.
+Count to three, then look where they came from.
+#indiegame #darkfantasy`,
+it:`I cervi ti passano accanto di corsa. Non hanno paura di te.
+Conta fino a tre, poi guarda da dove arrivavano.
+#indiegame #darkfantasy`},
+{k:'p11',d:'Primo giorno del festival',t:'Il trailer, ovunque',dove:'Tutti i canali, poi un contenuto ogni due giorni',img:'viandante',nota:'Usa la versione breve, in <code>promozione/trailer</code>. Nei giorni dopo: autostrada, giostra, piscina, televisori, uno ogni due giorni, sempre con «from the full game, not in the demo». Lo stesso giorno pubblica il devlog «Major Update», qui sotto.',
 en:`The future is invading the Middle Ages. You are the sorcerer caught in between.\nThe new Temporama demo is out, free, for the itch.io festival: ${L}\n#indiegame #itchio`,
 it:`Il futuro sta invadendo il medioevo. Tu sei lo stregone che ci è rimasto in mezzo.\nLa nuova demo di Temporama è online, gratis, per il festival di itch.io: ${L}\n#indiegame #itchio`},
-{k:'d1',d:'Primo giorno del festival',t:'Devlog «Major Update»',dove:'itch.io',img:'incendio',lungo:1,nota:'Preparalo prima, non pubblicarlo prima. Riempi le parti fra parentesi con cose vere.',
-en:`Temporama: a rebuilt world that burns, breaks and looks back\n\nThe demo you may have seen in December looked different. Since then I have rebuilt most of the world: trees, houses, ruins, dungeons. More important, the world now answers. Fire spreads. Barrels, fences and gravestones break into pieces. Crows fly off. Villagers fight the fire or run from it.\n\nAlso new, from your comments: [2-3 REAL FIXES]. What I still want to improve: [ONE HONEST THING].`,
-it:`Temporama: un mondo rifatto che brucia, si rompe e ti guarda\n\nLa demo di dicembre aveva un altro aspetto. Da allora ho rifatto quasi tutto il mondo: alberi, case, rovine, sotterranei. Soprattutto, adesso il mondo risponde. Il fuoco si propaga. Barili, staccionate e lapidi vanno in pezzi. I corvi volano via. I paesani spengono le fiamme o scappano.\n\nDai vostri commenti: [2-3 CORREZIONI VERE]. Che cosa voglio ancora migliorare: [UNA COSA ONESTA].`}];
+{k:'d1',d:'Primo giorno del festival',t:'Devlog «Major Update»',dove:'itch.io',img:'fuoco',lungo:1,nota:'Preparalo prima, non pubblicarlo prima. Riempi le parti fra parentesi con cose vere.',
+en:`Temporama: a rebuilt world that burns, breaks and looks back\n\nThe demo you may have seen in December looked different. Since then I have rebuilt most of the world: trees, houses, ruins, dungeons. More important, the world now answers. Fire spreads. Barrels, fences and gravestones break into pieces. Crows fly off. Villagers fight the fire or run from it. And while you travel, things happen that nobody announces: most of them once, and never the same for everyone.\n\nAlso new, from your comments: [2-3 REAL FIXES]. What I still want to improve: [ONE HONEST THING].`,
+it:`Temporama: un mondo rifatto che brucia, si rompe e ti guarda\n\nLa demo di dicembre aveva un altro aspetto. Da allora ho rifatto quasi tutto il mondo: alberi, case, rovine, sotterranei. Soprattutto, adesso il mondo risponde. Il fuoco si propaga. Barili, staccionate e lapidi vanno in pezzi. I corvi volano via. I paesani spengono le fiamme o scappano. E mentre viaggi succedono cose che nessuno annuncia: quasi tutte una volta sola, e non le stesse per tutti.\n\nDai vostri commenti: [2-3 CORREZIONI VERE]. Che cosa voglio ancora migliorare: [UNA COSA ONESTA].`}];
+const scorta=[
+{k:'p1',d:'Ripresa 1',t:'Il villaggio che brucia',dove:'Ovunque',rip:1,nota:'Solo se la demo corretta è online.',
+en:`I cast lightning next to a tree. It caught fire. So did the fence. Then the villagers came out with buckets.\nTemporama: a dark medieval action RPG, invaded by the future. Free demo: ${L}\n#indiegame #godot`,
+it:`Ho lanciato un fulmine vicino a un albero. Ha preso fuoco. Poi la staccionata. Poi sono usciti i paesani coi secchi.\nTemporama: action RPG in un medioevo cupo, invaso dal futuro. Demo gratuita: ${L}\n#indiegame #godot`},
+{k:'p3',d:'Ripresa 3',t:'Il villaggio anni Ottanta',dove:'Ovunque',rip:3,
+en:`The village well is now a soda machine. Nobody here knows what to do about it. #ScreenshotSaturday #indiegame`,
+it:`Al posto del pozzo c'è un distributore di bibite. In paese nessuno sa come comportarsi. #ScreenshotSaturday #indiegame`},
+{k:'p4',d:'Ripresa 4',t:'Lo spaventapasseri',dove:'TikTok, Reels, Shorts, poi X e Bluesky',rip:4,
+en:`I didn't put a tutorial for this. Don't take your eyes off the scarecrow. #indiegame #horror`,
+it:`Su questo il gioco non ti avvisa. Non perdere di vista lo spaventapasseri. #indiegame #horror`},
+{k:'p5',d:'Ripresa 5',t:'La radura',dove:'YouTube, X, Bluesky, itch.io',rip:5,
+en:`You start the fight from above, dodging. Then you pick up the weapon, look up, and there it is. Free demo: ${L} #indiegame #godot`,
+it:`Lo scontro comincia dall'alto, schivando. Poi raccogli l'arma, alzi lo sguardo, ed eccolo. Demo gratuita: ${L} #indiegame #godot`},
+{k:'p7',d:'Ripresa 6',t:'Il fienile',dove:'X, Bluesky, YouTube',rip:6,nota:'Ferma la ripresa prima che si veda il volto dello sconosciuto.',
+en:`One barn, one night, and everything outside wants in. Free demo: ${L} #indiegame #actionrpg`,
+it:`Un fienile, una notte, e là fuori vogliono entrare tutti. Demo gratuita: ${L} #indiegame #actionrpg`},
+{k:'p8',d:'Ripresa 7',t:'Rotture e corvi',dove:'X, Bluesky, r/IndieGaming con dichiarazione AI',rip:7,
+en:`Barrels, fences, gravestones: they all break into pieces now. The crows don't stay to watch. #ScreenshotSaturday #indiegame`,
+it:`Barili, staccionate, lapidi: adesso va tutto in pezzi. I corvi non restano a guardare. #ScreenshotSaturday #indiegame`}];
 
 const imm={
-ufo:`Il raggio dell'UFO sopra il villaggio. Buono anche per copertina e sfondo della pagina`,
+viandante:`La cosa alta passa sopra il villaggio. Rara: arriva dopo i cervi`,
+viandante2:`La stessa, più lontana, con Kilgore ai suoi piedi`,
+processione:`La processione coi ceri. L'ultimo ha il tuo mantello`,
+porta:`La porta in mezzo al campo, e chi c'è dentro`,
+gemello:`Al falò c'è già qualcuno: sei tu, col tuo cane`,
+corvi:`I corvi, tutti girati verso di te`,
+cervi:`Il branco in fuga`,
+tomba:`La fossa aperta, coi ceri accesi`,
+satellite:`Il satellite che precipita sul villaggio`,
+villaggio:`Il villaggio di notte`,
+fuoco:`Le prime fiamme al villaggio`,
+ufo:`Il raggio dell'UFO sopra il villaggio`,
 raggio:`Kilgore sollevato dal raggio`,
 vortice:`L'UFO esce dal vortice, sopra i tetti`,
 luci:`Le luci lontane sul villaggio`,
-villaggio:`Il falò del villaggio, di notte`,
-incendio:`Il tetto in fiamme e il fuoco che passa all'albero`,
-incendio2:`L'incendio appena partito`,
-cella:`L'ombra dietro le sbarre, al risveglio`,
-spaventapasseri:`Lo spaventapasseri nel campo. È scuro: la ripresa 4 vale di più`
+cella:`L'ombra dietro le sbarre, al risveglio`
 };
+const pieno2={
+treno:`L'ultimo treno, senza binari`,
+treno2:`Il treno che sbuca fra le case`,
+aereo:`L'aereo a bassa quota sul tetto`,
+palazzo:`Il palazzo dove prima c'era un campo`,
+autostrada:`L'autostrada dietro il villaggio`,
+elicottero:`L'elicottero sopra la via`,
+benzinaio:`Il benzinaio aperto di notte`,
+giostra:`La giostra che gira da sola`,
+piscina:`La piscina, e qualcosa che ci galleggia`,
+televisori:`Il cerchio di televisori accesi`
+};
+const cop={
+'copertina_630x500.png':`Copertina consigliata, 630×500`,
+'copertina_ufo_630x500.png':`Copertina di riserva, 630×500`,
+'banner_1920x640.png':`Sfondo in alto, 1920×640`
+};
+const tutte={...imm,...pieno2};
 const file=k=>`immagini_2027/${k}.jpg`;
 const testi=[];
 const blocco=(s,lungo,lang)=>{testi.push(s);const i=testi.length-1;return `<div class="testo" id="t${i}"${lang?` lang="${lang}"`:''}></div><div class="az"><button data-c="${i}">Copia${lang?(lang==='en'?' inglese':' italiano'):''}</button><span class="conta" id="n${i}" data-l="${lungo?1:0}"></span></div>`};
@@ -250,20 +383,26 @@ const riprese=[
 ['10','La torre della campana, solo fuori e di notte','La campana illuminata','6-8 s, 16:9']];
 $('rip').innerHTML=riprese.map(r=>`<tr>${r.map(c=>`<td>${c}</td>`).join('')}</tr>`).join('');
 
-$('elenco').innerHTML=post.map(p=>`<article class="post"><header><b>${p.d}</b><h3>${p.t}</h3><span class="nota">${p.dove}</span></header>
-<figure>${p.img?`<img src="${file(p.img)}" alt="${esc(imm[p.img])}" loading="lazy">`:`<div class="vuota">Da registrare:<br>ripresa ${p.rip}</div>`}<figcaption>${p.img&&p.rip?`Meglio il video della ripresa ${p.rip}. Finché non c'è, questa immagine: <a href="${file(p.img)}" download>scarica</a>.`:p.img?`<a href="${file(p.img)}" download>Scarica l'immagine</a>`:esc(riprese[p.rip-1][1])+'.'}${p.nota?`<br><b>${esc(p.nota)}</b>`:''}</figcaption></figure>
+const scheda=p=>`<article class="post"><header><b>${p.d}</b><h3>${p.t}</h3><span class="nota">${p.dove}</span></header>
+<figure>${p.vid?`<video src="clip_2027/${p.vid}.mp4" poster="${file(p.img)}" controls muted loop playsinline preload="none"></video>`:p.img?`<img src="${file(p.img)}" alt="${esc(tutte[p.img])}" loading="lazy">`:`<div class="vuota">Da registrare:<br>ripresa ${p.rip}</div>`}<figcaption>${p.vid?`Scarica: <a href="clip_2027/${p.vid}.mp4" download>video 16:9</a>, <a href="clip_2027/verticali/${p.vid}.mp4" download>video verticale</a>, <a href="${file(p.img)}" download>immagine</a>.`:p.img&&p.rip?`Meglio il video della ripresa ${p.rip}. Finché non c'è, questa immagine: <a href="${file(p.img)}" download>scarica</a>.`:p.img?`<a href="${file(p.img)}" download>Scarica l'immagine</a>`:esc(riprese[p.rip-1][1])+'.'}${p.nota?`<br><b>${esc(p.nota)}</b>`:''}</figcaption></figure>
 <div>${blocco(p.en,p.lungo,'en')}${blocco(p.it,p.lungo,'it')}</div>
-<label class="fatto"><input type="checkbox" id="c-${p.k}" data-k="${p.k}">Pubblicato</label></article>`).join('');
-$('gal').innerHTML=Object.entries(imm).map(([k,v])=>`<figure><a href="${file(k)}"><img src="${file(k)}" alt="${esc(v)}" loading="lazy"></a><figcaption>${esc(v)}</figcaption></figure>`).join('');
+<label class="fatto"><input type="checkbox" id="c-${p.k}" data-k="${p.k}">Pubblicato</label></article>`;
+$('elenco').innerHTML=post.map(scheda).join('');
+$('scorta').innerHTML=scorta.map(scheda).join('');
+const galleria=(o,f)=>Object.entries(o).map(([k,v])=>`<figure><a href="${f(k)}"><img src="${f(k)}" alt="${esc(v)}" loading="lazy"></a><figcaption>${esc(v)}</figcaption></figure>`).join('');
+$('gal').innerHTML=galleria(imm,file);$('gal2').innerHTML=galleria(pieno2,file);$('galcop').innerHTML=galleria(cop,k=>`immagini_2027/${k}`);
 $('verticale').innerHTML=blocco('ffmpeg -i ripresa.mp4 -vf "crop=540:960,scale=1080:1920:flags=neighbor" -c:v libx264 -crf 18 -c:a aac verticale.mp4',1);
 $('tag').innerHTML=blocco('Top-Down, Dark Fantasy, Time Travel, Low-poly, Souls-like, Aliens, Medieval, Atmospheric, Singleplayer',1);
 
 const apri=(t,...b)=>`<details><summary>${t}</summary><div>${b.join('')}</div></details>`;
 $('testi').innerHTML=
-apri('Descrizione breve',blocco('The future is invading the Middle Ages. Dark top-down action RPG. Free demo.',1,'en'),blocco('Il futuro sta invadendo il medioevo. Action RPG dall\'alto, cupo. Demo gratuita.',1,'it'))+
+apri('Descrizione breve',blocco('A dark medieval action RPG where the future breaks in and nobody warns you. Free demo.',1,'en'),blocco('Action RPG in un medioevo cupo dove il futuro irrompe e nessuno ti avvisa. Demo gratuita.',1,'it'))+
 apri('Descrizione completa',blocco(`The future is invading the Middle Ages. You are the sorcerer caught in between.
 
 You wake up in a cell. Outside, there are lights in the sky over the village. Then a UFO takes you, crashes, and leaves something behind: a device that pulls objects out of other ages. You never choose what comes out.
+
+Things nobody will warn you about
+While you travel, something may happen. A door standing in a field, and somebody knocking from the inside. Monks with candles, the last one wearing your cloak. A bonfire where you are already standing. Something very tall, walking over the roofs. Most of these happen once per run, at random. The game never announces them and never explains them. The one on the cover is rare.
 
 In the demo (Act I)
 - Free a village overrun by monsters while neon signs and parked cars push their way in between the timber houses
@@ -280,9 +419,12 @@ Good to know
 
 Temporama is made by one person with Godot. The game is still in development, so things will change.
 
-Got stuck? Something unclear? Tell me in the comments and say where it happened. That is what I work on next.`,1,'en'),blocco(`Il futuro sta invadendo il medioevo. Tu sei lo stregone che ci è rimasto in mezzo.
+What did you see? Tell me in the comments: your list won't match anyone else's. And if you got stuck, say where. That is what I work on next.`,1,'en'),blocco(`Il futuro sta invadendo il medioevo. Tu sei lo stregone che ci è rimasto in mezzo.
 
 Ti svegli in una cella. Fuori ci sono luci nel cielo, sopra il villaggio. Poi un UFO ti rapisce, precipita e lascia a terra un apparecchio che tira fuori oggetti da altre epoche. Che cosa esce, non lo decidi mai tu.
+
+Cose di cui nessuno ti avviserà
+Mentre viaggi può succedere qualcosa. Una porta in mezzo a un campo, e qualcuno che bussa da dentro. Monaci con le candele, e l'ultimo porta il tuo mantello. Un falò dove ci sei già tu. Qualcosa di molto alto che cammina sopra i tetti. Quasi tutte capitano una volta sola a partita, a caso. Il gioco non le annuncia e non le spiega. Quella in copertina è rara.
 
 Nella demo (Atto I)
 - Libera un villaggio invaso dai mostri, mentre insegne al neon e auto parcheggiate si fanno largo fra le case di legno
@@ -299,24 +441,24 @@ Da sapere
 
 Temporama è sviluppato da una persona sola con Godot. È ancora in lavorazione e cambierà.
 
-Ti sei bloccato? Qualcosa non è chiaro? Scrivilo nei commenti e dimmi in quale punto: è da lì che riparto.`,1,'it'))+
+Che cosa hai visto? Scrivilo nei commenti: il tuo elenco non sarà uguale a quello degli altri. E se ti sei bloccato, dimmi dove: è da lì che riparto.`,1,'it'))+
 apri('Dichiarazione sull\'AI, obbligatoria per il festival','<p>Nel campo della pagina rispondi sì. Segna Code e, salvo controllo contrario, Graphics; aggiungi Text e Sound se è il caso. Togli dal testo ciò che non è vero.</p>',blocco('I make Temporama alone and use generative AI tools: for writing code, for part of the 2D art, and for drafts of text and translation. I direct, choose and revise what goes into the game. Nothing is generated while you play.',1,'en'),blocco('Sviluppo Temporama da solo e uso strumenti di AI generativa: per scrivere codice, per una parte della grafica 2D e per bozze di testi e traduzione. Decido, scelgo e rivedo io quello che entra nel gioco. Niente viene generato mentre giochi.',1,'it'));
 $('mess').innerHTML=
 apri('Al supporto di itch.io, questa settimana',blocco('Hi, I have a free demo already published on itch.io and I\'d like to submit it to the New Games, Demos and More festival as a major update (most of the graphics rebuilt, new world reactions). If I upload the new build in January and keep the "Major Update" devlog unpublished until the festival starts, is the project still eligible? Or should the new build itself stay offline until then? Thank you.',1,'en'))+
-apri('Ai creator e alla stampa, 15-19 febbraio','<p>Lascia «monetize it freely» solo dopo aver controllato le licenze della musica.</p>',blocco(`Subject: Free demo: a medieval village, a UFO and a fire I didn't plan
+apri('Ai creator e alla stampa, 15-19 febbraio','<p>Lascia «monetize it freely» solo dopo aver controllato le licenze della musica.</p>',blocco(`Subject: Free demo: every player sees something different
 
 Hi [NAME],
 I watched your video on [TITLE]; [ONE TRUE SENTENCE ABOUT IT].
-I'm making Temporama alone. It's a dark top-down action RPG where the future keeps breaking into the Middle Ages. In the free demo you get abducted, defend a barn and fight a UFO, and fire spreads in ways that usually go wrong on camera.
+I'm making Temporama alone. It's a dark top-down action RPG where the future keeps breaking into the Middle Ages. In the free demo you get abducted, defend a barn and fight a UFO, and strange things happen at random, never announced: a door knocking in a field, your own double by the fire. I can't tell you which ones you'll get.
 20 seconds of it: [VIDEO]
 Demo (Windows, free, [TIME] long): ${L}
 You can record and monetize it freely. I use AI tools for part of the work, and it's stated on the page.
 No need to reply. Thanks for the time.
-[SIGNATURE]`,1,'en'),blocco(`Oggetto: Demo gratuita: un villaggio medievale, un UFO e un incendio non previsto
+[SIGNATURE]`,1,'en'),blocco(`Oggetto: Demo gratuita: a ogni giocatore succede qualcosa di diverso
 
 Ciao [NOME],
 ho visto il tuo video su [TITOLO]; [UNA FRASE VERA].
-Sviluppo da solo Temporama, un action RPG dall'alto, cupo, dove il futuro continua a irrompere nel medioevo. Nella demo gratuita vieni rapito, difendi un fienile e affronti un UFO, e il fuoco si propaga in modi che in video di solito finiscono male.
+Sviluppo da solo Temporama, un action RPG dall'alto, cupo, dove il futuro continua a irrompere nel medioevo. Nella demo gratuita vieni rapito, difendi un fienile e affronti un UFO, e succedono cose strane, a caso e mai annunciate: una porta che bussa in mezzo a un campo, il tuo doppio accanto al fuoco. Non so dirti quali capiteranno a te.
 Venti secondi: [VIDEO]
 Demo (Windows, gratuita, dura [TEMPO]): ${L}
 Puoi registrarla e monetizzarla liberamente. Uso strumenti di AI per una parte del lavoro, ed è scritto nella pagina.
@@ -334,7 +476,7 @@ $('com').innerHTML=[
 $('num').innerHTML=[
 ['Molte visite, pochi download','Cambia una cosa per volta: copertina, prima immagine, prime due righe'],
 ['Poche visite, ma chi arriva scarica','La pagina va bene: servono più riprese o altri posti'],
-['I video perdono tutti subito','Comincia dal fuoco o dal raggio, senza introduzione'],
+['I video perdono tutti subito','Comincia dalla cosa alta o dal raggio, senza introduzione'],
 ['Un tema va meglio degli altri','Fanne tre varianti prima di passare al successivo'],
 ['Più persone si fermano nello stesso punto','Ferma i post per una settimana e correggi quello'],
 ['Un posto non porta nessuno dopo tre tentativi','Lascialo'],

@@ -7437,7 +7437,7 @@ func _process_inner(dt: float) -> void:
 	if not fixed_cam:
 		var target_cam_h := (CAM_H_ROOM * CosaBoss.CAMERA_LONTANA + colosso_alto * _colosso_k) if str(gm.area) == CosaBoss.AREA else CAM_H_ROOM
 		if world_on:
-			target_cam_h = (CAM_H_WORLD_FAR if world_zoom_far else CAM_H_WORLD) + cam_extra + colosso_alto * _colosso_k
+			target_cam_h = (CAM_H_WORLD_FAR if world_zoom_far else CAM_H_WORLD) + cam_extra + cam_promo + colosso_alto * _colosso_k
 		cam_h = lerpf(cam_h, target_cam_h, 0.08)
 	if fwd:
 		env.ssao_enabled = not world_on
@@ -8568,6 +8568,7 @@ var cine: W3DCine
 var job_boost := false
 var cine_t0 := 0.0
 var cam_extra := 0.0            # vista piu' alta (assalto al fienile)
+var cam_promo := 0.0            # vista piu' vicina, solo nelle riprese del trailer (promo_regia.gd)
 ## scontro con un colosso nel mondo (cosa_boss.gd): punto in px da tenere in quadro con l'eroe, INF = nessuno.
 ## Intanto la camera si inclina almeno a 60 gradi e si alza di colosso_alto
 var colosso_fuoco := Vector2.INF

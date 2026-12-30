@@ -519,7 +519,7 @@ func _minimal(p: Player) -> void:
 	for mark: Array in [["O", -35.0], ["N", 0.0], ["E", 35.0]]:
 		_txt(str(mark[0]), Vector2(mid + float(mark[1]) - 3.0, 9), Color(0.85, 0.85, 0.9, 0.8))
 	for tg in main.obj_targets().slice(0, 3):
-		var d: Vector2 = (tg["p"] as Vector2) - p.position
+		var d: Vector2 = Percorso.verso(main, tg["p"] as Vector2) - p.position
 		var x := mid + atan2(d.x, -d.y) / PI * 70.0
 		var dia := PackedVector2Array([Vector2(x, 9), Vector2(x + 4, 13), Vector2(x, 17), Vector2(x - 4, 13)])
 		draw_colored_polygon(dia, tg["c"] as Color)
@@ -1072,14 +1072,14 @@ func _edge_markers() -> void:
 	for tg in main.obj_targets():
 		if n >= (int(Story.INV_FEW) if tg.get("inv", false) else 3):
 			break
-		_edge_arrow(tg["p"] as Vector2, tg["c"] as Color, bool(tg.get("ufo", false)))
+		_edge_arrow(Percorso.verso(main, tg["p"] as Vector2), tg["c"] as Color, bool(tg.get("ufo", false)), tg["p"])
 		n += 1
 	if main.area == "world" and main.ev_chest != null:
 		_edge_arrow(main.ev_pos, Color(0.4, 0.9, 1.0))
 
 
 ## freccia sul bordo dello schermo verso un bersaglio fuori inquadratura, con la distanza in celle
-func _edge_arrow(wp: Vector2, col: Color, ufo := false) -> void:
+func _edge_arrow(wp: Vector2, col: Color, ufo := false, meta: Variant = null) -> void:
 	var sp: Vector2 = _proietta(wp)
 	var inner := Rect2(10, 10, size.x - 20, size.y - 20)
 	if inner.has_point(sp):
@@ -1109,7 +1109,7 @@ func _edge_arrow(wp: Vector2, col: Color, ufo := false) -> void:
 	else:
 		draw_colored_polygon(PackedVector2Array([a + dir * 1.5, b + perp * 1.5, c - perp * 1.5]), OUTLINE)
 		draw_colored_polygon(PackedVector2Array([a, b, c]), Color(col.r, col.g, col.b, pulse))
-	var dist := int(wp.distance_to(main.player.position) / 16.0)
+	var dist := int((meta if meta != null else wp).distance_to(main.player.position) / 16.0)      # quanto manca alla meta, anche quando la freccia indica la strada
 	var lbl := "%d" % dist
 	var lp := pt - dir * 12.0 - Vector2(font.get_string_size(lbl, HORIZONTAL_ALIGNMENT_LEFT, -1, _fs(8)).x / 2.0, -3.0)
 	_txt(lbl, lp, Color(col.r, col.g, col.b, 0.9))

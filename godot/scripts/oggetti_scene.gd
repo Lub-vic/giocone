@@ -122,15 +122,16 @@ static func prepara(forza := false) -> void:
 				ResourceLoader.load_threaded_request(path, "PackedScene")
 		for tipo: String in TIPI.keys():
 			for path in varianti(tipo):
-				if not ResourceLoader.has_cached(path):
-					ResourceLoader.load_threaded_request(path, "PackedScene")
+				for p: String in [path, path.replace("scenes/oggetti/", "scenes/oggetti_nuovi/")]:      # anche la forma nuova
+					if not ResourceLoader.has_cached(p) and ResourceLoader.exists(p):
+						ResourceLoader.load_threaded_request(p, "PackedScene")
 	for tipo: String in TIPI.keys():
 		_carica(tipo, forza)
 	for tipo: String in AlberiNuovi.TIPI:
 		for path: String in varianti(tipo):
 			var nuovo := path.replace("scenes/oggetti/", "scenes/oggetti_nuovi/")
 			if ResourceLoader.exists(nuovo):
-				var root := (ResourceLoader.load(nuovo) as PackedScene).instantiate()
+				var root := _leggi(nuovo).instantiate()
 				var d := appiattisci(root)
 				root.free()
 				d["path"] = path
@@ -144,7 +145,7 @@ static func prepara(forza := false) -> void:
 				continue
 			var tetto := {}
 			if (tipo in TettiFuori.TIPI or tipo in DettagliGotici.TIPI) and ResourceLoader.exists(nuovo):
-				var root := (ResourceLoader.load(nuovo) as PackedScene).instantiate()
+				var root := _leggi(nuovo).instantiate()
 				tetto = appiattisci(root)
 				root.free()
 			da_vestire.append([tipo, di, tetto])
@@ -171,6 +172,13 @@ static func prepara(forza := false) -> void:
 static func ricarica(tipo: String) -> void:
 	prepara()
 	_carica(tipo, true)
+
+
+## la scena, presa dal caricamento in sottofondo se era stata chiesta
+static func _leggi(path: String) -> PackedScene:
+	if ResourceLoader.load_threaded_get_status(path) in [ResourceLoader.THREAD_LOAD_IN_PROGRESS, ResourceLoader.THREAD_LOAD_LOADED]:
+		return ResourceLoader.load_threaded_get(path) as PackedScene
+	return ResourceLoader.load(path) as PackedScene
 
 
 static func _carica(tipo: String, forza: bool) -> void:
@@ -215,7 +223,7 @@ static func _vesti(path: String) -> void:
 	var nuovo := path.replace("scenes/oggetti/", "scenes/oggetti_nuovi/")
 	if not ResourceLoader.exists(nuovo):
 		return
-	var root := (ResourceLoader.load(nuovo) as PackedScene).instantiate()
+	var root := _leggi(nuovo).instantiate()
 	var g := appiattisci(root)
 	root.free()
 	var d := dati_file(path).duplicate() if path != nuovo else g

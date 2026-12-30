@@ -152,7 +152,7 @@ static func text(m) -> String:
 		var g := _guide(m)
 		var at: Variant = target(m)
 		if at != null:
-			g += " (%s, %d M)" % [m.dir_hint(at), int((at as Vector2).distance_to(m.player.position) / 16.0)]
+			g += " (%s, %d M)" % [m.dir_hint(Percorso.verso(m, at)), int((at as Vector2).distance_to(m.player.position) / 16.0)]
 		return g
 	var t := str(st["txt"])
 	if str(st["id"]) == "radura" and radura_waiting(m):
@@ -166,7 +166,7 @@ static func text(m) -> String:
 			t = "TRE LUCI: PARLANE CON L'ANZIANO, IN VILLAGGIO"
 		var tt: Variant = target(m)
 		if tt != null:
-			t += " (%s, %d M)" % [m.dir_hint(tt), int((tt as Vector2).distance_to(m.player.position) / 16.0)]
+			t += " (%s, %d M)" % [m.dir_hint(Percorso.verso(m, tt)), int((tt as Vector2).distance_to(m.player.position) / 16.0)]
 		return t
 	match str(st["id"]):
 		"level":
@@ -176,7 +176,7 @@ static func text(m) -> String:
 			t += " (%d/%d)" % [p.x, p.y]
 	var tg: Variant = target(m)
 	if tg != null:
-		t += " (%s, %d M)" % [m.dir_hint(tg), int((tg as Vector2).distance_to(m.player.position) / 16.0)]
+		t += " (%s, %d M)" % [m.dir_hint(Percorso.verso(m, tg)), int((tg as Vector2).distance_to(m.player.position) / 16.0)]
 	return t
 
 
@@ -187,6 +187,10 @@ static func _cerca_tracce(m) -> bool:
 
 static func _nearest(m, points: Array) -> Variant:
 	var best: Variant = null
+	# mai un bersaglio oltre un cancello chiuso, se ce n'e' anche solo uno di qua
+	var di_qua := points.filter(func(p: Vector2) -> bool: return StoryBeats._can_reach(m, Vector2i((p / 16.0).floor())))
+	if not di_qua.is_empty():
+		points = di_qua
 	for p: Vector2 in points:
 		if best == null or p.distance_squared_to(m.player.position) < (best as Vector2).distance_squared_to(m.player.position):
 			best = p
@@ -273,7 +277,9 @@ static func radura_waiting(_m) -> bool:
 static func radura_cell(m) -> Vector2i:
 	var saved: Array = m.persist.get("radura", [])
 	if saved.size() == 2:
-		return Vector2i(int(saved[0]), int(saved[1]))
+		var qui := Vector2i(int(saved[0]), int(saved[1]))
+		if m.area != "world" or m.side_scroll_active or m.journey_step() > RADURA_STAGE or Story.is_done(m, "radura_done") or StoryBeats._can_reach(m, m.free_near(qui)):
+			return qui      # una radura salvata oltre un cancello chiuso si sceglie di nuovo
 	if not (m.skin is W3DSkin) or not (m.skin as W3DSkin).world_on or m.area != "world":
 		return Vector2i(-1, -1)
 	var sk: W3DSkin = m.skin
@@ -288,6 +294,8 @@ static func radura_cell(m) -> Vector2i:
 			if not EARLY_BIOMES.has(m.biome_at(c.x, c.y)):
 				continue
 			if m.barn_pos.x >= 0.0 and (m.barn_pos as Vector2).distance_to(Vector2(c)) < 40.0:
+				continue
+			if not StoryBeats._can_reach(m, m.free_near(c)):
 				continue
 			var crowded := false
 			for po in m.pois:

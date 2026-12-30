@@ -152,7 +152,7 @@ static func _costruisci(sk: W3DSkin, k: String, tipo: String, q: Vector2, verso:
 	var mesh: ArrayMesh
 	if tipo == "auto_morta":
 		var i := absi(hash(k)) % 4
-		mesh = DerbyModelli.relitto(sk.era80._mesh("auto%d" % i), "auto%d" % i)
+		mesh = DerbyModelli.relitto(SorpreseModelli.maglia("auto%d" % i), "squarcio_auto%d" % i)
 	else:
 		mesh = SorpreseModelli.maglia(tipo, sk)
 	var a := Sorpresa.gira(verso)
