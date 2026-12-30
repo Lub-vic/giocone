@@ -1125,8 +1125,7 @@ func a_trono_nero() -> void:
 	cordone(pietra, 0, -0.74, 0.58, 1.0, 2.70, 1.04, 0.075, n * 1.5)
 	for e: float in [-1.0, 1.0]:
 		pz(pietra, Vector3(e * 0.60, 1.18, -0.30), Vector3(0.20, 0.86, 0.92), n * 1.2)
-		pa(pietra, Vector3(e * 0.60, 1.68, -0.70), Vector3(e * 0.60, 1.66, 0.14), 0.085, 0.080, 6, n * 1.6)
-		mano(pietra, Vector3(e * 0.60, 1.66, 0.12), Vector3(0, -0.5, 1).normalized(), OSSO * 0.8, 1.9)      # i braccioli finiscono in mani
+		pz(pietra, Vector3(e * 0.60, 1.655, -0.29), Vector3(0.26, 0.09, 1.0), n * 1.6)      # lastra piatta: niente mani ne' pomelli, sembravano i pugni di chi ci siede
 		pa(pietra, Vector3(e * 0.72, 0.6, -0.78), Vector3(e * 0.72, 2.95, -0.78), 0.100, 0.080, 8, n * 1.4)
 		pa(pietra, Vector3(e * 0.72, 2.95, -0.78), Vector3(e * 0.80, 3.90, -0.80), 0.110, 0.006, 6, n * 1.7)
 		for i in 3:

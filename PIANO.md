@@ -230,6 +230,8 @@ Rischi: togliendo o spostando edifici cambiano porte di case, oggetti di mission
    nero dopo il salto nella prova; per prudenza ridotto a 32 celle) e la prova rapida `--inseguimentotest --rapido`, da sistemare.
 
 ## Deciso il 19/12 (sera): il Signore è Kilgore
-Vedi STORIA.md (sezione 19/12). Da fare: indizi della rivelazione (riflessi, voce, mano col Cronotone, frase di Kurt), boss
+**Fatti il 30/12:** il Signore nuovo nello scontro (con mosse sue) e i tre finali legati al debito, più Ottavia e la poltrona del barone
+(`finali_cine.gd`, `scenes/finali/`; prova `--finaliprova=partita0|1|2`; menu debug, CUTSCENE > FINALE).
+Vedi STORIA.md (sezione 19/12). Elenco di partenza: indizi della rivelazione (riflessi, voce, mano col Cronotone, frase di Kurt), boss
 Signore con l'aspetto di Kilgore invecchiato, tre finali legati al debito, rilettura della scena di Kurt, Loggia in puntate.
 Aperto: ruolo di Marty/videocamera, chi detta le parole giuste a Kurt nell'Atto V.

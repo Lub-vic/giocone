@@ -29,6 +29,7 @@ const BOSS := {
 	"gargoyle_colosso": {"peso": 1.4, "amp": 1.0, "passo": [0.4, 1.1], "firma": "picchiata"},
 	"colosso_brace": {"peso": 1.5, "amp": 1.0, "passo": [0.42, 1.15], "firma": "solco"},
 	"vampiro": {"peso": 0.8, "amp": 0.95, "passo": [0.4, 0.9], "firma": "mantello"},
+	"signore": {"peso": 1.0, "amp": 0.72, "passo": [0.0, 1.7], "firma": "mantello"},
 }
 
 var nodi := {}          # canale -> Node3D

@@ -243,6 +243,10 @@ const CUTSCENE := [
 	["cut:loggia6", "SESTA PUNTATA"],
 	["cut:loggia", "TUTTA LA TRASMISSIONE"],
 	["#", "FINALE"],
+	["cut:domani", "OTTAVIA PRIMA DEL SIGNORE"],
+	["cut:fin0", "1: L'ANELLO SI ROMPE (POCHI DEBITI)"],
+	["cut:fin1", "2: L'ANELLO CONTINUA"],
+	["cut:fin2", "3: KILGORE DIVENTA IL SIGNORE"],
 	["cut:vittoria", "SCHERMATA DELLA VITTORIA"],
 	["cut:finale", "IMMAGINI DEL FINALE DELLA DEMO"],
 ]
@@ -1109,11 +1113,20 @@ static func _cosa(m, g: int, parte: String) -> void:
 # ------------------------------------------------------------------ CUTSCENE da rivedere: la storia non avanza
 static func _cutscene(m, g: int, id: String) -> void:
 	if id == "vittoria":
+		FinaliCine.ultimo = -1
 		m.state = "win"
 		m.over_t = 2.0
 		return
 	if id == "finale":
 		m.demo_end()
+		return
+	if id == "domani" or id.begins_with("fin"):
+		await _dungeon(m, g, "dF", false)
+		if _vivo(m, g):
+			if id == "domani":
+				FinaliCine.play(m, "domani", ["domani"], func() -> void: m.state = "play")
+			else:
+				FinaliCine.parti(m, int(id.right(1)))
 		return
 	if not await _al_mondo(m, g):
 		return

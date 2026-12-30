@@ -741,7 +741,8 @@ func _schermata(p: Player) -> void:
 				_continua(main.death_t, 2.6, a)
 		"win":
 			draw_rect(Rect2(Vector2.ZERO, size), Color(0, 0, 0, 0.82))
-			_txt("IL SIGNORE E' CADUTO", Vector2(0, 112), Color(1, 0.82, 0.3), 18, HORIZONTAL_ALIGNMENT_CENTER, size.x)
+			if FinaliCine.ultimo != 2:      # nel terzo finale il Signore e' lui: non e' caduto nessuno
+				_txt("IL SIGNORE E' CADUTO", Vector2(0, 112), Color(1, 0.82, 0.3), 18, HORIZONTAL_ALIGNMENT_CENTER, size.x)
 			_txt("Nemici: %d    Livello: %d" % [p.kills, p.lv], Vector2(0, 138), Color.WHITE, 9, HORIZONTAL_ALIGNMENT_CENTER, size.x)
 			if main.over_t <= 0.0:
 				_txt("PREMI %s PER INIZIARE IL CICLO %d" % [_k("R", "A"), main.cycle + 2], Vector2(0, 168), Color(0.85, 0.8, 0.95), 9, HORIZONTAL_ALIGNMENT_CENTER, size.x)

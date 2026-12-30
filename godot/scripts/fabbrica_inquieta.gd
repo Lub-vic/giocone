@@ -151,6 +151,7 @@ func _umano(p: Dictionary) -> void:
 	_gb = {}
 	_vesti(q2)
 	_occhiaie(str(p.get("occhi", "nero")))
+	_chioma = str(p.get("capelli", "")) if chi == "bambina" else ""      # nei bambini le ciocche sono piccole come occhi: al bambino sono finite sulla fronte, e gli stanno bene
 	_testa_piani()
 	_storci(q2)
 	_piedi(q2)
@@ -337,6 +338,7 @@ func _mio(n: Node, root: Node) -> void:
 ## pezzi si infilano uno nell'altro, cosi' la giuntura resta piena anche piegata e non serve nessuna palla.
 ## I boss con le mosse gia' cotte (scenes/personaggi/mosse_boss) tengono il perno di prima, a meta' della linea spalla-mano.
 const MOSSE_COTTE := ["carceriere", "falciatore", "impiccato", "gigante_ghiaccio", "gargoyle_colosso", "colosso_brace", "vampiro"]
+var _chioma := ""
 var stiro := {}      # lato -> quanto _storci ha allungato il braccio
 
 
@@ -893,10 +895,10 @@ func _testa_piani() -> void:
 	var facce: PackedVector3Array = (grande[0] as Mesh).get_faces()
 	var z_min := INF
 	for q: Array in parts:
-		if q[5] == "Testa" and q[0] is SphereMesh and (q[0] as SphereMesh).radius < 0.06:
+		if q[5] == "Testa" and q[1] != _chioma and q[0] is SphereMesh and (q[0] as SphereMesh).radius < 0.06:
 			z_min = minf(z_min, (q[2] as Vector3).z)
 	for q: Array in parts:
-		if q[5] == "Testa" and q[0] is SphereMesh and (q[0] as SphereMesh).radius < 0.06:
+		if q[5] == "Testa" and q[1] != _chioma and q[0] is SphereMesh and (q[0] as SphereMesh).radius < 0.06:
 			var pe: Vector3 = q[2]
 			var xe := centro.x + (pe.x - centro.x) * 0.8
 			var rel := Vector2(xe - centro.x, pe.y - centro.y)

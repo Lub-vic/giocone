@@ -16,9 +16,13 @@
   che balla). Niente più «chi trasmette» né sagoma finale: restano solo televisore, Loggia, Kilgore in poltrona e statua.
   La Loggia è il luogo dove va il debito non pagato: il finale alto mostra Kilgore in quella poltrona (in `a5_sogno`
   lo dice già: «In quella poltrona c'ero io»).
-- **Finali: il debito pesa davvero, tre esiti** (da realizzare): *basso*, Kilgore capisce e rompe l'anello togliendo il
-  Cronotone al Signore senza ucciderlo; *medio*, il Signore sparisce ma l'anello continua e il villaggio resta com'è;
-  *alto*, perde e diventa il Signore (il più duro e il più coerente).
+- **[c'è, 30/12] Finali: il debito pesa davvero, tre esiti.** Decide quanti morti si sono rialzati, nessun menu
+  (`finali_cine.gd`, regia in `scenes/finali/`). Inizio comune: il Signore cade in ginocchio, il cappuccio scivola, è Kilgore
+  vecchissimo e chiede «Allora si può non morire?».
+  *0–5*, l'anello si rompe: gli sfila il Cronotone, il vecchio respira e diventa cenere; all'alba lo lascia sulla tomba di Kurt.
+  *6–23*, l'anello continua: colpisce, il Cronotone resta; alla festa di Vespra una bambina gli fa la stessa domanda.
+  *24 o più*, Kilgore diventa il Signore: i morti si inginocchiano, siede sul trono, dal corridoio entra un Kilgore giovane;
+  ultimo stacco sulla stanza rossa.
 - **Da preparare con indizi** (altrimenti la rivelazione sembra uno scherzo): specchi/riflessi, voce, mano che usa il
   Cronotone, stessa frase di Kurt. Il boss «vampiro» deve sembrare Kilgore invecchiato dal debito.
 - **Ancora da decidere:** il ruolo di Marty 1985 e della sua videocamera (la «seconda legge: è successo solo ciò che
@@ -32,7 +36,7 @@
   qualcun altro»). La scrittura è quella di Kilgore: è il Signore. Nessuno lo spiega.
 - **[c'è] Il minuto di Ottavia** (`minuto_ottavia.gd`): una volta sola, quando Kilgore cadrebbe, si sceglie. Fermare l'ora lo lascia in
   piedi ma aggiunge quattro morti al debito; lasciarla andare lo fa cadere come sempre, e il minuto resta.
-- **[da fare, con i tre finali]** Minuto intatto: prima del Signore appare Ottavia («Adesso è domani») e parte del debito si cancella.
+- **[c'è, 30/12]** Minuto intatto: prima del Signore appare Ottavia («Adesso è domani») e otto morti si cancellano dal debito.
   Minuto speso (`minuto_usato`): nella cripta c'è una poltrona con la vestaglia rossa del barone. Missione non fatta: niente cambia.
 
 ## Deciso il 29/11/2026 (vale più di quanto scritto sotto, dove non coincide)

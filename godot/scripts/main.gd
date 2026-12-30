@@ -506,6 +506,8 @@ func _ready() -> void:
 		DebugKitTest.run.call_deferred(self)
 	if OS.get_cmdline_user_args().has("--cineconfronto"):
 		load("res://scripts/cine_confronto.gd").run.call_deferred(self)
+	if Array(OS.get_cmdline_user_args()).any(func(x: String) -> bool: return x.begins_with("--finaliprova=")):
+		load("res://scripts/finali_prova.gd").run.call_deferred(self)
 	if OS.get_cmdline_user_args().has("--materiaprova"):
 		load("res://scripts/materia_prova.gd").run.call_deferred(self)
 	if OS.get_cmdline_user_args().has("--menuveri"):
@@ -1102,6 +1104,9 @@ func start_game(ld: Dictionary, cls_id := "negromante") -> void:
 	drop_world_cache()
 	if run_mode:
 		start_run(cls_id)
+		if NightDebt.active and loading_enabled():      # la notte comincia a mondo costruito, non durante il caricamento
+			state = "loading"
+			await end_loading("play")
 		return
 	if ld.is_empty():
 		world_seed = new_seed()
@@ -9321,8 +9326,9 @@ func enemy_died(e: Enemy) -> void:
 			else:
 				say("CUSTODE SCONFITTO: LA VALLE TREMA")
 		if e.kind == "vampire" and not run_mode:
-			state = "win"
-			over_t = 2.0
+			if not FinaliCine.parti(self):      # i tre finali: decide il debito
+				state = "win"
+				over_t = 2.0
 		elif e.kind in ["boss_wraith", "boss_gargoyle", "boss_forge"]:
 			guardians += 1
 			say("CUSTODE SCONFITTO  %d / 3" % guardians)
@@ -15670,6 +15676,7 @@ func _process(_dt: float) -> void:
 		CastelMalora.step(self, dt_necro)
 		Voce.step(self, dt_necro)
 		Debito.step(self, dt_necro)
+		FinaliCine.ottavia(self)
 		Stealth.step(self, dt_necro)
 		SealOne.update(self, dt_necro)
 		Rewind.step(self, dt_necro)

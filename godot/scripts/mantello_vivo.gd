@@ -35,6 +35,12 @@ func _init(f: Node3D, dove: Node) -> void:
 	mi.top_level = true
 	mi.extra_cull_margin = 8.0
 	dove.add_child(mi)
+	figura.visibility_changed.connect(_vedi)      # nelle cutscene l'eroe si nasconde e muovi() non gira: il manto restava li'
+
+
+func _vedi() -> void:
+	if is_instance_valid(mi) and is_instance_valid(figura):
+		mi.visible = figura.is_visible_in_tree()
 
 
 func via() -> void:

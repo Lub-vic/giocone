@@ -4,7 +4,47 @@ extends RefCounted
 ## morte con eco e recupero. Non salva niente. Scatti in user://debito_*.png con la grafica accesa.
 
 
+## --debitonottetest --partenza: gioco appena aperto, prima notte: dove si trova Kilgore e se si muove (poi una seconda partita)
+static func _partenza(m) -> void:
+	var male := 0
+	for i in 600:      # come dal menu vero: il 3D c'e' gia', il mondo no
+		if m.skin is W3DSkin:
+			break
+		await m.get_tree().process_frame
+	print("PARTENZA 3D pronto=", m.skin is W3DSkin, " mondo=", m.skin is W3DSkin and m.skin.world_on)
+	for giro in 2:
+		m.testing = false      # col caricamento vero, come dal menu
+		await NightDebt.avvia(m)
+		for i in 12000:
+			await m.get_tree().process_frame
+			if m.skin is W3DSkin and (m.skin as W3DSkin).world_on and m.state == "play" and NightDebt.t > 2.0:
+				break
+		m.testing = true
+		print("PARTENZA tempo consumato=", NightDebt.t, " nemici=", m.enemies.size())
+		m.player.hp = m.player.max_hp
+		var qui: Vector2 = m.player.position
+		var vie := 0
+		for k in 8:
+			m.player.position = qui
+			m.move_body(m.player, Vector2.from_angle(TAU * k / 8.0) * 24.0, 5.0)
+			vie += 1 if m.player.position.distance_to(qui) > 12.0 else 0
+		m.player.position = qui
+		var c := Vector2i(floori(qui.x / 16.0), floori(qui.y / 16.0))
+		var acqua: bool = not m.inb(c) or m.water[m.idx(c)] == 1
+		var casa: Vector2 = m.cell_pos(m.SEEDS[0])
+		print("PARTENZA ", giro, " cella=", c, " libero=", m.free_at(qui, 6.0), " acqua=", acqua, " vie=", vie, "/8 dal falo'=", int(qui.distance_to(casa) / 16.0), " scarto=", BufereCine.ORIGINE - (m.skin.bonfires[1] as Vector2), " world_off=", m.skin.world_off, " falo=", m.SEEDS[0], " partenza=", NightDebt._partenza / 16.0)
+		if acqua or vie < 4 or qui.distance_to(casa) > 60.0 * 16.0:
+			male += 1
+		await RenderingServer.frame_post_draw
+		m.get_viewport().get_texture().get_image().save_png("user://debito_partenza%d.png" % giro)
+	print("PARTENZA ESITO=", "OK" if male == 0 else "FALLITO")
+	m.get_tree().quit(0 if male == 0 else 1)
+
+
 static func run(m) -> void:
+	if OS.get_cmdline_user_args().has("--partenza"):
+		await _partenza(m)
+		return
 	RenderingServer.render_loop_enabled = false
 	for i in 20:
 		await m.get_tree().process_frame
@@ -108,8 +148,14 @@ static func run(m) -> void:
 		await _scatto(m, "eco")
 		NightDebt.eco.shield_state = 0
 		NightDebt.eco.hurt(1e7, Vector2.RIGHT, 0.0, false)
-		await _wait(m, 5)
-		print("NOTTE dopo l'eco: bottino=", NightDebt.bottino, " eco=", m.meta["eco"])
+		var chi: Variant = NightDebt.eco
+		print("NOTTE eco colpito: hp=", chi.hp, " muore=", chi.dying, " meta=", chi.get_meta_list(), " col=", chi.col)
+		for i in 60:
+			await _wait(m, 1)
+			if (m.meta["eco"] as Dictionary).is_empty():
+				print("NOTTE incassato dopo fotogrammi ", i + 1)
+				break
+		print("NOTTE dopo l'eco: bottino=", NightDebt.bottino, " eco=", m.meta["eco"], " stato=", m.state, " t=", NightDebt.t)
 		if NightDebt.bottino < int(lasciato["bottino"]) or not (m.meta["eco"] as Dictionary).is_empty():
 			errori.append("battere l'eco non restituisce il bottino")
 

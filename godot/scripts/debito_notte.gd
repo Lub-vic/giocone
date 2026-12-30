@@ -23,6 +23,8 @@ static var _partenza := Vector2.ZERO
 static var _distanza := 0.0
 static var _rotta := 0.0          # la direzione di questa partita (radianti)
 
+static var _eco_in_campo := false      # non basta guardare `eco`: un nemico gia' tolto dal mondo vale null, e l'eco rinasceva senza pagare
+const DAL_FALO := Vector2(3.07, 4.79)      # la via principale di Vespra (BufereCine.ORIGINE), in celle dal falo'
 
 ## ogni partita finita allunga il passo: alla stessa notte si e' piu' lontani della volta prima
 static func passo(m) -> float:
@@ -42,6 +44,7 @@ static var _anime0 := 0
 static func reset() -> void:
 	active = false
 	eco = null
+	_eco_in_campo = false
 
 
 static func avvia(m) -> void:
@@ -57,6 +60,7 @@ static func prepara(m) -> void:
 	usati = []
 	fine = {}
 	eco = null
+	_eco_in_campo = false
 	m.player.run_w = {}           # niente armi automatiche: si combatte col bastone e col Cronotone
 	m.run_revives = 0
 	m.persist["bosses"] = {"boss_jailer": true}
@@ -87,13 +91,12 @@ static func _cambia_luogo(m) -> void:
 	if notte == 1:
 		luogo = "VESPRA"
 		_distanza = 0.0
-		if m.skin is W3DSkin:
-			_partenza = (BufereCine.ORIGINE + (m.skin as W3DSkin).world_off) * 16.0
-			m.ensure_area(_partenza, 2)
-			m.player.position = _partenza
-			m.player.cam.reset_smoothing()
-		else:
-			_partenza = m.player.position
+		# si conta dal falo' del villaggio, mai da world_off: alla prima partita il mondo 3D non c'e' ancora, vale zero
+		# e Kilgore finiva fuori mappa, nell'acqua
+		_partenza = (Vector2(m.SEEDS[0]) + DAL_FALO) * 16.0
+		m.ensure_area(_partenza, 2)
+		m.player.position = _partenza
+		m.player.cam.reset_smoothing()
 		_scegli_rotta(m)
 		return
 	# i primi oltre la meta di questa notte (e oltre l'ultimo), con un po' di caso e preferendo un tipo non ancora visto
@@ -177,6 +180,7 @@ static func _assesta(m) -> void:
 
 static func tick(m, real: float) -> void:
 	m.spawns.clear()      # niente popolazione normale del mondo: solo le ondate della notte
+	real = minf(real, 0.2)      # un fotogramma lunghissimo (il mondo che si costruisce) non consuma la notte
 	t += real
 	m.run_t += real
 	if t > 0.3 and t < 1.5:
@@ -241,6 +245,7 @@ static func _alba(m) -> void:
 		e.queue_free()
 	m.enemies.clear()
 	eco = null
+	_eco_in_campo = false
 	for z: Reazioni in Reazioni.zone(m):
 		z.spegni()
 	scelta = 0
@@ -290,7 +295,7 @@ static func ricorda(r: Dictionary) -> void:
 # ------------------------------------------------------------------ l'eco
 static func _tick_eco(m, real: float) -> void:
 	var dati: Dictionary = m.meta.get("eco", {})
-	if eco == null:
+	if not _eco_in_campo:
 		if dati.is_empty() or notte != mini(2, int(dati.get("notte", 1))) or t < 20.0:
 			return
 		var pos: Vector2 = m.run_spawn_pos(150.0, 200.0)
@@ -303,12 +308,14 @@ static func _tick_eco(m, real: float) -> void:
 		eco.set_process(true)
 		eco_bottino = int(dati.get("bottino", 0))
 		eco_oggetti = dati.get("oggetti", [])
+		_eco_in_campo = true
 		_eco_cd = 3.0
 		m.say("IL TUO ECO E' TORNATO. HA CIO' CHE HAI PERSO.")
 		m.snd("roar")
 		return
 	if not is_instance_valid(eco) or eco.dying:
 		eco = null
+		_eco_in_campo = false
 		bottino += eco_bottino
 		m.meta["eco"] = {}
 		m.say("ECO SCONFITTO: RECUPERI %d" % eco_bottino)

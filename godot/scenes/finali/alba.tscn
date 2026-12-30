@@ -1,0 +1,390 @@
+[gd_scene format=3]
+
+[ext_resource type="Script" path="res://scripts/finali_cine.gd" id="1_tsob6"]
+[ext_resource type="PackedScene" path="res://scenes/oggetti_nuovi/tumulo/tumulo_4.tscn" id="2_6stn5"]
+[ext_resource type="PackedScene" path="res://scenes/finali/kilgore.tscn" id="3_cvr4k"]
+[ext_resource type="PackedScene" path="res://scenes/finali/cronotone.tscn" id="4_tihp5"]
+[ext_resource type="Script" path="res://scripts/vista_mondo.gd" id="5_8tdjs"]
+
+[sub_resource type="Gradient" id="Gradient_yr6bu"]
+offsets = PackedFloat32Array(0, 1, 0.25, 0.6)
+colors = PackedColorArray(1, 1, 1, 1, 0, 0, 0, 1, 0.3, 0.3, 0.3, 1, 0.05, 0.05, 0.05, 1)
+
+[sub_resource type="GradientTexture2D" id="GradientTexture2D_35nns"]
+gradient = SubResource("Gradient_yr6bu")
+width = 256
+height = 256
+fill = 1
+fill_from = Vector2(0.5, 0.5)
+fill_to = Vector2(1, 0.5)
+
+[sub_resource type="StandardMaterial3D" id="StandardMaterial3D_s751u"]
+transparency = 1
+blend_mode = 1
+shading_mode = 0
+disable_fog = true
+albedo_color = Color(0.55, 0.34, 0.2, 1)
+albedo_texture = SubResource("GradientTexture2D_35nns")
+billboard_mode = 1
+
+[sub_resource type="QuadMesh" id="QuadMesh_gdd2u"]
+size = Vector2(170, 170)
+
+[sub_resource type="Gradient" id="Gradient_ughvi"]
+offsets = PackedFloat32Array(0, 1, 0.86, 0.95)
+colors = PackedColorArray(1, 1, 1, 1, 0, 0, 0, 1, 1, 1, 1, 1, 0, 0, 0, 1)
+
+[sub_resource type="GradientTexture2D" id="GradientTexture2D_7xbpf"]
+gradient = SubResource("Gradient_ughvi")
+width = 256
+height = 256
+fill = 1
+fill_from = Vector2(0.5, 0.5)
+fill_to = Vector2(1, 0.5)
+
+[sub_resource type="StandardMaterial3D" id="StandardMaterial3D_j7574"]
+transparency = 1
+blend_mode = 1
+shading_mode = 0
+disable_fog = true
+albedo_color = Color(1, 0.86, 0.66, 1)
+albedo_texture = SubResource("GradientTexture2D_7xbpf")
+billboard_mode = 1
+
+[sub_resource type="QuadMesh" id="QuadMesh_bnsux"]
+size = Vector2(9, 9)
+
+[sub_resource type="Animation" id="Animation_gpwo8"]
+length = 27.0
+tracks/0/type = "value"
+tracks/0/imported = false
+tracks/0/enabled = true
+tracks/0/path = NodePath("CronotoneCroce:visible")
+tracks/0/interp = 1
+tracks/0/loop_wrap = true
+tracks/0/keys = {
+"times": PackedFloat32Array(0, 9.6),
+"transitions": PackedFloat32Array(1, 1),
+"update": 1,
+"values": [false, true]
+}
+tracks/1/type = "value"
+tracks/1/imported = false
+tracks/1/enabled = true
+tracks/1/path = NodePath("Kilgore/Verso/Corpo/Braccio_dx/Cronotone:visible")
+tracks/1/interp = 1
+tracks/1/loop_wrap = true
+tracks/1/keys = {
+"times": PackedFloat32Array(0, 9.6),
+"transitions": PackedFloat32Array(1, 1),
+"update": 1,
+"values": [true, false]
+}
+tracks/2/type = "value"
+tracks/2/imported = false
+tracks/2/enabled = true
+tracks/2/path = NodePath("Kilgore:rotation")
+tracks/2/interp = 1
+tracks/2/loop_wrap = true
+tracks/2/keys = {
+"times": PackedFloat32Array(0, 12.9, 13),
+"transitions": PackedFloat32Array(1, 1, 1),
+"update": 0,
+"values": [Vector3(0, -2.5561874, 0), Vector3(0, -2.5561874, 0), Vector3(0, 1.6707963, 0)]
+}
+tracks/3/type = "value"
+tracks/3/imported = false
+tracks/3/enabled = true
+tracks/3/path = NodePath("Kilgore:position")
+tracks/3/interp = 1
+tracks/3/loop_wrap = true
+tracks/3/keys = {
+"times": PackedFloat32Array(0, 12.99, 13, 27),
+"transitions": PackedFloat32Array(1, 1, 1, 1),
+"update": 0,
+"values": [Vector3(0.25, 0, 0.75), Vector3(0.25, 0, 0.75), Vector3(0.7, 0, 0.8), Vector3(14.5, 0, 0.1)]
+}
+tracks/4/type = "value"
+tracks/4/imported = false
+tracks/4/enabled = true
+tracks/4/path = NodePath("Kilgore/Verso:position")
+tracks/4/interp = 1
+tracks/4/loop_wrap = true
+tracks/4/keys = {
+"times": PackedFloat32Array(13, 13.233334, 13.466666, 13.7, 13.933333, 14.166667, 14.4, 14.633333, 14.866667, 15.1, 15.333333, 15.566667, 15.8, 16.033333, 16.266666, 16.5, 16.733334, 16.966667, 17.2, 17.433332, 17.666666, 17.9, 18.133333, 18.366667, 18.6, 18.833334, 19.066668, 19.3, 19.533333, 19.766666, 20, 20.233334, 20.466667, 20.7, 20.933332, 21.166666, 21.4, 21.633333, 21.866667, 22.1, 22.333334, 22.566668, 22.8, 23.033333, 23.266666, 23.5, 23.733334, 23.966667, 24.2, 24.433332, 24.666666, 24.9, 25.133333, 25.366667, 25.6, 25.833334, 26.066668, 26.3, 26.533333, 26.766666, 27),
+"transitions": PackedFloat32Array(-1.8, -1.8, -1.8, -1.8, -1.8, -1.8, -1.8, -1.8, -1.8, -1.8, -1.8, -1.8, -1.8, -1.8, -1.8, -1.8, -1.8, -1.8, -1.8, -1.8, -1.8, -1.8, -1.8, -1.8, -1.8, -1.8, -1.8, -1.8, -1.8, -1.8, -1.8, -1.8, -1.8, -1.8, -1.8, -1.8, -1.8, -1.8, -1.8, -1.8, -1.8, -1.8, -1.8, -1.8, -1.8, -1.8, -1.8, -1.8, -1.8, -1.8, -1.8, -1.8, -1.8, -1.8, -1.8, -1.8, -1.8, -1.8, -1.8, -1.8, -1.8),
+"update": 0,
+"values": [Vector3(0, 0, 0), Vector3(0, 0.025, 0), Vector3(0, 0, 0), Vector3(0, 0.025, 0), Vector3(0, 0, 0), Vector3(0, 0.025, 0), Vector3(0, 0, 0), Vector3(0, 0.025, 0), Vector3(0, 0, 0), Vector3(0, 0.025, 0), Vector3(0, 0, 0), Vector3(0, 0.025, 0), Vector3(0, 0, 0), Vector3(0, 0.025, 0), Vector3(0, 0, 0), Vector3(0, 0.025, 0), Vector3(0, 0, 0), Vector3(0, 0.025, 0), Vector3(0, 0, 0), Vector3(0, 0.025, 0), Vector3(0, 0, 0), Vector3(0, 0.025, 0), Vector3(0, 0, 0), Vector3(0, 0.025, 0), Vector3(0, 0, 0), Vector3(0, 0.025, 0), Vector3(0, 0, 0), Vector3(0, 0.025, 0), Vector3(0, 0, 0), Vector3(0, 0.025, 0), Vector3(0, 0, 0), Vector3(0, 0.025, 0), Vector3(0, 0, 0), Vector3(0, 0.025, 0), Vector3(0, 0, 0), Vector3(0, 0.025, 0), Vector3(0, 0, 0), Vector3(0, 0.025, 0), Vector3(0, 0, 0), Vector3(0, 0.025, 0), Vector3(0, 0, 0), Vector3(0, 0.025, 0), Vector3(0, 0, 0), Vector3(0, 0.025, 0), Vector3(0, 0, 0), Vector3(0, 0.025, 0), Vector3(0, 0, 0), Vector3(0, 0.025, 0), Vector3(0, 0, 0), Vector3(0, 0.025, 0), Vector3(0, 0, 0), Vector3(0, 0.025, 0), Vector3(0, 0, 0), Vector3(0, 0.025, 0), Vector3(0, 0, 0), Vector3(0, 0.025, 0), Vector3(0, 0, 0), Vector3(0, 0.025, 0), Vector3(0, 0, 0), Vector3(0, 0.025, 0), Vector3(0, 0, 0)]
+}
+tracks/5/type = "value"
+tracks/5/imported = false
+tracks/5/enabled = true
+tracks/5/path = NodePath("Kilgore/Verso:rotation")
+tracks/5/interp = 1
+tracks/5/loop_wrap = true
+tracks/5/keys = {
+"times": PackedFloat32Array(13, 13.233334, 13.7, 14.166667, 14.633333, 15.1, 15.566667, 16.033333, 16.5, 16.966667, 17.433332, 17.9, 18.366667, 18.833334, 19.3, 19.766666, 20.233334, 20.7, 21.166666, 21.633333, 22.1, 22.566668, 23.033333, 23.5, 23.966667, 24.433332, 24.9, 25.366667, 25.833334, 26.3, 26.766666, 27.2),
+"transitions": PackedFloat32Array(-1.8, -1.8, -1.8, -1.8, -1.8, -1.8, -1.8, -1.8, -1.8, -1.8, -1.8, -1.8, -1.8, -1.8, -1.8, -1.8, -1.8, -1.8, -1.8, -1.8, -1.8, -1.8, -1.8, -1.8, -1.8, -1.8, -1.8, -1.8, -1.8, -1.8, -1.8, -1.8),
+"update": 0,
+"values": [Vector3(0, 0, 0), Vector3(0.02, 0.05, 0.03), Vector3(0.02, -0.05, -0.03), Vector3(0.02, 0.05, 0.03), Vector3(0.02, -0.05, -0.03), Vector3(0.02, 0.05, 0.03), Vector3(0.02, -0.05, -0.03), Vector3(0.02, 0.05, 0.03), Vector3(0.02, -0.05, -0.03), Vector3(0.02, 0.05, 0.03), Vector3(0.02, -0.05, -0.03), Vector3(0.02, 0.05, 0.03), Vector3(0.02, -0.05, -0.03), Vector3(0.02, 0.05, 0.03), Vector3(0.02, -0.05, -0.03), Vector3(0.02, 0.05, 0.03), Vector3(0.02, -0.05, -0.03), Vector3(0.02, 0.05, 0.03), Vector3(0.02, -0.05, -0.03), Vector3(0.02, 0.05, 0.03), Vector3(0.02, -0.05, -0.03), Vector3(0.02, 0.05, 0.03), Vector3(0.02, -0.05, -0.03), Vector3(0.02, 0.05, 0.03), Vector3(0.02, -0.05, -0.03), Vector3(0.02, 0.05, 0.03), Vector3(0.02, -0.05, -0.03), Vector3(0.02, 0.05, 0.03), Vector3(0.02, -0.05, -0.03), Vector3(0.02, 0.05, 0.03), Vector3(0.02, -0.05, -0.03), Vector3(0, 0, 0)]
+}
+tracks/6/type = "value"
+tracks/6/imported = false
+tracks/6/enabled = true
+tracks/6/path = NodePath("Kilgore/Verso/Piede_sx:position")
+tracks/6/interp = 1
+tracks/6/loop_wrap = true
+tracks/6/keys = {
+"times": PackedFloat32Array(13, 13.233334, 13.466666, 13.933333, 14.166667, 14.4, 14.866667, 15.1, 15.333333, 15.8, 16.033333, 16.266666, 16.733334, 16.966667, 17.2, 17.666666, 17.9, 18.133333, 18.6, 18.833334, 19.066668, 19.533333, 19.766666, 20, 20.466667, 20.7, 20.933332, 21.4, 21.633333, 21.866667, 22.333334, 22.566668, 22.8, 23.266666, 23.5, 23.733334, 24.2, 24.433332, 24.666666, 25.133333, 25.366667, 25.6, 26.066668, 26.3, 26.533333, 27, 27.2),
+"transitions": PackedFloat32Array(-1.8, -1.8, -1.8, -1.8, -1.8, -1.8, -1.8, -1.8, -1.8, -1.8, -1.8, -1.8, -1.8, -1.8, -1.8, -1.8, -1.8, -1.8, -1.8, -1.8, -1.8, -1.8, -1.8, -1.8, -1.8, -1.8, -1.8, -1.8, -1.8, -1.8, -1.8, -1.8, -1.8, -1.8, -1.8, -1.8, -1.8, -1.8, -1.8, -1.8, -1.8, -1.8, -1.8, -1.8, -1.8, -1.8, -1.8),
+"update": 0,
+"values": [Vector3(-0.12, 0.04, 0.14), Vector3(-0.12, 0.099999994, 0.16), Vector3(-0.12, 0.04, 0.26), Vector3(-0.12, 0.04, 0.020000003), Vector3(-0.12, 0.099999994, 0.16), Vector3(-0.12, 0.04, 0.26), Vector3(-0.12, 0.04, 0.020000003), Vector3(-0.12, 0.099999994, 0.16), Vector3(-0.12, 0.04, 0.26), Vector3(-0.12, 0.04, 0.020000003), Vector3(-0.12, 0.099999994, 0.16), Vector3(-0.12, 0.04, 0.26), Vector3(-0.12, 0.04, 0.020000003), Vector3(-0.12, 0.099999994, 0.16), Vector3(-0.12, 0.04, 0.26), Vector3(-0.12, 0.04, 0.020000003), Vector3(-0.12, 0.099999994, 0.16), Vector3(-0.12, 0.04, 0.26), Vector3(-0.12, 0.04, 0.020000003), Vector3(-0.12, 0.099999994, 0.16), Vector3(-0.12, 0.04, 0.26), Vector3(-0.12, 0.04, 0.020000003), Vector3(-0.12, 0.099999994, 0.16), Vector3(-0.12, 0.04, 0.26), Vector3(-0.12, 0.04, 0.020000003), Vector3(-0.12, 0.099999994, 0.16), Vector3(-0.12, 0.04, 0.26), Vector3(-0.12, 0.04, 0.020000003), Vector3(-0.12, 0.099999994, 0.16), Vector3(-0.12, 0.04, 0.26), Vector3(-0.12, 0.04, 0.020000003), Vector3(-0.12, 0.099999994, 0.16), Vector3(-0.12, 0.04, 0.26), Vector3(-0.12, 0.04, 0.020000003), Vector3(-0.12, 0.099999994, 0.16), Vector3(-0.12, 0.04, 0.26), Vector3(-0.12, 0.04, 0.020000003), Vector3(-0.12, 0.099999994, 0.16), Vector3(-0.12, 0.04, 0.26), Vector3(-0.12, 0.04, 0.020000003), Vector3(-0.12, 0.099999994, 0.16), Vector3(-0.12, 0.04, 0.26), Vector3(-0.12, 0.04, 0.020000003), Vector3(-0.12, 0.099999994, 0.16), Vector3(-0.12, 0.04, 0.26), Vector3(-0.12, 0.04, 0.020000003), Vector3(-0.12, 0.04, 0.14)]
+}
+tracks/7/type = "value"
+tracks/7/imported = false
+tracks/7/enabled = true
+tracks/7/path = NodePath("Kilgore/Verso/Piede_dx:position")
+tracks/7/interp = 1
+tracks/7/loop_wrap = true
+tracks/7/keys = {
+"times": PackedFloat32Array(13, 13.466666, 13.7, 13.933333, 14.4, 14.633333, 14.866667, 15.333333, 15.566667, 15.8, 16.266666, 16.5, 16.733334, 17.2, 17.433332, 17.666666, 18.133333, 18.366667, 18.6, 19.066668, 19.3, 19.533333, 20, 20.233334, 20.466667, 20.933332, 21.166666, 21.4, 21.866667, 22.1, 22.333334, 22.8, 23.033333, 23.266666, 23.733334, 23.966667, 24.2, 24.666666, 24.9, 25.133333, 25.6, 25.833334, 26.066668, 26.533333, 26.766666, 27, 27.2),
+"transitions": PackedFloat32Array(-1.8, -1.8, -1.8, -1.8, -1.8, -1.8, -1.8, -1.8, -1.8, -1.8, -1.8, -1.8, -1.8, -1.8, -1.8, -1.8, -1.8, -1.8, -1.8, -1.8, -1.8, -1.8, -1.8, -1.8, -1.8, -1.8, -1.8, -1.8, -1.8, -1.8, -1.8, -1.8, -1.8, -1.8, -1.8, -1.8, -1.8, -1.8, -1.8, -1.8, -1.8, -1.8, -1.8, -1.8, -1.8, -1.8, -1.8),
+"update": 0,
+"values": [Vector3(0.13, 0.03, 0.12), Vector3(0.13, 0.03, 0), Vector3(0.13, 0.089999996, 0.14), Vector3(0.13, 0.03, 0.24), Vector3(0.13, 0.03, 0), Vector3(0.13, 0.089999996, 0.14), Vector3(0.13, 0.03, 0.24), Vector3(0.13, 0.03, 0), Vector3(0.13, 0.089999996, 0.14), Vector3(0.13, 0.03, 0.24), Vector3(0.13, 0.03, 0), Vector3(0.13, 0.089999996, 0.14), Vector3(0.13, 0.03, 0.24), Vector3(0.13, 0.03, 0), Vector3(0.13, 0.089999996, 0.14), Vector3(0.13, 0.03, 0.24), Vector3(0.13, 0.03, 0), Vector3(0.13, 0.089999996, 0.14), Vector3(0.13, 0.03, 0.24), Vector3(0.13, 0.03, 0), Vector3(0.13, 0.089999996, 0.14), Vector3(0.13, 0.03, 0.24), Vector3(0.13, 0.03, 0), Vector3(0.13, 0.089999996, 0.14), Vector3(0.13, 0.03, 0.24), Vector3(0.13, 0.03, 0), Vector3(0.13, 0.089999996, 0.14), Vector3(0.13, 0.03, 0.24), Vector3(0.13, 0.03, 0), Vector3(0.13, 0.089999996, 0.14), Vector3(0.13, 0.03, 0.24), Vector3(0.13, 0.03, 0), Vector3(0.13, 0.089999996, 0.14), Vector3(0.13, 0.03, 0.24), Vector3(0.13, 0.03, 0), Vector3(0.13, 0.089999996, 0.14), Vector3(0.13, 0.03, 0.24), Vector3(0.13, 0.03, 0), Vector3(0.13, 0.089999996, 0.14), Vector3(0.13, 0.03, 0.24), Vector3(0.13, 0.03, 0), Vector3(0.13, 0.089999996, 0.14), Vector3(0.13, 0.03, 0.24), Vector3(0.13, 0.03, 0), Vector3(0.13, 0.089999996, 0.14), Vector3(0.13, 0.03, 0.24), Vector3(0.13, 0.03, 0.12)]
+}
+tracks/8/type = "value"
+tracks/8/imported = false
+tracks/8/enabled = true
+tracks/8/path = NodePath("Kilgore/Verso/Corpo:rotation")
+tracks/8/interp = 1
+tracks/8/loop_wrap = true
+tracks/8/keys = {
+"times": PackedFloat32Array(0, 6.8, 8.6, 10.2, 11.8, 13),
+"transitions": PackedFloat32Array(-1.8, -1.8, -1.8, -1.8, -1.8, -1.8),
+"update": 0,
+"values": [Vector3(0.12, 0, 0), Vector3(0.14, 0, 0), Vector3(0.34, 0, 0), Vector3(0.34, 0, 0), Vector3(0.08, 0, 0), Vector3(0.08, 0, 0.03)]
+}
+tracks/9/type = "value"
+tracks/9/imported = false
+tracks/9/enabled = true
+tracks/9/path = NodePath("Kilgore/Verso/Corpo/Testa:rotation")
+tracks/9/interp = 1
+tracks/9/loop_wrap = true
+tracks/9/keys = {
+"times": PackedFloat32Array(0, 2, 4.4, 10.2, 12, 13, 18),
+"transitions": PackedFloat32Array(-1.8, -1.8, -1.8, -1.8, -1.8, -1.8, -1.8),
+"update": 0,
+"values": [Vector3(0.3, 0.15, 0), Vector3(0.34, 0.25, 0), Vector3(0.15, 0, 0), Vector3(0.2, 0, 0), Vector3(0.3, 0, 0), Vector3(0, 0, 0), Vector3(-0.08, 0, 0)]
+}
+tracks/10/type = "value"
+tracks/10/imported = false
+tracks/10/enabled = true
+tracks/10/path = NodePath("Kilgore/Verso/Corpo/Braccio_dx:rotation")
+tracks/10/interp = 1
+tracks/10/loop_wrap = true
+tracks/10/keys = {
+"times": PackedFloat32Array(0, 2.6, 5, 6.8, 8.6, 10, 11.6),
+"transitions": PackedFloat32Array(-1.8, -1.8, -1.8, -1.8, -1.8, -1.8, -1.8),
+"update": 0,
+"values": [Vector3(-1, 0, -0.1), Vector3(-1.1, 0, -0.1), Vector3(-0.6, 0, 0), Vector3(-0.6, 0, 0), Vector3(-1.35, 0, -0.15), Vector3(-1.3, 0, -0.15), Vector3(-0.1, 0, 0)]
+}
+tracks/11/type = "value"
+tracks/11/imported = false
+tracks/11/enabled = true
+tracks/11/path = NodePath("LuceCronotone:light_energy")
+tracks/11/interp = 1
+tracks/11/loop_wrap = true
+tracks/11/keys = {
+"times": PackedFloat32Array(0, 9.5, 9.8, 16, 20),
+"transitions": PackedFloat32Array(-1.8, -1.8, -1.8, -1.8, -1.8),
+"update": 0,
+"values": [0.0, 0.0, 1.4, 1.0, 0.0]
+}
+tracks/12/type = "value"
+tracks/12/imported = false
+tracks/12/enabled = true
+tracks/12/path = NodePath("Camera:position")
+tracks/12/interp = 1
+tracks/12/loop_wrap = true
+tracks/12/keys = {
+"times": PackedFloat32Array(0, 7.19, 7.2, 12.99, 13, 26.99),
+"transitions": PackedFloat32Array(1, 1, 1, 1, 1, 1),
+"update": 0,
+"values": [Vector3(-3, 1.5, 3.3), Vector3(-2.5, 1.4, 2.9), Vector3(-1.75, 1.15, 1.15), Vector3(-1.6, 1.12, 1), Vector3(-3.15, 1.2, 0.75), Vector3(-3.6, 1.35, 0.85)]
+}
+tracks/13/type = "value"
+tracks/13/imported = false
+tracks/13/enabled = true
+tracks/13/path = NodePath("Camera:rotation")
+tracks/13/interp = 1
+tracks/13/loop_wrap = true
+tracks/13/keys = {
+"times": PackedFloat32Array(0, 7.19, 7.2, 12.99, 13, 26.99),
+"transitions": PackedFloat32Array(1, 1, 1, 1, 1, 1),
+"update": 0,
+"values": [Vector3(-0.12088243, -0.816638, 0), Vector3(-0.11731002, -0.7853982, 0), Vector3(-0.1288147, -0.9324765, 0), Vector3(-0.12793264, -0.9097532, 0), Vector3(-0.032456394, -1.5139471, 0), Vector3(-0.045318224, -1.5027199, 0)]
+}
+tracks/14/type = "value"
+tracks/14/imported = false
+tracks/14/enabled = true
+tracks/14/path = NodePath("Camera:fov")
+tracks/14/interp = 1
+tracks/14/loop_wrap = true
+tracks/14/keys = {
+"times": PackedFloat32Array(0, 7.19, 7.2, 12.99, 13, 26.99),
+"transitions": PackedFloat32Array(1, 1, 1, 1, 1, 1),
+"update": 0,
+"values": [40.0, 40.0, 42.0, 42.0, 46.0, 46.0]
+}
+tracks/15/type = "value"
+tracks/15/imported = false
+tracks/15/enabled = true
+tracks/15/path = NodePath("Schermo/Nero:modulate:a")
+tracks/15/interp = 1
+tracks/15/loop_wrap = true
+tracks/15/keys = {
+"times": PackedFloat32Array(0, 2, 23.5, 26.8),
+"transitions": PackedFloat32Array(1, 1, 1, 1),
+"update": 0,
+"values": [1.0, 0.0, 0.0, 1.0]
+}
+tracks/16/type = "value"
+tracks/16/imported = false
+tracks/16/enabled = true
+tracks/16/path = NodePath("Schermo/Parole:text")
+tracks/16/interp = 1
+tracks/16/loop_wrap = true
+tracks/16/keys = {
+"times": PackedFloat32Array(0),
+"transitions": PackedFloat32Array(1),
+"update": 1,
+"values": [""]
+}
+tracks/17/type = "method"
+tracks/17/imported = false
+tracks/17/enabled = true
+tracks/17/path = NodePath(".")
+tracks/17/interp = 1
+tracks/17/loop_wrap = true
+tracks/17/keys = {
+"times": PackedFloat32Array(9.6, 19.6),
+"transitions": PackedFloat32Array(1, 1),
+"values": [{
+"args": ["urto_metallo"],
+"method": &"suono"
+}, {
+"args": ["lume_spento"],
+"method": &"suono"
+}]
+}
+
+[sub_resource type="AnimationLibrary" id="AnimationLibrary_xxbrv"]
+_data = {
+&"alba": SubResource("Animation_gpwo8")
+}
+
+[node name="Alba" type="Node3D" unique_id=1024960750]
+script = ExtResource("1_tsob6")
+ora = 0.285
+ambiente = 2.6
+sole = 0.0
+foto = Vector2(1.35, 0.95)
+alba = true
+
+[node name="Camera" type="Camera3D" parent="." unique_id=2090925522]
+transform = Transform3D(0.068023875, 0.045197777, -0.9966594, 0, 0.9989733, 0.04530271, 0.9976837, -0.003081666, 0.06795403, -3.6, 1.35, 0.85)
+current = true
+fov = 46.0
+far = 400.0
+
+[node name="Schermo" type="CanvasLayer" parent="." unique_id=221856904]
+layer = 90
+
+[node name="Barra0" type="ColorRect" parent="Schermo" unique_id=1338855420]
+anchors_preset = 10
+anchor_right = 1.0
+offset_bottom = 80.0
+color = Color(0, 0, 0, 1)
+
+[node name="Barra1" type="ColorRect" parent="Schermo" unique_id=1798500203]
+anchors_preset = 12
+anchor_top = 1.0
+anchor_right = 1.0
+anchor_bottom = 1.0
+offset_top = -80.0
+color = Color(0, 0, 0, 1)
+
+[node name="Nero" type="ColorRect" parent="Schermo" unique_id=274008898]
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+color = Color(0, 0, 0, 1)
+
+[node name="Parole" type="Label" parent="Schermo" unique_id=1215090736]
+anchors_preset = 12
+anchor_top = 1.0
+anchor_right = 1.0
+anchor_bottom = 1.0
+offset_top = -68.0
+offset_bottom = -14.0
+
+[node name="SoleBasso" type="DirectionalLight3D" parent="." unique_id=633902456]
+transform = Transform3D(0.07478991, -0.17143036, 0.9823534, 0, 0.98511237, 0.17191184, -0.9971993, -0.012857271, 0.07367647, 40, 7, 3)
+light_color = Color(1, 0.78, 0.56, 1)
+light_energy = 4.0
+shadow_enabled = true
+
+[node name="SoleAlone" type="MeshInstance3D" parent="." unique_id=1173844695]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 145, 6.6, 12.8)
+material_override = SubResource("StandardMaterial3D_s751u")
+cast_shadow = 0
+mesh = SubResource("QuadMesh_gdd2u")
+
+[node name="SoleDisco" type="MeshInstance3D" parent="." unique_id=1587441919]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 145, 6.6, 12.8)
+material_override = SubResource("StandardMaterial3D_j7574")
+cast_shadow = 0
+mesh = SubResource("QuadMesh_bnsux")
+
+[node name="Tomba" type="Marker3D" parent="." unique_id=961535096]
+transform = Transform3D(-0.247404, 0, 0.9689124, 0, 1, 0, -0.9689124, 0, -0.247404, 1, 0, -0.8)
+metadata/oggetto = ["tumulo", 3]
+metadata/terra = 0.0
+
+[node name="Vista" type="Node3D" parent="Tomba" unique_id=1251358881 instance=ExtResource("2_6stn5")]
+
+[node name="LuceTomba" type="OmniLight3D" parent="." unique_id=1029955048]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -0.8, 1.6, 1.4)
+light_color = Color(1, 0.74, 0.52, 1)
+light_energy = 3.0
+shadow_enabled = true
+omni_range = 6.0
+
+[node name="Kilgore" type="Node3D" parent="." unique_id=1097235939 instance=ExtResource("3_cvr4k")]
+transform = Transform3D(-0.13976671, 0, 1.3930058, 0, 1.4, 0, -1.3930058, 0, -0.13976671, 14.5, 0, 0.1)
+metadata/dramma = 0.8
+metadata/chiave = Vector3(1, 0.25, 0.3)
+metadata/filo = Color(0.3, 0.32, 0.5, 1)
+metadata/luce = 1.2
+metadata/strati = []
+metadata/terra = 0.0
+
+[node name="CronotoneCroce" type="Node3D" parent="." unique_id=396957111 instance=ExtResource("4_tihp5")]
+transform = Transform3D(1.4342076, -0.29072827, 1.3632776, 0.39733866, 1.9601332, 0, -1.3361028, 0.27084145, 1.4633777, -0.34, 0.86, -0.14)
+metadata/dramma = 0.6
+metadata/chiave = Vector3(-0.8, 0.4, 0.5)
+
+[node name="LuceCronotone" type="OmniLight3D" parent="." unique_id=2081462267]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -0.6, 0.95, 0.1)
+light_color = Color(0.62, 0.78, 1, 1)
+light_energy = 0.0
+omni_range = 1.6
+
+[node name="Anteprima" type="Node3D" parent="." unique_id=2069082648]
+top_level = true
+script = ExtResource("5_8tdjs")
+raggio_blocchi = 2
+nomi = false
+
+[node name="Regia" type="AnimationPlayer" parent="." unique_id=1769653562]
+libraries/ = SubResource("AnimationLibrary_xxbrv")
