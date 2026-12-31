@@ -11,6 +11,8 @@ const LUNGO := 50.0      # ms
 static func run(m, arg: String) -> void:
 	var nome := arg.get_slice(":", 0)
 	var foto := arg.ends_with(":foto")
+	var trema := arg.ends_with(":trema")      # a scena ferma: quanta immagine cambia da un fotogramma all'altro
+	var fermate := [3.0, 9.0, 15.0, 21.0, 28.0, 33.0]
 	m.auto_doors = false
 	for i in 20:
 		await m.get_tree().process_frame
@@ -140,6 +142,9 @@ static func run(m, arg: String) -> void:
 			lunghi += 1
 			if lunghi <= 40:
 				print("SONDA   %5.0f ms a %.2f s (mondo %.0f, disegno cpu %.0f gpu %.0f)" % [ms, pos, parti[0], parti[2], parti[3]])
+		if trema and sk.cine != null and sk.cine.active and not fermate.is_empty() and sk.cine.t >= float(fermate[0]):
+			await _trema(m, sk, float(fermate.pop_front()))
+			ultimo = Time.get_ticks_usec()
 		if foto and t >= scatto * passo + 0.4 and scatto < 24:
 			await RenderingServer.frame_post_draw
 			m.get_viewport().get_texture().get_image().save_png("user://sonda_%s_%02d.png" % [nome, scatto])
@@ -151,3 +156,28 @@ static func run(m, arg: String) -> void:
 		tempi.size(), ord[ord.size() / 2], ord[int(ord.size() * 0.95)], ord[-1], lunghi, scatto])
 	print("SONDA medie: mondo %.1f ms, script tutti %.1f, disegno cpu %.1f, gpu %.1f" % somme.map(func(x: float) -> float: return x / tempi.size()))
 	m.get_tree().quit(0)
+
+
+static func _trema(m, sk, a: float) -> void:
+	sk.cine.playing = false
+	await m.get_tree().create_timer(1.6).timeout
+	var prima: Image = null
+	var mossi := 0.0
+	for k in 6:
+		await m.get_tree().create_timer(0.17).timeout
+		await RenderingServer.frame_post_draw
+		var ora: Image = m.get_viewport().get_texture().get_image()
+		ora.resize(640, 360, Image.INTERPOLATE_NEAREST)
+		if prima != null:
+			var n := 0
+			for y in range(0, 360, 2):
+				for x in range(0, 640, 2):
+					var p := ora.get_pixel(x, y)
+					var q := prima.get_pixel(x, y)
+					if absf(p.r - q.r) + absf(p.g - q.g) + absf(p.b - q.b) > 0.09:
+						n += 1
+			mossi += n / (320.0 * 180.0)
+		prima = ora
+	prima.save_png("user://trema_%02d.png" % int(a))
+	print("SONDA trema a %.0f s: cambia il %.2f%% dell'immagine" % [a, mossi * 20.0])
+	sk.cine.playing = true

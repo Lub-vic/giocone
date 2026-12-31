@@ -71,6 +71,7 @@ global uniform float disegno_oggetti;
 global uniform float cel_shading;       // 1 = cell shading (menu debug): toni netti su oggetti e personaggi
 global uniform float w3d_sporco;       // prima persona: sporco sulle pareti (0 = spento)
 global uniform float disegno_contrasto;
+global uniform float disegno_scena;   // 1 = cutscene in corso
 const float DIS_FPS = 7.0;          // scatti al secondo, come i personaggi
 const float DIS_BOIL = 0.035;        // quanto tremano i vertici
 const float DIS_STORTO = 0.22;      // quanto pendono (per unita' di altezza)
@@ -131,6 +132,7 @@ void vertex() {
 		// il tremolio e' misurato per la camera del gioco, alta fra 22 e 36 celle: da vicino (cutscene, prima persona) la stessa
 		// misura diventava un salto di dieci pixel. Cala con la distanza, cosi' sullo schermo non cresce mai
 		trema *= pow(clamp(distance((MODEL_MATRIX * vec4(VERTEX, 1.0)).xyz, MAIN_CAM_INV_VIEW_MATRIX[3].xyz) / 22.0, 0.0, 1.0), 1.5);
+		trema *= mix(1.0, 0.15, step(0.5, disegno_scena));      // nelle cutscene il tremolio resta appena percettibile (31 dic): intero e 0.3 erano troppo, fermo mancava
 		VERTEX += trema;
 		tremo = trema * materia;
 		if (mat_v.w > 10.5 && mat_v.w < 14.45 && materia > 0.5) {      // il vento passa fra le chiome, piano

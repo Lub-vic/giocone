@@ -12,10 +12,10 @@ const STAGES := [
 	{"id": "page", "txt": "CERCA UNA PAGINA DI DIARIO NEL VILLAGGIO", "n": 1},
 	{"id": "scout", "txt": "ESPLORA I DINTORNI: SCOPRI NUOVI LUOGHI", "n": 4},
 	{"id": "level", "txt": "SALI A LIVELLO %d RIPOSANDO AL FALO'", "n": 4},
-	{"id": "supplies", "txt": "RACCOGLI PROVVISTE PER L'INVERNO", "n": 18},
+	{"id": "supplies", "txt": "RACCOGLI PROVVISTE PER L'INVERNO", "n": 10},
 	{"id": "barn", "txt": "DIFENDI LE RISERVE DI CIBO AL FIENILE"},
-	{"id": "scout", "txt": "LE LUCI SONO SCESE LONTANO: BATTI LE TERRE E SCOPRI NUOVI LUOGHI", "n": 6},
-	{"id": "pages", "txt": "CERCA NEI DIARI QUANDO LE LUCI SONO GIA' VENUTE: PAGINE", "n": 5},
+	{"id": "scout", "txt": "LE LUCI SONO SCESE LONTANO: BATTI LE TERRE E SCOPRI NUOVI LUOGHI", "n": 3},
+	{"id": "pages", "txt": "CERCA NEI DIARI QUANDO LE LUCI SONO GIA' VENUTE: PAGINE", "n": 3},
 	{"id": "level", "txt": "SALI A LIVELLO %d RIPOSANDO AL FALO'", "n": 6},
 	{"id": "radura", "txt": "RAGGIUNGI LA RADURA DOVE SONO CADUTE LE LUCI"},
 	{"id": "bell", "txt": "RAGGIUNGI LA CAMPANA DEI CONDANNATI"},
@@ -104,7 +104,8 @@ static func progress(m) -> Vector2i:
 			# i luoghi oltre un cancello o un fiume non contano: se quelli raggiungibili finiscono prima, la tappa si chiude lo stesso
 			need = mini(need, done + _luoghi_da_scoprire(m).size())
 		"pages":
-			done = m.pages_found - int(base["pages"])
+			# le tre pagine stanno sui segni delle luci (una per traccia): contano quelle, piu' le altre raccolte per strada
+			done = StoryBeats.tracce_trovate(m) + m.pages_found - int(base["pages"])
 		"supplies":
 			# conta il massimo raggiunto: spendere materiali non fa tornare indietro
 			base["best"] = maxi(int(base["best"]), _mats_total(m) - int(base["mats"]))

@@ -773,20 +773,7 @@ func _nasce_fermo() -> void:
 	(stato["f"]["n"] as Node3D).visible = false
 	stato["goccia"] = []
 	m.snd2("tempo_si_ferma", "time_suck")
-	var velo := CanvasLayer.new()      # il colore se ne va col tempo
-	velo.layer = 1
-	add_child(velo)
-	var r := ColorRect.new()
-	r.set_anchors_preset(Control.PRESET_FULL_RECT)
-	r.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	var bn := ShaderMaterial.new()
-	bn.shader = load("res://shaders/bn_neon.gdshader")
-	bn.set_shader_parameter("chiaro", 1.12)
-	bn.set_shader_parameter("contrasto", 1.05)
-	bn.set_shader_parameter("bn", 0.0)
-	r.material = bn
-	velo.add_child(r)
-	stato["bn"] = bn
+	_velo_fermo()
 	# le cose sospese a mezz'aria: foglie, cenere, sassi
 	var o := W3DBuilder.new()
 	for i in 170:
@@ -832,6 +819,117 @@ func _fine_fermo() -> void:
 			(ap as AnimationPlayer).speed_scale = 1.0
 	m.snd("time_open")
 	m.shake(2.0)
+
+
+func _velo_fermo() -> void:
+	var velo := CanvasLayer.new()      # il colore se ne va col tempo
+	velo.layer = 1
+	add_child(velo)
+	var r := ColorRect.new()
+	r.set_anchors_preset(Control.PRESET_FULL_RECT)
+	r.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	var bn := ShaderMaterial.new()
+	bn.shader = load("res://shaders/bn_neon.gdshader")
+	bn.set_shader_parameter("chiaro", 1.12)
+	bn.set_shader_parameter("contrasto", 1.05)
+	bn.set_shader_parameter("bn", 0.0)
+	r.material = bn
+	velo.add_child(r)
+	stato["bn"] = bn
+
+
+# ------------------------------------------------------------------ nello scontro: il CRONOSISMA (da "Cronosisma" di Vonnegut)
+## Un'onda parte da un punto e dove passa il tempo si ferma: nemici, colpi in volo, cerchi a terra, pioggia. Non per Kilgore:
+## si muove, colpisce da vicino, e quello che lancia resta sospeso appena fuori dalla mano. Alla fine l'onda torna indietro e
+## arriva tutto insieme.
+const FERMO_DURA := 7.0
+const ONDA_VEL := 20.0           # celle al secondo
+const ONDA_RITORNO := 0.45
+
+
+func _nasce_fermo_lotta() -> void:
+	dur = FERMO_DURA
+	stato["fermi"] = {}      # numero del nodo -> da quanto lo teniamo d'occhio. MAI i nodi come chiavi: quelli cancellati bloccano il gioco
+	stato["pioggia"] = {}    # gocce, scintille e polvere: numero del nodo -> velocita' di prima
+	stato["centro"] = p
+	m.snd2("cronosisma", "time_suck")
+	m.shake(3.0)
+	var velo := CanvasLayer.new()
+	velo.layer = 1
+	add_child(velo)
+	var r := ColorRect.new()
+	r.set_anchors_preset(Control.PRESET_FULL_RECT)
+	r.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	var onda := ShaderMaterial.new()
+	onda.shader = load("res://shaders/cronosisma.gdshader")
+	onda.set_shader_parameter("chiaro", lerpf(2.6, 1.5, m.day_light()))      # si combatte: i nemici si devono distinguere
+	r.material = onda
+	velo.add_child(r)
+	stato["onda"] = onda
+
+
+## fin dove e' arrivata l'onda (celle)
+func fronte() -> float:
+	if t > dur - ONDA_RITORNO:
+		return 45.0 * maxf(0.0, dur - t) / ONDA_RITORNO
+	return t * ONDA_VEL
+
+
+func _passo_fermo_lotta(dt: float) -> void:
+	p = eroe()      # lo segue: non si chiude se corre via
+	var c: Vector2 = stato["centro"]
+	var f := fronte()
+	var onda: ShaderMaterial = stato["onda"]
+	var qc := Vector3(c.x, sk.elev_at(c.x, c.y), c.y)
+	var su := sk.cam.unproject_position(qc)
+	var schermo := Vector2(sk.vp.size)
+	onda.set_shader_parameter("centro", su / schermo)
+	onda.set_shader_parameter("raggio", su.distance_to(sk.cam.unproject_position(qc + Vector3(1, 0, 0))) * f / schermo.y)
+	if not stato.has("arrivata") and p.distance_to(c) < f:
+		stato["arrivata"] = true
+		m.shake(4.0)
+	if t > dur - ONDA_RITORNO:
+		f = 999.0      # sta tornando indietro: si riparte tutti insieme, alla fine
+	for e in m.enemies:
+		if is_instance_valid(e) and not e.dying and (e.position / 16.0).distance_to(c) < minf(f, 60.0):
+			e.stun = maxf(e.stun, 0.2)
+	for id in sk.dyn:
+		var ap = sk.dyn[id].get("ap")
+		var n = sk.dyn[id]["node"]
+		if ap is AnimationPlayer and is_instance_valid(ap) and n is Node3D and not (n as Node).is_ancestor_of(m.player):
+			if Vector2((n as Node3D).position.x, (n as Node3D).position.z).distance_to(c) < f:
+				(ap as AnimationPlayer).speed_scale = 0.0
+	var mio = sk.dyn.get(m.player.get_instance_id(), {})
+	if mio is Dictionary and mio.get("ap") is AnimationPlayer:
+		(mio["ap"] as AnimationPlayer).speed_scale = 1.0
+	if stato.has("arrivata") and fposmod(t, 0.2) < dt:
+		for g: CPUParticles3D in sk.vp.find_children("*", "CPUParticles3D", true, false):
+			if g.speed_scale > 0.0:
+				stato["pioggia"][g.get_instance_id()] = g.speed_scale
+				g.speed_scale = 0.0
+	var fermi: Dictionary = stato["fermi"]
+	for n in m.fx.get_children():
+		if not (n is Projectile or n is PArrow or n is Hazard) or ((n as Node2D).position / 16.0).distance_to(c) > f:
+			continue
+		var chi: int = n.get_instance_id()
+		fermi[chi] = float(fermi.get(chi, 0.0)) + dt
+		if n.is_processing() and (not n is PArrow or float(fermi[chi]) > 0.13 or (n as PArrow).position.distance_to(m.player.position) > 20.0):
+			n.set_process(false)
+
+
+func _fine_fermo_lotta() -> void:
+	for chi: int in (stato["pioggia"] as Dictionary):
+		var g := instance_from_id(chi) as CPUParticles3D
+		if g != null:
+			g.speed_scale = stato["pioggia"][chi]
+	for chi: int in (stato["fermi"] as Dictionary):
+		var n := instance_from_id(chi) as Node
+		if n != null:
+			n.set_process(true)
+	for e in m.enemies:      # ripartono prima i colpi: chi era sotto tiro non fa in tempo a scansarsi
+		if is_instance_valid(e) and not e.dying and (e.position / 16.0).distance_to(eroe()) < 40.0:
+			e.stun = maxf(e.stun, 0.7)
+	_fine_fermo()
 
 
 # ------------------------------------------------------------------ unici: gli impiccati che si voltano

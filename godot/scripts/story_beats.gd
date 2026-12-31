@@ -422,6 +422,8 @@ static func _sites(m) -> void:
 		if not guards.has(id):
 			guards[id] = _spawn_guards(m, b, at)
 		var alive: Array = (guards[id] as Array).filter(func(e): return is_instance_valid(e) and not e.dying and m.enemies.has(e))
+		if not alive.is_empty():
+			_singolare(m, id, alive)
 		if dist <= REACH and not alive.is_empty() and not arrived.has(id):
 			# arrivati sul posto ma presidiato: si dice chiaro cosa manca
 			arrived[id] = true
@@ -431,6 +433,35 @@ static func _sites(m) -> void:
 			m.msg_t = 8.0
 		if dist <= REACH and alive.is_empty():
 			complete(m, b)
+
+
+## I CRONOSISMI (31 dicembre; il nome viene dal romanzo di Vonnegut, dove c'e' un altro Kilgore): dove le luci hanno toccato terra il tempo e' rotto. Finche' l'area e' presidiata, attorno
+## al segno il tempo si ferma e riparte; al primo segno e al relitto, ogni tanto, passa anche il treno.
+const SINGOLARI := {"traccia1": ["fermo_lotta", "treno", "fermo_lotta"], "traccia2": ["fermo_lotta"], "traccia3": ["fermo_lotta", "treno"],
+	"a2_carro": ["fermo_lotta"], "a2_motore": ["treno", "fermo_lotta"], "a4_vetta": ["fermo_lotta"], "a4_relitto": ["fermo_lotta", "treno"]}      # e le mete presidiate degli atti dopo (campaign.gd)
+const SINGOLARE_PRIMA := 3.5
+const SINGOLARE_PAUSA := [9.0, 14.0]
+static var singolari := {}      # id -> [secondi alla prossima, quante ne sono successe]
+
+
+static func _singolare(m, id: String, alive: Array, dove := Vector2.INF) -> void:
+	if not SINGOLARI.has(id) or not m.skin is W3DSkin or not (m.skin as W3DSkin).world_on or is_instance_valid(Sorprese.attuale) and Sorprese.attuale.tipo in Sorprese.SCONTRO:
+		return
+	if not alive.any(func(e): return e.awake and e.position.distance_to(m.player.position) < 220.0):      # comincia quando ci si scontra
+		return
+	var s: Array = singolari.get(id, [SINGOLARE_PRIMA, 0])
+	singolari[id] = s
+	s[0] = float(s[0]) - m.get_process_delta_time()
+	if float(s[0]) > 0.0:
+		return
+	var tipi: Array = SINGOLARI[id]
+	var quale: String = tipi[int(s[1]) % tipi.size()]
+	var segno: Vector2 = dove if dove != Vector2.INF else site_pos(m, id) / 16.0      # l'onda parte dal segno a terra
+	if not Sorprese.nello_scontro(m, quale, segno) and (quale == "fermo_lotta" or not Sorprese.nello_scontro(m, "fermo_lotta", segno)):      # dove il treno non passa si ferma il tempo
+		s[0] = 3.0
+		return
+	s[0] = randf_range(SINGOLARE_PAUSA[0], SINGOLARE_PAUSA[1])
+	s[1] = int(s[1]) + 1
 
 
 ## quanti nemici presidiano la meta dove l'eroe e' arrivato (-1 se non e' su nessun segno presidiato)
@@ -449,12 +480,15 @@ static func _spawn_guards(m, b: Dictionary, at: Vector2) -> Array:
 	var pc := Vector2i((at / 16.0).floor())
 	var info: Dictionary = m.event_pool(pc)
 	var pool: Array = info["pool"]
-	var count := 3 if str(b["tipo"]) == "paesano" else 4
+	var count := 3 if str(b["tipo"]) == "paesano" else 6
+	var luci: bool = SINGOLARI.has(str(b["id"]))
 	for i in count:
 		var c: Vector2i = m.free_near(pc + Vector2i(Vector2.from_angle(TAU * i / count) * 6.0))
 		var armed: bool = bool(b.get("armati", false))
 		var e: Enemy = m.spawn_enemy("goblin" if armed else str(pool[randi() % pool.size()]), m.cell_pos(c), float(info["mult"]), i == 0, info["tint"])
-		if armed:
+		if luci and i % 3 != 2:      # quattro su sei hanno in mano cose del futuro, e non sempre sanno usarle
+			e.arm_future()
+		elif armed:
 			e.arm_modern()
 		out.append(e)
 	return out
@@ -481,6 +515,10 @@ static func complete(m, b: Dictionary) -> void:
 			"scudo":
 				give(m, "scudo")
 		speak(m, "LA TRACCIA", b["trovato"])
+		if b.has("pagina"):      # accanto al segno c'e' anche un foglio: finisce nel diario
+			Journal.note(m, "PAGINA DI DIARIO", str(b["pagina"]))
+			m.say(str(b["pagina"]))
+			m.msg_t = 9.0
 	m.player.add_souls(120)
 	m.popup(m.player.position + Vector2(0, -26), "+120 ISTANTI", Color(0.6, 1.0, 0.85))
 	m.snd("level")
@@ -493,6 +531,7 @@ static func _close(m, id: String) -> void:
 	m.persist[SITES] = sites
 	guards.erase(id)
 	arrived.erase(id)
+	singolari.erase(id)
 
 
 static var arrived := {}      # mete dove l'eroe e' gia' arrivato (guardie ancora vive)

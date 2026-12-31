@@ -504,6 +504,8 @@ func _ready() -> void:
 		VoceTest.run.call_deferred(self)
 	if OS.get_cmdline_user_args().has("--passaggitest"):
 		load("res://scripts/passaggi_test.gd").run.call_deferred(self)
+	if OS.get_cmdline_user_args().has("--scontrotest"):
+		load("res://scripts/scontro_test.gd").run.call_deferred(self)
 	if OS.get_cmdline_user_args().has("--sorpresatest"):
 		SorpreseTest.run.call_deferred(self)
 	if OS.get_cmdline_user_args().has("--kittest"):

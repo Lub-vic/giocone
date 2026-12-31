@@ -171,6 +171,9 @@ const SECONDARIE := [
 	["sec_malora:boss", "BOSS: FEDELE, IL MAGGIORDOMO"],
 ]
 const SORPRESE := [
+	["#", "NEL MEZZO DI UNO SCONTRO"],
+	["sorpresa:scontro_fermo", "SCONTRO: IL TEMPO SI FERMA"],
+	["sorpresa:scontro_treno", "SCONTRO: IL TRENO"],
 	["#", "DOVE TI TROVI, SE SEI NEL MONDO"],
 	["sorpresa:autostrada", "SQUARCIO: L'AUTOSTRADA"],
 	["sorpresa:incrocio", "SQUARCIO: L'INCROCIO COL SEMAFORO"],
@@ -461,7 +464,58 @@ static func _sgombra(m) -> void:
 
 ## nel mondo aperto, col mondo 3D pronto
 ## un evento a sorpresa subito, dove si e' (se si e' nel mondo da un pezzo) o nei prati attorno a Vespra, in pieno Atto IV
+## uno scontro normale dell'Atto I in campo aperto; dopo qualche secondo succede
+static func _scontro(m, g: int, id: String) -> bool:
+	await _atto1(m, g, "luoghi")
+	if not _vivo(m, g):
+		return false
+	var sk := m.skin as W3DSkin
+	var casa := Vector2(m.SEEDS[0])
+	var campi := 0
+	for giro in 220:
+		var c := casa + Vector2.from_angle(giro * 2.4) * (44.0 + giro * 0.35)
+		if not m.inb(Vector2i(c)) or not Sorprese._asciutto(m, c, 5.0) or Sorprese._dislivello(sk, c, 8.0) > 1.2:
+			continue
+		campi += 1
+		if campi > 8:
+			break
+		_metti(m, m.cell_pos(m.free_near(Vector2i(c))))
+		if not await _attendi(m, g, 60):
+			return false
+		var campo := Vector2.INF
+		for k in 60:      # un tratto dove passerebbe anche il treno
+			var qk := c + Vector2.from_angle(k * 2.4) * 18.0 * sqrt(k / 60.0)
+			if Sorprese._va_bene(m, sk, "treno", qk, Vector2.RIGHT.rotated(sin(k * 1.7) * 0.22), 12.0):
+				campo = qk
+				break
+		if campo == Vector2.INF:
+			continue
+		_metti(m, m.cell_pos(m.free_near(Vector2i((campo - Vector2(0, 4.0)).floor()))))
+		for i in 8:
+			var q: Vector2 = m.player.position + Vector2(-80.0 + 23.0 * i, 105.0 + 22.0 * (i % 2))
+			var e: Enemy = m.spawn_enemy(["goblin", "skeleton", "goblin_archer", "kobold"][i % 4], m.cell_pos(m.free_near(Vector2i((q / 16.0).floor()))))
+			e.awake = true
+			e.set_process(true)
+		Sorprese.quando_scontro = 9999.0
+		var t := 0.0
+		while t < 5.0:
+			await m.get_tree().process_frame
+			if not _vivo(m, g):
+				return false
+			t += m.get_process_delta_time() if m.state == "play" else 0.0
+		for i in 20:
+			if Sorprese.nello_scontro(m, id):
+				return true
+			if not await _attendi(m, g, 15):
+				return false
+		return false
+	return false
+
+
 static func _sorpresa(m, g: int, id: String) -> void:
+	if id.begins_with("scontro_"):
+		await _scontro(m, g, "fermo_lotta" if id == "scontro_fermo" else "treno")
+		return
 	var fuori: bool = m.area == "world" and m.player.position.distance_to(m.cell_pos(m.SEEDS[0])) > 40.0 * 16.0
 	if not fuori:
 		_atti(m, "a4_anziano")

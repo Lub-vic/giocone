@@ -39,6 +39,16 @@ const VAGANTI := ["tomba", "impiccati", "televisori", "telefono", "porta", "geme
 const PRIMA := 130.0             # secondi di gioco tranquillo prima della prima
 const PAUSA := [150.0, 290.0]    # fra una e l'altra (secondi di mondo aperto, i combattimenti non contano)
 
+## NELLO SCONTRO (31 dicembre): questi capitano addosso mentre si combatte, da qualunque atto, e cambiano quello che si stava
+## gia' facendo. I secondi contano solo durante gli scontri veri; mai coi boss e mai negli assalti della storia.
+const SCONTRO := ["fermo_lotta", "treno"]
+const SCONTRO_PRIMA := 35.0
+const SCONTRO_PAUSA := [70.0, 130.0]
+const SCONTRO_NEMICI := 4        # con meno non vale la pena
+static var quando_scontro := SCONTRO_PRIMA
+static var _scontro := 0.0       # da quanto dura questo scontro
+static var ultimo_scontro := ""
+
 static var attuale: Sorpresa = null
 static var orme: Array = []      # le ultime posizioni di Kilgore (celle), dalla piu' vecchia
 static var armi: Array = []      # armi del futuro rimaste a terra: {n, p (pixel), t}
@@ -56,6 +66,8 @@ static func reset() -> void:
 	attuale = null
 	orme.clear()
 	quando = PRIMA
+	quando_scontro = SCONTRO_PRIMA
+	_scontro = 0.0
 	_poi.clear()
 	_via_armi()
 	FuturoMondo.via()
@@ -117,6 +129,9 @@ static func step(m, dt: float) -> void:
 			if not _fatta(m, r[0]):
 				avvia(m, r[0])
 			return
+	_nel_vivo(m, dt)
+	if is_instance_valid(attuale):
+		return
 	# si aspetta un momento quieto: qualche secondo senza nemici addosso
 	_calma = 0.0 if _lotta(m) else _calma + dt
 	if _calma <= 0.0:
@@ -131,6 +146,64 @@ static func step(m, dt: float) -> void:
 		if avvia(m, id):
 			quando = randf_range(PAUSA[0], PAUSA[1]) * (1.12 - 0.09 * atto(m))
 			return
+
+
+static func _nel_vivo(m, dt: float) -> void:
+	if m.boss != null and is_instance_valid(m.boss) or addosso(m).size() < SCONTRO_NEMICI:
+		_scontro = maxf(0.0, _scontro - dt)
+		return
+	_scontro += dt
+	quando_scontro -= dt
+	if quando_scontro > 0.0 or _scontro < 4.0:      # lo scontro e' gia' cominciato davvero
+		return
+	quando_scontro = 5.0
+	var scelte := SCONTRO.filter(func(x): return x != ultimo_scontro)
+	scelte.shuffle()
+	if ultimo_scontro != "":      # dove il treno non puo' passare si ripete l'altro
+		scelte.append(ultimo_scontro)
+	for id: String in scelte:
+		if nello_scontro(m, id):
+			quando_scontro = randf_range(SCONTRO_PAUSA[0], SCONTRO_PAUSA[1])
+			quando = maxf(quando, 45.0)
+			return
+
+
+## i nemici svegli attorno a Kilgore
+static func addosso(m) -> Array:
+	return m.enemies.filter(func(e): return is_instance_valid(e) and e.awake and not e.dying and e.position.distance_squared_to(m.player.position) < 190.0 * 190.0)
+
+
+## fa capitare `id` in mezzo allo scontro in corso; falso se qui il terreno non lo permette
+## `centro` (celle): da dove parte l'onda del cronosisma; senza, da un punto qualunque li' attorno
+static func nello_scontro(m, id: String, centro := Vector2.INF) -> bool:
+	var io: Vector2 = m.player.position / 16.0
+	var q := centro if centro != Vector2.INF else io + Vector2.from_angle(randf() * TAU) * 9.0
+	var dir := Vector2.RIGHT
+	if id == "treno":      # passa fra Kilgore e il grosso dei nemici
+		var loro := addosso(m)
+		if loro.is_empty():
+			return false
+		var c := Vector2.ZERO
+		for e in loro:
+			c += e.position / 16.0 / loro.size()
+		var parte := 1.0 if c.y >= io.y else -1.0
+		var trovato := false
+		for giro in 48:
+			var storto := 0.35 if giro < 20 else 0.95
+			dir = Vector2.RIGHT.rotated(randf_range(-storto, storto))
+			q = io + Vector2(-dir.y, dir.x) * randf_range(2.6, 6.0) * (parte if giro % 3 < 2 else -parte) + dir * randf_range(-9.0, 9.0)
+			if _va_bene(m, m.skin as W3DSkin, "treno", q, dir, 12.0):
+				trovato = true
+				break
+		if not trovato:
+			return false
+		dir *= 1.0 if randf() < 0.5 else -1.0
+	if is_instance_valid(attuale):
+		attuale.chiudi()
+	attuale = Sorpresa.new()
+	attuale.avvia(m, id, q, dir)
+	ultimo_scontro = id
+	return true
 
 
 static func _lotta(m) -> bool:

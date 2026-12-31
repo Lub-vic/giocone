@@ -1093,7 +1093,7 @@ func _apply_cam(c: Dictionary) -> void:
 	var cm: Camera3D = sk.cam
 	var p: Vector3 = c["p"]
 	if stage != null:
-		var jit := Vector3(randf_range(-1.0, 1.0), randf_range(-0.6, 0.6), randf_range(-1.0, 1.0)) * shk * 0.16
+		var jit := Vector3(randf_range(-1.0, 1.0), randf_range(-0.6, 0.6), randf_range(-1.0, 1.0)) * shk * 0.05      # le scosse si sentono senza far ballare tutta l'immagine (31 dic)
 		p.y = maxf(p.y, sk.elev_at(p.x, p.z) + 1.6)
 		var rs: Vector3 = c["rot"]
 		sk.curve = 0.0
@@ -1103,15 +1103,15 @@ func _apply_cam(c: Dictionary) -> void:
 		cm.far = 220.0
 		cm.fov = float(c["f"])
 		cm.position = p + jit
-		cm.rotation = Vector3(rs.x, rs.y, rs.z + sin(t * 37.0) * 0.012 * shk)
+		cm.rotation = Vector3(rs.x, rs.y, rs.z + sin(t * 37.0) * 0.004 * shk)
 		sk._mp("near_cut", float(c.get("taglio", 0.0)))
 		sk._mp("near_cut_y", stage.ground + 2.3)
 		return
 	if fxs != null:
 		sk._mp("near_cut", float(c.get("taglio", 0.0)) if int(c["m"]) == 1 else 0.0)
 		sk._mp("near_cut_y", 2.4)
-	var jx := randf_range(-1.0, 1.0) * shk * 0.12
-	var jz := randf_range(-1.0, 1.0) * shk * 0.12
+	var jx := randf_range(-1.0, 1.0) * shk * 0.045
+	var jz := randf_range(-1.0, 1.0) * shk * 0.045
 	if int(c["m"]) == 1:
 		p.y = maxf(p.y, sk.elev_at(p.x, p.z) + 1.4)      # mai sotto il terreno (partendo da un rialzo la camera finiva sottoterra)
 		sk.curve = 0.0
@@ -1129,7 +1129,7 @@ func _apply_cam(c: Dictionary) -> void:
 		cm.near = 2.0
 		cm.far = 160.0
 		cm.position = Vector3(p.x + jx, float(c["oy"]) + sk.elev_y, p.z + jz)
-		cm.rotation = Vector3(-PI * 0.5, 0.0, (c["rot"] as Vector3).z + sin(t * 11.0) * 0.012 * shk)
+		cm.rotation = Vector3(-PI * 0.5, 0.0, (c["rot"] as Vector3).z + sin(t * 11.0) * 0.005 * shk)
 		sk.cam_h = float(c["oy"])
 		sk.fade_a = maxf(sk.fade_a, 30.0)
 		cam_xz = Vector2(p.x, p.z)

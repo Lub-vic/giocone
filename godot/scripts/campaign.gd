@@ -496,6 +496,8 @@ static func _spawn(m, kind: String, at: Vector2, around: float, k: int, of: int,
 	var c: Vector2i = m.free_near(pc + Vector2i((Vector2.from_angle(TAU * k / maxi(1, of)) * around).round()))
 	var e: Enemy = m.spawn_enemy(kind, m.cell_pos(c), mult, elite, info["tint"])
 	e.set_meta("tappa", true)
+	if StoryBeats.SINGOLARI.has(foes_for) and k % 3 != 2:      # armi del futuro, come alle tracce
+		e.arm_future()
 	foes.append(e)
 
 
@@ -543,6 +545,7 @@ static func _meta(m, s: Dictionary) -> void:
 			_spawn(m, foes_left[i], at, 6.0, i, n, float(info2["mult"]), i == 0)
 		foes_left.clear()
 		return
+	StoryBeats._singolare(m, id, foes, at / 16.0)      # attorno alle mete il tempo e' rotto, come sulle tracce
 	var reach := REACH      # il carro ferma l'eroe a qualche passo: la tappa del carro si chiude anche da li'; il rito parte solo vicino all'altare
 	if str(s.get("fase", "")) == "carro":
 		reach += 3.0
