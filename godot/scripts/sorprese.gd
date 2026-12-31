@@ -6,48 +6,54 @@ extends RefCounted
 ## Mai durante combattimenti, missioni a scorrimento, notti furtive, dialoghi o assalti. Prova: --sorpresatest.
 
 const FATTE := "sorprese"
-## id, atto da cui puo' capitare, biomi ([] = ovunque), una volta sola, distanza da Kilgore (celle), spazio che serve, notte (1 solo di notte, -1 solo di giorno, 0 sempre)
+## MAI RIPETERSI (31 dicembre): ogni evento capita una volta sola e solo nel suo capitolo. Capitolo 0 = non capita a caso (il treno e il
+## tempo fermo sono diventati eventi dello scontro; restano per il menu debug e le prove).
+## id, capitolo in cui capita, biomi ([] = ovunque), una volta sola, distanza da Kilgore (celle), spazio che serve, notte (1 solo di notte, -1 solo di giorno, 0 sempre)
 const ELENCO := [
-	["autostrada", 2, [], false, 9.0, 0.0, 0],
-	["incrocio", 2, [], false, 8.0, 0.0, 0],
-	["palazzo", 3, [], false, 9.5, 0.0, 0],
-	["benzinaio", 2, [], false, 9.0, 0.0, 0],
-	["treno", 2, [], false, 5.2, 0.0, 0],
-	["giostra", 2, [], false, 8.0, 0.0, 1],
-	["piscina", 3, [], false, 7.5, 0.0, 1],
-	["aereo", 2, [], false, 1.0, 0.0, 0],
-	["elicottero", 3, [], false, 3.0, 0.0, 1],
+	["autostrada", 2, [], true, 9.0, 0.0, 0],
+	["incrocio", 2, [], true, 8.0, 0.0, 0],
+	["palazzo", 3, [], true, 9.5, 0.0, 0],
+	["benzinaio", 2, [], true, 9.0, 0.0, 0],
+	["treno", 0, [], true, 5.2, 0.0, 0],
+	["giostra", 2, [], true, 8.0, 0.0, 1],
+	["piscina", 3, [], true, 7.5, 0.0, 1],
+	["aereo", 4, [], true, 1.0, 0.0, 0],
+	["elicottero", 4, [], true, 3.0, 0.0, 1],
 	["tomba", 1, [1], true, 7.0, 2.2, 0],
-	["fermo", 2, [], true, 4.0, 0.0, 0],
+	["fermo", 0, [], true, 4.0, 0.0, 0],
 	["impiccati", 1, [2], true, 6.5, 2.6, 0],
 	["processione", 1, [0, 1, 2, 4], true, 4.0, 0.0, 1],
-	["esercito", 2, [0, 1, 4, 5, 6], true, 3.0, 0.0, 1],
+	["esercito", 3, [0, 1, 4, 5, 6], true, 3.0, 0.0, 1],
 	["cervi", 1, [0, 2, 3, 5], true, 1.5, 0.0, 0],
 	["viandante", 2, [], true, 2.6, 0.0, 0],
-	["eco", 1, [], true, 5.0, 0.0, 0],
-	["giorno", 1, [], true, 5.0, 0.0, 0],
-	["televisori", 2, [], true, 8.5, 4.4, 1],
+	["eco", 2, [], true, 5.0, 0.0, 0],
+	["giorno", 5, [], true, 5.0, 0.0, 0],
+	["televisori", 3, [], true, 8.5, 4.4, 1],
 	["telefono", 1, [], true, 8.0, 1.2, 0],
 	["corvi", 1, [0, 1, 2, 4], true, 0.0, 0.0, 0],
-	["pioggia_su", 1, [], true, 3.0, 0.0, 0],
-	["satellite", 1, [], true, 7.0, 1.6, 1],
-	["porta", 1, [], true, 7.5, 1.2, 0],
-	["gemello", 1, [], true, 9.0, 1.8, 1],
+	["pioggia_su", 3, [], true, 3.0, 0.0, 0],
+	["satellite", 4, [], true, 7.0, 1.6, 1],
+	["porta", 4, [], true, 7.5, 1.2, 0],
+	["gemello", 5, [], true, 9.0, 1.8, 1],
 ]
 ## questi stanno gia' li' quando Kilgore ci arriva: nascono fuori dallo schermo, dalla parte verso cui sta andando
 const VAGANTI := ["tomba", "impiccati", "televisori", "telefono", "porta", "gemello"]
-const PRIMA := 130.0             # secondi di gioco tranquillo prima della prima
-const PAUSA := [150.0, 290.0]    # fra una e l'altra (secondi di mondo aperto, i combattimenti non contano)
+const PRIMA := 100.0             # secondi di gioco tranquillo prima della prima
+const PAUSA := [150.0, 260.0]    # fra una e l'altra (secondi di mondo aperto, i combattimenti non contano)
 
-## NELLO SCONTRO (31 dicembre): questi capitano addosso mentre si combatte, da qualunque atto, e cambiano quello che si stava
+const MORTO := 45.0              # dopo tanti secondi senza nemici il tempo verso il prossimo evento corre il doppio
+
+## NELLO SCONTRO (31 dicembre): capitano addosso mentre si combatte, uno diverso per capitolo, e cambiano quello che si stava
 ## gia' facendo. I secondi contano solo durante gli scontri veri; mai coi boss e mai negli assalti della storia.
-const SCONTRO := ["fermo_lotta", "treno"]
+const SCONTRO_CAP := {1: "fermo_lotta", 2: "treno", 3: "blackout", 4: "gravita", 5: "eco_lotta"}
+const SCONTRO := ["fermo_lotta", "treno", "blackout", "gravita", "eco_lotta"]
+const SCONTRO_VOLTE := 2         # a caso, in tutto il capitolo (le mete presidiate della storia sono a parte)
+const SCONTRI_FATTI := "scontri_capitolo"
 const SCONTRO_PRIMA := 35.0
-const SCONTRO_PAUSA := [70.0, 130.0]
+const SCONTRO_PAUSA := [160.0, 260.0]
 const SCONTRO_NEMICI := 4        # con meno non vale la pena
 static var quando_scontro := SCONTRO_PRIMA
 static var _scontro := 0.0       # da quanto dura questo scontro
-static var ultimo_scontro := ""
 
 static var attuale: Sorpresa = null
 static var orme: Array = []      # le ultime posizioni di Kilgore (celle), dalla piu' vecchia
@@ -136,7 +142,7 @@ static func step(m, dt: float) -> void:
 	_calma = 0.0 if _lotta(m) else _calma + dt
 	if _calma <= 0.0:
 		return
-	quando -= dt
+	quando -= dt * (2.0 if _calma > MORTO else 1.0)
 	if quando > 0.0 or _calma < 4.0:
 		return
 	quando = 6.0      # se qui non c'e' posto si riprova fra poco
@@ -144,7 +150,7 @@ static func step(m, dt: float) -> void:
 	scelte.shuffle()
 	for id: String in scelte.slice(0, 4):
 		if avvia(m, id):
-			quando = randf_range(PAUSA[0], PAUSA[1]) * (1.12 - 0.09 * atto(m))
+			quando = randf_range(PAUSA[0], PAUSA[1])
 			return
 
 
@@ -157,15 +163,14 @@ static func _nel_vivo(m, dt: float) -> void:
 	if quando_scontro > 0.0 or _scontro < 4.0:      # lo scontro e' gia' cominciato davvero
 		return
 	quando_scontro = 5.0
-	var scelte := SCONTRO.filter(func(x): return x != ultimo_scontro)
-	scelte.shuffle()
-	if ultimo_scontro != "":      # dove il treno non puo' passare si ripete l'altro
-		scelte.append(ultimo_scontro)
-	for id: String in scelte:
-		if nello_scontro(m, id):
-			quando_scontro = randf_range(SCONTRO_PAUSA[0], SCONTRO_PAUSA[1])
-			quando = maxf(quando, 45.0)
-			return
+	var cap := atto(m)
+	var fatti: Dictionary = m.persist.get(SCONTRI_FATTI, {})
+	var volte := int(fatti.get(str(cap), 0))
+	if volte < SCONTRO_VOLTE and nello_scontro(m, SCONTRO_CAP[cap]):
+		fatti[str(cap)] = volte + 1
+		m.persist[SCONTRI_FATTI] = fatti
+		quando_scontro = randf_range(SCONTRO_PAUSA[0], SCONTRO_PAUSA[1])
+		quando = maxf(quando, 45.0)
 
 
 ## i nemici svegli attorno a Kilgore
@@ -202,7 +207,6 @@ static func nello_scontro(m, id: String, centro := Vector2.INF) -> bool:
 		attuale.chiudi()
 	attuale = Sorpresa.new()
 	attuale.avvia(m, id, q, dir)
-	ultimo_scontro = id
 	return true
 
 
@@ -220,14 +224,14 @@ static func _fatta(m, id: String) -> bool:
 	return (m.persist.get(FATTE, {}) as Dictionary).has(id)
 
 
-## gli id che possono capitare adesso; gli squarci pesano di piu' andando avanti
+## gli id che possono capitare adesso: quelli del capitolo in corso non ancora visti
 static func idonee(m) -> Array:
 	var a := atto(m)
 	var bio := bioma(m)
 	var notte: bool = m.day_light() < 0.35
 	var out: Array = []
 	for r: Array in ELENCO:
-		if a < int(r[1]) or r[0] == ultima or (not (r[2] as Array).is_empty() and not bio in r[2]):
+		if a != int(r[1]) or r[0] == ultima or (not (r[2] as Array).is_empty() and not bio in r[2]):
 			continue
 		if (int(r[6]) == 1 and not notte) or (int(r[6]) == -1 and notte):
 			continue

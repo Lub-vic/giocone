@@ -174,6 +174,9 @@ const SORPRESE := [
 	["#", "NEL MEZZO DI UNO SCONTRO"],
 	["sorpresa:scontro_fermo", "SCONTRO: IL TEMPO SI FERMA"],
 	["sorpresa:scontro_treno", "SCONTRO: IL TRENO"],
+	["sorpresa:scontro_blackout", "SCONTRO: IL BLACKOUT"],
+	["sorpresa:scontro_gravita", "SCONTRO: GRAVITA' ROVESCIATA"],
+	["sorpresa:scontro_eco_lotta", "SCONTRO: IL TUO ECO"],
 	["#", "DOVE TI TROVI, SE SEI NEL MONDO"],
 	["sorpresa:autostrada", "SQUARCIO: L'AUTOSTRADA"],
 	["sorpresa:incrocio", "SQUARCIO: L'INCROCIO COL SEMAFORO"],
@@ -514,7 +517,7 @@ static func _scontro(m, g: int, id: String) -> bool:
 
 static func _sorpresa(m, g: int, id: String) -> void:
 	if id.begins_with("scontro_"):
-		await _scontro(m, g, "fermo_lotta" if id == "scontro_fermo" else "treno")
+		await _scontro(m, g, "fermo_lotta" if id == "scontro_fermo" else id.trim_prefix("scontro_"))
 		return
 	var fuori: bool = m.area == "world" and m.player.position.distance_to(m.cell_pos(m.SEEDS[0])) > 40.0 * 16.0
 	if not fuori:

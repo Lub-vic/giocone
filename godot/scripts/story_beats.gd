@@ -436,9 +436,9 @@ static func _sites(m) -> void:
 
 
 ## I CRONOSISMI (31 dicembre; il nome viene dal romanzo di Vonnegut, dove c'e' un altro Kilgore): dove le luci hanno toccato terra il tempo e' rotto. Finche' l'area e' presidiata, attorno
-## al segno il tempo si ferma e riparte; al primo segno e al relitto, ogni tanto, passa anche il treno.
-const SINGOLARI := {"traccia1": ["fermo_lotta", "treno", "fermo_lotta"], "traccia2": ["fermo_lotta"], "traccia3": ["fermo_lotta", "treno"],
-	"a2_carro": ["fermo_lotta"], "a2_motore": ["treno", "fermo_lotta"], "a4_vetta": ["fermo_lotta"], "a4_relitto": ["fermo_lotta", "treno"]}      # e le mete presidiate degli atti dopo (campaign.gd)
+## al segno succede l'evento del capitolo (mai quello di un altro).
+const SINGOLARI := {"traccia1": ["fermo_lotta"], "traccia2": ["fermo_lotta"], "traccia3": ["fermo_lotta"],
+	"a2_carro": ["treno"], "a2_motore": ["treno"], "a4_vetta": ["gravita"], "a4_relitto": ["gravita"]}      # e le mete presidiate degli atti dopo (campaign.gd)
 const SINGOLARE_PRIMA := 3.5
 const SINGOLARE_PAUSA := [9.0, 14.0]
 static var singolari := {}      # id -> [secondi alla prossima, quante ne sono successe]
@@ -457,7 +457,7 @@ static func _singolare(m, id: String, alive: Array, dove := Vector2.INF) -> void
 	var tipi: Array = SINGOLARI[id]
 	var quale: String = tipi[int(s[1]) % tipi.size()]
 	var segno: Vector2 = dove if dove != Vector2.INF else site_pos(m, id) / 16.0      # l'onda parte dal segno a terra
-	if not Sorprese.nello_scontro(m, quale, segno) and (quale == "fermo_lotta" or not Sorprese.nello_scontro(m, "fermo_lotta", segno)):      # dove il treno non passa si ferma il tempo
+	if not Sorprese.nello_scontro(m, quale, segno):      # il treno non passa dappertutto: si riprova
 		s[0] = 3.0
 		return
 	s[0] = randf_range(SINGOLARE_PAUSA[0], SINGOLARE_PAUSA[1])

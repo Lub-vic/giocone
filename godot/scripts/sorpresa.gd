@@ -71,7 +71,7 @@ func _process(dt: float) -> void:
 		RenderingServer.global_shader_parameter_set("w3d_squarcio", Vector4(p.x, p.y, raggio, 0.0))
 	elif raggio > 0.0:
 		_squarcio()
-	if not vista and p.distance_to(sk.pos) < 9.0:
+	if not vista and p.distance_to(sk.pos) < 14.0:      # anche solo intravisto e' gia' successo: non deve tornare
 		vista = true
 		Sorprese.segna(m, tipo)
 	call("_passo_" + tipo, dt)
@@ -930,6 +930,209 @@ func _fine_fermo_lotta() -> void:
 		if is_instance_valid(e) and not e.dying and (e.position / 16.0).distance_to(eroe()) < 40.0:
 			e.stun = maxf(e.stun, 0.7)
 	_fine_fermo()
+
+
+# ------------------------------------------------------------------ nello scontro, Atto III: il BLACKOUT
+## Salta la luce. Si vede solo a pochi passi; dei nemici restano il mirino rosso e i colpi in volo, che dicono dove sono.
+const BUIO_DURA := 10.0
+
+
+func _nasce_blackout() -> void:
+	dur = BUIO_DURA
+	m.snd2("blackout", "time_suck")
+	m.shake(3.0)
+	var velo := CanvasLayer.new()
+	velo.layer = 1
+	add_child(velo)
+	var r := ColorRect.new()
+	r.set_anchors_preset(Control.PRESET_FULL_RECT)
+	r.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	var buio := ShaderMaterial.new()
+	buio.shader = load("res://shaders/blackout.gdshader")
+	r.material = buio
+	velo.add_child(r)
+	stato["buio"] = buio
+
+
+func _passo_blackout(_dt: float) -> void:
+	p = eroe()
+	var buio: ShaderMaterial = stato["buio"]
+	var schermo := Vector2(sk.vp.size)
+	var su := func(c: Vector2, alto: float) -> Vector2:
+		return sk.cam.unproject_position(Vector3(c.x, sk.elev_at(c.x, c.y) + alto, c.y)) / schermo
+	var k := clampf(t / 0.6, 0.0, 1.0) * clampf((dur - t) / 0.8, 0.0, 1.0)
+	if t < 0.6 and fposmod(t, 0.16) < 0.07:      # la luce sfarfalla prima di andarsene
+		k *= 0.25
+	buio.set_shader_parameter("buio", k)
+	buio.set_shader_parameter("centro", su.call(p, 0.9))
+	var loro := PackedVector2Array()
+	for e in m.enemies:
+		if loro.size() < 24 and is_instance_valid(e) and e.awake and not e.dying and (e.position / 16.0).distance_to(p) < 24.0:
+			loro.append(su.call(e.position / 16.0, 1.2))
+	var colpi := PackedVector2Array()
+	for n in m.fx.get_children():
+		if colpi.size() < 24 and (n is Projectile or n is PArrow):
+			colpi.append(su.call((n as Node2D).position / 16.0, 0.9))
+	buio.set_shader_parameter("quanti", loro.size())
+	buio.set_shader_parameter("volanti", colpi.size())
+	loro.resize(24)
+	colpi.resize(24)
+	buio.set_shader_parameter("nemici", loro)
+	buio.set_shader_parameter("colpi", colpi)
+
+
+func _fine_blackout() -> void:
+	m.snd("time_open")
+
+
+# ------------------------------------------------------------------ nello scontro, Atto IV: la GRAVITA' ROVESCIATA
+## I nemici si staccano da terra, girano tutti verso lo stesso punto senza poter colpire, poi ricadono insieme e si fanno male.
+const PESO_DURA := 8.0
+const PESO_CADE := 6.6           # quando tornano giu'
+const PESO_DANNO := 0.22         # quota della vita piena che si perde cadendo
+
+
+func _nasce_gravita() -> void:
+	dur = PESO_DURA
+	process_priority = 200      # dopo il disegno del mondo, che rimette le figure a terra a ogni fotogramma
+	var c := Vector2.ZERO
+	var loro := Sorprese.addosso(m)
+	for e in loro:
+		c += e.position / loro.size()
+	stato["centro"] = c if not loro.is_empty() else m.player.position
+	stato["presi"] = {}      # numero del nodo -> quando e' stato preso. MAI i nodi come chiavi
+	stato["ombre"] = {}
+	var ombra := StandardMaterial3D.new()
+	ombra.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
+	ombra.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
+	ombra.albedo_color = Color(0.0, 0.0, 0.0, 0.7)
+	var disco := CylinderMesh.new()
+	disco.top_radius = 0.55
+	disco.bottom_radius = 0.55
+	disco.height = 0.04
+	disco.radial_segments = 14
+	for e in loro:
+		stato["presi"][e.get_instance_id()] = 0.0
+		var o2 := MeshInstance3D.new()
+		o2.mesh = disco
+		o2.material_override = ombra
+		add_child(o2)
+		stato["ombre"][e.get_instance_id()] = o2
+	stato["luce"] = luce(Vector3((stato["centro"] as Vector2).x / 16.0, sk.elev_at((stato["centro"] as Vector2).x / 16.0, (stato["centro"] as Vector2).y / 16.0) + 2.0, (stato["centro"] as Vector2).y / 16.0), Color(0.55, 0.3, 1.0), 4.0, 7.0)
+	m.snd2("gravita", "rewind")
+	m.shake(3.0)
+	var o := W3DBuilder.new()      # sassi e terra che salgono con loro
+	for i in 130:
+		var q := Vector2.from_angle(rng.randf() * TAU) * sqrt(rng.randf()) * 12.0
+		var col := [Color(0.20, 0.17, 0.13), Color(0.16, 0.16, 0.18), Color(0.11, 0.10, 0.09)][i % 3] as Color
+		o.box(Transform3D(Basis.from_euler(Vector3(rng.randf() * 6.0, rng.randf() * 6.0, 0)), Vector3(q.x, rng.randf_range(-0.4, 1.6), q.y)), Vector3.ONE * rng.randf_range(0.08, 0.26), col, 0.0, 8)
+	stato["sassi"] = pezzo_di(o.mesh(), (stato["centro"] as Vector2) / 16.0, Vector2(0, 1), 0.0)
+
+
+func _passo_gravita(dt: float) -> void:
+	p = eroe()
+	var c: Vector2 = stato["centro"]
+	var sassi: Node3D = stato["sassi"]
+	var su := smoothstep(0.0, 1.2, t) * (1.0 - smoothstep(PESO_CADE, PESO_CADE + 0.25, t))
+	sassi.position.y = sk.elev_at(c.x / 16.0, c.y / 16.0) + su * 2.2 - 0.4 * (1.0 - su)
+	sassi.rotation.y += dt * 0.35
+	var caduti := stato.has("caduti")
+	for chi: int in (stato["presi"] as Dictionary):
+		var e := instance_from_id(chi) as Enemy
+		var om: MeshInstance3D = stato["ombre"][chi]
+		om.visible = e != null and not e.dying and su > 0.05
+		if e == null or e.dying:
+			continue
+		om.position = Vector3(e.position.x / 16.0, sk.elev_at(e.position.x / 16.0, e.position.y / 16.0) + 0.06, e.position.y / 16.0)
+		om.scale = Vector3.ONE * lerpf(0.4, 1.0, su)
+		if t < PESO_CADE:
+			e.stun = maxf(e.stun, 0.25)
+			var via: Vector2 = c - e.position
+			if via.length() > 26.0:
+				m.move_body(e, (via.normalized() + via.orthogonal().normalized() * 0.7) * 34.0 * dt, 4.0)
+		var d = sk.dyn.get(chi, {})
+		if d is Dictionary and d.has("node") and is_instance_valid(d["node"]):
+			var n3: Node3D = d["node"]
+			n3.position.y += su * (1.9 + 0.35 * sin(t * 3.0 + float(chi % 7)))
+			n3.position.z -= su * 1.1      # dall'alto si vede che si stacca dall'ombra
+			n3.scale *= 1.0 + 0.45 * su
+			n3.rotation.x = su * 1.1 * sin(t * 2.3 + float(chi % 5))
+			n3.rotation.z = su * 1.1 * cos(t * 1.7 + float(chi % 3))
+	if not caduti and t >= PESO_CADE + 0.25:
+		stato["caduti"] = true
+		m.shake(7.0)
+		m.snd("boom")
+		for chi: int in (stato["presi"] as Dictionary):
+			var e := instance_from_id(chi) as Enemy
+			if e != null and not e.dying:
+				e.stun = maxf(e.stun, 1.0)
+				e.hurt(e.max_hp * PESO_DANNO, Vector2.DOWN, 0.0, true)
+
+
+func _fine_gravita() -> void:
+	for chi: int in (stato["presi"] as Dictionary):
+		var d = sk.dyn.get(chi, {})
+		if d is Dictionary and d.has("node") and is_instance_valid(d["node"]):
+			(d["node"] as Node3D).rotation.x = 0.0
+			(d["node"] as Node3D).rotation.z = 0.0
+
+
+# ------------------------------------------------------------------ nello scontro, Atto V: il TUO ECO
+## Un Kilgore di un secondo e mezzo fa: rifa' la tua strada e colpisce chi gli capita sotto.
+const ECO_DURA := 12.0
+const ECO_RITARDO := 1.5
+const ECO_DANNO := 0.14          # quota della vita piena, a colpo
+
+
+func _nasce_eco_lotta() -> void:
+	dur = ECO_DURA
+	stato["f"] = figura("eroe", eroe() - Vector2(1.2, 0.0), dir)
+	var spettro := StandardMaterial3D.new()      # si deve capire a colpo d'occhio qual e' l'eco
+	spettro.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
+	spettro.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
+	spettro.albedo_color = Color(0.35, 0.85, 1.0, 0.62)
+	for mi in (stato["f"]["n"] as Node3D).find_children("*", "MeshInstance3D", true, false):
+		(mi as MeshInstance3D).material_override = spettro
+	stato["strada"] = []      # [quando, dove]
+	stato["colpo"] = 0.6
+	stato["luce"] = luce(Vector3(p.x, sk.elev_at(p.x, p.y) + 1.4, p.y), Color(0.35, 0.75, 1.0), 3.2, 4.5)
+	m.snd2("eco_lotta", "evento_eco")
+
+
+func _passo_eco_lotta(dt: float) -> void:
+	p = eroe()
+	var f: Dictionary = stato["f"]
+	var strada: Array = stato["strada"]
+	strada.append([t, p])
+	while strada.size() > 1 and float(strada[1][0]) <= t - ECO_RITARDO:
+		strada.pop_front()
+	var q: Vector2 = strada[0][1]
+	var v := q - (f["q"] as Vector2)
+	f["q"] = (f["q"] as Vector2).lerp(q, minf(dt * 6.0, 1.0))
+	var qui_eco: Vector2 = f["q"]
+	if v.length() > 0.03:
+		f["v"] = v
+	mossa_di(f, "cammina" if v.length() > 0.08 else "fermo")
+	var lume: Vector3 = Vector3(qui_eco.x, sk.elev_at(qui_eco.x, qui_eco.y) + 1.4, qui_eco.y)
+	for l: Array in luci:
+		if l[0] == stato["luce"]:
+			l[1] = lume
+	stato["colpo"] = float(stato["colpo"]) - dt
+	if float(stato["colpo"]) > 0.0:
+		return
+	var preso: Enemy = null
+	for e in m.enemies:
+		if is_instance_valid(e) and not e.dying and e.awake and (e.position / 16.0).distance_to(qui_eco) < 2.4 and (preso == null or (e.position / 16.0).distance_to(qui_eco) < (preso.position / 16.0).distance_to(qui_eco)):
+			preso = e
+	if preso != null:
+		stato["colpo"] = 0.55
+		f["v"] = preso.position / 16.0 - qui_eco
+		m.snd("swing")
+		preso.hurt(preso.max_hp * ECO_DANNO, (preso.position / 16.0 - qui_eco).normalized(), 90.0)
+
+
+func _fine_eco_lotta() -> void:
+	m.snd("time_suck")
 
 
 # ------------------------------------------------------------------ unici: gli impiccati che si voltano

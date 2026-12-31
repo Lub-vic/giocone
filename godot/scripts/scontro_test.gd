@@ -27,7 +27,7 @@ static func run(m) -> void:
 		await _meta(m, solo, err)
 	elif solo.begins_with("traccia"):
 		await _traccia(m, solo, err)
-	elif not await DebugFasi._scontro(m, DebugFasi._giro, "treno" if solo == "treno" else "fermo_lotta"):
+	elif not await DebugFasi._scontro(m, DebugFasi._giro, solo if solo in Sorprese.SCONTRO else "fermo_lotta"):
 		err.append("non parte")
 		var c0 := Time.get_ticks_usec()
 		for i in 20:
@@ -39,6 +39,7 @@ static func run(m) -> void:
 			"fermo": await _fermo(m, s, err)
 			"treno": await _treno(m, s, err)
 			"regista": await _regista(m, s, err)
+			"blackout", "gravita", "eco_lotta": await _nuovo(m, s, solo, err)
 	print("SCONTRO ", solo, " ESITO=", "OK" if err.is_empty() else "FALLITO", "  ", err, " fps=", Engine.get_frames_per_second())
 	m.get_tree().quit(0 if err.is_empty() else 1)
 
@@ -229,6 +230,34 @@ static func _meta(m, id: String, err: Array) -> void:
 	print("  ", id, " guardie=", g.size(), " col futuro in mano=", g.filter(func(e): return e.future_armed).size(), " singolarita'=", visti)
 	if visti.size() < 2 or g.is_empty():
 		err.append("alla meta il tempo non si rompe")
+
+
+## i tre eventi nuovi: si guardano a meta' e si controlla che facciano qualcosa al combattimento, poi che finiscano puliti
+static func _nuovo(m, s: Sorpresa, id: String, err: Array) -> void:
+	var loro := Sorprese.addosso(m)
+	var vita := func() -> float:
+		var tot := 0.0
+		for e in loro:
+			tot += e.hp if is_instance_valid(e) and not e.dying else 0.0
+		return tot
+	var prima: float = vita.call()
+	await _aspetta(m, 3.0)
+	await _foto(m, "scontro_" + id)
+	var alto := 0.0
+	for e in loro:
+		if is_instance_valid(e):
+			var d = (m.skin as W3DSkin).dyn.get(e.get_instance_id(), {})
+			if d is Dictionary and d.has("node"):
+				alto = maxf(alto, (d["node"] as Node3D).position.y - (m.skin as W3DSkin).elev_at(e.position.x / 16.0, e.position.y / 16.0))
+	while is_instance_valid(s) and not s.finita:
+		await m.get_tree().process_frame
+		_gioca(m)
+	var dopo: float = vita.call()
+	print("  ", id, " nemici=", loro.size(), " sollevati=%.1f" % alto, " vita %.0f -> %.0f" % [prima, dopo])
+	if id == "gravita" and (alto < 1.0 or dopo >= prima):
+		err.append("la gravita' non li alza o la caduta non fa male")
+	if id == "eco_lotta" and dopo >= prima:
+		err.append("l'eco non colpisce nessuno")
 
 
 static func vita_piena(m) -> void:
