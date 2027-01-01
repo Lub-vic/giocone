@@ -294,6 +294,7 @@ var ctrl_from := "options"
 var in_title_menu := false
 var lingua_scelta := false         # nelle impostazioni salvate c'e' gia' una lingua
 const BRIGHT := [0.8, 0.9, 1.0, 1.12, 1.25, 1.4]
+const SOLO_PROVA := {"materia": 1, "reazioni": true, "tiltshift": 0, "fps": false}
 var OPTIONS: Array = VOCI_OPZIONI.filter(func(o: Dictionary) -> bool: return o["k"] != "vr_luce")      # la luce della stanza compare solo in VR
 const VOCI_OPZIONI := [
 	{"k": "full", "n": "SCHERMO INTERO", "t": "toggle"},
@@ -302,14 +303,10 @@ const VOCI_OPZIONI := [
 	{"k": "sfx", "n": "VOLUME EFFETTI", "t": "slider", "max": 10},
 	{"k": "amb", "n": "VOLUME AMBIENTE", "t": "slider", "max": 10},
 	{"k": "shake", "n": "SCUOTIMENTO SCHERMO", "t": "toggle"},
-	{"k": "reazioni", "n": "REAZIONI DEL CRONOTONE", "t": "toggle"},
 	{"k": "bright", "n": "LUMINOSITA", "t": "slider", "max": 5},
 	{"k": "antialias", "n": "ANTIALIAS", "t": "slider", "max": 3},     # 0 spento, poi 2x, 4x, 8x (MSAA)
 	{"k": "hud", "n": "INTERFACCIA", "t": "list", "v": ["COMPATTA", "A COMPARSA", "MINIMA"]},
 	{"k": "tilt", "n": "CAMERA", "t": "list", "v": ["DALL'ALTO", "72 GRADI", "60 GRADI", "48 GRADI"]},     # anche F4 in partita
-	{"k": "materia", "n": "GRAFICA", "t": "list", "v": ["DI SEMPRE", "NUOVA"]},     # scripts/materia.gd: di base dal 28 dic
-	{"k": "tiltshift", "n": "TILT-SHIFT", "t": "list", "v": ["NO", "LEGGERO", "MEDIO", "FORTE"]},
-	{"k": "fps", "n": "MOSTRA FPS", "t": "toggle"},
 	{"k": "aim_manual_pad", "n": "MIRA MANUALE (PAD)", "t": "toggle"},
 	{"k": "aim_manual", "n": "MIRA MANUALE (MOUSE)", "t": "toggle"},
 	{"k": "auto_fire", "n": "FUOCO AUTOMATICO", "t": "toggle"},
@@ -492,6 +489,8 @@ func _ready() -> void:
 
 	if OS.get_cmdline_user_args().has("--buferetest"):
 		BufereTest.run.call_deferred(self)
+	if OS.get_cmdline_user_args().has("--vistatest"):
+		VistaTest.run.call_deferred(self)
 	if OS.get_cmdline_user_args().has("--necrotest"):
 		NecroTest.run.call_deferred(self)
 	if OS.get_cmdline_user_args().has("--ufourti"):
@@ -592,6 +591,10 @@ func _ready() -> void:
 	for sonda_arg in OS.get_cmdline_user_args():
 		if sonda_arg.begins_with("--cinesonda="):
 			load("res://scripts/cine_sonda.gd").run.call_deferred(self, sonda_arg.substr(12))
+	if OS.get_cmdline_user_args().has("--esattore") or OS.get_cmdline_user_args().has("--esattorefila"):
+		load("res://scripts/esattore_prova.gd").run.call_deferred(self)
+	if OS.get_cmdline_user_args().has("--debitonuovo"):
+		load("res://scripts/debito_nuovo_test.gd").run.call_deferred(self)
 	if OS.get_cmdline_user_args().has("--rampinofoto"):
 		load("res://scripts/rampino_foto.gd").run.call_deferred(self)
 	if OS.get_cmdline_user_args().has("--campanatest"):
@@ -603,6 +606,11 @@ func _ready() -> void:
 			load("res://scripts/promo_regia.gd").run.call_deferred(self, promo_arg.substr(13))
 		if promo_arg.begins_with("--promofoto="):
 			load("res://scripts/promo_foto.gd").run.call_deferred(self, promo_arg.substr(12))
+	for a_film: String in OS.get_cmdline_user_args():
+		if a_film.begins_with("--bossfilm="):
+			load("res://scripts/boss_film.gd").run.call_deferred(self, a_film.trim_prefix("--bossfilm="))
+		elif a_film == "--tempotest":
+			load("res://scripts/tempo_test.gd").run.call_deferred(self)
 	if OS.get_cmdline_user_args().has("--campanaroshot"):
 		var boss_preview = load("res://scripts/climb_boss_preview.gd")
 		boss_preview.run.call_deferred(self)
@@ -1319,6 +1327,15 @@ func new_cycle() -> void:
 func _notification(what: int) -> void:
 	if what == NOTIFICATION_WM_CLOSE_REQUEST:
 		save_game()
+		chiudi_gioco()
+
+
+## l'uscita di chi gioca, a salvataggio gia' scritto. Il programma si chiude di netto: smontare tutto il mondo dalla partita
+## prendeva diversi secondi. (Il crash 0xC0000374 alla chiusura veniva dagli oggetti piazzati mai liberati: w3d.gd, _notification.)
+## Le prove automatiche usano get_tree().quit(), che da' il loro codice d'uscita.
+func chiudi_gioco() -> void:
+	OS.kill(OS.get_process_id())
+	get_tree().quit()      # solo se il sistema non lo permette
 
 
 # ------------------------------------------------------------------ utilita'
@@ -1544,6 +1561,11 @@ func build_area(a: String) -> void:
 	elif a == Voce.AREA:
 		# l'inizio del gioco, «La voce eri tu» (voce.gd, scena scenes/aree/voce.tscn)
 		Voce.genera(self)
+		amb_target = dun["amb"]
+		sfx_node.ambient("dun")
+	elif a == Tempo.AREA:
+		# la stanza di prova del tempo (tempo.gd): solo dal menu debug
+		Tempo.genera(self)
 		amb_target = dun["amb"]
 		sfx_node.ambient("dun")
 	elif a == CosaBoss.AREA:
@@ -3662,6 +3684,8 @@ func objective() -> String:
 		return CastelMalora.obiettivo(self)
 	if area == Voce.AREA:
 		return Voce.obiettivo()
+	if area == Tempo.AREA:
+		return Tempo.obiettivo(self)
 	if not persist["bosses"].has("boss_jailer"):
 		return "SCONFIGGI IL CARCERIERE" if is_demo() else "ESCI DALLE CELLE: SCONFIGGI IL CARCERIERE (F5: SALTA LE CELLE)"
 	var story_obj := Story.objective(self)
@@ -3954,6 +3978,7 @@ func is_demo() -> bool:
 func demo_end() -> void:
 	demo_t0 = Time.get_ticks_msec() / 1000.0
 	state = "demo_end"
+	fade.color.a = 0.0      # la scena della campana lascia il velo nero, che sta sopra l'HUD e coprirebbe scritta e immagini
 	snd("level")
 
 
@@ -4224,6 +4249,11 @@ func _debug_activate_function(action: String) -> void:
 		return
 	if action == "partita:avanti":
 		DebugFasi.chiudi_tappa(self)
+		return
+	if action == "tempo":      # la prova del tempo nel gioco vero (tempo.gd): la partita salvata non si tocca
+		DebugFasi.inizia_prova(self)
+		state = "play"
+		Tempo.accendi(self)
 		return
 	if action.begins_with("modelli:"):
 		state = "play"
@@ -4648,12 +4678,22 @@ func side_run_start(from_cells := 0.0, spec := {}) -> bool:
 		say("DISPONIBILE SOLO NEL MONDO APERTO")
 		return false
 	var road := SideRoad.new()
+	var da := player.position
 	if not road.setup(self, from_cells, spec):
 		say("LA STRADA NON E' ANCORA PRONTA")
 		return false
+	# dall'alto al fianco senza stacco: la camera scende e gira mentre Kilgore raggiunge la strada
+	if da.distance_to(player.position) < 9.0 * Game.TS and passaggi_enabled():
+		(skin as W3DSkin).passaggio_inizia(da, null)
+		player.position = da
 	side_road = road
 	_side_scroll_start("road")
 	return true
+
+
+## i passaggi morbidi di visuale; nelle prove solo con --passaggio
+func passaggi_enabled() -> bool:
+	return not testing or OS.get_cmdline_user_args().has("--passaggio")
 
 
 func side_run_stop(won: bool) -> void:
@@ -4661,6 +4701,9 @@ func side_run_stop(won: bool) -> void:
 		return
 	var done_text := str(side_road.spec.get("fine", "LA VIA DELLA CENERE E' PERCORSA"))
 	var brawl: bool = side_road.spec.get("rissa", false)
+	var arrivo := player.position
+	if passaggi_enabled():      # e al ritorno la camera risale
+		(skin as W3DSkin).passaggio_inizia(player.position, side_road)
 	_side_scroll_stop()
 	state = "play"
 	# rientrando nel mondo un mostro puo' essere gia' addosso: un attimo di protezione per reagire
@@ -4679,7 +4722,7 @@ func side_run_stop(won: bool) -> void:
 				player.cam.reset_smoothing()
 				Cargo.deliver(self)
 		else:
-			Campaign.side_won(self)
+			Campaign.side_won(self, arrivo)
 
 
 ## volo in ufo: l'ufo siamo noi (ufo_flight.gd)
@@ -6150,6 +6193,8 @@ func summon() -> void:
 		snd("hurt")
 		return
 	player.chrono -= Chrono.COST
+	if has_meta("esattore"):      # anche le evocazioni vanno sul conto (esattore.gd)
+		get_meta("esattore").segna(2.0)
 	var r := Chrono.roll(player.lv, player.pity)
 	r = Echoes.maybe(self, r)
 	r = SealOne.forced_roll(self, r)      # la tappa del visore: arriva la maschera da sub       # ogni tanto, al posto dell'oggetto, torna indietro un personaggio (echoes.gd)
@@ -10217,6 +10262,7 @@ func change_area(dest: String) -> void:
 		return
 	if state != "play":
 		return
+	ChronoBubble.consegna(self)
 	state = "fade"
 	var tw := create_tween()
 	tw.tween_property(fade, "color:a", 1.0, 0.35)
@@ -10239,6 +10285,7 @@ func _change_with_loading(dest: String) -> void:
 
 
 func _do_change(dest: String) -> void:
+	ChronoBubble.consegna(self)
 	var prev := area
 	build_area(dest)
 	if dest == "world":
@@ -10279,8 +10326,10 @@ func load_settings() -> void:
 	for k in settings.keys():
 		if cfg.has_section_key("game", k):
 			settings[k] = cfg.get_value("game", k)
-	if not cfg.has_section_key("game", "materia_base"):      # impostazioni salvate quando la grafica nuova era una prova spenta
-		settings["materia"] = 1
+	# voci di prova tolte dalle impostazioni: chi le aveva cambiate torna ai valori normali (il menu debug le cambia
+	# solo per la partita in corso)
+	for k: String in SOLO_PROVA:
+		settings[k] = SOLO_PROVA[k]
 	if is_demo() and lingua_scelta:
 		settings["language"] = str(cfg.get_value("demo", "language"))
 	if cfg.has_section_key("video", "fullscreen"):
@@ -10380,7 +10429,7 @@ func vr_riavvia() -> void:
 		args.append_array(["--xr-mode", "on"])
 	OS.set_environment("TEMPORAMA_VR", "1" if bool(settings.get("vr", false)) else "0")   # il nuovo processo lo eredita: sa di essere gia' stato rilanciato
 	OS.create_process(OS.get_executable_path(), args)
-	get_tree().quit()
+	chiudi_gioco()
 
 
 func opt_activate() -> void:
@@ -10457,10 +10506,6 @@ func _input(ev: InputEvent) -> void:
 			set_fullscreen(not fs)
 			get_viewport().set_input_as_handled()
 			return
-	if ev is InputEventKey and ev.pressed and not ev.echo and ev.keycode == KEY_F3:
-		show_fps = not show_fps
-		settings["fps"] = show_fps
-		save_settings()
 	if ev is InputEventJoypadButton or (ev is InputEventJoypadMotion and absf(ev.axis_value) > 0.25):
 		use_pad = true
 	elif ev is InputEventKey or ev is InputEventMouseButton or (ev is InputEventMouseMotion and ev.relative.length() > 2.0):
@@ -10498,7 +10543,7 @@ func _activate_pause_selection() -> void:
 			get_tree().reload_current_scene()
 		_:
 			save_game()
-			get_tree().quit()
+			chiudi_gioco()
 
 
 func _activate_title_selection() -> void:
@@ -10509,7 +10554,7 @@ func _activate_title_selection() -> void:
 		"NUOVA PARTITA":
 			start_game({}, "negromante")      # si gioca solo con Kilgore
 		"ESCI":
-			get_tree().quit()
+			chiudi_gioco()
 		"NIGHT OF THE LIVING DEBT":
 			NightDebt.avvia(self)
 		_:
@@ -15693,6 +15738,7 @@ func _process(_dt: float) -> void:
 		ForgeColpo.step(self, dt_necro)
 		CastelMalora.step(self, dt_necro)
 		Voce.step(self, dt_necro)
+		Tempo.step(self, dt_necro)
 		Debito.step(self, dt_necro)
 		IndiziSignore.step(self, dt_necro)
 		Sorprese.step(self, dt_necro)

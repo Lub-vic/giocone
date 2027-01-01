@@ -28,6 +28,8 @@ const VOCI_PARTITA := [
 	["#", "AIUTI"],
 	["debug_action:clock:god", "INVINCIBILE"],
 	["debug_action:clock:veloce", "TEMPO DI GIOCO x4"],
+	["#", "PROVA DI GIOCO: IL TEMPO SI SPOSTA (IN TUTTO IL GIOCO)"],
+	["debug_action:tempo", "LT TOGLIE ANNI, RT LI METTE, B DA FERMO PARA"],
 	["#", "OROLOGIO DELLA STORIA"],
 	["debug_action:clock:show", "CHE ORA E'"],
 	["debug_action:clock:plus", "AVANTI DI 5 MINUTI"],
@@ -139,6 +141,8 @@ static func _stato(m, id: String) -> String:
 	match id.trim_prefix("debug_action:"):
 		"clock:god":
 			return si.call(m.debug_god)
+		"tempo":
+			return si.call(Tempo.ovunque)
 		"clock:veloce":
 			return si.call(m.debug_speed > 1.0)
 		"fps":

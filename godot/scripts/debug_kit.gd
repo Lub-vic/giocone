@@ -59,7 +59,8 @@ static func tappa(m, want: int) -> void:
 		f[k] = true
 	var indice := func(t: String) -> int: return list.find(Campaign.find(t))
 	for r: Array in [["a2_cimitero", BufereCine.FLAG], ["a3_anziano", SvoltaCine.FLAG]]:
-		if want >= int(indice.call(str(r[0]))):
+		# dal menu debug IL CIMITERO comincia come in partita: con le Bufere ancora da vedere
+		if want > int(indice.call(str(r[0]))) or (want == int(indice.call(str(r[0]))) and str(r[0]) != "a2_cimitero"):
 			f[str(r[1])] = true
 		else:
 			f.erase(str(r[1]))

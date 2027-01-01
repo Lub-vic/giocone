@@ -13,6 +13,7 @@ static func run(m, arg: String) -> void:
 	var foto := arg.ends_with(":foto")
 	var trema := arg.ends_with(":trema")      # a scena ferma: quanta immagine cambia da un fotogramma all'altro
 	var fermate := [3.0, 9.0, 15.0, 21.0, 28.0, 33.0]
+	CineSet.misura = OS.get_cmdline_user_args().has("--cineset")      # dice anche cosa si attraversa (cine_set.gd)
 	m.auto_doors = false
 	for i in 20:
 		await m.get_tree().process_frame

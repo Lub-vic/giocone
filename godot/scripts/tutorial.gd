@@ -12,6 +12,14 @@ const NEAR := 150.0        # "c'e' un nemico vicino"
 # in ordine di precedenza
 const BASE := ["move", "aim", "attack", "dash", "parry", "heavy", "spell", "lock", "flask", "interact", "swap", "item", "bag", "pause"]
 const OUT := ["camera", "map"]
+## i poteri del tempo, dal recupero dell'apparecchio in poi: prima evocare, poi togliere, mettere, il resto quando capita.
+## Una lezione si chiude solo riuscendo a fare la mossa; se passa inosservata torna, al massimo VOLTE_MAX volte
+const TEMPO := ["t_spezza", "t_troppo", "t_peso", "t_evoca", "t_togli", "t_metti", "t_lungo", "t_para", "t_cose"]
+const TEMPO_AVVISI := ["t_spezza", "t_troppo", "t_peso"]      # niente da fare: si leggono e basta
+const TEMPO_MOSSE := {"t_evoca": "evoca", "t_togli": "tempo_togli", "t_metti": "tempo_metti", "t_lungo": "tempo_lungo", "t_para": "tempo_para", "t_cose": "tempo_cose"}
+const VOLTE_MAX := 4
+static var _mira_t := 0.0          # cercare un bersaglio costa: qualche volta al secondo
+static var _mira = null
 
 static var cur := ""
 static var cur_t := 0.0
@@ -30,6 +38,8 @@ static var consigli_prova := false      # solo la prova dei consigli: attivi anc
 
 ## l'eroe sta facendo l'azione del suggerimento?
 static func _did(m, id: String, dt: float) -> bool:
+	if TEMPO_MOSSE.has(id):
+		return Consigli.volte(m, TEMPO_MOSSE[id]) > 0
 	match id:
 		"move":
 			if m.state == "play" and Input.get_vector("move_left", "move_right", "move_up", "move_down").length() > 0.4:
@@ -85,6 +95,8 @@ static func _enemies_near(m) -> int:
 ## e' il momento di suggerirlo?
 static func _wanted(m, id: String, near: int) -> bool:
 	var p = m.player
+	if id.begins_with("t_"):
+		return _serve_tempo(m, id, near)
 	match id:
 		"move":
 			return true
@@ -119,8 +131,58 @@ static func _wanted(m, id: String, near: int) -> bool:
 	return false
 
 
+static func _serve_tempo(m, id: String, near: int) -> bool:
+	var tp: Tempo = Tempo.istanza
+	match id:
+		"t_evoca":
+			return m.player.chrono >= Chrono.COST and not is_instance_valid(m.active_chrono_bubble)
+		"t_togli", "t_lungo":
+			return tp.mano <= 3 and _bersaglio_tempo(tp) != null and (id == "t_togli" or m.persist["tuto"].has("t_metti"))
+		"t_metti":
+			return tp.mano > 0
+		"t_para":
+			return near > 0 and m.persist["tuto"].has("t_metti")
+		"t_cose":
+			var b = _bersaglio_tempo(tp) if near == 0 and m.persist["tuto"].has("t_metti") else null
+			return b is Dictionary and b.has("tipo")
+		"t_peso":
+			return tp.mano >= 3 and tp.togli_t < 0.0
+		"t_spezza":
+			return Consigli.volte(m, "tempo_spezzato") > 0
+		"t_troppo":
+			return tp.squilibrio >= Tempo.TROPPO * 0.6
+	return false
+
+
+static func _bersaglio_tempo(tp: Tempo):
+	if tp.t >= _mira_t or tp.t < _mira_t - 1.0:
+		_mira_t = tp.t + 0.4
+		_mira = tp._bersaglio(-1)
+	return _mira if not (_mira is Object) or is_instance_valid(_mira) else null
+
+
+## le lezioni del tempo ricominciano (riaccendendo i poteri dal menu debug)
+static func tempo_da_capo(m) -> void:
+	m.persist.erase("tuto_tempo")
+	for id: String in TEMPO:
+		(m.persist.get("tuto", {}) as Dictionary).erase(id)
+		(m.persist.get("tuto_volte", {}) as Dictionary).erase(id)
+	for k: String in ["evoca", "tempo_togli", "tempo_metti", "tempo_lungo", "tempo_para", "tempo_cose", "tempo_spezzato"]:
+		(Consigli._dati(m)["n"] as Dictionary).erase(k)
+
+
 ## i suggerimenti possibili dove si trova l'eroe
 static func _pool(m) -> Array:
+	var base := _pool_base(m)
+	if not Tempo._attiva(m) or m.run_mode or Story.sing_wait(m):
+		return base
+	var sk = m.skin
+	if sk is W3DSkin and (sk.ufo_show_active() or (sk.cine != null and sk.cine.active)):
+		return base
+	return TEMPO + base.filter(func(id: String) -> bool: return not id in ["parry", "heavy"])      # quei due tasti ora fanno altro
+
+
+static func _pool_base(m) -> Array:
 	if m.side_scroll_active or m.ufo != null:
 		return []
 	var sk = m.skin
@@ -148,6 +210,11 @@ static func tick(m, dt: float) -> void:
 		Consigli.azzera()
 	var seen: Dictionary = m.persist["tuto"]
 	var pool := _pool(m)
+	if pool.has("t_evoca") and not m.persist.has("tuto_tempo"):      # il potere e' appena arrivato: le sue lezioni non fanno la fila
+		m.persist["tuto_tempo"] = true
+		cur = ""
+		done_t = -1.0
+		gap_t = 1.5
 	if m.area == "world" and m.state == "play" and not pool.is_empty():
 		out_t += dt
 	# chi usa un comando prima del suggerimento non lo vedra'
@@ -175,10 +242,14 @@ static func tick(m, dt: float) -> void:
 		elif _did(m, cur, dt):
 			seen[cur] = true
 			done_t = DONE_HOLD
-		elif cur_t > SHOW_MAX:
-			seen[cur] = true
+		elif cur_t > (7.0 if TEMPO_AVVISI.has(cur) else SHOW_MAX):
+			var v: Dictionary = m.persist.get_or_add("tuto_volte", {})
+			v[cur] = int(v.get(cur, 0)) + 1
+			var torna := TEMPO_MOSSE.has(cur) and int(v[cur]) < VOLTE_MAX
+			if not torna:
+				seen[cur] = true
 			cur = ""
-			gap_t = GAP
+			gap_t = GAP * (3.0 if torna else 1.0)
 		elif not pool.has(cur):
 			cur = ""      # cambiata scena: tornera' quando serve
 		return
@@ -274,7 +345,27 @@ static func _key(m, action: String) -> String:
 ## [tasti, che cosa fa]: ogni tasto va in un suo cerchio
 static func tip(m, id: String) -> Array:
 	var pad: bool = m.use_pad
+	var togli := _key(m, "parry")
+	var metti := _key(m, "heavy") if pad else "CLICK DX"
 	match id:
+		"t_evoca":
+			return [[_key(m, "summon")], "EVOCA UN OGGETTO DA UN'ALTRA EPOCA"]
+		"t_togli":
+			return [[togli], "TIENI: TOGLI ANNI A UN NEMICO O A UN OGGETTO"]
+		"t_metti":
+			return [[metti], "TIENI E LASCIA: GLI ANNI TOLTI INVECCHIANO TUTTA LA ZONA"]
+		"t_lungo":
+			return [[togli], "PIU' A LUNGO TIENI, PIU' ANNI TOGLI"]
+		"t_para":
+			return [[_key(m, "dash")], "DA FERMO PARI, IN MOVIMENTO SCHIVI"]
+		"t_cose":
+			return [[togli, metti], "CAMBIANO ANCHE LE COSE: ASSI, ALBERO, MARCIO, CENERE"]
+		"t_peso":
+			return [[metti], "GLI ANNI CHE PORTI TI RALLENTANO: METTILI IN QUALCUNO"]
+		"t_spezza":
+			return [[], "SE TI COLPISCONO MENTRE TOGLI, GLI ANNI TORNANO INDIETRO"]
+		"t_troppo":
+			return [[], "TROPPI ANNI SMOSSI INSIEME FANNO IRROMPERE IL FUTURO"]
 		"move":
 			if pad:
 				return [["LS"], "MUOVITI"]
@@ -334,7 +425,8 @@ static func draw(hud) -> void:
 	if (cur == "" and not stopped) or m.state != "play" or m.inv_open or m.side_scroll_active or m.ufo != null:
 		return
 	var t := [[_key(m, "summon")], "PREMI ANCORA: SCAGLIALO COME UNA BOMBA TEMPORALE"] if stopped else (Consigli.testo(m, cur) if consiglio else tip(m, cur))
-	var keys: Array = t[0]
+	var keys: Array = (t[0] as Array).map(func(k) -> String: return Loc.t(str(k)))      # si misura cio' che si scrive davvero
+	t = [keys, Loc.t(str(t[1]))]
 	var font: Font = hud.font
 	var widths: Array = []
 	var total := 0.0

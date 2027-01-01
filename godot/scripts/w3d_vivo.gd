@@ -124,6 +124,7 @@ static func togli(sk: W3DSkin, k: Vector2i, id: String, piece: Dictionary, raggi
 					tutti.remove_at(i)
 					rec[nome].append(x)
 					break
+	W3D.colli_cambiati(ch)
 	for l in piece.get("lamps", []):
 		if (ch["lamps"] as Array).has(l):
 			(ch["lamps"] as Array).erase(l)
@@ -194,6 +195,7 @@ static func rimetti(sk: W3DSkin, k: Vector2i, id: String) -> void:
 static func _ridai(sk: W3DSkin, ch: Dictionary, rec: Dictionary) -> void:
 	for nome: String in ["cols", "lamps", "breakables"]:
 		(ch[nome] as Array).append_array(rec.get(nome, []))
+	W3D.colli_cambiati(ch)
 	for n in rec.get("fumi", []):
 		if is_instance_valid(n):
 			(n as Node3D).visible = true

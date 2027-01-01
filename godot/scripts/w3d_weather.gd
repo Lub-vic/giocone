@@ -311,7 +311,7 @@ func update(dt: float) -> void:
 	if gm.ufo is ClimbTower:      # sulla torre la foschia del bioma velerebbe pietre e figure
 		sk.env.fog_density = 0.0024 + mist * 0.006
 	sk.env.fog_light_color = tinted.lerp(Color(0.17, 0.19, 0.23) * lerpf(0.65, 1.1, d), mist).lerp(Color(0.2, 0.23, 0.31), white * 0.5)
-	sk.env.tonemap_exposure = (1.25 if gm.side_road != null else 1.0) * _mix3(EXPOSURE, d, tw) * dark * (1.0 + flash * 1.6)
+	sk.env.tonemap_exposure = lerpf(1.0, 1.25, sk.lato_k()) * _mix3(EXPOSURE, d, tw) * dark * (1.0 + flash * 1.6)
 
 
 func cycle_cupo() -> void:

@@ -11,10 +11,10 @@ global uniform vec3 w3d_player;
 global uniform vec3 w3d_curve;                    // x = curvatura, y = inizio bolla, z = fine bolla
 uniform vec2 scorre = vec2(0.05, 0.02);           // la corrente: celle al secondo
 uniform float placche = 0.62;                     // quante placche di crosta per cella (piu' alto = piu' piccole)
-uniform vec3 crosta = vec3(0.26, 0.04, 0.014);   // la crosta fredda: rosso bruno, non nera (lineare: il verde pesa molto)
-uniform vec3 brace = vec3(0.95, 0.15, 0.014);     // la lava fusa
-uniform vec3 bianco = vec3(1.0, 0.36, 0.05);      // dove e' piu' calda
-uniform float luce = 1.0;                         // quanto brilla tutta
+uniform vec3 crosta = vec3(0.045, 0.009, 0.005);   // la crosta fredda: quasi nera, la luce esce dalle crepe
+uniform vec3 brace = vec3(0.72, 0.075, 0.006);     // la lava fusa
+uniform vec3 bianco = vec3(0.95, 0.19, 0.016);      // dove e' piu' calda
+uniform float luce = 0.66;                        // quanto brilla tutta
 uniform float accesa = 0.0;                       // 0..1: piu' fusa, meno crosta (la colata che insegue ne ha poca)
 uniform float floor_min = 0.5;                    // come lo shader del mondo: il buio lontano non e' mai totale
 
@@ -66,7 +66,7 @@ void fragment() {
 	vec2 w = vec2(fbm2(p * 0.3 + vec2(t * 0.02, 0.0)), fbm2(p * 0.3 + vec2(4.7, 1.9) - vec2(0.0, t * 0.02))) - 0.5;
 	vec2 q = p * placche + w * 1.6;
 	float n = fbm(q * 0.9 + vec2(t * 0.012, 0.0));
-	float soglia = 0.56 + accesa * 0.2;                           // piu' alta = meno crosta
+	float soglia = 0.43 + accesa * 0.26;                           // piu' alta = meno crosta
 	float isola = smoothstep(soglia - 0.02, soglia + 0.1, n);     // 1 = crosta piena, 0 = lava fusa
 	float contorno = 1.0 - smoothstep(0.0, 0.1, abs(n - soglia)); // il bordo della crosta e' incandescente
 	float calda = fbm(p * 0.4 + vec2(t * 0.035, -t * 0.025));

@@ -73,6 +73,10 @@ static func set_language(lang: String) -> void:
 	var code := EN if lang == EN else IT
 	_cache.clear()
 	TranslationServer.set_locale(code)
+	# in italiano Godot, non trovando la traduzione, ripiegherebbe da solo sul catalogo inglese («PIETRA» diventava «STONE»)
+	var albero := Engine.get_main_loop() as SceneTree
+	if albero != null and albero.root != null:
+		albero.root.auto_translate_mode = Node.AUTO_TRANSLATE_MODE_ALWAYS if language() == EN else Node.AUTO_TRANSLATE_MODE_DISABLED
 
 
 static func language() -> String:
@@ -100,6 +104,13 @@ static func _t(source: String) -> String:
 	var direct := TranslationServer.translate(source)
 	if direct != source:
 		return direct
+	# "A  RACCOGLI FUNGHI": il catalogo conosce gli inviti col tasto E, sul pad (o coi tasti cambiati) il tasto e' un altro
+	var sp := source.find("  ")
+	if sp > 0 and sp <= 5 and source.left(sp) != "E" and not source.left(sp).contains(" ") and (sp == 1 or source.left(sp) in ["LB", "RB", "LT", "RT", "L3", "R3"]):
+		var con_e := "E" + source.substr(sp)
+		var tr := _t(con_e)
+		if tr != con_e and tr.begins_with("E"):
+			return source.left(sp) + tr.substr(1)
 	for row: Dictionary in _templates:
 		var regex: RegEx = row["regex"]
 		var found := regex.search(source)

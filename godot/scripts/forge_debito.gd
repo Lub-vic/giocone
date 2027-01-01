@@ -1090,7 +1090,7 @@ static func ricomincia(m) -> bool:
 	pl.flasks = pl.max_flasks
 	pl.inv = 2.0
 	pl.kb = Vector2.ZERO
-	fo.deb = load("res://scripts/forge_debito.gd").new(fo)
+	fo.deb = fo.deb.get_script().new(fo)      # lo stesso scontro che si stava giocando
 	fo.deb.start(dal_finale)
 	if not dal_finale:
 		m.say("IL TEMPO TORNA INDIETRO: SHAI-HULUD RISALE DALLA COLATA")

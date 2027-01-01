@@ -6,6 +6,8 @@ extends Node
 
 const MODELLO := "res://assets/boss/gargoyle_lowpoly.glb"
 const SCALA := 3.5
+const SVEGLIA := 38.0      # celle: da qui in poi si muove verso l'eroe
+const VISTA := 60.0
 const LAYER := 2
 
 var figura: Node3D
@@ -358,6 +360,11 @@ func _muovi(dt: float) -> void:
 		volta = figura.rotation.y
 		_prepara_tubi()
 		acqua = AcquaViva.crea(figura.get_parent(), play.sk.elev_at, play.sk.cam)
+	var in_vista: bool = at - play.x < VISTA and not (play.casellante != null and play.casellante.active())
+	figura.visible = in_vista
+	for l in luci:
+		if is_instance_valid(l):
+			(l as Node3D).visible = in_vista
 	_cammina(dt)
 	_corpo(dt)
 	_testa(dt)
@@ -538,6 +545,8 @@ func _cammina(dt: float) -> void:
 	var mv := 0.0
 	if not fine and play.over == "":
 		var dist := at - play.x
+		if dist > SVEGLIA:      # lontano dorme: prima percorreva tutta la Via, e arrivava nel piazzale del Casellante
+			dist = 7.0
 		var lento := 0.35 if (stato == "colpo" or stato == "appoggio") else 1.0
 		if dist > 8.5:
 			mv = -1.0

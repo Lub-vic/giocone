@@ -1,11 +1,30 @@
 shader_type spatial;
-render_mode unshaded, cull_disabled, depth_draw_never, blend_mix;
+render_mode unshaded, cull_disabled, depth_draw_never, blend_mix, world_vertex_coords;
 // Zone a terra delle reazioni del Cronotone (reazioni.gd). Tinte basse e sporche, per stare nel mondo gotico.
 // tipo: 0 fuoco, 1 acqua, 2 elettricita, 3 vento, 4 magnete, 5 vapore, 6 acqua elettrificata, 7 scudo temporale dei campioni
 
 uniform int tipo = 0;
 uniform float alfa = 1.0;
 uniform float t = 0.0;
+
+// Sta sul terreno a ogni fotogramma: quota e curvatura si calcolano qui, da dov'e' Kilgore ADESSO. Cotte nella forma quando la
+// zona nasceva, bastava spostarsi e meta' finiva sotto terra
+global uniform vec3 w3d_player;
+global uniform vec3 w3d_curve;       // x = curvatura, y = inizio bolla, z = fine bolla
+global uniform sampler2D w3d_elev : filter_linear;
+global uniform vec4 w3d_elev_info;
+uniform bool segue = true;
+
+void vertex() {
+	if (segue) {
+		if (w3d_elev_info.z > 0.0) {
+			VERTEX.y += textureLod(w3d_elev, clamp(VERTEX.xz * w3d_elev_info.xy, vec2(0.0), vec2(1.0)), 0.0).r * w3d_elev_info.z;
+		}
+		float dist = length(VERTEX.xz - w3d_player.xz);
+		VERTEX.y -= w3d_curve.x * dist * dist + smoothstep(w3d_curve.y, w3d_curve.z, dist) * 18.0;
+		VERTEX += normalize(CAMERA_POSITION_WORLD - VERTEX) * 0.35;      // verso la camera lungo lo sguardo: a schermo non si sposta, ma zolle e dossi non la bucano
+	}
+}
 
 float h(vec2 p) { return fract(sin(dot(p, vec2(127.1, 311.7))) * 43758.5453); }
 float n(vec2 p) {

@@ -9,9 +9,11 @@ const SCENA := "res://scenes/bufere/cutscene.tscn"
 const FLAG := "bufere_viste"
 const ORIGINE := Vector2(-32.0, -3.6)      # il punto della via principale (coordinate del mondo 3D)
 const GIRO := -PI / 2.0 + 0.18      # il fondo della scena guarda lungo la via, verso est
-const VICINO := 45.0        # celle: parte quando si gira per quella parte del villaggio
+## le tappe in cui puo' partire: la sua e, per chi l'ha saltata, quelle dopo, prima di incontrare Pioggia nella palude
+const TAPPE := ["a2_cimitero", "a2_fulmine", "a2_palude"]
 const ATTESA_MS := 9000       # millisecondi di cielo che si chiude prima che le tre entrino
 static var _attesa_da := 0
+static var prova := false     # le prove automatiche la vogliono (di norma li' le scene non partono)
 static var pura := false      # prova: la scena senza cielo, orizzonte e luci aggiunti dopo
 static var _lampo_t := 0
 
@@ -21,11 +23,15 @@ var _prima := {}
 var _ombre := []            # [materiale, e' un discepolo]
 
 
-## chiamata a ogni fotogramma della campagna; vero se la scena e' partita
+## la scena deve ancora partire: finche' e' cosi' il cimitero non si chiude, neanche se i suoi luoghi erano gia' visti
+static func dovuta(m, tappa: String) -> bool:
+	return TAPPE.has(tappa) and not Story.flags(m).has(FLAG) and (m.loading_enabled() or prova) and m.skin is W3DSkin
+
+
+## chiamata a ogni fotogramma della campagna; vero se la scena e' partita. Parte ovunque ci si trovi (1 gen): prima
+## valeva solo vicino a Vespra, e chi correva via nei secondi di attesa la perdeva.
 static func forse(m, tappa: String) -> bool:
-	if tappa != "a2_cimitero" or Story.flags(m).has(FLAG) or m.state != "play" or m.area != "world" or not m.loading_enabled() or not (m.skin is W3DSkin):
-		return false
-	if (m.player.position / 16.0).distance_to(ORIGINE + (m.skin as W3DSkin).world_off) > VICINO:
+	if not dovuta(m, tappa) or m.state != "play" or m.area != "world":
 		return false
 	# la scena non arriva a freddo: dopo le parole dell'Anziano il cielo si chiude, lampi e tuoni si fanno piu' vicini,
 	# e solo allora si vedono le tre
@@ -40,7 +46,7 @@ static func forse(m, tappa: String) -> bool:
 	if ora >= _lampo_t and sk.weather3d != null:
 		sk.weather3d.strike()
 		_lampo_t = ora + int(2200 - mini(ora - _attesa_da, 6000) * 0.25)
-	if ora - _attesa_da < ATTESA_MS:
+	if ora - _attesa_da < ATTESA_MS or Vita._combatte(m):      # mai nel mezzo di un combattimento
 		return false
 	_attesa_da = 0
 	Story.flags(m)[FLAG] = true
@@ -219,6 +225,8 @@ func _chiudi() -> void:
 		sk.env.fog_sky_affect = W3DWeather.SKY_FOG
 		sk.env.background_energy_multiplier = 1.0
 	gm.player.position = _prima["pos"]
+	gm.ensure_area(gm.player.position, 2)      # si puo' essere partiti da lontano
+	gm.player.cam.reset_smoothing()
 	W3DWeather.gira_fine(gm)
 	sk.curve = _prima["curve"]
 	sk.cam.make_current()

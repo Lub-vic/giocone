@@ -134,13 +134,15 @@ func act(a: String) -> bool:
 		return false
 	if disarmed and (a == "attack" or a == "heavy"):
 		return false
+	if Tempo.prende(main, a):      # nella stanza del tempo i grilletti fanno altro (tempo.gd)
+		return false
 	return not Cargo.refuses(main, a)      # col cuore del motore sulle spalle certi comandi lo fanno posare
 
 
 ## FUOCO AUTOMATICO (impostazioni): attacca da solo quando un nemico e' a portata,
 ## lasciando sempre un po' di stamina per la rotolata
 func auto_fire(f: Dictionary) -> bool:
-	if disarmed or not bool(main.settings.get("auto_fire", false)) or main.inv_open or st < max_st * 0.3 or Cargo.holding(main):
+	if disarmed or not bool(main.settings.get("auto_fire", false)) or main.inv_open or st < max_st * 0.3 or Cargo.holding(main) or Tempo.occupato(main):
 		return false
 	var reach := 150.0 if f["ranged"] else 30.0 + Rpg.reach_add(weapon())
 	var near: Enemy = main.nearest_enemy(position, reach)
@@ -550,7 +552,10 @@ func _process(dt: float) -> void:
 		hp = minf(max_hp, hp + rgn * dt)
 	parry_t -= dt
 	parry_cd -= dt
-	if act("parry") and parry_cd <= 0.0 and parry_t <= 0.0 and atk_t <= 0.0 and dash_t <= 0.0 and drink_t <= 0.0 and spend(10.0):
+	if (act("parry") or Tempo.para(main)) and parry_cd <= 0.0 and parry_t <= 0.0 and atk_t <= 0.0 and dash_t <= 0.0 and drink_t <= 0.0 and spend(10.0):
+		if Tempo._attiva(main):
+			Consigli.fatto(main, "tempo_para")
+			Tempo.istanza.para_fino = -1.0
 		parry_t = 0.26
 		parry_cd = 0.75
 		main.snd("swing")
@@ -701,7 +706,7 @@ func _process(dt: float) -> void:
 			slow = 0.3
 		if drink_t > 0.0:
 			slow = 0.35
-		vel = dir * speed * slow * (1.0 + bv("b_mv")) * veh_spd() * main.slope_speed(position, dir)
+		vel = dir * speed * slow * (1.0 + bv("b_mv")) * veh_spd() * main.slope_speed(position, dir) * Tempo.passo(main)
 		if Cargo.holding(main):
 			vel *= Cargo.SLOW
 		if Stealth.boxed:

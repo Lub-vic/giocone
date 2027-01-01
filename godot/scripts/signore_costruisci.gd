@@ -5,7 +5,7 @@ extends SceneTree
 
 func _init() -> void:
 	var fab = load("res://scripts/fabbrica_signore.gd").new()
-	print("SIGNORE ", fab.salva_inquieta("signore", "signore", {}))
+	print("SIGNORE ", fab.salva_inquieta("signore", "signore", {"volto": "b"}))
 	# la stessa figura anche per chi spegne le figure inquietanti, e per il ritratto del bestiario
 	print("COPIA ", ResourceSaver.save(ResourceLoader.load("res://scenes/personaggi/inquieti/signore.tscn", "", ResourceLoader.CACHE_MODE_IGNORE).duplicate(true), "res://scenes/personaggi/signore.tscn"))
 	# la bambina dell'ultima domanda (finale "l'anello continua")

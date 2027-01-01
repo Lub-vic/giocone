@@ -56,7 +56,7 @@ const LAMPO_BURN := 14.0        # al secondo di laser, solo da scoperto
 const LAMPO_HIDDEN := 6.5       # secondi fra una scoperta e la successiva
 const LAMPO_OPEN := 3.2         # quanto resta scoperto
 const LAMPO_HOLD := 40.0        # celle prima dell'arrivo: se e' ancora in volo il carro si ferma li'
-const LAMPO_FIGURE := "res://scenes/personaggi/furia_lampo.tscn"
+const LAMPO_FIGURE := "res://scenes/personaggi/inquieti/furia_lampo.tscn"
 const BOLT_STRIKE := {"dmg": 13.0, "radius": 2.1, "warn": 1.15, "every": 1.7}
 
 var cum := PackedFloat32Array()      # strada percorsa fino a ogni punto
@@ -399,7 +399,7 @@ func _near_road(p: Vector2, reach: float) -> bool:
 
 func _aim(dt: float) -> void:
 	if autopilot:
-		aim = auto_target - at
+		aim = auto_target - at if auto_target != Vector2.ZERO else Vector2.from_angle(heading) * 8.0
 		return
 	super(dt)
 

@@ -126,6 +126,8 @@ const ATTO3 := [
 	["a3_colosso:deposito", "IL DEPOSITO DEL CARBURANTE"],
 	["a3_colosso:fuga", "LA FUGA DALLA COLATA"],
 	["a3_colosso:debito", "BOSS: IL DEBITO"],
+	["a3_colosso:debito_nuovo", "IL DEBITO (NUOVO, PROVA)"],
+	["a3_colosso:esattore", "IL DEBITO COME ESATTORE (MOCKUP)"],
 	["a3_colosso:cuore", "IL DEBITO: IL CUORE NEL CRANIO"],
 	["a3_colosso:finale", "IL DEBITO: LA LAVA SALE"],
 ]
@@ -161,6 +163,8 @@ const ATTO5 := [
 ]
 ## missioni fuori dalla trama: "sec_<missione>" o "sec_<missione>:<parte>"
 const SECONDARIE := [
+	["#", "PROVA: IL TEMPO SI SPOSTA"],
+	["stanza_tempo", "LA STANZA DEL TEMPO"],
 	["#", "CASTEL MALORA: L'ORA FERMA"],
 	["sec_malora", "DAVANTI ALLA PORTA DEL MASTIO"],
 	["sec_malora:dentro", "DENTRO: L'ATRIO"],
@@ -225,6 +229,8 @@ const BOSS := [
 	["a3_via:aracron2", "IL BARONE ARACRON, SECONDA FASE"],
 	["a3_via:aracron3", "IL BARONE ARACRON, TERZA FASE"],
 	["a3_colosso:debito", "IL DEBITO"],
+	["a3_colosso:debito_nuovo", "IL DEBITO (NUOVO, PROVA)"],
+	["a3_colosso:esattore", "IL DEBITO COME ESATTORE (MOCKUP)"],
 	["a3_colosso:cuore", "IL DEBITO, IL CUORE NEL CRANIO"],
 	["a3_colosso:finale", "IL DEBITO, LA LAVA SALE"],
 	["#", "ATTO IV"],
@@ -336,6 +342,11 @@ static func avvia(m, id: String) -> void:
 	elif id.begins_with("sec_malora"):
 		_atti(m, "a2_carro")
 		await _malora(m, g, id.get_slice(":", 1) if id.contains(":") else "")
+	elif id == "stanza_tempo":
+		_atti(m, "a4_anziano")
+		m.persist.erase(Rewind.KEY)      # qui si prova lo scontro nudo: ne' riavvolgimento ne' pelle di pietra
+		m.persist.erase("pelle_di_pietra")
+		await _dungeon(m, g, Tempo.AREA)
 	elif id.begins_with("sorpresa:"):
 		await _sorpresa(m, g, id.substr(9))
 	elif id.begins_with("a1_"):
@@ -1156,6 +1167,9 @@ static func _forge(m, g: int, parte: String) -> void:
 	var f: ForgeColpo = ForgeColpo.istanza
 	if parte == "p0":
 		return
+	if parte == "esattore":
+		load("res://scripts/esattore.gd").comincia(f)
+		return
 	var arrivo: Vector2 = {
 		"p1": func() -> Vector2: return ForgeColpo.punto("Scala10")["pos"],
 		"manometri": func() -> Vector2: return ForgeColpo.punto("Manometri")["pos"],
@@ -1178,6 +1192,9 @@ static func _forge(m, g: int, parte: String) -> void:
 	f.sicuro = m.player.position
 	if parte == "fuga":
 		f.ruba()
+	elif parte == "debito_nuovo":
+		f.deb = load("res://scripts/forge_debito_tempo.gd").new(f)
+		f.deb.start()
 	elif parte in ["debito", "cuore", "finale", "morte"]:
 		f.deb = ForgeColpo.Debito.new(f)
 		f.deb.start(parte == "finale")

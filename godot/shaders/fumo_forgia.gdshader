@@ -8,7 +8,7 @@ global uniform vec3 w3d_player;
 global uniform vec3 w3d_curve;                    // x = curvatura, y = inizio bolla, z = fine bolla
 uniform float velo = 1.0;                         // 0..1: quanto e' fitto
 uniform float raggio = 2.1;                       // celle: il cerchio libero attorno all'eroe
-uniform vec3 tinta = vec3(0.07, 0.058, 0.055);
+uniform vec3 tinta = vec3(0.017, 0.012, 0.012);
 
 varying vec3 wpos;
 

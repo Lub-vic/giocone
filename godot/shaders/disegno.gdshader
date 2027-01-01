@@ -66,6 +66,46 @@ varying vec3 opos;      // posto sul pezzo, fermo anche quando trema: ci sta att
 varying vec3 rpos;      // posizione a riposo (UV e UV2 della mesh): la trama resta ferma sulla pelle anche quando si muove
 varying vec4 fibra;     // CUSTOM0: xyz posto nella trama (gia stirato lungo fibre e pelo), w materia (1 carne, 2 pelle, 3 pelo, 4 osso)
 
+instance uniform vec3 piede = vec3(0.0, -10000.0, 0.0);      // nelle cutscene (cine_set.gd): il pavimento sotto la figura
+// IN GINOCCHIO (cine_set.gd): quando il bacino scende, la veste si piega sulle gambe: coscia in avanti, ginocchio a terra, stinco e
+// orlo distesi dietro. Senza, una figura con la veste che si inginocchia si accorcia e basta, come se affondasse
+instance uniform vec3 gin = vec3(0.0);           // verso della figura, grandezza, altezza della vita (0 = niente)
+instance uniform vec3 gin_bacino = vec3(0.0);    // dov'e' il bacino, nel mondo
+instance uniform vec3 gin_via = vec3(0.0);       // dal pezzo alla figura in piedi
+
+vec3 inginocchia(vec3 v, vec3 ora, inout vec3 norma, mat4 mm) {
+	float w = gin.z;
+	vec3 r = v + gin_via;
+	float ca = cos(gin.x);
+	float sa = sin(gin.x);
+	vec3 h = (gin_bacino - piede) / gin.y;
+	h = vec3(ca * h.x - sa * h.z, h.y, sa * h.x + ca * h.z);
+	float giu = w - h.y;
+	float quanto = smoothstep(0.02, 0.22 * w, giu) * (1.0 - smoothstep(w - 0.06, w + 0.14, r.y));
+	if (quanto <= 0.0) return ora;
+	float a = w * 0.5;
+	float suolo = 0.07 * w;
+	float f = 0.5 * clamp(giu / a, 0.0, 1.0);
+	if (h.y - a * cos(f) < suolo) f = acos(clamp((h.y - suolo) / a, 0.0, 1.0));
+	vec2 anca = h.zy;      // (avanti, su)
+	vec2 gino = anca + a * vec2(sin(f), -cos(f));
+	float q = clamp((gino.y - 0.03) / a, 0.0, 1.0);
+	float g2 = -acos(q);
+	float u = (w - r.y) / a;      // 0 vita, 1 ginocchio, 2 orlo
+	vec2 c = u < 1.0 ? mix(anca, gino, u) : gino + a * (u - 1.0) * vec2(sin(g2), -cos(g2));
+	float an = mix(f, g2, smoothstep(0.72, 1.3, u));
+	vec2 giuso = vec2(sin(an), -cos(an));
+	vec2 fronte = vec2(cos(an), sin(an));
+	float piatto = mix(1.0, 0.42, smoothstep(0.3, 1.3, -an));
+	c += r.z > 0.0 ? vec2(r.z * 0.85, 0.0) : fronte * r.z * piatto;      // davanti la stoffa cade a piombo dalle ginocchia
+	vec3 p = vec3(h.x * (1.0 - 0.5 * clamp(u, 0.0, 1.0)) + r.x * mix(1.0, 0.86, smoothstep(1.0, 2.0, u)), c.y, c.x);
+	vec3 nf = vec3(norma.x, 0.0, 0.0);
+	nf.zy = fronte * norma.z - giuso * norma.y;
+	vec3 nw = vec3(ca * nf.x + sa * nf.z, nf.y, -sa * nf.x + ca * nf.z);
+	norma = normalize(mix(norma, normalize(transpose(mat3(mm)) * nw), quanto));
+	return mix(ora, piede + gin.y * vec3(ca * p.x + sa * p.z, p.y, -sa * p.x + ca * p.z), quanto);
+}
+
 void vertex() {
 	rpos = vec3(UV, UV2.x);
 	fibra = dot(CUSTOM0.xyz, CUSTOM0.xyz) < 1e-8 ? vec4(0.0) : CUSTOM0;      // i tentacoli delle scene non ce l'hanno: trama vecchia
@@ -75,6 +115,17 @@ void vertex() {
 	float quieto = disegno_scena > 0.5 ? clamp(vicino / 26.0, 0.0, 1.0) : 1.0;      // nelle cutscene, da vicino, il tremolio non deve crescere sullo schermo
 	VERTEX += (h3(VERTEX * 9.0 + fr * 3.1) - 0.5) * boil * quieto;
 	wpos = (MODEL_MATRIX * vec4(VERTEX, 1.0)).xyz;
+	if (gin.z > 0.0) {
+		wpos = inginocchia(VERTEX, wpos, NORMAL, MODEL_MATRIX);
+		VERTEX = (inverse(MODEL_MATRIX) * vec4(wpos, 1.0)).xyz;
+	}
+	if (wpos.y < piede.y) {      // sotto terra: la stoffa si posa e si allarga invece di sparire nel pavimento
+		float sotto = piede.y - wpos.y;
+		vec2 via = wpos.xz - piede.xz;
+		wpos.xz += via / max(length(via), 0.05) * min(sotto, 0.5) * 0.3;
+		wpos.y = piede.y + 0.006 + 0.02 * h3(VERTEX * 5.0).x;
+		VERTEX = (inverse(MODEL_MATRIX) * vec4(wpos, 1.0)).xyz;
+	}
 	float st = round(disegno_stile);
 	if (st != 1.0 && !luce && disegno_contorno > 0.5) {
 		// il colore esce dal contorno: lo spostamento in pixel si fa sui vertici veri (non su POSITION, che

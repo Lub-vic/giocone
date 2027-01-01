@@ -96,6 +96,21 @@ func try_throw() -> bool:
 	return true
 
 
+## cambiando zona la bolla si perde col resto: cio' che stava portando arriva subito
+static func consegna(m) -> void:
+	var b: ChronoBubble = m.active_chrono_bubble if is_instance_valid(m.active_chrono_bubble) else null
+	if b == null or b.done or m.player == null or (b.thrown and not b._serve_alla_missione()):
+		return
+	b.done = true
+	Chrono.apply(m, b.res)
+	b._release()
+
+
+## la maschera da sub: scagliarla non deve farla sparire
+func _serve_alla_missione() -> bool:
+	return str(res.get("id", "")) == SealOne.MASK and SealOne.forced_roll(main, {}).has("id")
+
+
 func _release() -> void:
 	if is_instance_valid(main) and main.active_chrono_bubble == self:
 		main.active_chrono_bubble = null
@@ -103,8 +118,10 @@ func _release() -> void:
 
 
 func _process(dt: float) -> void:
-	if main.state != "play" or main.player == null:
+	if main.player == null or main.state == "title":
 		_release()
+		return
+	if main.state != "play":      # dialogo, pausa, mappa, cutscene: la bolla aspetta. Prima spariva, con l'oggetto e la carica
 		return
 	if impacting:
 		impact_t += dt
@@ -140,6 +157,8 @@ func _process(dt: float) -> void:
 			Chrono.throw_impact(main, position, col, str(res["id"]))
 			if str(res.get("cls", "")) == "echo":       # un eco lanciato non si perde: compare dove la bolla scoppia
 				Echoes.arrive(main, str(res["id"]), position)
+			elif _serve_alla_missione():
+				Chrono.apply(main, res)
 		elif int(throw_t * 40.0) % 2 == 0:
 			main.burst(throw_world_position, col, 1, 18.0, 0.18)
 		queue_redraw()

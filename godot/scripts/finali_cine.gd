@@ -92,6 +92,7 @@ static func play(m, nome: String, anim: Array, on_done := Callable()) -> FinaliC
 		var v := Vector2(m.SEEDS[0]) + (Vector2(17.6, -67.6) if nome == "alba" else Vector2(7.0, 5.0))      # le celle del gioco sono gia' le coordinate 3D
 		at = Vector3(v.x, sk.elev_at(v.x, v.y), v.y)
 		m.player.position = (v + Vector2(-12, 0)) * 16.0      # il mondo si carica attorno alla scena; chi gioca sta alle spalle della camera
+		m.ensure_area(v * 16.0, 2)      # alberi, massi e rovine ci sono sempre, anche se chi gioca non e' mai passato di qui
 	elif nome != "domani":
 		m.player.position = Vector2(at.x, at.z + 12.0) * 16.0
 	c.position = at

@@ -56,7 +56,7 @@ func _signore(p: Dictionary = {}) -> void:
 	# collo secco
 	P_(_tubo([Vector3(0, 1.17, 0.11), Vector3(0, 1.24, 0.15), Vector3(0, 1.31, 0.2)], [0.075, 0.05, 0.048], Vector3.RIGHT, 8, Vector2.ONE), "cera")
 	# la barba si vede anche col cappuccio su: e' il primo indizio
-	_barba(hc, str(p.get("volto", "c")))
+	_barba(hc, str(p.get("volto", "b")))
 	# --- coperto
 	grp("Coperto", "Testa", Vector3(0, 1.22, 0.14))
 	P_(lo([Vector3(0, 1.12, 0.09), Vector3(0.02, 1.36, 0.17), Vector3(0.0, 1.58, 0.13), Vector3(0.1, 1.74, 0.1), Vector3(0.24, 1.75, 0.16), Vector3(0.33, 1.6, 0.22)],
@@ -67,7 +67,7 @@ func _signore(p: Dictionary = {}) -> void:
 	# --- scoperto
 	grp("Scoperto", "Testa", Vector3(0, 1.22, 0.14))
 	hidden.append("Scoperto")
-	volto = str(p.get("volto", "c"))
+	volto = str(p.get("volto", "b"))
 	_volto_storto(hc)
 	# il cappuccio caduto: un collare floscio dietro la nuca, con la punta che pende sulla schiena
 	P_(_drappo([[1.15, 0.185, 0.07], [1.2, 0.215, 0.075], [1.25, 0.205, 0.065], [1.265, 0.165, 0.075], [1.23, 0.13, 0.09]], 22, [], 0.12, 4), "viola_v")

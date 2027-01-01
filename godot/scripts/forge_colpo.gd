@@ -31,6 +31,7 @@ static var _visti := 0             # prove: quante volte e' stato costruito il d
 var main
 const Debito := preload("res://scripts/forge_debito.gd")
 var deb                            # il combattimento col Debito (forge_debito.gd)
+var esattore = null                # la proposta per il Debito (esattore.gd), solo dal menu debug
 var fase := "andata"               # andata, fuga, debito, fine
 var clock := 0.0
 var saracinesca := false
@@ -211,18 +212,18 @@ static func azione(m) -> String:
 ## Le Forge hanno un disegno tutto loro (non quello dei sotterranei): lastre di ghisa ribattute che si arrossano vicino
 ## alla lava, muri di mattone cotto con travi di ferro e contrafforti, bocche di forno accese, lava a venature che sfuma
 ## da un punto all'altro (niente colori a celle). Le luci passano da skin.decor_lights: le prende il gioco, con le ombre.
-const GHISA := Color(0.2, 0.2, 0.215)
-const FULIGGINE := Color(0.085, 0.085, 0.09)
-const RUGGINE := Color(0.3, 0.16, 0.09)
-const LUCIDO := Color(0.4, 0.4, 0.42)      # il ferro consumato dai passi: bordi e rombi
-const ROVENTE := Color(0.5, 0.15, 0.05, 0.82)
-const MATTONE := Color(0.36, 0.16, 0.1)
-const MATTONE_SCURO := Color(0.22, 0.1, 0.07)
-const FERRO := Color(0.17, 0.16, 0.16)
+const GHISA := Color(0.125, 0.125, 0.14)
+const FULIGGINE := Color(0.045, 0.045, 0.05)
+const RUGGINE := Color(0.17, 0.08, 0.045)
+const LUCIDO := Color(0.24, 0.24, 0.26)      # il ferro consumato dai passi: bordi e rombi
+const ROVENTE := Color(0.27, 0.055, 0.02, 0.9)
+const MATTONE := Color(0.19, 0.08, 0.055)
+const MATTONE_SCURO := Color(0.11, 0.05, 0.04)
+const FERRO := Color(0.1, 0.095, 0.1)
 const CROSTA := Color(0.2, 0.05, 0.02, 0.94)
 const VENA := Color(1.0, 0.42, 0.08, 0.74)
-const LUCE_FORNO := Color(1.0, 0.5, 0.2)
-const LUCE_LAVA := Color(1.0, 0.42, 0.14)
+const LUCE_FORNO := Color(1.0, 0.36, 0.1)
+const LUCE_LAVA := Color(1.0, 0.25, 0.06)
 
 static var _rumore: FastNoiseLite
 
@@ -335,20 +336,20 @@ static func disegna(skin, fb: W3DBuilder, wb: W3DBuilder, ob: W3DBuilder) -> voi
 			for s in [-1.0, 1.0]:      # i bordi consumati, lucidi
 				fb.quad(Vector3(x + s * 0.03, 0.007, y), Vector3(x + s * 0.075, 0.007, y), Vector3(x + s * 0.075, 0.007, y + 1), Vector3(x + s * 0.03, 0.007, y + 1), GHISA.lerp(LUCIDO, 0.45))
 			for s in [-1.0, 1.0]:
-				ob.box(Transform3D(Basis.IDENTITY, Vector3(x + s * 0.13, 0.015, y + 0.5)), Vector3(0.08, 0.04, 0.08), Color(0.46, 0.45, 0.45), 0.05, 8)
+				ob.box(Transform3D(Basis.IDENTITY, Vector3(x + s * 0.13, 0.015, y + 0.5)), Vector3(0.08, 0.04, 0.08), Color(0.25, 0.245, 0.25), 0.05, 8)
 		if y % 2 == 0 and pav.has(c + Vector2i(0, -1)) and not lava.has(c + Vector2i(0, -1)):
 			fb.quad(Vector3(x, 0.006, y - 0.03), Vector3(x + 1, 0.006, y - 0.03), Vector3(x + 1, 0.006, y + 0.03), Vector3(x, 0.006, y + 0.03), giunto)
 			for s in [-1.0, 1.0]:
 				fb.quad(Vector3(x, 0.007, y + s * 0.03), Vector3(x + 1, 0.007, y + s * 0.03), Vector3(x + 1, 0.007, y + s * 0.075), Vector3(x, 0.007, y + s * 0.075), GHISA.lerp(LUCIDO, 0.45))
 			for s in [-1.0, 1.0]:
-				ob.box(Transform3D(Basis.IDENTITY, Vector3(x + 0.5, 0.015, y + s * 0.13)), Vector3(0.08, 0.04, 0.08), Color(0.46, 0.45, 0.45), 0.05, 8)
+				ob.box(Transform3D(Basis.IDENTITY, Vector3(x + 0.5, 0.015, y + s * 0.13)), Vector3(0.08, 0.04, 0.08), Color(0.25, 0.245, 0.25), 0.05, 8)
 		# qua e la' una grata sul fuoco di sotto
 		if _h(x * 7, y * 3) < 0.025 and not caldo.has(c) and _vicino_speciale(d, c) > 2:
 			fb.quad(Vector3(x + 0.1, 0.004, y + 0.1), Vector3(x + 0.9, 0.004, y + 0.1), Vector3(x + 0.9, 0.004, y + 0.9), Vector3(x + 0.1, 0.004, y + 0.9), Color(0.75, 0.24, 0.04, 0.72))
 			for i in 5:
 				ob.box(Transform3D(Basis.IDENTITY, Vector3(x + 0.14 + i * 0.18, 0.03, y + 0.5)), Vector3(0.06, 0.05, 0.84), FERRO, 0.04, 8)
 			skin.decor_lights.append(Vector3(x + 0.5, 0.5, y + 0.5))
-			skin.decor_light_par[Vector2i(roundi((x + 0.5) * 100.0), roundi((y + 0.5) * 100.0))] = [1.4, LUCE_LAVA]
+			skin.decor_light_par[Vector2i(roundi((x + 0.5) * 100.0), roundi((y + 0.5) * 100.0))] = [1.1, LUCE_LAVA]
 	# la lava: una mesh a parte disegnata per pixel dal suo shader (placche di crosta e vene che scorrono, niente quadretti);
 	# 2 x 2 pezzi per cella solo perche' si pieghi con la curvatura come il pavimento
 	var lb := W3DBuilder.new()
@@ -493,7 +494,7 @@ static func disegna(skin, fb: W3DBuilder, wb: W3DBuilder, ob: W3DBuilder) -> voi
 		_pz(ob, t, Vector3(0, 4.51, -0.25), Vector3(0.5, 0.03, 0.4), Color(0.6, 0.16, 0.04, 0.8))      # il fuoco in cima al camino
 		var lp: Vector3 = t * Vector3(0, 0.8, 0.9)
 		skin.decor_lights.append(lp)
-		skin.decor_light_par[Vector2i(roundi(lp.x * 100.0), roundi(lp.z * 100.0))] = [4.2, LUCE_FORNO]
+		skin.decor_light_par[Vector2i(roundi(lp.x * 100.0), roundi(lp.z * 100.0))] = [2.9, LUCE_FORNO]
 	# gli arredi della forgia (segnaposto "ArrediForgia" nella scena)
 	for a: Array in d["arredi"]:
 		var pa: Vector2 = a[0]
@@ -720,7 +721,7 @@ func _process(dt: float) -> void:
 		return
 	clock += dt
 	_vista(dt)
-	if ronde.is_empty() and main.state == "play" and main.skin is W3DSkin:
+	if esattore == null and ronde.is_empty() and main.state == "play" and main.skin is W3DSkin:
 		_ronde_su()
 	_lanterne()
 	if main.state != "play":
@@ -1131,6 +1132,8 @@ func _lava_fra(a: Vector2, b: Vector2) -> bool:
 
 
 func _azione_testo() -> String:
+	if esattore != null and esattore.testo() != "":
+		return esattore.testo()
 	if modo == "manometri":
 		return "FERMA L'AGO"
 	if modo == "tubo":
@@ -1155,6 +1158,9 @@ func _azione_testo() -> String:
 
 
 func _azione() -> void:
+	if esattore != null and esattore.testo() != "":
+		esattore.paga()
+		return
 	var g := _vicino_gancio()
 	if not g.is_empty():
 		var pl: Vector2 = main.player.position
@@ -1548,6 +1554,8 @@ func _mesh(b: W3DBuilder, sk: W3DSkin) -> MeshInstance3D:
 
 ## il tasto da mostrare: contro il Debito il rampino parte coi tasti d'attacco, perche' il pollice destro mira
 static func tasto(m) -> String:
+	if is_instance_valid(istanza) and istanza.deb != null and istanza.deb.has_method("_mano_a"):      # lo scontro nuovo: gli anni si mettono col destro
+		return ("RT" if m.use_pad else Keybinds.key_text("heavy")) + "  "
 	if azione(m).contains("RAMPINO") and is_instance_valid(istanza) and istanza.fase == "debito":
 		return (Keybinds.pad_text("attack") if m.use_pad else "CLICK") + "  "
 	return "A  " if m.use_pad else "E  "

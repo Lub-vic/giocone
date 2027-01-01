@@ -14,6 +14,7 @@ static func run(m) -> void:
 			quali = s.trim_prefix("--finaliprova=")
 	var tr: SceneTree = m.get_tree()
 	await tr.process_frame
+	CineSet.misura = OS.get_cmdline_user_args().has("--cineset")
 	m.debug_prova = true
 	m.testing = true
 	m.auto_doors = false
@@ -98,16 +99,55 @@ static func scatti(m, sk: W3DSkin, tr: SceneTree, _cam: Camera3D, dove: String, 
 		var regia: AnimationPlayer = c.get_node("Regia")
 		while is_instance_valid(c) and not c._partita:
 			await tr.process_frame
+		_attorno(m, p[0])
+		if p[2] == "tutta":      # la scena intera, svelta: con --cineset dice cosa si attraversa
+			Engine.time_scale = 4.0
+			while is_instance_valid(c) and regia.is_playing():
+				await tr.process_frame
+			Engine.time_scale = 1.0
+			if is_instance_valid(c):
+				c._chiudi()
+			await tr.process_frame
+			await tr.process_frame
+			continue
 		regia.speed_scale = 0.0
 		for q: String in p[2].split(","):
 			regia.seek(float(q), true)
+			if p.size() > 3:      # "segui:Nome" da vicino, di lato; "alto:Nome" a piombo: per vedere che cosa attraversa
+				regia.pause()
+				c.ambiente = 5.0
+				(c.get_node("Schermo") as CanvasLayer).visible = false
+				var chi := c.get_node(p[3].get_slice(":", 1)) as Node3D
+				var o := chi.global_position
+				var cm := c.get_node("Camera") as Camera3D
+				cm.fov = 50.0
+				if p[3].begins_with("alto"):
+					cm.look_at_from_position(o + Vector3(0, 9.0, 0.01), o, Vector3.FORWARD)
+				else:
+					cm.look_at_from_position(o + Vector3(0.6, 1.9, 3.0), o + Vector3(0, 0.7, 0), Vector3.UP)
+				print("FINALI qui ", p[3], " ", q, " ", o.snappedf(0.01))
 			for i in 9:
 				await tr.process_frame
 			await RenderingServer.frame_post_draw
-			m.get_viewport().get_texture().get_image().save_png("%s/s_%s_%s_%05.1f.png" % [dove, p[0], p[1], float(q)])
+			m.get_viewport().get_texture().get_image().save_png("%s/s_%s_%s%s_%05.1f.png" % [dove, p[0], p[1], ("" if p.size() < 4 else "_" + p[3].get_slice(":", 0)), float(q)])
 		print("FINALI scatti ", p[0], " ", p[1])
 		c._chiudi()
 		await tr.process_frame
+
+
+## che cosa c'e' attorno alla scena: serve a confrontare il giro vero con la prova
+static func _attorno(m, quando: String) -> void:
+	var c := FinaliCine.corrente
+	var sk: W3DSkin = m.skin
+	if not is_instance_valid(c):
+		return
+	var q := Vector2(c.position.x, c.position.z)
+	var conta := {}
+	for ck in sk.chunks:
+		for v: Dictionary in sk.chunks[ck].get("pieces", []):
+			if ((v["p"] as Vector2) + sk.world_off).distance_to(q) < 18.0:
+				conta[v["kind"]] = int(conta.get(v["kind"], 0)) + 1
+	print("ATTORNO ", quando, " blocchi ", sk.chunks.size(), " lavori ", sk.jobs.size(), " da rifare ", sk.pending_rebuild.size(), " scarto ", sk.world_off, " centro ", q, " giocatore ", m.player.position / 16.0, " ", conta)
 
 
 static func _pulisci(m) -> void:
@@ -171,11 +211,18 @@ static func _partita(m, tr: SceneTree, quale: int, dove: String) -> void:
 	m.build_area("dF")
 	m.state = "play"
 	m.persist[MinutoOttavia.KEY] = true
+	m.persist["bosses"] = {"boss_jailer": true}
+	Story.flags(m)[Story.INV] = true
 	var morti: Array = []
 	for i in [4, 18, 32][quale]:
 		morti.append("zombie")
 	m.persist["debito_morti"] = morti
 	m.player.position = Vector2(m.boss_pos) + Vector2(0, 4 * 16)
+	if OS.get_cmdline_user_args().has("--dritto"):      # come dal menu debug: subito il finale, senza scontro
+		m.persist.erase(MinutoOttavia.KEY)
+		for i in 10:
+			await tr.process_frame
+		FinaliCine.parti(m, quale)
 	print("PARTITA figura ", Disegni.NEMICI["vampire"])
 	var visti := []
 	var colpito := 0
@@ -191,6 +238,13 @@ static func _partita(m, tr: SceneTree, quale: int, dove: String) -> void:
 			if an != "" and not visti.has(an):
 				visti.append(an)
 				print("PARTITA scena ", an, " debito ", (m.persist["debito_morti"] as Array).size())
+			var ora: float = (FinaliCine.corrente.get_node("Regia") as AnimationPlayer).current_animation_position if an != "" else 0.0
+			for q: float in {"alba": [14.0, 15.0, 16.0, 17.0, 19.0], "vespra": [6.0, 6.8, 7.6, 8.4]}.get(an, []):
+				if ora >= q and not visti.has([an, q]):
+					visti.append([an, q])
+					_attorno(m, "%s %s" % [an, q])
+					await RenderingServer.frame_post_draw
+					m.get_viewport().get_texture().get_image().save_png("%s/p_%s_%04.1f.png" % [dove, an, q])
 		elif m.state == "play":
 			Engine.time_scale = 1.0
 			if visti.has("domani") and is_instance_valid(m.boss):

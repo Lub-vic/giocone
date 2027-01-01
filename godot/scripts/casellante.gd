@@ -635,6 +635,13 @@ static func _clip(m, p: SidePlay, c: Casellante) -> void:
 	var n := 0
 	var fine := 0
 	var dopo := 0
+	var lotta := OS.get_cmdline_user_args().has("--lotta")      # solo il combattimento, fino a dopo il primo schianto sul guardrail
+	var schianto := 0
+	if lotta:
+		c.visto = true
+		p.falls = 1
+		p.x = c.at - 5.0
+		c._comincia()
 	for i in 900:
 		var d := c.derby
 		p.main.player.hp = p.main.player.max_hp
@@ -642,7 +649,12 @@ static func _clip(m, p: SidePlay, c: Casellante) -> void:
 			fine += 1
 			p.auto = {}
 			d.auto = d.pilota(SideTest.DT * 3.0)
-			if fine == 50:
+			if lotta:
+				if d.bst == "stordito" or schianto > 0:
+					schianto += 1
+				if schianto > 85:
+					break
+			elif fine == 50:
 				for k: String in ["l", "r", "b", "b", "b"]:
 					if d.fase == "lotta":
 						d._smonta(99.0, k, d.bx, d.bz, true)

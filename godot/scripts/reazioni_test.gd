@@ -38,6 +38,11 @@ static func run(m) -> void:
 		errori.append("con le reazioni spente nasce una zona")
 	m.settings["reazioni"] = true
 
+	if OS.get_cmdline_user_args().has("--terra"):
+		await _terra(m, at)
+		m.get_tree().quit(0)
+		return
+
 	var p := at + Vector2(75, -10)
 	for tp: String in ["fuoco", "acqua", "elettricita", "vento", "magnete", "vapore", "scossa"]:
 		await _pulisci(m)
@@ -151,3 +156,50 @@ static func _scatto(m, nome: String) -> void:
 		m.state = "play"
 		await RenderingServer.frame_post_draw
 	m.get_viewport().get_texture().get_image().save_png("user://reazioni_%s.png" % nome)
+
+
+## --reazionitest --terra: la zona resta tutta fuori dal terreno anche quando Kilgore si allontana e la camera e' inclinata?
+## "prima" rifa' il vecchio modo (curvatura cotta nella forma quando la zona nasce). Scatti in user://terra_*.png
+static func _terra(m, at: Vector2) -> void:
+	var sk := m.skin as W3DSkin
+	var meglio := at
+	var mosso := 0.0
+	for i in 4000:      # un posto in pendenza e all'asciutto
+		var q := at + Vector2.from_angle(i * 2.4) * (160.0 + i * 1.2)
+		var c := Vector2i((q / 16.0).floor())
+		if not m.inb(c) or Reazioni._bagnato(m, q):
+			continue
+		var d := absf(sk.elev_at(c.x - 3, c.y) - sk.elev_at(c.x + 3, c.y)) + absf(sk.elev_at(c.x, c.y - 3) - sk.elev_at(c.x, c.y + 3))
+		if d > mosso and d < 2.5:
+			mosso = d
+			meglio = q
+	m.player.position = meglio
+	m.ensure_area(meglio, 2)
+	await _wait(m, 60)
+	print("TERRA dislivello ", snappedf(mosso, 0.01))
+	for g: int in [0, 2]:
+		sk.tilt_i = g
+		m.settings["tilt"] = g
+		for tp: String in ["fuoco", "scossa"]:
+			for prima: bool in [true, false]:
+				await _pulisci(m)
+				m.player.position = meglio + Vector2(-125, 75)      # lanciata da lontano...
+				await _wait(m, 12)
+				var z := Reazioni._aggiungi(m, tp, meglio, 9, 1.0)
+				z.life = 999.0
+				await _wait(m, 3)
+				var mi := sk.dyn[z.get_instance_id()]["node"] as MeshInstance3D
+				if prima:
+					var dati := mi.mesh.surface_get_arrays(0)
+					var v: PackedVector3Array = dati[Mesh.ARRAY_VERTEX]
+					for i in v.size():
+						v[i].y = sk._disegno_y(v[i].x, v[i].z) + 0.07
+					dati[Mesh.ARRAY_VERTEX] = v
+					var vecchia := ArrayMesh.new()
+					vecchia.add_surface_from_arrays(Mesh.PRIMITIVE_TRIANGLES, dati)
+					mi.mesh = vecchia
+					(mi.material_override as ShaderMaterial).set_shader_parameter("segue", false)
+				m.player.position = meglio + Vector2(-28, 30)      # ...e poi ci si avvicina
+				await _wait(m, 12)
+				await RenderingServer.frame_post_draw
+				await _scatto(m, "terra_%d_%s_%s" % [g, tp, "prima" if prima else "dopo"])

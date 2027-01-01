@@ -56,13 +56,25 @@ static func _film(m, tower: ClimbTower) -> void:
 	var n := [0]
 	# [stato di partenza ("" = si prosegue), fino a questo stato, secondi in quello stato, dove sta Kilgore]
 	for s: Array in [["", "idle", 1.0, Vector2.ZERO], ["slam_tel", "idle", 0.7, Vector2(34, 30)], ["sweep_tel", "idle", 0.6, Vector2(10, 40)],
-			["toll_tel", "open", 1.8, Vector2(-20, 44)], ["fury", "idle", 0.5, Vector2(0, 40)], ["open", "open", 1.4, Vector2(18, 40)], ["fine", "dead", 1.6, Vector2(18, 40)]]:
+			["toll_tel", "open", 1.8, Vector2(-20, 44)], ["fury", "idle", 0.5, Vector2(0, 40)], ["open", "open", 1.4, Vector2(18, 40)], ["catena", "open", 3.2, Vector2(18, 40)], ["fine", "dead", 1.6, Vector2(18, 40)]]:
+		var solo := ""      # --solo=catena,fine: solo quei pezzi del film
+		for a: String in OS.get_cmdline_user_args():
+			if a.begins_with("--solo="):
+				solo = a.trim_prefix("--solo=")
+		if solo != "" and not str(s[0]) in solo.split(","):
+			continue
 		if s[0] == "fine":
 			for i in ClimbBoss.INS_N:
 				b.shackles[i] = 0.0
 			b.shackles[3] = 1.0
 			b.hp = 1.0
+			b.side = 3
 			b._hit(b.shackle_pos(3))
+		elif s[0] == "catena":      # una sola catena si spezza: si vede come cade e come lui pende da quella parte
+			b._go("open")
+			b.side = 1
+			b.shackles[1] = 1.0
+			b._hit(b.shackle_pos(1))
 		elif s[0] != "":
 			b.chain = 1 if s[0] == "slam_tel" else 0
 			b.tel_time = ClimbBoss.SWEEP_TEL

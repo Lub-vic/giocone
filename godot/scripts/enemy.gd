@@ -299,6 +299,9 @@ var recover_t := 0.0
 var blink_cd := 3.0
 var dive_pos := Vector2.ZERO
 var phase_n := 0
+## il cambio di fase dei boss che hanno la mossa "furia": per quanti secondi restano fermi a farla (il colpo cade a 0,95, con l'onda)
+const FURIA := {"boss_jailer": 1.15}
+var furia_t := 0.0
 var shield_state := 0      # scudo temporale (temporal_locks.gd): 0 nessuno, 1 alzato, 2 abbassato
 var shield_t := 0.0
 var shield_told := false
@@ -747,7 +750,9 @@ func _process(dt: float) -> void:
 		"boss":
 			if shield_state > 0:
 				TemporalLocks.boss_tick(self, dt)
-			if recover_t > 0.0:
+			if furia_t > 0.0:
+				furia_t -= dt
+			elif recover_t > 0.0:
 				recover_t -= dt
 			elif tel > 0.0:
 				tel -= dt
@@ -775,6 +780,9 @@ func _process(dt: float) -> void:
 						main.shake(9.0)
 						main.snd2("%s_fase" % kind, "roar")
 						_phase_burst()
+						if FURIA.has(kind):      # lo si vede: urla e pianta l'arma quando parte l'onda (w3d_skin.gd, mossa "furia")
+							furia_t = FURIA[kind]
+							return
 					pattern = randi() % (3 + pn * 1 + (1 if pn >= 1 else 0))
 					if randf() < (0.3 + 0.2 * pn):
 						pattern = 6   # mossa firma del boss
@@ -1064,6 +1072,10 @@ func hurt(d: float, dir: Vector2, force: float, heavy := false) -> void:
 		d = col.part_hurt(self, d)
 		if d <= 0.0:
 			return
+	if has_meta("esattore"):      # la porta del Debito para i colpi (esattore.gd)
+		d = (get_meta("esattore") as Object).call("filtra", d)
+		if d <= 0.0:
+			return
 	last_hit_t = t
 	if shield_state == 1:
 		d *= TemporalLocks.SHIELD_FACTOR
@@ -1092,6 +1104,9 @@ func hurt(d: float, dir: Vector2, force: float, heavy := false) -> void:
 	main.burst(position, Color(0.42, 0.06, 0.09) if kind != "skeleton" else Color(0.62, 0.59, 0.50), 4, 32.0, 0.24)      # poche gocce scure (richiesta del 28 dic: era troppo)
 	if str(main.area) == "world":
 		Tracce.sangue(position, dir, str(kind), hp <= 0.0 and not dying)
+	if has_meta("esattore"):      # la proposta per il Debito (esattore.gd): ogni colpo va sul conto, e non muore mai cosi'
+		(get_meta("esattore") as Object).call("colpo_preso" if hp > 0.0 else "abbattuto")
+		return
 	if hp <= 0.0 and not dying:
 		if has_meta("rialza"):
 			Campaign.rise_again(main, self)

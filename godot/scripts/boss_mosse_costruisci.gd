@@ -5,6 +5,7 @@ extends SceneTree
 ## di animazioni che si aprono e si cambiano nell'editor; il gioco le aggiunge alla figura col nome "boss" (w3d_skin.gd).
 ## In ogni attacco il colpo cade al tempo IMPATTO: il gioco regola la velocita' perche' coincida con l'attacco vero.
 ## Uso: godot --headless --path godot --script res://scripts/boss_mosse_costruisci.gd -- [figura ...] [--forza]
+## --aggiungi rifa' solo "furia" e "morte" (chi le ha: ULTIME) e lascia le altre mosse come sono, ritocchi dell'editor compresi.
 ##
 ## Le pose sono in gradi: C corpo, T testa, D/S braccio destro/sinistro (x negativo = avanti e su, y = di lato),
 ## Da/Sa avambraccio, A arma, M mantello, Ad/As ali, K coda, O occhi; P spostamento del corpo, Q scala del corpo.
@@ -31,6 +32,9 @@ const BOSS := {
 	"vampiro": {"peso": 0.8, "amp": 0.95, "passo": [0.4, 0.9], "firma": "mantello"},
 	"signore": {"peso": 1.0, "amp": 0.72, "passo": [0.0, 1.7], "firma": "mantello"},
 }
+
+## chi ha gia' la furia (cambio di fase, enemy.gd FURIA) e la morte (w3d_skin.gd _cade_boss)
+const ULTIME := ["carceriere"]
 
 var nodi := {}          # canale -> Node3D
 var fig: Node3D
@@ -67,12 +71,29 @@ func _initialize() -> void:
 			if not ResourceLoader.exists(scena):
 				continue
 			var fuori: String = DOVE + str(pre) + b + ".tres"
+			if FileAccess.file_exists(fuori) and arg.has("--aggiungi"):
+				if b in ULTIME:
+					_carica(scena, b)
+					var c_e: AnimationLibrary = load(fuori)
+					for m in ["furia", "morte"]:
+						_quale = m
+						if c_e.has_animation(m):
+							c_e.remove_animation(m)
+						c_e.add_animation(m, _mossa(m))
+					print("BOSS: ", fuori, " + furia e morte, err=", ResourceSaver.save(c_e, fuori), "  sotto terra ", snappedf(_sotto, 0.001))
+					_sotto = 0.0
+					_peggio = [0.0, ""]
+					fig.free()
+				continue
 			if FileAccess.file_exists(fuori) and not arg.has("--forza"):
 				print("BOSS: ", fuori, " esiste gia' (-- --forza per rifarla)")
 				continue
 			_carica(scena, b)
 			var lib := AnimationLibrary.new()
 			for m in ["fermo", "cammina", "anello", "ventaglio", "scatto", "pioggia", "richiamo", "doppio_ventaglio", "firma"]:
+				_quale = m
+				lib.add_animation(m, _mossa(m))
+			for m in (["furia", "morte"] if b in ULTIME else []):
 				_quale = m
 				lib.add_animation(m, _mossa(m))
 			var err := ResourceSaver.save(lib, fuori)
@@ -164,7 +185,41 @@ func _mossa(m: String) -> Animation:
 				"sx": [[0.06, 0.3, Vector3(-0.01, 0, 0.12), 0.05], [1.5, 1.85, Vector3.ZERO, 0.05]]})
 		"firma":
 			return _firma()
+		"furia":
+			return _furia()
+		"morte":
+			return _morte()
 	return null
+
+
+## cambia fase: incassa, si raccoglie, si apre in un urlo verso l'alto e pianta tutto a terra a FURIA_COLPO, quando parte l'onda d'urto
+const FURIA_COLPO := 0.95
+func _furia() -> Animation:
+	var giu := -0.055 * float(st["peso"])
+	var incassa := {"W": Vector3(0.3, 0.8, 0.4), "P": Vector3(0.0, giu * 1.7, -0.03), "C": Vector3(34, 10, -5), "T": Vector3(26, -8, 6), "D": Vector3(-20, -14, 10), "Da": Vector3(-50, 0, 0), "S": Vector3(-34, 16, -6), "Sa": Vector3(-66, 0, 0)}
+	var urla := _due({"W": Vector3(0.75, 0.75, -0.2), "P": Vector3(0, giu * 0.2, -0.03), "C": Vector3(-22, -4, 0), "T": Vector3(-34, 5, 3)}, Vector3(-34, 40, 70), Vector3(-34, 0, 0), -10.0)
+	var leva := _due({"W": Vector3(0.1, 0.8, -0.6), "P": Vector3(0, giu * 0.1, -0.03), "C": Vector3(-18, 6, 0), "T": Vector3(-16, -4, 0)}, Vector3(-150, 4, 14), Vector3(-26, 0, 0), 10.0)
+	var pianta := _due({"W": Vector3(0.05, -0.1, 1), "P": Vector3(0, giu * 2.2, 0.05), "C": Vector3(42, -4, 0), "T": Vector3(-30, 4, 0)}, Vector3(-66, 6, 10), Vector3(-10, 0, 0), 4.0)
+	return _cuoci([[0.0, {}], [0.17, incassa], [0.42, urla], [0.52, _con(urla, {"C": Vector3(-3, 5, 2), "T": Vector3(-3, -9, -4)})], [0.62, _con(urla, {"C": Vector3(-2, -5, -2), "T": Vector3(-2, 9, 4)})],
+		[0.8, leva], [FURIA_COLPO, pianta, "urto"], [1.13, _con(pianta, {"P": Vector3(0, giu * 0.3, 0), "C": Vector3(5, 0, 0)})], [1.4, _con(pianta, {"T": Vector3(-4, 0, 0)}, 0.85)], [1.9, {}]], 1.9, {
+		"sx": [[0.72, 0.94, Vector3(-0.02, 0, 0.13), 0.08], [1.5, 1.8, Vector3.ZERO, 0.04]]})
+
+
+## la morte: il colpo lo rovescia indietro, un passo per reggersi, le ginocchia cedono sotto l'armatura; resta un momento in
+## ginocchio, alza la testa, poi il peso se lo porta giu' in avanti. Non torna in guardia: l'ultima posa resta a terra
+func _morte() -> Animation:
+	var colpito := {"W": Vector3(0.6, 0.75, 0.1), "P": Vector3(0, -0.03, -0.06), "C": Vector3(-20, -16, 6), "T": Vector3(-26, 12, -8), "D": Vector3(-30, 30, 40), "Da": Vector3(-20, 0, 0), "S": Vector3(-44, -20, -46), "Sa": Vector3(-20, 0, 0)}
+	var barcolla := {"W": Vector3(0.45, 0.1, 0.85), "P": Vector3(0.02, -0.1, -0.05), "C": Vector3(26, 12, -8), "T": Vector3(24, -6, 8), "D": Vector3(-14, 6, 14), "Da": Vector3(-8, 0, 0), "S": Vector3(-46, 30, 0), "Sa": Vector3(-74, 0, 0)}
+	var ginocchia := {"W": Vector3(0.5, -0.12, 0.85), "P": Vector3(0.0, -0.265, 0.01), "C": Vector3(24, 6, 4), "T": Vector3(32, 0, -4), "D": Vector3(-18, 8, 16), "Da": Vector3(-6, 0, 0), "S": Vector3(-8, 0, -14), "Sa": Vector3(-10, 0, 0)}
+	var guarda := _con(ginocchia, {"C": Vector3(-20, -4, -2), "T": Vector3(-52, 6, 8), "D": Vector3(8, 0, 0), "S": Vector3(8, 0, -4)})
+	var cede := _con(ginocchia, {"C": Vector3(6, 0, 4), "T": Vector3(14, 0, 10), "S": Vector3(-44, 0, -8), "D": Vector3(-20, 0, 4)})
+	var steso := {"W": Vector3(0.6, 0.0, 0.8), "P": Vector3(0.02, -0.4, 0.23), "C": Vector3(84, 0, 7), "T": Vector3(-14, 46, 0), "D": Vector3(-118, 0, 34), "Da": Vector3(-16, 0, 0), "S": Vector3(-176, 0, -26), "Sa": Vector3(-2, 0, 0)}
+	var dietro := Vector3(0, 0, -0.27)
+	return _cuoci([[0.0, {}], [0.16, colpito, "urto"], [0.36, _con(colpito, {"C": Vector3(3, 4, 0)})], [0.72, barcolla], [0.95, _con(barcolla, {"C": Vector3(6, -4, 4), "P": Vector3(-0.01, -0.03, 0)})],
+		[1.22, ginocchia, "urto"], [1.36, _con(ginocchia, {"C": Vector3(9, 0, 0), "T": Vector3(8, 0, 0)})], [1.95, guarda], [2.35, _con(guarda, {"T": Vector3(4, -3, 0)})], [2.62, cede],
+		[3.02, steso, "urto"], [3.14, _con(steso, {"P": Vector3(0, 0.018, 0), "C": Vector3(-3, 0, 0)})], [3.28, steso], [3.8, _con(steso, {"T": Vector3(4, 5, 0)})]], 3.8, {"resta": true,
+		"dx": [[0.12, 0.36, Vector3(0.02, 0, -0.16), 0.06], [0.98, 1.2, Vector3(0.03, 0, -0.27), 0.0, 1.25]],
+		"sx": [[0.5, 0.74, Vector3(-0.02, 0, 0.03), 0.04], [1.04, 1.3, dietro, 0.0, 1.25]]})
 
 
 func _con(p: Dictionary, piu: Dictionary, k := 1.0) -> Dictionary:
@@ -384,18 +439,22 @@ func _piede(passi: Dictionary, l: String, t: float, durata: float) -> Array:
 		var u := (ph - APPOGGIO) / (1.0 - APPOGGIO)
 		return [Vector3(0, 0.085 * pow(sin(PI * pow(u, 0.8)), 1.2), lungo * (-0.5 + smoothstep(0.0, 1.0, u))), 0.6 * sin(TAU * u) * (1.0 - u * 0.4), maxf(1.0 - smoothstep(0.0, 0.4, u), smoothstep(0.6, 1.0, u))]
 	var dov := Vector3.ZERO
+	var inclina := 0.0      # quinto numero di un passo: come resta il piede dopo (in ginocchio sta sulla punta)
 	for s: Array in passi.get(l, []):
 		if t <= s[0]:
 			break
 		if t < s[1]:
 			var u: float = (t - s[0]) / (s[1] - s[0])
+			if s.size() > 4:      # non si alza, scivola indietro col ginocchio che cede
+				return [dov.lerp(s[2], smoothstep(0.0, 1.0, u)), lerpf(inclina, s[4], u), 1.0]
 			var h: float = s[3]
 			var peso := maxf(1.0 - smoothstep(0.0, 0.35, u), smoothstep(0.65, 1.0, u))
 			if h < 0.0:      # in volo: il piede pende sotto il corpo (lo decide chi chiama)
 				return [dov.lerp(s[2], smoothstep(0.0, 1.0, u)), 0.7 * sin(PI * u), -1.0 - u]
 			return [dov.lerp(s[2], smoothstep(0.0, 1.0, u)) + Vector3(0, h * pow(sin(PI * pow(u, 0.8)), 1.2), 0), 0.5 * sin(TAU * u) * (1.0 - u * 0.4), peso]
 		dov = s[2]
-	return [dov, 0.0, 1.0]
+		inclina = float(s[4]) if s.size() > 4 else 0.0
+	return [dov, inclina, 1.0]
 
 
 ## i punti che non devono finire sotto terra
@@ -675,7 +734,7 @@ func _cuoci(chiavi: Array, durata: float, passi := {}, giro := false) -> Animati
 				x["Q"] += v["Q"] * SIM * 0.25
 			sc = x["Q"]
 		var pos := _leggi(tr["P"], tl)
-		if not giro:      # alla fine torna esatto al riposo
+		if not giro and not passi.has("resta"):      # alla fine torna esatto al riposo
 			var e := 1.0 - smoothstep(durata - 0.35, durata, t)
 			for c in fo:
 				fo[c] = (fo[c] as Vector3) * e

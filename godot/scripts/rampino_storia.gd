@@ -143,6 +143,7 @@ func _avanti() -> void:
 	if parte != 1:      # luci pensate per il set vuoto: qui l'esposizione e' quella del mondo
 		for l: Light3D in n.find_children("*", "Light3D", true, false):
 			l.light_color = l.light_color * LUCE[parte]
+	CineSet.su(n, gm.skin)
 	luogo.add_child(n)
 	gm.skin._disegno_luce(n)
 

@@ -101,6 +101,7 @@ static func reset_runtime() -> void:
 	wave = 0
 	armed = true
 	grappling = false
+	BufereCine._attesa_da = 0
 	wake_t = 0.0
 	falls = 0
 	_clear_staff()
@@ -389,7 +390,7 @@ static func update(m, _dt: float) -> void:
 	match str(s["tipo"]):
 		"esplora":
 			var p := explored(m, int(s["bioma"]), int(s["n"]))
-			if p.x >= p.y:
+			if p.x >= p.y and not BufereCine.dovuta(m, str(s.get("id", ""))):
 				complete(m)
 		"livello":
 			if m.player.lv >= int(s["n"]):
@@ -979,14 +980,18 @@ static func root_cells(m) -> Array:
 
 
 ## lo scorrimento laterale e' arrivato in fondo: l'eroe resta la' e non torna al villaggio
-static func side_won(m) -> void:
+static func side_won(m, arrivo := Vector2.INF) -> void:
 	if str(step(m).get("tipo", "")) != "scorrimento":
 		return
 	var cells: Array = SideRoad.route_cells(m, step(m))
 	if not cells.is_empty():
 		var end: Vector2i = cells[cells.size() - 1]
 		m.ensure_area(m.cell_pos(end), 2)
-		m.player.position = m.cell_pos(m.free_near(end))
+		# se e' gia' in fondo resta dov'e': spostarlo di qualche cella faceva scattare la visuale
+		if arrivo.distance_to(m.cell_pos(end)) < 5.0 * 16.0 and m.free_at(arrivo, 4.0):
+			m.player.position = arrivo
+		else:
+			m.player.position = m.cell_pos(m.free_near(end))
 		m.player.cam.reset_smoothing()
 	complete(m)
 

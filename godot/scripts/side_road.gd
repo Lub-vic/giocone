@@ -143,6 +143,16 @@ func project(p: Vector2, near: float, reach := 24.0) -> float:
 
 
 func update(dt: float) -> void:
+	var sk := main.skin as W3DSkin
+	if sk != null and sk.passaggio_in_corso() and absf(s - start_s) < 1.0:
+		# la camera sta scendendo di lato: Kilgore raggiunge la strada coi suoi passi, poi si gioca
+		var k := smoothstep(0.0, 0.85, sk.pass_t / sk.pass_dur)
+		var to := point(start_s)
+		main.player.position = home.lerp(to, k)
+		var way := to - home
+		main.player.face = way.normalized() if k < 0.8 and way.length() > Game.TS * 0.5 else heading(start_s)
+		if sk.pass_t < sk.pass_dur * 0.85:
+			return
 	if not frozen:
 		play.step(dt)
 
@@ -245,11 +255,17 @@ func _widen(node: Node) -> void:
 		_widen(child)
 
 
-func shutdown(sk: W3DSkin) -> void:
+## le maglie tornano al loro riquadro
+func stringi() -> void:
 	for id in widened:
 		if is_instance_id_valid(id):
 			(instance_from_id(id) as GeometryInstance3D).extra_cull_margin = widened[id]
 	widened.clear()
+
+
+func shutdown(sk: W3DSkin) -> void:
+	if sk == null or not sk.passaggio_in_corso():      # risalendo la camera e' ancora bassa: le stringe lei alla fine
+		stringi()
 	if sk != null and far_pin != Vector2.INF:
 		sk.pins.erase(far_pin)
 	if play != null:

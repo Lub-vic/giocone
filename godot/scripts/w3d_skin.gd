@@ -89,6 +89,7 @@ func _ready() -> void:
 	static_root = Node3D.new()
 	vp.add_child(static_root)
 	vp.child_entered_tree.connect(func(n: Node) -> void:      # le cutscene portano le loro figure
+		CineSet.su(n, self)
 		if n.get_script() != null:
 			_linee_via(n))
 	_make_fx_meshes()
@@ -1753,7 +1754,7 @@ func _real_lights(dt: float) -> void:
 		hero_light.position += Vector3(-1.5, 1.5, 1.7)
 		hero_light.shadow_bias = 0.08
 		hero_light.shadow_normal_bias = 1.0
-		hero_light.omni_range = 11.0
+		hero_light.omni_range = 7.0
 	var celle_om := str(gm.area) == Voce.AREA      # la cella dell'inizio: le sbarre fanno ombra
 	if celle_om:
 		hero_light.position.y += 0.7
@@ -3065,6 +3066,8 @@ func _sync_node2d(n: Node, is_player := false) -> void:
 		_flash(node3, hit)
 	if n is Enemy and bool((n as Enemy).dying) and not bool(d.get("boom", false)):
 		d["boom"] = true
+		if _cade_boss(n as Enemy, d, node3):
+			return
 		var esc := float((n as Enemy).scl)
 		var bw := Vector3(n2.position.x / 16.0, 0.0, n2.position.y / 16.0)
 		if not n.has_meta("resta"):      # chi puo' essere rialzato non va in pezzi: resta a terra (necro.gd)
@@ -3096,6 +3099,7 @@ func _sync_scudi() -> void:
 			ms.shader = load("res://shaders/reazione.gdshader")
 			ms.set_shader_parameter("tipo", 7)
 			ms.render_priority = 2
+			mi.extra_cull_margin = 60.0
 			mi.material_override = ms
 			mi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 			vp.add_child(mi)
@@ -3104,19 +3108,23 @@ func _sync_scudi() -> void:
 		var x: float = e.position.x / 16.0
 		var z: float = e.position.y / 16.0
 		var r: float = (e.radius + 15.0) / 16.0 * (1.0 + 0.07 * sin(lamp_t * 5.0))
-		nodo.position = Vector3(x, _disegno_y(x, z) + 0.2, z)
+		nodo.position = Vector3(x, _quota_in_piu(x, z) + 0.2, z)
 		nodo.scale = Vector3(r, 1.0, r)
 		((nodo as MeshInstance3D).material_override as ShaderMaterial).set_shader_parameter("t", lamp_t)
 		dyn[id]["seen"] = lamp_t
 
 
-## quadrato piatto con UV da -1 a 1, per i dischi che si spostano
+## quadrato a griglia con UV da -1 a 1, per i dischi che si spostano: lo shader lo stende sul terreno
 func _quadro_mesh() -> ArrayMesh:
 	var st := SurfaceTool.new()
 	st.begin(Mesh.PRIMITIVE_TRIANGLES)
-	for k: Vector2 in [Vector2(-1, -1), Vector2(1, -1), Vector2(1, 1), Vector2(-1, -1), Vector2(1, 1), Vector2(-1, 1)]:
-		st.set_uv(k)
-		st.add_vertex(Vector3(k.x, 0.0, k.y))
+	const N := 6
+	for i in N:
+		for j in N:
+			for k: Vector2i in [Vector2i(i, j), Vector2i(i + 1, j), Vector2i(i + 1, j + 1), Vector2i(i, j), Vector2i(i + 1, j + 1), Vector2i(i, j + 1)]:
+				var uv := Vector2(k) / float(N) * 2.0 - Vector2.ONE
+				st.set_uv(uv)
+				st.add_vertex(Vector3(uv.x, 0.0, uv.y))
 	return st.commit()
 
 
@@ -5564,6 +5572,143 @@ func _world_prop_key(p: Vector2) -> String:
 	return "w3d:%d,%d" % [roundi(p.x * 100.0), roundi(p.y * 100.0)]
 
 
+# ------------------------------------------------------------------ dalla vista dall'alto a quella di fianco, e ritorno
+## La camera non stacca: scende girando attorno a Kilgore (niente rollio: solo inclinazione e giro) fino alla vista di
+## fianco, e alla fine della strada risale. Intanto luce, curvatura e taglio degli oggetti davanti cambiano con lei.
+const PASS_GIU := 2.3
+const PASS_SU := 1.9
+const PASS_TAGLIO := 30.0           # celle: da dove parte il taglio, oltre la camera, prima di arrivare alla strada
+
+var pass_t := -1.0                  # negativo: nessun passaggio in corso
+var pass_dur := PASS_GIU
+var _pass_road: SideRoad = null     # solo in risalita: la strada appena lasciata
+var _pass_lato := Vector2.ZERO
+var _pass_da := {}                  # la posa di partenza, attorno all'eroe
+var _pass_eroe := Vector2.ZERO
+var _pass_meta := Transform3D.IDENTITY      # la camera d'arrivo, com'e' senza il passaggio
+var _pass_prima := true
+
+
+func passaggio_in_corso() -> bool:
+	return pass_t >= 0.0
+
+
+## "eroe": dove sta Kilgore in questo momento; "strada": quella che si lascia, nullo quando si entra
+func passaggio_inizia(eroe: Vector2, strada: SideRoad) -> void:
+	_passaggio_fine()
+	if fpv or vr_tavolo or not world_on or cam.projection != Camera3D.PROJECTION_PERSPECTIVE or not cam.current:
+		return
+	pass_t = 0.0
+	pass_dur = PASS_SU if strada != null else PASS_GIU
+	_pass_road = strada
+	_pass_lato = strada.toward() if strada != null else Vector2.ZERO
+	_pass_eroe = eroe
+	_pass_prima = true
+	_pass_da = _posa_attorno(cam.transform, eroe / Game.TS)
+	_pass_da["fov"] = cam.fov
+	if (_pass_da["scarto"] as Vector3).length() > 14.0:      # la camera non era ancora su di lui (teletrasporto)
+		pass_t = -1.0
+		_pass_road = null
+
+
+func _passaggio_fine() -> void:
+	if pass_t < 0.0:
+		return
+	pass_t = -1.0
+	if _pass_road != null:
+		_pass_road.stringi()
+		_pass_road = null
+		mat_prop.set_shader_parameter("side_cut_exempt", 1.0)
+		if not _pass_prima:
+			cam.transform = _pass_meta
+		cam.near = 2.0
+
+
+## quanto si e' di fianco: 0 dall'alto, 1 di lato
+func lato_k() -> float:
+	var lato: bool = gm.side_road != null
+	if pass_t < 0.0:
+		return 1.0 if lato else 0.0
+	var t := clampf(pass_t / pass_dur, 0.0, 1.0)
+	var k := t * t * t * (t * (t * 6.0 - 15.0) + 10.0)
+	return k if lato else 1.0 - k
+
+
+## risalendo la curvatura del mondo torna a poco a poco (scendendo ci pensa "curve")
+func _curva_k() -> float:
+	return 1.0 - lato_k() if pass_t >= 0.0 and gm.side_road == null else 1.0
+
+
+## una camera detta come inclinazione, giro, distanza e scarto dall'eroe
+func _posa_attorno(tr: Transform3D, cella: Vector2) -> Dictionary:
+	var avanti := -tr.basis.z.normalized()
+	var piano := Vector2(avanti.x, avanti.z)
+	if piano.length() < 0.05:      # a piombo il giro si legge dall'alto dello schermo
+		piano = Vector2(tr.basis.y.x, tr.basis.y.z)
+	var centro := Vector3(cella.x, elev_at(cella.x, cella.y), cella.y)
+	var dist := maxf((centro - tr.origin).dot(avanti), 1.0)
+	return {"incl": asin(clampf(avanti.y, -1.0, 1.0)), "giro": atan2(-piano.x, -piano.y), "dist": dist, "scarto": tr.origin + avanti * dist - centro}
+
+
+## prima che la camera d'arrivo si aggiorni: le si rende la sua posa, non quella mostrata
+func _passaggio_prima(dt: float) -> void:
+	if pass_t < 0.0:
+		return
+	if gm.player.position.distance_to(_pass_eroe) > 12.0 * Game.TS:      # spostato altrove (menu debug, uscita da una prova): si stacca
+		_passaggio_fine()
+		return
+	if gm.side_road == null and _pass_prima:      # se all'uscita Kilgore e' stato spostato un poco, la camera non scatta con lui
+		var q0 := _pass_eroe / Game.TS
+		var q1: Vector2 = gm.player.position / Game.TS
+		_pass_da["scarto"] += Vector3(q0.x - q1.x, elev_at(q0.x, q0.y) - elev_at(q1.x, q1.y), q0.y - q1.y)
+	_pass_eroe = gm.player.position
+	if gm.side_road != null:
+		if gm.state == "play":
+			pass_t += minf(dt, 0.034)      # un fotogramma lungo non deve mangiarsi la discesa
+	else:
+		pass_t += minf(dt, 0.034)
+		if _pass_prima:
+			var ang := deg_to_rad(float(TILTS[tilt_i]))
+			cam.rotation = Vector3(-ang, 0.0, 0.0)
+			cam.position.y = cam_h * sin(ang) + elev_y
+		else:
+			cam.transform = _pass_meta
+	if pass_t >= pass_dur:
+		_passaggio_fine()
+
+
+func _passaggio_dopo() -> void:
+	if pass_t < 0.0:
+		return
+	_pass_meta = cam.transform
+	_pass_prima = false
+	var k := lato_k()
+	if gm.side_road != null:
+		_pass_lato = gm.side_road.toward()
+	else:
+		k = 1.0 - k
+	var cella: Vector2 = gm.player.position / Game.TS
+	var a := _pass_da
+	var b := _posa_attorno(cam.transform, cella)
+	cam.rotation = Vector3(lerpf(a["incl"], b["incl"], k), lerp_angle(a["giro"], b["giro"], k), 0.0)
+	var centro := Vector3(cella.x, elev_at(cella.x, cella.y), cella.y) + (a["scarto"] as Vector3).lerp(b["scarto"], k)
+	cam.position = centro + cam.basis.z * lerpf(a["dist"], b["dist"], k)
+	# mai sotto una collina, ma senza toccare gli estremi
+	var sotto := elev_at(cam.position.x, cam.position.z) + 1.5
+	cam.position.y = maxf(cam.position.y, sotto)
+	cam.fov = lerpf(a["fov"], cam.fov, k)
+	cam.near = 0.3
+	# cio' che sta fra la camera e la strada sparisce a partire dalla camera, non tutto insieme
+	var lato := lato_k()
+	mat_chr.set_shader_parameter("side_cut_exempt", 1.0)
+	mat_prop.set_shader_parameter("side_cut_exempt", 0.0)
+	if lato > 0.06:
+		var q := cella + _pass_lato * PASS_TAGLIO * (1.0 - smoothstep(0.06, 0.7, lato))
+		RenderingServer.global_shader_parameter_set("w3d_side_cut", Vector4(q.x, q.y, _pass_lato.x, _pass_lato.y))
+	else:
+		RenderingServer.global_shader_parameter_set("w3d_side_cut", Vector4.ZERO)
+
+
 func side_scroll_props_begin() -> void:
 	if side_scroll_saved_curve < 0.0:
 		side_scroll_saved_curve = fpv_curve_saved if fpv else curve
@@ -6099,6 +6244,7 @@ func _cut_now(k: Vector2i, list: Array) -> void:
 			for i in range((ch["cols"] as Array).size() - 1, -1, -1):
 				if is_same((ch["cols"] as Array)[i], cl):
 					(ch["cols"] as Array).remove_at(i)
+		colli_cambiati(ch)
 		(ch["pieces"] as Array).erase(piece)
 	if spans.is_empty():
 		return
@@ -6276,7 +6422,7 @@ func _crolla(chunk: Vector2i, kind: String, key_pos: Vector2, mat: String, cp: V
 
 ## pezzi del mondo 3D di certi materiali entro un raggio (px di gioco): per le reazioni del Cronotone (reazioni.gd).
 ## Ogni voce: {chunk, kind, p (chiave del pezzo), px (posizione in px di gioco), mat, hp}
-func pezzi_vicini(pos: Vector2, raggio: float, materiali: Array) -> Array:
+func pezzi_vicini(pos: Vector2, raggio: float, materiali: Array, tutti := false) -> Array:      # tutti: anche campi e case con la porta
 	var out: Array = []
 	if not world_on:
 		return out
@@ -6286,17 +6432,18 @@ func pezzi_vicini(pos: Vector2, raggio: float, materiali: Array) -> Array:
 	for ck in chunks:
 		for item: Dictionary in chunks[ck].get("pieces", []):
 			var kind := str(item["kind"])
-			if kind in NON_ROMPE or not (item.get("doors", []) as Array).is_empty():
+			var porte := not (item.get("doors", []) as Array).is_empty()
+			if not tutti and (kind in NON_ROMPE or porte):
 				continue
 			var key_pos: Vector2 = item["p"]
 			var p := key_pos
 			if kind == "fence" and item.has("a"):
 				p = Geometry2D.get_closest_point_to_segment(centro, item["a"], item["b"])
-			if p.distance_to(centro) > r + clampf(float(item.get("r", 0.0)), 0.0, 3.0) or broken.has(_world_prop_key(key_pos)):
+			if p.distance_to(centro) > r + clampf(float(item.get("r", 0.0)), 0.0, 9.0 if tutti else 3.0) or broken.has(_world_prop_key(key_pos)):
 				continue
 			var info: Array = ROMPE.get(kind, ["legno", 60.0, false])
 			if str(info[0]) in materiali:
-				out.append({"chunk": ck, "kind": kind, "p": key_pos, "px": (p + world_off) * Game.TS, "mat": str(info[0]), "hp": float(info[1])})
+				out.append({"chunk": ck, "kind": kind, "p": key_pos, "px": (p + world_off) * Game.TS, "mat": str(info[0]), "hp": float(info[1]), "r": float(item.get("r", 0.0)), "porte": porte})
 	return out
 
 
@@ -7269,7 +7416,7 @@ func _process_inner(dt: float) -> void:
 	var colosso := (world_on or in_conca or str(gm.area) == "forge") and colosso_fuoco != Vector2.INF and gm.ufo == null and not fpv
 	_colosso_k = move_toward(_colosso_k, 1.0 if colosso else 0.0, dt * 0.6)
 	if colosso:
-		tilt_i = maxi(tilt_i, 2)
+		tilt_i = maxi(tilt_i, colosso_tilt)
 		var lato := float(CosaBoss.CAMERA_LATO_FASE[fcam]) if in_conca else 0.0
 		cam_off = cam_off.lerp((colosso_fuoco - gm.player.position) / 16.0 * 0.5 + Vector2(lato, -2.0), 1.0 - exp(-dt * 2.0))      # il colosso e' alto: la camera guarda un po' piu' in la'
 	else:
@@ -7363,8 +7510,9 @@ func _process_inner(dt: float) -> void:
 		elev_y = lerpf(elev_y, e0 + minf(ahead - e0, 22.0) * 0.7, 0.12)
 	else:
 		elev_y = 0.0
+	_passaggio_prima(dt)
 	if gm.side_road != null:
-		curve = 0.0
+		curve = maxf(side_scroll_saved_curve, 0.0) * (1.0 - lato_k())
 		mat_chr.set_shader_parameter("side_cut_exempt", 1.0)
 		mat_prop.set_shader_parameter("side_cut_exempt", 0.0)      # di fianco anche gli arredi davanti alla strada si tolgono
 		gm.side_road.camera(self, dt)
@@ -7409,6 +7557,7 @@ func _process_inner(dt: float) -> void:
 				_ombre_figure()
 			if (tilt_i > 0 or vr_tavolo) and world_on and Engine.get_process_frames() % 20 == 0:
 				_tilt_cull(vp)
+	_passaggio_dopo()
 	if fpv:
 		_fpv_look(dt)
 		_fpv_cam()
@@ -7446,7 +7595,7 @@ func _process_inner(dt: float) -> void:
 		# nel mondo aperto: luce del motore originale (sole freddo con ombre + ambiente), niente tonemapping cinematografico
 		sun.visible = world_on or str(gm.area) == CosaBoss.AREA      # la conca della Cosa e' all'aperto: luna con le ombre
 		env.tonemap_mode = Environment.TONE_MAPPER_LINEAR if world_on else Environment.TONE_MAPPER_FILMIC
-		env.tonemap_exposure = (float(_L("esposizione_scorrimento", 1.25)) if gm.side_road != null else float(_L("esposizione", 1.0))) if world_on else float(_L("esposizione", 0.9))
+		env.tonemap_exposure = lerpf(float(_L("esposizione", 1.0)), float(_L("esposizione_scorrimento", 1.25)), lato_k()) if world_on else float(_L("esposizione", 0.9))
 		env.fog_enabled = true
 		env.fog_density = float(_L("fog_densita", 0.0035 if world_on else 0.012))
 		env.fog_light_color = _L("fog_colore", Color(0.10, 0.11, 0.14) if world_on else Color(0.05, 0.05, 0.08)) as Color
@@ -7489,8 +7638,8 @@ func _process_inner(dt: float) -> void:
 		# la Forge: una luce rossastra dall'alto e di lato con le ombre vere, cosi' Kilgore, i muri e i pezzi proiettano ombre sul ferro
 		sun.visible = true
 		sun.rotation_degrees = Vector3(-62, 28, 0)
-		sun.light_color = Color(1.0, 0.7, 0.5)
-		sun.light_energy = 0.7
+		sun.light_color = Color(0.62, 0.66, 0.85)      # la fornace e' buia (1 gen): dall'alto solo un filo freddo, il caldo viene da lava e forni
+		sun.light_energy = 0.11
 		sun.light_cull_mask = 0xFFFFF & ~2      # il Debito (solo livello 2) non prende la luce dall'alto: la sua parte alta resta scura
 		sun.shadow_enabled = true
 		sun.shadow_bias = 0.06
@@ -7511,7 +7660,7 @@ func _process_inner(dt: float) -> void:
 			story_marks.setup(self)
 	if story_marks != null:
 		story_marks.update(gm, dt)
-	var curva := curve * tilt_curve() * (0.3 if str(gm.area) == CosaBoss.AREA else 1.0)      # la conca e' larga: poca curvatura
+	var curva := curve * _curva_k() * tilt_curve() * (0.3 if str(gm.area) == CosaBoss.AREA else 1.0)      # la conca e' larga: poca curvatura
 	_mp("curve", curva)
 	_mp("fade_a", fade_a)
 	_mp("fade_b", fade_a + 18.0)
@@ -8120,13 +8269,13 @@ func _reazione(z: Reazioni, id: int) -> void:
 		m.shader = load("res://shaders/reazione.gdshader")
 		m.set_shader_parameter("tipo", REAZIONE_TIPI.find(z.tipo))
 		m.render_priority = 1
+		mi.extra_cull_margin = 60.0      # la quota la mette lo shader
 		mi.material_override = m
 		mi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 		vp.add_child(mi)
 		if z.tipo == "fuoco" or z.tipo == "scossa" or z.tipo == "elettricita":
 			var luce := OmniLight3D.new()
 			luce.light_color = Reazioni.COLORI[z.tipo]
-			luce.position = Vector3(z.position.x / 16.0, _disegno_y(z.position.x / 16.0, z.position.y / 16.0) + 0.8, z.position.y / 16.0)
 			mi.add_child(luce)
 		dyn[id] = {"node": mi, "model": false, "seen": 0.0, "last": Vector2.ZERO, "ph": 0.0, "flow": 0.0, "kind": "zona", "r": -1.0}
 	var d: Dictionary = dyn[id]
@@ -8140,9 +8289,17 @@ func _reazione(z: Reazioni, id: int) -> void:
 	mat_r.set_shader_parameter("t", z.t)
 	if nodo.get_child_count() > 0:
 		var luce := nodo.get_child(0) as OmniLight3D
+		var c := z.position / 16.0
+		luce.position = Vector3(c.x, _disegno_y(c.x, c.y) + 0.8, c.y)
 		luce.omni_range = z.radius / 16.0 * 2.2
 		luce.light_energy = alfa * (1.1 + 0.35 * sin(z.t * 23.0))
 	d["seen"] = lamp_t
+
+
+## le zone a terra prendono quota e curvatura dallo shader (reazione, zona_rossa): qui resta solo quel che la mappa delle quote non sa
+## (la scalinata del rito)
+func _quota_in_piu(x: float, z: float) -> float:
+	return elev_at(x, z) - _elev_raw(x, z) if elev_ok and world_on else 0.0
 
 
 ## disco a griglia che segue il terreno; UV da -1 a 1 dal centro
@@ -8153,10 +8310,10 @@ func _disco_mesh(a: Vector2, r: float) -> ArrayMesh:
 	for i in N:
 		for j in N:
 			for k: Vector2i in [Vector2i(i, j), Vector2i(i + 1, j), Vector2i(i + 1, j + 1), Vector2i(i, j), Vector2i(i + 1, j + 1), Vector2i(i, j + 1)]:
-				var uv := Vector2(k) / float(N) * 2.0 - Vector2.ONE
+				var uv := (Vector2(k) / float(N) * 2.0 - Vector2.ONE) * 1.25      # piu' largo della zona: il bordo frastagliato non si taglia dritto
 				var p := a + uv * r
 				st.set_uv(uv)
-				st.add_vertex(Vector3(p.x, _disegno_y(p.x, p.y) + 0.07, p.y))
+				st.add_vertex(Vector3(p.x, _quota_in_piu(p.x, p.y) + 0.07, p.y))
 	return st.commit()
 
 
@@ -8168,6 +8325,8 @@ func _zona_rossa(h: Hazard, id: int) -> void:
 		var m := ShaderMaterial.new()
 		m.shader = load("res://shaders/zona_rossa.gdshader")
 		m.set_shader_parameter("scia", 1 if h.forma == 2 else 0)
+		m.set_shader_parameter("segue", true)
+		mi.extra_cull_margin = 60.0
 		m.render_priority = 2
 		mi.material_override = m
 		mi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
@@ -8208,7 +8367,7 @@ func _zona_mesh(h: Hazard) -> ArrayMesh:
 			for k: Array in [punti[i][j], punti[i + 1][j], punti[i + 1][j + 1], punti[i][j], punti[i + 1][j + 1], punti[i][j + 1]]:
 				var p: Vector2 = k[0]
 				st.set_uv(k[1])
-				st.add_vertex(Vector3(p.x, _disegno_y(p.x, p.y) + 0.09, p.y))
+				st.add_vertex(Vector3(p.x, _quota_in_piu(p.x, p.y) + 0.09, p.y))
 	return st.commit()
 
 
@@ -8224,7 +8383,7 @@ func _disegno_epoca(fig: Node) -> void:
 ## i personaggi disegnati non usano lo shader del mondo: la quota e la curvatura dell'orizzonte si aggiungono qui
 func _disegno_y(x: float, z: float) -> float:
 	var dd := Vector2(x - pos.x, z - pos.y).length()
-	return elev_at(x, z) - curve * tilt_curve() * (0.3 if str(gm.area) == CosaBoss.AREA else 1.0) * dd * dd - smoothstep(fade_a, fade_a + 18.0, dd) * 18.0
+	return elev_at(x, z) - curve * _curva_k() * tilt_curve() * (0.3 if str(gm.area) == CosaBoss.AREA else 1.0) * dd * dd - smoothstep(fade_a, fade_a + 18.0, dd) * 18.0
 
 
 ## le mosse dei boss (scenes/personaggi/mosse_boss, si cambiano nell'editor; le crea boss_mosse_costruisci.gd):
@@ -8241,6 +8400,11 @@ func _mosse_boss(ap: AnimationPlayer) -> void:
 
 ## il colpo dell'animazione cade quando l'attacco parte davvero (tel = 0); poi il boss resta nel recupero finche' non si muove
 func _drive_boss(e: Enemy, d: Dictionary, ap: AnimationPlayer) -> void:
+	if e.furia_t > 0.0 and ap.has_animation("boss/furia"):
+		if ap.current_animation != "boss/furia":
+			ap.play("boss/furia", 0.1)
+			ap.speed_scale = 1.0
+		return
 	var tel := float(e.tel)
 	if tel > float(d.get("tel_prima", 0.0)) + 0.01:      # e' cominciato un attacco
 		var an := "boss/" + str(MOSSE_BOSS[clampi(e.pattern, 0, MOSSE_BOSS.size() - 1)])
@@ -8274,6 +8438,47 @@ func _drive_boss(e: Enemy, d: Dictionary, ap: AnimationPlayer) -> void:
 		else:
 			ap.speed_scale = 1.0
 	d["passo_t"] = lamp_t
+
+
+## chi ha la mossa "morte" non va in pezzi: la figura si stacca dal nemico (che il gioco toglie subito), cade e resta a terra
+## finche' si cambia zona. Vive fra le altre figure (dyn) con un numero suo, cosi' la pulizia di sempre toglie anche lei.
+var _caduti := 0
+func _cade_boss(e: Enemy, d: Dictionary, node3: Node3D) -> bool:
+	var ap := d.get("ap") as AnimationPlayer
+	if not e.is_boss or ap == null or not is_instance_valid(ap) or not ap.has_animation("boss/morte"):
+		return false
+	_flash(node3, false)
+	ap.speed_scale = 1.0
+	ap.play("boss/morte", 0.08)
+	var vuoto := Node3D.new()      # al suo posto, finche' il nemico c'e' ancora
+	vp.add_child(vuoto)
+	d["node"] = vuoto
+	_caduti += 1
+	dyn["caduto_%d" % _caduti] = {"node": node3, "model": true, "seen": INF, "last": Vector2.ZERO, "ph": 0.0, "flow": 0.0, "kind": "caduto"}
+	var qui := node3.position
+	# cade in avanti per quasi due celle: mentre barcolla si gira quanto basta per non finire addosso a Kilgore o dentro un muro
+	var gira := 0.0
+	var meglio := INF
+	for a: float in [0.0, 1.1, -1.1, 1.8, -1.8, 2.5, -2.5]:
+		var av := Vector2(-sin(node3.rotation.y + a), -cos(node3.rotation.y + a))
+		var male := absf(a) * 0.1
+		for q: float in [0.8, 1.4, 2.0, 2.6]:
+			var li := Vector2(qui.x, qui.z) + av * q
+			male += (0.0 if gm.free_at(li * 16.0, 7.0) else 3.0) + (2.0 if li.distance_to(gm.player.position / 16.0) < 1.1 else 0.0)
+		if male < meglio:
+			meglio = male
+			gira = a
+	if gira != 0.0:
+		var tw := node3.create_tween()
+		tw.tween_interval(0.3)
+		tw.tween_property(node3, "rotation:y", node3.rotation.y + gira, 0.85).set_trans(Tween.TRANS_SINE).set_ease(Tween.EASE_IN_OUT)
+	for passo: Array in [[1.22, 14, 3.0], [3.02, 40, 6.0]]:      # le ginocchia, poi tutto il peso
+		gm.get_tree().create_timer(passo[0], false).timeout.connect(func() -> void:
+			if is_instance_valid(node3) and node3.is_inside_tree():
+				gm.burst(Vector2(qui.x, qui.z) * 16.0, Color(0.42, 0.38, 0.33), passo[1], 45.0, 0.6)
+				gm.snd("slam")
+				gm.shake(passo[2]))
+	return true
 
 
 func _drive_disegno(n: Node, d: Dictionary, is_player: bool) -> void:
@@ -8573,6 +8778,7 @@ var cam_promo := 0.0            # vista piu' vicina, solo nelle riprese del trai
 ## Intanto la camera si inclina almeno a 60 gradi e si alza di colosso_alto
 var colosso_fuoco := Vector2.INF
 var colosso_alto := 0.0
+var colosso_tilt := 2           # quanto si inclina la camera col colosso (TILTS): l'esattore delle Forge la vuole meno bassa
 var _colosso_k := 0.0
 var _luna_conca := false        # la luna e' girata per la conca della Cosa: uscendo torna com'era
 var _cielo_prima = null          # lo sfondo di prima, finche' si e' nella conca

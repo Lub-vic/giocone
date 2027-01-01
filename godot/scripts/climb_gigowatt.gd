@@ -494,14 +494,10 @@ func _massa_braccia(whole: Transform3D, dt: float) -> void:
 		if lift > 0.05:
 			bones = _two_bone(sp, want + inv.basis * Vector3(0, 0, lift * v), la, lb, pole + inv.basis * Vector3(0, 0, lift * 0.02))
 		var kr := 1.0 - exp(-dt * ROLLIO_RATE)
-		m["zu"] = _gira_verso(m["zu"], upper.basis.z, kr)
-		m["zf"] = _gira_verso(m["zf"], fore_b.z, kr)
 		m["hand"] = (m["hand"] as Quaternion).slerp(hand.quaternion, 1.0 - exp(-dt * POLSO_RATE)).normalized()
 		var joint: Vector3 = bones[0]
-		var up_b := _bone_basis((joint - sp).normalized(), m["zu"])
-		var fo_b := _bone_basis(((bones[1] as Vector3) - joint).normalized(), m["zf"])
-		m["zu"] = up_b.z
-		m["zf"] = fo_b.z
+		var up_b := _rolla(m, "u", (joint - sp).normalized(), upper.basis.z, kr, dt)
+		var fo_b := _rolla(m, "f", ((bones[1] as Vector3) - joint).normalized(), fore_b.z, kr, dt)
 		upper.quaternion = up_b.get_rotation_quaternion()
 		fore.quaternion = (up_b.inverse() * fo_b).get_rotation_quaternion()
 		hand.quaternion = m["hand"]
@@ -511,11 +507,22 @@ func _massa_braccia(whole: Transform3D, dt: float) -> void:
 		arm_pts[i] = pts
 
 
-static func _gira_verso(a: Vector3, b: Vector3, k: float) -> Vector3:
-	var ax := a.cross(b)
-	if ax.length() < 0.001:
-		return a
-	return a.rotated(ax.normalized(), a.angle_to(b) * k).normalized()
+## il rollio di un osso: il verso di prima accompagna l'osso mentre si sposta, poi gira verso quello della mossa mai piu'
+## in fretta di ROLLIO_MAX (l'avambraccio si avvitava di quasi 20 gradi in un fotogramma)
+const ROLLIO_MAX := 3.6          # rad/s
+func _rolla(m: Dictionary, osso: String, along: Vector3, verso: Vector3, k: float, dt: float) -> Basis:
+	var z: Vector3 = m["z" + osso]
+	var prima: Vector3 = m.get("a" + osso, along)
+	var ax := prima.cross(along)
+	if ax.length() > 0.0001:
+		z = z.rotated(ax.normalized(), prima.angle_to(along))
+	z = (z - along * z.dot(along)).normalized()
+	var meta := verso - along * verso.dot(along)
+	if meta.length() > 0.15:      # quasi allineato all'osso il verso non dice niente: si tiene quello che c'e'
+		z = z.rotated(along, clampf(z.signed_angle_to(meta, along) * k, -ROLLIO_MAX * dt, ROLLIO_MAX * dt))
+	m["z" + osso] = z
+	m["a" + osso] = along
+	return _bone_basis(along, z)
 
 
 func _nel_pilastro(whole: Transform3D, sp: Vector3, bones: Array, _need: float) -> bool:
@@ -523,7 +530,7 @@ func _nel_pilastro(whole: Transform3D, sp: Vector3, bones: Array, _need: float) 
 	var g := whole * (bones[0] as Vector3) / v
 	var m := whole * (bones[1] as Vector3) / v
 	var punta := m + (m - g).normalized() * 44.0      # gli artigli oltre il polso
-	for seg: Array in [[a, g, FUORI], [g, m, FUORI], [m, punta, FUORI + 11.0]]:
+	for seg: Array in [[a, g, FUORI], [g, m, FUORI], [m, punta, FUORI + 15.0]]:
 		var fuori: float = seg[2]
 		for k in range(1, 9):
 			var q: Vector3 = (seg[0] as Vector3).lerp(seg[1], k / 8.0)
@@ -538,6 +545,8 @@ func _nel_pilastro(whole: Transform3D, sp: Vector3, bones: Array, _need: float) 
 ## corona, sopra la timeline: dove si colpisce lo decidono sempre le regole.
 var peso_x := Vector3.ZERO       # beccheggio, giro, rollio (rad)
 var peso_v := Vector3.ZERO
+var hurt_prima := 0.0
+const CEDE := 0.032              # quanto pende per una catena esterna spezzata (rad)
 
 
 func _peso(b: ClimbBoss, dt: float) -> Transform3D:
@@ -563,9 +572,14 @@ func _peso(b: ClimbBoss, dt: float) -> Transform3D:
 			rapido = 10.0
 		"idle", "back":
 			goal = Vector3(0.012 * sin(b.r.t * 1.1), 0.03 * sin(b.r.t * 0.6), 0.016 * sin(b.r.t * 0.8 + 1.0))
-	if b.hurt_flash > 0.0:
-		goal += Vector3(-0.05, 0.0, 0.05 * signf((ClimbBoss.INS[b.side] as Vector3).x))
-		rapido = 14.0
+	# ogni catena spezzata gli toglie un appoggio: la campana pende da quella parte, di piu' se e' una delle due esterne
+	if b.state != "dead":
+		for i in ClimbBoss.INS_N:
+			if not b.insulator_whole(i):
+				goal.z -= CEDE * (ClimbBoss.INS[i] as Vector3).x / 70.0
+	if b.hurt_flash > hurt_prima + 0.001 and dt < 0.5:      # colpito: una spinta sola, che dondola e si spegne (prima tremava a caso)
+		peso_v += Vector3(-0.55, 0.0, 0.5 * signf((ClimbBoss.INS[b.side] as Vector3).x))
+	hurt_prima = b.hurt_flash
 	if dt >= 0.5:
 		peso_x = goal
 		peso_v = Vector3.ZERO
@@ -687,8 +701,6 @@ func _pose_from_scene(b: ClimbBoss, t: float, dt: float) -> void:
 	_massa_braccia(whole, dt)
 	var xf := scaled(whole, 1.0 / v)
 	collision_xf = xf
-	if b.hurt_flash > 0.0:      # il sussulto quando e' colpito
-		bell_node.position += Vector3(randf_range(-2.0, 2.0), randf_range(-1.2, 1.2), 0) * v
 	_plant_legs(b, dt)
 	_pose_duel(b, xf, t, dt, bell_node.visible)
 
@@ -711,7 +723,7 @@ func _pose_duel(b: ClimbBoss, xf: Transform3D, t: float, dt: float, shown: bool)
 		var open := 1.0 if b.state == "open" else 0.0
 		(ins["mat"] as StandardMaterial3D).emission_energy_multiplier = open * (1.6 + 1.4 * sin(t * 10.0 + i)) + (2.5 if b.hurt_flash > 0.0 and b.side == i else 0.0)
 	_luci_anima(b, t, dt, charge)
-	_pose_chains(b, xf, t, shown)
+	_pose_chains(b, xf, t, shown, dt)
 	# il lampo: a caso nel temporale, e sempre quando cade un fulmine
 	next_flash -= dt
 	if next_flash <= 0.0:
@@ -741,24 +753,76 @@ const PILLAR_Z := Vector2(-97.0, -63.0)
 const PILLAR_TOP := 350.0
 
 
-func _pose_chains(b: ClimbBoss, xf: Transform3D, t: float, shown: bool) -> void:
+## le catene spezzate: una corda di maglie vera, che schiocca verso l'alto quando cede, poi ricade, dondola e si ferma
+const CORDA_N := 9
+const CORDA_G := 260.0
+var corde: Array = [{}, {}, {}, {}]
+
+
+func _corda(i: int, anchor: Vector3, top: Vector3, dt: float) -> PackedVector3Array:
+	var c: Dictionary = corde[i]
+	if c.is_empty():
+		var p := PackedVector3Array()
+		var o := PackedVector3Array()
+		var lunga := minf(anchor.distance_to(top), 112.0) * 0.86      # l'ultimo pezzo se ne va con l'isolatore
+		var giu := (top - anchor).normalized()
+		var fuori := signf(anchor.x) * (38.0 + 9.0 * float(i % 2))
+		for n in CORDA_N:
+			var k := float(n) / (CORDA_N - 1)
+			var q := anchor + giu * lunga * k
+			p.append(q)
+			o.append(q - Vector3(fuori, 105.0, 30.0) * k * k / 120.0)      # la velocita' dello strappo, piu' forte in punta
+		c["p"] = p
+		c["o"] = o
+		c["passo"] = lunga / (CORDA_N - 1)
+		c["resto"] = 0.0
+	var p2: PackedVector3Array = c["p"]
+	var o2: PackedVector3Array = c["o"]
+	var h := 1.0 / 120.0
+	c["resto"] = minf(float(c["resto"]) + dt, 0.1)
+	while float(c["resto"]) >= h:
+		c["resto"] = float(c["resto"]) - h
+		for n in range(1, CORDA_N):
+			var ora := p2[n]
+			p2[n] = ora + (ora - o2[n]) * 0.9935 + Vector3(0, -CORDA_G * h * h, 0)
+			o2[n] = ora
+		for giro in 10:
+			p2[0] = anchor
+			for n in range(1, CORDA_N):
+				var d := p2[n] - p2[n - 1]
+				var err := d * (1.0 - float(c["passo"]) / maxf(d.length(), 0.001))
+				if n == 1:
+					p2[n] -= err
+				else:
+					p2[n - 1] += err * 0.5
+					p2[n] -= err * 0.5
+	c["p"] = p2
+	c["o"] = o2
+	return p2
+
+
+func _pose_chains(b: ClimbBoss, xf: Transform3D, t: float, shown: bool, dt := 0.0) -> void:
 	var arcing := b.state in ["collapse", "fury"]
 	for i in ClimbBoss.INS_N:
 		var links: Array = chains[i]
 		var anchor: Vector3 = ANCHORS[i]
 		var whole := b.insulator_whole(i) and b.state != "dead"
 		var top: Vector3 = xf * ((ClimbBoss.INS[i] as Vector3) + Vector3(0, 30.0, 0))
-		# intera: tesa dalla trave all'isolatore; spezzata: pende dalla trave e dondola
-		var end := top if whole else anchor + Vector3(sin(t * 1.1 + i) * 14.0, -150.0, cos(t * 0.8 + i) * 10.0)
+		# intera: tesa dalla trave all'isolatore; spezzata: una corda che pende dalla trave (_corda)
+		if whole:
+			corde[i] = {}
+		else:
+			_stendi(links, _corda(i, anchor, top, dt), float(corde[i]["passo"]))
+			continue
+		var end := top
 		var count := clampi(int(anchor.distance_to(end) / LINK_STEP) + 1, 2, PER_CHAIN)
 		for n in links.size():
 			var link: MeshInstance3D = links[n]
-			link.visible = n < count and (shown or not whole)
+			link.visible = n < count and shown
 			if not link.visible:
 				continue
 			var k := float(n) / (count - 1)
-			var sag := 0.0 if whole else 6.0
-			var at := anchor.lerp(end, k) + Vector3(0, -sin(k * PI) * sag, 0)
+			var at := anchor.lerp(end, k)
 			var basis := _along((end - anchor).normalized())
 			if n % 2:
 				basis = basis * Basis(Vector3.RIGHT, PI * 0.5)
@@ -776,6 +840,22 @@ func _pose_chains(b: ClimbBoss, xf: Transform3D, t: float, shown: bool) -> void:
 		var at2 := anchor2.lerp(low, k2) + Vector3(randf_range(-9, 9), randf_range(-9, 9), randf_range(-9, 9))
 		bit.position = at2 * v
 		bit.rotation = Vector3(randf() * 3.0, randf() * 3.0, randf() * 3.0)
+
+
+func _stendi(links: Array, p: PackedVector3Array, passo: float) -> void:
+	var lunga := passo * (CORDA_N - 1)
+	var count := clampi(int(lunga / LINK_STEP) + 1, 2, PER_CHAIN)
+	for n in links.size():
+		var link: MeshInstance3D = links[n]
+		link.visible = n < count
+		if n >= count:
+			continue
+		var s := float(n) / (count - 1) * (CORDA_N - 1)
+		var j := mini(int(s), CORDA_N - 2)
+		var basis := _along((p[j + 1] - p[j]).normalized())
+		if n % 2:
+			basis = basis * Basis(Vector3.RIGHT, PI * 0.5)
+		link.transform = Transform3D(basis.scaled(Vector3.ONE * LINK_K), p[j].lerp(p[j + 1], s - j) * v)
 
 
 # ------------------------------------------------------------------ le luci: occhi, cuore, asta e isolatori (aloni morbidi che pulsano)

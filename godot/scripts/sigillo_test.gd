@@ -59,6 +59,12 @@ static func run(m) -> void:
 static func visore(m, i: int) -> void:
 	SealOne.update(m, 0.1)
 	check(m.objective().contains("EVOCA"), "visore: all'inizio si chiede di evocare (" + m.objective() + ")")
+	# la bolla interrotta in ogni modo: la maschera deve arrivare lo stesso
+	for modo: String in ["un dialogo", "la pausa", "il lancio", "un cambio di zona"]:
+		Chrono.owned.erase(SealOne.MASK)
+		await _summon(m, modo)
+		check(int(Chrono.owned.get(SealOne.MASK, 0)) == 1, "visore: la maschera arriva anche con " + modo + " a bolla aperta")
+	Chrono.owned.erase(SealOne.MASK)
 	await _summon(m)
 	check(int(Chrono.owned.get(SealOne.MASK, 0)) == 1, "visore: il Cronotone porta la maschera da sub")
 	await _summon(m)      # la seconda evocazione e' di nuovo a caso
@@ -160,12 +166,27 @@ static func rewind(m) -> void:
 
 
 ## un'evocazione intera: la bolla si apre e si chiude da sola
-static func _summon(m) -> void:
+static func _summon(m, modo := "") -> void:
+	m.state = "play"      # le parole della tappa appena chiusa possono essere ancora a schermo
 	m.player.chrono = Chrono.MAX_E
 	m.summon()
-	var n := 0
-	while is_instance_valid(m.active_chrono_bubble) and n < 900:
-		n += 1
+	var b = m.active_chrono_bubble
+	check(is_instance_valid(b), "l'evocazione parte")
+	if modo != "" and is_instance_valid(b):
+		await CampaignTest.frames(m, 12)
+		match modo:
+			"un dialogo", "la pausa":
+				for k in 20:
+					m.state = "dialog" if modo == "un dialogo" else "pause"
+					await m.get_tree().process_frame
+				m.state = "play"
+			"il lancio":
+				b.try_throw()
+			"un cambio di zona":
+				ChronoBubble.consegna(m)
+	# a tempo e non a fotogrammi: su un PC veloce 900 fotogrammi duravano meno della bolla
+	var t0 := Time.get_ticks_msec()
+	while is_instance_valid(m.active_chrono_bubble) and Time.get_ticks_msec() - t0 < 15000:
 		await CampaignTest.frames(m, 1)
 	await CampaignTest.frames(m, 5)
 

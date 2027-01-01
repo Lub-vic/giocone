@@ -206,6 +206,16 @@ func _ready() -> void:
 	add_child(cl)
 
 
+## gli oggetti piazzati a mano sono nodi tenuti fuori dall'albero: nessuno li libera al posto nostro. Rimasti vivi, il motore
+## li smontava a grafica gia' spenta e l'exe si chiudeva con la memoria corrotta (0xC0000374)
+func _notification(what: int) -> void:
+	if what == NOTIFICATION_PREDELETE:
+		for n in ed_scene_nodes:
+			if is_instance_valid(ed_scene_nodes[n]):
+				(ed_scene_nodes[n] as Node).free()
+		ed_scene_nodes.clear()
+
+
 func _exit_tree() -> void:
 	get_window().content_scale_size = Vector2i(480, 270)
 
@@ -3751,23 +3761,77 @@ func _col_hit(cl: Array, p: Vector2, rr: float) -> bool:
 	return Vector2(lx - qx, lz - qz).length() < rr
 
 
+## gli ostacoli di un blocco (o di una grande struttura) divisi a caselle: si controllano solo quelli accanto al punto
+## invece di tutti (28-31 dic: con molti che camminano vicino alle case era la spesa piu' grossa). La griglia si fa al
+## primo controllo e sta dentro il blocco; chi toglie o rimette ostacoli la butta con `colli_cambiati`
+const CASELLA := 2.0
+
+
+static func colli_cambiati(d: Dictionary) -> void:
+	d.erase("griglia")
+
+
+func _griglia(d: Dictionary) -> Dictionary:
+	var cols: Array = d["cols"]
+	var g: Variant = d.get("griglia")
+	if g != null and int(g["n"]) == cols.size():
+		return g
+	var caselle := {}
+	var lo := Vector2(INF, INF)
+	var hi := Vector2(-INF, -INF)
+	for cl: Array in cols:
+		var c: Vector2 = cl[1]
+		var e: Vector2
+		if cl[0] == "c":
+			e = Vector2(float(cl[2]), float(cl[2]))
+		else:
+			var h: Vector2 = cl[2]
+			var ca := absf(cos(float(cl[3])))
+			var sa := absf(sin(float(cl[3])))
+			e = Vector2(ca * h.x + sa * h.y, sa * h.x + ca * h.y)
+		lo = lo.min(c - e)
+		hi = hi.max(c + e)
+		for z in range(floori((c.y - e.y) / CASELLA), floori((c.y + e.y) / CASELLA) + 1):
+			for x in range(floori((c.x - e.x) / CASELLA), floori((c.x + e.x) / CASELLA) + 1):
+				var k := Vector2i(x, z)
+				if not caselle.has(k):
+					caselle[k] = []
+				(caselle[k] as Array).append(cl)
+	var nuova := {"n": cols.size(), "caselle": caselle, "lo": lo, "hi": hi}
+	d["griglia"] = nuova
+	return nuova
+
+
+func _urta(d: Dictionary, p: Vector2, rr: float) -> bool:
+	var g := _griglia(d)
+	var lo: Vector2 = g["lo"]
+	var hi: Vector2 = g["hi"]
+	if p.x + rr < lo.x or p.y + rr < lo.y or p.x - rr > hi.x or p.y - rr > hi.y:
+		return false
+	var caselle: Dictionary = g["caselle"]
+	for z in range(floori((p.y - rr) / CASELLA), floori((p.y + rr) / CASELLA) + 1):
+		for x in range(floori((p.x - rr) / CASELLA), floori((p.x + rr) / CASELLA) + 1):
+			var k := Vector2i(x, z)
+			if caselle.has(k):
+				for cl: Array in caselle[k]:
+					if _col_hit(cl, p, rr):
+						return true
+	return false
+
+
 func _blocked(p: Vector2, rr: float) -> bool:
 	var pc := Vector2i(floori(p.x / CHS), floori(p.y / CHS))
 	for dz in range(-1, 2):
 		for dx in range(-1, 2):
 			var k := pc + Vector2i(dx, dz)
-			if not chunks.has(k):
-				continue
-			for cl in chunks[k]["cols"]:
-				if _col_hit(cl, p, rr):
-					return true
+			if chunks.has(k) and _urta(chunks[k], p, rr):
+				return true
 	# grandi strutture: le collisioni stanno in una lista a parte, perche' si estendono oltre i blocchi vicini
 	for mc in mega_cols.values():
 		if p.distance_to(mc["c"]) > float(mc["r"]) + 4.0:
 			continue
-		for cl in mc["cols"]:
-			if _col_hit(cl, p, rr):
-				return true
+		if _urta(mc, p, rr):
+			return true
 	return false
 
 

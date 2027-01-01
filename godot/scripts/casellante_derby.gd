@@ -140,6 +140,7 @@ var _lume_lui: OmniLight3D
 var _da_strada := Vector3.ZERO     # dov'e' Kilgore quando tutto comincia (rispetto al centro)
 var _lui_strada := Transform3D()   # e dov'e' il gabelliere
 var _lui_tetto := Transform3D()    # da dove viene sbalzato
+var _stordito_da := -1.0            # quando si e' schiantato (orologio del Casellante)
 var _mossa := ""                   # la posa di adesso, e da dove ci si arriva (fusione fra una e l'altra)
 var _mossa_t := 0.0
 var _fusa := {}
@@ -1319,21 +1320,30 @@ func _vista_mostro(_dt: float) -> void:
 	c.figura.visible = true
 	c.gambe(a_terra)
 	var ora := c.clock
-	if fase == "lotta" and (bar[0]["t"] > 0.0 or bar[1]["t"] > 0.0):
-		c.posa("spazzata", 0.9 + minf(0.85, maxf(bar[0]["t"], bar[1]["t"]) * 0.75))
+	# le stesse fusioni delle scene (_posa): fra attesa, sbarra e cannone il corpo ci arriva in due decimi, non di scatto
+	if fase == "lotta" and bst == "stordito":
+		if _stordito_da < 0.0:
+			_stordito_da = ora
+		# il muso si pianta e lui ci si rovescia sopra: piegato in due, ansima, e si tira su solo alla fine
+		var da := ora - _stordito_da
+		_posa("spazzata", 1.64 + 0.36 * smoothstep(0.0, 0.7, da) + 0.09 * sin(maxf(0.0, da - 0.7) * 5.0))
+	elif fase == "lotta" and (bar[0]["t"] > 0.0 or bar[1]["t"] > 0.0):
+		_posa("spazzata", 0.9 + minf(0.85, maxf(bar[0]["t"], bar[1]["t"]) * 0.75))
 	elif fase == "lotta" and sparo < 0.45:
-		c.posa("cannone", 1.42 + sparo * 0.75)
+		_posa("cannone", 1.42 + sparo * 0.75)
 	elif fase == "lotta" and charge > 0.0:
-		c.posa("cannone", 0.6 + charge * 0.8)
+		_posa("cannone", 0.6 + charge * 0.8)
 	elif a_terra:
 		pass      # ci pensa _lui_in_scena
 	else:
-		c.posa("attesa", ora * (3.0 if bst == "stordito" else 1.0))
+		_posa("attesa", ora)
+	if bst != "stordito":
+		_stordito_da = -1.0
 	if not a_terra:
 		c.armi(pezzi["sl"] > 0.0 or pezzi["sr"] > 0.0, pezzi["ca"] > 0.0)
 	var bersaglio := atan2(me.x - bx, me.z - bz) - ba
 	if bst == "stordito":
-		bersaglio = torre + sin(ora * 6.0) * 0.1
+		bersaglio = torre      # non cerca piu' Kilgore
 	if fase == "lotta":
 		torre = lerp_angle(torre, bersaglio, 0.12)
 	var vita := (c.figura.get_node("Bacino") as Node3D).position.y * Casellante.SCALA * GRANDE
@@ -1341,7 +1351,8 @@ func _vista_mostro(_dt: float) -> void:
 	if fase == "arriva" and t >= VOLO.y:      # e' atterrato di spalle: si volta verso Kilgore
 		b = b * Basis(Vector3.UP, PI * (1.0 - smoothstep(0.0, 1.0, clampf((t - VOLO.y - 0.25) / 0.8, 0.0, 1.0))))
 	if bst == "stordito":
-		b = b * Basis(Vector3.RIGHT, sin(ora * 5.0) * 0.12)
+		var urto := maxf(0.0, ora - _stordito_da)      # il contraccolpo dondola e si spegne
+		b = b * Basis(Vector3.RIGHT, 0.24 * exp(-urto * 1.9) * cos(urto * 7.0) * smoothstep(0.0, 0.1, urto))
 	var alto := TORRE - vita - giu * 2.5
 	c.figura.transform = Transform3D(b.scaled_local(Vector3.ONE * Casellante.SCALA * GRANDE * (1.0 + 0.08 * float(flash.get("ca", 0.0)))), _mostro.transform * Vector3(0, alto + 0.4, -1.0))
 	if a_terra:
@@ -1375,9 +1386,9 @@ func _posa(nome: String, quando: float, piega := 0.0) -> void:
 				var n := c.figura.get_node(g) as Node3D
 				_fusa[g] = [n.quaternion, n.position]
 		_mossa = nome
-		_mossa_t = t
+		_mossa_t = c.clock      # non "t": quello riparte a ogni fase
 	c.posa(nome, quando)
-	var k := clampf((t - _mossa_t) / 0.2, 0.0, 1.0)
+	var k := clampf((c.clock - _mossa_t) / 0.2, 0.0, 1.0)
 	if k < 1.0:
 		for g: String in _fusa:
 			var n := c.figura.get_node(g) as Node3D
