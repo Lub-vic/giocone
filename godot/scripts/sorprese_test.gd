@@ -9,6 +9,7 @@ const SCATTI := {"treno": [2.9, 4.2, 5.2], "aereo": [4.6, 6.0], "viandante": [12
 const VICINO := {"tomba": 2.4, "televisori": 0.5, "telefono": 1.5, "porta": 3.0, "gemello": 2.6}
 
 static var errori: Array = []
+static var suffisso := ""
 
 
 static func run(m) -> void:
@@ -20,6 +21,12 @@ static func run(m) -> void:
 			solo = a.substr(7).split(",")
 	m.debug_prova = true
 	m.settings["materia"] = 1
+	var coda := ""
+	for a: String in OS.get_cmdline_user_args():
+		if a.begins_with("--tilt="):      # la camera inclinata come la tiene chi gioca (2 = 60 gradi, 3 = 48)
+			m.settings["tilt"] = int(a.substr(7))
+			coda = "_t" + a.substr(7)
+	suffisso = coda
 	m.build_area("world")
 	m.persist["bosses"]["boss_jailer"] = true
 	m.state = "play"
@@ -33,6 +40,8 @@ static func run(m) -> void:
 		m.get_tree().quit(0 if errori.is_empty() else 1)
 		return
 	await _vai(m, 0)
+	if solo.has("campionario"):
+		await _campionario(m)
 	for r: Array in Sorprese.ELENCO:
 		if not solo.is_empty() and not solo.has(r[0]):
 			continue
@@ -45,6 +54,32 @@ static func run(m) -> void:
 		await _resta(m)
 	print("SORPRESE ESITO=", "OK" if errori.is_empty() else "FALLITO", "  ", errori)
 	m.get_tree().quit(0 if errori.is_empty() else 1)
+
+
+## --solo=campionario: i pezzi del futuro in fila davanti a Kilgore, con le luci e la camera del gioco (--tilt=2 o 3)
+static func _campionario(m) -> void:
+	var sk := m.skin as W3DSkin
+	m.day_t = 0.36
+	m.set_weather("")
+	m.weather_t = 999.0
+	Sorprese.quando = 9999.0
+	for giro: Array in [["a", ["cabina", "distributori", "auto0", "semaforo"]], ["b", ["insegna_1", "antenna", "auto_morta", "lampione"]], ["c", ["moto", "camion", "auto1"]]]:
+		FuturoMondo.via()
+		var io: Vector2 = m.player.position / 16.0
+		var n := (giro[1] as Array).size()
+		for i in n:
+			var tipo: String = giro[1][i]
+			var q := io + Vector2((i - (n - 1) * 0.5) * 4.6, -3.2 if i % 2 else -2.0)
+			if FuturoMondo.TIPI.has(tipo):
+				FuturoMondo._costruisci(sk, "campione%s%d" % [giro[0], i], tipo, q, Vector2(0.35, 1).normalized())
+			else:
+				var rec := {"nodes": [], "cols": [], "tipo": "pompa", "q": q, "luce": null}
+				FuturoMondo._nodo(sk, rec, SorpreseModelli.maglia(tipo), q, 1.15)
+				FuturoMondo.vivi["campione%s%d" % [giro[0], i]] = rec
+		await _aspetta(m, 2.5)
+		await RenderingServer.frame_post_draw
+		m.get_viewport().get_texture().get_image().save_png("user://sorprese/campionario_%s%s.png" % [giro[0], suffisso])
+	FuturoMondo.via()
 
 
 static func _aspetta(m, s: float) -> void:      # secondi di gioco
@@ -131,7 +166,7 @@ static func _evento(m, r: Array) -> void:
 		if not is_instance_valid(s):
 			break
 		await RenderingServer.frame_post_draw
-		m.get_viewport().get_texture().get_image().save_png("user://sorprese/%s_%d.png" % [id, n])
+		m.get_viewport().get_texture().get_image().save_png("user://sorprese/%s_%d%s.png" % [id, n, suffisso])
 		n += 1
 	var fps := Engine.get_frames_per_second()
 	var piu_lento := 0.0
@@ -234,7 +269,7 @@ static func _resta(m) -> void:
 		if q != Vector2.ZERO:
 			m.player.position = m.safe_spot((q + Vector2(0, 4)) * 16.0)
 			await _aspetta(m, 3.0)
-			m.get_viewport().get_texture().get_image().save_png("user://sorprese/resta_%s.png" % passo[1])
+			m.get_viewport().get_texture().get_image().save_png("user://sorprese/resta_%s%s.png" % [passo[1], suffisso])
 
 
 ## --sorpresatest --urti --solo=cervi,...: chi si muove negli eventi entra in qualcosa? Fra le case di Vespra e nel bosco, contro gli urti
@@ -242,7 +277,11 @@ static func _resta(m) -> void:
 static func _urti(m, solo: PackedStringArray) -> void:
 	var sk := m.skin as W3DSkin
 	var mancati: Array = []
-	for bio: int in [0, 2]:
+	var biomi: Array = [0, 2]
+	for a: String in OS.get_cmdline_user_args():
+		if a.begins_with("--bio="):
+			biomi = [int(a.substr(6))]
+	for bio: int in biomi:
 		m.player.position = m.cell_pos(m.free_near(m.SEEDS[bio] + (Vector2i(60, 34) if bio == 0 else Vector2i(12, 8))))
 		m.ensure_area(m.player.position, 3)
 		DebugFasi._metti(m, m.player.position)
@@ -289,6 +328,11 @@ static func _urti(m, solo: PackedStringArray) -> void:
 			var t := 0.0
 			var visti := 0
 			var foto := 0
+			var prima := {}      # dov'era ognuno un secondo fa: chi ha fatto meno di meta' strada e' bloccato
+			var prima_t := 0.0
+			var passi := 0
+			var fermi := 0
+			var mucchio := 0
 			while is_instance_valid(s) and not s.finita and t < 24.0:
 				var c0 := Time.get_ticks_usec()
 				await m.get_tree().process_frame
@@ -313,6 +357,20 @@ static func _urti(m, solo: PackedStringArray) -> void:
 					tot += 1
 					male += 1 if sk._blocked(q - sk.world_off, 0.12) or sk._gcol_hit(q, 0.12) else 0
 				visti = maxi(visti, punti.size())
+				if id in Sorpresa.IN_MARCIA and (s.rotta == null or s.rotta.pronta) and t - prima_t >= 1.0:
+					var ve: float = {"esercito": 1.75, "processione": 1.45, "cervi": 7.5, "fermo": 0.0}[id]
+					for f: Dictionary in s.figure:
+						if f.has("andata") or not (f["n"] as Node3D).visible:
+							continue
+						if prima.has(f["id"]):
+							passi += 1
+							if (f["q"] as Vector2).distance_to(prima[f["id"]]) < ve * (t - prima_t) * 0.5:
+								print("  BLOCCO ", id, " ", f["id"], " t ", snappedf(t, 0.1), " spostato ", snappedf((f["q"] as Vector2).distance_to(prima[f["id"]]), 0.1), " avanzato ", snappedf(((f["q"] as Vector2) - prima[f["id"]]).dot(s.dir), 0.1), " a ", ((f["q"] as Vector2) - s.p).dot(s.dir), " rotta ", s.rotta._vale(s.rotta._casella(f["q"]), -1.0) if s.rotta != null else 0.0, " ", f.get("perche", {}))
+							fermi += 1 if (f["q"] as Vector2).distance_to(prima[f["id"]]) < ve * (t - prima_t) * 0.5 else 0
+							mucchio += 1 if s.figure.filter(func(g): return not g.has("andata") and (g["q"] as Vector2).distance_to(f["q"]) < 0.9).size() > 4 else 0
+						prima[f["id"]] = f["q"]
+						f["perche"] = {}
+					prima_t = t
 				if id in ["aereo", "elicottero", "viandante"]:
 					var n := s.stato["corpo" if id == "viandante" else "n"] as Node3D
 					var pancia := n.position.y + (-1.25 if id == "viandante" else (n as MeshInstance3D).mesh.get_aabb().position.y)
@@ -325,6 +383,8 @@ static func _urti(m, solo: PackedStringArray) -> void:
 					foto += 1
 					m.get_viewport().get_texture().get_image().save_png("user://sorprese/urti_%s_%d_%d.png" % [id, bio, foto])
 			print("URTI %s bioma %d: in scena %d, controlli %d, dentro qualcosa %d, fotogramma peggiore %.0f ms (a %.1f s), codice peggiore %.0f ms, blocco peggiore %.0f ms, svaniti %d" % [id, bio, visti, tot, male, lento, lento_t, codice, Ingombri.peggio / 1000.0, s.figure.filter(func(f): return f.has("andata")).size() if is_instance_valid(s) else -1])
+			if passi > 0:
+				print("URTI %s bioma %d: passi %d, bloccati %.1f%%, ammucchiati %.1f%%" % [id, bio, passi, 100.0 * fermi / passi, 100.0 * mucchio / passi])
 			if male > tot * 0.002:
 				errori.append("%s bioma %d: %d su %d" % [id, bio, male, tot])
 			if is_instance_valid(s):

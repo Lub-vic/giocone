@@ -105,6 +105,7 @@ static var spento := false
 static var _cache := {}          # tipo -> Array di varianti appiattite {v, c, mt, cols, lamps, path}
 static var _per_path := {}       # percorso della variante -> la stessa variante appiattita
 static var _nuovi := {}          # percorso della variante di sempre -> quella rifatta per la grafica nuova
+static var _inglesi := {}        # le varianti con una scritta, per chi gioca in inglese
 static var _pronto := false
 static var _w3d: W3D = null
 
@@ -231,6 +232,15 @@ static func _vesti(path: String) -> void:
 		d[k] = g[k]
 	d["path"] = path
 	_nuovi[path] = d
+	var altra := nuovo.replace(".tscn", "_en.tscn")      # una scritta: la stessa cosa in inglese
+	if ResourceLoader.exists(altra):
+		var re := _leggi(altra).instantiate()
+		var e := appiattisci(re)
+		re.free()
+		var di := d.duplicate()
+		for k: String in ["v", "c", "mt"]:
+			di[k] = e[k]
+		_inglesi[path] = di
 
 
 ## gli arredi degli interni (InterniPezzi) si caricano solo quando servono: il mondo non ne ha bisogno e l'avvio non si allunga
@@ -348,6 +358,8 @@ static func _aggiungi(o: W3DBuilder, d: Dictionary, t: Transform3D, cols: Array,
 		o.gesti.append([gesto, t])
 	if RovineVere.nuova:
 		d = _nuovi.get(str(d.get("path", "")), d)      # grafica nuova: gli alberi rifatti (AlberiNuovi)
+	if Loc.language() == Loc.EN:
+		d = _inglesi.get(str(d.get("path", "")), d)
 	var vv: PackedVector3Array = d["v"]
 	var cc: PackedColorArray = d["c"]
 	var mm: PackedFloat32Array = d["mt"]

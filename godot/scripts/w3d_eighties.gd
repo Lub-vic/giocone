@@ -14,18 +14,27 @@ const SIGN_RADIUS := 52.0       # le insegne possono stare un po' piu' in la': s
 const SIGNS := [
 	["SALA GIOCHI", Color(1.0, 0.18, 0.75)], ["BAR LUNA", Color(1.0, 0.75, 0.1)], ["VIDEO", Color(0.15, 0.9, 1.0)],
 ]
+## le scritte del mondo in inglese, per chi gioca in quella lingua (HOTEL, VIDEO e BAR sono uguali). Una scritta nuova va
+## messa anche qui, e chi la costruisce la chiede a scritta()
+const INGLESE := {"SALA GIOCHI": "ARCADE", "BAR LUNA": "MOON BAR", "BENZINA": "GASOLINE", "DORME": "ASLEEP"}
 const SIGN_GAP := 14.0          # distanza minima fra due insegne
 const SWAP := {"lamp": "lampione", "well": "distributori", "cart": "auto", "sign": "cabina"}
 const THRESHOLD := {"lamp": [0.05, 0.75], "well": [0.35, 0.35], "cart": [0.2, 0.6], "sign": [0.15, 0.8]}
 const CAR_COLORS := [Color(0.42, 0.05, 0.05), Color(0.05, 0.17, 0.32), Color(0.46, 0.43, 0.35), Color(0.07, 0.22, 0.12)]
 
 const FONT := {
+	"F": [31, 16, 16, 30, 16, 16, 16], "1": [4, 12, 4, 4, 4, 4, 14],
 	"A": [14, 17, 17, 31, 17, 17, 17], "B": [30, 17, 17, 30, 17, 17, 30], "C": [14, 17, 16, 16, 16, 17, 14],
 	"D": [30, 17, 17, 17, 17, 17, 30], "E": [31, 16, 16, 30, 16, 16, 31], "G": [14, 17, 16, 23, 17, 17, 15],
 	"H": [17, 17, 17, 31, 17, 17, 17], "I": [14, 4, 4, 4, 4, 4, 14], "L": [16, 16, 16, 16, 16, 16, 31],
 	"N": [17, 25, 21, 19, 17, 17, 17], "O": [14, 17, 17, 17, 17, 17, 14], "P": [30, 17, 17, 30, 16, 16, 16],
 	"R": [30, 17, 17, 30, 20, 18, 17], "S": [15, 16, 16, 14, 1, 1, 30], "T": [31, 4, 4, 4, 4, 4, 4],
 	"U": [17, 17, 17, 17, 17, 17, 14], "V": [17, 17, 17, 17, 17, 10, 4], "Z": [31, 1, 2, 4, 8, 16, 31],
+	"J": [7, 2, 2, 2, 2, 18, 12], "K": [17, 18, 20, 24, 20, 18, 17], "M": [17, 27, 21, 21, 17, 17, 17],
+	"Q": [14, 17, 17, 17, 21, 18, 13], "W": [17, 17, 17, 21, 21, 21, 10], "X": [17, 17, 10, 4, 10, 17, 17],
+	"Y": [17, 17, 10, 4, 4, 4, 4], "0": [14, 17, 19, 21, 25, 17, 14], "3": [31, 2, 4, 2, 1, 17, 14],
+	"5": [31, 16, 30, 1, 1, 17, 14], "6": [6, 8, 16, 30, 17, 17, 14], "7": [31, 1, 2, 4, 8, 8, 8],
+	"8": [14, 17, 17, 14, 17, 17, 14], "9": [14, 17, 17, 15, 1, 2, 12],
 	"2": [14, 17, 1, 2, 4, 8, 31], "4": [2, 6, 10, 18, 31, 2, 2], " ": [0, 0, 0, 0, 0, 0, 0],
 }
 
@@ -39,6 +48,12 @@ var scan_t := 0.0
 var t := 0.0
 var neons: Array = []           # [label, luce, alone, fase]
 var shown := 0.0
+var lingua := ""                # quella delle insegne accese adesso
+
+
+## la scritta nella lingua di chi gioca
+static func scritta(testo: String) -> String:
+	return str(INGLESE.get(testo, testo)) if Loc.language() == Loc.EN else testo
 
 
 func _process(dt: float) -> void:
@@ -50,6 +65,12 @@ func _process(dt: float) -> void:
 		if not live.is_empty():
 			clear()
 		return
+	if lingua != Loc.language():      # cambiata la lingua: le insegne si rifanno subito
+		lingua = Loc.language()
+		for key: String in live.keys():
+			if key.begins_with("neon:"):
+				_remove(key, false)
+		scan_t = 0.0
 	_flicker()
 	_bend_lights()
 	scan_t -= dt
@@ -123,7 +144,7 @@ func _scan() -> void:
 	for s2 in slots.values():
 		present[s2["kind"]] = true
 	if not sk.chunks.is_empty():
-		for extra in [["auto", 0.2, 0.35, 34.0, 4, 0.3], ["distributori", 0.35, 0.0, 30.0, 5, 2.4], ["cabina", 0.15, 0.0, 22.0, 5, 4.3]]:
+		for extra in [["auto", 0.2, 0.35, 25.0, 4, 0.3], ["distributori", 0.35, 0.0, 30.0, 5, 2.4], ["cabina", 0.15, 0.0, 22.0, 5, 4.3]]:
 			if not present.has(extra[0]) and not slots.has(str(extra[0]) + ":extra"):
 				_place_extra(village, extra[0], extra[1], extra[2], extra[3], extra[4], extra[5])
 
@@ -143,6 +164,10 @@ func _place_extra(village: Vector2, kind: String, th: float, yaw: float, room: f
 			var edge: float = _road_at(p)["edge"]
 			if ring < 16 and (edge < 1.0 or edge > 3.2):
 				continue        # sul bordo della strada, non in mezzo a un prato
+			if kind == "auto":      # l'auto e' lunga: lo spazio serve da un paraurti all'altro, torce comprese
+				var lungo: Vector2 = _road_at(p)["along"]
+				if not sk.world_free((gp + lungo * 1.7) * 16.0, 25.0) or not sk.world_free((gp - lungo * 1.7) * 16.0, 25.0):
+					continue
 			var near := false
 			for o in slots.values():
 				if (o["p"] as Vector2).distance_to(p) < 3.5:
@@ -221,7 +246,7 @@ func _place(key: String, s: Dictionary) -> void:
 			var along: Vector2 = _road_at(p)["along"]
 			var a3 := atan2(along.x, along.y)
 			_mesh_node(rec, "auto%d" % (int(s["n"]) % CAR_COLORS.size()), w, a3)
-			_collide(rec, w, _aabb(a3, Vector2(1.1, 2.05)))
+			_collide(rec, w, _aabb(a3, Vector2(0.98, 2.2)))
 		"cabina":
 			var to4: Vector2 = _road_at(p)["to"]
 			_mesh_node(rec, "cabina", w, atan2(to4.x, to4.y))
@@ -396,8 +421,9 @@ func _lit(c: Color, a := 0.05) -> Color:
 	return Color(c.r, c.g, c.b, a)
 
 
-## scritta a pixel sul piano di "base": x = verso di lettura, -z = alto delle lettere, y = fuori dal piano
-func _text(b: W3DBuilder, base: Transform3D, text: String, px: float, col: Color) -> void:
+## scritta a pixel sul piano di "base": x = verso di lettura, -z = alto delle lettere, y = fuori dal piano. skip 59 = solo la faccia davanti
+## (scritte dipinte: cinque volte meno triangoli)
+func _text(b: W3DBuilder, base: Transform3D, text: String, px: float, col: Color, skip := 8) -> void:
 	var cols := text.length() * 6 - 1
 	for i in text.length():
 		var rows: Array = FONT.get(text[i], FONT[" "])
@@ -412,12 +438,12 @@ func _text(b: W3DBuilder, base: Transform3D, text: String, px: float, col: Color
 				while c + run < 5 and bits & (16 >> (c + run)) != 0:
 					run += 1
 				var x := (i * 6 + c + run * 0.5 - cols * 0.5) * px
-				_bx(b, base, Vector3(run * px * 0.98, 0.05, px * 0.98), Vector3(x, 0.0, (r - 3) * px), col)
+				b.box(base * Transform3D(Basis.IDENTITY, Vector3(x, 0.0, (r - 3) * px)), Vector3(run * px * 0.98, 0.05, px * 0.98), col, 0.0, skip)
 				c += run
 
 
 func _neon(rec: Dictionary, door: Vector2, yaw: float, idx: int, roof: Dictionary) -> void:
-	var text: String = SIGNS[idx][0]
+	var text := scritta(SIGNS[idx][0])
 	var col: Color = SIGNS[idx][1]
 	var out := Vector2(cos(yaw), -sin(yaw))
 	var t0: Transform3D = roof["t"]
@@ -490,76 +516,6 @@ func _mesh(kind: String) -> ArrayMesh:
 	if kind == "auto_argento":      # il Carro d'Argento, l'auto di Kilgore: una DeLorean (carro_costruisci.gd)
 		meshes[kind] = load("res://scenes/carro/delorean.res")
 		return meshes[kind]
-	var b := W3DBuilder.new()
-	b.sat = 1.3
-	b.con = 1.2
-	var steel := Color(0.42, 0.45, 0.5)
-	var dark := Color(0.1, 0.1, 0.13)
-	var glass := Color(0.16, 0.3, 0.42)
-	var up := Basis.IDENTITY
-	if kind.begins_with("auto"):
-		var paint: Color = CAR_COLORS[int(kind.substr(4))]
-		var hi := paint.lightened(0.16)
-		var lo := paint.darkened(0.35)
-		var tyre := Color(0.035, 0.035, 0.045)
-		var rubber := Color(0.08, 0.08, 0.1)
-		# ruote che sporgono dai fianchi, con cerchioni chiari e parafanghi
-		for sx in [-1.0, 1.0]:
-			for sz in [-1.28, 1.28]:
-				b.cyl(Transform3D(Basis(Vector3.FORWARD, PI * 0.5), Vector3(sx * 1.04 - 0.17, 0.43, sz)), 0.43, 0.43, 0.34, 12, tyre, 0.03)
-				b.cyl(Transform3D(Basis(Vector3.FORWARD, PI * 0.5), Vector3(sx * 1.2 - 0.04, 0.43, sz)), 0.2, 0.2, 0.08, 10, steel, 0.03)
-				b.box(Transform3D(up, Vector3(sx * 0.93, 0.9, sz)), Vector3(0.24, 0.14, 1.06), lo, 0.02, 8)
-			b.box(Transform3D(up, Vector3(sx * 0.9, 0.55, 0)), Vector3(0.1, 0.16, 1.5), rubber, 0.02, 8)           # minigonna
-			b.box(Transform3D(up, Vector3(sx * 1.05, 1.17, 0.62)), Vector3(0.26, 0.14, 0.16), rubber, 0.02, 8)     # specchietto
-		b.box(Transform3D(up, Vector3(0, 0.62, 0)), Vector3(1.78, 0.46, 3.75), paint, 0.02, 8)
-		b.box(Transform3D(Basis(Vector3.RIGHT, 0.09), Vector3(0, 0.9, 1.36)), Vector3(1.62, 0.14, 1.12), paint, 0.02, 8)   # cofano in discesa
-		b.box(Transform3D(up, Vector3(0, 0.99, 1.35)), Vector3(0.5, 0.07, 0.95), hi, 0.02, 8)                       # nervatura del cofano
-		b.box(Transform3D(up, Vector3(0, 0.99, -1.55)), Vector3(1.62, 0.2, 0.7), paint, 0.02, 8)
-		b.box(Transform3D(up, Vector3(0, 1.2, -1.86)), Vector3(1.8, 0.07, 0.24), lo, 0.02, 8)                       # alettone
-		b.box(Transform3D(Basis(Vector3.RIGHT, 0.62), Vector3(0, 1.22, 0.52)), Vector3(1.48, 0.1, 0.76), glass.lightened(0.18), 0.02, 8)    # parabrezza
-		b.box(Transform3D(Basis(Vector3.RIGHT, -0.66), Vector3(0, 1.22, -1.05)), Vector3(1.46, 0.1, 0.66), glass, 0.02, 8)                  # lunotto
-		b.box(Transform3D(up, Vector3(0, 1.2, -0.27)), Vector3(1.5, 0.44, 1.05), glass.darkened(0.3), 0.02, 8)     # finestrini
-		b.box(Transform3D(up, Vector3(0, 1.48, -0.27)), Vector3(1.34, 0.12, 0.92), paint, 0.02, 8)                  # tetto, piu' stretto
-		for rz in [-0.55, -0.27, 0.01]:
-			b.box(Transform3D(up, Vector3(0, 1.56, rz)), Vector3(1.0, 0.04, 0.08), rubber, 0.0, 8)
-		b.box(Transform3D(up, Vector3(0, 0.5, 1.97)), Vector3(1.9, 0.24, 0.22), rubber, 0.02, 8)
-		b.box(Transform3D(up, Vector3(0, 0.5, -1.97)), Vector3(1.9, 0.24, 0.22), rubber, 0.02, 8)
-		b.box(Transform3D(up, Vector3(0, 0.76, 1.89)), Vector3(0.62, 0.18, 0.05), rubber, 0.0, 8)                   # calandra
-		for sx2 in [-0.6, 0.6]:
-			b.box(Transform3D(up, Vector3(sx2, 0.78, 1.9)), Vector3(0.4, 0.2, 0.08), Color(1.0, 0.95, 0.75, 0.1), 0.0, 8)
-			b.box(Transform3D(up, Vector3(sx2, 0.8, -1.9)), Vector3(0.52, 0.2, 0.08), Color(1.0, 0.12, 0.08, 0.3), 0.0, 8)
-		b.box(Transform3D(up, Vector3(-0.55, 1.75, -1.3)), Vector3(0.04, 0.9, 0.04), steel, 0.0, 8)
-	else:
-		match kind:
-			"lampione":
-				b.cyl(Transform3D(up, Vector3.ZERO), 0.34, 0.28, 0.4, 8, dark, 0.04)
-				b.cyl(Transform3D(up, Vector3(0, 0.35, 0)), 0.16, 0.12, 3.7, 8, steel, 0.03)
-				b.box(Transform3D(up, Vector3(0.85, 4.05, 0)), Vector3(1.8, 0.2, 0.2), steel, 0.03, 8)
-				b.box(Transform3D(Basis(Vector3.FORWARD, -0.75), Vector3(0.28, 3.72, 0)), Vector3(0.7, 0.09, 0.09), steel, 0.03, 8)
-				b.box(Transform3D(up, Vector3(1.75, 4.05, 0)), Vector3(0.95, 0.3, 0.6), dark, 0.03, 8)
-				b.box(Transform3D(up, Vector3(1.75, 4.24, 0)), Vector3(0.66, 0.1, 0.4), steel, 0.03, 8)
-				b.box(Transform3D(up, Vector3(1.75, 3.87, 0)), Vector3(0.78, 0.1, 0.48), Color(0.8, 0.95, 1.0, 0.05), 0.0, 8)
-				b.box(Transform3D(up, Vector3(0.0, 2.2, 0.17)), Vector3(0.62, 0.8, 0.05), Color(0.82, 0.75, 0.5), 0.05, 8)
-				b.box(Transform3D(up, Vector3(0.0, 2.35, 0.21)), Vector3(0.46, 0.2, 0.02), Color(0.7, 0.1, 0.35), 0.0, 8)
-			"distributori":
-				for i in 2:
-					var x := -0.68 + 1.36 * i
-					var body := Color(0.7, 0.06, 0.07) if i == 0 else Color(0.08, 0.3, 0.62)
-					b.box(Transform3D(up, Vector3(x, 1.15, 0)), Vector3(1.18, 2.3, 0.85), body, 0.03, 8)
-					b.box(Transform3D(up, Vector3(x, 2.34, 0)), Vector3(1.24, 0.12, 0.92), dark, 0.03, 8)
-					b.box(Transform3D(up, Vector3(x, 2.42, 0.05)), Vector3(0.95, 0.05, 0.6), Color(0.95, 0.95, 1.0, 0.3), 0.0, 8)   # pannello luminoso sul tetto
-					b.box(Transform3D(up, Vector3(x - 0.16, 1.45, 0.45)), Vector3(0.68, 1.15, 0.05), Color(0.7, 0.92, 1.0, 0.35), 0.0, 8)
-					b.box(Transform3D(up, Vector3(x + 0.38, 1.3, 0.45)), Vector3(0.2, 0.7, 0.05), steel, 0.03, 8)
-					b.box(Transform3D(up, Vector3(x - 0.16, 0.45, 0.45)), Vector3(0.6, 0.2, 0.06), dark, 0.0, 8)
-				b.box(Transform3D(up, Vector3(0.0, 0.1, 0.75)), Vector3(2.8, 0.2, 0.55), Color(0.22, 0.22, 0.24), 0.08, 8)
-			"cabina":
-				var red := Color(0.66, 0.07, 0.06)
-				for sx in [-0.46, 0.46]:
-					for sz in [-0.46, 0.46]:
-						b.box(Transform3D(up, Vector3(sx, 1.25, sz)), Vector3(0.13, 2.5, 0.13), red, 0.03, 8)
-				b.box(Transform3D(up, Vector3(0, 2.58, 0)), Vector3(1.16, 0.22, 1.16), red, 0.03, 8)
-				b.box(Transform3D(up, Vector3(0, 2.72, 0)), Vector3(0.82, 0.08, 0.82), Color(1.0, 0.95, 0.75, 0.2), 0.0, 8)
-				b.box(Transform3D(up, Vector3(0, 1.25, -0.46)), Vector3(0.8, 2.2, 0.04), glass, 0.04, 8)
-				b.box(Transform3D(up, Vector3(0.1, 1.35, -0.34)), Vector3(0.34, 0.5, 0.16), dark, 0.03, 8)
-	meshes[kind] = b.mesh()
+	# auto, cabina, pompe e lampione: gli stessi modelli scolpiti degli squarci (futuro_modelli.gd, sorprese_cose.gd)
+	meshes[kind] = SorpreseModelli.maglia(kind)
 	return meshes[kind]

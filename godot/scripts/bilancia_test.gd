@@ -1,6 +1,6 @@
 extends RefCounted
-## Misura la difficolta' degli scontri con ASSIMILAZIONE e col Debito, giocati da un giocatore finto dal gioco vero:
-##   godot --headless --fixed-fps 30 --audio-driver Dummy --path godot -- --bilancia=cosa|debito [--bravura=0.55] [--partite=3]
+## Misura la difficolta' dello scontro con ASSIMILAZIONE, giocato da un giocatore finto dal gioco vero:
+##   godot --headless --fixed-fps 30 --audio-driver Dummy --path godot -- --bilancia=cosa [--bravura=0.55] [--partite=3]
 ## `bravura` = quante volte schiva un colpo in arrivo. Riferimento (Barone Aracron): una persona vince a fatica quando il
 ## finto al 55% vince consumando circa tutta la vita. I tempi contano solo il gioco, non le cutscene. Non salva la partita.
 
@@ -33,7 +33,7 @@ static func run(m) -> void:
 	var tot := {"vinte": 0, "t": 0.0, "perse": 0.0}
 	for g in partite:
 		seed(int(Time.get_unix_time_from_system() * 1000.0) % 100000 + OS.get_process_id())
-		DebugKit.tappa(m, Campaign.list().find(Campaign.find("a4_fratture" if chi == "cosa" else "a3_colosso")))
+		DebugKit.tappa(m, Campaign.list().find(Campaign.find("a4_fratture")))
 		var pl: Player = m.player
 		pl.wslots[pl.wcur] = {"k": "w", "f": "staff", "r": 2, "b": 0.25, "a": [], "adj": 0}
 		pl.apply_stats()
@@ -42,11 +42,7 @@ static func run(m) -> void:
 		pl.pietra_cd = 0.0
 		Rewind.charge = 1.0
 		_deciso.clear()
-		var r: Dictionary = {}
-		if chi == "cosa":
-			r = await _cosa(m)
-		else:
-			r = await _debito(m)
+		var r: Dictionary = await _cosa(m)      # l'Esattore ha la sua: --esattore (anche --ingenuo)
 		_lascia()
 		print("BILANCIA %s partita %d (livello %d, vita %.0f, danno %.1f): %s in %.0f s, vita persa %.0f%%, fiale %d, %s" % [chi, g, pl.lv, pl.max_hp, pl.dmg(),
 			"VINTA" if r["vinta"] else "persa", r["t"], r["perse"] * 100.0, r["fiale"], str(r["note"])])
@@ -189,104 +185,4 @@ static func _cosa(m) -> Dictionary:
 		pl.spr.visible = true
 		pl.hp = pl.max_hp
 	m.build_area("world")
-	return out
-
-
-static func _debito(m) -> Dictionary:
-	(m.persist["bosses"] as Dictionary).erase("boss_forge")
-	m.returns[ForgeColpo.AREA] = m.ENTR["d3"]
-	m.build_area(ForgeColpo.AREA)
-	m.state = "play"
-	for i in 200:
-		await m.get_tree().process_frame
-		if is_instance_valid(ForgeColpo.istanza) and ForgeColpo.istanza.vista != null:
-			break
-	var f: ForgeColpo = ForgeColpo.istanza
-	f.ciechi = true
-	f.deb = ForgeColpo.Debito.new(f)
-	f.deb.start()
-	var deb = f.deb
-	var sk := m.skin as W3DSkin
-	var pl: Player = m.player
-	var out := {"vinta": false, "t": 0.0, "perse": 0.0, "fiale": 0, "note": ""}
-	var fiale0 := pl.flasks
-	var hp0 := pl.hp
-	var tempi := {}
-	var dt := 1.0 / 30.0
-	while out["t"] < FINE_TEMPO:
-		await m.get_tree().process_frame
-		if deb.stato in ["muore", "fine", "uscito"]:
-			out["vinta"] = true
-			break
-		if f.deb != deb or m.state != "play":      # caduto: lo scontro e' ricominciato
-			out["perse"] += hp0 / pl.max_hp
-			break
-		out["t"] += dt
-		tempi[deb.stato] = float(tempi.get(deb.stato, 0.0)) + dt
-		if pl.hp < hp0:
-			out["perse"] += (hp0 - pl.hp) / pl.max_hp
-		hp0 = pl.hp
-		_premi("attack", false) if deb.stato == "cuore" else null
-		if f.indietro:
-			continue
-		if deb.stato == "cuore":
-			_premi("dash", false)
-			_premi("flask", pl.hp < pl.max_hp * 0.4 and pl.flasks > 0 and pl.drink_t <= 0.0)
-			var dove := Vector3.INF
-			if deb.bocca == "aperta":
-				dove = deb.cuore.global_position
-			for q: Dictionary in deb.sputi:
-				var id: int = (q["nodo"] as Node).get_instance_id()
-				if not _deciso.has(id):
-					_deciso[id] = randf() < bravura
-				if _deciso[id] and float(q["t"]) > 0.4:
-					dove = (q["nodo"] as Node3D).global_position
-					break
-			if dove != Vector3.INF:
-				var v := dove - sk.cam.global_position
-				sk.fpv_yaw = rotate_toward(sk.fpv_yaw, atan2(-v.x, -v.z), 0.7 * dt)
-				sk.fpv_pitch = move_toward(sk.fpv_pitch, atan2(v.y, Vector2(v.x, v.z).length()), 0.6 * dt)
-				if deb.gancio_cd <= 0.0 and (deb.punta_cuore() or deb.punta_sputo() >= 0):
-					_premi("attack", true)      # il rampino sta sui tasti d'attacco
-			continue
-		var via := Vector2.ZERO
-		for l: Dictionary in deb.lanci:
-			var a := Vector2(l["a"].x, l["a"].z) * 16.0
-			if l["rilasciato"] and float(l["t"]) > 0.35 and a.distance_to(pl.position) < 1.35 * 16.0:
-				var id: int = (l["nodo"] as Node).get_instance_id()
-				if not _deciso.has(id):
-					_deciso[id] = randf() < bravura
-				if _deciso[id]:
-					via = (pl.position - a).normalized() if a.distance_to(pl.position) > 1.0 else Vector2.RIGHT
-		if via != Vector2.ZERO:
-			_premi("interact", false)
-			_muovi(via)
-			_premi("dash", pl.dash_t <= 0.0 and not _premuti.get("dash", false))
-			continue
-		if _difendi(m):
-			_premi("interact", false)
-			continue
-		if deb.stato == "finale":      # sta sotto il cranio, sull'asciutto; col cuore scoperto lancia
-			var sotto := Vector2(clampf(pl.position.x / 16.0, 37.4, 41.4), 54.0) * 16.0 - pl.position
-			_muovi(sotto.normalized() if sotto.length() > 10.0 else Vector2.ZERO)
-			_premi("heavy", deb.cuore_a_tiro() and float(deb.scoperto) < 1.6 and not _premuti.get("heavy", false))      # il tempo di accorgersene
-			continue
-		var meta := Vector2.INF
-		for i in deb.valvole.size():
-			var p: Vector2 = deb.valvole[i][0]["pos"] + Vector2(0, 10)
-			if not deb.aperte[i] and p.distance_to(pl.position) < meta.distance_to(pl.position):
-				meta = p
-		if meta != Vector2.INF:
-			var d := meta - pl.position
-			_muovi(d.normalized() if d.length() > 8.0 else Vector2.ZERO)
-			_premi("interact", d.length() < 20.0 and deb.scotta <= 0.0 and deb.stato == "lotta")
-	out["fiale"] = fiale0 - pl.flasks
-	out["note"] = "tempi %s, valvole %d, colpi al cuore %d + %d" % [tempi, deb.n_aperte(), deb.colpi, deb.colpi_fin]
-	_lascia()
-	if is_instance_valid(f) and sk.fpv:
-		f._esci_fpv()
-	m.state = "play"
-	m.build_area("world")
-	for i in 5:
-		await m.get_tree().process_frame
 	return out

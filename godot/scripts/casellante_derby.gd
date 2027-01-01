@@ -348,13 +348,13 @@ func _nuova(kind: String, x: float, z: float, a: float) -> Mezzo:
 		for s: float in ([0.0] if kind == "moto" else [-0.6, 0.6]):      # i fari: magenta i dannati, bianchi Kilgore
 			var f := _metti(BoxMesh.new(), q.node, _luce(Color(1, 1, 1)))
 			f.scale = Vector3(0.42, 0.24, 0.1)
-			f.position = Vector3(s, 0.8 if kind != "moto" else 0.95, {"auto": 1.98, "camion": 3.32, "moto": 1.0}[kind])
+			f.position = Vector3(s, 0.8 if kind != "moto" else 0.95, {"auto": 1.88 if q.tinta == 3 else 2.13, "camion": 3.24, "moto": 0.74}[kind])
 			f.name = "Faro%d" % int(s > 0)
 	return q
 
 
 func _maglia_di(q: Mezzo) -> ArrayMesh:
-	var sana: ArrayMesh = sk.era80._mesh("auto%d" % q.tinta) if q.kind == "auto" else DerbyModelli.maglia(q.kind)
+	var sana: ArrayMesh = sk.era80._mesh("auto%d" % q.tinta) if q.kind == "auto" else DerbyModelli.maglia("moto_sola" if q.kind == "moto" and q.wreck else q.kind)
 	return DerbyModelli.relitto(sana, q.kind + str(q.tinta if q.kind == "auto" else 0)) if q.wreck and q.kind != "pezzo" else sana
 
 

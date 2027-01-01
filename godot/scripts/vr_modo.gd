@@ -25,7 +25,7 @@ const GIOCO_LIBERO := 0.12      # metri: l'eroe si muove di tanto prima che il m
 const LONTANO := Vector3(0.0, -4000.0, 0.0)      # la stanza quando non c'e' il mondo sul tavolo: fuori dalle altre camere
 ## gli shader del mondo che si tagliano sul bordo della vasca
 const TAGLIATI := ["w3d", "w3d_ground", "w3d_outline", "w3d_glow", "w3d_stain", "w3d_smoke", "disegno", "disegno_linea", "fumo_forgia",
-	"lava_forgia", "gobbo_forgia", "fumo_banco", "miasma", "acqua_viva", "acqua_solida", "zona_rossa", "gargoyle_pietra", "gargoyle_pietra_cel"]
+	"lava_forgia", "fumo_banco", "miasma", "acqua_viva", "acqua_solida", "zona_rossa", "gargoyle_pietra", "gargoyle_pietra_cel"]
 const TAGLIO := """
 global uniform vec4 w3d_tavolo;
 bool fuori_tavolo(vec3 v_mondo) {

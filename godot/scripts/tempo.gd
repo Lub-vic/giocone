@@ -61,13 +61,6 @@ const COSE := {
 	"ossa": {-1: ["0", 1.0, Color(1, 1, 1), false, "!ossa"], 0: ["@", 1.0, Color(1, 1, 1), false, ""], 1: ["cumulo_di_cenere", 0.5, Color(1.3, 1.25, 1.1), false, ""]},
 	"uova": {-1: ["0", 1.0, Color(1, 1, 1), false, ""], 0: ["@", 1.0, Color(1, 1, 1), false, ""], 1: ["@", 1.35, Color(1.3, 1.2, 0.9), false, ""], 2: ["0", 1.0, Color(1, 1, 1), false, "!uova"]},
 	"funghi": {-1: ["@", 0.35, Color(1.2, 1.2, 1.2), false, ""], 0: ["@", 1.0, Color(1, 1, 1), false, ""], 1: ["@", 1.9, Color(1.1, 1.05, 1.0), false, ""], 2: ["0", 1.0, Color(1, 1, 1), false, ""]},
-	# lo scontro col Debito (forge_debito_tempo.gd): che cosa succede lo decide lui
-	"r_auto": {-1: ["@", 1.0, Color(1.7, 1.7, 1.8), false, ""], 0: ["@", 1.0, Color(1, 1, 1), true, ""], 1: ["-", 1.0, Color(0.36, 0.17, 0.08), false, ""]},
-	"r_torre": {-1: ["@", 1.0, Color(1.7, 1.7, 1.8), false, ""], 0: ["@", 1.0, Color(1, 1, 1), true, ""], 1: ["-", 1.0, Color(0.36, 0.17, 0.08), false, ""]},
-	"r_tele": {-1: ["@", 1.0, Color(1.7, 1.8, 2.1), true, ""], 0: ["@", 1.0, Color(1, 1, 1), true, ""], 1: ["-", 1.0, Color(0.36, 0.17, 0.08), false, ""]},
-	"r_mano": {0: ["0", 1.0, Color(1, 1, 1), false, ""], 1: ["0", 1.0, Color(1, 1, 1), false, ""], 2: ["0", 1.0, Color(1, 1, 1), false, ""], 3: ["0", 1.0, Color(1, 1, 1), false, ""]},
-	"r_cuore": {0: ["0", 1.0, Color(1, 1, 1), false, ""], 1: ["0", 1.0, Color(1, 1, 1), false, ""], 2: ["0", 1.0, Color(1, 1, 1), false, ""], 3: ["0", 1.0, Color(1, 1, 1), false, ""],
-		4: ["0", 1.0, Color(1, 1, 1), false, ""], 5: ["0", 1.0, Color(1, 1, 1), false, ""], 6: ["0", 1.0, Color(1, 1, 1), false, ""]},
 	# troppo grandi per staccarle dal mondo: cambiano dove sono (_ritocca). [altezza, tinta, quanto si storce]
 	"casa": {-2: [1.0, Color(1.5, 1.42, 1.25), 0.0, false, ""], -1: [1.0, Color(1.25, 1.2, 1.1), 0.0, false, ""], 0: [1.0, Color(1, 1, 1), 0.0, false, ""],
 		1: [0.97, Color(0.66, 0.7, 0.58), 0.12, false, ""], 2: [0.9, Color(0.4, 0.43, 0.36), 0.34, false, ""]},

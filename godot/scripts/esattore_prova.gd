@@ -1,5 +1,5 @@
 extends RefCounted
-## Prove della proposta per il Debito. --esattorefila: le cinque taglie accanto a Kilgore (scatti user://fila_*.png).
+## Prove dell'Esattore. --esattorefila: le cinque taglie accanto a Kilgore (scatti user://fila_*.png).
 ## --esattore: inseguimento intero nelle Forge con un Kilgore guidato, scatti user://esat_*.png a ogni momento importante;
 ## con --write-movie si registra lo stesso giro. Non salva la partita.
 
@@ -162,9 +162,8 @@ static func _giro(m, f) -> void:
 	var ingenuo := OS.get_cmdline_user_args().has("--ingenuo")
 	pl.max_hp = float(OS.get_environment("VITA")) if OS.get_environment("VITA") != "" else 150.0
 	pl.hp = pl.max_hp
-	pl.position = m.cell_pos(m.free_near(Vector2i((pl.position / 16.0).floor()) + Vector2i(0, -5)))      # lontano dal muro a sud
-	pl.cam.reset_smoothing()
-	var x = load("res://scripts/esattore.gd").comincia(f)
+	f.incontro()
+	var x = f.esattore
 	print("ESATTORE tempo in mano: ", Tempo.viva(), " colpo ", pl.dmg())
 	if OS.get_cmdline_user_args().has("--onde"):      # solo la campana, da vicino
 		await _aspetta(m, 0.5)
@@ -215,4 +214,4 @@ static func _giro(m, f) -> void:
 	await _aspetta(m, 2.2)
 	await foto(m, "esat_99_fine")
 	print("ESATTORE ", "INGENUO" if ingenuo else "BRAVO", " durata ", (Time.get_ticks_msec() - t0) / 1000, " s, vita ", pl.hp, "/", pl.max_hp, " gioco ", m.state)
-	print("ESATTORE ESITO=", "VINTO" if f.esattore == null else "NON VINTO")
+	print("ESATTORE ESITO=", "VINTO" if (m.persist["bosses"] as Dictionary).has("boss_forge") else "NON VINTO")

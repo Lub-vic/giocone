@@ -109,10 +109,9 @@ Nel codice il boss della palude è ancora la Melma: **la Cosa è da fare** (form
 ## Boss colossali previsti (06/12/2026)
 Almeno 3-4 come Gigowatt: ora sono **5** con la Cosa.
 - Gigowatt (Atto II, campanile): **fatto**.
-- **Shai-Hulud della Forgia** (ex Colosso di Brace, ex Debito, Atto III, forge): **forma scelta il 6/12.** Un gigante fatto di tutto ciò che
-  Kilgore ha evocato dal futuro e che ha preso fuoco (frigoriferi, televisori, neon, pezzi di auto, insegne), fuso in
-  una sagoma umana bruciata e arrugginita. La cenere è tempo bruciato: il debito del Cronotone diventa un corpo. Gli
-  oggetti che porta addosso dipendono da quelli che il giocatore ha usato di più. Niente lava né roccia.
+- **L'Esattore** (Atto III, forge): **nel gioco dal 2/1/2027, al posto del Debito, che non esiste più.** Un ometto curvo
+  che tiene il conto: segue Kilgore per tutti i piani delle Forge, ogni colpo lo fa crescere, e a ogni crescita si prende un
+  pezzo pignorato (porta, campana, due lapidi, la casa). Si rimpicciolisce solo pagando: un anno, o la vita.
 - Gigante di Ghiaccio (Atto IV, vetta, da scalare col rampino): **presenza confermata, forma ancora da decidere**.
   Idea in valutazione, non scelta: «il Fermo Immagine», un colosso di ghiaccio con scene di epoche diverse
   congelate dentro, che si muove solo quando non lo si guarda (seconda legge del tempo). Rischio: somiglia agli
@@ -351,7 +350,7 @@ I tre custodi **[ci sono come boss]**, ognuno raggiunto con un genere diverso. L
 |---|---|---|
 | Cimitero, il Falciatore | **Furtività** *(alla Metal Gear)* nel Sanatorio di Vetro **[c'è, 11/12]**: ronde, coni visivi, allarmi, una cassa di cartone in cui nascondersi. Dentro, le cartelle di chi ha già usato il Cronotone | **Riavvolgimento** |
 | Cattedrale sommersa, il Gargoyle | **Scorrimento laterale** *(alla Ghosts'n Goblins)* **[base c'è]**: zombi dalla terra, un boss a metà strada (il Casellante, derby in auto: vedi sotto); in fondo lo scontro con **il Barone Aracron** (il Gargoyle colossale: voto spezzato, otto tubi-zampa, occhio-telecamera; cammina come un ragno). Niente armatura che salta via (deciso l'11/12) | oggetto a scelta |
-| Forge profonde, Shai-Hulud della Forgia (ex Colosso di Brace, ex Debito) | **Colpo al deposito:** con rampino e riavvolgimento si ruba il carburante del tempo | potenziamento del Cronotone |
+| Forge profonde, l'Esattore | **Colpo al deposito:** con rampino e riavvolgimento si ruba il carburante del tempo | potenziamento del Cronotone |
 
 **Primo sigillo, fatto l'11/12** (`scripts/sigillo_falciatore.gd`, `scripts/furtivo.gd`, `scripts/riavvolgimento.gd`;
 prova `--sigillotest`, menu debug «FURTIVITA AL SANATORIO»):
@@ -414,7 +413,7 @@ piazzale dopo lo scontro, il rumore dei motori.
 
 **Deciso il 16/12:** il Barone Aracron lascia la **Pelle di pietra** (agisce da sola, come gli altri doni del Cronotone). Forge:
 da definire; proposta: dall'alto con rampino e furto del carburante, prima persona solo in pochi momenti (manometri,
-tubo da seguire, punto debole del Debito).
+tubo da seguire, e in cima l'Esattore).
 
 ### Atto IV — Le terre sbagliate (2 h)
 Il mondo è cambiato in base a **quanto hai evocato**. Tre fratture, con i boss **[ci sono]** che diventano tre

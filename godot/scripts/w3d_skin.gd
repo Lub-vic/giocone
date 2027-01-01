@@ -7640,7 +7640,6 @@ func _process_inner(dt: float) -> void:
 		sun.rotation_degrees = Vector3(-62, 28, 0)
 		sun.light_color = Color(0.62, 0.66, 0.85)      # la fornace e' buia (1 gen): dall'alto solo un filo freddo, il caldo viene da lava e forni
 		sun.light_energy = 0.11
-		sun.light_cull_mask = 0xFFFFF & ~2      # il Debito (solo livello 2) non prende la luce dall'alto: la sua parte alta resta scura
 		sun.shadow_enabled = true
 		sun.shadow_bias = 0.06
 		sun.shadow_normal_bias = 1.2

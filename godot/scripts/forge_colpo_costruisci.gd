@@ -123,28 +123,8 @@ const DEPOSITO := [
 	"#....................#",
 	"######################",
 ]
-# LA CAMERA DEL DEBITO (quarto "piano", sotto il secondo): a nord la fossa di lava da cui sale il gigante (U = dove sta),
-# tre valvole del vapore (V) da aprire dall'alto, a sud l'arrivo di Kilgore (s) da dove si mira al cuore in prima persona
-const DEBITO := [
-	"######################",
-	"#~~~~~~~~~~~~~~~~~~~~#",
-	"#~~~~~~~~~~~~~~~~~~~~#",
-	"#~~~~~~~~~~U~~~~~~~~~#",
-	"#~~~~~~~~~~~~~~~~~~~~#",
-	"#....................#",
-	"#....................#",
-	"#..V..............V..#",
-	"#t..................t#",
-	"#....................#",
-	"#....................#",
-	"#.........V..........#",
-	"#....................#",
-	"#t..................t#",
-	"#.........s..........#",
-	"######################",
-]
 # dove sta ogni piano nella griglia dell'area (angolo in alto a sinistra)
-const DOVE := [Vector2i(2, 2), Vector2i(28, 2), Vector2i(54, 2), Vector2i(28, 46)]
+const DOVE := [Vector2i(2, 2), Vector2i(28, 2), Vector2i(54, 2)]
 # le scale in ordine di comparsa nel piano: [nome, verso dove porta, piano di arrivo]
 const SCALE := [[["Scala01", "Scala10"]], [["Scala12", "Scala21"], ["Scala10", "Scala01"]], [["Scala21", "Scala12"]]]
 # il tubo del carburante nel piano del deposito (celle del piano), dalla scala al deposito, e i due rami finti
@@ -176,11 +156,11 @@ func _initialize() -> void:
 	radice.set_meta("mw", MW)
 	radice.set_meta("mh", MH)
 	var stanze: Array = []
-	for i in 4:
-		var mappa: Array = [COLATA, PRESSE, DEPOSITO, DEBITO][i]
+	for i in 3:
+		var mappa: Array = [COLATA, PRESSE, DEPOSITO][i]
 		stanze.append(Rect2i(DOVE[i] + Vector2i(1, 1), Vector2i((mappa[0] as String).length() - 2, mappa.size() - 2)))
 	radice.set_meta("rooms", stanze)
-	radice.set_meta("themes", [4, 4, 4, 4])
+	radice.set_meta("themes", [4, 4, 4])
 	radice.set_meta("temi", [])
 	radice.set_meta("boss_kind", "")
 	radice.set_meta("boss_pos", Vector2.ZERO)
@@ -200,8 +180,8 @@ func _initialize() -> void:
 	_gruppo("Torce")
 	var ogg := _gruppo("Oggetti")
 	var colpo := _gruppo("Colpo")
-	for i in 4:
-		var mappa: Array = [COLATA, PRESSE, DEPOSITO, DEBITO][i]
+	for i in 3:
+		var mappa: Array = [COLATA, PRESSE, DEPOSITO][i]
 		var scale_qui: Array = SCALE[i].duplicate() if i < SCALE.size() else []
 		for y in mappa.size():
 			var riga: String = mappa[y]
@@ -250,11 +230,6 @@ func _initialize() -> void:
 						_punto(colpo, "Gancio", punto, {"k": "gancio", "solo": {"g": "", "f": "fuga", "a": "andata"}[ch]})
 					"V":
 						_punto(colpo, "Valvola", punto, {"k": "valvola"})
-					"U":
-						_cella("Lava", c)
-						_punto(colpo, "Debito", punto, {"k": "debito"})
-					"s":
-						_punto(colpo, "InizioDebito", punto, {"k": "inizio_debito"})
 					"M":
 						_punto(colpo, "Manometri", punto, {"k": "manometri"})
 					"D":

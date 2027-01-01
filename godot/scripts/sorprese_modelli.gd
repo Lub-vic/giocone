@@ -16,27 +16,38 @@ const ROSSA := Color(0.95, 0.10, 0.07, 0.12)
 static var _fatti := {}
 
 
-static func maglia(nome: String, sk = null) -> ArrayMesh:
-	if sk != null and (nome in ["cabina", "distributori", "lampione"]):
-		return spenta(sk.era80._mesh(nome), nome)
+## i pezzi con una scritta che cambia con la lingua
+const CON_SCRITTE := ["tettoia"]
+static var _lingua := ""
+
+
+## cambiata la lingua: si riscrive la forma dentro la stessa mesh, cosi' cambia anche dove il pezzo e' gia' nel mondo
+static func cambia_lingua() -> void:
+	if _lingua == Loc.language():
+		return
+	_lingua = Loc.language()
+	for nome: String in CON_SCRITTE:
+		var prima: ArrayMesh = _fatti.get(nome)
+		if prima == null:
+			continue
+		_fatti.erase(nome)
+		var ora := maglia(nome)
+		prima.clear_surfaces()
+		for i in ora.get_surface_count():
+			prima.add_surface_from_arrays(ora.surface_get_primitive_type(i), ora.surface_get_arrays(i), [], {}, ora.surface_get_format(i))
+		_fatti[nome] = prima
+
+
+static func maglia(nome: String, _sk = null) -> ArrayMesh:
+	cambia_lingua()
 	if not _fatti.has(nome):
 		var o := W3DBuilder.new()
 		o.mat = W3DBuilder.M_PLAIN      # lamiera e ossa: niente giunti di muratura
-		if SorpreseForme.fa(o, nome) or SorpreseCose.fa(o, nome):      # i modelli scolpiti
+		if FuturoModelli.fa(o, nome) or SorpreseForme.fa(o, nome) or SorpreseCose.fa(o, nome):      # i modelli scolpiti
 			_pieni(o)
 			_fatti[nome] = o.mesh()
 			return _fatti[nome]
 		match nome:
-			"semaforo":
-				_semaforo(o)
-			"semaforo_rosso":
-				_b(o, Vector3(0, 3.02, 0.24), Vector3(0.26, 0.26, 0.10), ROSSA)
-			"semaforo_verde":
-				_b(o, Vector3(0, 2.30, 0.24), Vector3(0.26, 0.26, 0.10), Color(0.12, 0.85, 0.42, 0.12))
-			"antenna":
-				_antenna(o)
-			"insegna_0", "insegna_1", "insegna_2":
-				_insegna(o, int(nome.right(1)))
 			"tenda_giostra":
 				_tenda(o)
 			"base_giostra":
@@ -65,27 +76,6 @@ static func maglia(nome: String, sk = null) -> ArrayMesh:
 		_pieni(o)
 		_fatti[nome] = o.mesh()
 	return _fatti[nome]
-
-
-## le cose di Vespra negli anni Ottanta hanno colori da insegna: qui arrivano dopo anni di pioggia
-static func spenta(sana: ArrayMesh, nome: String) -> ArrayMesh:
-	var chiave := "spenta_" + nome
-	if not _fatti.has(chiave):
-		var out := ArrayMesh.new()
-		for s in sana.get_surface_count():
-			var a := sana.surface_get_arrays(s)
-			var col: PackedColorArray = a[Mesh.ARRAY_COLOR]
-			for i in col.size():
-				var c := col[i]
-				var g := c.get_luminance()
-				if c.a > 0.7:
-					col[i] = Color(lerpf(g, c.r, 0.50) * 0.58, lerpf(g, c.g, 0.50) * 0.58, lerpf(g, c.b, 0.50) * 0.58, 1.0)
-				else:
-					col[i] = Color(lerpf(g, c.r, 0.8) * 0.30, lerpf(g, c.g, 0.8) * 0.28, lerpf(g, c.b, 0.8) * 0.22, 0.5)
-			a[Mesh.ARRAY_COLOR] = col
-			out.add_surface_from_arrays(Mesh.PRIMITIVE_TRIANGLES, a, [], {}, sana.surface_get_format(s))
-		_fatti[chiave] = out
-	return _fatti[chiave]
 
 
 ## una tinta moltiplicata si porta dietro l'alfa: chi non e' una luce torna pieno
@@ -142,51 +132,6 @@ static func strada(lungo: float, largo: float, riga := true, seme := 3) -> Array
 
 static func _riga(o: W3DBuilder, x: float, z: float, l: float, w: float, col: Color) -> void:
 	o.quad(Vector3(x, 0.19, z - w * 0.5), Vector3(x, 0.19, z + w * 0.5), Vector3(x + l, 0.19, z + w * 0.5), Vector3(x + l, 0.19, z - w * 0.5), col)
-
-
-static func _semaforo(o: W3DBuilder) -> void:
-	_b(o, Vector3(0, 0.12, 0), Vector3(0.56, 0.24, 0.56), CEMENTO)
-	o.cyl(Transform3D(Basis.IDENTITY, Vector3.ZERO), 0.11, 0.09, 2.3, 7, FERRO, 0.03)
-	_b(o, Vector3(0, 2.67, 0), Vector3(0.46, 1.30, 0.40), NERO)
-	for i in 3:
-		_b(o, Vector3(0, 3.18 - i * 0.36, 0.30), Vector3(0.36, 0.05, 0.26), FERRO)
-
-
-static func _antenna(o: W3DBuilder) -> void:
-	for k in 4:
-		var a := k * PI * 0.5 + PI * 0.25
-		var giu := Vector3(sin(a) * 1.05, 0, cos(a) * 1.05)
-		var su := Vector3(sin(a) * 0.20, 9.0, cos(a) * 0.20)
-		o.tubo([giu, su], [0.10, 0.06], 4, FERRO)
-	for i in 6:
-		var y := 0.9 + i * 1.4
-		var r := lerpf(1.05, 0.20, y / 9.0) * 1.42
-		_b(o, Vector3(0, y, 0), Vector3(r, 0.07, 0.07), RUGGINE, Vector3(0, PI * 0.25, 0))
-		_b(o, Vector3(0, y, 0), Vector3(0.07, 0.07, r), RUGGINE, Vector3(0, PI * 0.25, 0))
-	for k in 3:
-		_b(o, Vector3(sin(k * 2.1) * 0.55, 7.2 + k * 0.4, cos(k * 2.1) * 0.55), Vector3(0.34, 0.95, 0.20), OSSO * 0.8, Vector3(0, k * 2.1, 0))
-	_b(o, Vector3(0, 9.4, 0), Vector3(0.08, 1.4, 0.08), FERRO)
-	_b(o, Vector3(0, 10.1, 0), Vector3(0.26, 0.26, 0.26), ROSSA)
-
-
-const SCRITTE := [["HOTEL", Color(0.80, 0.07, 0.10)], ["VIDEO", Color(0.06, 0.52, 0.62)], ["BAR", Color(0.82, 0.40, 0.05)]]
-
-
-## l'insegna sul palo, piegata all'indietro cosi' si legge dall'alto
-static func _insegna(o: W3DBuilder, i: int) -> void:
-	var testo: String = SCRITTE[i][0]
-	var col: Color = SCRITTE[i][1]
-	var px := 0.115
-	var largo := (testo.length() * 6 - 1) * px + 0.5
-	for x: float in [-largo * 0.32, largo * 0.32]:
-		_b(o, Vector3(x, 1.1, -0.15), Vector3(0.14, 2.2, 0.14), FERRO)
-	var t := Transform3D(Basis(Vector3.RIGHT, 0.75), Vector3(0, 2.55, 0))
-	o.box(t, Vector3(largo, 0.16, 1.30), NERO, 0.03, 8)
-	for z: float in [-0.62, 0.62]:
-		o.box(t * Transform3D(Basis.IDENTITY, Vector3(0, 0.10, z)), Vector3(largo, 0.06, 0.06), Color(col.r, col.g, col.b, 0.40), 0.0, 8)
-	var e := W3DEighties.new()
-	e._text(o, t * Transform3D(Basis.IDENTITY, Vector3(0, 0.10, 0)), testo, px, Color(col.r, col.g, col.b, 0.40))
-	e.free()
 
 
 static func _base(o: W3DBuilder) -> void:

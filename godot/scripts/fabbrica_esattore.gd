@@ -1,5 +1,5 @@
 extends "res://scripts/fabbrica_inquieta.gd"
-## L'ESATTORE, la proposta per il Debito: un ometto curvo che tiene il conto. Cinque corpi (esattore_1 .. esattore_5), uno
+## L'ESATTORE, il custode delle Forge: un ometto curvo che tiene il conto. Cinque corpi (esattore_1 .. esattore_5), uno
 ## per ogni taglia. A ogni taglia si attacca addosso un pezzo pignorato, e con quello un attacco (gruppi "Pezzo_*", che
 ## esattore.gd fa volare dentro e fuori): 2 la porta sul braccio, 3 la campana sulla schiena, 4 due braccia di legno con le
 ## lapidi, 5 le ruote del carro, la stufa nella pancia e il tetto di una casa. Ha due monete sugli

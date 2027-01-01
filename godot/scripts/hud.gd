@@ -680,8 +680,6 @@ func _draw_base() -> void:
 			pass      # sulla torre non si mira col puntatore
 		elif ForgeColpo.senza_mirino(main):
 			pass      # davanti ai manometri delle Forge: niente arma ne' mirino
-		elif ForgeColpo.solo_mirino(main):
-			_fpv_crosshair(p, main.skin as W3DSkin)      # contro il Debito: solo il mirino del rampino
 		elif main.state == "play" and main.skin is W3DSkin and (main.skin as W3DSkin).fpv:
 			if (main.skin as W3DSkin).fp_temporal_family() == "":      # l'arma temporale si vede in 3D
 				_fpv_weapon(p)

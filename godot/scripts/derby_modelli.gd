@@ -17,13 +17,11 @@ static var _fatti := {}
 
 
 static func maglia(nome: String) -> ArrayMesh:
+	if nome in ["camion", "moto", "moto_sola"]:      # quelli scolpiti degli squarci
+		return SorpreseModelli.maglia(nome)
 	if not _fatti.has(nome):
 		var o := W3DBuilder.new()
 		match nome:
-			"camion":
-				_camion(o)
-			"moto":
-				_moto(o)
 			"mostro":
 				_mostro(o)
 			"sbarre":
@@ -79,28 +77,6 @@ static func _ruota(o: W3DBuilder, x: float, z: float, r: float, largo: float) ->
 	o.cyl(Transform3D(Basis(Vector3.FORWARD, PI * 0.5), Vector3(x - largo * 0.55, r, z)), r * 0.45, r * 0.45, largo * 1.1, 8, LAMIERA, 0.03)
 
 
-static func _camion(o: W3DBuilder) -> void:
-	for x: float in [-1.05, 1.05]:
-		for z: float in [-2.2, -1.1, 2.2]:
-			_ruota(o, x, z, 0.52, 0.42)
-	_b(o, Vector3(0, 0.75, 0), Vector3(1.7, 0.3, 6.2), FERRO)
-	_b(o, Vector3(0, 2.0, -0.85), Vector3(2.4, 2.3, 4.4), Color(0.4, 0.38, 0.36))
-	for z: float in [-2.6, -1.5, -0.4, 0.7]:
-		_b(o, Vector3(0, 2.0, z), Vector3(2.5, 2.35, 0.1), FERRO)
-	_b(o, Vector3(0, 1.45, 2.35), Vector3(2.2, 1.5, 1.6), Color(0.45, 0.1, 0.08))
-	_b(o, Vector3(0, 2.05, 2.9), Vector3(1.9, 0.6, 0.6), Color(0.1, 0.16, 0.2))
-	_b(o, Vector3(0, 0.75, 3.25), Vector3(2.4, 0.4, 0.25), LAMIERA)
-
-
-static func _moto(o: W3DBuilder) -> void:
-	for z: float in [-0.75, 0.8]:
-		_ruota(o, 0.0, z, 0.42, 0.22)
-	_b(o, Vector3(0, 0.75, 0.05), Vector3(0.36, 0.42, 1.2), Color(0.3, 0.3, 0.34))
-	_b(o, Vector3(0, 0.98, -0.45), Vector3(0.34, 0.16, 0.8), NERO)
-	_b(o, Vector3(0, 1.15, 0.65), Vector3(0.95, 0.08, 0.08), LAMIERA)
-	_b(o, Vector3(0, 0.95, 0.85), Vector3(0.3, 0.34, 0.2), LAMIERA)
-
-
 ## il casello su ruote. Il Carro d'Argento, che fa da muso, e il gabelliere si aggiungono in gioco
 static func _mostro(o: W3DBuilder) -> void:
 	for x: float in [-1.95, 1.95]:
@@ -143,17 +119,29 @@ static func _motore(o: W3DBuilder) -> void:
 
 
 static func _rail(o: W3DBuilder) -> void:      # lungo x, l'interno e' verso -z
-	_b(o, Vector3(0, 0.95, 0), Vector3(3.3, 0.5, 0.16), LAMIERA)
-	_b(o, Vector3(0, 0.95, -0.1), Vector3(3.3, 0.12, 0.08), FERRO)
-	_b(o, Vector3(-1.55, 0.55, 0.12), Vector3(0.2, 1.3, 0.2), FERRO)
+	var onda := [[0.70, 0.0], [0.78, -0.10], [0.88, -0.10], [0.95, -0.02], [1.02, -0.10], [1.12, -0.10], [1.20, 0.0]]      # il nastro a doppia onda
+	for k in onda.size() - 1:
+		for i in 4:
+			var x := -1.65 + i * 0.825
+			var q: Array = onda[k]
+			var r: Array = onda[k + 1]
+			var t := 0.80 + 0.30 * SorpreseForme._h(i, k)
+			var col := Color(LAMIERA.r * t, LAMIERA.g * t, LAMIERA.b * t) if SorpreseForme._h(i * 3.0, k) > 0.14 else Color(0.20, 0.115, 0.075)
+			o.quad(Vector3(x, q[0], q[1]), Vector3(x, r[0], r[1]), Vector3(x + 0.825, r[0], r[1]), Vector3(x + 0.825, q[0], q[1]), col)
+			o.quad(Vector3(x + 0.825, q[0], float(q[1]) + 0.03), Vector3(x + 0.825, r[0], float(r[1]) + 0.03), Vector3(x, r[0], float(r[1]) + 0.03), Vector3(x, q[0], float(q[1]) + 0.03), FERRO)
+	for x: float in [-1.45, 0.2]:
+		_b(o, Vector3(x, 0.55, 0.14), Vector3(0.07, 1.35, 0.18), FERRO)
+		for y: float in [0.83, 1.07]:
+			_b(o, Vector3(x, y, -0.11), Vector3(0.06, 0.06, 0.03), Color(0.20, 0.115, 0.075))
+	_b(o, Vector3(0.95, 0.95, -0.115), Vector3(0.10, 0.10, 0.02), Color(0.75, 0.30, 0.08, 0.35))      # il catarifrangente
 	_b(o, Vector3(0, -1.0, 0.3), Vector3(3.35, 2.4, 0.5), CEMENTO)
 
 
 static func _lampione(o: W3DBuilder) -> void:      # il braccio verso -z
-	_b(o, Vector3(0, 4.2, 0), Vector3(0.24, 8.4, 0.24), FERRO)
-	_b(o, Vector3(0, 8.4, -0.9), Vector3(0.16, 0.16, 1.9), FERRO)
-	_b(o, Vector3(0, 8.3, -1.85), Vector3(0.9, 0.22, 0.5), FERRO)
-	_b(o, Vector3(0, 8.16, -1.85), Vector3(0.7, 0.1, 0.4), BIANCO)
+	o.cyl(Transform3D(Basis.IDENTITY, Vector3(0, 0, 0)), 0.26, 0.18, 0.9, 10, FERRO, 0.03)
+	o.tubo([Vector3(0, 0.8, 0), Vector3(0, 5.0, 0), Vector3(0, 7.6, 0), Vector3(0, 8.25, -0.22), Vector3(0, 8.50, -0.75), Vector3(0, 8.50, -1.45)], [0.14, 0.12, 0.10, 0.095, 0.085, 0.075], 9, LAMIERA, 0.0, true, 0.0)
+	SorpreseForme._guscio(o, [[-1.30, 8.50, 0.12, 0.09, 2.6], [-1.50, 8.50, 0.26, 0.15, 2.6], [-1.95, 8.48, 0.32, 0.16, 2.6], [-2.32, 8.45, 0.22, 0.11, 2.6], [-2.42, 8.44, 0.10, 0.05, 2.6]], [0.0, 0.5, 1.0, 1.57, 2.1, PI], func(_z, a): return LAMIERA if a < 1.5 else FERRO)
+	_b(o, Vector3(0, 8.31, -1.90), Vector3(0.46, 0.06, 0.60), BIANCO)
 
 
 ## il piazzale d'asfalto: un disco con le lastre, la segnaletica e il bordo; il centro e' l'origine, il piano sta a y = 0

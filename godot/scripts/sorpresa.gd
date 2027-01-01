@@ -32,6 +32,11 @@ var _visti := 0
 var rng := RandomNumberGenerator.new()
 
 
+## i gruppi che attraversano: [da dove, fin dove (celle lungo il verso), mezza larghezza, raggio di chi cammina]
+const IN_MARCIA := {"esercito": [-35.0, 30.0, 15.0, 0.35], "cervi": [-33.0, 50.0, 15.0, 0.55], "processione": [-19.0, 34.0, 13.0, 0.4],
+	"fermo": [-4.0, 30.0, 12.0, 0.35]}
+var rotta: Rotta = null          # la loro strada attorno agli ostacoli
+
 var costo := 0      # microsecondi dell'ultimo passo (per la prova)
 
 
@@ -52,6 +57,9 @@ func avvia(main, quale: String, dove: Vector2, verso: Vector2) -> void:
 			x.set_shader_parameter("squarcio_fuori", 1.0)
 	sk.vp.add_child(self)
 	call("_nasce_" + tipo)
+	if IN_MARCIA.has(tipo) and not OS.get_cmdline_user_args().has("--senzarotta"):
+		var z: Array = IN_MARCIA[tipo]
+		rotta = Rotta.new(sk, p, -dir if tipo == "fermo" else dir, z[0], z[1], z[2], float(z[3]) + 0.12)      # un po' piu' larga di chi cammina: non si strofina sui massi
 
 
 func _process(dt: float) -> void:
@@ -63,8 +71,20 @@ func _process(dt: float) -> void:
 	if m.state != "play":      # menu, dialoghi: il tempo dell'evento sta fermo
 		return
 	dt = minf(dt, 0.1)
-	t += dt
 	var c0 := Time.get_ticks_usec()
+	if rotta != null and not rotta.pronta:      # sono ancora tutti fuori dallo schermo: prima si cerca la strada
+		if rotta.avanza(4.0) and tipo != "fermo":
+			if rotta.lunga + float(IN_MARCIA[tipo][0]) < 9.0:      # la strada finisce prima di passare di qui: sara' per un'altra volta
+				finita = true
+				Sorprese.finita(m, self)
+				queue_free()
+				return
+			for f: Dictionary in figure:
+				posa(f, rotta.r)
+		if tipo != "fermo":      # lui compare dopo quattro secondi: la strada si cerca intanto
+			costo = Time.get_ticks_usec() - c0
+			return
+	t += dt
 	Ingombri.prepara(sk, p, 34.0)
 	if radura:
 		aperto = 1.0
@@ -175,7 +195,8 @@ func cammina(f: Dictionary, verso: Vector2, vel: float, dt: float, r := 0.35) ->
 			via_figura(f)
 		return
 	var via_nota: Array = f.get("strada", [])
-	if not via_nota.is_empty():      # e' in un vicolo cieco e sta seguendo la via d'uscita trovata
+	if not via_nota.is_empty():
+		_conta(f, "uscita")      # e' in un vicolo cieco e sta seguendo la via d'uscita trovata
 		var qui0: Vector2 = q.move_toward(via_nota[0], vel * dt)
 		if qui0.distance_to(q) > 0.0001:
 			f["v"] = (via_nota[0] as Vector2) - q
@@ -185,13 +206,28 @@ func cammina(f: Dictionary, verso: Vector2, vel: float, dt: float, r := 0.35) ->
 		return
 	var largo := Vector2.ZERO      # non si sale addosso agli altri
 	for g: Dictionary in figure:
-		if g != f and not g.has("andata"):
+		if g != f and not g.has("andata") and (g["n"] as Node3D).visible:
 			var via: Vector2 = q - (g["q"] as Vector2)
 			var l := via.length()
 			if l > 0.001 and l < r * 2.6:
 				largo += via / l * (1.0 - l / (r * 2.6))
 	var meta := (verso.normalized() + largo * 0.8).normalized()
 	var guarda := clampf(vel * 0.32, 0.6, 2.6)
+	if rotta != null and rotta.pronta:
+		if (q - rotta.o).dot(rotta.ex) > rotta.lunga - 1.5 and q.distance_to(eroe()) > 11.0:      # arrivato in fondo
+			via_figura(f, q.distance_to(eroe()) < 17.0)
+			return
+		var la := rotta.verso_da(q, verso, clampf(vel * 1.6, 7.0, 11.0))
+		largo -= la * minf(largo.dot(la), 0.0)      # chi e' davanti sposta di lato, non ricaccia indietro
+		meta = (la + largo * 0.6).normalized()
+		guarda = 0.5
+		for g: Dictionary in figure:      # nelle strettoie si da' la precedenza a chi e' davanti
+			if g != f and not g.has("andata") and (g["n"] as Node3D).visible:
+				var li: Vector2 = (g["q"] as Vector2) - q
+				if li.length() < r * 2.2 and li.dot(la) > 0.75 * li.length():
+					vel *= 0.6
+					_conta(f, "precedenza")
+					break
 	var mano: float = f.get("mano", 1.0 if int(f["id"]) % 2 else -1.0)
 	for i in 13:
 		var a := 0.30 * ceilf(i / 2.0) * (mano if i % 2 else -mano)
@@ -206,6 +242,7 @@ func cammina(f: Dictionary, verso: Vector2, vel: float, dt: float, r := 0.35) ->
 			f["v"] = (f["v"] as Vector2).normalized().slerp(v, minf(dt * 9.0, 1.0)) if (f["v"] as Vector2).dot(v) > -0.9 * (f["v"] as Vector2).length() else v
 			f["chiuso"] = 0.0
 			return
+	_conta(f, "chiuso")
 	f["mano"] = -mano
 	f["chiuso"] = float(f.get("chiuso", 0.0)) + dt
 	if float(f["chiuso"]) > 0.25:
@@ -215,9 +252,20 @@ func cammina(f: Dictionary, verso: Vector2, vel: float, dt: float, r := 0.35) ->
 			via_figura(f)
 
 
+## per la prova: che cosa ha rallentato qualcuno
+func _conta(f: Dictionary, che: String) -> void:
+	if m.debug_prova:
+		f["perche"] = f.get("perche", {})
+		f["perche"][che] = int(f["perche"].get(che, 0)) + 1
+
+
 ## toglie chi nascerebbe dentro qualcosa, o lo sposta nel posto libero li' accanto
 func posa(f: Dictionary, r := 0.35) -> bool:
-	var q := Ingombri.vicino(sk, f["q"], r, 3.0)
+	var q := Vector2.INF
+	if rotta != null and rotta.pronta:      # dove nasce deve esserci una strada, non una sacca fra i tronchi
+		q = rotta.posto(f["q"], 9.0, figure.filter(func(g: Dictionary) -> bool: return g != f and not g.has("andata")).map(func(g: Dictionary) -> Vector2: return g["q"]), r * 2.2)
+	if q == Vector2.INF:
+		q = Ingombri.vicino(sk, f["q"], r, 3.0)
 	if q == Vector2.INF:
 		via_figura(f, false)
 		return false

@@ -9,7 +9,7 @@ func _init() -> void:
 	for tipo: String in (arg if arg.size() > 0 else CastelloPezzi.NUOVI):
 		DirAccess.make_dir_recursive_absolute(ProjectSettings.globalize_path("res://scenes/oggetti_nuovi/" + tipo))
 		var i := 0
-		for path: String in OggettiScene.varianti(tipo):
+		for path: String in OggettiScene.varianti(tipo) + (["res://scenes/oggetti/scritta_dorme/scritta_dorme_1_en.tscn"] if tipo == "scritta_dorme" else []):      # le scritte anche in inglese
 			var o := CastelloInciso.new()
 			var r := RandomNumberGenerator.new()
 			var seme := hash(tipo) % 100000 + i * 101      # lo stesso di interni_rifai.gd: stesse varianti
@@ -18,7 +18,7 @@ func _init() -> void:
 			o.pietre = tipo in CastelloInciso.DI_PIETRA
 			i += 1
 			InterniPezzi._luci = []
-			Callable(CastelloPezzi, "_" + tipo).call(o, r)
+			Callable(CastelloPezzi, "_" + tipo).callv([o, r, W3DEighties.INGLESE["DORME"]] if path.ends_with("_en.tscn") else [o, r])
 			var mt := o.mats()
 			var c := o.c
 			var piatto := tipo in CastelloPezzi.PIATTI

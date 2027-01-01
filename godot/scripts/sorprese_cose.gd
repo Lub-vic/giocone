@@ -17,6 +17,7 @@ static func fa(o: W3DBuilder, nome: String) -> bool:
 		"auto3": _auto(o, 2, Color(0.115, 0.165, 0.125))
 		"camion": _camion(o)
 		"moto": _moto(o)
+		"moto_sola": _moto(o, false)
 		"tettoia": _tettoia(o)
 		"pompa": _pompa(o)
 		"negozio": _negozio(o)
@@ -178,7 +179,7 @@ static func _ser(o: W3DBuilder, p: Vector3) -> void:
 	F._tornio(o, Transform3D(Basis.IDENTITY, p), [[-0.55, 0.0], [-0.54, 0.26], [0.54, 0.26], [0.55, 0.0]], 12, func(i, j): return F._k(F.FERRO, 2.0 if i == 1 else 1.3))
 
 
-static func _moto(o: W3DBuilder) -> void:
+static func _moto(o: W3DBuilder, guidata := true) -> void:
 	var col := Color(0.27, 0.060, 0.050)
 	var cromo := Color(0.34, 0.34, 0.33)
 	for z: float in [0.86, -0.80]:
@@ -203,6 +204,8 @@ static func _moto(o: W3DBuilder) -> void:
 	F._tornio(o, Transform3D(Basis.IDENTITY, Vector3(0, 0.98, 0.62)), [[-0.10, 0.0], [-0.08, 0.10], [0.05, 0.13], [0.08, 0.12]], 12, func(_i, _j): return cromo)
 	F._tornio(o, Transform3D(Basis.IDENTITY, Vector3(0, 0.98, 0.62)), [[0.07, 0.12], [0.10, 0.0]], 12, func(_i, _j): return LUCE)
 	F._b(o, Vector3(0, 0.92, -1.14), Vector3(0.15, 0.07, 0.05), CODA)
+	if not guidata:
+		return
 	# chi guida: curvo sul manubrio, casco chiuso
 	var pelle := Color(0.065, 0.06, 0.07)
 	o.tubo([Vector3(0, 0.98, -0.40), Vector3(0, 1.28, -0.30), Vector3(0, 1.52, -0.04)], [0.17, 0.18, 0.19], 9, pelle, 0.02)
@@ -222,13 +225,30 @@ static func _tettoia(o: W3DBuilder) -> void:
 			for k in 4:
 				var a := k * PI * 0.5
 				o.tubo([Vector3(x, 3.05, z), Vector3(x + sin(a) * 0.6, 3.52, z + cos(a) * 0.6)], [0.045, 0.045], 5, F.FERRO * 1.4, 0.0)
-	for i in 24:      # lamiera grecata; mancano tre lastre
-		if i in [14, 15, 16]:
-			continue
-		var x := -4.22 + i * 0.367
-		F._b(o, Vector3(x, 3.76 + (0.035 if i % 2 else 0.0), 0), Vector3(0.36, 0.05, 5.0), F._k(Color(0.17, 0.165, 0.16), 0.75 + 0.35 * F._h(i)))
-		if i % 5 == 1:
-			F._b(o, Vector3(x, 3.80, 1.0 - i * 0.1), Vector3(0.30, 0.03, 1.1), F.RUGGINE)
+	# il tetto: lastre grecate a pezzi, verniciate a fasce, sfondato sopra una pompa: sotto si vedono pompe, travi e auto
+	for i in 12:
+		var x := -4.04 + i * 0.734
+		for k in 5:
+			var z := -2.0 + k
+			var s := F._h(i * 1.7, k)
+			if i >= 7 and i <= 9 and k >= 1 and not (i == 7 and k == 1) and not (i == 9 and k == 4):
+				continue
+			var col := F._k(Color(0.185, 0.18, 0.17), 0.80 + 0.16 * s)
+			if k == 0 or k == 4:      # le due fasce rosse sbiadite lungo i bordi
+				col = F._k(F.ROSSO, 0.80 + 0.18 * s)
+			if F._h(i, 6.0) < 0.16 and k > 1:      # due colature lunghe, non una scacchiera
+				col = F._k(F.RUGGINE, 0.7 + 0.3 * s)
+			F._b(o, Vector3(x, 3.76 + (0.05 if i % 2 else 0.0), z), Vector3(0.72, 0.06, 1.0), col)
+	for q: Array in [[1.05, 3.58, 0.2, 0.5, 0.3], [3.02, 3.40, 1.1, -0.9, -0.2], [1.9, 3.50, -1.5, 0.2, 0.7]]:      # lastre piegate che pendono dal bordo del buco
+		F._b(o, Vector3(q[0], q[1], q[2]), Vector3(0.36, 0.04, 1.1), F._k(F.RUGGINE, 1.1), Vector3(q[4], 0.1, q[3]))
+	for k in 3:      # grondaia, faretti, un copertone tirato su chissa' come
+		F._b(o, Vector3(-3.4 + k * 1.9, 3.86, -2.36), Vector3(0.28, 0.14, 0.18), F.NERO * 1.8)
+		F._b(o, Vector3(-3.4 + k * 1.9, 3.88, -2.26), Vector3(0.22, 0.12, 0.03), Color(0.62, 0.50, 0.28, 0.4) if k != 1 else F.NERO)
+	F._tornio(o, Transform3D(Basis(Vector3.RIGHT, PI * 0.5 + 0.05), Vector3(-3.7, 3.90, 1.55)), [[-0.10, 0.20], [-0.10, 0.33], [0.0, 0.38], [0.10, 0.33], [0.10, 0.20]], 9, func(_i, _j): return F.GOMMA)
+	var et := W3DEighties.new()      # il nome dipinto sul tetto, mangiato dagli anni
+	var nome_tetto := W3DEighties.scritta("BENZINA")      # larga uguale in tutte le lingue: a destra c'e' il buco
+	et._text(o, Transform3D(Basis(Vector3.UP, 0.0), Vector3(-1.75, 3.82, 0.0)), nome_tetto, 4.43 / (nome_tetto.length() * 6 - 1), F.OSSO * 1.1, 59)
+	et.free()
 	for z: float in [-2.0, 0.0, 2.0]:
 		F._b(o, Vector3(0, 3.62, z), Vector3(8.6, 0.16, 0.12), F.FERRO * 1.3)
 	for z: float in [-2.52, 2.52]:
@@ -240,18 +260,14 @@ static func _tettoia(o: W3DBuilder) -> void:
 	for x: float in [-4.45, 4.45]:
 		F._b(o, Vector3(x, 3.72, 0), Vector3(0.12, 0.56, 5.1), F.OSSO * 0.72)
 		F._b(o, Vector3(x * 1.012, 3.62, 0), Vector3(0.04, 0.16, 5.1), F.ROSSO)
-	var e80 := W3DEighties.new()
-	for s: float in [1.0, -1.0]:
-		e80._text(o, Transform3D(Basis(Vector3.UP, 0.0 if s > 0 else PI) * Basis(Vector3.RIGHT, PI * 0.5), Vector3(0, 3.83, s * 2.60)), "BENZINA", 0.040, Color(0.95, 0.24, 0.12, 0.2))
-	e80.free()
 	for i in 3:      # plafoniere al neon
 		F._b(o, Vector3(-2.6 + i * 2.6, 3.52, 0), Vector3(1.7, 0.08, 0.42), F.OSSO * 0.6)
 		for z: float in [-0.10, 0.10]:
 			F._b(o, Vector3(-2.6 + i * 2.6, 3.46, z), Vector3(1.5, 0.05, 0.06), Color(0.62, 0.78, 0.78, 0.15) if i != 1 or z > 0 else F.OSSO * 0.4)
 	F._b(o, Vector3(0, 0.22, 0), Vector3(7.4, 0.28, 1.3), CEMENTO)
-	for i in 15:      # il cordolo a strisce
+	for i in 11:      # il cordolo a strisce
 		for z: float in [-0.66, 0.66]:
-			F._b(o, Vector3(-3.45 + i * 0.493, 0.24, z), Vector3(0.48, 0.25, 0.05), F.OTTONE if i % 2 else F.NERO * 1.6)
+			F._b(o, Vector3(-3.36 + i * 0.672, 0.24, z), Vector3(0.66, 0.25, 0.06), F.OTTONE if i % 2 else F.NERO * 1.6)
 	F._b(o, Vector3(0, 0.62, 0), Vector3(0.42, 0.56, 0.42), F.FERRO * 1.5)      # il bidone e gli stracci
 	F._b(o, Vector3(0, 0.92, 0), Vector3(0.46, 0.05, 0.46), F.ROSSO)
 
@@ -266,16 +282,15 @@ static func _pompa(o: W3DBuilder) -> void:
 		F._b(o, Vector3(0, 1.36, z * 0.260), Vector3(0.52, 0.40, 0.015), F.OSSO * 0.75)
 		for r in 3:      # i rulli dei litri
 			F._b(o, Vector3(-0.04, 1.48 - r * 0.13, z * 0.272), Vector3(0.36, 0.085, 0.012), F.NERO)
-			for k in 4:
-				F._b(o, Vector3(-0.17 + k * 0.088, 1.48 - r * 0.13, z * 0.280), Vector3(0.035, 0.055, 0.01), F.OSSO)
+			F._b(o, Vector3(-0.04, 1.48 - r * 0.13, z * 0.280), Vector3(0.28, 0.045, 0.01), F.OSSO)
 		F._b(o, Vector3(0, 0.72, z * 0.245), Vector3(0.56, 0.60, 0.015), F._k(F.ROSSO, 0.72))
-		for r in 5:
-			F._b(o, Vector3(0, 0.52 + r * 0.06, z * 0.255), Vector3(0.42, 0.02, 0.015), F.NERO)
+		for r in 2:
+			F._b(o, Vector3(0, 0.56 + r * 0.16, z * 0.255), Vector3(0.42, 0.07, 0.015), F.NERO)
 	for e: float in [-1.0, 1.0]:      # pistola nella fondina e tubo che pende
 		F._b(o, Vector3(e * 0.42, 1.18, 0.02), Vector3(0.12, 0.32, 0.20), F.NERO)
 		F._b(o, Vector3(e * 0.49, 1.24, 0.02), Vector3(0.05, 0.20, 0.07), F.OSSO * 0.7, Vector3(0.4, 0, 0))
 		F._b(o, Vector3(e * 0.49, 1.34, 0.10), Vector3(0.04, 0.05, 0.18), F.OSSO * 0.7)
-		o.tubo([Vector3(e * 0.49, 1.14, 0.0), Vector3(e * 0.60, 0.62, 0.05), Vector3(e * 0.56, 0.30, -0.05), Vector3(e * 0.50, 0.62, -0.14), Vector3(e * 0.40, 1.62, -0.12)], [0.028, 0.028, 0.028, 0.028, 0.028], 6, F.GOMMA, 0.0)
+		o.tubo([Vector3(e * 0.49, 1.14, 0.0), Vector3(e * 0.60, 0.62, 0.05), Vector3(e * 0.56, 0.30, -0.05), Vector3(e * 0.50, 0.62, -0.14), Vector3(e * 0.40, 1.62, -0.12)], [0.036, 0.036, 0.036, 0.036, 0.036], 4, F.GOMMA, 0.0)
 
 
 static func _negozio(o: W3DBuilder) -> void:
@@ -287,14 +302,16 @@ static func _negozio(o: W3DBuilder) -> void:
 	F._b(o, Vector3(0, 2.90, 0), Vector3(6.0, 0.16, 3.7), F.FERRO * 1.3)
 	F._b(o, Vector3(0, 3.02, 1.80), Vector3(6.0, 0.42, 0.10), F.OSSO * 0.72)
 	F._b(o, Vector3(0, 2.86, 1.86), Vector3(5.9, 0.05, 0.05), Color(0.95, 0.24, 0.12, 0.2))
+	for k in 3:      # tre riquadri accesi sul frontone: una scritta, cosi' piccola, non si leggerebbe
+		F._b(o, Vector3(-1.9 + k * 1.9, 3.04, 1.86), Vector3(1.5, 0.24, 0.04), Color(0.95, 0.24, 0.12, 0.25) if k == 1 else Color(0.60, 0.46, 0.24, 0.45))
 	for x: float in [-1.85, 1.85]:      # le vetrine: dentro si vedono gli scaffali
 		F._b(o, Vector3(x, 1.62, 1.62), Vector3(1.66, 1.42, 0.08), F.NERO * 1.5)
 		F._b(o, Vector3(x, 1.62, 1.655), Vector3(1.52, 1.28, 0.04), Color(0.66, 0.50, 0.24, 0.5))
-		for r in 3:
-			F._b(o, Vector3(x, 1.18 + r * 0.40, 1.685), Vector3(1.50, 0.03, 0.02), F.NERO)
-			for k in 8:
-				var h := 0.13 + 0.15 * F._h(k + r * 8, x)
-				F._b(o, Vector3(x - 0.64 + k * 0.183, 1.20 + r * 0.40 + h * 0.5, 1.685), Vector3(0.11, h, 0.02), [F.NERO, F.ROSSO * 0.5, F.RUGGINE * 0.6][k % 3])
+		for r in 2:
+			F._b(o, Vector3(x, 1.12 + r * 0.58, 1.685), Vector3(1.50, 0.07, 0.02), F.NERO)
+			for k in 5:
+				var h := 0.20 + 0.18 * F._h(k + r * 8, x)
+				F._b(o, Vector3(x - 0.58 + k * 0.29, 1.15 + r * 0.58 + h * 0.5, 1.685), Vector3(0.18, h, 0.02), [F.NERO, F.ROSSO * 0.5, F.RUGGINE * 0.6][k % 3])
 		F._b(o, Vector3(x, 1.62, 1.70), Vector3(0.04, 1.30, 0.03), F.FERRO)
 	F._b(o, Vector3(0, 1.30, 1.63), Vector3(1.22, 2.22, 0.09), F.NERO * 1.5)      # la porta a vetri
 	for s: float in [-0.28, 0.28]:
@@ -303,14 +320,49 @@ static func _negozio(o: W3DBuilder) -> void:
 	F._b(o, Vector3(0.28, 1.78, 1.705), Vector3(0.32, 0.13, 0.02), Color(0.95, 0.10, 0.07, 0.3))
 	for i in 9:      # tendone a strisce sopra la porta
 		F._b(o, Vector3(-1.0 + i * 0.25, 2.56, 2.02), Vector3(0.245, 0.04, 0.85), F.ROSSO if i % 2 else F.OSSO * 0.8, Vector3(0.42, 0, 0))
+	# dietro e di fianco: porta di servizio, contatori, grondaia, scritte, bidoni
+	F._b(o, Vector3(-1.5, 1.20, -1.62), Vector3(1.02, 2.06, 0.06), F.FERRO * 1.5)
+	F._b(o, Vector3(-1.5, 1.18, -1.65), Vector3(0.90, 1.94, 0.04), F._k(Color(0.10, 0.15, 0.13), 1.1))
+	F._b(o, Vector3(-1.16, 1.15, -1.69), Vector3(0.07, 0.16, 0.05), F.OTTONE)
+	F._b(o, Vector3(-1.5, 2.42, -1.72), Vector3(0.30, 0.12, 0.18), Color(0.72, 0.44, 0.17, 0.4))
+	for k in 2:
+		F._b(o, Vector3(0.2 + k * 0.46, 1.55, -1.66), Vector3(0.38, 0.52, 0.12), F.FERRO * 1.8)
+		o.tubo([Vector3(0.2 + k * 0.46, 1.8, -1.68), Vector3(0.2 + k * 0.46, 2.8, -1.68)], [0.025, 0.025], 5, F.RUGGINE, 0.0)
+	F._b(o, Vector3(0.43, 1.0, -1.61), Vector3(1.9, 0.9, 0.02), F._k(muro, 0.72))      # una toppa di vernice sopra i graffiti
+	for x: float in [-2.72, 2.72]:
+		o.tubo([Vector3(x, 2.84, -1.68), Vector3(x, 0.3, -1.68), Vector3(x, 0.12, -1.86)], [0.05, 0.05, 0.05], 7, F.RUGGINE, 0.0)
+	for k in 2:
+		o.cyl(Transform3D(Basis.IDENTITY, Vector3(1.75 + k * 0.62, 0.0, -1.98)), 0.24, 0.27, 0.78, 12, F._k(F.FERRO, 1.7 - 0.4 * k), 0.05)
+		o.cyl(Transform3D(Basis(Vector3.RIGHT, 0.12 * k), Vector3(1.75 + k * 0.62, 0.79, -1.98)), 0.29, 0.22, 0.08, 12, F.FERRO * 1.2, 0.03)
+	for e: float in [-1.0, 1.0]:      # ai fianchi una finestrella con la grata e un manifesto
+		F._b(o, Vector3(e * 2.81, 1.85, -0.5), Vector3(0.04, 0.56, 0.90), F.NERO * 1.5)
+		F._b(o, Vector3(e * 2.83, 1.85, -0.5), Vector3(0.03, 0.46, 0.80), Color(0.44, 0.33, 0.16, 0.55))
+		for k in 3:
+			F._b(o, Vector3(e * 2.86, 1.85, -0.74 + k * 0.24), Vector3(0.03, 0.54, 0.07), F.FERRO)
+		F._b(o, Vector3(e * 2.82, 1.60, 0.80), Vector3(0.02, 0.84, 0.60), F.OSSO * 0.7, Vector3(0.04, 0, 0))
+		F._b(o, Vector3(e * 2.835, 1.74, 0.80), Vector3(0.02, 0.36, 0.50), F._k(F.ROSSO, 0.8), Vector3(0.04, 0, 0))
 	# sul tetto: condizionatore con la ventola, sfiato, guaina rattoppata, insegna spenta
 	F._b(o, Vector3(1.6, 3.28, -0.6), Vector3(1.1, 0.62, 0.95), F.FERRO * 1.8)
 	o.cyl(Transform3D(Basis.IDENTITY, Vector3(1.6, 3.58, -0.6)), 0.36, 0.36, 0.06, 14, F.NERO, 0.0)
 	for k in 5:
 		F._b(o, Vector3(1.6 + sin(k * 1.257) * 0.17, 3.65, -0.6 + cos(k * 1.257) * 0.17), Vector3(0.11, 0.02, 0.30), F.OSSO * 0.6, Vector3(0, k * 1.257, 0))
 	o.tubo([Vector3(-2.1, 2.95, -0.9), Vector3(-2.1, 3.55, -0.9), Vector3(-1.85, 3.70, -0.9)], [0.10, 0.10, 0.10], 9, F.RUGGINE, 0.0)
+	for i in 5:      # guaina a teli, rattoppata, coi ristagni; muretto tutt'attorno
+		for k in 2:
+			F._b(o, Vector3(-2.35 + i * 1.174, 2.99, -0.85 + k * 1.7), Vector3(1.16, 0.03 + 0.012 * (i % 2), 1.69), F._k(Color(0.115, 0.112, 0.115), 0.72 + 0.5 * F._h(i, k + 9.0)))
+	for q: Array in [[0.0, -1.78, 5.9, 0.10], [-2.92, 0.0, 0.10, 3.5], [2.92, 0.0, 0.10, 3.5]]:
+		F._b(o, Vector3(q[0], 3.10, q[1]), Vector3(q[2], 0.26, q[3]), F._k(muro, 0.85))
+		F._b(o, Vector3(q[0], 3.25, q[1]), Vector3(float(q[2]) + 0.06, 0.05, float(q[3]) + 0.06), F.RUGGINE)
+	F._b(o, Vector3(-0.7, 3.06, -0.55), Vector3(0.95, 0.14, 0.95), F.FERRO * 1.6)      # lucernario: sotto c'e' luce
 	for k in 4:
-		F._b(o, Vector3(-1.6 + k * 0.8, 2.99, -0.3 + 0.5 * F._h(k)), Vector3(0.6, 0.02, 0.9), F.NERO * (1.4 + F._h(k, 3.0)))
+		F._b(o, Vector3(-0.92 + (k % 2) * 0.44, 3.14, -0.77 + (k / 2) * 0.44), Vector3(0.38, 0.03, 0.38), Color(0.50, 0.37, 0.18, 0.5) if k != 2 else F.NERO)
+	o.tubo([Vector3(1.05, 3.06, -0.6), Vector3(0.4, 3.05, 0.5), Vector3(-1.2, 3.05, 0.9), Vector3(-2.1, 3.05, 0.3), Vector3(-2.1, 3.05, -0.8)], [0.04, 0.04, 0.04, 0.04, 0.04], 3, F.NERO, 0.0)
+	for k in 2:      # l'antenna della tv e una cassetta vuota
+		o.tubo([Vector3(2.3, 3.0, 1.1), Vector3(2.3, 4.0, 1.1)] if k == 0 else [Vector3(1.9, 3.85, 1.1), Vector3(2.7, 3.85, 1.1)], [0.04, 0.035], 3, F.OSSO * 0.8, 0.0)
+	for k in 3:
+		F._b(o, Vector3(2.0 + k * 0.28, 3.85, 1.1), Vector3(0.06, 0.06, 0.50 - 0.10 * k), F.OSSO * 0.8)
+	F._b(o, Vector3(-0.1, 3.14, 1.0), Vector3(0.52, 0.24, 0.38), F.ROSSO * 0.8, Vector3(0, 0.5, 0))
+	F._b(o, Vector3(-0.1, 3.25, 1.0), Vector3(0.44, 0.03, 0.30), F.NERO, Vector3(0, 0.5, 0))
 	F._b(o, Vector3(2.55, 0.86, 1.85), Vector3(0.55, 1.0, 0.45), Color(0.30, 0.34, 0.36))      # il frigo del ghiaccio
 	F._b(o, Vector3(2.55, 1.0, 2.08), Vector3(0.44, 0.50, 0.02), Color(0.34, 0.47, 0.50, 0.5))
 

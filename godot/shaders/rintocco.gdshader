@@ -1,5 +1,5 @@
 shader_type spatial;
-// Il rintocco della campana del Debito (esattore.gd): il pavimento si increspa come acqua. Il fronte e' una cresta che piega
+// Il rintocco della campana dell'Esattore (esattore.gd): il pavimento si increspa come acqua. Il fronte e' una cresta che piega
 // quello che c'e' sotto, dietro vengono gli echi sempre piu' deboli e la polvere alzata. Niente cerchi disegnati.
 render_mode unshaded, blend_mix, depth_draw_never, cull_disabled, fog_disabled, shadows_disabled;
 

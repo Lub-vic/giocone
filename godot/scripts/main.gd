@@ -503,6 +503,8 @@ func _ready() -> void:
 		VoceTest.run.call_deferred(self)
 	if OS.get_cmdline_user_args().has("--passaggitest"):
 		load("res://scripts/passaggi_test.gd").run.call_deferred(self)
+	if OS.get_cmdline_user_args().has("--scrittetest"):
+		load("res://scripts/scritte_test.gd").run.call_deferred(self)
 	if OS.get_cmdline_user_args().has("--scontrotest"):
 		load("res://scripts/scontro_test.gd").run.call_deferred(self)
 	if OS.get_cmdline_user_args().has("--sorpresatest"):
@@ -593,8 +595,6 @@ func _ready() -> void:
 			load("res://scripts/cine_sonda.gd").run.call_deferred(self, sonda_arg.substr(12))
 	if OS.get_cmdline_user_args().has("--esattore") or OS.get_cmdline_user_args().has("--esattorefila"):
 		load("res://scripts/esattore_prova.gd").run.call_deferred(self)
-	if OS.get_cmdline_user_args().has("--debitonuovo"):
-		load("res://scripts/debito_nuovo_test.gd").run.call_deferred(self)
 	if OS.get_cmdline_user_args().has("--rampinofoto"):
 		load("res://scripts/rampino_foto.gd").run.call_deferred(self)
 	if OS.get_cmdline_user_args().has("--campanatest"):
@@ -7586,7 +7586,7 @@ const NPCS := {
 			"ANACORETA: Insegno a respirare nel freddo: 450 istanti."]},
 	"fabbro": {"n": "IL FABBRO", "spr": "hero", "tint": Color(1.3, 0.9, 0.7), "cost": 600, "up": "forza",
 		"lines": ["FABBRO: Le forge non si spengono mai. Qualcosa sotto di loro le nutre.",
-			"FABBRO: Shai-Hulud della Forgia fu forgiato per custodire il secondo sigillo.",
+			"FABBRO: Nelle Forge profonde c'e' un Esattore. Tiene il secondo sigillo in pegno.",
 			"FABBRO: Affilo la tua lama per 600 istanti. Il ferro non mente."]},
 	"kurt": {"n": "KURT, LO SPEZIALE", "spr": "villager_a", "tint": Color(0.7, 0.95, 0.8)},      # sara' il Signore (STORIA.md)
 	"messaggero": {"n": "UN PAESANO", "spr": "villager_c", "tint": Color(0.9, 0.85, 0.7)},
@@ -7607,7 +7607,7 @@ const PAGES := [
 	"CRONACA: La cattedrale crollo' quando il vescovo benedisse il Signore.",
 	"PREGHIERA INCISA: Dio, se ci ascolti, perdona chi dorme fra i morti.",
 	"FABBRO: Le forge non si spengono. Qualcosa sotto di loro le alimenta.",
-	"APPUNTI: Shai-Hulud della Forgia custodisce il secondo sigillo.",
+	"APPUNTI: L'Esattore delle Forge custodisce il secondo sigillo. Segna ogni colpo.",
 	"LETTERA DAL GHIACCIO: Il Gigante veglia il trono. Nessuno e' tornato.",
 	"PAGINA BRUCIATA: ...il Signore conosceva il tuo nome prima che nascessi. Lo scriveva come lo scrivi tu...",
 	"ULTIMA PAGINA: Chi legge ha gia' perso piu' di quanto creda. Brucia, ma non fermarti.",
@@ -9414,8 +9414,8 @@ func game_over(_win: bool) -> void:
 		return
 	if not _win and side_road == null and not side_scroll_active and ufo == null and Rewind.use(self):
 		return      # il riavvolgimento (premio del Falciatore) lo rimette in piedi qualche secondo prima
-	if not _win and ForgeColpo.Debito.ricomincia(self):
-		return      # contro il Debito si ricomincia lo scontro, non le Forge
+	if not _win and ForgeColpo.ricomincia(self):
+		return      # contro l'Esattore si ricomincia lo scontro, non le Forge
 	if not _win and side_road == null and not side_scroll_active and ufo == null and not run_mode and MinutoOttavia.chiede(self):
 		return      # il minuto di Castel Malora: si sceglie se spenderlo
 	if side_road != null:
@@ -10231,6 +10231,9 @@ func interact(p) -> void:
 			else:
 				say("LA LEVA E' GIA' ABBASSATA")
 		"portal":
+			if ForgeColpo.chiusa(self):
+				say("PRIMA SI SALDA IL CONTO")
+				return
 			if p.dest == "world" and area == "d0" and not persist["bosses"].has("boss_jailer"):
 				say("LA PORTA E' SBARRATA: IL CARCERIERE TIENE LA CHIAVE")
 				return
@@ -10386,6 +10389,13 @@ func set_fullscreen(on: bool) -> void:
 	save_settings()
 
 
+## le scritte del mondo (insegne, tetto del benzinaio, pavimenti del castello) passano subito all'altra lingua
+func lingua_nel_mondo() -> void:
+	SorpreseModelli.cambia_lingua()
+	if area_look.has("malora") and skin is W3DSkin:
+		(skin as W3DSkin).built_area = ""      # il castello si rifa' da solo al prossimo fotogramma
+
+
 func opt_change(dir: int) -> void:
 	var o: Dictionary = OPTIONS[opt_sel]
 	var k: String = o["k"]
@@ -10399,6 +10409,7 @@ func opt_change(dir: int) -> void:
 		var next := Loc.EN if Loc.language() == Loc.IT else Loc.IT
 		settings[k] = next
 		Loc.set_language(next)
+		lingua_nel_mondo()
 	else:
 		return
 	apply_settings()
@@ -12921,6 +12932,9 @@ func _anni80_test() -> void:
 	var sk := skin as W3DSkin
 	var village: Vector2i = SEEDS[0]
 	if ufo_movie_f == 5:
+		for a: String in OS.get_cmdline_user_args():
+			if a.begins_with("--tilt="):      # la camera inclinata (2 = 60 gradi, 3 = 48)
+				settings["tilt"] = int(a.substr(7))
 		persist["bosses"]["boss_jailer"] = true
 		if area != "world":
 			_do_change("world")

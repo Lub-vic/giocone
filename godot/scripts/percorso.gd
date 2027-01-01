@@ -26,12 +26,14 @@ static func verso(m, meta: Vector2, avanti := AVANTI) -> Vector2:
 			var r := {}
 			var griglia: PackedByteArray = m.grid
 			var muri := StoryBeats.muri(chiusi)
+			var mw: int = Game.MW
+			var mh: int = Game.MH
 			_lavoro = {"k": k, "r": r, "id": WorkerThreadPool.add_task(func():
 				for g in 49:      # il centro di un luogo puo' essere murato: si parte dalla cella libera li' accanto
 					var da := c + Vector2i((Vector2.from_angle(g * 2.4) * sqrt(g) * 1.6).round())
-					r["c"] = StoryBeats.passi(griglia, da, muri)
+					r["c"] = StoryBeats.passi(griglia, da, muri, mw, mh)
 					if (r["c"] as PackedInt32Array).count(0) < (r["c"] as PackedInt32Array).size() - 2000:
-						r["o"] = StoryBeats.passi(griglia, da, {})
+						r["o"] = StoryBeats.passi(griglia, da, {}, mw, mh)
 						return
 				r["o"] = r["c"])}
 		return meta

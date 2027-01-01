@@ -38,7 +38,7 @@ const DEFS := {
 	"boss_ooze": ["ooze", 520.0, 26.0, "boss", 12.0, 1500, 26, 2.6, "MADRE DELLE MELME"],
 	"boss_cosa": ["ooze", 1600.0, 0.0, "part", 40.0, 2600, 30, 1.0, "ASSIMILAZIONE"],     # il colosso della palude (cosa_boss.gd): solo il corpo colpibile
 	"boss_yeti": ["ghoul", 600.0, 34.0, "boss", 11.0, 1800, 30, 2.7, "IL GIGANTE DI GHIACCIO"],
-	"boss_forge": ["skeleton", 640.0, 32.0, "boss", 12.0, 1900, 36, 2.8, "SHAI-HULUD DELLA FORGIA"],
+	"boss_forge": ["skeleton", 640.0, 32.0, "boss", 12.0, 1900, 36, 2.8, "COLOSSO DI BRACE"],
 	# Gigowatt (climb_gigowatt.gd) e le parti colpibili dei colossi: la vita la gestisce il loro nodo
 	"boss_campanaro": ["camp_rest", 900.0, 0.0, "part", 14.0, 2600, 30, 1.0, "GIGOWATT"],
 	# Fedele, il maggiordomo di Castel Malora (castello.gd lo muove): prima non puo' morire, a mezzanotte si'
@@ -1072,7 +1072,7 @@ func hurt(d: float, dir: Vector2, force: float, heavy := false) -> void:
 		d = col.part_hurt(self, d)
 		if d <= 0.0:
 			return
-	if has_meta("esattore"):      # la porta del Debito para i colpi (esattore.gd)
+	if has_meta("esattore"):      # la porta dell'Esattore para i colpi (esattore.gd)
 		d = (get_meta("esattore") as Object).call("filtra", d)
 		if d <= 0.0:
 			return
@@ -1104,7 +1104,7 @@ func hurt(d: float, dir: Vector2, force: float, heavy := false) -> void:
 	main.burst(position, Color(0.42, 0.06, 0.09) if kind != "skeleton" else Color(0.62, 0.59, 0.50), 4, 32.0, 0.24)      # poche gocce scure (richiesta del 28 dic: era troppo)
 	if str(main.area) == "world":
 		Tracce.sangue(position, dir, str(kind), hp <= 0.0 and not dying)
-	if has_meta("esattore"):      # la proposta per il Debito (esattore.gd): ogni colpo va sul conto, e non muore mai cosi'
+	if has_meta("esattore"):      # l'Esattore (esattore.gd): ogni colpo va sul conto, e non muore mai cosi'
 		(get_meta("esattore") as Object).call("colpo_preso" if hp > 0.0 else "abbattuto")
 		return
 	if hp <= 0.0 and not dying:

@@ -125,11 +125,8 @@ const ATTO3 := [
 	["a3_colosso:p2", "TERZO PIANO"],
 	["a3_colosso:deposito", "IL DEPOSITO DEL CARBURANTE"],
 	["a3_colosso:fuga", "LA FUGA DALLA COLATA"],
-	["a3_colosso:debito", "BOSS: IL DEBITO"],
-	["a3_colosso:debito_nuovo", "IL DEBITO (NUOVO, PROVA)"],
-	["a3_colosso:esattore", "IL DEBITO COME ESATTORE (MOCKUP)"],
-	["a3_colosso:cuore", "IL DEBITO: IL CUORE NEL CRANIO"],
-	["a3_colosso:finale", "IL DEBITO: LA LAVA SALE"],
+	["a3_colosso:esattore", "BOSS: L'ESATTORE"],
+	["a3_colosso:esattore5", "L'ESATTORE, CON TUTTA LA CASA ADDOSSO"],
 ]
 const ATTO4 := [
 	["#", "LA VETTA"],
@@ -228,11 +225,8 @@ const BOSS := [
 	["a3_via:aracron", "IL BARONE ARACRON"],
 	["a3_via:aracron2", "IL BARONE ARACRON, SECONDA FASE"],
 	["a3_via:aracron3", "IL BARONE ARACRON, TERZA FASE"],
-	["a3_colosso:debito", "IL DEBITO"],
-	["a3_colosso:debito_nuovo", "IL DEBITO (NUOVO, PROVA)"],
-	["a3_colosso:esattore", "IL DEBITO COME ESATTORE (MOCKUP)"],
-	["a3_colosso:cuore", "IL DEBITO, IL CUORE NEL CRANIO"],
-	["a3_colosso:finale", "IL DEBITO, LA LAVA SALE"],
+	["a3_colosso:esattore", "BOSS: L'ESATTORE"],
+	["a3_colosso:esattore5", "L'ESATTORE, CON TUTTA LA CASA ADDOSSO"],
 	["#", "ATTO IV"],
 	["a4_fratture:impiccato", "L'IMPICCATO"],
 	["a4_fratture:cosa", "ASSIMILAZIONE"],
@@ -267,8 +261,6 @@ const CUTSCENE := [
 	["a3_via:casellante_morte", "LA MORTE DEL CASELLANTE"],
 	["a3_fonderie:dente", "IL DENTE DI FERRO"],
 	["a3_fonderie:rivelazione", "IL CAPPUCCIO CHE CADE"],
-	["a3_colosso:debito", "IL DEBITO ESCE DALLA COLATA"],
-	["a3_colosso:morte", "LA MORTE DEL DEBITO"],
 	["#", "ATTO IV"],
 	["cut:cane", "IL CANE E L'UOMO DELLA VETTA"],
 	["a4_fratture:cosa", "ASSIMILAZIONE: L'ARRIVO"],
@@ -1158,7 +1150,7 @@ static func _corsa(m, g: int, s: Dictionary, parte: String) -> void:
 	p.checkpoint = p.x
 
 
-## le Forge: un piano, il deposito, la fuga o il Debito
+## le Forge: un piano, il deposito, la fuga o l'Esattore
 static func _forge(m, g: int, parte: String) -> void:
 	if not await _dungeon(m, g, ForgeColpo.AREA, false, "d3"):
 		return
@@ -1167,8 +1159,10 @@ static func _forge(m, g: int, parte: String) -> void:
 	var f: ForgeColpo = ForgeColpo.istanza
 	if parte == "p0":
 		return
-	if parte == "esattore":
-		load("res://scripts/esattore.gd").comincia(f)
+	if parte in ["esattore", "esattore5"]:
+		f.incontro()
+		if parte == "esattore5":
+			f.esattore._veste(5)
 		return
 	var arrivo: Vector2 = {
 		"p1": func() -> Vector2: return ForgeColpo.punto("Scala10")["pos"],
@@ -1192,23 +1186,6 @@ static func _forge(m, g: int, parte: String) -> void:
 	f.sicuro = m.player.position
 	if parte == "fuga":
 		f.ruba()
-	elif parte == "debito_nuovo":
-		f.deb = load("res://scripts/forge_debito_tempo.gd").new(f)
-		f.deb.start()
-	elif parte in ["debito", "cuore", "finale", "morte"]:
-		f.deb = ForgeColpo.Debito.new(f)
-		f.deb.start(parte == "finale")
-		if parte in ["debito", "finale"]:
-			return
-		for i in 400:      # la salita dalla colata scorre veloce
-			if f.deb.stato == "lotta":
-				break
-			f.deb.step(0.05)
-		f.deb.aperte = [true, true, true]
-		f.deb._secondo_tempo()
-		if parte == "morte":
-			while f.deb.stato == "cuore":
-				f.deb.lancia_gancio(true)
 
 
 ## la Cosa: dall'arrivo, da una fase o dalla morte

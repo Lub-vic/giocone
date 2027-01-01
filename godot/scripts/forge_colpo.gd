@@ -1,7 +1,7 @@
 class_name ForgeColpo
 extends Node2D
 ## IL COLPO ALLE FORGE (Atto III, al posto del Colosso di Brace): si scende per tre piani fino al deposito del carburante
-## del tempo, lo si ruba e si risale scappando dalla colata. In cima Shai-Hulud della Forgia.
+## del tempo, lo si ruba e si risale scappando dalla colata. In cima aspetta l'Esattore (esattore.gd).
 ## L'area e' la scena scenes/aree/forge.tscn (forge_colpo_costruisci.gd la scrive una volta, poi si cambia nell'editor):
 ## Pianta = pavimenti; Lava, Presse, NastroEst, NastroOvest, Crollo, Saracinesca = celle speciali; Colpo = punti (meta k).
 ## Ci si arriva dal portale delle Forge profonde ("d3") durante la tappa a3_colosso, come la Cosa dal portale delle Caverne.
@@ -29,10 +29,10 @@ static var istanza: ForgeColpo
 static var _visti := 0             # prove: quante volte e' stato costruito il disegno della lava
 
 var main
-const Debito := preload("res://scripts/forge_debito.gd")
-var deb                            # il combattimento col Debito (forge_debito.gd)
-var esattore = null                # la proposta per il Debito (esattore.gd), solo dal menu debug
-var fase := "andata"               # andata, fuga, debito, fine
+const Esattore := preload("res://scripts/esattore.gd")
+var esattore = null                # lo scontro con l'Esattore, in fondo alla fuga (esattore.gd)
+var fase := "andata"               # andata, fuga, esattore, fine
+var _fine_t := 0.0
 var clock := 0.0
 var saracinesca := false
 var volo := 0.0
@@ -124,8 +124,6 @@ static func _gruppi(celle: Dictionary) -> Array:
 
 
 static func piano_di(c: Vector2i) -> int:
-	if c.y >= 44:
-		return 3      # la camera del Debito, sotto il secondo piano
 	return 0 if c.x < 26 else (1 if c.x < 52 else 2)
 
 
@@ -137,7 +135,7 @@ static func punto(nome: String) -> Dictionary:
 
 
 # ------------------------------------------------------------------ dal gioco
-## il portale delle Forge profonde porta qui durante la tappa del Colosso, finche' il Debito non e' vinto
+## il portale delle Forge profonde porta qui durante la tappa del Colosso, finche' l'Esattore non e' battuto
 static func deve_esserci(m) -> bool:
 	return str(Campaign.step(m).get("id", "")) == "a3_colosso" and not (m.persist["bosses"] as Dictionary).has("boss_forge") and ResourceLoader.exists(SCENA)
 
@@ -194,11 +192,6 @@ static func step(m, _dt: float) -> void:
 ## davanti ai manometri non si mira: hud.gd non disegna arma e mirino della prima persona
 static func senza_mirino(m) -> bool:
 	return istanza != null and is_instance_valid(istanza) and m.area == AREA and istanza.modo in ["manometri", "tubo"]
-
-
-## contro il Debito, in prima persona, serve il mirino del rampino (e nient'altro)
-static func solo_mirino(m) -> bool:
-	return istanza != null and is_instance_valid(istanza) and m.area == AREA and istanza.modo == "debito"
 
 
 ## cio' che il tasto azione fa da qui ("" = niente): main.gd lo mostra come suggerimento
@@ -383,10 +376,6 @@ static func disegna(skin, fb: W3DBuilder, wb: W3DBuilder, ob: W3DBuilder) -> voi
 		skin.static_root.add_child(mlava)
 	# i muri: mattone cotto, la cima a mattoni sfalsati, la trave di ferro lungo il bordo e i contrafforti
 	wb.mat = W3DBuilder.M_ROCK      # mattoni anneriti e ferro sporco
-	var mb := W3DBuilder.new()
-	mb.mat = wb.mat
-	mb.sat = wb.sat
-	mb.con = wb.con
 	for y in range(-1, Game.MH + 1):
 		for x in range(-1, Game.MW + 1):
 			var c := Vector2i(x, y)
@@ -402,7 +391,7 @@ static func disegna(skin, fb: W3DBuilder, wb: W3DBuilder, ob: W3DBuilder) -> voi
 							verso.append(Vector2i(dx, dy))
 			if not vicino:
 				continue
-			var wq: W3DBuilder = mb if (y <= 46 and x >= 29 and x <= 49) else wb      # il muro dietro la colata si abbatte quando sale il Debito
+			var wq := wb
 			var hv := _h(x, y)
 			var forte := not verso.is_empty() and (x * 3 + y * 5) % 7 == 0
 			var h := 3.3 + hv * 0.3 + (0.9 if forte else 0.0)
@@ -468,12 +457,6 @@ static func disegna(skin, fb: W3DBuilder, wb: W3DBuilder, ob: W3DBuilder) -> voi
 			if forte:      # il contrafforte: una fascia di ferro e la cima annerita dal fumo
 				wq.box(Transform3D(Basis.IDENTITY, Vector3(x + 0.5, h - 0.4, y + 0.5)), Vector3(1.08, 0.18, 1.08), FERRO, 0.04, 8)
 				wq.box(Transform3D(Basis.IDENTITY, Vector3(x + 0.5, h + 0.1, y + 0.5)), Vector3(0.9, 0.12, 0.9), FULIGGINE, 0.05, 8)
-	if mb.v.size() > 0:
-		var mm := MeshInstance3D.new()
-		mm.name = "MuroDebito"
-		mm.mesh = mb.mesh()
-		mm.material_override = skin.mat
-		skin.static_root.add_child(mm)
 	# le bocche di forno: sporgono dal muro, brace dentro, la cappa e il camino acceso in cima
 	for p: Dictionary in d["punti"]:
 		if p["k"] != "forno":
@@ -721,7 +704,7 @@ func _process(dt: float) -> void:
 		return
 	clock += dt
 	_vista(dt)
-	if esattore == null and ronde.is_empty() and main.state == "play" and main.skin is W3DSkin:
+	if fase in ["andata", "fuga"] and esattore == null and ronde.is_empty() and main.state == "play" and main.skin is W3DSkin:
 		_ronde_su()
 	_lanterne()
 	if main.state != "play":
@@ -736,15 +719,12 @@ func _process(dt: float) -> void:
 		pl.position = volo_da.lerp(volo_a, k * k * (3.0 - 2.0 * k))
 		pl.inv = maxf(float(pl.inv), 0.2)
 		return
-	if fase in ["debito", "fine"] and deb != null:
-		if modo == "" and fase == "debito":
-			_lava()
-			if not indietro and not (carica()["lava"] as Dictionary).has(_cella()):
-				sicuro = main.player.position
-			_registra(dt)
-		deb.step(dt)
+	if fase == "fine":
+		_fine_t += dt
+		if _fine_t > 2.6:
+			main.change_area("world")
 		return
-	if fase in ["andata", "fuga"]:
+	if fase in ["andata", "fuga", "esattore"]:
 		if modo == "manometri":
 			_manometri(dt)
 			_ronde(dt)
@@ -1113,7 +1093,7 @@ func _vicino_gancio() -> Dictionary:
 	for p: Dictionary in carica()["punti"]:
 		if p["k"] != "gancio" or piano_di(p["cella"]) != piano:
 			continue
-		if p["solo"] == "fuga" and fase != "fuga" or p["solo"] == "andata" and fase == "fuga":
+		if p["solo"] == "fuga" and fase == "andata" or p["solo"] == "andata" and fase != "andata":
 			continue
 		var d: float = pl.distance_to(p["pos"])
 		if d < vicino and _lava_fra(pl, p["pos"]):
@@ -1138,9 +1118,7 @@ func _azione_testo() -> String:
 		return "FERMA L'AGO"
 	if modo == "tubo":
 		return "TORNA ALL'ALTO"
-	if fase == "debito" and deb != null:
-		return "" if indietro else deb.testo()
-	if indietro or volo > 0.0 or not fase in ["andata", "fuga"]:
+	if indietro or volo > 0.0 or not fase in ["andata", "fuga", "esattore"]:
 		return ""
 	if not _vicino_gancio().is_empty():
 		return "LANCIA IL RAMPINO"
@@ -1247,9 +1225,82 @@ func _colata(dt: float) -> void:
 	var riga := float(main.player.position.y) / 16.0 - 2.0      # i piani cominciano alla riga 2
 	if riga < colata + 0.5:
 		_indietro("LA COLATA")
-	if piano == 0 and _cella() == main.exit_cell + Vector2i(0, -1) and deb == null:
-		deb = Debito.new(self)
-		deb.start()
+	if piano == 0 and _cella() == main.exit_cell + Vector2i(0, -1):
+		incontro()
+
+
+# ------------------------------------------------------------------ l'Esattore
+## l'uscita e' li' davanti, e lui pure: la colata si ferma, si combatte al primo piano e da li' per tutte le Forge
+func incontro() -> void:
+	if fase == "esattore":
+		return
+	if modo != "":
+		_esci_fpv()
+	fase = "esattore"
+	Coinop.dice(main, "WARNING!!", {"dur": 3.0, "dopo": 0.9, "y": 0.4, "banda": true, "pal": Coinop.ROSSO, "sub": "A VERY SMALL COLLECTOR IS APPROACHING FAST", "snd": "alarm"})
+	_da_capo()
+
+
+func _da_capo() -> void:
+	main.fade.color.a = 1.0
+	main.create_tween().tween_property(main.fade, "color:a", 0.0, 0.7)
+	indietro = false
+	volo = 0.0
+	colata = -99.0
+	scala_via = ""
+	scia.clear()
+	piano = 0
+	main.player.position = main.cell_pos(main.free_near(main.exit_cell + Vector2i(0, -6)))      # lontano dal muro a sud, che coprirebbe chi combatte
+	main.player.cam.reset_smoothing()
+	sicuro = main.player.position
+	main.player.inv = maxf(float(main.player.inv), 1.5)
+	Esattore.comincia(self)
+
+
+## finche' lui e' in giro dalle Forge non si esce (main.gd)
+static func chiusa(m) -> bool:
+	return m.area == AREA and is_instance_valid(istanza) and istanza.fase in ["esattore", "fine"]
+
+
+## Kilgore e' caduto: si ricomincia lo scontro, non le Forge (main.game_over). Vero se ci ha pensato lui
+static func ricomincia(m) -> bool:
+	if m.area != AREA or not is_instance_valid(istanza) or istanza.fase != "esattore":
+		return false
+	var pl: Player = m.player
+	pl.hp = pl.max_hp
+	pl.st = pl.max_st
+	pl.flasks = pl.max_flasks
+	pl.inv = 3.0
+	pl.kb = Vector2.ZERO
+	istanza._rifai.call_deferred()      # il colpo che l'ha ucciso arriva da dentro l'Esattore: lo si toglie a giro finito
+	return true
+
+
+func _rifai() -> void:
+	if fase != "esattore" or main.area != AREA:
+		return
+	if is_instance_valid(esattore):
+		esattore.chiudi()
+		esattore.queue_free()
+	esattore = null
+	main.player.hp = main.player.max_hp
+	_da_capo()
+	main.say("IL TEMPO TORNA INDIETRO. IL CONTO ANCHE")
+
+
+## lo chiama l'Esattore quando sparisce: il terzo sigillo e' rotto, poi si torna al mondo
+func vinto() -> void:
+	esattore = null
+	fase = "fine"
+	_fine_t = 0.0
+	PlayLog.note(main, "custode_sconfitto", "boss_forge")
+	if not (main.persist["bosses"] as Dictionary).has("boss_forge"):
+		main.persist["bosses"]["boss_forge"] = true
+		main.guardians += 1
+	main.say("CUSTODE SCONFITTO  %d / 3" % main.guardians)
+	if main.guardians >= 3:
+		main.say("I TRE SIGILLI SI SPEZZANO: LA CRIPTA E' APERTA")
+	main.save_game()
 
 
 const SCALE_ARRIVO := 1.6         # celle: dove si esce dalla scala, verso il centro del piano
@@ -1552,10 +1603,6 @@ func _mesh(b: W3DBuilder, sk: W3DSkin) -> MeshInstance3D:
 	return mi
 
 
-## il tasto da mostrare: contro il Debito il rampino parte coi tasti d'attacco, perche' il pollice destro mira
+## il tasto da mostrare
 static func tasto(m) -> String:
-	if is_instance_valid(istanza) and istanza.deb != null and istanza.deb.has_method("_mano_a"):      # lo scontro nuovo: gli anni si mettono col destro
-		return ("RT" if m.use_pad else Keybinds.key_text("heavy")) + "  "
-	if azione(m).contains("RAMPINO") and is_instance_valid(istanza) and istanza.fase == "debito":
-		return (Keybinds.pad_text("attack") if m.use_pad else "CLICK") + "  "
 	return "A  " if m.use_pad else "E  "

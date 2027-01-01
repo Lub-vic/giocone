@@ -40,7 +40,7 @@ func _run() -> void:
 	cam.far = 400.0
 	vp.add_child(cam)
 	var chi := arg.slice(1)
-	var viste := [Vector3(-0.22, 0.75, 0), Vector3(0.28, 2.5, 0), Vector3(-1.35, 0, 0)]
+	var viste := [Vector3(-1.05, 0, 0), Vector3(-0.84, 0.6, 0), Vector3(-0.30, -0.6, 0), Vector3(-0.5, 2.6, 0)]      # 60 e 48 gradi come nel gioco, poi da vicino e da dietro
 	var foglio := Image.create(L.x * viste.size(), L.y * chi.size(), false, Image.FORMAT_RGB8)
 	for i in chi.size():
 		var mi := MeshInstance3D.new()
@@ -51,7 +51,7 @@ func _run() -> void:
 		print("FOGLIO %s  triangoli=%d  misure=%s" % [chi[i], mi.mesh.surface_get_array_len(0) / 3, bb.size])
 		for r in viste.size():
 			cam.rotation = viste[r]
-			cam.position = bb.get_center() + cam.basis.z * bb.size.length() * (1.05 if r < 2 else 1.25)
+			cam.position = bb.get_center() + cam.basis.z * bb.size.length() * 1.7
 			for k in 3:
 				await process_frame
 			var im := vp.get_texture().get_image()

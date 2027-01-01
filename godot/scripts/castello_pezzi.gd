@@ -1520,15 +1520,17 @@ static func _sangue_malora(o: W3DBuilder, r: RandomNumberGenerator) -> void:
 
 
 ## il barone lo scrive da allora. La mano peggiora a ogni riga
-static func _scritta_dorme(o: W3DBuilder, r: RandomNumberGenerator) -> void:
+static func _scritta_dorme(o: W3DBuilder, r: RandomNumberGenerator, parola := "DORME") -> void:
 	o.mat = W3DBuilder.M_PLAIN
 	var rosso := Color(0.42, 0.02, 0.03) if not o is CastelloInciso else Color(0.150, 0.017, 0.019)
 	var lett := {"D": [[0, 0, 0, 1], [0, 0, 0.6, 0.3], [0.6, 0.3, 0.6, 0.7], [0.6, 0.7, 0, 1]], "O": [[0.3, 0, 0.65, 0.5], [0.65, 0.5, 0.3, 1], [0.3, 1, 0, 0.5], [0, 0.5, 0.3, 0]], "R": [[0, 0, 0, 1], [0, 0, 0.55, 0.2], [0.55, 0.2, 0, 0.5], [0.1, 0.5, 0.6, 1]],
-		"M": [[0, 1, 0.1, 0], [0.1, 0, 0.35, 0.6], [0.35, 0.6, 0.6, 0], [0.6, 0, 0.7, 1]], "E": [[0, 0, 0, 1], [0, 0, 0.55, 0], [0, 0.5, 0.45, 0.5], [0, 1, 0.55, 1]]}
+		"M": [[0, 1, 0.1, 0], [0.1, 0, 0.35, 0.6], [0.35, 0.6, 0.6, 0], [0.6, 0, 0.7, 1]], "E": [[0, 0, 0, 1], [0, 0, 0.55, 0], [0, 0.5, 0.45, 0.5], [0, 1, 0.55, 1]],
+		"A": [[0, 1, 0.3, 0], [0.3, 0, 0.6, 1], [0.12, 0.62, 0.5, 0.62]], "S": [[0.55, 0.08, 0.1, 0.1], [0.1, 0.1, 0.05, 0.42], [0.05, 0.42, 0.55, 0.58], [0.55, 0.58, 0.48, 0.92], [0.48, 0.92, 0, 0.95]],
+		"L": [[0, 0, 0, 1], [0, 1, 0.55, 1]], "P": [[0, 0, 0, 1], [0, 0, 0.55, 0.2], [0.55, 0.2, 0, 0.5]]}
 	for riga in 3:
 		var h := 0.62 - riga * 0.1
-		var x := -1.5 + r.randf_range(-0.3, 0.3)
-		for l in "DORME":
+		var x := -0.3 * parola.length() + r.randf_range(-0.3, 0.3)
+		for l in parola:
 			for s: Array in lett[l]:
 				var j := 0.05 + riga * 0.05
 				var a := Vector2(x + float(s[0]) * h, -1.1 + riga * 0.85 + float(s[1]) * h) + Vector2(r.randf_range(-j, j), r.randf_range(-j, j))

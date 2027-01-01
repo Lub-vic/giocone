@@ -284,10 +284,11 @@ static func contigue(grid: PackedByteArray, a: Vector2i, b: Vector2i) -> bool:
 	return grid[b.y * 2 * Game.MW + b.x * 2] == 1 and grid[(a.y + b.y) * Game.MW + a.x + b.x] == 1
 
 
-## quanti passi da una cella a tutte le altre (0 = non ci si arriva)
-static func passi(grid: PackedByteArray, start: Vector2i, closed: Dictionary) -> PackedInt32Array:
-	var w: int = Game.MW / 2
-	var h: int = Game.MH / 2
+## quanti passi da una cella a tutte le altre (0 = non ci si arriva). In un altro filo servono le misure della
+## mappa prese alla partenza: entrando in un luogo Game.MW cambia mentre il conto gira
+static func passi(grid: PackedByteArray, start: Vector2i, closed: Dictionary, mw: int = Game.MW, mh: int = Game.MH) -> PackedInt32Array:
+	var w: int = mw / 2
+	var h: int = mh / 2
 	var muro := PackedByteArray()
 	muro.resize(w * h)
 	for c: Vector2i in closed:
@@ -302,7 +303,7 @@ static func passi(grid: PackedByteArray, start: Vector2i, closed: Dictionary) ->
 		head += 1
 		var cx := cur % w
 		var cy := cur / w
-		var qui := cy * 2 * Game.MW + cx * 2
+		var qui := cy * 2 * mw + cx * 2
 		for k in 4:
 			var dx: int = [1, -1, 0, 0][k]
 			var dy: int = [0, 0, 1, -1][k]
@@ -310,7 +311,7 @@ static func passi(grid: PackedByteArray, start: Vector2i, closed: Dictionary) ->
 				continue
 			var ni := (cy + dy) * w + cx + dx
 			# la cella e quella di mezzo devono essere camminabili (niente fiume a una cella di larghezza)
-			if out[ni] > 0 or muro[ni] == 1 or grid[qui + (dy * Game.MW + dx) * 2] != 1 or grid[qui + dy * Game.MW + dx] != 1:
+			if out[ni] > 0 or muro[ni] == 1 or grid[qui + (dy * mw + dx) * 2] != 1 or grid[qui + dy * mw + dx] != 1:
 				continue
 			out[ni] = out[cur] + 1
 			q.append(ni)

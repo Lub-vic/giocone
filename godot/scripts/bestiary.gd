@@ -44,8 +44,7 @@ const ENTRIES := [
 	["boss_hanged", "L'IMPICCATO", "Custode. La corda non l'ha ucciso: l'ha cambiato.", "IL COVO DELL'IMPICCATO"],
 	["boss_ooze", "MADRE DELLE MELME", "Custode. Ogni melma della palude nasce da lei.", "LE CAVERNE DELLA MELMA"],
 	["boss_yeti", "IL GIGANTE DI GHIACCIO", "Custode. Dorme sul trono gelato della vetta.", "IL TRONO DI GHIACCIO"],
-	["boss_forge", "SHAI-HULUD DELLA FORGIA", "Custode. Ossa fuse nel metallo delle forge profonde.", "LE FORGE PROFONDE"],
-	["boss_debito", "IL DEBITO", "Esce dalla colata con cio' che devi. Si paga mirando al cuore.", "LE FORGE PROFONDE"],
+	["boss_forge", "L'ESATTORE", "Custode. Un ometto col registro. Ogni colpo finisce sul conto, e il conto lo fa crescere. Si rimpicciolisce solo quando lo paghi.", "LE FORGE PROFONDE"],
 	["boss_cosa", "ASSIMILAZIONE", "Era un cane. Era un uomo. Adesso e' tutti quelli che ha toccato.", "IL NIDO SOTTO LA PALUDE"],
 	["boss_campanaro", "GIGOWATT", "Custode colossale. La campana viva del campanile caduto: rompi gli isolatori delle catene quando si cala a suonare.", "IL CAMPANILE CADUTO"],
 	["boss_malora", "FEDELE, IL MAGGIORDOMO", "Serve una famiglia che non c'e' piu'. Finche' l'orologio e' fermo cade e si rialza: scappa, nasconditi, distrailo.", "CASTEL MALORA"],
@@ -53,11 +52,11 @@ const ENTRIES := [
 ]
 
 ## chi non e' un personaggio di scenes/personaggi: il nome del suo ritratto (RitrattoStudio.COLOSSI)
-const FIGURE := {"boss_campanaro": "gigowatt", "boss_gargoyle": "aracron", "boss_casellante": "casellante", "boss_debito": "debito", "boss_cosa": "cosa"}
+const FIGURE := {"boss_campanaro": "gigowatt", "boss_gargoyle": "aracron", "boss_casellante": "casellante", "boss_forge": "esattore_3", "boss_cosa": "cosa"}
 
 ## i colossi si combattono in modi tutti loro e non passano dai nemici comuni: la scheda si apre quando la storia e' andata
 ## oltre la tappa in cui li si batte (vale anche per le partite gia' cominciate)
-const DALLA_STORIA := {"boss_campanaro": "a2_fulmine", "boss_casellante": "a3_via", "boss_gargoyle": "a3_via", "boss_debito": "a3_colosso", "boss_forge": "a3_colosso"}
+const DALLA_STORIA := {"boss_campanaro": "a2_fulmine", "boss_casellante": "a3_via", "boss_gargoyle": "a3_via", "boss_forge": "a3_colosso"}
 
 
 static func aggiorna(m) -> void:

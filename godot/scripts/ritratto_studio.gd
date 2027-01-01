@@ -96,7 +96,6 @@ const COLOSSI := {
 	"aracron": ["res://assets/boss/gargoyle_lowpoly.glb", 0.5, 1.2, 0.0],
 	"casellante": ["res://scenes/casellante/casellante.tscn", 0.5, 1.1, 0.0],
 	"cosa": ["res://scenes/cosa/cosa.tscn", 0.4, 1.3, 0.1],
-	"debito": ["res://scenes/forge/debito.tscn", 0.4, 1.2, 0.0],
 }
 
 

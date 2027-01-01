@@ -1,5 +1,5 @@
 extends Node
-## PROPOSTA (solo menu debug: «IL DEBITO COME ESATTORE»): il Debito e' un ometto che tiene il conto e segue Kilgore per le Forge.
+## L'ESATTORE, il custode delle Forge profonde: un ometto che tiene il conto e segue Kilgore per tutti i piani (ForgeColpo.incontro).
 ## Abbatterlo non basta: cade in ginocchio, scrive, e si rialza con un pezzo pignorato addosso. Ogni pezzo e' anche un attacco:
 ##   2 la porta      para tutto; lo si colpisce solo quando ha appena attaccato (o se gli si da' un anno: la porta marcisce)
 ##   3 la campana    onde per terra, da passare schivando
@@ -24,6 +24,8 @@ const CARTA := Color(0.74, 0.66, 0.5)
 const CERA := Color(0.45, 0.13, 0.13)
 
 var main
+var era_ovunque := false
+var chiuso := false
 var f                              # ForgeColpo
 var e: Enemy
 var taglia := 1
@@ -61,8 +63,9 @@ var sassi: Array = []              # {p, t, ombra, nodo}
 
 
 static func comincia(forge, dove := Vector2.INF):
-	Tempo.ovunque = true      # lo scontro e' fatto anche per gli anni: nel mockup il potere e' sempre acceso
 	var x = load("res://scripts/esattore.gd").new()
+	x.era_ovunque = Tempo.ovunque
+	Tempo.ovunque = true      # lo scontro e' fatto anche per gli anni: il potere e' acceso finche' dura, poi torna com'era
 	x.f = forge
 	x.main = forge.main
 	forge._ronde_giu()
@@ -95,6 +98,19 @@ func _entra(dove: Vector2) -> void:
 
 
 func _exit_tree() -> void:
+	chiudi()
+
+
+## toglie di mezzo tutto quello che ha messo nel gioco (vinto, ricominciato o lasciato a meta')
+func chiudi() -> void:
+	if chiuso:
+		return
+	chiuso = true
+	set_process(false)
+	Tempo.ovunque = era_ovunque
+	if is_instance_valid(e):
+		main.enemies.erase(e)
+		e.queue_free()
 	if is_instance_valid(lume):
 		lume.queue_free()
 	if main != null and main.has_meta("esattore"):
@@ -117,6 +133,8 @@ func _exit_tree() -> void:
 ## Solo per lo scontro: ForgeColpo.genera rilegge tutto dalla scena la volta dopo
 func _sgombra() -> void:
 	var d := ForgeColpo.carica()
+	if not (d["lava"] as Dictionary).keys().any(func(c): return ForgeColpo.piano_di(c) == piano):
+		return      # gia' tolta: lo scontro e' ricominciato
 	for c: Vector2i in (d["lava"] as Dictionary).keys():
 		if ForgeColpo.piano_di(c) == piano:
 			d["lava"].erase(c)
@@ -908,5 +926,6 @@ func _se_ne_va() -> void:
 		main.enemies.erase(e)
 		e.queue_free()
 		main.say("IL CONTO E' CHIUSO")
+		chiudi()
 		queue_free()
-		f.esattore = null
+		f.vinto()

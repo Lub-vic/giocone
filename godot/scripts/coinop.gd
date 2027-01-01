@@ -4,7 +4,7 @@ extends CanvasLayer
 ## scontro. Chi vuole dirne una chiama Coinop.dice(main, "ROUND 1", {...}); aspettano in fila e corrono solo mentre si
 ## gioca, quindi non finiscono mai sopra le cutscene o i menu.
 ##   Pioggia: ROUND / FIGHT / K.O. / PERFECT / CONTINUE   Tuono: GO (hud.gd)   Casellante: INSERT COIN
-##   Aracron: READY e CONGRATURATION (lo sbaglio e' voluto)   Debito: l'allarme WARNING   la Cosa: solo alla terza fase
+##   Aracron: READY e CONGRATURATION (lo sbaglio e' voluto)   Esattore: l'allarme WARNING   la Cosa: solo alla terza fase
 ##   custodi dei sotterranei: la tabella CUSTODI
 
 const ORO := [Color(1.0, 0.93, 0.35), Color(0.9, 0.1, 0.75), Color(0.1, 0.9, 1.0)]
