@@ -199,7 +199,7 @@ static func run(m) -> void:
 		if f.fase == "fine":
 			break
 		await _wait(m, 2)
-	_check(errors, (m.persist["bosses"] as Dictionary).has("boss_forge") and not Tempo.ovunque, "l'Esattore e' battuto e registrato, il potere torna com'era")
+	_check(errors, (m.persist["bosses"] as Dictionary).has("boss_forge") and Tempo.ovunque, "l'Esattore e' battuto e registrato, il potere torna com'era")
 	for k in 200:
 		if m.area == "world":
 			break

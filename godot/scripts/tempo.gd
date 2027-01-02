@@ -1,7 +1,8 @@
 class_name Tempo
 extends Node2D
-## IL TEMPO SI SPOSTA (31 dic): prova, accesa dal menu debug. `ovunque` = in tutto il gioco (nemici, oggetti del mondo e
-## dei sotterranei); senza, solo nella Stanza del tempo. Il tempo si toglie a una cosa e si mette in
+## IL TEMPO SI SPOSTA (31 dic; dal 2 gen fa parte del gioco): il potere arriva raccogliendo l'apparecchio caduto dall'ufo (Story.CHRONO)
+## e le sue lezioni partono da sole (tutorial.gd). `ovunque` = in tutto il gioco (nemici, oggetti del mondo e dei sotterranei);
+## spento dal menu debug resta solo nella Stanza del tempo. Il tempo si toglie a una cosa e si mette in
 ## un'altra, a scelta: si mira a una cosa ma cambia tutta la zona attorno, ogni cosa secondo il suo materiale; grilletto sinistro (tenuto) toglie anni, destro (tenuto, poi lasciato) li mette. A scatti.
 ## Non regala niente: si mettono solo anni tolti a qualcosa, chi li porta invecchia e rallenta, un colpo preso mentre si
 ## toglie fa perdere tutto, chi muore di tempo non lascia istanti e puo' tornare, e chi esagera fa irrompere il futuro.
@@ -83,7 +84,7 @@ const DISPOSTE := [["barile", 9, 7], ["barile", 10, 7], ["cassa", 9, 14], ["bari
 	["barile", 41, 6], ["barile", 42, 6], ["cassa", 44, 16], ["pianta", 45, 11], ["ferro", 50, 7], ["ferro", 50, 15], ["masso", 40, 14]]
 
 const Tutorial = preload("res://scripts/tutorial.gd")
-static var ovunque := false             # menu debug: anche fuori dalla stanza
+static var ovunque := true              # anche fuori dalla stanza; il menu debug lo spegne
 static var istanza: Tempo
 static var prova_fermi := false      # solo per tempo_test.gd: gli scheletri non si muovono
 

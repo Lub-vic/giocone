@@ -47,6 +47,7 @@ static func vai(m, p: Vector2, dx := -56.0) -> void:
 
 ## nel gioco vero: mondo aperto attorno a Vespra e un sotterraneo
 static func mondo(m) -> void:
+	dico(Tempo.ovunque, "acceso di base, senza menu debug")
 	await DebugFasi.avvia(m, "a1_anziano")
 	var g := 0
 	while (m.state != "play" or m.area != "world" or not (m.skin as W3DSkin).world_on) and g < 1500:
@@ -56,6 +57,7 @@ static func mondo(m) -> void:
 		await m.get_tree().process_frame
 	Tempo.prova_fermi = true
 	m.day_t = 0.5
+	Tempo.ovunque = false
 	m._debug_activate_function("tempo")
 	for i in 3:
 		await m.get_tree().process_frame
@@ -202,6 +204,7 @@ static func curiosita(m) -> void:
 		await m.get_tree().process_frame
 	Tempo.prova_fermi = true
 	m.day_t = 0.5
+	Tempo.ovunque = false
 	m._debug_activate_function("tempo")
 	for i in 3:
 		await m.get_tree().process_frame
@@ -263,7 +266,22 @@ static func lezioni(m) -> void:
 		await m.get_tree().process_frame
 	Tempo.prova_fermi = true
 	m.day_t = 0.5
-	m._debug_activate_function("tempo")
+	# l'apparecchio si raccoglie davvero: e' quello ad accendere il potere, senza menu debug
+	var fl: Dictionary = Story.flags(m)
+	Tutorial.tempo_da_capo(m)
+	fl.erase(Story.CHRONO)
+	fl[W3DCine.FLAG] = true
+	fl["dev_x"] = m.player.position.x / 16.0
+	fl["dev_y"] = m.player.position.y / 16.0
+	for i in 3:
+		await m.get_tree().process_frame
+	m.state = "play"
+	dico(Story.is_done(m, Story.CHRONO), "apparecchio raccolto camminandoci sopra")
+	for i in 3:
+		await m.get_tree().process_frame
+	dico(Tempo._attiva(m), "raccolto: il potere c'e' subito")
+	m.dlg = {}
+	m.state = "play"
 	for i in 3:
 		await m.get_tree().process_frame
 	var T: Tempo = Tempo.istanza
