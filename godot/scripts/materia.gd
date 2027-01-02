@@ -25,7 +25,7 @@ const CALDO := Color(1.0, 0.66, 0.40)       # fuoco vero, fra la tinta di sempre
 ## LE OMBRE (2 gen): la luce bassa e di lato le allunga, quella diffusa le cancella. fuoco = quota delle fiamme sopra il terreno;
 ## il mondo e' cupo (2 gen, «troppo luminoso»): giorno livido e basso, i fuochi sono pozze strette nel buio (raggio, cala).
 ## fioche = quanto fanno i fuochi senza ombre; luna = [inclinazione, giro] da nord-ovest, dalla parte del disco nel cielo
-static var luci := {"fuoco": 5.0, "forza": 1.0, "ombre": 3, "fioche": 0.5, "riverbero": 0.22, "luna": Vector2(-36, -118), "luna_notte": 1.35, "fondo_notte": 0.13, "sole_k": 2.0, "fondo_k": 0.6, "freddo": 0.75, "fuochi_giorno": 0.55, "raggio": 12.0, "cala": 1.4}
+static var luci := {"fuoco": 5.0, "forza": 1.0, "ombre": 3, "fioche": 0.8, "riverbero": 0.22, "luna": Vector2(-36, -118), "luna_notte": 1.35, "fondo_notte": 0.13, "sole_k": 2.0, "fondo_k": 0.6, "freddo": 0.75, "fuochi_giorno": 0.55, "raggio": 12.0, "cala": 1.4}
 const PIAZZA := 8.5          # raggio dello spiazzo lastricato attorno al falo' del villaggio
 
 ## quanto e' morbida la resa: [nome, forza]. Si sceglie dal menu debug o con MAIUSC+F7
@@ -189,11 +189,13 @@ static func giro(sk: W3DSkin, dt: float) -> void:
 		e.glow_bloom = lerpf(0.02, 0.10, morbida)
 		e.glow_hdr_threshold = lerpf(1.1, 0.8, morbida)
 	var t: float = sk.lamp_t
-	for l: OmniLight3D in sk.pool:
+	for i in sk.pool.size():
+		var l: OmniLight3D = sk.pool[i]
 		if not l.visible:
 			continue
-		if not is_equal_approx(l.shadow_opacity, 1.0 - 0.38 * morbida):
-			l.shadow_opacity = 1.0 - 0.38 * morbida
+		var opaca: float = (1.0 - 0.38 * morbida) * sk.ombra_q[i]
+		if not is_equal_approx(l.shadow_opacity, opaca):
+			l.shadow_opacity = opaca
 			l.shadow_blur = 1.6 + 1.8 * morbida
 		l.light_color = l.light_color.lerp(CALDO, 0.8)
 		l.light_energy *= lerpf(0.34 if fianco else float(luci["fuochi_giorno"]), 1.05, buio) * (0.92 + 0.05 * sin(t * 7.3 + l.position.x) + 0.03 * sin(t * 13.1 + l.position.z))

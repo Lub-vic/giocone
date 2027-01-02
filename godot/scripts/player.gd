@@ -1070,6 +1070,7 @@ func cast(slot: int) -> void:
 			if gr >= 5:
 				st = max_st
 			main.burst(position, Color(0.4, 1.0, 0.5), 24, 40.0, 0.6)
+			_bagliore(Color(0.4, 1.0, 0.5))
 			main.popup(position + Vector2(0, -16), "+", Color(0.4, 1.0, 0.5))
 			main.snd2("incantesimo_cura", "drink")
 		"rigenera":
@@ -1079,6 +1080,7 @@ func cast(slot: int) -> void:
 			if gr >= 3:
 				mana = min(max_mana, mana + 6.0 * float(gr - 2))
 			main.burst(position, Color(0.4, 1.0, 0.5), 16, 30.0, 0.5)
+			_bagliore(Color(0.4, 1.0, 0.5))
 			main.snd2("incantesimo_rigenera", "drink")
 		"scudo":
 			# piu' forte e piu' lungo; dal grado 3 la cupola respinge i vicini, dal 5 e' doppia
@@ -1090,7 +1092,14 @@ func cast(slot: int) -> void:
 						e.kb = (e.position - position).normalized() * (110.0 + 20.0 * float(gr))
 				shock(position, 44 + 4 * gr, Color(0.7, 0.9, 1.0))
 			main.burst(position, Color(0.7, 0.9, 1.0), 20, 40.0, 0.5)
+			_bagliore(Color(0.7, 0.9, 1.0))
 			main.snd2("incantesimo_scudo", "bonfire")
+
+
+## la magia su di se' illumina chi sta attorno
+func _bagliore(c: Color) -> void:
+	if main.skin is W3DSkin:
+		(main.skin as W3DSkin).magia.lampo(position / 16.0, 3.2, c, 10.0, 9.0, 0.7)      # sopra la testa: piu' in basso il cappuccio la copre
 
 
 ## un'onda della Nova di fuoco: danno e fuoco ai vicini, con scoppio e onde d'urto

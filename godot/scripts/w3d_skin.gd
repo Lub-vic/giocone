@@ -1661,6 +1661,7 @@ var pool_en: Array = []
 var luci_giu := 0.0             # quanto piu' basse stanno le fiamme (grafica nuova, scripts/materia.gd)
 var sost_luci: Array = []      # [nodo, energia, colore] delle lampade sostituite (look_sostituti)
 const POOL_N := 10
+var magia: LuciMagiche          # le luci degli incantesimi (scripts/luci_magiche.gd)
 const SHADOWED := 3
 
 
@@ -1680,6 +1681,7 @@ func _make_pool() -> void:
 		pool.append(ol)
 		pool_pos.append(Vector3.ZERO)
 		pool_en.append(0.0)
+		ombra_q.append(1.0)
 	hero_light = OmniLight3D.new()
 	hero_light.light_color = Color(0.95, 0.85, 0.74)
 	hero_light.omni_range = 9.0
@@ -1687,6 +1689,7 @@ func _make_pool() -> void:
 	hero_light.light_energy = 0.7
 	hero_light.shadow_enabled = false
 	vp.add_child(hero_light)
+	magia = LuciMagiche.new(self)
 
 
 func _real_lights(dt: float) -> void:
@@ -1748,6 +1751,9 @@ func _real_lights(dt: float) -> void:
 		var fl := 1.0 + sin(lamp_t * 11.0 + cur.x * 3.1) * 0.07 + sin(lamp_t * 23.0 + cur.z) * 0.04
 		ol.light_energy = ce * fl
 		ol.visible = ce > 0.02
+		if ol.shadow_enabled != (i < SHADOWED) or ol.shadow_opacity < 0.6:      # all'aperto le ombre girano fra i fuochi: qui tornano alle prime
+			ol.shadow_enabled = i < SHADOWED
+			ol.shadow_opacity = 1.0
 	hero_light.position = Vector3(pos.x, 3.0 + elev_y, pos.y)
 	# nella Forge la luce dell'eroe e' spostata in alto di lato e proietta ombre: Kilgore e i blocchi hanno la loro ombra sul pavimento
 	var forgia_om := str(gm.area) == "forge"
@@ -1962,7 +1968,7 @@ func _bubbles_cleanup() -> void:
 
 # ------------------------------------------------------------------ effetti 3D: scintille, impatti, lampi di colpo, contorni
 var out_mats: Dictionary = {}
-var flash_mat: StandardMaterial3D
+var flash_mat: ShaderMaterial
 var bursts_live := 0
 var burst_meshes: Dictionary = {}      # un cubetto per colore, riusato: crearne uno a ogni scoppio costava millisecondi
 
@@ -2001,10 +2007,8 @@ func _add_outline(node: Node3D, key: String) -> void:
 
 func _flash(node: Node3D, on: bool) -> void:
 	if flash_mat == null:
-		flash_mat = StandardMaterial3D.new()
-		flash_mat.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
-		flash_mat.albedo_color = Color(0.7, 0.62, 0.58, 0.4)
-		flash_mat.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
+		flash_mat = ShaderMaterial.new()
+		flash_mat.shader = load("res://shaders/colpito.gdshader")
 	for c in node.find_children("*", "GeometryInstance3D", true, false):
 		var mi := c as GeometryInstance3D
 		if mi.material_override is ShaderMaterial and (mi.material_override as ShaderMaterial).shader.resource_path.ends_with("w3d_outline.gdshader"):
@@ -3158,6 +3162,14 @@ func _sync_fx() -> void:
 			var rn3: W3DFx.HazardFx = dyn[id]["node"]
 			rn3.position = Vector3(h.position.x / 16.0, 0.04, h.position.y / 16.0)
 			rn3.update_fx(h.t, h.delay, h.life, h.tick, h.radius / 16.0, get_process_delta_time(), elev_at(h.position.x / 16.0, h.position.y / 16.0))
+			var hp := h.position / 16.0
+			var hr := h.radius / 16.0
+			if h.t < h.delay:      # si carica: la luce cresce finche' scoppia
+				magia.tieni("h%d" % id, hp, 1.0, h.col, 0.8 + 2.4 * h.t / maxf(h.delay, 0.01), hr + 3.5)
+			elif h.tick > 0.0:
+				magia.tieni("h%d" % id, hp, 1.0, h.col, 3.0, hr + 4.0)
+			elif not bool(dyn[id]["struck"]):
+				magia.lampo(hp, 2.0, h.col, 12.0, hr + 6.5, 0.45)
 			if h.t >= h.delay and h.tick <= 0.0 and not bool(dyn[id]["struck"]):
 				dyn[id]["struck"] = true
 				gm.shake(clampf(h.radius / 20.0, 1.0, 3.5))
@@ -3171,6 +3183,7 @@ func _sync_fx() -> void:
 				rmi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 				vp.add_child(rmi)
 				dyn[id] = {"node": rmi, "model": false, "seen": 0.0, "last": Vector2.ZERO, "ph": 0.0, "flow": 0.0, "kind": "fxm", "src": weakref(n), "lp": sh.position, "imp": false}
+				magia.lampo(sh.position / 16.0, 2.0, sh.c, 9.0, float(sh.r) / 16.0 + 5.5, 0.45)
 			var rn4: Node3D = dyn[id]["node"]
 			var kk := clampf(sh.tt / 0.36, 0.0, 1.0)
 			var rr := float(sh.r) / 16.0 * (0.25 + 0.75 * (1.0 - pow(1.0 - kk, 2.0)))
@@ -3209,6 +3222,7 @@ func _sync_fx() -> void:
 				dyn[id] = {"node": pm, "model": false, "seen": 0.0, "last": Vector2.ZERO, "ph": 0.0, "flow": 0.0, "kind": "fxm", "src": weakref(n), "lp": (n as Node2D).position, "imp": not (n is Pickup)}
 				if lcol != null:
 					dyn[id]["trail"] = W3DFx.Trail.new(vp, lcol as Color)
+					dyn[id]["luce"] = lcol
 			var pn: Node3D = dyn[id]["node"]
 			var n2 := n as Node2D
 			pn.position = Vector3(n2.position.x / 16.0, 0.9, n2.position.y / 16.0)
@@ -3222,6 +3236,7 @@ func _sync_fx() -> void:
 				pn.position.y = 0.6 + sin(lamp_t * 6.0 + float(id % 7)) * 0.1
 			if dyn[id].has("trail"):
 				(dyn[id]["trail"] as W3DFx.Trail).push(pn.position)
+				magia.tieni("p%d" % id, n2.position / 16.0, pn.position.y + 0.35, dyn[id]["luce"], 3.8, 8.0)
 			dyn[id]["seen"] = lamp_t
 			dyn[id]["lp"] = n2.position
 		elif n is Label:
@@ -6957,6 +6972,7 @@ func _world_lamps() -> void:
 	if luci_giu > 0.0 and not Materia.di_fianco(self):
 		_fuochi_veri(cand)
 		return
+	ombra_q.fill(1.0)
 	# le luci piu' vicine sono vere (con ombre proiettate da case, alberi e personaggi); le altre restano finte
 	var nreal := mini(world_real, cand.size())
 	for ri in pool.size():
@@ -6995,10 +7011,13 @@ func _luci_finte(cand: Array) -> void:
 
 
 var _posti: Array = []      # per ogni luce vera: [fuoco che tiene, quanto e' accesa 0..1, x z e forza]
+var ombra_q := PackedFloat32Array()      # per ogni luce vera: quanto e' piena la sua ombra 0..1 (la legge Materia.giro)
 
 
 ## GRAFICA NUOVA (2 gen): le luci vere vanno ai fuochi che contano (torce, falo'), non alla finestra piu' vicina; stanno all'altezza
-## della fiamma, cosi' le ombre si allungano. Chi cambia posto si spegne e si riaccende piano: camminando niente scatti
+## della fiamma, cosi' le ombre si allungano. Chi cambia posto si spegne e si riaccende piano: camminando niente scatti.
+## Le ombre spettano ai tre fuochi che contano di piu', ma si velano man mano che il quarto li raggiunge: quando l'ombra passa
+## dall'uno all'altro e' gia' invisibile, e la luce non cambia posto ne' si spegne
 func _fuochi_veri(cand: Array) -> void:
 	var l: Dictionary = Materia.luci
 	var ombre: int = int(l["ombre"]) if gm.ufo == null and not OS.get_cmdline_user_args().has("--noshadow") else 0
@@ -7006,25 +7025,31 @@ func _fuochi_veri(cand: Array) -> void:
 		_posti.append(["", 0.0, Vector4.ZERO])
 	var per := {}
 	var voti: Array = []
+	var netti: Array = []      # senza il favore a chi ha gia' il posto: le ombre seguono solo la distanza
 	for q: Array in cand:
 		var v: Vector4 = q[1]
 		var k := str((q[2] as Object).get_instance_id()) if q[2] != null else "%d,%d" % [roundi(v.x * 10.0), roundi(v.z * 10.0)]
 		per[k] = v
 		var d := Vector2(v.x, v.z).distance_squared_to(pos) / (v.w * v.w)
+		netti.append([d, k])
 		for p: Array in _posti:
 			if p[0] == k:
 				d *= 0.75      # chi ha gia' la luce la tiene finche' un altro non conta di piu' davvero
 		voti.append([d, k])
 	voti.sort_custom(func(a: Array, b: Array) -> bool: return a[0] < b[0])
 	var n := mini(world_real, voti.size())
-	var vuole := [[], []]      # con ombra, senza
+	var miei: Array = []
 	for i in n:
-		vuole[0 if i < ombre else 1].append(voti[i][1])
+		miei.append(voti[i][1])
+	netti.sort_custom(func(a: Array, b: Array) -> bool: return a[0] < b[0])
+	var piena := {}
+	for i in mini(ombre, netti.size()):
+		var quarto: float = netti[ombre][0] if netti.size() > ombre else INF
+		piena[netti[i][1]] = 1.0 if quarto == INF else clampf((quarto - float(netti[i][0])) / maxf(quarto * 0.35, 0.01), 0.0, 1.0)
 	var passo := get_process_delta_time() * 2.5
 	var veri := {}
 	for ri in pool.size():
 		var p: Array = _posti[ri]
-		var miei: Array = vuole[0] if ri < ombre else vuole[1]
 		if p[0] != "" and p[0] in miei:
 			p[1] = minf(float(p[1]) + passo, 1.0)
 			miei.erase(p[0])
@@ -7036,10 +7061,10 @@ func _fuochi_veri(cand: Array) -> void:
 		var p: Array = _posti[ri]
 		var rl: OmniLight3D = pool[ri]
 		if p[0] == "" and ri < world_real:
-			var miei: Array = vuole[0] if ri < ombre else vuole[1]
 			if not miei.is_empty():
 				p[0] = miei.pop_front()
 				p[1] = 0.0
+				ombra_q[ri] = float(piena.get(p[0], 0.0))      # la luce nasce spenta: l'ombra puo' esserci subito
 		if p[0] == "":
 			rl.visible = false
 			continue
@@ -7052,10 +7077,11 @@ func _fuochi_veri(cand: Array) -> void:
 		rl.shadow_normal_bias = 1.4
 		rl.shadow_bias = 0.15
 		rl.omni_shadow_mode = OmniLight3D.SHADOW_DUAL_PARABOLOID
-		rl.shadow_enabled = ri < ombre
+		ombra_q[ri] = move_toward(ombra_q[ri], float(piena.get(p[0], 0.0)), passo)
+		rl.shadow_enabled = ombra_q[ri] > 0.02
 		rl.light_color = Color(0.96, 0.76, 0.62)
 		var fl := 1.0 + sin(lamp_t * 11.0 + v.x * 3.1) * 0.07 + sin(lamp_t * 23.0 + v.z) * 0.04
-		rl.light_energy = v.w * world_light_k * fl * float(l["forza"]) * (1.0 if ri < ombre else float(l["fioche"])) * float(p[1])
+		rl.light_energy = v.w * world_light_k * fl * float(l["forza"]) * lerpf(float(l["fioche"]), 1.0, ombra_q[ri]) * float(p[1])
 		rl.visible = true
 	var resto: Array = []      # gli altri restano luci finte: entrano mentre quelle vere escono
 	for q: Array in cand:
@@ -7578,10 +7604,13 @@ func _process_inner(dt: float) -> void:
 			if sr == null or not is_instance_valid(sr):
 				if bool(dd.get("imp", false)):
 					burst3d(dd["lp"], Color(1.0, 0.75, 0.4), 8, 55.0, 0.3)
+				if dd.has("luce"):      # il dardo scoppia: un lampo del suo colore
+					magia.lampo((dd["lp"] as Vector2) / 16.0, 1.2, dd["luce"], 8.0, 8.5, 0.30)
 				_drop_dyn(id)
 				continue
 		if float(dd.get("seen", 0.0)) < lamp_t - 0.12:
 			_drop_dyn(id)
+	magia.giro(dt)
 	shake = float(gm.shake_v) * 0.45
 	_booms_update(dt)
 	if world_on:
@@ -9356,11 +9385,13 @@ func nova_fx(p2: Vector2, r_px: float, gr: int) -> void:
 	var f := W3DFx.NovaFx.new(r_px / 16.0, gr)
 	f.position = Vector3(p2.x / 16.0, elev_at(p2.x / 16.0, p2.y / 16.0) + 0.06, p2.y / 16.0)
 	vp.add_child(f)
+	magia.lampo(p2 / 16.0, 3.6, Color(1.0, 0.48, 0.16), 22.0, r_px / 16.0 + 7.0, 0.6)
 
 
 func bolt_fx(a2: Vector2, b2: Vector2) -> void:
 	var f := W3DFx.BoltFx.new(Vector3(a2.x / 16.0, 0.95, a2.y / 16.0), Vector3(b2.x / 16.0, 0.85, b2.y / 16.0), Color(0.62, 0.8, 1.0), 1.3 + elev_at(b2.x / 16.0, b2.y / 16.0))
 	vp.add_child(f)
+	magia.lampo(b2 / 16.0, 2.2, Color(0.62, 0.8, 1.0), 14.0, 11.0, 0.35)
 
 
 ## prova (--torrescatti): foto del campanile alto e della scalinata del rito, per controllare a occhio come si vedono nel gioco

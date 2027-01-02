@@ -182,6 +182,13 @@ float paint(vec2 uv, int ch) {
 }
 
 void fragment() {
+	// il sostegno di un fuoco (cesto, palo, braciere) non fa ombra alla sua stessa fiamma: era un disco nero ai piedi della torcia
+	if (IN_SHADOW_PASS && (dis_v > 0.5 || (mat_v.w > 6.5 && mat_v.w < 8.5))) {      // disegnati, ferro, cera e fiamme: mai i muri
+		vec3 fonte = INV_VIEW_MATRIX[3].xyz;
+		if (distance(wpos.xz, fonte.xz) < 0.9 && abs(fonte.y - wpos.y) < 7.0) {
+			discard;
+		}
+	}
 	if (torre_nube.w > torre_nube.z && wpos.y > torre_nube.z - 4.0 && distance(wpos.xz, torre_nube.xy) < 8.0) {
 		float n = nube_vn(vec2(wpos.x + wpos.z, wpos.y * 1.6) * 0.45 + vec2(TIME * 0.12, 0.0));
 		if (smoothstep(torre_nube.z, torre_nube.w, wpos.y + (n - 0.5) * 9.0) > fract(52.9829189 * fract(dot(floor(FRAGCOORD.xy), vec2(0.06711056, 0.00583715))))) {
@@ -229,7 +236,8 @@ void fragment() {
 		}
 	}
 	// l'eroe sotto un albero, un tetto o dietro un muro: attorno a lui, cio' che gli sta davanti alla camera si dissolve
-	if (hero_see > 0.0 && side_cut_exempt < 0.5 && near_cut <= 0.0 && dot(w3d_side_cut.zw, w3d_side_cut.zw) < 0.5) {
+	// (nelle ombre no: li' la "camera" e' la fiamma, e attorno all'eroe le ombre si bucavano e cambiavano forma camminando)
+	if (!IN_SHADOW_PASS && hero_see > 0.0 && side_cut_exempt < 0.5 && near_cut <= 0.0 && dot(w3d_side_cut.zw, w3d_side_cut.zw) < 0.5) {
 		float hg = elev(w3d_player.xz) + hero_su;
 		if (wpos.y > hg + 1.5) {
 			vec3 hv = (VIEW_MATRIX * vec4(w3d_player.x, hg + 1.0, w3d_player.z, 1.0)).xyz;

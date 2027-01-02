@@ -171,6 +171,19 @@ static func _uno(m, sk: W3DSkin, tr: SceneTree, cam: Camera3D, q: Dictionary, do
 				for c: String in voce[1]:
 					Materia.luci[c] = voce[1][c]
 				for i in 110:
+					var raf := int((voce[1] as Dictionary).get("raffica", 0))      # tanti nemici in cerchio che lanciano tutti insieme
+					LuciMagiche.forza = float((voce[1] as Dictionary).get("forza", 3.2))
+					if raf > 0 and i % 25 == 0:
+						for j in raf:
+							var da := Vector2.from_angle(TAU * j / raf) * 5.0
+							m.spawn_projectile((sk.pos + da) * 16.0, -da.normalized().rotated(0.35), 90.0, 0.0, 0.0, ["fire", "dark", "ice", "poison", "soul", "blood"][j % 6])
+							if j % 3 == 0:
+								var hz := Hazard.new()
+								hz.setup(m, 26.0, 0.35, 0.15, 0.0, 0.0, Color(0.7, 0.3, 1.0))
+								hz.position = (sk.pos + da * 0.7) * 16.0
+								m.fx.add_child(hz)
+					for j in int((voce[1] as Dictionary).get("magie", 0)):      # tante luci magiche attorno all'eroe
+						sk.magia.tieni("prova%d" % j, sk.pos + Vector2.from_angle(j * 1.05 + i * 0.05) * 3.0, 1.3, Color(0.6, 0.3, 1.0), 3.8, 8.0)
 					await _giro(m, sk, tr, q, [], px + Vector2(sin(i * 0.1) * 24.0, 0))      # l'eroe si muove: le ombre si ridisegnano
 					if i > 50:
 						tempi.get_or_add(voce[0], []).append([RenderingServer.viewport_get_measured_render_time_gpu(rid), RenderingServer.viewport_get_measured_render_time_cpu(rid)])
@@ -182,6 +195,32 @@ static func _uno(m, sk: W3DSkin, tr: SceneTree, cam: Camera3D, q: Dictionary, do
 			print("PROMOFOTO misura %s: scheda %.2f ms, processore %.2f ms" % [nome, g[g.size() / 2], c[c.size() / 2]])
 	var t := 0.0
 	var k := 0
+	for c: Array in q.get("lancia", []):      # magie in volo: ["dardo"/"nova"/...] da Kilgore, oppure [stile, x, y, dx, dy] da un nemico
+		if c.size() == 1:
+			m.player.known = ["dardo", "nova", "fulmine", "gelo", "cura", "scudo"]
+			m.player.mana = 999.0
+			m.player.spells[0] = c[0]
+			m.player.spell_cd[0] = 0.0
+			m.player.cast(0)
+		else:
+			m.spawn_projectile((p + Vector2(c[1], c[2])) * 16.0, Vector2(c[3], c[4]), 30.0, 0.0, 0.0, c[0])
+	if q.has("cammina"):      # {"a": [celle], "scatti": n, "secondi": s}: l'eroe va da "eroe" ad "a" con la visuale di gioco (luci e ombre in moto)
+		var cw: Dictionary = q["cammina"]
+		var arrivo := (p + Vector2(cw["a"][0], cw["a"][1])) * 16.0
+		var quanti := int(cw.get("scatti", 8))
+		sk.cam.make_current()
+		for i in quanti:
+			for j in int(float(cw.get("secondi", 4.0)) * 60.0 / quanti):
+				await _giro(m, sk, tr, q, tieni, px.lerp(arrivo, (i + j / (float(cw.get("secondi", 4.0)) * 60.0 / quanti)) / quanti))
+			await RenderingServer.frame_post_draw
+			m.get_viewport().get_texture().get_image().save_png("%s/%s_p%d.png" % [dove, id, i])
+			var cosa: Array = []
+			for ri in sk.pool.size():
+				var l: OmniLight3D = sk.pool[ri]
+				if l.visible:
+					cosa.append("%d%s (%.1f %.1f %.1f) e%.2f" % [ri, "*" if l.shadow_enabled else "", l.position.x - p.x, l.position.y - sk.elev_at(l.position.x, l.position.z), l.position.z - p.y, l.light_energy])
+			print("CAMMINA ", i, " eroe ", m.player.position / 16.0 - p, " ", cosa)
+	LuciMagiche.forza = float(q.get("magia", 3.2))
 	var fatte := 0
 	for quando: float in q.get("tempi", [3.0]):
 		cam.current = false
