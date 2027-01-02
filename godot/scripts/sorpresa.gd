@@ -1280,6 +1280,12 @@ func _passo_processione(dt: float) -> void:
 		var av := (f["v"] as Vector2).normalized()
 		var q := (f["q"] as Vector2) + av * 0.42 + av.rotated(PI * 0.5) * 0.12
 		c.position = Vector3(q.x, 0.62, q.y)
+		if not f.has("pugno"):      # il cero sta nel pugno destro (il sinistro porta gia' la lanterna), non a mezz'aria davanti al viso
+			var av_dx := (f["n"] as Node3D).find_child("Avambraccio_dx", true, false) as Node3D
+			f["pugno"] = av_dx.find_child("Carne_*", false, false) if av_dx != null else null
+		var mano := f["pugno"] as MeshInstance3D
+		if mano != null and mano.is_visible_in_tree():
+			c.position = mano.global_transform * mano.get_aabb().get_center() - Vector3(0, 0.10, 0)
 	for i in 3:
 		var q: Vector2 = figure[1 + i * 4]["q"]
 		luci[i][1] = Vector3(q.x, 1.6, q.y)

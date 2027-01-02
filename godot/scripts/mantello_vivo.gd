@@ -107,16 +107,23 @@ func muovi(dt: float, t: float) -> void:
 			p[q] = o
 	var vv := PackedVector3Array()
 	var nn := PackedVector3Array()
+	var pieghe := PackedVector3Array()      # la luce segue la piega intera, dall'alto in basso: un telo a strisce, non un mosaico di triangoli
+	pieghe.resize((NR + 1) * (NC - 1))
+	for i in NC - 1:
+		for r in NR - 1:
+			var di := (p[(r + 1) * NC + i + 1] - p[r * NC + i]).cross(p[r * NC + i + 1] - p[(r + 1) * NC + i]).normalized()
+			pieghe[r * (NC - 1) + i] += di
+			pieghe[(r + 1) * (NC - 1) + i] += di
 	for r in NR - 1:
 		for i in NC - 1:
+			var n0 := pieghe[r * (NC - 1) + i].normalized()
+			var n1 := pieghe[(r + 1) * (NC - 1) + i].normalized()
 			var a := p[r * NC + i]
 			var b := p[r * NC + i + 1]
 			var c := p[(r + 1) * NC + i + 1]
 			var d := p[(r + 1) * NC + i]
-			for tr: Array in [[a, b, c], [a, c, d]]:
-				var no: Vector3 = ((tr[2] as Vector3) - tr[0]).cross((tr[1] as Vector3) - tr[0]).normalized()
-				vv.append_array(PackedVector3Array(tr))
-				nn.append_array(PackedVector3Array([no, no, no]))
+			vv.append_array(PackedVector3Array([a, b, c, a, c, d]))
+			nn.append_array(PackedVector3Array([n0, n0, n1, n0, n1, n1]))
 	var arr := []
 	arr.resize(Mesh.ARRAY_MAX)
 	arr[Mesh.ARRAY_VERTEX] = vv

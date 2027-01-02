@@ -387,12 +387,12 @@ void fragment() {
 			vec2 dev = vec2(mt_vn(w * 0.37 + 5.0), mt_vn(w * 0.37 + 41.0)) * 2.0;
 			float onda = mt_vn((w + dev) * vec2(1.3, 2.6) + TIME * vec2(0.07, 0.10)) * 0.6 + mt_vn((w - dev) * vec2(2.4, 4.0) - TIME * vec2(0.09, 0.06)) * 0.4;
 			float fondo = 1.0 - smoothstep(0.34, 0.74, e);
-			vec3 h2o = mix(vec3(0.044, 0.056, 0.044), vec3(0.014, 0.034, 0.036), fondo) + vec3(0.050, 0.084, 0.090) * smoothstep(0.56, 0.74, onda);
+			vec3 h2o = mix(vec3(0.044, 0.056, 0.044), vec3(0.014, 0.034, 0.036), fondo) + vec3(0.040, 0.056, 0.058) * smoothstep(0.035, 0.010, abs(onda - 0.55)) * smoothstep(0.44, 0.60, mt_vn(w * 1.9 - TIME * 0.05));      // creste sottili, non chiazze
 			float len = smoothstep(0.55, 0.62, mt_vn(w * 0.9 + 21.0) * 0.6 + mt_vn(w * 2.9) * 0.4 - fondo * 0.08);
 			h2o = mix(h2o, vec3(0.040, 0.064, 0.030) * (0.7 + 0.6 * mt_vn(w * 9.0)), len * 0.70);      // lenticchia d'acqua
 			vec3 fango = vec3(0.046, 0.047, 0.038) * (0.75 + 0.5 * mt_vn(w * 5.0));
 			col = mix(h2o, fango, smoothstep(0.75, 0.79, e)) * 0.55;
-			nw = mt_norma(vec3((onda - 0.5) * 0.25, 1.0, (onda - 0.5) * 0.2));
+			nw = mt_norma(vec3((onda - 0.5) * 0.10, 1.0, (onda - 0.5) * 0.08));
 		} else if (mat_id == 14) {
 			vec3 lat = mt_norma(cross(wn, vec3(0.0, 1.0, 0.001)));
 			float fibra = mt_vn(vec2(dot(wpos, lat) * 9.0 + mt_vn(wpos.xz * 2.0 + wpos.y * 1.3) * 2.2, wpos.y * 1.5));

@@ -15,6 +15,10 @@ const FORME := {
 	"monaco": {"curva": 0.14, "gobba": 0.04, "braccia": 1.7, "collo": 0.07, "sbieco": -0.1, "w": 0.7, "alto": 1.2, "naso": "niente", "piani": "lunga"},
 	"ghoul": {"curva": 0.55, "gobba": 0.2, "braccia": 1.9, "collo": 0.14, "sbieco": -0.1, "w": 0.95, "naso": "niente", "piani": "scarna", "tronco_orlo": 0.8, "tronco_pancia": 0.85, "tronco_spalle": 1.3, "alto": 1.1},
 	"zombi": {"curva": 0.3, "gobba": 0.12, "braccia": 1.55, "collo": 0.13, "sbieco": 0.09, "w": 1.1, "naso": "niente", "piani": "zombi", "occhio_sx": 1.6, "occhio_dx": 1.1, "luce": 0.55},
+	# i goblin (2 gen): non piu' barili con le gambe ma cose magre, piegate in avanti, tutte braccia e naso
+	"goblin": {"curva": 0.34, "gobba": 0.16, "braccia": 1.85, "collo": 0.14, "sbieco": 0.09, "w": 0.78, "naso": "adunco", "piani": "scarna", "mento": true, "tronco_orlo": 0.78, "tronco_pancia": 0.74, "tronco_spalle": 1.12, "gamba": "storte", "calza": "strappate", "occhio_sx": 1.05, "occhio_dx": 0.8, "luce": 0.55, "palpebre": "goblin"},
+	"goblin_arciere": {"curva": 0.34, "gobba": 0.16, "braccia": 1.85, "collo": 0.14, "sbieco": -0.08, "w": 0.78, "naso": "adunco", "piani": "scarna", "mento": true, "tronco_orlo": 0.78, "tronco_pancia": 0.74, "tronco_spalle": 1.12, "gamba": "storte", "calza": "strappate", "occhio_sx": 1.05, "occhio_dx": 0.8, "luce": 0.55, "palpebre": "goblin"},
+	"goblin_sciamano": {"curva": 0.34, "gobba": 0.16, "braccia": 1.85, "collo": 0.14, "sbieco": 0.05, "w": 0.78, "naso": "adunco", "piani": "scarna", "mento": true, "tronco_orlo": 0.78, "tronco_pancia": 0.74, "tronco_spalle": 1.12, "gamba": "storte", "calza": "strappate", "occhio_sx": 1.05, "occhio_dx": 0.8, "luce": 0.55, "palpebre": "goblin"},
 	"ogre": {"capo": "pellaccia", "curva": 0.18, "gobba": 0.14, "braccia": 1.65, "collo": 0.1, "sbieco": 0.07, "w": 1.5, "piani": "pesante", "naso": "patata", "tronco_orlo": 0.58, "tronco_pancia": 0.72, "tronco_spalle": 1.75},
 }
 const NASI := ["adunco", "patata", "storto", "schiacciato", "niente"]
@@ -914,6 +918,14 @@ func _testa_piani() -> void:
 				dz = zhit + 0.004 - z_min
 			q[2] = Vector3(xe, pe.y, pe.z + dz)
 	_bocca(centro, r_max, facce, tipo)
+	if forma.has("palpebre"):      # palpebre di carne calate verso il naso: lo sguardo e' cattivo, non stupito
+		cur = "Testa"
+		for q: Array in parts.duplicate():
+			if q[5] == "Testa" and q[1] in LUCE and q[0] is SphereMesh and (q[0] as SphereMesh).radius < 0.06:
+				var oc: Vector3 = q[2]
+				var s := signf(oc.x - centro.x)
+				var l := r_max * 0.34
+				P_(loft([oc + Vector3(-s * l, -0.02 * r_max, r_max * 0.10), oc + Vector3(0, r_max * 0.16, r_max * 0.14), oc + Vector3(s * l, r_max * 0.34, -r_max * 0.04)], [r_max * 0.10, r_max * 0.17, r_max * 0.08], 5), str(forma["palpebre"]))
 
 
 ## la bocca sulla faccia a piani: al posto della sbarra nera, un taglio storto con denti irregolari (aperta e grande nello zombi)
@@ -981,59 +993,228 @@ func _piedi(p: Dictionary) -> void:
 					base_pos + Vector3(dx, s * 0.1, L * 0.3), q[3])
 
 
-## SCHELETRO INQUIETO: teschio a piani con orbite diverse e luci fredde, mascella lunga e storta con denti, una spalla piu' alta
+## SCHELETRO (rifatto il 2 gen: quello di prima aveva la testa da mascotte e le ossa a tubo). Un morto che si e' alzato male:
+## gobbo, col teschio piccolo e allungato proteso in avanti e le orbite incassate sotto l'osso, braccia troppo lunghe con le dita
+## ad artiglio, costole che girano attorno a un petto nero, brandelli di sudario. Le braccia sono nodi veri: il colpo si vede.
 func _scheletro(p: Dictionary = {}) -> void:
-	super._scheletro(p)
 	forma = {}
-	var teschio: Array = []
-	for q: Array in parts:
-		if q[5] == "Testa" and q[0] is SphereMesh and absf((q[0] as SphereMesh).radius - 0.17) < 0.002:
-			teschio = q
-	if teschio.is_empty():
-		return
-	var R := 0.17
-	var centro: Vector3 = teschio[2]
-	var anelli: Array = [[-0.95, 0.2, 0.36, 0.42], [-0.62, 0.26, 0.82, 0.9], [-0.1, 0.2, 1.02, 1.0], [0.4, 0.08, 0.92, 0.96], [0.8, -0.18, 0.72, 0.82], [0.92, -0.5, 0.55, 0.45]]
-	teschio[0] = _anelli(anelli, R, 5, Transform3D.IDENTITY)
-	teschio[3] = Vector3(0, 0.1, 0.18)
-	teschio[4] = Vector3.ONE
-	var facce: PackedVector3Array = (teschio[0] as Mesh).get_faces()
-	var b := Basis.from_euler(teschio[3] as Vector3)
-	# orbite: una enorme, una piccola, sulla faccia
-	var orbite: Array = []
-	for q: Array in parts:
-		if q[5] == "Testa" and q[0] is SphereMesh and q[1] in ["nero", "occhi_m"] and (q[0] as SphereMesh).radius < 0.06 and (q[2] as Vector3).y > 1.3:
-			orbite.append(q)
-	for q: Array in orbite:
-		var pe: Vector3 = q[2]
-		var loc := b.inverse() * (pe - centro)
-		var sopra := Vector3(loc.x, loc.y, 3.0 * R)
-		var zhit := -INF
-		for k in range(0, facce.size(), 3):
-			var hh: Variant = Geometry3D.ray_intersects_triangle(sopra, Vector3(0, 0, -1), facce[k], facce[k + 1], facce[k + 2])
-			if hh != null:
-				zhit = maxf(zhit, (hh as Vector3).z)
-		if zhit > -INF:
-			var fuori := b * Vector3(loc.x, loc.y, zhit + (0.006 if q[1] == "nero" else 0.012))
-			q[2] = centro + fuori
-			if q[1] == "nero":
-				q[4] = (q[4] as Vector3) * (Vector3(1.45, 1.5, 1.0) if (q[2] as Vector3).x < centro.x else Vector3(1.0, 1.0, 1.0))
-				q[3] = b.get_euler()
-	# mascella lunga e storta, con i denti
-	for q: Array in parts:
-		if q[5] == "Mascella" and q[0] is BoxMesh:
-			q[0] = _anelli([[-0.15, 0.0, 0.75, 0.16], [0.4, 0.0, 0.66, 0.15], [0.95, -0.12, 0.3, 0.12]], R, 4, Transform3D.IDENTITY)
-			q[2] = (q[2] as Vector3) + Vector3(0.0, -0.05, 0.0)
-			q[3] = Vector3(0.5, 0.0, 0.22)
-			q[4] = Vector3.ONE
-			cur = "Mascella"
-			for i in 5:
-				var t := float(i) / 4.0
-				P_(lo([Vector3.ZERO, Vector3(0, 0.035 + 0.02 * ((i * 7) % 3), 0)], [0.011, 0.0], 3), "osso", (q[2] as Vector3) + Vector3(-0.075 + 0.04 * i, 0.03, 0.08 + 0.05 * sin(t * 3.0)))
-	# una spalla piu' alta: la clavicola storta
-	for q: Array in parts:
-		if q[5] == "Corpo" and q[0] is BoxMesh and absf((q[0] as BoxMesh).size.x - 0.36) < 0.01:
-			q[3] = Vector3(0, 0, -0.3)
+	var O := "osso_morto"
+	var arco := bool(p.get("arco", false))
+	for s: float in [-1.0, 1.0]:
+		var hip := Vector3(0.085 * s, 0.63, -0.02)
+		var kn := Vector3(0.125 * s + 0.015, 0.335, 0.075)
+		var ft := Vector3(0.105 * s, 0.05, -0.03)
+		var lato := "sx" if s < 0 else "dx"
+		grp("Gamba_" + lato, "", hip)
+		P_(_osso(hip, kn, 0.019, 1.9), O)
+		grp("Stinco_" + lato, "Gamba_" + lato, kn)
+		P_(_osso(kn, ft, 0.016, 1.8), O)
+		P_(_osso(kn + Vector3(0.022 * s, -0.03, -0.02), ft + Vector3(0.018 * s, 0.01, -0.01), 0.008, 1.3), O)
+		grp("Piede_" + lato, "Stinco_" + lato, ft)
+		P_(loft([ft + Vector3(0, 0.0, -0.045), ft + Vector3(0, 0.0, 0.03)], [0.022, 0.03], 5, Vector2(1.0, 0.8)), O)
+		for i in 3:      # le dita, lunghe e aperte
+			var d := Vector3((i - 1) * 0.035 + 0.01 * s, 0, 0)
+			P_(loft([ft + d * 0.5 + Vector3(0, 0, 0.02), ft + d + Vector3(0, -0.012, 0.09), ft + d * 1.3 + Vector3(0, -0.042, 0.135)], [0.013, 0.012, 0.004], 4), O)
+	grp("Corpo", "", Vector3(0, 0.63, -0.02))
+	# il bacino: due ali d'osso attorno a un buco
+	for s: float in [-1.0, 1.0]:
+		P_(loft([Vector3(0.012 * s, 0.61, -0.055), Vector3(0.085 * s, 0.69, -0.04), Vector3(0.125 * s, 0.68, 0.01), Vector3(0.06 * s, 0.59, 0.05), Vector3(0.0, 0.575, 0.052)], [0.026, 0.040, 0.030, 0.020, 0.014], 5, Vector2(1.0, 0.6)), O)
+	# la schiena: una gobba di vertebre, ognuna con la sua spina
+	var via := [Vector3(0, 0.63, -0.05), Vector3(0.012, 0.76, -0.085), Vector3(0.0, 0.90, -0.13), Vector3(-0.01, 1.03, -0.135), Vector3(0.0, 1.14, -0.075), Vector3(0.008, 1.20, 0.02), Vector3(0.012, 1.235, 0.10)]
+	P_(loft(via, [0.022, 0.020, 0.020, 0.020, 0.019, 0.018, 0.017], 4), O)
+	for i in range(1, 12):
+		var t := i / 12.0 * (via.size() - 1)
+		var k := int(t)
+		var q: Vector3 = (via[k] as Vector3).lerp(via[k + 1], t - k)
+		var tg := ((via[k + 1] as Vector3) - (via[k] as Vector3)).normalized()
+		var fuori := Vector3.RIGHT.cross(tg).normalized() * -1.0
+		if fuori.z > 0.0 and fuori.y < 0.0:
+			fuori = -fuori
+		P_(loft([q, q + fuori * 0.055 - tg * 0.012], [0.024, 0.006], 4, Vector2(1.0, 0.7)), O)
+	# il petto: dentro e' nero, e attorno girano le costole fino allo sterno; una e' spezzata, una manca
+	P_(loft([Vector3(0, 0.84, -0.055), Vector3(0, 0.96, -0.045), Vector3(0, 1.08, -0.03)], [0.05, 0.088, 0.055], 6, Vector2(1.0, 0.75)), "nero")
+	for i in 5:
+		var y := 1.10 - 0.062 * i
+		var w: float = [0.105, 0.142, 0.158, 0.152, 0.128][i]
+		var z0: float = [-0.10, -0.125, -0.13, -0.125, -0.11][i]
+		for s: float in [-1.0, 1.0]:
+			if i == 3 and s > 0.0:
+				continue
+			var giro := [Vector3(0.012 * s, y, z0), Vector3(w * 0.75 * s, y + 0.012, z0 - 0.012), Vector3(w * s, y - 0.025, -0.02), Vector3(w * 0.72 * s, y - 0.058, 0.068), Vector3(0.022 * s, y - 0.045, 0.088)]
+			if i == 2 and s < 0.0:
+				giro.resize(3)
+			elif i == 4:
+				giro.resize(4)
+			var rr := [0.011, 0.014, 0.014, 0.012, 0.010].slice(0, giro.size())
+			if giro.size() < 5:
+				rr[-1] = 0.005
+			P_(loft(giro, rr, 4, Vector2(0.7, 1.25)), O)
+	P_(loft([Vector3(0, 1.085, 0.082), Vector3(0.004, 0.99, 0.098), Vector3(0.0, 0.895, 0.090)], [0.024, 0.018, 0.006], 4, Vector2(1.0, 0.5)), O)
+	for s: float in [-1.0, 1.0]:      # clavicole (la sinistra piu' alta) e scapole
+		var su := 0.025 if s < 0 else -0.015
+		P_(loft([Vector3(0.018 * s, 1.09, 0.075), Vector3(0.10 * s, 1.135 + su * 0.6, 0.05), Vector3(0.195 * s, 1.125 + su, -0.02)], [0.013, 0.012, 0.022], 4), O)
+		P_(loft([Vector3(0.175 * s, 1.13 + su, -0.05), Vector3(0.115 * s, 1.07 + su, -0.12), Vector3(0.085 * s, 0.95 + su, -0.135)], [0.030, 0.048, 0.006], 4, Vector2(1.0, 0.3)), O)
+	# il sudario: un brandello sulla schiena e uno ai fianchi, marci e sfrangiati
+	P_(sheet(1.135, 0.60, 0.185, 0.215, 0.95, 7, 3, [0.02, 0.16, 0.05, 0.24, 0.0, 0.11, 0.19, 0.04]), "sudario", Vector3(0.02, 0, -0.03), Vector3(0.06, 0.0, 0.03))
+	P_(loft([Vector3(-0.19, 1.13, -0.10), Vector3(-0.13, 1.185, 0.0), Vector3(-0.02, 1.13, 0.095), Vector3(0.075, 1.02, 0.115)], [0.045, 0.062, 0.040, 0.006], 5, Vector2(1.0, 0.45)), "sudario")
+	P_(loft([Vector3(0, 0.50, 0.0), Vector3(0, 0.62, -0.005), Vector3(0, 0.69, -0.02)], [0.165, 0.145, 0.118], 9, Vector2(1.0, 0.72), [0.02, 0.15, 0.04, 0.19, 0.0, 0.10, 0.17, 0.03, 0.08], false), "sudario")
+	_braccio_osso("dx", Vector3(0.20, 1.11, -0.02), Vector3(0.285, 0.85, -0.075), Vector3(0.225, 0.69, 0.16), O, true)
+	var mano := Vector3(0.225, 0.69, 0.16)
+	if arco:
+		_braccio_osso("sx", Vector3(-0.20, 1.15, -0.02), Vector3(-0.27, 1.0, 0.16), Vector3(-0.15, 0.95, 0.38), O, true)
+		grp("Arco", "Avambraccio_sx", Vector3(-0.15, 0.95, 0.38))
+		_oggetto("arco", Vector3(-0.15, 0.95, 0.38), Vector3(0.1, 0.1, 0.18), 0.95)
+	else:
+		_braccio_osso("sx", Vector3(-0.20, 1.15, -0.02), Vector3(-0.30, 0.90, 0.02), Vector3(-0.215, 0.80, 0.27), O, false)
+		# la spada: lunga, mangiata dalla ruggine, col filo a morsi e senza un pezzo di guardia
+		grp("Spada", "Avambraccio_dx", mano)
+		var giu := Vector3(1.32, 0.12, 0.0)
+		P_(_lama_rotta(), "ferro_marcio", mano, giu)
+		P_(loft([Vector3(0, -0.13, 0), Vector3(0, 0.05, 0)], [0.015, 0.014], 5), "cuoio", mano, giu)
+		P_(loft([Vector3(-0.045, 0.055, 0), Vector3(0.095, 0.045, 0)], [0.016, 0.011], 4), "ferro_marcio", mano, giu)
+		P_(ball(0.021, 5, 3), "ferro_marcio", mano + Basis.from_euler(giu) * Vector3(0, -0.14, 0))
+	_teschio(O)
+
+
+## un osso vero: sottile nel mezzo, con le teste larghe
+func _osso(a: Vector3, b: Vector3, r: float, testa: float) -> ArrayMesh:
+	return loft([a.lerp(b, -0.03), a.lerp(b, 0.05), a.lerp(b, 0.2), a.lerp(b, 0.78), a.lerp(b, 0.94), a.lerp(b, 1.03)], [r * 0.9, r * testa, r, r * 0.9, r * testa * 0.9, r * 0.8], 5)
+
+
+func _braccio_osso(lato: String, sp: Vector3, go: Vector3, ma: Vector3, k: String, pugno: bool) -> void:
+	grp("Braccio_" + lato, "Corpo", sp)
+	P_(_osso(sp, go, 0.015, 1.9), k)
+	grp("Avambraccio_" + lato, "Braccio_" + lato, go)
+	var lungo := (ma - go).normalized()
+	var di_lato := lungo.cross(Vector3.UP).normalized()
+	P_(_osso(go + di_lato * 0.011, ma + di_lato * 0.009, 0.0095, 1.5), k)
+	P_(_osso(go - di_lato * 0.012, ma - di_lato * 0.011, 0.0085, 1.5), k)
+	var giu := di_lato.cross(lungo)
+	if giu.y > 0.0:
+		giu = -giu
+	P_(loft([ma - lungo * 0.012, ma + lungo * 0.035], [0.020, 0.028], 5, Vector2(1.0, 0.55)), k)
+	for i in 4:
+		var o := ma + di_lato * (0.026 - 0.0175 * i)
+		if pugno:      # chiuse attorno al manico
+			P_(loft([o + lungo * 0.025 - giu * 0.014, o + lungo * 0.05 + giu * 0.006, o + lungo * 0.025 + giu * 0.03, o - lungo * 0.002 + giu * 0.024], [0.009, 0.0095, 0.009, 0.005], 4), k)
+		else:      # aperte ad artiglio, lunghe il doppio del giusto
+			var ap := di_lato * (0.030 - 0.020 * i)
+			P_(loft([o + lungo * 0.03, o + lungo * 0.085 + ap * 0.7 - giu * 0.018, o + lungo * 0.135 + ap + giu * 0.012, o + lungo * 0.155 + ap * 1.1 + giu * 0.055], [0.0095, 0.0095, 0.008, 0.002], 4), k)
+	if not pugno:
+		var po := di_lato * (-0.03 if lato == "sx" else 0.03)
+		P_(loft([ma + po * 0.6, ma + po * 1.9 + lungo * 0.04 + giu * 0.01, ma + po * 1.8 + lungo * 0.085 + giu * 0.035], [0.011, 0.010, 0.002], 4), k)
+
+
+## lama piatta col filo mangiato: pochi vertici, sagoma a denti
+func _lama_rotta() -> ArrayMesh:
+	var dx := [Vector2(0.030, 0.06), Vector2(0.032, 0.24), Vector2(0.014, 0.28), Vector2(0.031, 0.33), Vector2(0.029, 0.50), Vector2(0.010, 0.55), Vector2(0.026, 0.60), Vector2(0.016, 0.74)]
+	var sx := [Vector2(-0.030, 0.06), Vector2(-0.031, 0.24), Vector2(-0.030, 0.28), Vector2(-0.030, 0.33), Vector2(-0.027, 0.50), Vector2(-0.026, 0.55), Vector2(-0.024, 0.60), Vector2(-0.004, 0.70)]
+	var st := SurfaceTool.new()
+	st.begin(Mesh.PRIMITIVE_TRIANGLES)
+	for z: float in [-1.0, 1.0]:
+		for i in dx.size() - 1:
+			var m0 := Vector3(0, (dx[i] as Vector2).y, 0.007 * z)      # la costola al centro da' due piani alla lama
+			var m1 := Vector3(0, (dx[i + 1] as Vector2).y, 0.007 * z)
+			for lato: Array in [[dx[i], dx[i + 1], 1.0], [sx[i], sx[i + 1], -1.0]]:
+				var a := Vector3((lato[0] as Vector2).x, (lato[0] as Vector2).y, 0)
+				var b := Vector3((lato[1] as Vector2).x, (lato[1] as Vector2).y, 0)
+				var tr := [m0, a, b, m0, b, m1]
+				if float(lato[2]) * z > 0.0:
+					tr.reverse()
+				for v: Vector3 in tr:
+					st.add_vertex(v)
+	return st.commit()
+
+
+func _teschio(O: String) -> void:
+	var c := Vector3(0.012, 1.315, 0.165)
+	grp("Testa", "Corpo", Vector3(0.012, 1.235, 0.10))
+	var piega := Basis.from_euler(Vector3(0.10, 0.05, 0.10))
+	var q := func(x: float, y: float, z: float) -> Vector3: return c + piega * Vector3(x, y, z)
+	P_(_anelli([[-1.12, 0.10, 0.40, 0.36], [-0.80, 0.16, 0.80, 0.72], [-0.20, 0.22, 0.98, 0.88], [0.34, 0.20, 0.90, 0.74], [0.68, 0.24, 0.80, 0.46], [0.88, 0.24, 0.62, 0.24]], 0.112, 7, Transform3D(piega, c)), O)
+	P_(box(Vector3(0.150, 0.088, 0.075)), "nero", q.call(0.0, -0.018, 0.045), piega.get_euler())      # il buio delle orbite, dietro le ossa della faccia
+	# la fronte sporge e scende al centro: le orbite restano sempre in ombra
+	for s: float in [-1.0, 1.0]:
+		P_(loft([q.call(0.004 * s, 0.018, 0.100), q.call(0.050 * s, 0.036, 0.096), q.call(0.094 * s, 0.024, 0.050), q.call(0.098 * s, -0.020, 0.030)], [0.020, 0.022, 0.018, 0.012], 5), O)
+		P_(loft([q.call(0.098 * s, -0.020, 0.015), q.call(0.082 * s, -0.050, 0.070), q.call(0.036 * s, -0.062, 0.100)], [0.012, 0.019, 0.016], 5), O)      # zigomi
+	P_(loft([q.call(0, 0.014, 0.104), q.call(0, -0.028, 0.114)], [0.016, 0.011], 4), O)      # setto: sotto resta il buco del naso
+	P_(loft([q.call(0, -0.052, 0.060), q.call(0, -0.078, 0.068), q.call(0, -0.104, 0.064)], [0.060, 0.056, 0.046], 6, Vector2(1.0, 0.80)), O)
+	P_(loft([q.call(0, -0.072, 0.112), q.call(0, -0.034, 0.108)], [0.017, 0.004], 3), "nero")
+	P_(ball(0.0085, 4, 2), "occhi_m", q.call(-0.045, -0.008, 0.087))
+	P_(ball(0.006, 4, 2), "occhi_m", q.call(0.047, -0.012, 0.087))
+	P_(loft([q.call(0.060, 0.100, -0.005), q.call(0.084, 0.066, 0.018), q.call(0.080, 0.050, -0.018)], [0.005, 0.016, 0.003], 4), "nero")      # la ferita che l'ha ucciso
+	for i in 6:
+		if i == 4:
+			continue      # uno manca
+		var a := (i - 2.5) / 2.5
+		P_(loft([q.call(a * 0.038, -0.098, 0.104 - absf(a) * 0.024), q.call(a * 0.037, -0.122 - 0.006 * (i % 2), 0.106 - absf(a) * 0.024)], [0.0085, 0.005], 4), "denti_morti")
+	grp("Moderno", "Testa", c)      # le cuffie, quando arriva il futuro
+	hidden.append("Moderno")
+	P_(loft([q.call(-0.112, 0.01, 0.0), q.call(-0.085, 0.105, 0), q.call(0, 0.138, 0), q.call(0.085, 0.105, 0), q.call(0.112, 0.01, 0.0)], [0.011, 0.011, 0.011, 0.011, 0.011], 4), "gomma")
+	for s: float in [-1.0, 1.0]:
+		P_(ball(0.038, 5, 3), "cartello", q.call(0.112 * s, 0.0, 0.0), Vector3.ZERO, Vector3(0.6, 1, 1))
+	# la mandibola: a ferro di cavallo, penzola storta
+	grp("Mascella", "Testa", q.call(0.0, -0.055, 0.005))
+	var g := Basis.from_euler(Vector3(0.24, 0.0, 0.10))
+	var per: Vector3 = q.call(0.0, -0.055, 0.005)
+	var w := func(x: float, y: float, z: float) -> Vector3: return per + piega * g * Vector3(x, y, z)
+	P_(loft([w.call(-0.080, 0.012, -0.005), w.call(-0.074, -0.062, 0.010), w.call(-0.040, -0.082, 0.082), w.call(0.0, -0.088, 0.100), w.call(0.040, -0.082, 0.082), w.call(0.074, -0.062, 0.010), w.call(0.080, 0.012, -0.005)],
+			[0.010, 0.017, 0.018, 0.020, 0.018, 0.017, 0.010], 5), O)
+	for i in 5:
+		var a := (i - 2) / 2.0
+		P_(loft([w.call(a * 0.036, -0.070, 0.094 - absf(a) * 0.020), w.call(a * 0.035, -0.045 - 0.007 * (i % 2), 0.094 - absf(a) * 0.020)], [0.008, 0.004], 4), "denti_morti")
+
+
+func _mosse_scheletro(lib: AnimationLibrary, p: Dictionary = {}) -> void:
+	var co := at("Corpo")
+	var bd := gpath("Braccio_dx") + ":rotation"
+	var bs := gpath("Braccio_sx") + ":rotation"
+	var ad := gpath("Avambraccio_dx") + ":rotation"
+	var te := gpath("Testa") + ":rotation"
+	var ma := gpath("Mascella") + ":rotation"
+	var arco := bool(p.get("arco", false))
+	var curvo := 0.5
+	# fermo: pende, quasi spento; ogni tanto la testa scatta e la mandibola cede
+	var fermo: Array = [
+		["Corpo:rotation", [[0.0, Vector3(0.05, 0, 0.03)], [1.3, Vector3(0.10, 0, -0.03)], [2.6, Vector3(0.05, 0, 0.03)]]],
+		[te, [[0.0, Vector3(0.10, 0, 0.10)], [1.2, Vector3(0.14, 0.05, 0.12)], [1.3, Vector3(-0.06, -0.34, -0.10)], [1.75, Vector3(-0.04, -0.30, -0.08)], [1.9, Vector3(0.10, 0, 0.10)], [2.6, Vector3(0.10, 0, 0.10)]]],
+		[ma, [[0.0, Vector3.ZERO], [1.25, Vector3(0.05, 0, 0)], [1.35, Vector3(0.34, 0, 0.06)], [1.9, Vector3(0.08, 0, 0)], [2.6, Vector3.ZERO]]],
+		[bd, [[0.0, Vector3(0.0, 0, 0)], [1.3, Vector3(0.07, 0, 0.03)], [2.6, Vector3(0.0, 0, 0)]]],
+		[bs, [[0.0, Vector3(0.04, 0, 0)], [1.5, Vector3(-0.06, 0, -0.04)], [2.6, Vector3(0.04, 0, 0)]]],
+	]
+	fermo.append_array(_ferme_gambe(2.6, curvo, co, true))
+	anim(lib, "fermo", 2.6, true, fermo)
+	# cammina: zoppica, piu' peso da una parte, il braccio libero cerca
+	var T := 0.78
+	var cammina: Array = [
+		["Corpo:rotation", [[0.0, Vector3(0.20, 0.06, 0.10)], [T * 0.5, Vector3(0.14, -0.06, -0.05)], [T, Vector3(0.20, 0.06, 0.10)]]],
+		[te, [[0.0, Vector3(-0.12, 0, -0.08)], [T * 0.5, Vector3(-0.06, 0.06, 0.10)], [T, Vector3(-0.12, 0, -0.08)]]],
+		[ma, [[0.0, Vector3(0.05, 0, 0)], [T * 0.25, Vector3(0.20, 0, 0)], [T * 0.5, Vector3(0.05, 0, 0)], [T * 0.75, Vector3(0.14, 0, 0)], [T, Vector3(0.05, 0, 0)]]],
+		[bd, [[0.0, Vector3(0.22, 0, 0.04)], [T * 0.5, Vector3(-0.16, 0, 0)], [T, Vector3(0.22, 0, 0.04)]]],
+		[bs, [[0.0, Vector3(-0.42, 0, 0)], [T * 0.5, Vector3(-0.12, 0, -0.08)], [T, Vector3(-0.42, 0, 0)]] if not arco else [[0.0, Vector3(0.10, 0, 0)], [T * 0.5, Vector3(0.22, 0, 0)], [T, Vector3(0.10, 0, 0)]]],
+	]
+	cammina.append_array(_cammina_gambe(T, 0.42, 0.85, curvo, co))
+	anim(lib, "cammina", T, true, cammina)
+	var colpo_k: Array = []
+	var dur := 0.55
+	if arco:      # tende: il braccio dell'arco sale dritto, l'altro tira indietro e lascia
+		colpo_k = [
+			[bs, [[0.0, Vector3.ZERO], [0.14, Vector3(-0.42, 0.05, 0)], [0.42, Vector3(-0.42, 0.05, 0)], [dur, Vector3.ZERO]]],
+			[bd, [[0.0, Vector3.ZERO], [0.14, Vector3(-1.15, -0.25, 0)], [0.32, Vector3(-0.95, -0.05, 0.25)], [0.36, Vector3(-0.60, 0.0, 0.45)], [dur, Vector3.ZERO]]],
+			["Corpo:rotation", [[0.0, Vector3(0.05, 0, 0)], [0.16, Vector3(-0.02, 0.26, 0)], [0.42, Vector3(-0.02, 0.26, 0)], [dur, Vector3(0.05, 0, 0)]]],
+			[ma, [[0.0, Vector3.ZERO], [0.34, Vector3(0.05, 0, 0)], [0.38, Vector3(0.45, 0, 0)], [dur, Vector3.ZERO]]],
+		]
+	else:      # la spada sale sopra la testa e cala col peso di tutto il corpo
+		colpo_k = [
+			[bd, [[0.0, Vector3.ZERO], [0.14, Vector3(-2.35, 0, 0.25)], [0.22, Vector3(-2.45, 0, 0.25)], [0.31, Vector3(-0.55, 0, -0.18)], [0.40, Vector3(-0.35, 0, -0.18)], [dur, Vector3.ZERO]]],
+			[ad, [[0.0, Vector3.ZERO], [0.16, Vector3(-0.45, 0, 0)], [0.31, Vector3(0.18, 0, 0)], [dur, Vector3.ZERO]]],
+			["Corpo:rotation", [[0.0, Vector3(0.05, 0, 0)], [0.18, Vector3(-0.20, 0.22, 0)], [0.31, Vector3(0.48, -0.26, 0)], [0.40, Vector3(0.44, -0.22, 0)], [dur, Vector3(0.05, 0, 0)]]],
+			[bs, [[0.0, Vector3.ZERO], [0.18, Vector3(0.45, 0, -0.35)], [0.32, Vector3(0.15, 0, -0.5)], [dur, Vector3.ZERO]]],
+			[te, [[0.0, Vector3.ZERO], [0.18, Vector3(-0.15, -0.1, 0)], [0.31, Vector3(-0.45, 0.1, 0.12)], [dur, Vector3.ZERO]]],
+			[ma, [[0.0, Vector3.ZERO], [0.18, Vector3(0.2, 0, 0)], [0.28, Vector3(0.6, 0, 0)], [0.42, Vector3(0.5, 0, 0)], [dur, Vector3.ZERO]]],
+		]
+	colpo_k.append_array(_ferme_gambe(dur, curvo, co, true))
+	anim(lib, "attacco", dur, false, colpo_k)
 
 
 # ------------------------------------------------------------------ l'abominio

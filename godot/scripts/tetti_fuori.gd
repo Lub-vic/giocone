@@ -20,6 +20,8 @@ const Forme := preload("res://scripts/piazzetta_forme.gd")
 static func via(tipo: String, nome: String) -> bool:
 	if tipo == "carro":
 		return nome.begins_with("Sacco")      # al loro posto c'e' la bara (DettagliGotici)
+	if tipo == "casa":
+		return nome == "Insegna"      # il pannello rosso liscio: DettagliGotici ne appende una vera
 	if not tipo in TIPI:
 		return false
 	if tipo == "mulino" and nome in ["Muro", "Porta", "Finestre"]:      # i muri nuovi li fa DettagliGotici

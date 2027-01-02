@@ -58,8 +58,13 @@ float stelle(vec3 d, float scala, float soglia, float tempo) {
 	if (h < soglia) {
 		return 0.0;
 	}
-	vec3 q = abs(fract(p) - 0.5);
-	float punto = step(max(q.x, max(q.y, q.z)), 0.3);
+	// il centro si riporta sulla volta: un puntino di uno o due pixel, sempre intero (i cubetti tagliati sembravano pixel rotti)
+	vec3 centro = normalize(c + 0.3 + 0.4 * vec3(caso3(c + 11.0), caso3(c + 17.0), caso3(c + 23.0)));
+	vec3 suo = fract(centro * scala);
+	if (floor(centro * scala) != c || min(min(suo.x, suo.y), suo.z) < 0.15 || max(max(suo.x, suo.y), suo.z) > 0.85) {
+		return 0.0;
+	}
+	float punto = step(length(d - centro), caso3(c + 29.0) > 0.86 ? 0.0021 : 0.0012);
 	float forza = 0.35 + 0.65 * caso3(c + 7.0);
 	float trema = 0.78 + 0.22 * sin(tempo * (0.8 + 2.5 * caso3(c + 3.0)) + h * 91.0);
 	return punto * forza * trema;
@@ -83,7 +88,7 @@ void sky() {
 		coperto = max(coperto, smoothstep(0.75, 1.0, nuvole) * 0.8);
 
 		float visibili = (1.0 - coperto) * smoothstep(0.03, 0.22, su);
-		float s = stelle(d, 95.0, 0.9945, TIME) + stelle(d, 55.0, 0.9975, TIME * 0.7) * 1.4;
+		float s = stelle(d, 95.0, 0.965, TIME) + stelle(d, 55.0, 0.985, TIME * 0.7) * 1.4;
 		col += vec3(0.78, 0.84, 1.0) * s * visibili * (1.0 - 0.88 * smoothstep(0.3, 0.85, giorno));      // di giorno restano appena
 
 		// la luna: disco pallido con un alone

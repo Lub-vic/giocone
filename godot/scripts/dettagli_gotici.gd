@@ -30,6 +30,8 @@ static func fai(tipo: String, root: Node3D, seme: int) -> Dictionary:
 		(f.rn as RandomNumberGenerator).seed = g.r.randi()
 	if g.has_method("_" + tipo):
 		g.call("_" + tipo, root)
+	if tipo == "casa":
+		g._insegna(root)
 	var out := {}
 	for q: Array in [["Ferro", g.ferro, 8.0], ["Pietra", g.pietra, 15.0], ["Legno", g.legno, 9.0], ["Cera", g.cera, 7.0], ["Stoffa", g.stoffa, 7.0]]:
 		if (q[1].v as PackedVector3Array).size() > 0:
@@ -278,6 +280,54 @@ func _casa(root: Node3D) -> void:
 			posti.append(z)
 	if not posti.is_empty() and r.randf() < 0.65:
 		bara_in_piedi(Vector3(w + 0.10, 0.0, posti[0]), Vector3.RIGHT)
+
+
+## l'insegna della bottega: una tavola a scudo appesa con due catene a un ferro che esce dal muro, col segno del mestiere
+func _insegna(root: Node3D) -> void:
+	var b := _riquadro(root, "Insegna")
+	if b.size == Vector3.ZERO:
+		return
+	var c := b.get_center() + Vector3(0.12, 0, 0)
+	var q := Basis(Vector3(0, 0, 1), Vector3(1, 0, 0), Vector3(0, 1, 0))      # pianta = la tavola vista di fronte (z, y), spessore verso la strada
+	var storta := Basis(Vector3.RIGHT, 0.07)
+	var at := func(z: float, y: float, x := 0.0) -> Vector3: return c + storta * Vector3(x, y, z)
+	legno.t = Transform3D(storta * q, c)
+	legno.prisma(PackedVector2Array([Vector2(-0.36, 0.26), Vector2(-0.36, -0.16), Vector2(0.0, -0.46), Vector2(0.36, -0.16), Vector2(0.36, 0.26)]), -0.035, 0.035, 0.0, Color(0.155, 0.108, 0.078))
+	legno.t = Transform3D.IDENTITY
+	var su := c.y + 0.52
+	ferro.palo(Vector3(c.x, su, c.z - 0.52), Vector3(c.x, su, c.z + 0.52), 0.030, 0.030, 4, FERRO)
+	for e: float in [-1.0, 1.0]:
+		ferro.palo(Vector3(c.x - 0.42, su + 0.02, c.z + e * 0.46), Vector3(c.x + 0.05, su, c.z + e * 0.46), 0.030, 0.022, 4, FERRO)
+		ferro.palo(Vector3(c.x, su, c.z + e * 0.26), at.call(e * 0.26, 0.24), 0.014, 0.014, 3, FERRO)
+		ferro.palo(at.call(e * 0.36, 0.26, 0.03), at.call(0.0 if e > 0 else -0.36, -0.46 if e > 0 else -0.16, 0.03), 0.018, 0.018, 3, FERRO) if e > 0 else ferro.palo(at.call(-0.36, 0.26, 0.03), at.call(0.36, 0.26, 0.03), 0.018, 0.018, 3, FERRO)
+	var o := Color(0.36, 0.27, 0.13)      # ottone annerito
+	var x := 0.055
+	match ["casa_1", "casa_3", "casa_6", "casa_9", "casa_12"].find(root.scene_file_path.get_file().get_basename()):
+		0:      # la chiave
+			for i in 6:
+				var a := TAU * i / 6.0
+				ferro.palo(at.call(cos(a) * 0.10, 0.10 + sin(a) * 0.10, x), at.call(cos(a + TAU / 6.0) * 0.10, 0.10 + sin(a + TAU / 6.0) * 0.10, x), 0.026, 0.026, 4, o)
+			ferro.palo(at.call(0, 0.0, x), at.call(0, -0.32, x), 0.026, 0.026, 4, o)
+			ferro.palo(at.call(0, -0.28, x), at.call(0.12, -0.28, x), 0.028, 0.028, 4, o)
+			ferro.palo(at.call(0, -0.20, x), at.call(0.08, -0.20, x), 0.026, 0.026, 4, o)
+		1:      # il boccale
+			ferro.palo(at.call(0, -0.20, x), at.call(0, 0.14, x), 0.13, 0.11, 6, o)
+			ferro.palo(at.call(-0.12, 0.08, x), at.call(-0.23, 0.02, x), 0.024, 0.024, 4, o)
+			ferro.palo(at.call(-0.23, 0.02, x), at.call(-0.13, -0.13, x), 0.024, 0.024, 4, o)
+		2:      # il martello
+			ferro.palo(at.call(0, -0.32, x), at.call(0, 0.08, x), 0.028, 0.028, 4, o)
+			ferro.palo(at.call(-0.17, 0.10, x), at.call(0.10, 0.10, x), 0.070, 0.070, 4, o)
+			ferro.palo(at.call(0.10, 0.10, x), at.call(0.22, 0.07, x), 0.070, 0.010, 4, o)
+		3:      # il teschio dello speziale
+			var osso := Color(0.34, 0.31, 0.25)
+			ferro.palo(at.call(0, -0.06, x), at.call(0, 0.20, x), 0.15, 0.10, 6, osso)
+			ferro.palo(at.call(0, -0.20, x), at.call(0, -0.06, x), 0.075, 0.10, 5, osso)
+			for e: float in [-1.0, 1.0]:
+				ferro.palo(at.call(e * 0.058, 0.0, x + 0.13), at.call(e * 0.058, 0.07, x + 0.13), 0.036, 0.030, 4, Color(0.03, 0.025, 0.025))
+		_:      # le forbici del sarto
+			for e: float in [-1.0, 1.0]:
+				ferro.palo(at.call(e * 0.11, -0.28, x), at.call(-e * 0.13, 0.20, x), 0.034, 0.008, 4, o)
+				ferro.palo(at.call(e * 0.11, -0.24, x), at.call(e * 0.11, -0.33, x), 0.060, 0.060, 5, o)
 
 
 func _mausoleo(root: Node3D) -> void:

@@ -128,7 +128,7 @@ static func attacca(sk: W3DSkin, v: Dictionary, gen: int) -> bool:
 		p.y = clampf(p.y - 0.06, 0.0, alto)
 		var fu := Vector3(p.x - ce.x, 0.0, p.z - ce.z)      # appena fuori dalla superficie
 		piedi.append(p - ce + fu.normalized() * 0.05)
-	var nm := _fiamme(sk, piedi, alto, clampf(0.50 + largo * 0.11, 0.5, 0.95), clampi(int(largo * 1.6), 2, 7), ce)
+	var nm := _fiamme(sk, piedi, alto, clampf(0.50 + largo * 0.15, 0.5, 1.45), clampi(int(largo * 1.6), 2, 7), ce)
 	var mondo := Vector2(ce.x, ce.z) + StanzaViva.off(sk)
 	var luce := OmniLight3D.new()
 	luce.light_color = Color(1.0, 0.46, 0.15)
@@ -160,15 +160,28 @@ static func _fiamme(sk: W3DSkin, piedi: Array, alto: float, misura: float, sbuff
 		u.append(uv)
 		c.append(col)
 		cu.append_array([piede.x, piede.y, piede.z, 0.0])
-	for p: Vector3 in piedi:
+	var lingue: Array = []      # a ciuffi: una alta e due basse che si toccano. Sparse una per una sembravano coriandoli
+	for i in piedi.size():
+		var p: Vector3 = piedi[i]
 		var h := randf_range(0.65, 1.65) * misura
-		var l := h * randf_range(0.11, 0.18)
+		if i % 2 == 0:
+			lingue.append([p, h])
+			continue
+		var di := Vector3.RIGHT.rotated(Vector3.UP, randf() * TAU)
+		lingue.append([p, h * 1.15])
+		lingue.append([p + di * h * 0.20, h * randf_range(0.5, 0.7)])
+		lingue.append([p - di * h * 0.22, h * randf_range(0.4, 0.6)])
+	for q: Array in lingue:
+		var p: Vector3 = q[0]
+		var h: float = q[1]
+		var l := h * randf_range(0.17, 0.25)
 		var col := Color(randf(), clampf(p.y / maxf(alto, 0.3), 0.0, 1.0), 0, 1)
 		var g := randf() * PI
 		for k in 2:      # due lame in croce
 			var d := Vector3(cos(g + k * PI * 0.5), 0, sin(g + k * PI * 0.5)) * l
-			var pu: Array = [[p, 0.0], [p - d + Vector3(0, h * 0.30, 0), 0.30], [p + d * 0.9 + Vector3(0, h * 0.36, 0), 0.36], [p + d * 0.25 + Vector3(0, h, 0), 1.0]]
-			for i: int in [0, 1, 2, 1, 3, 2]:
+			# larga alla base, appoggiata a cio' che brucia: a punta anche sotto sembrava un rombo sospeso
+			var pu: Array = [[p - d * 0.55, 0.0], [p + d * 0.55, 0.0], [p - d * 0.90 + Vector3(0, h * 0.34, 0), 0.34], [p + d * 0.62 + Vector3(0, h * 0.42, 0), 0.42], [p + d * 0.25 + Vector3(0, h, 0), 1.0]]
+			for i: int in [0, 1, 2, 1, 3, 2, 2, 3, 4]:
 				su.call(pu[i][0], p, Vector2(0, pu[i][1]), col)
 	for i in sbuffi:
 		var p := Vector3(randf_range(-0.4, 0.4) * misura, alto * randf_range(0.5, 0.95), randf_range(-0.4, 0.4) * misura)

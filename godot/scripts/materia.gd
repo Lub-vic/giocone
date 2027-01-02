@@ -22,6 +22,10 @@ const TRAMA_CASA := 0.4      # dentro casa la trama e' tenue (richiesta del 28 d
 const TRAMA_MONDO := 0.5     # e fuori dal villaggio
 const FUOCHI := 7            # fiamme con luce vera insieme (di sempre: 4); le ombre restano ai due fuochi piu' vicini
 const CALDO := Color(1.0, 0.66, 0.40)       # fuoco vero, fra la tinta di sempre e quella della piazzetta
+## LE OMBRE (2 gen): la luce bassa e di lato le allunga, quella diffusa le cancella. fuoco = quota delle fiamme sopra il terreno;
+## il mondo e' cupo (2 gen, «troppo luminoso»): giorno livido e basso, i fuochi sono pozze strette nel buio (raggio, cala).
+## fioche = quanto fanno i fuochi senza ombre; luna = [inclinazione, giro] da nord-ovest, dalla parte del disco nel cielo
+static var luci := {"fuoco": 5.0, "forza": 1.0, "ombre": 3, "fioche": 0.5, "riverbero": 0.22, "luna": Vector2(-36, -118), "luna_notte": 1.35, "fondo_notte": 0.13, "sole_k": 2.0, "fondo_k": 0.6, "freddo": 0.75, "fuochi_giorno": 0.55, "raggio": 12.0, "cala": 1.4}
 const PIAZZA := 8.5          # raggio dello spiazzo lastricato attorno al falo' del villaggio
 
 ## quanto e' morbida la resa: [nome, forza]. Si sceglie dal menu debug o con MAIUSC+F7
@@ -69,6 +73,10 @@ static func in_scena(sk: W3DSkin) -> bool:
 ## lo scorrimento di fianco nel mondo (Via della Cenere, fonderie): stessi pezzi e stesse trame
 static func di_lato(_sk: W3DSkin) -> bool:
 	return not "--senzalato" in OS.get_cmdline_user_args()
+
+
+static func di_fianco(sk: W3DSkin) -> bool:
+	return sk.gm.side_scroll_active or sk.gm.side_road != null or sk.gm.ufo != null
 
 
 ## le case dentro: si costruiscono coi pezzi veri (casa_nuova.gd)
@@ -156,6 +164,8 @@ static func giro(sk: W3DSkin, dt: float) -> void:
 		return
 	# forme e ombre della piazzetta, tinte del gioco di sempre (richiesta del 28 dic: niente saturazione in piu'). Il chiarore finto attorno all'eroe lo spengono gli shader.
 	sk.world_real = FUOCHI
+	var fianco := di_fianco(sk)      # duelli di fianco, inseguimento, volo: luci gia' regolate per la loro camera
+	sk.sun.rotation_degrees = Vector3(-36, -35, 0) if fianco else Vector3(luci["luna"].x, luci["luna"].y, 0)
 	sk.luci_giu = lerpf(4.7, 2.9, morbida)      # il gioco le tiene alte sette celle: da li' schiacciano tutto, piu' basse scolpiscono
 	var e: Environment = sk.env
 	var buio: float = 1.0 - (sk.weather3d.daylight if sk.weather3d != null else 0.0)
@@ -165,12 +175,14 @@ static func giro(sk: W3DSkin, dt: float) -> void:
 	e.glow_hdr_threshold = 1.1
 	e.glow_hdr_luminance_cap = 1.7      # uno scoppio bianco resta uno scoppio: senza tetto diventava un faro
 	e.ambient_light_color = e.ambient_light_color.lerp(Color(0.42, 0.45, 0.54), 0.6)
-	e.ambient_light_energy = lerpf(e.ambient_light_energy * 1.3, 0.22, buio)
+	e.ambient_light_energy = lerpf(e.ambient_light_energy * (1.3 if fianco else float(luci["fondo_k"])), 0.22 if fianco else float(luci["fondo_notte"]), buio)
 	sk.sun.light_color = sk.sun.light_color.lerp(Color(0.62, 0.70, 0.86), 0.6 * buio)
-	sk.sun.light_energy = lerpf(sk.sun.light_energy * 1.3, 0.20, buio)
+	if not fianco:      # il giorno e' livido, mai dorato: il caldo lo danno solo i fuochi
+		sk.sun.light_color = sk.sun.light_color.lerp(Color(0.60, 0.68, 0.78), float(luci["freddo"]) * (1.0 - buio))
+	sk.sun.light_energy = lerpf(sk.sun.light_energy * (1.3 if fianco else float(luci["sole_k"])), 0.20 if fianco else float(luci["luna_notte"]), buio)
 	if Stealth.fade > 0.0:      # la notte senza luna del Sanatorio: le luci delle ronde sono le sole vere
-		e.ambient_light_energy *= lerpf(1.0, 0.42, Stealth.fade)
-		sk.sun.light_energy *= lerpf(1.0, 0.18, Stealth.fade)
+		e.ambient_light_energy *= lerpf(1.0, 0.42 if fianco else 0.71, Stealth.fade)
+		sk.sun.light_energy *= lerpf(1.0, 0.18 if fianco else 0.027, Stealth.fade)
 	e.ambient_light_energy *= 1.0 + 0.55 * morbida
 	if morbida > 0.0:      # le fiamme si allargano in un alone
 		e.glow_intensity = lerpf(0.45, 0.95, morbida)
@@ -184,10 +196,11 @@ static func giro(sk: W3DSkin, dt: float) -> void:
 			l.shadow_opacity = 1.0 - 0.38 * morbida
 			l.shadow_blur = 1.6 + 1.8 * morbida
 		l.light_color = l.light_color.lerp(CALDO, 0.8)
-		l.light_energy *= lerpf(0.34, 1.05, buio) * (0.92 + 0.05 * sin(t * 7.3 + l.position.x) + 0.03 * sin(t * 13.1 + l.position.z))
-		if not is_equal_approx(l.omni_range, 17.0):      # riscriverlo uguale fa ridisegnare le ombre: solo quando cambia
-			l.omni_range = 17.0
-			l.omni_attenuation = 1.2
+		l.light_energy *= lerpf(0.34 if fianco else float(luci["fuochi_giorno"]), 1.05, buio) * (0.92 + 0.05 * sin(t * 7.3 + l.position.x) + 0.03 * sin(t * 13.1 + l.position.z))
+		var raggio: float = 17.0 if fianco else float(luci["raggio"])
+		if not is_equal_approx(l.omni_range, raggio):      # riscriverlo uguale fa ridisegnare le ombre: solo quando cambia
+			l.omni_range = raggio
+			l.omni_attenuation = 1.2 if fianco else float(luci["cala"])
 	_semina(sk)
 	# niente SSAO: nel mondo aperto costringe a ridisegnare tutta la geometria (quasi il doppio del tempo di scheda video)
 	if not "mantello" in prova_senza:
@@ -289,6 +302,8 @@ static func _spegni(_sk: W3DSkin) -> void:
 		mt.set_shader_parameter("malato", 0.0)
 	_sk.env.glow_enabled = false
 	_sk.luci_giu = 0.0
+	if _sk.world_on:
+		_sk.sun.rotation_degrees = Vector3(-36, -35, 0)
 	_sk.world_real = 0 if OS.get_cmdline_user_args().has("--noreal") else 4
 	for l: OmniLight3D in _sk.pool:
 		l.omni_range = 12.0

@@ -1047,6 +1047,10 @@ func _senza_braccio(e: Enemy) -> void:
 	var corpo := (d["node"] as Node3D).find_child("Corpo", true, false)
 	if corpo == null:
 		return
+	var braccio := corpo.get_node_or_null("Braccio_dx") as Node3D      # lo scheletro nuovo ha il braccio in un nodo suo
+	if braccio != null and braccio.get_node_or_null("Avambraccio_dx/Spada") != null:
+		braccio.visible = false
+		return
 	var spada := corpo.get_node_or_null("Spada") as Node3D
 	var lato := 1.0
 	if spada != null:

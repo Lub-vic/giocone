@@ -421,6 +421,7 @@ func _rimetti(q: Dictionary) -> void:
 
 # ------------------------------------------------------------------ il ciclo
 var _freddo: OmniLight3D
+var _dietro: OmniLight3D           # la torcia alle spalle dell'ombra: la stacca dal muro e ne allunga la sagoma, con le sbarre, dentro la cella
 var _caldo: SpotLight3D
 var _luna: SpotLight3D
 
@@ -434,16 +435,29 @@ func _controluce(dt: float) -> void:
 		_freddo.omni_attenuation = 1.1
 		_freddo.light_energy = 0.0
 		vista.add_child(_freddo)
+		_dietro = OmniLight3D.new()
+		_dietro.light_color = Color(1.0, 0.56, 0.24)
+		_dietro.omni_range = 11.0
+		_dietro.omni_attenuation = 1.0
+		_dietro.light_energy = 0.0
+		_dietro.light_specular = 0.0
+		_dietro.shadow_enabled = true
+		_dietro.shadow_bias = 0.05
+		_dietro.shadow_blur = 0.5
+		vista.add_child(_dietro)
 		_luna = _fascio(Color(0.46, 0.56, 1.0))      # il freddo del corridoio: passa fra le sbarre e le stampa sul pavimento della cella
 		_caldo = _fascio(Color(1.0, 0.60, 0.30))      # la torcia in fondo alla cella, quando si guarda dal corridoio
 		_caldo.look_at_from_position(Vector3(14.9, 3.7, RIGA - 4.2), Vector3(14.3, 0.0, RIGA + 2.6))
 	_freddo.position = Vector3(regia.get_node("Ombra").position.x + 0.6, 1.9, RIGA + 3.4)
 	var su: float = regia.camera_peso if CasaNuova.accesa and fase == RISVEGLIO else 0.0      # segue la camera della scena: dall'alto non c'e'
-	_freddo.light_energy = move_toward(_freddo.light_energy, 5.0 * su, dt * 8.0)
+	_freddo.light_energy = move_toward(_freddo.light_energy, 1.3 * su, dt * 8.0)
+	_dietro.position = Vector3(regia.get_node("Ombra").position.x - 1.5, 1.5, RIGA + 3.9)
+	_dietro.light_energy = move_toward(_dietro.light_energy, 5.5 * su * (0.90 + 0.07 * sin(clock * 9.0) + 0.05 * sin(clock * 23.0)), dt * 8.0)
+	_dietro.visible = _dietro.light_energy > 0.01
 	_freddo.visible = _freddo.light_energy > 0.01
 	var lx: float = _freddo.position.x if fase == RISVEGLIO else 14.6
 	_luna.look_at_from_position(Vector3(lx + 1.0, 4.0, RIGA + 4.6), Vector3(lx - 0.4, 0.0, RIGA - 2.4))
-	_luna.light_energy = move_toward(_luna.light_energy, (lerpf(4.2, 0.0, regia.camera_peso) if fase != RISVEGLIO else 4.2 + 3.0 * su) if CasaNuova.accesa else 0.0, dt * 8.0)
+	_luna.light_energy = move_toward(_luna.light_energy, (lerpf(4.2, 0.0, regia.camera_peso) if fase != RISVEGLIO else 4.2 - 2.4 * su) if CasaNuova.accesa else 0.0, dt * 8.0)
 	_luna.visible = _luna.light_energy > 0.01
 	var giu: float = regia.camera_peso if CasaNuova.accesa and fase != RISVEGLIO else 0.0
 	_caldo.light_energy = move_toward(_caldo.light_energy, 6.5 * giu, dt * 14.0)

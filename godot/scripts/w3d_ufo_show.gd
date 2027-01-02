@@ -253,10 +253,11 @@ func _build() -> void:
 	rock_mat.albedo_color = Color(0.22, 0.2, 0.2)
 	rock_mat.roughness = 1.0
 	for i in 70:
-		var bx := BoxMesh.new()
 		var s := rng.randf_range(0.07, 0.3)
-		bx.size = Vector3(s, s * rng.randf_range(0.6, 1.2), s * rng.randf_range(0.6, 1.3))
-		var r := _mi(bx, rock_mat)
+		var fo: RefCounted = preload("res://scripts/piazzetta_forme.gd").new()      # zolle a spigoli, non cubi
+		(fo.rn as RandomNumberGenerator).seed = i * 31 + 7
+		fo.roccia(Vector3.ZERO, Vector3(s, s * rng.randf_range(0.5, 1.0), s * rng.randf_range(0.6, 1.2)) * 0.62, Color(0.22, 0.2, 0.2))
+		var r := _mi(fo.mesh(), rock_mat)
 		var a := rng.randf() * TAU
 		var dist := rng.randf_range(1.5, 11.0)
 		var x := center.x + cos(a) * dist

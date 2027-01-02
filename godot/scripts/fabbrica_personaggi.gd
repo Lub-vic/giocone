@@ -15,7 +15,7 @@ const MODELLI := ["umano", "quadrupede", "uccello", "ragno", "rospo", "fuoco", "
 const C := {
 	"viola": "3a2f52", "viola_s": "1c1628", "rosso": "7a2a36", "rosso_s": "3a1218", "oro": "b09040", "occhi": "ffd84a",
 	"occhi_freddi": "cfeaff", "nero": "060509", "acciaio": "9aa4b0", "pelle": "5a6a3a", "pelle_s": "2a3420", "denti": "e8e0c8", "occhi_m": "ff4a2a",
-	"osso": "d8ceb0", "osso_s": "5e5644", "troll": "5e6c7c", "troll_s": "262e3a", "melma": "7a9a2a", "melma_s": "2e3e10",
+	"osso_morto": "a8997a", "osso_morto_s": "2e281f", "denti_morti": "b8a67c", "denti_morti_s": "4a3e28", "sudario": "4a4238", "sudario_s": "1a1612", "ferro_marcio": "6e5a48", "ferro_marcio_s": "241a14", "osso": "d8ceb0", "osso_s": "5e5644", "troll": "5e6c7c", "troll_s": "262e3a", "melma": "7a9a2a", "melma_s": "2e3e10",
 	"pipi": "463a46", "pipi_s": "161218", "cartello": "c0323c", "cartello_s": "4a1016", "metallo": "70747a", "gomma": "1c1a1e",
 	"legno": "6a4a30", "legno_s": "2e1e14", "ruggine": "8a6a4a", "ruggine_s": "3a2618",
 }

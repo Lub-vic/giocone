@@ -105,6 +105,9 @@ static func _giro(m, sk: W3DSkin, tr: SceneTree, q: Dictionary, tieni: Array, px
 
 static func _uno(m, sk: W3DSkin, tr: SceneTree, cam: Camera3D, q: Dictionary, dove: String) -> void:
 	var id: String = q["id"]
+	for k: String in q.get("luci", {}):      # prove delle luci (Materia.luci): "luna" e' [inclinazione, giro]
+		var v: Variant = q["luci"][k]
+		Materia.luci[k] = Vector2(v[0], v[1]) if v is Array else v
 	var p := Vector2(m.SEEDS[int(q.get("bioma", 0))]) + Vector2(q["dove"][0], q["dove"][1])
 	var verso := Vector2.from_angle(deg_to_rad(float(q.get("verso", 0.0))))
 	if q.has("evento") and not q.get("qui", false):      # solo dove il gioco lo farebbe capitare davvero: il punto buono piu' vicino
@@ -134,6 +137,7 @@ static func _uno(m, sk: W3DSkin, tr: SceneTree, cam: Camera3D, q: Dictionary, do
 	print("PROMOFOTO %.0f s, coda %d" % [Time.get_ticks_msec() / 1000.0, sk.jobs.size()])
 	print("PROMOFOTO %s  asciutto=%s dislivello=%.1f porte=%s libero=%s" % [id, Sorprese._asciutto(m, p, 5.0), Sorprese._dislivello(sk, p, 5.0), Sorprese._porte_lontane(sk, p, 8.0), sk.world_free(px, 6.0)])
 	print("PROMOFOTO attorno: ", m.props.filter(func(x) -> bool: return is_instance_valid(x) and x.position.distance_to(p * 16.0) < 200.0).map(func(x) -> String: return str(x.kind)))
+	print("PROMOFOTO fuochi: ", sk._lam_cand.slice(0, 9).map(func(c: Array) -> Array: return [snappedf(sqrt(c[0]), 0.1), (c[1] as Vector4) - Vector4(px.x / 16.0, 0, px.y / 16.0, 0)]))
 	sk._tilt_cull(sk.vp)
 	var s: Sorpresa = null
 	if q.has("evento"):
@@ -157,6 +161,25 @@ static func _uno(m, sk: W3DSkin, tr: SceneTree, cam: Camera3D, q: Dictionary, do
 		else:
 			print("PROMOFOTO brucia a ", (pz[0]["px"] as Vector2) / 16.0 - Vector2(m.SEEDS[0]))
 			Incendio.attacca(sk, pz[0], 0)
+	if q.has("misura"):      # [[nome, luci], ...]: tempi di disegno a confronto, a turno nello stesso avvio
+		var rid := sk.vp.get_viewport_rid()
+		RenderingServer.viewport_set_measure_render_time(rid, true)
+		sk.cam.make_current()
+		var tempi := {}
+		for giro in 4:
+			for voce: Array in q["misura"]:
+				for c: String in voce[1]:
+					Materia.luci[c] = voce[1][c]
+				for i in 110:
+					await _giro(m, sk, tr, q, [], px + Vector2(sin(i * 0.1) * 24.0, 0))      # l'eroe si muove: le ombre si ridisegnano
+					if i > 50:
+						tempi.get_or_add(voce[0], []).append([RenderingServer.viewport_get_measured_render_time_gpu(rid), RenderingServer.viewport_get_measured_render_time_cpu(rid)])
+		for nome: String in tempi:
+			var g: Array = tempi[nome].map(func(x: Array) -> float: return x[0])
+			var c: Array = tempi[nome].map(func(x: Array) -> float: return x[1])
+			g.sort()
+			c.sort()
+			print("PROMOFOTO misura %s: scheda %.2f ms, processore %.2f ms" % [nome, g[g.size() / 2], c[c.size() / 2]])
 	var t := 0.0
 	var k := 0
 	var fatte := 0

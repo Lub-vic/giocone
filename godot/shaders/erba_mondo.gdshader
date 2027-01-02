@@ -5,6 +5,8 @@ render_mode cull_disabled, world_vertex_coords, specular_disabled, diffuse_lambe
 
 #include "materia.gdshaderinc"
 
+global uniform vec4 w3d_squarcio;
+global uniform vec4 w3d_squarcio_via;
 global uniform vec3 w3d_player;
 global uniform float w3d_sporco;      // 1 = prima persona
 global uniform sampler2D w3d_elev : filter_linear;
@@ -64,6 +66,11 @@ void vertex() {
 	}
 	vec4 seg = textureLod(tracce, p / tracce_lato, 0.0) * smoothstep(tracce_lato * 0.48, tracce_lato * 0.42, max(abs(p.x - w3d_player.x), abs(p.y - w3d_player.z)));
 	gr *= 1.0 - 0.85 * seg.a;
+	if (w3d_squarcio.z > 0.0) {      // dentro lo squarcio (autostrada, piscina...) c'e' un altro suolo
+		vec2 qd = p - w3d_squarcio.xy;
+		bool dentro = w3d_squarcio_via.z > 0.0 ? abs(dot(qd, w3d_squarcio_via.xy)) < w3d_squarcio.z && abs(dot(qd, vec2(-w3d_squarcio_via.y, w3d_squarcio_via.x))) < w3d_squarcio_via.z - 0.4 : length(qd) < w3d_squarcio.z - 0.4;
+		gr = dentro ? 0.0 : gr;
+	}
 	float an = b * 6.2832;
 	vec3 v = VERTEX * vec3(gr, gr * alta * (0.7 + 0.5 * c / max(quanta, 0.01)), gr);
 	v.xz = mat2(vec2(cos(an), sin(an)), vec2(-sin(an), cos(an))) * v.xz;

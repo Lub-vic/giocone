@@ -133,7 +133,7 @@ func _ready() -> void:
 	env.background_color = Color(0.012, 0.01, 0.02)
 	dust = CPUParticles3D.new()
 	dust.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
-	dust.amount = 90
+	dust.amount = 60
 	dust.lifetime = 9.0
 	dust.preprocess = 9.0
 	dust.local_coords = false
@@ -145,11 +145,12 @@ func _ready() -> void:
 	dust.initial_velocity_min = 0.1
 	dust.initial_velocity_max = 0.45
 	var qm := QuadMesh.new()
-	qm.size = Vector2(0.09, 0.09)
+	qm.size = Vector2(0.0022, 0.0022)      # misura fissa sullo schermo: un pixel o due a ogni distanza (prima da vicino erano quadratoni)
 	var dm := StandardMaterial3D.new()
 	dm.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
 	dm.billboard_mode = BaseMaterial3D.BILLBOARD_ENABLED
-	dm.albedo_color = Color(0.9, 0.85, 0.7, 0.35)
+	dm.fixed_size = true
+	dm.albedo_color = Color(0.9, 0.85, 0.7, 0.16)
 	dm.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
 	dm.distance_fade_mode = BaseMaterial3D.DISTANCE_FADE_PIXEL_ALPHA      # in prima persona, a un passo dall'occhio, erano quadrati enormi
 	dm.distance_fade_min_distance = 2.5
@@ -2028,8 +2029,11 @@ func burst3d(p2: Vector2, col: Color, n: int, speed: float, life: float) -> void
 	pr.scale_amount_min = 0.6
 	pr.scale_amount_max = 1.4
 	if not burst_meshes.has(col):
-		var bm := BoxMesh.new()
-		bm.size = Vector3(0.1, 0.1, 0.1)
+		var bm := SphereMesh.new()      # una scheggia a otto facce, non un cubetto: da vicino non fa un quadrato
+		bm.radial_segments = 4
+		bm.rings = 1
+		bm.radius = 0.055
+		bm.height = 0.17
 		var m := StandardMaterial3D.new()
 		m.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
 		m.albedo_color = col.lightened(0.25 if col.get_luminance() > 0.17 else 0.0)      # il sangue resta scuro
@@ -6950,6 +6954,9 @@ func _world_lamps() -> void:
 			var fp: Vector2 = (q[2] as Node2D).global_position / 16.0
 			q[1] = Vector4(fp.x, 1.6, fp.y, (q[1] as Vector4).w)
 		cand.append(q)
+	if luci_giu > 0.0 and not Materia.di_fianco(self):
+		_fuochi_veri(cand)
+		return
 	# le luci piu' vicine sono vere (con ombre proiettate da case, alberi e personaggi); le altre restano finte
 	var nreal := mini(world_real, cand.size())
 	for ri in pool.size():
@@ -6968,7 +6975,10 @@ func _world_lamps() -> void:
 			rl.visible = true
 		else:
 			rl.visible = false
-	cand = cand.slice(nreal)
+	_luci_finte(cand.slice(nreal))
+
+
+func _luci_finte(cand: Array) -> void:
 	var arr := PackedVector4Array()
 	var lc := PackedVector3Array()
 	for i in 16:
@@ -6982,6 +6992,79 @@ func _world_lamps() -> void:
 			lc.append(Vector3(0, 0, 0))
 	_mp("lamps", arr)
 	_mp("lamp_col", lc)
+
+
+var _posti: Array = []      # per ogni luce vera: [fuoco che tiene, quanto e' accesa 0..1, x z e forza]
+
+
+## GRAFICA NUOVA (2 gen): le luci vere vanno ai fuochi che contano (torce, falo'), non alla finestra piu' vicina; stanno all'altezza
+## della fiamma, cosi' le ombre si allungano. Chi cambia posto si spegne e si riaccende piano: camminando niente scatti
+func _fuochi_veri(cand: Array) -> void:
+	var l: Dictionary = Materia.luci
+	var ombre: int = int(l["ombre"]) if gm.ufo == null and not OS.get_cmdline_user_args().has("--noshadow") else 0
+	while _posti.size() < pool.size():
+		_posti.append(["", 0.0, Vector4.ZERO])
+	var per := {}
+	var voti: Array = []
+	for q: Array in cand:
+		var v: Vector4 = q[1]
+		var k := str((q[2] as Object).get_instance_id()) if q[2] != null else "%d,%d" % [roundi(v.x * 10.0), roundi(v.z * 10.0)]
+		per[k] = v
+		var d := Vector2(v.x, v.z).distance_squared_to(pos) / (v.w * v.w)
+		for p: Array in _posti:
+			if p[0] == k:
+				d *= 0.75      # chi ha gia' la luce la tiene finche' un altro non conta di piu' davvero
+		voti.append([d, k])
+	voti.sort_custom(func(a: Array, b: Array) -> bool: return a[0] < b[0])
+	var n := mini(world_real, voti.size())
+	var vuole := [[], []]      # con ombra, senza
+	for i in n:
+		vuole[0 if i < ombre else 1].append(voti[i][1])
+	var passo := get_process_delta_time() * 2.5
+	var veri := {}
+	for ri in pool.size():
+		var p: Array = _posti[ri]
+		var miei: Array = vuole[0] if ri < ombre else vuole[1]
+		if p[0] != "" and p[0] in miei:
+			p[1] = minf(float(p[1]) + passo, 1.0)
+			miei.erase(p[0])
+		elif p[0] != "":
+			p[1] = float(p[1]) - passo
+			if float(p[1]) <= 0.0:
+				p[0] = ""
+	for ri in pool.size():
+		var p: Array = _posti[ri]
+		var rl: OmniLight3D = pool[ri]
+		if p[0] == "" and ri < world_real:
+			var miei: Array = vuole[0] if ri < ombre else vuole[1]
+			if not miei.is_empty():
+				p[0] = miei.pop_front()
+				p[1] = 0.0
+		if p[0] == "":
+			rl.visible = false
+			continue
+		if per.has(p[0]):
+			p[2] = per[p[0]]
+		var v: Vector4 = p[2]
+		veri[p[0]] = maxf(float(veri.get(p[0], 0.0)), float(p[1]))
+		var su := clampf(v.y + 1.4, 2.4, float(l["fuoco"]))
+		rl.position = Vector3(v.x, su + elev_at(v.x, v.z), v.z)
+		rl.shadow_normal_bias = 1.4
+		rl.shadow_bias = 0.15
+		rl.omni_shadow_mode = OmniLight3D.SHADOW_DUAL_PARABOLOID
+		rl.shadow_enabled = ri < ombre
+		rl.light_color = Color(0.96, 0.76, 0.62)
+		var fl := 1.0 + sin(lamp_t * 11.0 + v.x * 3.1) * 0.07 + sin(lamp_t * 23.0 + v.z) * 0.04
+		rl.light_energy = v.w * world_light_k * fl * float(l["forza"]) * (1.0 if ri < ombre else float(l["fioche"])) * float(p[1])
+		rl.visible = true
+	var resto: Array = []      # gli altri restano luci finte: entrano mentre quelle vere escono
+	for q: Array in cand:
+		var v: Vector4 = q[1]
+		var k := str((q[2] as Object).get_instance_id()) if q[2] != null else "%d,%d" % [roundi(v.x * 10.0), roundi(v.z * 10.0)]
+		var x := 1.0 - float(veri.get(k, 0.0)) * (1.0 - float(l["riverbero"]))      # un poco di riverbero resta: il cesto non fa nero ai piedi della torcia
+		if x > 0.02:
+			resto.append([q[0], Vector4(v.x, v.y, v.z, v.w * x)])
+	_luci_finte(resto)
 
 
 var skin_us := 0

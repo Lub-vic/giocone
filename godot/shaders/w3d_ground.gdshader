@@ -526,16 +526,22 @@ void fragment() {
 		vec3 river_c = mix(vec3(0.06, 0.17, 0.27), vec3(0.22, 0.45, 0.58), smoothstep(0.35, 0.85, wn * 0.45 + wv * 0.55));
 		vec3 water = mix(sea_c, river_c, flow);
 		if (materia > 0.5) {
-			// acqua vera: bassa e bruna alla riva, nera al largo; increspature lente che si muovono, niente macchie chiare
+			// acqua vera (2 gen): a riva si vede il fondo, al largo e' nera; sopra solo creste sottili e spezzate che corrono con la
+			// corrente (i fiumi scendono da nord a sud). Le chiazze larghe e lente, con la superficie piegata, parevano mercurio
 			float fondo = smoothstep(0.0, 0.42, wd);
 			vec2 cor = w + warp * 2.0;
-			float o1 = mt_vn(rot1 * cor * vec2(1.1, 2.6) + vec2(TIME * 0.10, TIME * 0.22));
-			float o2 = mt_vn(rot2 * cor * vec2(2.1, 4.2) - vec2(TIME * 0.17, TIME * 0.12));
+			vec2 giu = vec2(w.x + (warp.x + warp.y) * 1.2, w.y);
+			float o1 = mix(mt_vn(rot1 * cor * vec2(1.6, 3.4) + vec2(TIME * 0.16, TIME * 0.34)), mt_vn(giu * vec2(3.0, 0.75) - vec2(0.0, TIME * 1.15)), flow);
+			float o2 = mix(mt_vn(rot2 * cor * vec2(2.6, 5.2) - vec2(TIME * 0.30, TIME * 0.22)), mt_vn(giu * vec2(5.2, 1.5) + vec2(7.0, -TIME * 1.75)), flow);
 			float onda = o1 * 0.62 + o2 * 0.38;
+			float cresta = smoothstep(0.045, 0.012, abs(o1 - 0.52)) * smoothstep(0.46, 0.60, o2);
 			vec3 basso = bio == 3 ? vec3(0.050, 0.060, 0.040) : vec3(0.064, 0.066, 0.058);
 			vec3 largo = mix(bio == 3 ? vec3(0.016, 0.036, 0.033) : vec3(0.022, 0.042, 0.058), vec3(0.046, 0.092, 0.118), flow);
+			largo *= 0.62;
+			basso = mix(basso, sand * vec3(0.44, 0.50, 0.48), 0.75);      // i sassi del fondo
 			water = mix(basso, largo, fondo);
-			water += vec3(0.050, 0.078, 0.090) * smoothstep(0.54, 0.74, onda) * (0.45 + 0.55 * flow);
+			water *= 0.86 + 0.28 * smoothstep(0.35, 0.65, onda);
+			water += vec3(0.085, 0.112, 0.120) * cresta * (0.45 + 0.55 * flow) * (0.35 + 0.65 * fondo);
 			water *= 0.90 + 0.20 * still;
 			if (bio == 3) {      // lenticchia d'acqua a chiazze, piu' fitta verso la riva
 				float len = smoothstep(0.56, 0.64, mt_vn(w * 0.55 + 21.0) * 0.6 + mt_vn(w * 2.3 + onda * 0.2) * 0.4 - fondo * 0.10);
@@ -659,7 +665,7 @@ void fragment() {
 		ALBEDO *= 1.0 - 0.35 * bagna * (1.0 - acqua);
 		ROUGHNESS = mix(mix(mt_r, 0.3, bagna * 0.8), 0.22, acqua);
 		mt_g *= 1.0 - 0.8 * materia_morbida;
-		mt_g = mix(mt_g, acqua_g * 0.9, acqua);
+		mt_g = mix(mt_g, acqua_g * 0.30, acqua);
 		mt_g = mix(mt_g, pozza_g, pozza);
 		ROUGHNESS = mix(ROUGHNESS, 0.62, pozza);      // mai uno specchio: il fuoco ci lascia solo un velo
 		acqua_v = max(acqua, pozza * 0.5);

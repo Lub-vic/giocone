@@ -99,6 +99,10 @@ static func run(mm) -> void:
 		await _finche(func() -> bool: return v.ft >= s or v.fase != Voce.RISVEGLIO, 12.0)
 		await _scatto("1_risveglio_%d" % int(s * 10.0))
 	_ok(await _finche(func() -> bool: return v.fase == Voce.PRIMO, 12.0), "dopo il risveglio si gioca")
+	if OS.get_cmdline_user_args().has("--soloinizio"):      # solo gli scatti del risveglio
+		print("VOCE INIZIO")
+		m.get_tree().quit()
+		return
 	# primo giro: un po' a zonzo, qualche colpo a vuoto, poi alla porta
 	m.player.face = Vector2.RIGHT
 	await _vai(Vector2(14.0, 16.8))

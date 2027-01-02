@@ -302,6 +302,7 @@ void fragment() {
 		float lum = 1.0 - smoothstep(fade_a * 0.45, fade_b, dist);
 		float floor_l = floor_min + (1.0 - floor_min) * lum;
 		vec3 c2 = base * luce_k;
+		c2 /= 1.0 + 0.9 * max(max(c2.r, max(c2.g, c2.b)) - 0.42, 0.0);      // ossa, grembiuli e barbe bianche non si bruciano: al buio sembravano di plastica
 		ALBEDO = c2 * floor_l * mix(1.0, lum, 0.55);
 		EMISSION = c2 * add * 0.62 * lum + c2 * 0.045 * (1.0 - smoothstep(fade_a * 0.5, fade_b, dist));
 		EMISSION += bordo_luce * pow(1.0 - clamp(dot(n, VIEW), 0.0, 1.0), 2.5);
